@@ -149,7 +149,7 @@
       "oxlint-tsgolint": "7.0.2005",
       "p-retry": "8.0.1",
       "pg": "8.23.1",
-      "pg-boss": "12.38.0",
+      "pg-boss": "12.39.0",
       "playwright-core": "1.65.0",
       "postcss": "8.5.32",
       "postgres": "3.4.9",
