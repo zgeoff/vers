@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { createMockReplaySegmentInput } from '@vers/contract-replay/test-utils';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { createTestDB, resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { startStubServer } from '@zgeoff/testing/server';
 import { createRemoteReplayProvider } from '../test-utils/create-remote-replay-provider';
 import { runReplaySegment } from './run-replay-segment';
@@ -485,7 +485,7 @@ test('it reports expired for a pruned registry row', async () => {
 
   const job = createMockReplaySegmentInput({ simVersion: 'pruned-hash' });
 
-  await createSimVersionRow(ctx.db, { engineHash: 'pruned-hash', status: 'pruned' });
+  await seedSimVersion(ctx, { engineHash: 'pruned-hash', status: 'pruned' });
 
   const outcome = await runReplaySegment(
     { db: ctx.db, privateKey: ctx.privateKey, simVersion: 'this-deploy-hash' },
@@ -500,7 +500,7 @@ test('it reports expired for a registry row past its retention deadline', async 
 
   const job = createMockReplaySegmentInput({ simVersion: 'past-retention-hash' });
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: 'past-retention-hash',
     retainedUntil: new Date(Date.now() - 60_000),
     status: 'active',
@@ -519,7 +519,7 @@ test('it round-trips a remote dispatch over real HTTP with real s2s auth', async
 
   const remote = await createRemoteReplayProvider(ctx.deterministicInput.simVersion);
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: ctx.deterministicInput.simVersion,
     providerUrl: remote.url,
     status: 'active',
@@ -552,7 +552,7 @@ test('it attaches a traceparent to a remote dispatch', async () => {
     }),
   );
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: ctx.deterministicInput.simVersion,
     providerUrl: observer.url,
     status: 'active',
@@ -593,7 +593,7 @@ test('it reports providerUnavailable when the provider never responds', async ()
 
   const job = createMockReplaySegmentInput({ simVersion: 'hung-provider-hash' });
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: job.simVersion,
     providerUrl: `http://127.0.0.1:${providerServer.port}`,
     status: 'active',
@@ -617,7 +617,7 @@ test('it reports providerUnavailable when the provider connection is refused', a
 
   const job = createMockReplaySegmentInput({ simVersion: 'unreachable-provider-hash' });
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: job.simVersion,
     providerUrl: 'http://127.0.0.1:1',
     status: 'active',
@@ -647,7 +647,7 @@ test('it reports providerUnavailable when the provider answers with a proxy-styl
 
   const job = createMockReplaySegmentInput({ simVersion: 'half-booted-provider-hash' });
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: job.simVersion,
     providerUrl: `http://127.0.0.1:${providerServer.port}`,
     status: 'active',
@@ -668,7 +668,7 @@ test('it lets a SIM_VERSION_MISMATCH from a resolved provider throw as a misrout
 
   const job = createMockReplaySegmentInput({ simVersion: 'stamped-hash-the-provider-disowns' });
 
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: job.simVersion,
     providerUrl: remote.url,
     status: 'active',

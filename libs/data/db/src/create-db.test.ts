@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
 import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import { createInMemoryMetrics, createInMemoryTraces } from '@vers/test-utils/bun';
@@ -11,6 +9,7 @@ import { buildPostgresOptions, createDB } from './create-db';
 import { createTestDB } from './test-support/create-test-db';
 import { resolveTestDBTarget } from './test-support/resolve-test-db-target';
 import { startStallingProxy } from './test-support/start-stalling-proxy';
+import { seedUser } from './test-utils/seed-user';
 
 function setupTest() {
   return createInMemoryTraces();
@@ -21,16 +20,15 @@ test('it round-trips a row through camelCase-mapped columns', async () => {
 
   const db = handle.db;
 
-  const inserted = await db
-    .insertInto('users')
-    .values({
+  const inserted = await seedUser(
+    { db },
+    {
       email: 'create-db@test.com',
       id: 'usr_create_db_test',
       name: 'Create DB Test User',
       username: 'create_db_test_user',
-    })
-    .returningAll()
-    .executeTakeFirstOrThrow();
+    },
+  );
 
   expect(inserted.createdAt).toBeInstanceOf(Date);
   expect(inserted.passwordHash).toBeNull();
@@ -70,15 +68,12 @@ test('it names the span from the compiled query kind', async () => {
 
   await using handle = await createTestDB();
 
-  await handle.db
-    .insertInto('users')
-    .values({
-      email: 'span-name@test.com',
-      id: 'usr_span_name_test',
-      name: 'Span Name Test User',
-      username: 'span_name_test_user',
-    })
-    .execute();
+  await seedUser(handle, {
+    email: 'span-name@test.com',
+    id: 'usr_span_name_test',
+    name: 'Span Name Test User',
+    username: 'span_name_test_user',
+  });
 
   const span = ctx.exporter.getFinishedSpans().find((candidate) => candidate.name === 'db.insert');
 
@@ -201,27 +196,27 @@ test('it forwards savepoint, rollbackToSavepoint, and releaseSavepoint to the wr
   const trx = await handle.db.startTransaction().execute();
 
   try {
-    await trx
-      .insertInto('users')
-      .values({
+    await seedUser(
+      { db: trx },
+      {
         email: 'before-savepoint@test.com',
         id: 'usr_before_savepoint',
         name: 'Before Savepoint User',
         username: 'before_savepoint_user',
-      })
-      .execute();
+      },
+    );
 
     const trxAfterSavepoint = await trx.savepoint('after_insert').execute();
 
-    await trxAfterSavepoint
-      .insertInto('users')
-      .values({
+    await seedUser(
+      { db: trxAfterSavepoint },
+      {
         email: 'after-savepoint@test.com',
         id: 'usr_after_savepoint',
         name: 'After Savepoint User',
         username: 'after_savepoint_user',
-      })
-      .execute();
+      },
+    );
 
     const trxAfterRollback = await trxAfterSavepoint.rollbackToSavepoint('after_insert').execute();
 

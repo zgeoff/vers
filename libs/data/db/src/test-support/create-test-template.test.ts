@@ -1,9 +1,8 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
 import postgres from 'postgres';
 import { createDB } from '../create-db';
+import { seedUser } from '../test-utils/seed-user';
 import { createTestTemplate } from './create-test-template';
 import { removeTestDatabase } from './remove-test-database';
 import { resolveTestDBTarget } from './resolve-test-db-target';
@@ -18,16 +17,15 @@ test('it creates and migrates a template database that does not exist yet', asyn
 
   const db = createDB({ databaseURL: `${baseURI}/${templateDB}` });
 
-  const inserted = await db
-    .insertInto('users')
-    .values({
+  const inserted = await seedUser(
+    { db },
+    {
       email: 'provision-test-template@test.com',
       id: 'usr_provision_test_template',
       name: 'Provision Test Template',
       username: 'provision_test_template',
-    })
-    .returningAll()
-    .executeTakeFirstOrThrow();
+    },
+  );
 
   expect(inserted.createdAt).toBeInstanceOf(Date);
 

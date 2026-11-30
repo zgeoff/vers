@@ -9,7 +9,7 @@ import * as jose from 'jose';
 import invariant from 'tiny-invariant';
 import { SESSION_DURATION_SHORT } from '../consts';
 import { createSessionService } from '../create-session-service';
-import { createSessionRow } from '../test-utils/create-session-row';
+import { seedSession } from '../test-utils/seed-session';
 import { refreshTokens } from './refresh-tokens';
 
 // the concurrent-rotation tests drive two connections against one committed session row,
@@ -26,7 +26,7 @@ test('it returns the same refresh token within the grace window', async () => {
 
   const created = await createTestUser(ctx.db);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     refreshToken: 'fresh-token',
     userId: created.user.id,
   });
@@ -47,7 +47,7 @@ test('it rotates the refresh token after the grace window and records the previo
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
     userId: created.user.id,
@@ -78,7 +78,7 @@ test('it records a rotation window when it rotates the token', async () => {
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
     userId: created.user.id,
@@ -106,7 +106,7 @@ test("it returns the session's current refresh token when the previous token arr
 
   const created = await createTestUser(ctx.db);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     previousRefreshToken: 'old-token',
     refreshToken: 'current-token',
     rotationGraceUntil: new Date(Date.now() + 60_000),
@@ -138,7 +138,7 @@ test('it revokes the session when the previous token arrives after the window', 
 
   const created = await createTestUser(ctx.db);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     previousRefreshToken: 'old-token',
     refreshToken: 'current-token',
     rotationGraceUntil: new Date(Date.now() - 1000),
@@ -168,7 +168,7 @@ test('it revokes the session when the previous token arrives and no window was e
 
   const created = await createTestUser(ctx.db);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     previousRefreshToken: 'old-token',
     refreshToken: 'current-token',
     rotationGraceUntil: null,
@@ -200,7 +200,7 @@ test('it answers an immediate reuse of the previous token with the current token
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
     userId: created.user.id,
@@ -232,7 +232,7 @@ test('it deletes the session and throws SESSION_EXPIRED for an expired session',
 
   const created = await createTestUser(ctx.db);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     expiresAt: new Date(Date.now() - 1000),
     refreshToken: 'expired-token',
     userId: created.user.id,
@@ -272,7 +272,7 @@ test('it throws NOT_FOUND when the presented refresh token does not match', asyn
 
   const created = await createTestUser(ctx.db);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     refreshToken: 'real-token',
     userId: created.user.id,
   });
@@ -293,7 +293,7 @@ test('it converges two concurrent rotations on one refresh token', async () => {
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
     userId: created.user.id,
@@ -328,7 +328,7 @@ test('it answers a concurrent rotation race with the winning token and records o
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
     userId: created.user.id,
@@ -367,7 +367,7 @@ test('it starts the grace window once the rotated tokens are signed', async () =
   const readAt = new Date();
   const signedAt = new Date(readAt.getTime() + 5000);
 
-  const session = await createSessionRow(ctx.db, {
+  const session = await seedSession(ctx, {
     createdAt: new Date(readAt.getTime() - SESSION_DURATION_SHORT - 1000),
     refreshToken: 'old-token',
     userId: created.user.id,

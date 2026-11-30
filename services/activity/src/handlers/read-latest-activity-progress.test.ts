@@ -13,7 +13,7 @@ import {
   createViewer,
   resolveTestServiceKeyPair,
 } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createActivityService } from '../create-activity-service';
 import { createMockCheckpointBatch } from '../test-utils/factories/create-mock-checkpoint-batch';
@@ -24,7 +24,7 @@ import { toActivityData } from './to-activity-data';
 async function setupTest() {
   const db = await createTestDB({ isolation: 'schema' });
 
-  await createSimVersionRow(db.db);
+  await seedSimVersion(db);
   await createContentVersion(db.db, createMockContentDocument({ contentVersion: '2' }));
 
   const wakeLifetime = new AbortController();

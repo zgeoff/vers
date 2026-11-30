@@ -1,11 +1,9 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { readActivityStatus, toJSON } from '@vers/db';
-import { createTestDB } from '@vers/service-test-utils/bun';
+import { createTestDB, seedActivityCheckpoint } from '@vers/service-test-utils/bun';
 import { readChainAnchors } from '../queue/read-chain-anchors';
-import { createActivityRow } from '../test-utils/create-activity-row';
-import { createChainRow } from '../test-utils/create-chain-row';
+import { seedActivity } from '../test-utils/seed-activity';
+import { seedChain } from '../test-utils/seed-chain';
 import { rejectActivity } from './reject-activity';
 
 async function setupTest() {
@@ -17,14 +15,14 @@ async function setupTest() {
 test('it rejects an active activity and rewinds the chain appended anchor to the verified anchor', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     appendedChainIndex: 6,
     appendedNextSeed: 'bb'.repeat(16),
     verifiedChainIndex: 3,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -60,9 +58,9 @@ test('it rejects an active activity and rewinds the chain appended anchor to the
 test('it rejects an activity already forward-exited to stopped', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -84,12 +82,12 @@ test('it rejects an activity already forward-exited to stopped', async () => {
 test('it voids an active successor rooted past the verified point', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     verifiedChainIndex: 2,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -97,7 +95,7 @@ test('it voids an active successor rooted past the verified point', async () => 
     status: 'stopped',
   });
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -120,12 +118,12 @@ test('it voids an active successor rooted past the verified point', async () => 
 test('it voids a stopped successor rooted past the verified point', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     verifiedChainIndex: 2,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -133,7 +131,7 @@ test('it voids a stopped successor rooted past the verified point', async () => 
     status: 'stopped',
   });
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -156,12 +154,12 @@ test('it voids a stopped successor rooted past the verified point', async () => 
 test('it voids a capped successor rooted past the verified point', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     verifiedChainIndex: 2,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -169,7 +167,7 @@ test('it voids a capped successor rooted past the verified point', async () => {
     status: 'stopped',
   });
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -192,14 +190,14 @@ test('it voids a capped successor rooted past the verified point', async () => {
 test('it writes nothing for a stale call whose target activity already changed status', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     appendedChainIndex: 6,
     appendedNextSeed: 'bb'.repeat(16),
     verifiedChainIndex: 3,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -237,12 +235,12 @@ test('it writes nothing for a stale call whose target activity already changed s
 test('it leaves an active successor untouched when it is rooted at or before the verified point', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     verifiedChainIndex: 5,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -250,7 +248,7 @@ test('it leaves an active successor untouched when it is rooted at or before the
     status: 'stopped',
   });
 
-  const unrelated = await createActivityRow(ctx.db, {
+  const unrelated = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     scopeType: chain.scopeType,
@@ -273,14 +271,14 @@ test('it leaves an active successor untouched when it is rooted at or before the
 test('it moves the verified anchor past the checkpoints a partly proved activity settled before it rewinds', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     appendedChainIndex: 6,
     appendedNextSeed: 'bb'.repeat(16),
     verifiedChainIndex: 3,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -290,23 +288,20 @@ test('it moves the verified anchor past the checkpoints a partly proved activity
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values({
-      activityId: activity.id,
-      hash: 'hash-2',
-      payload: toJSON({
-        chainIndex: 5,
-        entropySource: 'server-key',
-        nextSeed: 'cc'.repeat(16),
-        seed: 'dd'.repeat(16),
-        time: 2000,
-        type: 'progress',
-      }),
-      prevHash: 'hash-1',
-      version: 2,
-    })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    hash: 'hash-2',
+    payload: toJSON({
+      chainIndex: 5,
+      entropySource: 'server-key',
+      nextSeed: 'cc'.repeat(16),
+      seed: 'dd'.repeat(16),
+      time: 2000,
+      type: 'progress',
+    }),
+    prevHash: 'hash-1',
+    version: 2,
+  });
 
   await rejectActivity(ctx.db, {
     activityID: activity.id,
@@ -332,14 +327,14 @@ test('it moves the verified anchor past the checkpoints a partly proved activity
 test('it leaves the verified anchor where it is for an activity proved only to its started checkpoint', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     appendedChainIndex: 6,
     appendedNextSeed: 'bb'.repeat(16),
     verifiedChainIndex: 3,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 2,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -349,23 +344,20 @@ test('it leaves the verified anchor where it is for an activity proved only to i
     verifiedHead: 1,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values({
-      activityId: activity.id,
-      hash: 'hash-1',
-      payload: toJSON({
-        chainIndex: 4,
-        entropySource: 'server-key',
-        nextSeed: 'aa'.repeat(16),
-        seed: 'aa'.repeat(16),
-        time: 0,
-        type: 'started',
-      }),
-      prevHash: 'start-hash',
-      version: 1,
-    })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    hash: 'hash-1',
+    payload: toJSON({
+      chainIndex: 4,
+      entropySource: 'server-key',
+      nextSeed: 'aa'.repeat(16),
+      seed: 'aa'.repeat(16),
+      time: 0,
+      type: 'started',
+    }),
+    prevHash: 'start-hash',
+    version: 1,
+  });
 
   await rejectActivity(ctx.db, {
     activityID: activity.id,

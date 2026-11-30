@@ -1,7 +1,5 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
-import { createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { createTestDB, createTestUser, seedSession } from '@vers/service-test-utils/bun';
 import { readSessionChecks } from './read-session-checks';
 
 async function setupTest() {
@@ -15,25 +13,22 @@ test('it finds no violation when each user holds one verified session with a ref
 
   const user = await createTestUser(ctx.db);
 
-  await ctx.db
-    .insertInto('sessions')
-    .values([
-      {
-        expiresAt: new Date(Date.now() + 86_400_000),
-        id: 'session_verified',
-        ipAddress: '203.0.113.7',
-        refreshToken: 'refresh-current',
-        userId: user.user.id,
-        verified: true,
-      },
-      {
-        expiresAt: new Date(Date.now() + 86_400_000),
-        id: 'session_pending',
-        ipAddress: '203.0.113.8',
-        userId: user.user.id,
-      },
-    ])
-    .execute();
+  await seedSession(ctx, {
+    expiresAt: new Date(Date.now() + 86_400_000),
+    id: 'session_verified',
+    ipAddress: '203.0.113.7',
+    refreshToken: 'refresh-current',
+    userId: user.user.id,
+    verified: true,
+  });
+
+  await seedSession(ctx, {
+    expiresAt: new Date(Date.now() + 86_400_000),
+    id: 'session_pending',
+    ipAddress: '203.0.113.8',
+    refreshToken: null,
+    userId: user.user.id,
+  });
 
   const checks = await readSessionChecks(ctx.db);
 
@@ -48,27 +43,23 @@ test('it reports a user who holds two verified sessions', async () => {
 
   const user = await createTestUser(ctx.db);
 
-  await ctx.db
-    .insertInto('sessions')
-    .values([
-      {
-        expiresAt: new Date(Date.now() + 86_400_000),
-        id: 'session_laptop',
-        ipAddress: '203.0.113.7',
-        refreshToken: 'refresh-laptop',
-        userId: user.user.id,
-        verified: true,
-      },
-      {
-        expiresAt: new Date(Date.now() + 86_400_000),
-        id: 'session_phone',
-        ipAddress: '203.0.113.8',
-        refreshToken: 'refresh-phone',
-        userId: user.user.id,
-        verified: true,
-      },
-    ])
-    .execute();
+  await seedSession(ctx, {
+    expiresAt: new Date(Date.now() + 86_400_000),
+    id: 'session_laptop',
+    ipAddress: '203.0.113.7',
+    refreshToken: 'refresh-laptop',
+    userId: user.user.id,
+    verified: true,
+  });
+
+  await seedSession(ctx, {
+    expiresAt: new Date(Date.now() + 86_400_000),
+    id: 'session_phone',
+    ipAddress: '203.0.113.8',
+    refreshToken: 'refresh-phone',
+    userId: user.user.id,
+    verified: true,
+  });
 
   const checks = await readSessionChecks(ctx.db);
 
@@ -87,16 +78,14 @@ test('it reports a verified session that holds no refresh token', async () => {
 
   const user = await createTestUser(ctx.db);
 
-  await ctx.db
-    .insertInto('sessions')
-    .values({
-      expiresAt: new Date(Date.now() + 86_400_000),
-      id: 'session_tokenless',
-      ipAddress: '203.0.113.7',
-      userId: user.user.id,
-      verified: true,
-    })
-    .execute();
+  await seedSession(ctx, {
+    expiresAt: new Date(Date.now() + 86_400_000),
+    id: 'session_tokenless',
+    ipAddress: '203.0.113.7',
+    refreshToken: null,
+    userId: user.user.id,
+    verified: true,
+  });
 
   const checks = await readSessionChecks(ctx.db);
 

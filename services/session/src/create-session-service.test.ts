@@ -8,7 +8,7 @@ import * as jose from 'jose';
 import invariant from 'tiny-invariant';
 import { createSessionService } from './create-session-service';
 import { readSessions } from './handlers/read-sessions';
-import { createSessionRow } from './test-utils/create-session-row';
+import { seedSession } from './test-utils/seed-session';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -107,7 +107,7 @@ test('it publishes the signing key as one RS256 signature key whose id is its th
 test('it mints access tokens that verify against the published key set by key id', async () => {
   const ctx = await setupTest();
   const created = await createTestUser(ctx.db);
-  const session = await createSessionRow(ctx.db, { userId: created.user.id, verified: false });
+  const session = await seedSession(ctx, { userId: created.user.id, verified: false });
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });

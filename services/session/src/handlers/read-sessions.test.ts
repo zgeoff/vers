@@ -3,7 +3,7 @@ import type { SessionContract } from '@vers/contract-session';
 import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createSessionService } from '../create-session-service';
-import { createSessionRow } from '../test-utils/create-session-row';
+import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -17,9 +17,9 @@ test('it only returns sessions belonging to the acting user', async () => {
 
   const viewer = await createViewer({ audience: 'service-session', db: ctx.db });
   const other = await createViewer({ audience: 'service-session', db: ctx.db });
-  const owned = await createSessionRow(ctx.db, { userId: viewer.user.id });
+  const owned = await seedSession(ctx, { userId: viewer.user.id });
 
-  await createSessionRow(ctx.db, { userId: other.user.id });
+  await seedSession(ctx, { userId: other.user.id });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 

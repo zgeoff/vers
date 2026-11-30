@@ -1,12 +1,10 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import invariant from 'tiny-invariant';
 import { readChainAnchors } from '../queue/read-chain-anchors';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
 import { createMockReplaySegment } from '../test-utils/factories/create-mock-replay-segment';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
 import { updateVerifiedAnchorFromPredecessor } from './update-verified-anchor-from-predecessor';
 
 async function setupTest() {
@@ -18,20 +16,15 @@ async function setupTest() {
 test('it advances the chain verified anchor from a fully verified, stopped predecessor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    verifiedHead: (total) => total - 1,
   });
 
-  const tailCount = fixture.checkpoints.length - 1;
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: tailCount, verifiedHead: tailCount })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
+  const tailCount = fixture.activity.appendedHead;
   const tail = fixture.checkpoints[tailCount - 1];
 
   invariant(tail, 'the fixture always stores a checkpoint at the trimmed tail');
@@ -74,7 +67,7 @@ test('it advances the chain verified anchor from a fully verified, stopped prede
 test('it leaves the chain untouched when the target is not ahead of the verified anchor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -114,7 +107,7 @@ test('it leaves the chain untouched when the target is not ahead of the verified
 test('it leaves the chain untouched when no predecessor exists at the gap', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });

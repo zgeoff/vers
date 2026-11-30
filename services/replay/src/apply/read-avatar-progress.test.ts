@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
+import { seedAvatar } from '../test-utils/seed-avatar';
 import { readAvatarProgress } from './read-avatar-progress';
 
 async function setupTest() {
@@ -12,7 +12,7 @@ async function setupTest() {
 test("it reads an avatar's level and XP total", async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db, { level: 3, xp: 120 });
+  const avatar = await seedAvatar(ctx, { level: 3, xp: 120 });
   const progress = await readAvatarProgress(ctx.db, avatar.id);
 
   expect(progress).toStrictEqual({ level: 3, xp: 120 });

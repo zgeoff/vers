@@ -75,7 +75,7 @@ test('#sendWelcome it delivers the email on drain, sending the job id as the ide
 test('#sendWelcome it rejects invalid input', async () => {
   await using ctx = await setupTest();
 
-  const sent: Promise<unknown> = Reflect.apply(ctx.client.sendWelcome, undefined, [
+  const sent: unknown = Reflect.apply(ctx.client.sendWelcome, undefined, [
     { to: 'not-an-email', verificationCode: '123456' },
   ]);
 

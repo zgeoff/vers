@@ -1,12 +1,12 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { sql } from 'kysely';
 import postgres from 'postgres';
 import { z } from 'zod';
+import { createAvatarRow } from '../composites/create-avatar-row';
 import { createTestUser } from '../create-test-user';
 import { releaseWorkerClones } from '../register-worker-clone';
 import { resolveTestDBTarget } from '../resolve-test-db-target';
+import { seedRenamedUser } from '../test-utils/seed-renamed-user';
 import { createSchemaTestDB } from './create-schema-test-db';
 
 test('it commits real writes visible to a second connection onto the same clone', async () => {
@@ -69,13 +69,7 @@ test('it fires the updated_at trigger on clone tables', async () => {
   await using handle = await createSchemaTestDB();
 
   const created = await createTestUser(handle.db, { email: 'schema-trigger@test.com' });
-
-  const updated = await handle.db
-    .updateTable('users')
-    .set({ name: 'Updated Name' })
-    .where('id', '=', created.user.id)
-    .returningAll()
-    .executeTakeFirstOrThrow();
+  const updated = await seedRenamedUser(handle, { name: 'Updated Name', userID: created.user.id });
 
   expect(updated.updatedAt).toBeAfter(created.user.updatedAt);
 });
@@ -131,10 +125,12 @@ test('it rejects a write that violates a cloned foreign key', async () => {
   await using handle = await createSchemaTestDB();
 
   expect(
-    handle.db
-      .insertInto('avatars')
-      .values({ id: 'av_schema_fk_test', name: 'FK Test', seed: 1, userId: 'usr_missing' })
-      .execute(),
+    createAvatarRow(handle.db, {
+      id: 'av_schema_fk_test',
+      name: 'FK Test',
+      seed: 1,
+      userId: 'usr_missing',
+    }),
   ).rejects.toMatchObject({ code: '23503' });
 });
 

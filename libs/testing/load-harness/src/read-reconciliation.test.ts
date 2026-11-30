@@ -1,8 +1,10 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { ActivityFailureAction, buildXPThreshold } from '@vers/idle-core';
-import { createActivityRow, createTestDB } from '@vers/service-test-utils/bun';
+import {
+  createActivityRow,
+  createTestDB,
+  seedActivityCheckpoint,
+} from '@vers/service-test-utils/bun';
 import invariant from 'tiny-invariant';
 import { readReconciliation } from './read-reconciliation';
 import { writePlayerAccounts } from './write-player-accounts';
@@ -177,20 +179,29 @@ test('it counts the terminal checkpoints by how each attempt ended', async () =>
     status: 'stopped',
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      { activityId: won.id, hash: 'h1', payload: { type: 'progress' }, prevHash: 'h0', version: 1 },
-      {
-        activityId: won.id,
-        hash: 'h2',
-        payload: { type: 'completed' },
-        prevHash: 'h1',
-        version: 2,
-      },
-      { activityId: lost.id, hash: 'h3', payload: { type: 'failed' }, prevHash: 'h0', version: 1 },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: won.id,
+    hash: 'h1',
+    payload: { type: 'progress' },
+    prevHash: 'h0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: won.id,
+    hash: 'h2',
+    payload: { type: 'completed' },
+    prevHash: 'h1',
+    version: 2,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: lost.id,
+    hash: 'h3',
+    payload: { type: 'failed' },
+    prevHash: 'h0',
+    version: 1,
+  });
 
   const reconciliation = await readReconciliation(ctx.db, accounts, new Map());
 

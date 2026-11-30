@@ -5,7 +5,7 @@ import { createMockContentDocument } from '@vers/contract-activity/test-utils';
 import type { Activities } from '@vers/db';
 import { buildLevelFromXP } from '@vers/idle-core';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import type { Selectable } from 'kysely';
 import invariant from 'tiny-invariant';
 import { applyQASeed } from './apply-qa-seed';
@@ -143,7 +143,7 @@ test('it writes a two-factor verification keyed on the user id when asked', asyn
 test("it seeds verified origin runs whose chain anchors sit on the last run's tail", async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { status: 'active' });
+  await seedSimVersion(ctx, { status: 'active' });
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
   const seeded = await applyQASeed(ctx.deps, {
@@ -238,7 +238,7 @@ test("it seeds verified origin runs whose chain anchors sit on the last run's ta
 test('it reads the keys of the avatar it seeds runs for', async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { status: 'active' });
+  await seedSimVersion(ctx, { status: 'active' });
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
   const readAvatarIDs: Array<string> = [];

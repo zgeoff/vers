@@ -11,7 +11,7 @@ import {
   createTestDB,
   createViewer,
 } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { waitFor } from '@zgeoff/testing';
 import { createActivityService } from '../create-activity-service';
@@ -24,7 +24,7 @@ import { readAvatarProgression } from './read-avatar-progression';
 async function setupTest() {
   const db = await createTestDB({ isolation: 'schema' });
 
-  await createSimVersionRow(db.db);
+  await seedSimVersion(db);
   await createContentVersion(db.db, createMockContentDocument({ contentVersion: '2' }));
 
   const wakeLifetime = new AbortController();

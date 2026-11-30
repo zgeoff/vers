@@ -3,7 +3,7 @@ import type { DB } from '@vers/db';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import type { Kysely } from 'kysely';
 import { readSimVersion } from './read-sim-version';
-import { createSimVersionRow } from './test-utils/create-sim-version-row';
+import { seedSimVersion } from './test-utils/seed-sim-version';
 
 async function setupTest(): Promise<{ db: Kysely<DB> } & AsyncDisposable> {
   const db = await createTestDB();
@@ -14,7 +14,7 @@ async function setupTest(): Promise<{ db: Kysely<DB> } & AsyncDisposable> {
 test('it finds a sim version row by engine hash', async () => {
   await using ctx = await setupTest();
 
-  const row = await createSimVersionRow(ctx.db, { engineHash: 'hash_1' });
+  const row = await seedSimVersion(ctx, { engineHash: 'hash_1' });
 
   expect(readSimVersion(ctx.db, 'hash_1')).resolves.toStrictEqual(row);
 });

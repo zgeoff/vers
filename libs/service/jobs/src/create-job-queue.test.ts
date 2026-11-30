@@ -127,7 +127,7 @@ test('it rejects a send whose payload fails the schema', async () => {
 
   onTestFinished(() => queue.stop());
 
-  const sent: Promise<unknown> = Reflect.apply(queue.send, queue, ['email', { to: 42 }]);
+  const sent: unknown = Reflect.apply(queue.send, queue, ['email', { to: 42 }]);
 
   expect(sent).rejects.toMatchObject({ name: 'ZodError' });
 });

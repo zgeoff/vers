@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { resetSync } from '@logtape/logtape';
 import { createId } from '@paralleldrive/cuid2';
@@ -25,8 +23,9 @@ import {
   createTestDB,
   createViewer,
   resolveTestServiceKeyPair,
+  seedAvatarGrant,
 } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
@@ -62,7 +61,7 @@ interface ActivityStartDerivationInput {
 async function setupTest(config: { readonly simTimeCapMs?: number } = {}) {
   const db = await createTestDB({ isolation: 'schema' });
 
-  await createSimVersionRow(db.db);
+  await seedSimVersion(db);
   await createContentVersion(db.db, createMockContentDocument({ contentVersion: '2' }));
 
   const wakeLifetime = new AbortController();
@@ -1037,7 +1036,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 test('it admits a client-minted activityStart under a valid client head, deriving its encounter and stamps server-side', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1124,7 +1123,7 @@ test('it admits a client-minted activityStart under a valid client head, derivin
 test('it builds the same root row on admission as the continuation mint builds from the same inputs', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1216,7 +1215,7 @@ test('it builds the same root row on admission as the continuation mint builds f
 test("it keeps the client's played time on an admitted start and stamps none on a minted continuation", async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1282,7 +1281,7 @@ test("it keeps the client's played time on an admitted start and stamps none on 
 test('it mints an activity start naming a predecessor not yet on the server, stamping the reference as-is', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1339,7 +1338,7 @@ test('it mints an activity start naming a predecessor not yet on the server, sta
 test('it converges a sequential activityStart retry onto the existing row without double-minting', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1402,7 +1401,7 @@ test('it converges a sequential activityStart retry onto the existing row withou
 test("it conflicts an activity start whose startChainIndex/seed is behind the chain's live anchor", async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
 
@@ -1460,7 +1459,7 @@ test('it writes the refusal line for an activity start it refuses on a stale cha
     resetSync();
   });
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
 
@@ -1505,7 +1504,7 @@ test('it writes the refusal line for an activity start it refuses on a stale cha
 test('it rejects an activity start whose buildSnapshot the server re-authors differently with CHECKPOINT_INVALID', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1541,7 +1540,7 @@ test('it rejects an activity start whose buildSnapshot the server re-authors dif
 test('it rejects an activity start whose startHash does not match the server recompute', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
@@ -1686,7 +1685,7 @@ test('it rejects an activity start submitted against a quarantined chain with CH
 test('it mints an activity start at a node unconnected to any completed node — reachability is a replay concern, not an admission one', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '50_50' });
@@ -1776,7 +1775,7 @@ test("it rejects an activity-start admitted for an avatar that is not the accoun
 test('it rejects an activity start whose stamped sim version is past retention with SIM_VERSION_EXPIRED', async () => {
   await using ctx = await setupTest();
 
-  const pruned = await createSimVersionRow(ctx.db, {
+  const pruned = await seedSimVersion(ctx, {
     retainedUntil: new Date('2099-01-01'),
     status: 'pruned',
   });
@@ -1811,7 +1810,7 @@ test('it rejects an activity start whose stamped sim version is past retention w
 test('it conflicts an activity-start admission while another run is already active for the avatar', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
 
@@ -1819,10 +1818,7 @@ test('it conflicts an activity-start admission while another run is already acti
 
   const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '1_0' });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: '1_0', kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '1_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -1900,7 +1896,7 @@ test("it rejects a caller minting an activity start on another caller's avatar w
 test("it keeps an activity start at another user's activity id owner-scoped NOT_FOUND", async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db);
+  await seedSimVersion(ctx);
 
   const owner = await createViewer({ audience: 'service-activity', db: ctx.db });
   const ownerAvatar = await createAvatarRow(ctx.db, { userId: owner.user.id, xp: 0 });
@@ -1940,7 +1936,7 @@ test("it keeps an activity start at another user's activity id owner-scoped NOT_
 test('it mints the offline successor of a just-cleared node at admission, deferring reachability to replay since the clear is unverified', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
 
@@ -2069,7 +2065,7 @@ test('it mints the offline successor of a just-cleared node at admission, deferr
 test("it refuses a kicked writer session's undelivered offline activityStart with the single-active-run CONFLICT, because activityStart admission carries no acting-session gate", async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
 
   const viewer = await createViewer({
     audience: 'service-activity',
@@ -2142,7 +2138,7 @@ test("it refuses a kicked writer session's undelivered offline activityStart wit
 test("it admits a successor whose build snapshot folds the predecessor's start snapshot with its confirmed terminal checkpoint", async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 100 });
 
@@ -2226,7 +2222,7 @@ test("it admits a successor whose build snapshot folds the predecessor's start s
 test('it admits a start minted from the progress read on a device holding no record of the previous run', async () => {
   await using ctx = await setupTest();
 
-  const current = await createSimVersionRow(ctx.db);
+  const current = await seedSimVersion(ctx);
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 100 });
 

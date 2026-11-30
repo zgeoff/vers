@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { createContentVersion } from '@vers/content-registry';
 import type { ActivityContract } from '@vers/contract-activity';
@@ -9,6 +7,7 @@ import {
   createAvatarRow,
   createTestDB,
   createViewer,
+  seedAvatarGrant,
 } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { REVEAL_RADIUS, WORLD_COORD_MAX } from '@vers/worldmap-core';
@@ -96,10 +95,7 @@ test('it discloses content pinned to the sealed derivation for every cell a veri
     userId: viewer.user.id,
   });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: '0_0', kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '0_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -158,13 +154,8 @@ test('it derives different pool assignments for the same cell across avatars wit
     userId: viewerB.user.id,
   });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values([
-      { avatarId: avatarA.id, key: '0_0', kind: 'first_clear' },
-      { avatarId: avatarB.id, key: '0_0', kind: 'first_clear' },
-    ])
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatarA.id, key: '0_0', kind: 'first_clear' });
+  await seedAvatarGrant(ctx, { avatarId: avatarB.id, key: '0_0', kind: 'first_clear' });
 
   const clientA = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewerA.token });
   const clientB = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewerB.token });
@@ -202,10 +193,7 @@ test('it discloses a cell exactly REVEAL_RADIUS hops from a first-clear node', a
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: '0_0', kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '0_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -223,10 +211,7 @@ test('it excludes a cell inside the viewport but outside every reveal disc', asy
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: '0_0', kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '0_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
   const oneHopPastTheRadius = REVEAL_RADIUS + 1;
@@ -252,13 +237,8 @@ test('it unions discs from more than one first-clear grant, leaving the gap betw
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values([
-      { avatarId: avatar.id, key: '0_0', kind: 'first_clear' },
-      { avatarId: avatar.id, key: '6_0', kind: 'first_clear' },
-    ])
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '0_0', kind: 'first_clear' });
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '6_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -284,10 +264,7 @@ test('it ignores a grant whose kind is not first_clear', async () => {
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: '10_0', kind: 'cosmetic_unlock' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '10_0', kind: 'cosmetic_unlock' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -306,13 +283,8 @@ test('it skips a first-clear grant key that is not a world-map node id', async (
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values([
-      { avatarId: avatar.id, key: 'not_a_node_id', kind: 'first_clear' },
-      { avatarId: avatar.id, key: '0_0', kind: 'first_clear' },
-    ])
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: 'not_a_node_id', kind: 'first_clear' });
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '0_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -331,10 +303,11 @@ test('it reveals nothing around a grant past the packable coordinate range while
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: `${WORLD_COORD_MAX + 1}_0`, kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, {
+    avatarId: avatar.id,
+    key: `${WORLD_COORD_MAX + 1}_0`,
+    kind: 'first_clear',
+  });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
@@ -355,10 +328,7 @@ test('it reveals only the starting area for a second avatar of the same user tha
   const granted = await createAvatarRow(ctx.db, { userId: viewer.user.id });
   const ungranted = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: granted.id, key: '0_0', kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: granted.id, key: '0_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
   const viewport = { maxCX: 0, maxCY: 0, minCX: 0, minCY: 0 };

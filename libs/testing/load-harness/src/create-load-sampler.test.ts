@@ -1,15 +1,14 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import {
   createActivityRow,
   createAvatarRow,
   createTestDB,
   createTestUser,
+  seedActivityCheckpoint,
+  seedVerifiedHead,
 } from '@vers/service-test-utils/bun';
 import { waitFor } from '@zgeoff/testing';
 import { makeAnswerQueue } from '@zgeoff/testing/mocks';
-import { sql } from 'kysely';
 import { createLoadSampler } from './create-load-sampler';
 
 async function setupTest() {
@@ -26,19 +25,23 @@ test('it ages a proof that lands after its last tick', async () => {
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
   const activity = await createActivityRow(ctx.db, { appendedHead: 2, avatarId: avatar.id });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      [1, 2].map((version) => ({
-        activityId: activity.id,
-        appendedAt: sql`now() at time zone 'UTC'`,
-        hash: `h${version}`,
-        payload: {},
-        prevHash: `h${version - 1}`,
-        version,
-      })),
-    )
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    appendedAt: new Date().toISOString(),
+    hash: 'h1',
+    payload: {},
+    prevHash: 'h0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    appendedAt: new Date().toISOString(),
+    hash: 'h2',
+    payload: {},
+    prevHash: 'h1',
+    version: 2,
+  });
 
   const sampler = await createLoadSampler({
     containerPrefix: 'vers-load-',
@@ -47,11 +50,7 @@ test('it ages a proof that lands after its last tick', async () => {
     readContainerStats: () => Promise.resolve(''),
   });
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ verifiedHead: 2 })
-    .where('id', '=', activity.id)
-    .execute();
+  await seedVerifiedHead(ctx, { activityID: activity.id, verifiedHead: 2 });
 
   const recording = await sampler.stop();
 

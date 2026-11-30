@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readActivityStatus } from '@vers/db';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createActivityRow } from '../test-utils/create-activity-row';
+import { seedActivity } from '../test-utils/seed-activity';
 import { updateReplayAttempts } from './update-replay-attempts';
 
 async function setupTest() {
@@ -13,7 +13,7 @@ async function setupTest() {
 test('it counts a failed replay against the activity', async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, { appendedHead: 1 });
+  const activity = await seedActivity(ctx, { appendedHead: 1 });
   const result = await updateReplayAttempts(ctx.db, { activityID: activity.id });
 
   expect(result).toStrictEqual({ attempts: 1, quarantined: false });
@@ -22,7 +22,7 @@ test('it counts a failed replay against the activity', async () => {
 test('it quarantines the activity at max attempts', async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, { appendedHead: 1, replayAttempts: 2 });
+  const activity = await seedActivity(ctx, { appendedHead: 1, replayAttempts: 2 });
   const result = await updateReplayAttempts(ctx.db, { activityID: activity.id, maxAttempts: 3 });
 
   expect(result).toStrictEqual({ attempts: 3, quarantined: true });

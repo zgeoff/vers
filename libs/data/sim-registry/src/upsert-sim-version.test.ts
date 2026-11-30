@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { DB } from '@vers/db';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import type { Kysely } from 'kysely';
-import { createSimVersionRow } from './test-utils/create-sim-version-row';
+import { seedSimVersion } from './test-utils/seed-sim-version';
 import { upsertSimVersion } from './upsert-sim-version';
 
 async function setupTest(): Promise<{ db: Kysely<DB> } & AsyncDisposable> {
@@ -61,7 +61,7 @@ test('it retains a version for exactly the given number of days', async () => {
 test('it refreshes image, provider, bun version, max content version, deploy time, retention, and revives a pruned row on conflict', async () => {
   await using ctx = await setupTest();
 
-  const existing = await createSimVersionRow(ctx.db, {
+  const existing = await seedSimVersion(ctx, {
     bunVersion: '1.2.0',
     deployedAt: new Date('2026-01-01T00:00:00Z'),
     engineHash: 'hash_existing',
@@ -97,7 +97,7 @@ test('it refreshes image, provider, bun version, max content version, deploy tim
 test('it does not insert a second row on conflict', async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { engineHash: 'hash_existing' });
+  await seedSimVersion(ctx, { engineHash: 'hash_existing' });
 
   await upsertSimVersion(ctx.db, {
     bunVersion: '1.4.3',

@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -17,15 +15,18 @@ import { createTestDB, resolveTestServiceKeyPair } from '@vers/service-test-util
 import { createInMemoryMetrics } from '@vers/test-utils/bun';
 import { ORIGIN_CELL, toNodeID } from '@vers/worldmap-core';
 import invariant from 'tiny-invariant';
+import { applyVerifiedSegment } from '../apply/apply-verified-segment';
 import { readAvatarGrants } from '../apply/read-avatar-grants';
 import { readAvatarItems } from '../apply/read-avatar-items';
 import { readAvatarProgress } from '../apply/read-avatar-progress';
 import { network } from '../mocks/network';
 import { readReplayProgress } from '../queue/read-replay-progress';
 import { createReplayCache } from '../replay/create-replay-cache';
-import { createActivityRow } from '../test-utils/create-activity-row';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
+import { seedActivity } from '../test-utils/seed-activity';
+import { seedAppendedCheckpoints } from '../test-utils/seed-appended-checkpoints';
+import { seedAvatar } from '../test-utils/seed-avatar';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
+import { seedTamperedEncounterNode } from '../test-utils/seed-tampered-encounter-node';
 import { runReplayTarget } from './run-replay-target';
 
 async function setupTest() {
@@ -45,23 +46,13 @@ async function setupTest() {
 test('it defers the cache mutation until the caller applies it, never touching the cache itself', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
-  const totalCheckpoints = fixture.checkpoints.length;
-  const firstBatchCount = totalCheckpoints - 1;
-
-  await ctx.db
-    .updateTable('activities')
-    .set({
-      appendedHead: firstBatchCount,
-      lastHash: fixture.checkpoints[firstBatchCount - 1]?.hash,
-    })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
+  const firstBatchCount = fixture.activity.appendedHead;
   const cache = createReplayCache();
 
   const deps = {
@@ -133,7 +124,7 @@ test('it settles the terminal checkpoint reward into the avatar xp and level on 
   await using ctx = await setupTest();
 
   // a non-zero baseline distinguishes the delta add from an absolute overwrite
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: 500,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -184,7 +175,7 @@ test('it settles the terminal checkpoint reward into the avatar xp and level on 
 test('it settles a run verified in two segments to the terminal total, counting nothing twice', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -277,27 +268,15 @@ test('it settles a run verified in two segments to the terminal total, counting 
 test('it settles a matched mid-run segment onto the avatar before the run ends', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
-  const totalCheckpoints = fixture.checkpoints.length;
-  const midRunCount = totalCheckpoints - 1;
+  const midRunCount = fixture.activity.appendedHead;
 
   expect(midRunCount).toBeGreaterThan(0);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', midRunCount)
-    .execute();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: midRunCount, lastHash: fixture.checkpoints[midRunCount - 1]?.hash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -353,7 +332,7 @@ test('it settles a matched mid-run segment onto the avatar before the run ends',
 test('it settles no additional xp when a stale duplicate target misses the already-advanced cursor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -434,7 +413,7 @@ test('it keeps an applied zero-xp activity when a stale redelivery arrives after
     },
   });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     document,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -472,11 +451,14 @@ test('it keeps an applied zero-xp activity when a stale redelivery arrives after
   );
 
   // a later activity's settlement raises the avatar's total past this run's pinned build
-  await ctx.db
-    .updateTable('avatars')
-    .set({ level: buildLevelFromXP(40), xp: 40 })
-    .where('id', '=', fixture.activity.avatarId)
-    .execute();
+  await applyVerifiedSegment(ctx.db, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    expectedVerifiedHead: fixture.activity.appendedHead,
+    settledXP: 0,
+    verifiedHead: fixture.activity.appendedHead,
+    xpDelta: 40,
+  });
 
   const outcome = await ctx.db
     .transaction()
@@ -496,23 +478,19 @@ test('it keeps an applied zero-xp activity when a stale redelivery arrives after
 test("it rejects an activity whose pinned build does not match the avatar's settled xp total", async () => {
   await using ctx = await setupTest();
 
-  const source = await createActivityRow(ctx.db, { status: 'rejected' });
+  const source = await seedActivity(ctx, { status: 'rejected' });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { predecessorActivityId: source.id },
     avatarID: source.avatarId,
+
+    // the predecessor's rejection erased the xp this build banked; the avatar's real settled total
+    // never reached the pinned build's claim
+    avatarSettledXP: 100,
     buildSnapshot: { level: buildLevelFromXP(150), xp: 150 },
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
-
-  // the predecessor's rejection erased the xp this build banked; the avatar's real settled total
-  // never reached the pinned build's claim
-  await ctx.db
-    .updateTable('avatars')
-    .set({ xp: 100 })
-    .where('id', '=', fixture.activity.avatarId)
-    .execute();
 
   const inMemoryMetrics = createInMemoryMetrics();
   const cache = createReplayCache();
@@ -570,23 +548,21 @@ test("it rejects an activity whose pinned build does not match the avatar's sett
 test('it makes no keys dispatch when the target has already verified part of the run', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    verifiedHead: (total) => total - 1,
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
-  const firstBatchCount = totalCheckpoints - 1;
+  const firstBatchCount = fixture.activity.appendedHead;
 
-  await ctx.db
-    .updateTable('activities')
-    .set({
-      appendedHead: firstBatchCount,
-      lastHash: fixture.checkpoints[firstBatchCount - 1]?.hash,
-      verifiedHead: firstBatchCount,
-    })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedAppendedCheckpoints(ctx, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    checkpoints: fixture.checkpoints.slice(firstBatchCount),
+  });
 
   // a mock that throws proves a segment past its first pass never reads the keys service
   network.use(
@@ -627,7 +603,7 @@ test('it makes no keys dispatch when the target has already verified part of the
 test('it verifies an honest sealed content-version-2 row, matching its stamped poolID against the derived truth', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     contentVersion: '2',
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -675,7 +651,7 @@ test("it verifies an honest row sealed under the avatar's own seed, not a shared
   // a fixed id and seed, verified against this test's two-pool content to pick a different pool
   // than userSeed 0 would — a verify pass that reverted to a pinned zero seed would recompute the
   // other pool as truth and reject this honest row, rather than matching by coincidence
-  const avatar = await createAvatarRow(ctx.db, { id: 'avatar_seed_divergent_pool', seed: 700 });
+  const avatar = await seedAvatar(ctx, { id: 'avatar_seed_divergent_pool', seed: 700 });
 
   const document = createMockContentDocument({
     contentVersion: '849851',
@@ -717,7 +693,7 @@ test("it verifies an honest row sealed under the avatar's own seed, not a shared
     },
   });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarID: avatar.id,
     document,
     duration: 80_000,
@@ -803,7 +779,7 @@ test("it rejects a tampered stamped poolID with reason 'descriptor-mismatch'", a
     },
   });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     document,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -822,11 +798,10 @@ test("it rejects a tampered stamped poolID with reason 'descriptor-mismatch'", a
 
   invariant(tamperedPoolID !== undefined, 'the authored document registers more than one pool');
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ encounterNode: { difficulty: 1, poolID: tamperedPoolID } })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedTamperedEncounterNode(ctx, {
+    activityID: fixture.activity.id,
+    encounterNode: { difficulty: 1, poolID: tamperedPoolID },
+  });
 
   const cache = createReplayCache();
 
@@ -864,7 +839,7 @@ test("it rejects a tampered stamped poolID with reason 'descriptor-mismatch'", a
 test("it rejects a tampered stamped encounter node on a continuation row, not just a chain's first activity", async () => {
   await using ctx = await setupTest();
 
-  const genesis = await createHonestActivityFixture(ctx.db, {
+  const genesis = await seedHonestActivity(ctx, {
     // a real mint-and-append only ever opens a continuation once its predecessor has closed —
     // the partial unique index admits one active row per avatar
     activity: { status: 'stopped' },
@@ -872,22 +847,17 @@ test("it rejects a tampered stamped encounter node on a continuation row, not ju
     seed: buildStateFromSeed(3_047_525_658),
   });
 
-  const continuation = await createHonestActivityFixture(ctx.db, {
+  const continuation = await seedHonestActivity(ctx, {
     duration: 80_000,
     chainRow: genesis.chain,
     seed: buildStateFromSeed(1_616_267_014),
+    stamped: { encounterNode: { difficulty: 999 } },
   });
 
   // a real mint copies the sealed secret pair forward from the row it appends onto, and the
   // fixture stamps each row's pair independently
   expect(continuation.activity.secretRef).toBe(genesis.activity.secretRef);
   expect(continuation.activity.avatarId).toBe(genesis.activity.avatarId);
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ encounterNode: { difficulty: 999 } })
-    .where('id', '=', continuation.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -927,7 +897,7 @@ test('it grants a first_clear keyed by the node when a verified segment complete
 
   // a high build level outlives the default weak content regardless of seed, so this run
   // deterministically reaches a completed terminal rather than a failed one
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -1014,7 +984,7 @@ test('it lands no grant when a verified segment ends on a failed terminal', asyn
     },
   });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     document,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -1066,28 +1036,16 @@ test('it lands no grant when a verified segment ends on a failed terminal', asyn
 test('it lands no grant when a stop forward-exits the chain without a completed terminal', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
-  const totalCheckpoints = fixture.checkpoints.length;
-  const midRunCount = totalCheckpoints - 1;
+  const midRunCount = fixture.activity.appendedHead;
 
   expect(midRunCount).toBeGreaterThan(0);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', midRunCount)
-    .execute();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: midRunCount, lastHash: fixture.checkpoints[midRunCount - 1]?.hash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -1131,7 +1089,7 @@ test('it lands no grant when a completed terminal verifies on a non-map-node sco
 
   // a high build level outlives the default weak content regardless of seed, so this run
   // deterministically reaches a completed terminal rather than a failed one
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     chain: { scopeType: 'encounter' },
     duration: 80_000,
@@ -1183,7 +1141,7 @@ test('it grants a first_clear exactly once across a re-verification of an alread
 
   // a high build level outlives the default weak content regardless of seed, so this run
   // deterministically reaches a completed terminal rather than a failed one
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -1250,7 +1208,7 @@ test('it rejects a settled activity whose node no earlier settled clear made rea
   await using ctx = await setupTest();
 
   // a completed terminal at '1_0' with no grant making the origin — and thus '1_0' — reachable
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     completedNodeIDs: [],
     duration: 80_000,
@@ -1294,7 +1252,7 @@ test('it verifies a world-map-node run whose scope is connected to a verified fi
   await using ctx = await setupTest();
 
   // the default fixture seeds a first-clear grant for a node adjacent to its own scope
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -1342,7 +1300,7 @@ test('it rejects a world-map-node run whose scope is not connected to any comple
 
   const inMemoryMetrics = createInMemoryMetrics();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     chain: { scopeId: '40_40' },
     completedNodeIDs: [],
@@ -1390,12 +1348,12 @@ test('it rejects a world-map-node run whose scope is not connected to any comple
 test('it cascades a build mismatch through a chain of successors, once the run they banked xp from rejects', async () => {
   await using ctx = await setupTest();
 
-  const rejected = await createActivityRow(ctx.db, { status: 'rejected' });
+  const rejected = await seedActivity(ctx, { status: 'rejected' });
 
   // each successor's pinned build optimistically banked more of the rejected run's xp than the
   // avatar's settled total actually carries; both are stopped rather than active so they can
   // coexist with each other under the avatar's single-active-run index
-  const successorA = await createHonestActivityFixture(ctx.db, {
+  const successorA = await seedHonestActivity(ctx, {
     activity: { predecessorActivityId: rejected.id, status: 'stopped' },
     avatarID: rejected.avatarId,
     buildSnapshot: { level: buildLevelFromXP(80), xp: 80 },
@@ -1403,7 +1361,7 @@ test('it cascades a build mismatch through a chain of successors, once the run t
     seed: buildStateFromSeed(1_616_267_014),
   });
 
-  const successorB = await createHonestActivityFixture(ctx.db, {
+  const successorB = await seedHonestActivity(ctx, {
     activity: { predecessorActivityId: successorA.activity.id, status: 'stopped' },
     avatarID: rejected.avatarId,
     buildSnapshot: { level: buildLevelFromXP(120), xp: 120 },
@@ -1466,7 +1424,7 @@ test('it cascades a build mismatch through a chain of successors, once the run t
 test('it settles an unrelated successor once its zero-xp predecessor rejects', async () => {
   await using ctx = await setupTest();
 
-  const predecessor = await createHonestActivityFixture(ctx.db, {
+  const predecessor = await seedHonestActivity(ctx, {
     buildSnapshot: { level: 1, xp: 0 },
     chain: { scopeId: '41_41' },
     completedNodeIDs: [],
@@ -1507,7 +1465,7 @@ test('it settles an unrelated successor once its zero-xp predecessor rejects', a
   expect(avatarAfterReject).toStrictEqual({ level: buildLevelFromXP(0), xp: 0 });
 
   // the successor banked none of the rejected predecessor's xp
-  const successor = await createHonestActivityFixture(ctx.db, {
+  const successor = await seedHonestActivity(ctx, {
     activity: { predecessorActivityId: predecessor.activity.id },
     avatarID: predecessor.activity.avatarId,
     buildSnapshot: { level: 1, xp: 0 },
@@ -1537,7 +1495,7 @@ test('it never rejects a world-map-node run at the origin for reachability, even
 
   const originID = toNodeID(ORIGIN_CELL[0], ORIGIN_CELL[1]);
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     chain: { scopeId: originID },
     completedNodeIDs: [],
@@ -1577,7 +1535,7 @@ test('it never rejects a world-map-node run at the origin for reachability, even
 test('it never rejects a non-world_map_node scope for reachability', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: buildXPThreshold(50),
     chain: { scopeType: 'encounter' },
     completedNodeIDs: [],
@@ -1619,7 +1577,7 @@ test('it mints an old activity through its pinned content version interpreter af
 
   const document = createMockContentDocument({ contentVersion: '2' });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     document,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),

@@ -1,13 +1,12 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { getLogger, resetSync } from '@logtape/logtape';
 import type { ErrorEvent } from '@sentry/bun';
 import { createContentVersion, makeContentDocumentLoader } from '@vers/content-registry';
+import type { CheckpointPayload } from '@vers/contract-activity';
 import { buildCheckpointHash } from '@vers/contract-activity';
 import { createMockContentDocument } from '@vers/contract-activity/test-utils';
 import type { AvatarItems } from '@vers/db';
-import { readActivityStatus, toJSON } from '@vers/db';
+import { readActivityStatus, transitionActivityStatus } from '@vers/db';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { buildLevelFromXP, buildSimulationInput } from '@vers/idle-core';
 import { createSimulationDriver } from '@vers/idle-core/replay';
@@ -16,7 +15,7 @@ import { buildMockScopeSecret, mockKeysService } from '@vers/mock-services/keys'
 import { setSentryHandleForTesting, startErrorReporting } from '@vers/service-runtime';
 import { createTestDB, resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
 import { withTraceContext } from '@vers/service-utils';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { createTraceContext } from '@vers/trace';
 import { waitFor } from '@zgeoff/testing';
@@ -29,11 +28,13 @@ import { network } from '../mocks/network';
 import { readChainAnchors } from '../queue/read-chain-anchors';
 import { readReplayProgress } from '../queue/read-replay-progress';
 import { createReplayCache } from '../replay/create-replay-cache';
-import { createActivityRow } from '../test-utils/create-activity-row';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
 import { createRemoteReplayProvider } from '../test-utils/create-remote-replay-provider';
-import { updateAvatarChainsReplayPending } from '../test-utils/update-avatar-chains-replay-pending';
+import { seedActivity } from '../test-utils/seed-activity';
+import { seedAppendedCheckpoints } from '../test-utils/seed-appended-checkpoints';
+import { seedAvatar } from '../test-utils/seed-avatar';
+import { seedElapsedReplayBackoff } from '../test-utils/seed-elapsed-replay-backoff';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
+import { seedTamperedCheckpoint } from '../test-utils/seed-tampered-checkpoint';
 import { runReplayIteration } from './run-replay-iteration';
 
 // the worker's own `db.transaction()` per iteration commits mid-test across several calls, which
@@ -55,7 +56,7 @@ async function setupTest() {
 test('it replays an honest full stream, matches, and advances the verified head exactly once', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -96,7 +97,7 @@ test('it replays an honest full stream, matches, and advances the verified head 
 test('it mints one reward per slot earned by the verified stream', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -137,34 +138,21 @@ test('it mints one reward per slot earned by the verified stream', async () => {
 test('it verifies a later batch from held state, not a fresh from-Started replay', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  // The stored stream carries only one terminal checkpoint, always its last — splitting one
+  // short of the end keeps both batches non-terminal, so the driver stays cached across both.
+  // claimed time stays at the whole stream's, so the later batch fits under the duration cap.
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => Math.max(1, Math.floor((total - 1) / 2)),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
-
-  // The stored stream carries only one terminal checkpoint, always its last — splitting one
-  // short of the end keeps both batches non-terminal, so the driver stays cached across both.
   const secondBatchCount = totalCheckpoints - 1;
-  const firstBatchCount = Math.max(1, Math.floor(secondBatchCount / 2));
+  const firstBatchCount = fixture.activity.appendedHead;
 
   expect(firstBatchCount).toBeGreaterThan(0);
   expect(firstBatchCount).toBeLessThan(secondBatchCount);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', firstBatchCount)
-    .execute();
-
-  const firstBatchLastHash = fixture.checkpoints[firstBatchCount - 1]?.hash;
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: firstBatchCount, lastHash: firstBatchLastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -188,29 +176,11 @@ test('it verifies a later batch from held state, not a fresh from-Started replay
 
   const remaining = fixture.checkpoints.slice(firstBatchCount, secondBatchCount);
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      remaining.map((checkpoint) => ({
-        activityId: fixture.activity.id,
-        hash: checkpoint.hash,
-        payload: toJSON(checkpoint.payload),
-        prevHash: checkpoint.prevHash,
-        version: checkpoint.version,
-      })),
-    )
-    .execute();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({
-      appendedHead: secondBatchCount,
-      lastHash: fixture.checkpoints[secondBatchCount - 1]?.hash,
-    })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
-  await updateAvatarChainsReplayPending(ctx.db, fixture.activity.avatarId);
+  await seedAppendedCheckpoints(ctx, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    checkpoints: remaining,
+  });
 
   const secondOutcome = await runReplayIteration(deps, cache);
 
@@ -237,7 +207,7 @@ test('it verifies a later batch from held state, not a fresh from-Started replay
 test('it rejects a checkpoint with a forged continuation seed, rewinds the chain, and voids an active successor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -262,14 +232,14 @@ test('it rejects a checkpoint with a forged continuation seed, rewinds the chain
     version: targetVersion,
   });
 
-  await ctx.db
-    .updateTable('activityCheckpoints')
-    .set({ hash: tamperedHash, payload: toJSON(tamperedPayload) })
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '=', targetVersion)
-    .execute();
+  await seedTamperedCheckpoint(ctx, {
+    activityID: fixture.activity.id,
+    hash: tamperedHash,
+    payload: tamperedPayload,
+    version: targetVersion,
+  });
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     avatarId: fixture.activity.avatarId,
     scopeId: fixture.activity.scopeId,
     scopeType: fixture.activity.scopeType,
@@ -320,7 +290,7 @@ test('it settles no xp and drops the rejected activity from the pending anchor w
 
   // a non-zero baseline proves rejection preserves legitimately settled progression rather than
   // passing because there was nothing to lose
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     avatarSettledXP: 500,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -344,12 +314,12 @@ test('it settles no xp and drops the rejected activity from the pending anchor w
     version: targetVersion,
   });
 
-  await ctx.db
-    .updateTable('activityCheckpoints')
-    .set({ hash: tamperedHash, payload: toJSON(tamperedPayload) })
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '=', targetVersion)
-    .execute();
+  await seedTamperedCheckpoint(ctx, {
+    activityID: fixture.activity.id,
+    hash: tamperedHash,
+    payload: tamperedPayload,
+    version: targetVersion,
+  });
 
   const cache = createReplayCache();
 
@@ -390,7 +360,7 @@ test('it settles no xp and drops the rejected activity from the pending anchor w
 test('it rejects a checkpoint with a forged chain position', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -413,12 +383,12 @@ test('it rejects a checkpoint with a forged chain position', async () => {
     version: targetVersion,
   });
 
-  await ctx.db
-    .updateTable('activityCheckpoints')
-    .set({ hash: tamperedHash, payload: toJSON(tamperedPayload) })
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '=', targetVersion)
-    .execute();
+  await seedTamperedCheckpoint(ctx, {
+    activityID: fixture.activity.id,
+    hash: tamperedHash,
+    payload: tamperedPayload,
+    version: targetVersion,
+  });
 
   const cache = createReplayCache();
 
@@ -440,7 +410,7 @@ test('it rejects a checkpoint with a forged chain position', async () => {
 test('it rejects a checkpoint claiming the wrong entropy source', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -450,7 +420,7 @@ test('it rejects a checkpoint claiming the wrong entropy source', async () => {
 
   invariant(target, 'the fixture always stores a checkpoint at the tampered version');
 
-  const tamperedPayload = { ...target.payload, entropySource: 'device-key' };
+  const tamperedPayload: CheckpointPayload = { ...target.payload, entropySource: 'device-key' };
 
   const tamperedHash = buildCheckpointHash({
     chainIndex: tamperedPayload.chainIndex,
@@ -463,12 +433,12 @@ test('it rejects a checkpoint claiming the wrong entropy source', async () => {
     version: targetVersion,
   });
 
-  await ctx.db
-    .updateTable('activityCheckpoints')
-    .set({ hash: tamperedHash, payload: toJSON(tamperedPayload) })
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '=', targetVersion)
-    .execute();
+  await seedTamperedCheckpoint(ctx, {
+    activityID: fixture.activity.id,
+    hash: tamperedHash,
+    payload: tamperedPayload,
+    version: targetVersion,
+  });
 
   const cache = createReplayCache();
 
@@ -490,7 +460,7 @@ test('it rejects a checkpoint claiming the wrong entropy source', async () => {
 test('it rejects a checkpoint with a forged reward total', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -500,12 +470,11 @@ test('it rejects a checkpoint with a forged reward total', async () => {
 
   invariant(target, 'the fixture always stores a checkpoint at the tampered version');
 
-  await ctx.db
-    .updateTable('activityCheckpoints')
-    .set({ payload: toJSON({ ...target.payload, rewards: { xp: 999_999 } }) })
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '=', targetVersion)
-    .execute();
+  await seedTamperedCheckpoint(ctx, {
+    activityID: fixture.activity.id,
+    payload: { ...target.payload, rewards: { xp: 999_999 } },
+    version: targetVersion,
+  });
 
   const cache = createReplayCache();
 
@@ -527,16 +496,11 @@ test('it rejects a checkpoint with a forged reward total', async () => {
 test('it rejects a wrong continuation seed', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { seed: 'ff'.repeat(16) },
   });
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ seed: 'ff'.repeat(16) })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -562,16 +526,11 @@ test('it rejects a wrong continuation seed', async () => {
 test('it parks an activity stamped with an unknown sim version', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'never-registered-hash' },
   });
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'never-registered-hash' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -607,16 +566,11 @@ test('it parks an activity stamped with an unknown sim version', async () => {
 test('it parks a stopped activity, leaving its chain claimable again', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'never-registered-hash', status: 'stopped' },
   });
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'never-registered-hash', status: 'stopped' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -656,18 +610,13 @@ test('it parks a stopped activity, leaving its chain claimable again', async () 
 test('it parks an activity stamped with a retention-expired sim version', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'pruned-hash' },
   });
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'pruned-hash' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
-  await createSimVersionRow(ctx.db, { engineHash: 'pruned-hash', status: 'pruned' });
+  await seedSimVersion(ctx, { engineHash: 'pruned-hash', status: 'pruned' });
 
   const cache = createReplayCache();
 
@@ -699,19 +648,14 @@ test('it parks an activity stamped with a retention-expired sim version', async 
 test('it parks rather than rejects when the duration cap trips before the expected checkpoint count', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
-    duration: 80_000,
-    seed: buildStateFromSeed(3_047_525_658),
-  });
-
   // A claimed time far below what the stored stream actually took sizes a duration cap the
   // engine can't reach even on a fresh, honest replay — an operational bound trip, not evidence
   // the stream itself is dishonest.
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedTimeMs: 100 })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  const fixture = await seedHonestActivity(ctx, {
+    duration: 80_000,
+    seed: buildStateFromSeed(3_047_525_658),
+    stamped: { appendedTimeMs: 100 },
+  });
 
   const cache = createReplayCache();
 
@@ -747,16 +691,11 @@ test('it parks rather than rejects when the duration cap trips before the expect
 test('it writes the park line once the park commits', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'never-registered-hash' },
   });
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'never-registered-hash' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const logs = createInMemoryLogs({ lowestLevel: 'warning' });
 
@@ -795,16 +734,11 @@ test('it writes the park line once the park commits', async () => {
 test('it writes no park line when the park rolls back', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'never-registered-hash' },
   });
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'never-registered-hash' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   await sql`
     create function refuse_park() returns trigger language plpgsql as $$
@@ -854,19 +788,14 @@ test('it writes no park line when the park rolls back', async () => {
 test('it writes the quarantine line once the quarantine commits', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { replayAttempts: 4 },
+    verifiedHead: (total) => Math.floor(total / 2),
   });
 
   const firstBatchCount = Math.floor(fixture.checkpoints.length / 2);
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ replayAttempts: 4, verifiedHead: firstBatchCount })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
   const cache = createReplayCache();
 
   const corruptInput = buildSimulationInput(
@@ -925,18 +854,14 @@ test('it writes the quarantine line once the quarantine commits', async () => {
 test('it writes no quarantine line when the quarantine rolls back', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { replayAttempts: 4 },
+    verifiedHead: (total) => Math.floor(total / 2),
   });
 
   const firstBatchCount = Math.floor(fixture.checkpoints.length / 2);
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ replayAttempts: 4, verifiedHead: firstBatchCount })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   await sql`
     create function refuse_quarantine() returns trigger language plpgsql as $$
@@ -1022,18 +947,13 @@ test('it writes no quarantine line when the quarantine rolls back', async () => 
 test('it backs off an activity without counting an attempt or parking it when the provider is unavailable', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'unreachable-provider-hash' },
   });
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'unreachable-provider-hash' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: 'unreachable-provider-hash',
     providerUrl: 'http://127.0.0.1:1',
     retainedUntil: new Date(Date.now() + 86_400_000),
@@ -1077,7 +997,7 @@ test('it backs off an activity without counting an attempt or parking it when th
 test('it backs off an activity when the keys service is unreachable on its first pass, and verifies it once the keys service recovers', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -1133,11 +1053,7 @@ test('it backs off an activity when the keys service is unreachable on its first
 
   keysReachable = true;
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ replayBackoffUntil: new Date(Date.now() - 1000) })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedElapsedReplayBackoff(ctx, { activityID: fixture.activity.id });
 
   const recovered = await runReplayIteration(deps, cache);
 
@@ -1159,7 +1075,7 @@ test('it backs off an activity when the keys service is unreachable on its first
 test('it backs off an activity and settles nothing when the keys service fails during the reward mint', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -1206,7 +1122,7 @@ test('it backs off an activity and settles nothing when the keys service fails d
 test('it backs off an activity when the iteration deadline fires while a dependency hangs', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -1249,20 +1165,14 @@ test('it backs off an activity when the iteration deadline fires while a depende
 test('it evicts and rebuilds from Started when the cached driver no longer matches the loaded segment', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    verifiedHead: (total) => total - 1,
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
   const firstBatchCount = totalCheckpoints - 1;
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ verifiedHead: firstBatchCount })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
   const cache = createReplayCache();
   const staleContent = createMockContentDocument({ contentVersion: '2' }).encounter;
 
@@ -1313,20 +1223,15 @@ test('it evicts and rebuilds from Started when the cached driver no longer match
 test('it backs off an unexpected replay error without counting an attempt', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'stamped-hash-the-provider-disowns' },
   });
 
   const remote = await createRemoteReplayProvider('providers-actual-hash');
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'stamped-hash-the-provider-disowns' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: 'stamped-hash-the-provider-disowns',
     providerUrl: remote.url,
     retainedUntil: new Date(Date.now() + 86_400_000),
@@ -1368,20 +1273,15 @@ test('it backs off an unexpected replay error without counting an attempt', asyn
 test('it reports an iteration failure exactly once when a target was claimed', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    stamped: { simVersion: 'stamped-hash-the-provider-disowns' },
   });
 
   const remote = await createRemoteReplayProvider('providers-actual-hash');
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ simVersion: 'stamped-hash-the-provider-disowns' })
-    .where('id', '=', fixture.activity.id)
-    .execute();
-
-  await createSimVersionRow(ctx.db, {
+  await seedSimVersion(ctx, {
     engineHash: 'stamped-hash-the-provider-disowns',
     providerUrl: remote.url,
     retainedUntil: new Date(Date.now() + 86_400_000),
@@ -1432,9 +1332,10 @@ test('it reports an iteration failure exactly once when a target was claimed', a
 test('it does not reject a divergence that fails to reproduce on the fresh confirm replay', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
+    verifiedHead: (total) => Math.floor(total / 2),
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
@@ -1442,12 +1343,6 @@ test('it does not reject a divergence that fails to reproduce on the fresh confi
 
   expect(firstBatchCount).toBeGreaterThan(0);
   expect(firstBatchCount).toBeLessThan(totalCheckpoints);
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ verifiedHead: firstBatchCount })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -1511,8 +1406,9 @@ test('it does not reject a divergence that fails to reproduce on the fresh confi
 test("it advances the chain verified anchor from a user-stopped activity's tail, and an honest successor verifies", async () => {
   await using ctx = await setupTest();
 
-  const predecessor = await createHonestActivityFixture(ctx.db, {
+  const predecessor = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -1521,12 +1417,6 @@ test("it advances the chain verified anchor from a user-stopped activity's tail,
   const tail = predecessor.checkpoints[tailCount - 1];
 
   invariant(tail, 'the fixture always stores a checkpoint at the trimmed tail');
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: tailCount, lastHash: tail.hash })
-    .where('id', '=', predecessor.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -1561,7 +1451,7 @@ test("it advances the chain verified anchor from a user-stopped activity's tail,
     ...expectedAnchor,
   });
 
-  const successor = await createHonestActivityFixture(ctx.db, {
+  const successor = await seedHonestActivity(ctx, {
     duration: 80_000,
     chainRow: predecessor.chain,
     seed: expectedAnchor.verifiedNextSeed,
@@ -1588,8 +1478,9 @@ test("it advances the chain verified anchor from a user-stopped activity's tail,
 test("it advances the chain verified anchor from a capped activity's tail, and an honest successor verifies", async () => {
   await using ctx = await setupTest();
 
-  const predecessor = await createHonestActivityFixture(ctx.db, {
+  const predecessor = await seedHonestActivity(ctx, {
     activity: { status: 'capped' },
+    appendedHead: (total) => total - 1,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -1598,12 +1489,6 @@ test("it advances the chain verified anchor from a capped activity's tail, and a
   const tail = predecessor.checkpoints[tailCount - 1];
 
   invariant(tail, 'the fixture always stores a checkpoint at the trimmed tail');
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: tailCount, lastHash: tail.hash })
-    .where('id', '=', predecessor.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -1638,7 +1523,7 @@ test("it advances the chain verified anchor from a capped activity's tail, and a
     ...expectedAnchor,
   });
 
-  const successor = await createHonestActivityFixture(ctx.db, {
+  const successor = await seedHonestActivity(ctx, {
     duration: 80_000,
     chainRow: predecessor.chain,
     seed: expectedAnchor.verifiedNextSeed,
@@ -1667,9 +1552,10 @@ test('it reconciles the anchor once a successor claims a forward-exited predeces
 
   // A pinned avatar id keeps the sealed content derivation — and with it both fixtures' checkpoint
   // timelines — identical across runs; a random id would re-derive a different pool each run.
-  const avatar = await createAvatarRow(ctx.db, { id: 'avatar_reconcile' });
+  const avatar = await seedAvatar(ctx, { id: 'avatar_reconcile' });
 
-  const predecessor = await createHonestActivityFixture(ctx.db, {
+  const predecessor = await seedHonestActivity(ctx, {
+    appendedHead: (total) => total - 1,
     avatarID: avatar.id,
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -1679,12 +1565,6 @@ test('it reconciles the anchor once a successor claims a forward-exited predeces
   const tail = predecessor.checkpoints[tailCount - 1];
 
   invariant(tail, 'the fixture always stores a checkpoint at the trimmed tail');
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: tailCount, lastHash: tail.hash })
-    .where('id', '=', predecessor.activity.id)
-    .execute();
 
   const cache = createReplayCache();
 
@@ -1719,11 +1599,10 @@ test('it reconciles the anchor once a successor claims a forward-exited predeces
 
   expect(idleOutcome).toStrictEqual({ kind: 'idle' });
 
-  await ctx.db
-    .updateTable('activities')
-    .set({ status: 'stopped' })
-    .where('id', '=', predecessor.activity.id)
-    .execute();
+  await transitionActivityStatus(ctx.db, predecessor.activity.id, {
+    from: ['active'],
+    to: 'stopped',
+  }).execute();
 
   const expectedAnchor = {
     verifiedChainIndex: tail.payload.chainIndex,
@@ -1733,7 +1612,7 @@ test('it reconciles the anchor once a successor claims a forward-exited predeces
   // This reconciled seed's authored encounter resolves to a terminal checkpoint at 66,250ms of
   // simulated time; a 60s duration keeps the successor mid-run so its own match never advances
   // the chain, leaving the reconciliation above as the only write to assert against.
-  const successor = await createHonestActivityFixture(ctx.db, {
+  const successor = await seedHonestActivity(ctx, {
     duration: 60_000,
     chainRow: predecessor.chain,
     seed: expectedAnchor.verifiedNextSeed,
@@ -1772,7 +1651,7 @@ test('it reconciles the anchor once a successor claims a forward-exited predeces
 test('it leaves the anchor untouched for a stopped activity whose only checkpoint is Started, and an honest successor verifies from it', async () => {
   await using ctx = await setupTest();
 
-  const predecessor = await createHonestActivityFixture(ctx.db, {
+  const predecessor = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 1,
     seed: buildStateFromSeed(3_047_525_658),
@@ -1810,7 +1689,7 @@ test('it leaves the anchor untouched for a stopped activity whose only checkpoin
     verifiedNextSeed: predecessor.chain.verifiedNextSeed,
   });
 
-  const successor = await createHonestActivityFixture(ctx.db, {
+  const successor = await seedHonestActivity(ctx, {
     duration: 80_000,
     chainRow: predecessor.chain,
     seed: predecessor.chain.verifiedNextSeed,

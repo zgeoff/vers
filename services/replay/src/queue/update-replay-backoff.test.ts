@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readActivityStatus } from '@vers/db';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import invariant from 'tiny-invariant';
-import { createActivityRow } from '../test-utils/create-activity-row';
+import { seedActivity } from '../test-utils/seed-activity';
 import { readReplayProgress } from './read-replay-progress';
 import { updateReplayBackoff } from './update-replay-backoff';
 
@@ -15,7 +15,7 @@ async function setupTest() {
 test('it backs a first failure off by 30 seconds and leaves the status alone', async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, { appendedHead: 1, status: 'stopped' });
+  const activity = await seedActivity(ctx, { appendedHead: 1, status: 'stopped' });
 
   const before = Date.now();
 
@@ -45,7 +45,7 @@ test('it backs a first failure off by 30 seconds and leaves the status alone', a
 test('it doubles the wait on each consecutive failure', async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, { appendedHead: 1, replayBackoffs: 3 });
+  const activity = await seedActivity(ctx, { appendedHead: 1, replayBackoffs: 3 });
 
   const before = Date.now();
 
@@ -58,7 +58,7 @@ test('it doubles the wait on each consecutive failure', async () => {
 test('it caps the wait at 15 minutes', async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, { appendedHead: 1, replayBackoffs: 12 });
+  const activity = await seedActivity(ctx, { appendedHead: 1, replayBackoffs: 12 });
 
   const before = Date.now();
 
@@ -70,7 +70,7 @@ test('it caps the wait at 15 minutes', async () => {
 test('it skips the backoff when another worker already verified past the guarded head', async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, { appendedHead: 3, verifiedHead: 3 });
+  const activity = await seedActivity(ctx, { appendedHead: 3, verifiedHead: 3 });
   const result = await updateReplayBackoff(ctx.db, { activityID: activity.id, verifiedHead: 1 });
 
   expect(result).toBeUndefined();
