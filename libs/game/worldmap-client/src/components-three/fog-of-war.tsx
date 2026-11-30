@@ -10,12 +10,12 @@ import {
   RedFormat,
   UnsignedByteType,
 } from 'three';
+import { mx_noise_float, positionWorld, texture, time } from 'three/tsl';
+import type { TextureNode } from 'three/webgpu';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { NODE_POSITION_SCALING_FACTOR } from '../consts';
 import { useFogViewport } from '../state/use-fog-viewport';
 import { useRevealSources } from '../state/use-reveal-sources';
-import type { TSLMathNode, TSLTextureNode } from './scene-tsl';
-import { sceneTSL } from './scene-tsl';
 
 const FOG_FALLOFF = 3;
 const FOG_TEXELS_PER_CELL = 4;
@@ -69,7 +69,7 @@ interface FogPlaneResources {
   readonly density: DensityBuffer;
   readonly geometry: BufferGeometry;
   readonly material: MeshBasicNodeMaterial;
-  readonly textureNode: TSLTextureNode;
+  readonly textureNode: TextureNode;
 }
 
 function FogPlane(props: Readonly<FogPlaneProps>) {
@@ -109,7 +109,7 @@ function createFogPlaneResources(
 
   updateDensityBytes(density.bytes, field);
 
-  const textureNode = sceneTSL.texture(buildDensityTexture(density));
+  const textureNode = texture(buildDensityTexture(density));
 
   const material = new MeshBasicNodeMaterial({
     color: SHROUD_COLOR,
@@ -117,7 +117,7 @@ function createFogPlaneResources(
     transparent: true,
   });
 
-  material.opacityNode = sceneTSL.toNode(buildBillowedOpacity(textureNode.x));
+  material.opacityNode = buildBillowedOpacity(textureNode.x);
 
   return {
     applied: { field, viewport },
@@ -156,15 +156,15 @@ const FOG_BILLOW_SCALE = 0.045;
 const FOG_BILLOW_EDGE = 0.35;
 const FOG_BILLOW_DEEP = 0.08;
 
-function buildBillowedOpacity(density: TSLMathNode): TSLMathNode {
-  const ground = sceneTSL.positionWorld.xz;
-  const clock = sceneTSL.time;
+function buildBillowedOpacity(density: TextureNode['x']) {
+  const ground = positionWorld.xz;
+  const clock = time;
   const band = density.mul(density.oneMinus()).mul(4);
   // noise coordinates come from world position, not uv, so drifting the camera never drags the
   // billow along with the quad
   const drift = ground.mul(FOG_BILLOW_SCALE);
-  const coarse = sceneTSL.mx_noise_float(drift.add(clock.mul(0.24)));
-  const fine = sceneTSL.mx_noise_float(drift.mul(2.3).sub(clock.mul(0.31)));
+  const coarse = mx_noise_float(drift.add(clock.mul(0.24)));
+  const fine = mx_noise_float(drift.mul(2.3).sub(clock.mul(0.31)));
   const billow = coarse.mul(0.7).add(fine.mul(0.3));
   // a small density-proportional term added to the band term so deep fog keeps a faint internal
   // churn
