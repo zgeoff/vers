@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, expectTypeOf, test } from 'bun:test';
 import {
   CamelCasePlugin,
   DummyDriver,
@@ -9,6 +9,7 @@ import {
 } from 'kysely';
 import type { DB } from './schema.generated';
 import { transitionActivityStatus } from './transition-activity-status';
+import type { ActivityStatusMove } from './types';
 
 function setupTest() {
   const db = new Kysely<DB>({
@@ -85,10 +86,18 @@ test('it moves every row a filter matches', () => {
 test('it refuses a move the table lacks', () => {
   const ctx = setupTest();
 
-  expect(() => {
-    // @ts-expect-error -- a parked row never moves to rejected, so the type refuses the move too
-    transitionActivityStatus(ctx.db, 'activity-1', { from: ['parked'], to: 'rejected' });
-  }).toThrowWithMessage(Error, /refuses a move to rejected from parked/u);
+  expect(() =>
+    Reflect.apply(transitionActivityStatus, undefined, [
+      ctx.db,
+      'activity-1',
+      { from: ['parked'], to: 'rejected' },
+    ]),
+  ).toThrowWithMessage(Error, /refuses a move to rejected from parked/u);
+});
+
+test('it refuses a move the table lacks at compile time', () => {
+  expectTypeOf<'parked'>().not.toExtend<ActivityStatusMove<'rejected'>['from'][number]>();
+  expectTypeOf<'active'>().toExtend<ActivityStatusMove<'rejected'>['from'][number]>();
 });
 
 test('it refuses a move that names no source status', () => {

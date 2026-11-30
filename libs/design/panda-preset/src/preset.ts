@@ -34,9 +34,22 @@ export const preset = definePreset({
   presets: [
     presetBase,
 
-    // @ts-expect-error - pandacss's bundled default preset doesn't satisfy its own
-    // Preset type under exactOptionalPropertyTypes
-    presetPanda,
+    // pandacss's bundled default preset types five token groups as possibly undefined, which its
+    // own Preset type rejects under exactOptionalPropertyTypes
+    {
+      ...presetPanda,
+      theme: {
+        ...presetPanda.theme,
+        tokens: {
+          ...presetPanda.theme.tokens,
+          fonts: presetPanda.theme.tokens.fonts ?? {},
+          fontSizes: presetPanda.theme.tokens.fontSizes ?? {},
+          fontWeights: presetPanda.theme.tokens.fontWeights ?? {},
+          letterSpacings: presetPanda.theme.tokens.letterSpacings ?? {},
+          lineHeights: presetPanda.theme.tokens.lineHeights ?? {},
+        },
+      },
+    },
   ],
   theme: {
     extend: {

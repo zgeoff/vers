@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
 import { call } from '@orpc/server';
 import type { ErrorEvent } from '@sentry/bun';
@@ -75,10 +75,17 @@ test('#sendWelcome it delivers the email on drain, sending the job id as the ide
 test('#sendWelcome it rejects invalid input', async () => {
   await using ctx = await setupTest();
 
-  // @ts-expect-error -- exercising the runtime rejection of input the type system would reject too
-  const sent = ctx.client.sendWelcome({ to: 'not-an-email', verificationCode: '123456' });
+  const sent: Promise<unknown> = Reflect.apply(ctx.client.sendWelcome, undefined, [
+    { to: 'not-an-email', verificationCode: '123456' },
+  ]);
 
   expect(sent).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+});
+
+test('#sendWelcome it refuses input without the expiry and the link at compile time', () => {
+  type Input = Parameters<ReturnType<typeof buildRPCTestClient<EmailContract>>['sendWelcome']>[0];
+
+  expectTypeOf<{ to: string; verificationCode: string }>().not.toExtend<Input>();
 });
 
 test('#sendExistingAccount it enqueues and delivers with the tried-to-signup address as a prop', async () => {
