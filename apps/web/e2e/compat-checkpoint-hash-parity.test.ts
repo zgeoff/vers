@@ -1,22 +1,22 @@
 import { buildCheckpointHash } from '@vers/contract-activity';
 import { expect, test } from '../src/test-utils/test';
 
-const FROZEN_DIGEST = 'c51bad8035095b3d570dd972bd05c7a686b403b2f7db11dbe0fc83e6e9e4150e';
-
-const CANONICAL_JSON = JSON.stringify([
-  'hash_0',
-  1,
-  1,
-  'seed_0',
-  'seed_1',
-  12,
-  'tick',
-  'server-key',
-]);
-
 test('it derives the same frozen digest from the contract call and from browser WebCrypto', async ({
   page,
 }) => {
+  const frozenDigest = 'c51bad8035095b3d570dd972bd05c7a686b403b2f7db11dbe0fc83e6e9e4150e';
+
+  const canonicalJSON = JSON.stringify([
+    'hash_0',
+    1,
+    1,
+    'seed_0',
+    'seed_1',
+    12,
+    'tick',
+    'server-key',
+  ]);
+
   expect(
     buildCheckpointHash({
       chainIndex: 1,
@@ -28,7 +28,7 @@ test('it derives the same frozen digest from the contract call and from browser 
       type: 'tick',
       version: 1,
     }),
-  ).toBe(FROZEN_DIGEST);
+  ).toBe(frozenDigest);
 
   await page.goto('/');
 
@@ -38,7 +38,7 @@ test('it derives the same frozen digest from the contract call and from browser 
     return [...new Uint8Array(digestBuffer)]
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');
-  }, CANONICAL_JSON);
+  }, canonicalJSON);
 
-  expect(browserDigest).toBe(FROZEN_DIGEST);
+  expect(browserDigest).toBe(frozenDigest);
 });

@@ -256,20 +256,11 @@
       }
     },
     {
-      // the full-stack e2e database seeds its demo accounts once, as a standalone script that runs
-      // against a real stack, so it is no test seed and has no test beside it
-      "files": ["**/apps/web/src/test-utils/create-stack-seed.ts"],
-      "rules": {
-        "zgeoff/seed-only": "off"
-      }
-    },
-    {
-      // the Playwright suite moved into e2e/ with its tests as they were, and they still keep
-      // module-level helpers and one fixed delay; the change that reshapes the offline and device
-      // tests into journeys plus unit tests removes this override
+      // the rule counts `test` as the test function only when it comes from bun:test, so it flags
+      // every Playwright test call; the oxlint-config release that teaches it Playwright removes
+      // this override
       "files": ["**/apps/web/e2e/**"],
       "rules": {
-        "zgeoff/no-test-sleep": "off",
         "zgeoff/setup-test-only": "off"
       }
     },
