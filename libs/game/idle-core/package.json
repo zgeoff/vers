@@ -10,7 +10,7 @@
     "./test-utils": "./src/test-utils/index.ts"
   },
   "scripts": {
-    "bench": "bun src/replay.bench.ts",
+    "bench": "rig bench",
     "test": "bun test --randomize",
     "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
   },
@@ -27,8 +27,8 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/rig": "catalog:",
     "@zgeoff/testing": "catalog:",
-    "mitata": "catalog:",
     "typescript": "catalog:"
   }
 }

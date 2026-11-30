@@ -141,7 +141,6 @@
       "lefthook": "2.2.2",
       "lighthouse": "13.6.0",
       "lru-cache": "11.5.3",
-      "mitata": "1.0.34",
       "msw": "3.0.4",
       "ora": "9.4.1",
       "oxfmt": "0.74.0",
