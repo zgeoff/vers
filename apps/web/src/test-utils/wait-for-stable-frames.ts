@@ -9,7 +9,7 @@ const STABLE_GATE_BUDGET_MS = 60 * 1000;
 // pipelines
 export async function waitForStableFrames(page: Page): Promise<void> {
   const settled = await page.evaluate(
-    ({ budgetMs, stableFrameCount, thresholdMs }) =>
+    (options) =>
       new Promise<boolean>((resolve) => {
         const startedAt = performance.now();
         let consecutiveStableFrames = 0;
@@ -20,15 +20,15 @@ export async function waitForStableFrames(page: Page): Promise<void> {
           const gap = now - last;
 
           last = now;
-          consecutiveStableFrames = gap < thresholdMs ? consecutiveStableFrames + 1 : 0;
+          consecutiveStableFrames = gap < options.thresholdMs ? consecutiveStableFrames + 1 : 0;
 
-          if (consecutiveStableFrames >= stableFrameCount) {
+          if (consecutiveStableFrames >= options.stableFrameCount) {
             resolve(true);
 
             return;
           }
 
-          if (now - startedAt > budgetMs) {
+          if (now - startedAt > options.budgetMs) {
             resolve(false);
 
             return;

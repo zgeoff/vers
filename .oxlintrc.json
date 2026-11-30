@@ -25,6 +25,29 @@
     // by that name; `seed` is the export kysely-ctl runs from a seeds/ file
     "zgeoff/function-verb": ["error", { "exemptNames": ["deleteCookie", "executeQuery", "seed"] }],
 
+    // the HTML script attribute is `src`, and srvx names its static-file option `dir`
+    "zgeoff/no-abbreviated-names": [
+      "error",
+      {
+        "allowedKeys": [
+          {
+            "key": "src",
+            "files": [
+              "apps/web/src/lib/build-umami-scripts.ts",
+              "apps/web/src/lib/build-umami-scripts.test.tsx"
+            ]
+          },
+          { "key": "dir", "files": ["apps/web/src/server.ts"] }
+        ]
+      }
+    ],
+
+    // these stand in for @tanstack/react-start/server exports, which fix the names
+    "zgeoff/verb-contract": [
+      "error",
+      { "exemptNames": ["getCookie", "getRequestHeader", "getRequestIP"] }
+    ],
+
     // packages that have yet to fold their loose modules into feature folders
     // and to rename `lib/` to `utils/`; each entry leaves the list as its
     // package passes
