@@ -47,9 +47,7 @@ jobs:
     with:
       ref: ${{ github.event.client_payload.sha }}
       skip: editorconfig, memory-cap
-      include:
-        skill-testing, hook-start, skill-docs-writing, skill-code-style, skill-skill-writing,
-        workflow-audit-fix, skill-ci-design, knip-runner
+      include: hook-start, workflow-audit-fix, knip-runner
     secrets:
       REPO_SYNC_APP_CLIENT_ID: ${{ secrets.REPO_SYNC_APP_CLIENT_ID }}
       REPO_SYNC_APP_PRIVATE_KEY: ${{ secrets.REPO_SYNC_APP_PRIVATE_KEY }}
