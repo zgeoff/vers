@@ -242,29 +242,6 @@
       }
     },
     {
-      // playwright resolves fixtures by statically parsing the destructure
-      // pattern in a test callback's first parameter — a plain parameter
-      // fails at collection, so the framework convention wins here
-      "files": [
-        "**/apps/web/src/test-utils/*.ts",
-        "**/apps/web/src/test-utils/verify/**",
-        "**/apps/web/e2e/**",
-        "**/apps/web/bench/**"
-      ],
-      "rules": {
-        "zgeoff/no-destructured-params": "off"
-      }
-    },
-    {
-      // the rule counts `test` as the test function only when it comes from bun:test, so it flags
-      // every Playwright test call; the oxlint-config release that teaches it Playwright removes
-      // this override
-      "files": ["**/apps/web/e2e/**"],
-      "rules": {
-        "zgeoff/setup-test-only": "off"
-      }
-    },
-    {
       // react-router's loader/action contract is to throw Response (directly,
       // or via its `redirect()` helper) for redirects and error pages — not an
       // Error instance. all 9 violations `lint:type-aware` found here are that
