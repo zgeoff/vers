@@ -252,7 +252,7 @@ jobs:
   e2e-workflow-changes:
     permissions:
       contents: read
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@946b5834842f2d1b96bebf40ff5e3dd3b8443c5e # main
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@3c23a77f165bf3c69c026bb035bfaed14ee0f9d1 # main
     with:
       paths: |
         .github/workflows/main.yml
@@ -385,7 +385,7 @@ jobs:
   changes:
     permissions:
       contents: read
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@946b5834842f2d1b96bebf40ff5e3dd3b8443c5e # main
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@3c23a77f165bf3c69c026bb035bfaed14ee0f9d1 # main
     with:
       paths: |
         apps/web/Dockerfile
