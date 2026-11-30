@@ -1558,7 +1558,7 @@
     "@zgeoff/oxlint-config": "0.11.4",
     "@zgeoff/rig": "0.3.3",
     "@zgeoff/std": "0.6.0",
-    "@zgeoff/testing": "0.5.3",
+    "@zgeoff/testing": "0.5.4",
     "@zgeoff/umami-mcp": "0.1.2",
     "autoprefixer": "10.7.0",
     "babel-plugin-react-compiler": "1.0.0",
@@ -3130,7 +3130,7 @@
 
     "@zgeoff/std": ["@zgeoff/std@0.6.0", "", {}, "sha512-JTXX5ASxsFQ5c6GXXtV9bPWokeZiro3WMKkZZyqFx1qDRv3hbG4ma6VBYYwKFbDgoJQiJ2QK/Ox1BLkJMfQ57Q=="],
 
-    "@zgeoff/testing": ["@zgeoff/testing@0.5.3", "", { "dependencies": { "@zgeoff/std": "0.8.0", "bun-pty": "0.6.0" }, "peerDependencies": { "@mswjs/interceptors": ">=0.45.11 <0.46", "msw": ">=3.0.4 <4" }, "optionalPeers": ["@mswjs/interceptors", "msw"] }, "sha512-MRZ5o7QESidwosLt6K+6dRcmiudql0Xnrprxb/vrgzXkojBemFG4ro2ZWSuNcZrh7+vwEF+DaS+5Dv9LFrMiPQ=="],
+    "@zgeoff/testing": ["@zgeoff/testing@0.5.4", "", { "dependencies": { "@zgeoff/std": "0.8.1", "bun-pty": "0.6.0" }, "peerDependencies": { "@mswjs/interceptors": ">=0.45.11 <0.46", "msw": ">=3.0.4 <4" }, "optionalPeers": ["@mswjs/interceptors", "msw"] }, "sha512-ouB8R9cYShJk84I+sOLX/DXejhKnK2c9jKlRpjH3H3lHRckJaAq2A9GV1Bewl+IRYxs3FVHR/RGpjfS0Jbe2RQ=="],
 
     "@zgeoff/umami-mcp": ["@zgeoff/umami-mcp@0.1.2", "", { "dependencies": { "@modelcontextprotocol/sdk": "1.29.0", "zod": "4.6.7" }, "bin": { "umami-mcp": "dist/index.js" } }, "sha512-IrmplU9ovxXn6pIE9pVjTo1RwABFY2KD2ibROCzEChVuzMrqayS9ICJbqByDKg4qlvyzWK/eLq03rl++ss0Evw=="],
 
@@ -5080,7 +5080,7 @@
 
     "@zgeoff/rig/gunshi": ["gunshi@1.0.0-rc.1", "", {}, "sha512-/nSFKVrJHKg9O4ppBl+lOSLDQWmvJ5fG3ldVsdJX8KMtUV2uYwlx/a8OaOWuvniuV28bZDjsB8p6YFtDxSlMcw=="],
 
-    "@zgeoff/testing/@zgeoff/std": ["@zgeoff/std@0.8.0", "", {}, "sha512-iUVrFrCcFFmGw3R3ILIa9ZRjfATrW005Hc6nm11vycyeVs2CEFJX28xq+p5TcgRC3Th+8JI0a+IDs5i2FovobA=="],
+    "@zgeoff/testing/@zgeoff/std": ["@zgeoff/std@0.8.1", "", {}, "sha512-jYoyelGYoiI1CbAwNFRd1mnq3gljYa2vHXlsFXVw60v+hSzEjeeXQUWxQnawKdUgKMVOYwDRuvXHn+stZr3lXQ=="],
 
     "accepts/mime-types": ["mime-types@2.1.35", "", { "dependencies": { "mime-db": "1.52.0" } }, "sha512-ZDY+bPm5zTTF+YpCrAU9nK0UgICYPT0QtT1NZWFv4s++TNkcgVaT0g6+4R2uI4MjQjzysHB1zxuWL50hzaeXiw=="],
 
