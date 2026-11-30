@@ -3,23 +3,10 @@ import { Glob } from 'bun';
 import { collectDocPaths } from '../docs/collect-doc-paths';
 
 const DOC_GLOBS = ['AGENTS.md', 'README.md', 'docs/**/*.md', '.agents/skills/*/SKILL.md'];
-
-// repo-sync delivers the ci-design, docs-writing and skill-writing skills from zgeoff/tools, and
-// their examples name paths from other repos.
-const SYNCED_DOCS = new Set([
-  '.agents/skills/ci-design/SKILL.md',
-  '.agents/skills/docs-writing/SKILL.md',
-  '.agents/skills/skill-writing/SKILL.md',
-]);
-
 const missing: Array<string> = [];
 
 for (const pattern of DOC_GLOBS) {
   for await (const docPath of new Glob(pattern).scan({ cwd: process.cwd(), dot: true })) {
-    if (SYNCED_DOCS.has(docPath)) {
-      continue;
-    }
-
     const markdown = await Bun.file(docPath).text();
 
     for (const reference of collectDocPaths(markdown, docPath)) {
