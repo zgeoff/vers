@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/file-named-for-export -- every repo's hook entries run this path
-
 // A harness runs the call when a PreToolUse hook exits with any status but 2, so a static import
 // that fails would let the call through. This file therefore imports only Node builtins.
 import type { SpawnSyncReturns } from 'node:child_process';
@@ -36,7 +34,10 @@ export interface InstallDependencies {
   readonly importAgentHooks: () => Promise<AgentHooksModule>;
 }
 
-async function runHook(argv: readonly string[], dependencies: InstallDependencies): Promise<never> {
+export async function start(
+  argv: readonly string[],
+  dependencies: InstallDependencies,
+): Promise<never> {
   const args = parseHookArgs(argv);
 
   if (args.kind === 'error') {
@@ -605,7 +606,7 @@ export const NODE_INSTALL_DEPENDENCIES: InstallDependencies = {
 
 // A top-level await holds back every line under it, so the entry point sits last.
 if (import.meta.main) {
-  await runHook(process.argv.slice(2), NODE_INSTALL_DEPENDENCIES).catch((error: unknown) => {
+  await start(process.argv.slice(2), NODE_INSTALL_DEPENDENCIES).catch((error: unknown) => {
     NODE_INSTALL_DEPENDENCIES.writeError(`The agent hook failed: ${String(error)}`);
 
     return exitWithFallbackVerdict(NODE_INSTALL_DEPENDENCIES);
