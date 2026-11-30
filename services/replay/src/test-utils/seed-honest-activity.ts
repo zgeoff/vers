@@ -26,16 +26,10 @@ import invariant from 'tiny-invariant';
 import { TERMINAL_CHECKPOINT_TYPES } from '../replay/types';
 import { seedActivity } from './seed-activity';
 import { seedChain } from './seed-chain';
+import type { HonestCheckpointRow } from './types';
 
 const DEFAULT_SCOPE_ID = '1_0';
 const DEFAULT_CONTENT_VERSION = '2';
-
-interface HonestCheckpointRow {
-  readonly hash: string;
-  readonly payload: CheckpointPayload;
-  readonly prevHash: string;
-  readonly version: number;
-}
 
 interface HonestActivityFixture {
   readonly activity: Selectable<Activities>;

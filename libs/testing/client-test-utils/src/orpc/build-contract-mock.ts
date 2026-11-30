@@ -98,9 +98,24 @@ export function buildContractMock<
 ): MockServiceProxy<TContract, TContext> {
   const untypedOptions: UntypedMockServiceOptions = options;
 
-  return buildPathProxy<MockServiceProxy<TContract, TContext>, MockLeaf>((path) => ({
-    handler: (mock) => buildProcedureHandler(untypedOptions, path, mock),
-  }));
+  return buildPathProxy<MockServiceProxy<TContract, TContext>, MockLeaf>((path) =>
+    buildMockLeaf(untypedOptions, path),
+  );
+}
+
+// the leaf has no prototype, so a procedure named like an Object method, such as `toString`,
+// opens a node instead of reading the inherited method
+function buildMockLeaf(
+  options: Readonly<UntypedMockServiceOptions>,
+  path: ReadonlyArray<string>,
+): MockLeaf {
+  const leaf: MockLeaf = {
+    handler: (mock) => buildProcedureHandler(options, path, mock),
+  };
+
+  Reflect.setPrototypeOf(leaf, null);
+
+  return leaf;
 }
 
 function buildProcedureHandler(

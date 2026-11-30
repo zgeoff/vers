@@ -135,7 +135,14 @@ test('it keeps the flag on a chain whose next activity an operator holds', async
 
   const repaired = await updateReplayPendingChains(ctx.db, chain.avatarId);
 
+  const flag = await ctx.db
+    .selectFrom('activityChains')
+    .select('replayPending')
+    .where('avatarId', '=', chain.avatarId)
+    .executeTakeFirstOrThrow();
+
   expect(repaired).toStrictEqual({ cleared: 0, flagged: 0 });
+  expect(flag.replayPending).toBe(true);
 });
 
 test('it clears the flag when only a rejected activity has appends past its verified cursor', async () => {

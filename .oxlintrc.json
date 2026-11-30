@@ -22,8 +22,22 @@
   },
   "rules": {
     // `executeQuery` implements Kysely's database connection, which calls it
-    // by that name; `seed` is the export kysely-ctl runs from a seeds/ file
-    "zgeoff/function-verb": ["error", { "exemptNames": ["deleteCookie", "executeQuery", "seed"] }],
+    // by that name; `seed` is the export kysely-ctl runs from a seeds/ file;
+    // `getCookie`, `getRequestHeader` and `getRequestIP` stand in for
+    // @tanstack/react-start/server exports, which fix the names
+    "zgeoff/function-verb": [
+      "error",
+      {
+        "exemptNames": [
+          "deleteCookie",
+          "executeQuery",
+          "getCookie",
+          "getRequestHeader",
+          "getRequestIP",
+          "seed"
+        ]
+      }
+    ],
 
     // the HTML script attribute is `src`, and srvx names its static-file option `dir`
     "zgeoff/no-abbreviated-names": [

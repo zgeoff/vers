@@ -249,3 +249,24 @@ test("it types a nested procedure's handler from a concrete contract", () => {
   expectTypeOf(mock.user.read.handler).returns.toEqualTypeOf<HttpHandler>();
   expectTypeOf(mock.user.read.handler).toBeCallableWith((args) => ({ name: args.input.id }));
 });
+
+test('it builds a handler for a procedure named like an inherited Object method', () => {
+  const contract = {
+    nested: {
+      toString: oc
+        .route({ method: 'GET', path: '/nested/to-string' })
+        .input(z.object({}))
+        .output(z.object({ value: z.string() })),
+    },
+  };
+
+  const mock = buildContractMock({
+    baseUrl: 'http://inherited.test',
+    contract,
+    resolveContext: () => ({}),
+  });
+
+  const handler = mock.nested.toString.handler(() => ({ value: 'mocked' }));
+
+  expect(handler.info.path).toBe('http://inherited.test/rpc/nested/toString');
+});

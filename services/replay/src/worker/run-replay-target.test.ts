@@ -460,6 +460,14 @@ test('it keeps an applied zero-xp activity when a stale redelivery arrives after
     xpDelta: 40,
   });
 
+  const raised = await ctx.db
+    .selectFrom('avatars')
+    .select('xp')
+    .where('id', '=', fixture.activity.avatarId)
+    .executeTakeFirstOrThrow();
+
+  expect(raised).toStrictEqual({ xp: 40 });
+
   const outcome = await ctx.db
     .transaction()
     .execute((trx) => runReplayTarget({ trx, deps, cache }, staleTarget));
