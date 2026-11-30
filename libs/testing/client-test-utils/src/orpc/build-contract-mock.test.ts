@@ -1,10 +1,11 @@
-import { expect, test } from 'bun:test';
+import { expect, expectTypeOf, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
 import type { ContractRouterClient } from '@orpc/contract';
 import { oc } from '@orpc/contract';
 import { implement } from '@orpc/server';
+import type { HttpHandler } from 'msw';
 import * as z from 'zod';
 import { buildContractMock } from './build-contract-mock';
 import { buildMockService } from './build-mock-service';
@@ -233,4 +234,18 @@ test('it surfaces a raw Response returned by a mock handler verbatim to the clie
   expect(transportResponse.status).toBe(418);
   expect(transportResponse.headers.get('x-raw')).toBe('yes');
   expect(body).toBe('teapot');
+});
+
+test("it types a nested procedure's handler from a concrete contract", () => {
+  const read = oc.input(z.object({ id: z.string() })).output(z.object({ name: z.string() }));
+
+  const mock = buildContractMock({
+    baseUrl: 'http://typed.test',
+    contract: { user: { read } },
+    resolveContext: () => ({}),
+  });
+
+  expectTypeOf(mock).not.toBeNever();
+  expectTypeOf(mock.user.read.handler).returns.toEqualTypeOf<HttpHandler>();
+  expectTypeOf(mock.user.read.handler).toBeCallableWith((args) => ({ name: args.input.id }));
 });

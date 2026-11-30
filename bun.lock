@@ -927,6 +927,7 @@
         "@mswjs/interceptors": "catalog:",
         "@orpc/contract": "catalog:",
         "@orpc/server": "catalog:",
+        "@zgeoff/std": "catalog:",
         "@zgeoff/testing": "catalog:",
         "msw": "catalog:",
         "tiny-invariant": "catalog:",
@@ -1557,7 +1558,7 @@
     "@zgeoff/mcp-remote": "0.1.38",
     "@zgeoff/oxlint-config": "0.13.1",
     "@zgeoff/rig": "0.3.3",
-    "@zgeoff/std": "0.6.0",
+    "@zgeoff/std": "0.8.0",
     "@zgeoff/testing": "0.5.4",
     "@zgeoff/umami-mcp": "0.1.2",
     "autoprefixer": "10.7.0",
@@ -3127,7 +3128,7 @@
 
     "@zgeoff/rig": ["@zgeoff/rig@0.3.3", "", { "dependencies": { "@zgeoff/diet": "0.3.3", "@zgeoff/std": "0.4.5", "gunshi": "1.0.0-rc.1", "ts-pattern": "5.9.2", "zod": "4.6.7" }, "bin": { "rig": "src/cli.ts" } }, "sha512-HR1VDdHghWxK6z950I96Ea2Ekkcw2kAA4RShhZ1CkmY/adfZfwhqU76Bq6zYBJ8Qz/cOzQXHpMvYWZdx3jKgXg=="],
 
-    "@zgeoff/std": ["@zgeoff/std@0.6.0", "", {}, "sha512-JTXX5ASxsFQ5c6GXXtV9bPWokeZiro3WMKkZZyqFx1qDRv3hbG4ma6VBYYwKFbDgoJQiJ2QK/Ox1BLkJMfQ57Q=="],
+    "@zgeoff/std": ["@zgeoff/std@0.8.0", "", {}, "sha512-iUVrFrCcFFmGw3R3ILIa9ZRjfATrW005Hc6nm11vycyeVs2CEFJX28xq+p5TcgRC3Th+8JI0a+IDs5i2FovobA=="],
 
     "@zgeoff/testing": ["@zgeoff/testing@0.5.4", "", { "dependencies": { "@zgeoff/std": "0.8.1", "bun-pty": "0.6.0" }, "peerDependencies": { "@mswjs/interceptors": ">=0.45.11 <0.46", "msw": ">=3.0.4 <4" }, "optionalPeers": ["@mswjs/interceptors", "msw"] }, "sha512-ouB8R9cYShJk84I+sOLX/DXejhKnK2c9jKlRpjH3H3lHRckJaAq2A9GV1Bewl+IRYxs3FVHR/RGpjfS0Jbe2RQ=="],
 

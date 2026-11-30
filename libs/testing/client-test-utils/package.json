@@ -15,6 +15,7 @@
     "@mswjs/interceptors": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "msw": "catalog:",
     "tiny-invariant": "catalog:",

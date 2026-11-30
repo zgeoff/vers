@@ -8,6 +8,7 @@ import type {
 import type { AnyRouter, ORPCErrorConstructorMap } from '@orpc/server';
 import { implement, isProcedure } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
+import { buildPathProxy } from '@zgeoff/std';
 import type { HttpHandler, HttpResponseResolver } from 'msw';
 import { http } from 'msw';
 import invariant from 'tiny-invariant';
@@ -79,43 +80,27 @@ export interface MockServiceOptions<
   resolveContext: (request: Request) => TContext | Promise<TContext>;
 }
 
-export function buildContractMock<
-  TContract extends AnyContractRouter,
-  TContext extends Record<string, unknown>,
->(
-  options: Readonly<MockServiceOptions<TContract, TContext>>,
-): MockServiceProxy<TContract, TContext> {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- approved GEO-1460: TypeScript cannot prove a runtime Proxy matches a recursive mapped type
-  return buildProxyNode(options, []) as MockServiceProxy<TContract, TContext>;
-}
-
 interface UntypedMockServiceOptions {
   baseUrl: string;
   contract: AnyContractRouter;
   resolveContext: (request: Request) => Promise<Record<string, unknown>> | Record<string, unknown>;
 }
 
-function buildProxyNode<
+interface MockLeaf {
+  readonly handler: (mock: unknown) => HttpHandler;
+}
+
+export function buildContractMock<
   TContract extends AnyContractRouter,
   TContext extends Record<string, unknown>,
 >(
   options: Readonly<MockServiceOptions<TContract, TContext>>,
-  path: ReadonlyArray<string>,
-): unknown {
+): MockServiceProxy<TContract, TContext> {
   const untypedOptions: UntypedMockServiceOptions = options;
-  const target = { handler: (mock: unknown) => buildProcedureHandler(untypedOptions, path, mock) };
 
-  return new Proxy(target, {
-    get(currentTarget, prop, receiver): unknown {
-      if (typeof prop !== 'string' || prop === 'handler') {
-        const value: unknown = Reflect.get(currentTarget, prop, receiver);
-
-        return value;
-      }
-
-      return buildProxyNode(options, [...path, prop]);
-    },
-  });
+  return buildPathProxy<MockServiceProxy<TContract, TContext>, MockLeaf>((path) => ({
+    handler: (mock) => buildProcedureHandler(untypedOptions, path, mock),
+  }));
 }
 
 function buildProcedureHandler(
