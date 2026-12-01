@@ -114,7 +114,7 @@
       "@zgeoff/mcp-remote": "0.1.38",
       "@zgeoff/oxlint-config": "0.13.1",
       "@zgeoff/rig": "0.3.3",
-      "@zgeoff/std": "0.8.0",
+      "@zgeoff/std": "0.8.1",
       "@zgeoff/testing": "0.5.4",
       "@zgeoff/umami-mcp": "0.1.2",
       "autoprefixer": "10.7.0",
