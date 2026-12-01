@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,27 @@ async function setupTest() {
   const repoDir = fileURLToPath(new URL('../../../', import.meta.url)).replace(/\/$/u, '');
   const hookPath = join(repoDir, '.claude/hooks/start.ts');
 
-  return { directory, repoDir, hookPath };
+  // the gate counts a shared skill only when a skills folder holds it, and the user's own skills
+  // live under HOME, so give the hook a HOME that holds each shared skill .claude/skill-gate.json names
+  for (const skill of [
+    'code-style',
+    'testing',
+    'docs-writing',
+    'skill-writing',
+    'deslop',
+    'ci-design',
+  ]) {
+    await mkdir(join(directory, '.claude/skills', skill), { recursive: true });
+
+    await writeFile(
+      join(directory, '.claude/skills', skill, 'SKILL.md'),
+      `---\nname: ${skill}\n---\n`,
+    );
+  }
+
+  const env = { PATH: process.env['PATH'], HOME: directory, CLAUDE_PROJECT_DIR: repoDir };
+
+  return { directory, repoDir, hookPath, env };
 }
 
 test('it denies a source edit until both code-style skills are loaded', async () => {
@@ -23,7 +43,7 @@ test('it denies a source edit until both code-style skills are loaded', async ()
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -53,7 +73,7 @@ test('it allows a source edit once both code-style skills are loaded', async () 
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -72,7 +92,7 @@ test('it denies a test file edit until both code-style skills, testing and proje
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -104,7 +124,7 @@ test('it denies a test file edit with only the testing skill loaded', async () =
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -140,7 +160,7 @@ test('it allows a test file edit once both testing skills and both code-style sk
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -167,7 +187,7 @@ test('it gates a lifecycle package on the game-lifecycle and verify skills as we
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -189,7 +209,7 @@ test('it gates markdown on the docs-writing and project-docs-writing skills', as
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -211,7 +231,7 @@ test('it allows generated output', async () => {
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -230,7 +250,7 @@ test('it allows a file kind no gate names without warning of an unknown skill', 
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
@@ -249,7 +269,7 @@ test('it gates authored source in the styled-system package on the verify skill 
 
   const result = spawnSync('bun', ['--no-install', ctx.hookPath], {
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'], CLAUDE_PROJECT_DIR: ctx.repoDir },
+    env: ctx.env,
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
