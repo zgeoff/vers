@@ -1,13 +1,10 @@
 import invariant from 'tiny-invariant';
-import * as z from 'zod';
 import { createSharedWorkerOutage } from '../src/test-utils/create-shared-worker-outage';
 import { signIn } from '../src/test-utils/sign-in';
 import { expect, test } from '../src/test-utils/test';
+import { ActivityStatusSchema } from '../src/test-utils/verify/activity-status-schema';
 import { navigateClientRoute } from '../src/test-utils/verify/navigate-client-route';
 import { readWorkerSnapshot } from '../src/test-utils/verify/read-worker-snapshot';
-
-const ActivityRowsSchema = z.array(z.object({ appendedHead: z.int(), status: z.string() }));
-const ActivityStatusSchema = z.object({ appendedHead: z.int(), status: z.string() });
 
 test('it saves a run started with the network down at a node whose last run ended on its opening checkpoint', async ({
   browser,
@@ -65,7 +62,7 @@ test('it saves a run started with the network down at a node whose last run ende
     const listed = await fetch(`${mockActivityURL}/test/activities`);
     const listedBody: unknown = await listed.json();
 
-    const rows = ActivityRowsSchema.parse(listedBody);
+    const rows = ActivityStatusSchema.array().parse(listedBody);
 
     openingOnly = rows.at(-1)?.appendedHead === 1;
   }

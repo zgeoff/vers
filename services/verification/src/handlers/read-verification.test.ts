@@ -3,7 +3,7 @@ import type { VerificationContract } from '@vers/contract-verification';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createVerificationService } from '../create-verification-service';
-import { createVerificationRow } from '../test-utils/create-verification-row';
+import { seedVerification } from '../test-utils/seed-verification';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -19,7 +19,7 @@ test('it returns an existing verification', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  const verification = await createVerificationRow(ctx.db, {
+  const verification = await seedVerification(ctx, {
     target: 'existing@example.com',
     type: 'onboarding',
   });
@@ -55,7 +55,7 @@ test('it deletes an expired verification and returns null', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  const verification = await createVerificationRow(ctx.db, {
+  const verification = await seedVerification(ctx, {
     expiresAt: new Date(Date.now() - 60_000),
     target: 'expired@example.com',
     type: 'onboarding',

@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { isDeepStrictEqual } from 'node:util';
 import { getLogger } from '@logtape/logtape';
 import { safe } from '@orpc/client';
@@ -9,7 +7,12 @@ import type { DB } from '@vers/db';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { buildLevelFromXP } from '@vers/idle-core';
 import { resolveServiceURL } from '@vers/mock-services';
-import { createServiceToken, createTestUser } from '@vers/service-test-utils/bun';
+import {
+  createServiceToken,
+  createTestUser,
+  seedAvatarGrant,
+  seedRemovedUser,
+} from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import type { CryptoKey } from 'jose';
 import type { Kysely } from 'kysely';
@@ -18,8 +21,8 @@ import { match } from 'ts-pattern';
 import { createReplayCache } from '../../replay/create-replay-cache';
 import { runReplayIteration } from '../../worker/run-replay-iteration';
 import type { ReplayWorkerDeps } from '../../worker/types';
-import { createAvatarRow } from '../create-avatar-row';
-import { createHonestActivityFixture } from '../create-honest-activity-fixture';
+import { seedAvatar } from '../seed-avatar';
+import { seedHonestActivity } from '../seed-honest-activity';
 import { buildClientBuildXP } from './build-client-build-xp';
 import { buildModelActivity } from './build-model-activity';
 import { buildModelAfterCall } from './build-model-after-call';
@@ -71,17 +74,17 @@ export async function runSettlementSequence(
   const cache = createReplayCache();
 
   try {
-    await createAvatarRow(db, {
-      id: AVATAR_ID,
-      seed: settlementCase.avatarSeed,
-      userId: created.user.id,
-    });
+    await seedAvatar(
+      { db },
+      {
+        id: AVATAR_ID,
+        seed: settlementCase.avatarSeed,
+        userId: created.user.id,
+      },
+    );
 
     // the second scope opens from its own first clear, so no earlier activity has to clear it
-    await db
-      .insertInto('avatarGrants')
-      .values({ avatarId: AVATAR_ID, key: '1_0', kind: 'first_clear' })
-      .execute();
+    await seedAvatarGrant({ db }, { avatarId: AVATAR_ID, key: '1_0', kind: 'first_clear' });
 
     const createDeviceClient = async (device: SettlementDevice): Promise<ActivityClient> =>
       buildRPCTestClient<ActivityContract>(wiring.app, {
@@ -135,7 +138,7 @@ export async function runSettlementSequence(
   } finally {
     cache.stopAll();
 
-    await db.deleteFrom('users').where('id', '=', created.user.id).execute();
+    await seedRemovedUser({ db }, { userID: created.user.id });
   }
 }
 
@@ -247,7 +250,7 @@ async function runStart(
     .where('scopeId', '=', start.scopeID)
     .executeTakeFirst();
 
-  const fixture = await createHonestActivityFixture(runtime.db, {
+  const fixture = await seedHonestActivity(runtime, {
     activity: { predecessorActivityId: predecessorID },
     appendedHead: 0,
     avatarID: AVATAR_ID,

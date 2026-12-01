@@ -1,11 +1,10 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import {
   createActivityRow,
   createAvatarRow,
   createTestDB,
   createTestUser,
+  seedActivityCheckpoint,
 } from '@vers/service-test-utils/bun';
 import { readVerifiedProgressChecks } from './read-verified-progress-checks';
 
@@ -32,13 +31,21 @@ test('it finds no violation when the heads match the stream and XP settles only 
 
   await createActivityRow(ctx.db, { avatarId: avatar.id, id: 'act_fresh' });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      { activityId: 'act_settled', hash: 'hash-1', payload: {}, prevHash: 'hash-0', version: 1 },
-      { activityId: 'act_settled', hash: 'hash-2', payload: {}, prevHash: 'hash-1', version: 2 },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_settled',
+    hash: 'hash-1',
+    payload: {},
+    prevHash: 'hash-0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_settled',
+    hash: 'hash-2',
+    payload: {},
+    prevHash: 'hash-1',
+    version: 2,
+  });
 
   const checks = await readVerifiedProgressChecks(ctx.db);
 
@@ -74,16 +81,13 @@ test('it reports an activity verified past its appended head', async () => {
     verifiedHead: 3,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values({
-      activityId: 'act_overrun',
-      hash: 'hash-1',
-      payload: {},
-      prevHash: 'hash-0',
-      version: 1,
-    })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_overrun',
+    hash: 'hash-1',
+    payload: {},
+    prevHash: 'hash-0',
+    version: 1,
+  });
 
   const checks = await readVerifiedProgressChecks(ctx.db);
 
@@ -102,16 +106,13 @@ test('it reports an activity whose appended head runs past its stored checkpoint
 
   await createActivityRow(ctx.db, { appendedHead: 3, avatarId: avatar.id, id: 'act_hollow' });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values({
-      activityId: 'act_hollow',
-      hash: 'hash-1',
-      payload: {},
-      prevHash: 'hash-0',
-      version: 1,
-    })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_hollow',
+    hash: 'hash-1',
+    payload: {},
+    prevHash: 'hash-0',
+    version: 1,
+  });
 
   const checks = await readVerifiedProgressChecks(ctx.db);
 

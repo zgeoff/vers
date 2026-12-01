@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createContentVersion } from '@vers/content-registry';
 import { createMockContentDocument } from '@vers/contract-activity/test-utils';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import invariant from 'tiny-invariant';
 import { applyQAReset } from './apply-qa-reset';
 import { applyQASeed } from './apply-qa-seed';
@@ -27,7 +27,7 @@ async function setupTest() {
 test('it clears the activity history and returns the avatar to level 1', async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { status: 'active' });
+  await seedSimVersion(ctx, { status: 'active' });
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
   const outcome = await applyQASeed(ctx.deps, {

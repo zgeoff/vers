@@ -6,7 +6,7 @@ import { EncounterNodeSchema } from '@vers/contract-activity';
 import { createMockContentDocument } from '@vers/contract-activity/test-utils';
 import { buildMockScopeSecret, mockKeysService } from '@vers/mock-services/keys';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
 import { ORIGIN_CELL } from '@vers/worldmap-core';
@@ -34,7 +34,7 @@ async function setupTest() {
 test('it creates a QA account with one verified run per requested run and returns the password it set', async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { status: 'active' });
+  await seedSimVersion(ctx, { status: 'active' });
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
   const account = await ctx.client.createQAAccount({
@@ -77,7 +77,7 @@ test('it creates a QA account with one verified run per requested run and return
 test("it derives each run's encounter from the keys service's scope secret for the avatar", async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { status: 'active' });
+  await seedSimVersion(ctx, { status: 'active' });
 
   const document = createMockContentDocument({ contentVersion: '2' });
 
@@ -173,7 +173,7 @@ test('it refuses an address outside the QA domain with QA_ACCOUNT_NAME_INVALID',
 test('it answers INTERNAL_SERVER_ERROR when the keys service refuses the activity service', async () => {
   await using ctx = await setupTest();
 
-  await createSimVersionRow(ctx.db, { status: 'active' });
+  await seedSimVersion(ctx, { status: 'active' });
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
   network.use(

@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { createContentVersion } from '@vers/content-registry';
 import type { ActivityContract } from '@vers/contract-activity';
@@ -11,8 +9,9 @@ import {
   createAvatarRow,
   createTestDB,
   createViewer,
+  seedAvatarItem,
 } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createActivityService } from '../create-activity-service';
 
@@ -21,7 +20,7 @@ import { createActivityService } from '../create-activity-service';
 async function setupTest() {
   const db = await createTestDB({ isolation: 'schema' });
 
-  await createSimVersionRow(db.db);
+  await seedSimVersion(db);
   await createContentVersion(db.db, createMockContentDocument({ contentVersion: '2' }));
 
   const service = await createActivityService({ db: db.db });
@@ -44,35 +43,21 @@ test('it returns only the minted rows at or below the verified anchor', async ()
     scopeId: '0_0',
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values([
-      {
-        affixes: [],
-        avatarId: avatar.id,
-        baseId: 'base_sword',
-        chainIndex: started.startChainIndex + 1,
-        contentVersion: 'v1',
-        keyVersion: 1,
-        ordinal: 0,
-        rarityId: 'common',
-        scopeId: '0_0',
-        scopeType: 'world_map_node',
-      },
-      {
-        affixes: [],
-        avatarId: avatar.id,
-        baseId: 'base_shield',
-        chainIndex: started.startChainIndex + 2,
-        contentVersion: 'v1',
-        keyVersion: 1,
-        ordinal: 0,
-        rarityId: 'rare',
-        scopeId: '0_0',
-        scopeType: 'world_map_node',
-      },
-    ])
-    .execute();
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_sword',
+    chainIndex: started.startChainIndex + 1,
+    contentVersion: 'v1',
+    rarityId: 'common',
+  });
+
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_shield',
+    chainIndex: started.startChainIndex + 2,
+    contentVersion: 'v1',
+    rarityId: 'rare',
+  });
 
   await ctx.db
     .updateTable('activities')
@@ -109,35 +94,21 @@ test('it orders multiple slots within a chain position by ordinal', async () => 
     scopeId: '0_0',
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values([
-      {
-        affixes: [],
-        avatarId: avatar.id,
-        baseId: 'base_second',
-        chainIndex: started.startChainIndex + 1,
-        contentVersion: 'v1',
-        keyVersion: 1,
-        ordinal: 1,
-        rarityId: 'common',
-        scopeId: '0_0',
-        scopeType: 'world_map_node',
-      },
-      {
-        affixes: [],
-        avatarId: avatar.id,
-        baseId: 'base_first',
-        chainIndex: started.startChainIndex + 1,
-        contentVersion: 'v1',
-        keyVersion: 1,
-        ordinal: 0,
-        rarityId: 'common',
-        scopeId: '0_0',
-        scopeType: 'world_map_node',
-      },
-    ])
-    .execute();
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_second',
+    chainIndex: started.startChainIndex + 1,
+    contentVersion: 'v1',
+    ordinal: 1,
+  });
+
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_first',
+    chainIndex: started.startChainIndex + 1,
+    contentVersion: 'v1',
+    ordinal: 0,
+  });
 
   await ctx.db
     .updateTable('activities')
@@ -165,35 +136,19 @@ test('it returns only rows above the afterChainIndex cursor', async () => {
     scopeId: '0_0',
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values([
-      {
-        affixes: [],
-        avatarId: avatar.id,
-        baseId: 'base_first',
-        chainIndex: started.startChainIndex + 1,
-        contentVersion: 'v1',
-        keyVersion: 1,
-        ordinal: 0,
-        rarityId: 'common',
-        scopeId: '0_0',
-        scopeType: 'world_map_node',
-      },
-      {
-        affixes: [],
-        avatarId: avatar.id,
-        baseId: 'base_second',
-        chainIndex: started.startChainIndex + 2,
-        contentVersion: 'v1',
-        keyVersion: 1,
-        ordinal: 0,
-        rarityId: 'common',
-        scopeId: '0_0',
-        scopeType: 'world_map_node',
-      },
-    ])
-    .execute();
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_first',
+    chainIndex: started.startChainIndex + 1,
+    contentVersion: 'v1',
+  });
+
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_second',
+    chainIndex: started.startChainIndex + 2,
+    contentVersion: 'v1',
+  });
 
   await ctx.db
     .updateTable('activities')
@@ -224,21 +179,12 @@ test('it returns the identical response on a repeated call', async () => {
     scopeId: '0_0',
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values({
-      affixes: [],
-      avatarId: avatar.id,
-      baseId: 'base_sword',
-      chainIndex: started.startChainIndex + 1,
-      contentVersion: 'v1',
-      keyVersion: 1,
-      ordinal: 0,
-      rarityId: 'common',
-      scopeId: '0_0',
-      scopeType: 'world_map_node',
-    })
-    .execute();
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_sword',
+    chainIndex: started.startChainIndex + 1,
+    contentVersion: 'v1',
+  });
 
   await ctx.db
     .updateTable('activities')
@@ -314,21 +260,12 @@ test('it omits an unverified tail row above the verified anchor', async () => {
     scopeId: '0_0',
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values({
-      affixes: [],
-      avatarId: avatar.id,
-      baseId: 'base_unverified',
-      chainIndex: started.startChainIndex + 1,
-      contentVersion: 'v1',
-      keyVersion: 1,
-      ordinal: 0,
-      rarityId: 'common',
-      scopeId: '0_0',
-      scopeType: 'world_map_node',
-    })
-    .execute();
+  await seedAvatarItem(ctx, {
+    avatarId: avatar.id,
+    baseId: 'base_unverified',
+    chainIndex: started.startChainIndex + 1,
+    contentVersion: 'v1',
+  });
 
   const result = await client.getActivityRewards({ activityID: started.id });
 

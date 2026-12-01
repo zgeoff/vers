@@ -6,8 +6,8 @@ import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/servi
 import { buildRPCTestClient } from '@vers/test-utils';
 import { sql } from 'kysely';
 import { createSessionService } from '../create-session-service';
-import { createPendingTransactionRow } from '../test-utils/create-pending-transaction-row';
-import { createSessionRow } from '../test-utils/create-session-row';
+import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
+import { seedSession } from '../test-utils/seed-session';
 
 interface SetupTestConfig {
   readonly isolation?: Isolation;
@@ -23,7 +23,7 @@ async function setupTest(config: SetupTestConfig = {}) {
 test('it consumes a matching pending transaction and returns a grant token', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'TwoFactorAuth',
     ipAddress: '127.0.0.1',
     sessionId: null,
@@ -49,9 +49,9 @@ test('it stores the grant under its token hash with the transaction action, targ
   await using ctx = await setupTest();
 
   const created = await createTestUser(ctx.db);
-  const session = await createSessionRow(ctx.db, { userId: created.user.id });
+  const session = await seedSession(ctx, { userId: created.user.id });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: session.id,
@@ -100,7 +100,7 @@ test('it sweeps expired grants when it issues a new one', async () => {
     })
     .execute();
 
-  const transaction = await createPendingTransactionRow(ctx.db);
+  const transaction = await seedPendingTransaction(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
@@ -125,7 +125,7 @@ test('it sweeps expired grants when it issues a new one', async () => {
 test('it throws NOT_FOUND when consuming the same pending transaction twice', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db);
+  const transaction = await seedPendingTransaction(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
@@ -152,7 +152,7 @@ test('it throws NOT_FOUND when consuming the same pending transaction twice', as
 test('it throws TRANSACTION_MISMATCH and still burns the transaction when a field does not match', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'TwoFactorAuth',
     target: 'user@example.com',
   });
@@ -202,7 +202,7 @@ test.each([
 ] as const)('it reports a mismatched %s and issues no grant', async (field, presented) => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: null,
@@ -225,7 +225,7 @@ test.each([
 test('it keeps the pending transaction when issuing its grant fails', async () => {
   await using ctx = await setupTest({ isolation: 'schema' });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: null,

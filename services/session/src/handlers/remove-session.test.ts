@@ -3,7 +3,7 @@ import type { SessionContract } from '@vers/contract-session';
 import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createSessionService } from '../create-session-service';
-import { createSessionRow } from '../test-utils/create-session-row';
+import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -16,7 +16,7 @@ test('it deletes an owned session', async () => {
   await using ctx = await setupTest();
 
   const viewer = await createViewer({ audience: 'service-session', db: ctx.db });
-  const session = await createSessionRow(ctx.db, { userId: viewer.user.id });
+  const session = await seedSession(ctx, { userId: viewer.user.id });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
@@ -38,7 +38,7 @@ test('it does not delete a session owned by a different user', async () => {
 
   const viewer = await createViewer({ audience: 'service-session', db: ctx.db });
   const other = await createViewer({ audience: 'service-session', db: ctx.db });
-  const foreign = await createSessionRow(ctx.db, { userId: other.user.id });
+  const foreign = await seedSession(ctx, { userId: other.user.id });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 

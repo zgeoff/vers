@@ -1,11 +1,9 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
 import type { ErrorEvent } from '@sentry/bun';
 import { createContentVersion, makeContentDocumentLoader } from '@vers/content-registry';
 import { createMockContentDocument } from '@vers/contract-activity/test-utils';
-import { createDB, toJSON } from '@vers/db';
+import { createDB } from '@vers/db';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { resolveServiceURL } from '@vers/mock-services';
 import { setSentryHandleForTesting, startErrorReporting } from '@vers/service-runtime';
@@ -15,7 +13,8 @@ import invariant from 'tiny-invariant';
 import { readChainAnchors } from '../queue/read-chain-anchors';
 import { readReplayProgress } from '../queue/read-replay-progress';
 import { createReplayCache } from '../replay/create-replay-cache';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
+import { seedAppendedCheckpoints } from '../test-utils/seed-appended-checkpoints';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
 import { drainReplayQueue } from './drain-replay-queue';
 
 async function setupTest() {
@@ -55,12 +54,12 @@ test('it returns 0 against an idle queue', async () => {
 test('it drains a seeded backlog to empty and returns the count', async () => {
   await using ctx = await setupTest();
 
-  const first = await createHonestActivityFixture(ctx.db, {
+  const first = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
-  const second = await createHonestActivityFixture(ctx.db, {
+  const second = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(1_284_930_112),
   });
@@ -98,16 +97,11 @@ test('it drains a seeded backlog to empty and returns the count', async () => {
 test('it settles an append that a writer older than the replay flag left unflagged', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
+    replayPending: false,
     seed: buildStateFromSeed(3_047_525_658),
   });
-
-  await ctx.db
-    .updateTable('activityChains')
-    .set({ replayPending: false })
-    .where('avatarId', '=', fixture.activity.avatarId)
-    .execute();
 
   const drained = await drainReplayQueue(ctx.deps, 'poke');
 
@@ -129,59 +123,26 @@ test('it settles an append that a writer older than the replay flag left unflagg
 test('it settles a stream split across two drains to its terminal total and chain anchor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => Math.max(1, Math.floor(total / 2)),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
-  const firstBatchCount = Math.max(1, Math.floor(totalCheckpoints / 2));
+  const firstBatchCount = fixture.activity.appendedHead;
 
   expect(firstBatchCount).toBeLessThan(totalCheckpoints);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', firstBatchCount)
-    .execute();
-
-  const firstBatchLastHash = fixture.checkpoints[firstBatchCount - 1]?.hash;
-
-  invariant(
-    firstBatchLastHash !== undefined,
-    'the fixture always has a checkpoint at the split index',
-  );
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: firstBatchCount, lastHash: firstBatchLastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const firstDrained = await drainReplayQueue(ctx.deps, 'poke');
 
   expect(firstDrained).toBe(1);
 
-  const remaining = fixture.checkpoints.slice(firstBatchCount);
-
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      remaining.map((checkpoint) => ({
-        activityId: fixture.activity.id,
-        hash: checkpoint.hash,
-        payload: toJSON(checkpoint.payload),
-        prevHash: checkpoint.prevHash,
-        version: checkpoint.version,
-      })),
-    )
-    .execute();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: totalCheckpoints, lastHash: fixture.activity.lastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedAppendedCheckpoints(ctx, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    checkpoints: fixture.checkpoints.slice(firstBatchCount),
+  });
 
   const secondDrained = await drainReplayQueue(ctx.deps, 'poke');
 
@@ -194,13 +155,13 @@ test('it settles a stream split across two drains to its terminal total and chai
   const updated = await readReplayProgress(ctx.db, fixture.activity.id);
 
   expect(updated).toStrictEqual({
-    appendedHead: fixture.activity.appendedHead,
+    appendedHead: totalCheckpoints,
     replayAttempts: 0,
     replayBackoffs: 0,
     replayBackoffUntil: null,
     settledXP: terminal.rewards.xp,
     verifiedAt: expect.toBeValidDate(),
-    verifiedHead: fixture.activity.appendedHead,
+    verifiedHead: totalCheckpoints,
   });
 
   const terminalCheckpoint = fixture.checkpoints.at(-1);
@@ -224,59 +185,26 @@ test('it settles a stream split across two drains to its terminal total and chai
 test('it verifies a second drain from a fresh cache, reaching the same terminal total', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => Math.max(1, Math.floor(total / 2)),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
-  const firstBatchCount = Math.max(1, Math.floor(totalCheckpoints / 2));
+  const firstBatchCount = fixture.activity.appendedHead;
 
   expect(firstBatchCount).toBeLessThan(totalCheckpoints);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', firstBatchCount)
-    .execute();
-
-  const firstBatchLastHash = fixture.checkpoints[firstBatchCount - 1]?.hash;
-
-  invariant(
-    firstBatchLastHash !== undefined,
-    'the fixture always has a checkpoint at the split index',
-  );
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: firstBatchCount, lastHash: firstBatchLastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const firstDrained = await drainReplayQueue(ctx.deps, 'poke');
 
   expect(firstDrained).toBe(1);
 
-  const remaining = fixture.checkpoints.slice(firstBatchCount);
-
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      remaining.map((checkpoint) => ({
-        activityId: fixture.activity.id,
-        hash: checkpoint.hash,
-        payload: toJSON(checkpoint.payload),
-        prevHash: checkpoint.prevHash,
-        version: checkpoint.version,
-      })),
-    )
-    .execute();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: totalCheckpoints, lastHash: fixture.activity.lastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedAppendedCheckpoints(ctx, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    checkpoints: fixture.checkpoints.slice(firstBatchCount),
+  });
 
   const coldDeps = { ...ctx.deps, cache: createReplayCache() };
 
@@ -291,13 +219,13 @@ test('it verifies a second drain from a fresh cache, reaching the same terminal 
   const updated = await readReplayProgress(ctx.db, fixture.activity.id);
 
   expect(updated).toStrictEqual({
-    appendedHead: fixture.activity.appendedHead,
+    appendedHead: totalCheckpoints,
     replayAttempts: 0,
     replayBackoffs: 0,
     replayBackoffUntil: null,
     settledXP: terminal.rewards.xp,
     verifiedAt: expect.toBeValidDate(),
-    verifiedHead: fixture.activity.appendedHead,
+    verifiedHead: totalCheckpoints,
   });
 
   const terminalCheckpoint = fixture.checkpoints.at(-1);
@@ -321,7 +249,8 @@ test('it verifies a second drain from a fresh cache, reaching the same terminal 
 test('it reuses the same held driver object across two warm drains', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => Math.max(1, Math.floor((total - 1) / 2)),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -331,64 +260,21 @@ test('it reuses the same held driver object across two warm drains', async () =>
   // The stored stream carries only one terminal checkpoint, always its last — splitting one
   // short of the end keeps both batches non-terminal, so the driver stays cached across both.
   const secondBatchCount = totalCheckpoints - 1;
-  const firstBatchCount = Math.max(1, Math.floor(secondBatchCount / 2));
+  const firstBatchCount = fixture.activity.appendedHead;
 
   expect(firstBatchCount).toBeLessThan(secondBatchCount);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', firstBatchCount)
-    .execute();
-
-  const firstBatchLastHash = fixture.checkpoints[firstBatchCount - 1]?.hash;
-
-  invariant(
-    firstBatchLastHash !== undefined,
-    'the fixture always has a checkpoint at the split index',
-  );
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: firstBatchCount, lastHash: firstBatchLastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const firstDrained = await drainReplayQueue(ctx.deps, 'poke');
 
   expect(firstDrained).toBe(1);
 
   const cachedAfterFirst = ctx.deps.cache.get(fixture.activity.id);
-  const remaining = fixture.checkpoints.slice(firstBatchCount, secondBatchCount);
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      remaining.map((checkpoint) => ({
-        activityId: fixture.activity.id,
-        hash: checkpoint.hash,
-        payload: toJSON(checkpoint.payload),
-        prevHash: checkpoint.prevHash,
-        version: checkpoint.version,
-      })),
-    )
-    .execute();
-
-  const secondBatchLastHash = fixture.checkpoints[secondBatchCount - 1]?.hash;
-
-  invariant(
-    secondBatchLastHash !== undefined,
-    'the fixture always has a checkpoint at the split index',
-  );
-
-  await ctx.db
-    .updateTable('activities')
-    .set({
-      appendedHead: secondBatchCount,
-      lastHash: secondBatchLastHash,
-    })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedAppendedCheckpoints(ctx, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    checkpoints: fixture.checkpoints.slice(firstBatchCount, secondBatchCount),
+  });
 
   const secondDrained = await drainReplayQueue(ctx.deps, 'poke');
 

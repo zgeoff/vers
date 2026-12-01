@@ -3,7 +3,7 @@ import type { UserContract } from '@vers/contract-user';
 import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createUserService } from '../create-user-service';
-import { createSessionRow } from '../test-utils/create-session-row';
+import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -44,8 +44,8 @@ test("it deletes all of the user's sessions when the password is reset", async (
 
   const created = await createTestUser(ctx.db, { resetToken: 'plaintext-token' });
 
-  await createSessionRow(ctx.db, { userId: created.user.id });
-  await createSessionRow(ctx.db, { userId: created.user.id });
+  await seedSession(ctx, { userId: created.user.id });
+  await seedSession(ctx, { userId: created.user.id });
 
   const viewer = await createAnonymousViewer({ audience: 'service-user' });
 

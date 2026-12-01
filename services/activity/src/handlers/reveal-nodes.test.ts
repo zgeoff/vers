@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { createContentVersion } from '@vers/content-registry';
 import type { ActivityContract } from '@vers/contract-activity';
@@ -12,6 +10,7 @@ import {
   createTestDB,
   createTestUser,
   createViewer,
+  seedAvatarGrant,
 } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
@@ -425,10 +424,7 @@ test('it reveals a node a verified first-clear brings into sight', async () => {
   const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
   const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: '10_0', kind: 'first_clear' })
-    .execute();
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: '10_0', kind: 'first_clear' });
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 

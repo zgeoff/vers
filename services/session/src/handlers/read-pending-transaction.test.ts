@@ -3,7 +3,7 @@ import type { SessionContract } from '@vers/contract-session';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createSessionService } from '../create-session-service';
-import { createPendingTransactionRow } from '../test-utils/create-pending-transaction-row';
+import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -15,7 +15,7 @@ async function setupTest() {
 test('it returns an existing pending transaction by id', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db);
+  const transaction = await seedPendingTransaction(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
@@ -48,7 +48,7 @@ test('it returns null for an id that does not exist', async () => {
 test('it lazy-deletes and returns null for an expired transaction', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     expiresAt: new Date(Date.now() - 1000),
   });
 
@@ -72,7 +72,7 @@ test('it lazy-deletes and returns null for an expired transaction', async () => 
 test('it never increments attempts while reading', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db);
+  const transaction = await seedPendingTransaction(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });

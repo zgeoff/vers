@@ -17,7 +17,6 @@ export function registerRequestContextMock(): void {
 
     // mirrors Start, which reads a cookie from the request header alone and never sees one that
     // the same request set
-    // oxlint-disable-next-line zgeoff/verb-contract -- stands in for the @tanstack/react-start/server export of this name
     getCookie(name: string): string | undefined {
       return requireContext().requestCookies.get(name);
     },
@@ -26,7 +25,6 @@ export function registerRequestContextMock(): void {
       return requireContext().request;
     },
 
-    // oxlint-disable-next-line zgeoff/verb-contract -- stands in for the @tanstack/react-start/server export of this name
     getRequestHeader(name: string): string | undefined {
       return requireContext().headers.get(name) ?? undefined;
     },
@@ -35,7 +33,6 @@ export function registerRequestContextMock(): void {
       return requireContext().headers;
     },
 
-    // oxlint-disable-next-line zgeoff/verb-contract -- stands in for the @tanstack/react-start/server export of this name
     getRequestIP(): string | undefined {
       return requireContext().ip;
     },

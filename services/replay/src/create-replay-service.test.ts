@@ -1,16 +1,13 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, mock, onTestFinished, spyOn, test } from 'bun:test';
 import { createContentVersion } from '@vers/content-registry';
 import { createMockContentDocument } from '@vers/contract-activity/test-utils';
-import { toJSON } from '@vers/db';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { updateEnv, waitFor } from '@zgeoff/testing';
-import invariant from 'tiny-invariant';
 import { createReplayService } from './create-replay-service';
 import { readReplayProgress } from './queue/read-replay-progress';
-import { createHonestActivityFixture } from './test-utils/create-honest-activity-fixture';
+import { seedAppendedCheckpoints } from './test-utils/seed-appended-checkpoints';
+import { seedHonestActivity } from './test-utils/seed-honest-activity';
 
 test('it boots from env.SIM_ENGINE_HASH', async () => {
   const service = await createReplayService();
@@ -80,7 +77,7 @@ test('it drains a claimable chain through the same deps the wake procedure close
 
   const service = await createReplayService({ db: ctx.db });
 
-  await createHonestActivityFixture(ctx.db, {
+  await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -97,34 +94,16 @@ test('it drains a claimable chain after the cache clears a driver the previous d
 
   const service = await createReplayService({ db: ctx.db });
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
+    appendedHead: (total) => Math.max(1, Math.floor(total / 2)),
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
 
   const totalCheckpoints = fixture.checkpoints.length;
-  const firstBatchCount = Math.max(1, Math.floor(totalCheckpoints / 2));
+  const firstBatchCount = fixture.activity.appendedHead;
 
   expect(firstBatchCount).toBeLessThan(totalCheckpoints);
-
-  await ctx.db
-    .deleteFrom('activityCheckpoints')
-    .where('activityId', '=', fixture.activity.id)
-    .where('version', '>', firstBatchCount)
-    .execute();
-
-  const firstBatchLastHash = fixture.checkpoints[firstBatchCount - 1]?.hash;
-
-  invariant(
-    firstBatchLastHash !== undefined,
-    'the fixture always has a checkpoint at the split index',
-  );
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: firstBatchCount, lastHash: firstBatchLastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
 
   const firstDrained = await service.drain('boot');
 
@@ -132,26 +111,11 @@ test('it drains a claimable chain after the cache clears a driver the previous d
 
   service.resources.cache.stopAll();
 
-  const remaining = fixture.checkpoints.slice(firstBatchCount);
-
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      remaining.map((checkpoint) => ({
-        activityId: fixture.activity.id,
-        hash: checkpoint.hash,
-        payload: toJSON(checkpoint.payload),
-        prevHash: checkpoint.prevHash,
-        version: checkpoint.version,
-      })),
-    )
-    .execute();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ appendedHead: totalCheckpoints, lastHash: fixture.activity.lastHash })
-    .where('id', '=', fixture.activity.id)
-    .execute();
+  await seedAppendedCheckpoints(ctx, {
+    activityID: fixture.activity.id,
+    avatarID: fixture.activity.avatarId,
+    checkpoints: fixture.checkpoints.slice(firstBatchCount),
+  });
 
   const secondDrained = await service.drain('boot');
 

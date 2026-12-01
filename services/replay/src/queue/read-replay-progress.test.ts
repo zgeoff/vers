@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createActivityRow } from '../test-utils/create-activity-row';
+import { seedActivity } from '../test-utils/seed-activity';
 import { readReplayProgress } from './read-replay-progress';
 
 async function setupTest() {
@@ -12,7 +12,7 @@ async function setupTest() {
 test("it reads an activity's replay cursors, retry counters and settled XP", async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 6,
     replayAttempts: 2,
     replayBackoffs: 3,

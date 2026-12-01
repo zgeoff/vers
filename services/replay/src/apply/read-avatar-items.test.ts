@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
+import { seedAvatar } from '../test-utils/seed-avatar';
 import { readAvatarItems } from './read-avatar-items';
 
 async function setupTest() {
@@ -12,8 +12,8 @@ async function setupTest() {
 test("it reads an avatar's minted items ordered by scope, chain index and ordinal", async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
-  const other = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
+  const other = await seedAvatar(ctx);
 
   await ctx.db
     .insertInto('avatarItems')
@@ -142,7 +142,7 @@ test("it reads an avatar's minted items ordered by scope, chain index and ordina
 test('it reads no items for an avatar with none minted', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
   const items = await readAvatarItems(ctx.db, avatar.id);
 
   expect(items).toBeEmpty();

@@ -5,7 +5,6 @@ import { createAvatar } from '../entities/create-avatar';
 import type {
   Activity,
   ActivityCheckpoint,
-  ActivityCheckpointGenerator,
   ActivityInput,
   Avatar,
   AvatarData,
@@ -28,7 +27,14 @@ export function createSimulation(): Simulation {
   let _activityData: ActivityInput | null = null;
   let _activity: Activity | null = null;
   let _combat: CombatExecutor | null = null;
-  let _generator: ActivityCheckpointGenerator | null = null;
+
+  // a stopped run is cut short with no final checkpoint, so its return type admits undefined
+  let _generator: Generator<
+    ActivityCheckpoint | null,
+    ActivityCheckpoint | undefined,
+    number
+  > | null = null;
+
   let _done = false;
   let _elapsed = 0;
   let _failureAction = ActivityFailureAction.Abort;
@@ -96,8 +102,7 @@ export function createSimulation(): Simulation {
     _activity = null;
 
     if (!_done) {
-      // @ts-expect-error - we're not passing a return value during cleanup
-      _generator?.return();
+      _generator?.return(undefined);
     }
 
     _done = true;
@@ -155,7 +160,7 @@ export function createSimulation(): Simulation {
 
     _elapsed += timestep;
 
-    return next.value;
+    return next.value ?? null;
   };
 
   return {

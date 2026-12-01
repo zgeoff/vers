@@ -3,7 +3,7 @@ import type { SessionContract } from '@vers/contract-session';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createSessionService } from '../create-session-service';
-import { createPendingTransactionRow } from '../test-utils/create-pending-transaction-row';
+import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -15,7 +15,7 @@ async function setupTest() {
 test('it leaves the pending transaction intact through the fourth failure', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db);
+  const transaction = await seedPendingTransaction(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
@@ -39,7 +39,7 @@ test('it leaves the pending transaction intact through the fourth failure', asyn
 test('it deletes the pending transaction after the fifth failed attempt', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db);
+  const transaction = await seedPendingTransaction(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
@@ -75,7 +75,7 @@ test('it throws NOT_FOUND for a transaction that does not exist', async () => {
 test('it throws NOT_FOUND for an expired transaction', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     expiresAt: new Date(Date.now() - 1000),
   });
 

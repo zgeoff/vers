@@ -6,7 +6,7 @@ import { buildStateFromSeed } from '@vers/game-utils';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createReplayService } from '../create-replay-service';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
 
 async function setupTest() {
   const db = await createTestDB({ isolation: 'schema' });
@@ -36,7 +36,7 @@ test('it returns drained: 0 against an idle queue', async () => {
 test('it drains a seeded backlog and reports how many chains it claimed', async () => {
   await using ctx = await setupTest();
 
-  await createHonestActivityFixture(ctx.db, {
+  await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });

@@ -3,12 +3,9 @@ import * as z from 'zod';
 import { createSharedWorkerOutage } from '../src/test-utils/create-shared-worker-outage';
 import { signIn } from '../src/test-utils/sign-in';
 import { expect, test } from '../src/test-utils/test';
+import { ActivityStatusSchema } from '../src/test-utils/verify/activity-status-schema';
 import { navigateClientRoute } from '../src/test-utils/verify/navigate-client-route';
 import { readWorkerSnapshot } from '../src/test-utils/verify/read-worker-snapshot';
-
-const ActivityStatusSchema = z.object({ appendedHead: z.int(), status: z.string() });
-const TargetInfoSchema = z.object({ type: z.string() });
-const TargetsSchema = z.object({ targetInfos: z.array(TargetInfoSchema) });
 
 test('it saves what a run earned with the network down before the player ended it, through a reopen', async ({
   browser,
@@ -88,13 +85,16 @@ test('it saves what a run earned with the network down before the player ended i
 
   const targets = await browser.newBrowserCDPSession();
 
+  const targetInfoSchema = z.object({ type: z.string() });
+  const targetsSchema = z.object({ targetInfos: z.array(targetInfoSchema) });
+
   await page.close();
 
   await expect
     .poll(async () => {
       const reply: unknown = await targets.send('Target.getTargets');
 
-      const listed = TargetsSchema.parse(reply);
+      const listed = targetsSchema.parse(reply);
 
       return listed.targetInfos.filter((target) => target.type === 'shared_worker').length;
     })

@@ -2,6 +2,7 @@ export { buildAdvisoryLockKey } from './build-advisory-lock-key';
 export { buildTestTemplateDBName } from './build-test-template-db-name';
 export { buildClonedDBName } from './build-cloned-db-name';
 export { createClonedDatabase } from './create-cloned-database';
+export { createTestDB } from './create-test-db';
 export { createTestTemplate } from './create-test-template';
 export { isTestContainerReachable } from './is-test-container-reachable';
 export { isTestTemplateDBName } from './is-test-template-db-name';

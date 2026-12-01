@@ -338,7 +338,6 @@ export const workerLifecycleMachine = setup({
           ],
           target: '#workerLifecycle.dispatching',
         },
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'runContinuationActor',
       },
     },
@@ -408,7 +407,6 @@ export const workerLifecycleMachine = setup({
           ],
           target: '#workerLifecycle.dispatching',
         },
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'runDiscardActor',
       },
     },
@@ -437,7 +435,6 @@ export const workerLifecycleMachine = setup({
           ],
           target: '#workerLifecycle.dispatching',
         },
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'runEvictionActor',
       },
     },
@@ -473,7 +470,6 @@ export const workerLifecycleMachine = setup({
           ],
           target: '#workerLifecycle.dispatching',
         },
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'runResyncActor',
       },
     },
@@ -516,7 +512,6 @@ export const workerLifecycleMachine = setup({
           ],
           target: '#workerLifecycle.dispatching',
         },
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'runStartActor',
       },
     },

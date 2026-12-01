@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
+import { seedAvatar } from '../test-utils/seed-avatar';
 import { readAvatarGrants } from './read-avatar-grants';
 
 async function setupTest() {
@@ -12,8 +12,8 @@ async function setupTest() {
 test("it reads an avatar's own grants", async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
-  const other = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
+  const other = await seedAvatar(ctx);
 
   await ctx.db
     .insertInto('avatarGrants')
@@ -35,7 +35,7 @@ test("it reads an avatar's own grants", async () => {
 test('it reads no grants for an avatar with none', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
   const grants = await readAvatarGrants(ctx.db, avatar.id);
 
   expect(grants).toBeEmpty();
