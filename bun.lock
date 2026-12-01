@@ -1556,7 +1556,7 @@
     "@zgeoff/diet": "0.3.8",
     "@zgeoff/format-codemod": "0.4.0",
     "@zgeoff/mcp-remote": "0.1.38",
-    "@zgeoff/oxlint-config": "0.15.2",
+    "@zgeoff/oxlint-config": "0.15.3",
     "@zgeoff/rig": "0.3.3",
     "@zgeoff/std": "0.8.1",
     "@zgeoff/testing": "0.5.4",
@@ -3124,7 +3124,7 @@
 
     "@zgeoff/mcp-remote": ["@zgeoff/mcp-remote@0.1.38", "", { "dependencies": { "express": "^4.21.2", "open": "^10.1.0", "strict-url-sanitise": "^0.0.1", "undici": "^7.12.0" }, "bin": { "mcp-remote": "dist/proxy.js", "mcp-remote-client": "dist/client.js" } }, "sha512-NIF6nd1wJ3/NmaXmI7vm1eE7vbXQDP9cxqhfGpYaEdoEPwzbju1uxyaNvGnHrzBblYFpfk6m2aqqJhT8OLDbxw=="],
 
-    "@zgeoff/oxlint-config": ["@zgeoff/oxlint-config@0.15.2", "", { "dependencies": { "@stylistic/eslint-plugin": "5.10.0", "oxc-parser": "0.160.0" }, "peerDependencies": { "oxlint": ">=1.78.0" } }, "sha512-uN027L/7PAjy4suEB7ppqTYpjhqP1dYwrzIsKS/F0sNdoRvH/nUzTc4cMc81nRjxaQ6j5QeE1MKQOchcwNw+3g=="],
+    "@zgeoff/oxlint-config": ["@zgeoff/oxlint-config@0.15.3", "", { "dependencies": { "@stylistic/eslint-plugin": "5.10.0", "oxc-parser": "0.160.0" }, "peerDependencies": { "oxlint": ">=1.78.0" } }, "sha512-rVh76OKTSo2kPhSeDpUpF0y3xzeBjJEltNQkJfHFK9RHUhyHr7D00mGI+a092fdVgBaAsIkCDZwIH4lL4HjBqA=="],
 
     "@zgeoff/rig": ["@zgeoff/rig@0.3.3", "", { "dependencies": { "@zgeoff/diet": "0.3.3", "@zgeoff/std": "0.4.5", "gunshi": "1.0.0-rc.1", "ts-pattern": "5.9.2", "zod": "4.6.7" }, "bin": { "rig": "src/cli.ts" } }, "sha512-HR1VDdHghWxK6z950I96Ea2Ekkcw2kAA4RShhZ1CkmY/adfZfwhqU76Bq6zYBJ8Qz/cOzQXHpMvYWZdx3jKgXg=="],
 
