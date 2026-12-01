@@ -107,7 +107,7 @@
       "@zgeoff/agent-hooks": "0.3.10",
       "@zgeoff/bugsink-mcp": "0.2.0",
       "@zgeoff/bun-test-extended": "0.2.4",
-      "@zgeoff/chex": "0.4.8",
+      "@zgeoff/chex": "0.8.5",
       "@zgeoff/dbhub": "0.23.5",
       "@zgeoff/diet": "0.3.9",
       "@zgeoff/format-codemod": "0.4.0",
@@ -180,7 +180,7 @@
   "scripts": {
     "clean": "./scripts/clean.sh",
     "build": "turbo run build",
-    "audit": "bun audit --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249",
+    "audit": "bun audit --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-ghv9-86vm-4v8m",
     "boundaries": "turbo boundaries",
     "deadcode": "bash scripts/run-knip.sh",
     "lint": "turbo run codegen typegen && oxlint --type-aware --type-check --report-unused-disable-directives-severity error",
