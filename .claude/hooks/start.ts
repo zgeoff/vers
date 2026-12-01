@@ -371,23 +371,22 @@ const LATE_INSTALL_STEPS = {
 
 type InstallLock = keyof typeof INSTALL_STEPS;
 
-interface Claim<Lock extends InstallLock> {
+interface Claim<Lock extends InstallLock, State extends LockState> {
   readonly lock: Lock;
-  readonly state: LockState;
+  readonly state: State;
   readonly timedOut: boolean;
 }
 
-type StepOf<Lock extends InstallLock> =
-  | (typeof INSTALL_STEPS)[Lock][LockState]
-  | (typeof LATE_INSTALL_STEPS)[Lock][LockState];
+type StepOf<Lock extends InstallLock, State extends LockState> =
+  | (typeof INSTALL_STEPS)[Lock][State]
+  | (typeof LATE_INSTALL_STEPS)[Lock][State];
 
-export function pickInstallStep(claim: Claim<'guard'>): StepOf<'guard'>;
-export function pickInstallStep(claim: Claim<'install'>): StepOf<'install'>;
-export function pickInstallStep(claim: Claim<'waited'>): StepOf<'waited'>;
-export function pickInstallStep(claim: Claim<InstallLock>): InstallStep;
-
-export function pickInstallStep(claim: Claim<InstallLock>): InstallStep {
-  return (claim.timedOut ? LATE_INSTALL_STEPS : INSTALL_STEPS)[claim.lock][claim.state];
+export function pickInstallStep<Lock extends InstallLock, State extends LockState>(
+  claim: Claim<Lock, State>,
+): StepOf<Lock, State> {
+  return claim.timedOut
+    ? LATE_INSTALL_STEPS[claim.lock][claim.state]
+    : INSTALL_STEPS[claim.lock][claim.state];
 }
 
 async function runAfterInstallWait(
