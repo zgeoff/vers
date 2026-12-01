@@ -14,10 +14,10 @@ metadata:
 ## Departures
 
 - Keep each game-design note in [`docs/game-design/`](../../../docs/game-design/) after the code it
-  describes lands. In [The docs/ tree](../docs-writing/references/docs-tree.md), docs-writing has
-  you delete a design once its code is built. vers keeps the note, because it records what the
-  player experiences, and an architecture doc never covers that.
-- Write no decision record, though [The docs/ tree](../docs-writing/references/docs-tree.md) gives
+  describes lands. In its "The docs/ tree" reference, the `docs-writing` skill has you delete a
+  design once its code is built. vers keeps the note, because it records what the player
+  experiences, and an architecture doc never covers that.
+- Write no decision record, though the `docs-writing` skill's "The docs/ tree" reference gives
   decision records a folder of their own. Put the reason for a decision in the description of the PR
   that makes it, beside the change it explains. vers squash-merges with a blank commit body, so a
   reason in a branch commit's body is lost.
