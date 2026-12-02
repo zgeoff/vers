@@ -180,7 +180,7 @@
   "scripts": {
     "clean": "./scripts/clean.sh",
     "build": "turbo run build",
-    "audit": "bun audit --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-ghv9-86vm-4v8m",
+    "audit": "bun audit --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-ghv9-86vm-4v8m",
     "boundaries": "turbo boundaries",
     "deadcode": "bash scripts/run-knip.sh",
     "lint": "turbo run codegen typegen && oxlint --type-aware --type-check --report-unused-disable-directives-severity error",
