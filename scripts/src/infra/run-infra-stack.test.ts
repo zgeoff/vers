@@ -135,3 +135,68 @@ test('it gives up after three failed provider downloads', async () => {
     exitCode: 255,
   });
 });
+
+test.each([
+  [
+    'a panic of a provider plugin',
+    'panic: runtime error: invalid memory address or nil pointer dereference',
+  ],
+  ['a fatal error of the Go runtime', 'fatal error: concurrent map writes'],
+  [
+    'a plugin that exited unexpectedly',
+    'error: resource monitor shut down: plugin exited unexpectedly',
+  ],
+  [
+    'a dropped connection to a plugin',
+    'error: rpc error: code = Unavailable desc = error reading from server: EOF',
+  ],
+])('it runs the command again after %s', async (_name, crash) => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  createStubBin(stubDirectory, 'op', {
+    script: `#!/bin/sh\n${[
+      'calls="$(dirname "$0")/calls"',
+      'echo call >> "$calls"',
+      `if [ "$(wc -l < "$calls")" -eq 1 ]; then echo "${crash}" >&2; exit 2; fi`,
+      'echo \'{"steps": []}\'',
+    ].join('\n')}`,
+  });
+
+  const result = await runInfraStack({
+    args: ['preview', '--json'],
+    infraPath: ctx.directory,
+    retryDelayMs: 0,
+  });
+
+  expect(result).toStrictEqual({ exitCode: 0, stdout: '{"steps": []}\n', stderr: '' });
+});
+
+test('it does not run the command again when the preview finds drift', async () => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  createStubBin(stubDirectory, 'op', {
+    script: `#!/bin/sh\n${[
+      'echo call >> "$(dirname "$0")/calls"',
+      "echo 'error: no changes were expected but changes were seen' >&2",
+      'exit 255',
+    ].join('\n')}`,
+  });
+
+  await runInfraStack({
+    args: ['preview', '--expect-no-changes'],
+    infraPath: ctx.directory,
+    retryDelayMs: 0,
+  });
+
+  const calls = await Bun.file(join(stubDirectory, 'calls')).text();
+
+  expect(calls).toBe('call\n');
+});

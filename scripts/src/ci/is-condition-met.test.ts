@@ -69,3 +69,17 @@ test('it reads a push to main in the github context', () => {
     ),
   ).toBeTrue();
 });
+
+test('it reads the event that the caller names in the github context', () => {
+  expect(
+    isConditionMet(
+      {
+        needs: ['bake'],
+        condition: "github.event_name == 'push'",
+        cancelsInProgress: false,
+      },
+      new Map([['bake', 'success']]),
+      'schedule',
+    ),
+  ).toBeFalse();
+});

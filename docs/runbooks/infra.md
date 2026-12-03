@@ -28,14 +28,18 @@ comes up, see [Provisioning](./provisioning.md).
   environment, the Actions variables, and the Actions secrets. Variables are repo- and
   environment-scoped. The service-auth public key value comes from encrypted stack config, and the
   rest sit in code. Secret values resolve from the `vers-ci` vault as environment variables at run
-  time. The `NEON_API_KEY` Actions secret in the `production` environment, which the migrate job's
-  backup uses, is a key scoped to the `vers` Neon project, read from the `neon-vers-prod-backup`
-  item as `NEON_BACKUP_API_KEY`. It is not the org key the program itself runs with
-  ([prerequisites](#prerequisites)). GitHub cannot return a secret's value, so the program pushes
-  and the vault stays the source of truth. These stay console-managed, so they don't count as drift:
-  milestones and project boards, which are planning state rather than schema; the
-  `OP_SERVICE_ACCOUNT_TOKEN` secret, the credential the resolution itself authenticates with; and
-  the provider's own PAT, for the same reason as the Axiom token.
+  time. The `NEON_API_KEY` Actions secret that the migrate job's backup reads from the `release`
+  environment is a key scoped to the `vers` Neon project, read from the `neon-vers-prod-backup` item
+  as `NEON_BACKUP_API_KEY`. The program still declares that secret, and the other secrets of the
+  release jobs, in a `production` environment, until the move to `release` lands. It is not the org
+  key the program itself runs with ([prerequisites](#prerequisites)). GitHub cannot return a
+  secret's value, so the program pushes and the vault stays the source of truth. These stay
+  console-managed, so they don't count as drift: milestones and project boards, which are planning
+  state rather than schema; the `OP_SERVICE_ACCOUNT_TOKEN` secrets, the credentials the resolution
+  itself authenticates with, one in the `release` environment for the apply and the weekly drift
+  check, and one in the `infra-preview` environment for the preview on a pull request, which reads
+  the stack and writes nothing, with no repository secret holding either; and the provider's own
+  PAT, for the same reason as the Axiom token.
 - `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
   providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
   `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`
@@ -83,9 +87,10 @@ The Cloudflare token needs `Zone → DNS → Edit` (versidle.com) and
 ## Deploy
 
 The `infra` job of the `Main` workflow applies each merge to `main` that changes the program. Each
-run first runs a drift check: a preview of the commit that the last passed run tested. The run's
-guard holds a plan that deletes or replaces a resource, or that follows a failed drift check. For
-the job, the guard and drift, see [Infra deploys](../architecture/platform/infra-deploys.md).
+run first runs a drift check: a preview of the last applied commit, which a deployment of the
+`infra-prod` environment records. The run's guard holds a plan that deletes or replaces a resource,
+or that follows a failed drift check. For the job, the guard and drift, see
+[Infra deploys](../architecture/platform/infra-deploys.md).
 
 ### Answer a held apply
 
@@ -114,8 +119,18 @@ the run's summary lists each reason under `Apply plan (prod)`.
    whatever the guard found about deletes, replaces and drift. Expect: the preview that `up` prints
    matches step 1, and a later `bun run preview -- --refresh --expect-no-changes` shows no change.
 
-To drop a held change instead, merge a pull request that reverts it, then do step 3. The revert's
-run holds as well. Its drift check previews the held commit, whose change never reached the stack.
+4. Record the apply, so the next run previews against the commit that the stack now matches:
+
+   ```sh
+   GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=zgeoff/vers GITHUB_API_URL=https://api.github.com \
+     GITHUB_SHA=$(git rev-parse HEAD) bun run ci:infra-record-applied
+   ```
+
+   Expect: `recorded that the prod stack of infra/ matches` and the commit. Without the record, the
+   next run's drift check finds the changes you applied and holds its plan.
+
+To drop a held change instead, merge a pull request that reverts it. The revert's run previews
+against the last applied commit, which never held the change, so its plan shows nothing to revert.
 
 ### Recover a failed apply
 
@@ -125,11 +140,12 @@ the error under `Apply (prod)` in the run's summary, then act on its cause:
 | Cause                                        | Action                                                                        |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
 | a provider's 5xx answer or a network timeout | re-run the failed `infra` job of the run                                      |
-| an error in the program                      | merge a fix in a pull request, then apply its held plan as step 3 above shows |
+| an error in the program                      | merge a fix in a pull request; apply its plan as steps 3 and 4 above, if held |
 | `the stack is currently locked`              | [clear the stale lock](#clear-a-stale-lock)                                   |
 
-A failed apply leaves the stack out of step with the commit it tried to apply. The fix's drift check
-previews that commit and finds the difference, so the guard holds the fix until you apply it.
+A failed apply records nothing, so the stack stays out of step with the commit it tried to apply.
+The fix's plan includes the failed change, and the guard holds it only when that change deletes or
+replaces a resource.
 
 ### Clear a stale lock
 
@@ -152,7 +168,7 @@ fails with `the stack is currently locked`.
 
    Expect: exit 0.
 
-3. Re-run the failed `infra` job of the run, or apply as step 3 of the held apply shows.
+3. Re-run the failed `infra` job of the run, or apply as steps 3 and 4 of the held apply show.
 
 ## TLS for the hostnames
 

@@ -11,12 +11,18 @@ interface BuildBounds {
   readonly stallGraceSeconds: number;
 }
 
+interface BuildOptions {
+  // false builds on the remote builder and stores nothing in the registry
+  readonly push: boolean;
+}
+
 const MS_PER_SECOND = 1000;
 
 export async function applyBuild(
   target: DeployTarget,
   sha: string,
   bounds: BuildBounds = BUILD_BOUNDS,
+  options?: Readonly<BuildOptions>,
 ): Promise<string> {
   invariant(target.dockerfile !== undefined, `${target.app} has no dockerfile to build`);
 
@@ -30,7 +36,7 @@ export async function applyBuild(
     '--dockerfile',
     target.dockerfile,
     '--build-only',
-    '--push',
+    ...(options?.push === false ? [] : ['--push']),
     '--image-label',
     image.label,
   ];

@@ -94,8 +94,12 @@ const mainProtectionRuleset = new github.RepositoryRuleset('main-protection', {
       requiredApprovingReviewCount: 0,
     },
     requiredStatusChecks: {
-      // 15368 is the GitHub Actions app, so only a workflow job can report the verify gate
-      requiredChecks: [{ context: 'checks' }, { context: 'verify / gate', integrationId: 15_368 }],
+      // 15368 is the GitHub Actions app, so only a workflow job can report either gate: `pr / checks`
+      // is the pr job of pr.yml, and `verify / gate` is the verify workflow
+      requiredChecks: [
+        { context: 'pr / checks', integrationId: 15_368 },
+        { context: 'verify / gate', integrationId: 15_368 },
+      ],
       strictRequiredStatusChecksPolicy: false,
     },
   },

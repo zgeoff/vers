@@ -10,9 +10,10 @@ in Umami versus the product-analytics stream, see [Analytics](../../docs/archite
 
 This directory holds Fly config only. `fly.toml` deploys the pinned stock
 `ghcr.io/umami-software/umami` image with no build. A merge to `main` touching this directory
-redeploys it. To upgrade Umami, bump the tag on the `[build]` `image` line. To redeploy by hand, run
-`fly deploy --config apps/umami/fly.toml`. `DISABLE_TELEMETRY` is set, so Umami sends no usage pings
-of its own.
+redeploys it. To upgrade Umami, bump the tag on the `[build]` `image` line and replace the digest
+after it with the digest of the new tag, so the release ships one image and a later push of the tag
+changes nothing. To redeploy by hand, run `fly deploy --config apps/umami/fly.toml`.
+`DISABLE_TELEMETRY` is set, so Umami sends no usage pings of its own.
 
 ## Storage
 

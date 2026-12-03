@@ -26,8 +26,9 @@ metadata:
   cache and the full git history for `bun run content:check-digest`, and the shared `checks` job
   takes no input for any of them. [`pr.yml`](../../../.github/workflows/pr.yml) and
   [`main.yml`](../../../.github/workflows/main.yml) both call it.
-- Keep `size` in `pr.yml` with `pull-requests: write`, because the size action posts its comment
-  with that token. It is the one job besides `pr` that holds a write token.
+- Keep `size` in `pr.yml` with a read-only token. It builds the pull request's own code, so it posts
+  no comment, and the `pr` job is the only job that holds a write token. It fails the pull request
+  when the bundle passes a budget in `apps/web/package.json`.
 
 ## Where a step goes
 
@@ -40,7 +41,9 @@ metadata:
   job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
   build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
-  in its `needs`. `bun test` in `scripts` fails a release job that lacks any of them, or that reads
-  a repository secret that only tests read.
+  in its `needs`. Give each job that changes production, which is `migrate`, `deploy` and `infra`,
+  `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that lacks
+  any of them, or that reads a repository secret that only tests read. It also fails a job that
+  reads a secret other than the token of its own run without an `environment`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.

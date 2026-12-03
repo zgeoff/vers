@@ -56,15 +56,19 @@
       "dependsOn": ["codegen", "typegen"],
       "outputs": ["test-report.junit.xml"]
     },
-    // the skill-gate suite runs the hook against the repo's own rules and skills, which sit
-    // outside the package, so a change to them must miss the cache
+    // the skill-gate suite runs the hook against the repo's own rules and skills, and the workflow
+    // suite reads the root manifest, ci.yml and the workflows, all outside the package, so a change
+    // to any of them must miss the cache
     "@vers/scripts#test": {
       "dependsOn": ["codegen", "typegen"],
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.claude/skill-gate.json",
         "$TURBO_ROOT$/.claude/hooks/start.ts",
-        "$TURBO_ROOT$/.agents/skills/*/SKILL.md"
+        "$TURBO_ROOT$/.agents/skills/*/SKILL.md",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/.github/ci.yml",
+        "$TURBO_ROOT$/.github/workflows/*.yml"
       ],
       "outputs": ["test-report.junit.xml"]
     },

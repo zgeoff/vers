@@ -70,16 +70,15 @@ domain service that opens a connection carries.
 ```mermaid
 flowchart LR
   T["tests<br>checks, checks-web, python, e2e"] --> I["images<br>every app image, stored under the commit"]
-  T --> M[migrate]
-  T --> X[read deploy manifest]
+  T --> X["read deploy manifest<br>pins each image by digest"]
+  I --> X
   T --> P[env preflight]
-  I --> G["full-stack gate<br>every stored image in one compose stack"]
-  X --> G
+  X --> G["full-stack gate<br>every pinned image in one compose stack"]
   P --> G
+  G --> M[migrate]
+  G --> F[infra apply]
   G --> D["deploy<br>one leg per app"]
   M --> D
-  X --> D
-  P --> D
   D --> V["verify<br>fleet and served build"]
 ```
 
@@ -87,13 +86,16 @@ A push to `main` runs the `Main` workflow. Its test jobs run first: `pick-tests`
 `checks`, `checks-web`, `python`, and the slow tests `e2e` and `images`. The release jobs run only
 on a push to `main`, in the `release` environment, which admits `main` alone, and only after every
 test job passed or skipped for its files. Each release job lists every test job in its `needs`, so
-none starts early. Each ships the commit the run tested, and ships nothing when an app already runs
-that commit or a newer one ([staleness](#staleness)). The production credentials are secrets of the
-`release` environment, so a run on a branch cannot read them.
+none starts early, and `migrate`, `infra` and `deploy` also wait for the full-stack gate, so no job
+changes production before the gate passes. Each ships the commit the run tested, and ships nothing
+when an app already runs that commit or a newer one ([staleness](#staleness)). The production
+credentials are secrets of the `release` environment, so a run on a branch cannot read them.
 
 A run on a branch, started with `gh workflow run main.yml --ref <branch>`, runs the checks and the
-`e2e` slow test and reaches no release job. It skips `images`, because only a run on `main` may push
-to the registry.
+`e2e` slow test and reaches no release job. Its `images` job fails at the `release` environment,
+which holds the registry token and admits `main` alone, so a branch run never reports a green
+`images` that built nothing. The daily run builds the images without pushing them, so it never
+overwrites a tag that a release reads.
 
 ### Pipeline
 
@@ -106,7 +108,8 @@ after it shipped (expand and contract), which is what makes redeploying a previo
 
 The deploy matrix derives from the manifest, so adding an app to the manifest is the whole change.
 The `images` job builds every app with a Dockerfile. When an app's build fails, the job fails, and
-no release job starts.
+no release job starts. The analytics dashboard has no Dockerfile, so `images` builds nothing for it,
+and it ships the digest-pinned image in its `fly.toml`.
 
 ### Staleness
 
@@ -158,15 +161,19 @@ The `images` job builds every app image on Fly's remote builder from the app's D
 ([container builds](./container-builds.md)), whatever the fleet runs, and pushes each under a tag
 derived from the commit, so no image blob crosses from the GitHub runner and no ref travels between
 jobs. It runs `deploy build-all`, which builds four apps at once and finishes the other builds when
-one fails. Re-running the job overwrites its own tags. The release builds nothing: it ships the
-stored images, and a missing image fails the full-stack gate. flyctl sets no deadline on a remote
-build, whose push can stall with no output. The deploy CLI rebuilds when a build stays silent longer
-than a healthy build ever does, and the Build images step's timeout fails the job before the job's
-own. A stale cutover leg deploys the stored ref, waits for the fleet to report the new commit, then
-runs the app's post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against
-an expected body, or a Lighthouse audit of the live page against the manifest's performance budget.
-An app with no Dockerfile cuts over to the image named in its `fly.toml`. For a manual rollout, the
-CLI's `deploy` command builds and cuts over in one invocation.
+one fails. Re-running the job overwrites its own tags, and only a push run pushes. The release
+builds nothing: it ships the stored images. The `manifest` job resolves each app's image once, for
+the whole run, and pins the stored image of each stale app by its digest, because a registry tag can
+be pushed again between the full-stack gate and the cutover and a digest cannot. The gate boots the
+pinned refs, and each cutover leg deploys the same one from `IMAGE_REFS`. A missing image fails the
+`manifest` job, before the gate. flyctl sets no deadline on a remote build, whose push can stall
+with no output. The deploy CLI rebuilds when a build stays silent longer than a healthy build ever
+does, and the Build images step's timeout fails the job before the job's own. A stale cutover leg
+deploys the stored ref, waits for the fleet to report the new commit, then runs the app's
+post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against an expected
+body, or a Lighthouse audit of the live page against the manifest's performance budget. An app with
+no Dockerfile cuts over to the image named in its `fly.toml`, which pins a digest. For a manual
+rollout, the CLI's `deploy` command builds and cuts over in one invocation.
 
 An app whose `fly.toml` sets the blue-green strategy, which is the web app and every service, rolls
 out that way: Fly boots a parallel fleet, gates it on `/health`, cuts traffic over, then retires the
@@ -244,4 +251,5 @@ one.
 The error tracker and the analytics dashboard ship pinned upstream images. Neither sits in the turbo
 task graph, so their staleness triggers are path globs, and upgrading either is a tag bump. The
 tracker's tag is in its Dockerfile, which adds object storage for uploaded files over the stock
-image. The dashboard's is in its `fly.toml`.
+image. The dashboard's is in its `fly.toml`, followed by the digest of that tag's image, which a
+bump replaces.

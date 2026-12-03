@@ -2,12 +2,12 @@ import { readChangedPathsSince } from '../deploy/read-changed-paths-since';
 import { readCommitRelation } from '../deploy/read-commit-relation';
 
 interface InfraChangeOptions {
-  // a stand-in for a run with no passed push run before it: the commit before the push
+  // a stand-in until an apply is recorded: the commit before the push
   readonly beforeSHA: string;
   readonly cwd?: string;
 
-  // the commit the last passed push run on main tested: infra was reconciled up to it
-  readonly passedSHA: string | undefined;
+  // the newest commit whose apply the infra environment records: the prod stack matches its program
+  readonly appliedSHA: string | undefined;
 }
 
 interface InfraChange {
@@ -32,10 +32,10 @@ export function hasInfraChange(changedPaths: ReadonlyArray<string>): boolean {
   return changedPaths.some((changed) => globs.some((glob) => glob.match(changed)));
 }
 
-// A commit that is the last passed one or older applies nothing, such as a rerun of an old run,
+// A commit that is the last applied one or older applies nothing, such as a rerun of an old run,
 // because its program would revert what a newer run applied.
 export async function readInfraChange(options: Readonly<InfraChangeOptions>): Promise<InfraChange> {
-  const base = options.passedSHA ?? options.beforeSHA;
+  const base = options.appliedSHA ?? options.beforeSHA;
   const gitOptions = options.cwd === undefined ? {} : { cwd: options.cwd };
 
   const relation = await readCommitRelation(base, gitOptions);

@@ -132,3 +132,30 @@ test('it passes a build secret to flyctl as a build secret, never as a build arg
   expect(args).toContainEqual('LEDGER_UPLOAD_TOKEN=ledger-token-value');
   expect(args[args.indexOf('LEDGER_UPLOAD_TOKEN=ledger-token-value') - 1]).toBe('--build-secret');
 });
+
+test('it builds without pushing when the run stores no image', async () => {
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  const flyctlPath = createStubBin(stubDirectory, 'flyctl', {
+    script: '#!/bin/sh\necho "$*" > "$(dirname "$0")/args"',
+  }).path;
+
+  await applyBuild(
+    {
+      app: 'vers-service-ledger',
+      configDir: 'services/ledger',
+      dockerfile: 'services/Dockerfile',
+      exposure: 'flycast',
+      trigger: { kind: 'turbo-affected', pkg: '@vers/service-ledger' },
+    },
+    'a1b2c3d',
+    { attempts: 1, stallAfterSeconds: 30, stallGraceSeconds: 30 },
+    { push: false },
+  );
+
+  const args = await readFile(join(dirname(flyctlPath), 'args'), 'utf8');
+
+  expect(args.split(' ')).not.toContain('--push');
+});

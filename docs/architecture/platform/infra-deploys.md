@@ -12,43 +12,54 @@ Pulumi packages. A person answers drift and every plan that the guard holds, wit
 
 ```mermaid
 flowchart LR
-  push["push to main, every test passed"] --> change{"program changed since the last passed run?"}
+  push["push to main, every test and the full-stack gate passed"] --> change{"program changed since the last applied commit?"}
   change -- no --> none["nothing to apply"]
-  change -- yes --> drift["drift check: preview the last passed run's commit"]
+  change -- yes --> drift["drift check: preview the last applied commit"]
   drift --> plan["preview the tested commit as JSON"]
   plan --> guard{"guard"}
   guard -- passes --> up["pulumi up --refresh"]
-  up --> after["preview the tested commit again"]
+  up --> record["record the applied commit"]
+  record --> after["preview the tested commit again"]
   guard -- holds --> held["run ends green, Discord alert"]
 ```
 
 The `infra` job is a release job of `Main`: it runs only on a push to `main`, in the `release`
-environment, after every test job passed. It first reads the commit that the newest passed push run
-of `Main` tested, which is the last commit whose infra the release covered, and lists the files
-changed since it. The job applies nothing when no file the program reads changed, or when the tested
-commit is that commit or an older one, as in a rerun of an old run, because an older program would
-revert what a newer run applied. With no passed run to compare with, it compares with the commit
-before the push.
+environment, after every test job and the full-stack gate passed, so a failed gate leaves the stack
+as it was. It first reads the last applied commit, the newest commit that a successful deployment of
+the `infra-prod` environment names, and lists the files changed since it. A passed run is no
+baseline, because a held plan ends the run green and an apply can precede a failed deploy. The job
+applies nothing when no file the program reads changed, or when the tested commit is that commit or
+an older one, as in a rerun of an old run, because an older program would revert what a newer run
+applied. With no apply recorded yet, it compares with the commit before the push.
 
-When the program changed, the drift check previews the last passed run's commit with
-`--expect-no-changes`. A change there is drift: a console edit, or an earlier push whose plan the
-guard held. The job then previews the tested commit as JSON, and the guard holds that plan when:
+The job records each apply right after `pulumi up` succeeds: it creates a deployment of the
+`infra-prod` environment for the tested commit, with a success status, through the `deployments`
+permission of its token. A held plan records nothing, so a later run still sees the held change in
+the files changed since the last apply.
+
+When the program changed, the drift check previews the last applied commit with
+`--expect-no-changes`. A change there is drift: a console edit, or a person's apply by hand that no
+deployment records. The job then previews the tested commit as JSON, and the guard holds that plan
+when:
 
 - a step does anything but create, update, read or refresh a resource, because a delete or a replace
   can destroy what the resource holds;
-- the drift check found a change.
+- the drift check found a change, or failed for any reason.
 
 When the guard passes the plan, the job runs `pulumi up --refresh`. A last preview with
 `--expect-no-changes` fails the job when the stack still differs from the commit.
 
 A held plan stays unapplied, and its run ends green with a Discord alert from the `alert-infra` job.
-A person applies it from a clean checkout of `main`, as the runbook shows. A later push holds too
-while the last passed run's commit differs from the live stack, such as while the held change stays
-unapplied. A push that reverts the held change holds as well, and the push after the revert can
-pass, because the revert's commit matches the live stack.
+A person applies it from a clean checkout of `main` and records the apply, as the runbook shows. A
+later push that changes the program previews against the last applied commit, so the held change
+shows in its plan again, and the guard holds it again for the same reason. After a person records an
+apply by hand, the next push previews against that commit.
 
-A Pulumi command retries up to three times when the download of a bridged provider fails, because
-Pulumi gives up on that download after one attempt and fails the whole command.
+A Pulumi command retries up to three times when Pulumi or a provider plugin fails in a way that a
+second run can clear: the download of a bridged provider, which Pulumi abandons after one attempt, a
+provider that cannot load, a Go panic or a plugin that exits. A drift preview, a failed program and
+a guard hold never retry. The cause of the failures in the preview runs of `infra-drift` was the
+download of the Neon and Axiom providers from github.com, which failed after one attempt.
 
 ## The preview on a pull request
 
@@ -56,8 +67,16 @@ The `preview` job of `infra-drift` runs on each pull request that changes a file
 It previews the pull request's own change, which fails the job only when the change itself can't
 preview. It first previews `main` with `--expect-no-changes`. A change there is drift that the pull
 request did not cause, so the job never fails on it: it writes a note on the pull request's checks
-and the job summary shows both previews. The `preview` job is an advisory check: the ruleset in
-`infra/github.ts` leaves it out of the required checks.
+and the job summary shows both previews. A crash, a provider that would not load, or a failed
+checkout or install of `main` is not drift: the job writes a warning that `main` was not checked,
+and still previews the pull request's change.
+
+The pull request's run executes the pull request's own program, so it reads no production
+credential. It runs in the `infra-preview` environment, whose `OP_SERVICE_ACCOUNT_TOKEN` is a token
+that reads the stack's state and the providers and writes nothing. The weekly run and the `infra`
+job run in the `release` environment, which admits `main` alone. No repository secret holds either
+token. The `preview` job is an advisory check: the ruleset in `infra/github.ts` leaves it out of the
+required checks.
 
 The same job runs weekly on `main` with `--expect-no-changes`, and fails on drift, because drift
 from a console arrives with no commit.

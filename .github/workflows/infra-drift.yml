@@ -45,6 +45,11 @@ jobs:
       'false' && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The weekly run reads production through the release environment, which admits main alone. A
+    # pull request's run executes the pull request's own program, so it never reads a production
+    # credential: it runs in the infra-preview environment, whose OP_SERVICE_ACCOUNT_TOKEN is a
+    # token that reads the stack and writes nothing. No repository secret holds either token.
+    environment: ${{ github.event_name == 'pull_request' && 'infra-preview' || 'release' }}
     # a preview takes no lock on the stack's state, so one that runs beside main.yml's infra job
     # reads a half-applied stack; every job that reads or writes the prod stack waits its turn here
     concurrency:
@@ -76,9 +81,13 @@ jobs:
           pulumi-version: 3.277.0
 
       # main's tip when the job holds the queue, never the event's base: a queued run or a rerun
-      # would preview an older program and report a deploy that landed since as drift
+      # would preview an older program and report a deploy that landed since as drift. Drift is not
+      # this pull request's fault, so no step before the preview of the change fails the job: a
+      # setup failure only means the note below cannot say whether main has drifted.
       - name: Check out main
+        id: base-checkout
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
@@ -86,15 +95,15 @@ jobs:
           persist-credentials: false
 
       - name: Install main's dependencies
-        if: github.event_name == 'pull_request'
+        id: base-install
+        if: steps.base-checkout.outcome == 'success'
+        continue-on-error: true
         working-directory: base
         run: bun install --frozen-lockfile
 
-      # drift is not this pull request's fault, so the step never fails the job; the note below
-      # tells the author
       - name: Check main for drift
         id: drift
-        if: github.event_name == 'pull_request'
+        if: steps.base-install.outcome == 'success'
         continue-on-error: true
         env:
           STEP: drift-before
@@ -102,12 +111,23 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: bun run ci:infra-step
 
+      # a preview that found changes is drift; a crash, a provider that would not load or a setup
+      # failure says nothing about drift, and gets its own note
       - name: Note drift on the pull request
-        if: ${{ steps.drift.outcome == 'failure' }}
+        if: steps.drift.outputs.result == 'drift'
         run:
           echo "::notice title=Drift between main and production::The preview of main found changes,
           from a console edit or a plan the guard held. This pull request did not cause them. See
           the Drift before this change section of the job summary, and the infra runbook."
+
+      - name: Note a failed check for drift on the pull request
+        if: >-
+          ${{ github.event_name == 'pull_request' && steps.drift.outputs.result != 'drift' &&
+          steps.drift.outputs.result != 'clean' }}
+        run:
+          echo "::warning title=Main was not checked for drift::The check of main for drift failed
+          before it could compare main with production, so this run says nothing about drift. See
+          the job log."
 
       # fails only when the change itself can't preview
       - name: Preview the change

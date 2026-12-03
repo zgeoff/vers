@@ -55,64 +55,64 @@ test.each([
   expect(hasInfraChange([changed])).toBe(expected);
 });
 
-test('it finds a change when a commit since the last passed run touched the program', async () => {
+test('it finds a change when a commit since the last apply touched the program', async () => {
   const ctx = await setupTest();
-  const passed = await ctx.commitFile('README.md');
+  const applied = await ctx.commitFile('README.md');
 
   await ctx.commitFile('infra/axiom.ts');
   await ctx.commitFile('apps/web/src/index.ts');
 
-  expect(
-    readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, passedSHA: passed }),
-  ).resolves.toStrictEqual({ base: passed, changed: true });
+  const change = await readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, appliedSHA: applied });
+
+  expect(change).toStrictEqual({ base: applied, changed: true });
 });
 
-test('it finds no change when no commit since the last passed run touched the program', async () => {
+test('it finds no change when no commit since the last apply touched the program', async () => {
   const ctx = await setupTest();
-  const passed = await ctx.commitFile('infra/axiom.ts');
+  const applied = await ctx.commitFile('infra/axiom.ts');
 
   await ctx.commitFile('apps/web/src/index.ts');
 
-  expect(
-    readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, passedSHA: passed }),
-  ).resolves.toStrictEqual({ base: passed, changed: false });
+  const change = await readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, appliedSHA: applied });
+
+  expect(change).toStrictEqual({ base: applied, changed: false });
 });
 
-test('it finds no change for a commit that is the last passed one or older', async () => {
+test('it finds no change for a commit that is the last applied one or older', async () => {
   const ctx = await setupTest();
 
   await ctx.commitFile('infra/axiom.ts');
 
   const older = await ctx.git(['rev-parse', 'HEAD']);
-  const passed = await ctx.commitFile('infra/neon.ts');
+  const applied = await ctx.commitFile('infra/neon.ts');
 
   await ctx.git(['checkout', '-q', older]);
 
-  expect(
-    readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, passedSHA: passed }),
-  ).resolves.toStrictEqual({ base: passed, changed: false });
+  const change = await readInfraChange({ beforeSHA: 'unused', cwd: ctx.cwd, appliedSHA: applied });
+
+  expect(change).toStrictEqual({ base: applied, changed: false });
 });
 
-test('it compares with the commit before the push when no run has passed', async () => {
+test('it compares with the commit before the push when no apply is recorded', async () => {
   const ctx = await setupTest();
   const before = await ctx.commitFile('README.md');
 
   await ctx.commitFile('infra/axiom.ts');
 
-  expect(
-    readInfraChange({ beforeSHA: before, cwd: ctx.cwd, passedSHA: undefined }),
-  ).resolves.toStrictEqual({ base: before, changed: true });
+  const change = await readInfraChange({ beforeSHA: before, cwd: ctx.cwd, appliedSHA: undefined });
+
+  expect(change).toStrictEqual({ base: before, changed: true });
 });
 
-test('it applies when the last passed commit is missing from the history', async () => {
+test('it applies when the last applied commit is missing from the history', async () => {
   const ctx = await setupTest();
   const before = await ctx.commitFile('README.md');
 
-  expect(
-    readInfraChange({
-      beforeSHA: before,
-      cwd: ctx.cwd,
-      passedSHA: '0123456789abcdef0123456789abcdef01234567',
-    }),
-  ).resolves.toStrictEqual({ base: before, changed: true });
+  const change = await readInfraChange({
+    beforeSHA: before,
+    cwd: ctx.cwd,
+    appliedSHA: '0123456789abcdef0123456789abcdef01234567',
+  });
+
+  expect(change).toStrictEqual({ base: before, changed: true });
 });

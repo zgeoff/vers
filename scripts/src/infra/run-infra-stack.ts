@@ -6,16 +6,12 @@ interface InfraStackOptions {
   readonly args: ReadonlyArray<string>;
   readonly infraPath: string;
 
-  // the wait before a retry; the default gives GitHub's release downloads time to recover
+  // the wait before a retry; the default gives a download or a restarted plugin time to recover
   readonly retryDelayMs?: number;
 }
 
-const PROVIDER_DOWNLOAD_ATTEMPTS = 3;
+const TRANSIENT_ATTEMPTS = 3;
 const DEFAULT_RETRY_DELAY_MS = 15_000;
-
-// Pulumi downloads the bridged Neon and Axiom providers from github.com the first time a run
-// loads them, gives up after one attempt, and fails the whole command on a failed download
-const providerDownloadFailure = /load plugin for \S+ provider .*github\.com: GET .* giving up/u;
 
 // one op process signs in once for every reference in .env.example, where 1Password throttled an
 // action that signed in once per secret; op conceals each secret it resolved in its own streams,
@@ -26,15 +22,12 @@ export async function runInfraStack(
   for (let attempt = 1; ; attempt += 1) {
     const result = await runOnce(options);
 
-    const isDownloadFailure =
-      result.exitCode !== 0 && providerDownloadFailure.test(`${result.stdout}${result.stderr}`);
-
-    if (!isDownloadFailure || attempt >= PROVIDER_DOWNLOAD_ATTEMPTS) {
+    if (!isTransientFailure(result) || attempt >= TRANSIENT_ATTEMPTS) {
       return result;
     }
 
     console.error(
-      `a provider download failed; retrying the Pulumi command (attempt ${attempt + 1} of ${PROVIDER_DOWNLOAD_ATTEMPTS})`,
+      `Pulumi or a provider plugin crashed; retrying the Pulumi command (attempt ${attempt + 1} of ${TRANSIENT_ATTEMPTS})`,
     );
 
     await Bun.sleep(options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS);
@@ -54,4 +47,25 @@ async function runOnce(options: Readonly<InfraStackOptions>): Promise<InfraStack
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
   };
+}
+
+// Pulumi gives up after one attempt to download a bridged provider from github.com, and a provider
+// plugin can exit mid-run on a panic or a dropped connection. Each run reads the state and the live
+// resources again, so the command runs again after either.
+const transientFailures = [
+  /load plugin for \S+ provider .*github\.com: GET .* giving up/u,
+  /could not load provider for resource/u,
+  /^panic: /mu,
+  /fatal error: /u,
+  /\bgoroutine \d+ \[/u,
+  /SIGSEGV|segmentation violation/u,
+  /rpc error: code = (?:Unavailable|Canceled)/u,
+  /error reading from server: EOF|transport is closing|connection reset by peer/u,
+  /(?:resource monitor|plugin|provider)[^\n]* (?:exited|crashed|terminated) unexpectedly/u,
+];
+
+function isTransientFailure(result: Readonly<InfraStackResult>): boolean {
+  const output = `${result.stdout}${result.stderr}`;
+
+  return result.exitCode !== 0 && transientFailures.some((pattern) => pattern.test(output));
 }
