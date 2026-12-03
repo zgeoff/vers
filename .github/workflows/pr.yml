@@ -3,198 +3,19 @@ name: PR
 on:
   pull_request:
 
-permissions:
-  actions: read
-  contents: read
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# shfmt and shellcheck are pinned with their published hashes, so what the
-# checks job lints with does not move with the runner image
-env:
-  SHFMT_VERSION: v3.13.1
-  SHFMT_SHA256: fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1
-  SHELLCHECK_VERSION: v0.11.0
-  SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+permissions:
+  contents: read
 
 jobs:
-  gitleaks:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # the action comments findings on the PR, which needs write on pull-requests
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      # The scan reads the pull request's commits, which the merge commit's history holds. A
-      # positive fetch-depth fetches only the merge commit and its history, where 0 fetches every
-      # branch and tag; 2147483647 is git's infinite depth, so the clone is not shallow. blob:none
-      # fetches a file's contents only when git first reads them. A fetch that stalls fails the step
-      # at its timeout, and the retry fetches again with time left in the job.
-      - name: Checkout
-        id: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # the action's hard-coded default (8.24.3) predates the root-level
-          # [[allowlists]] syntax .gitleaks.toml relies on and silently ignores it
-          GITLEAKS_VERSION: 8.30.1
-
   checks:
-    runs-on: ubuntu-latest
-    # a hung step (a script that never exits, a wedged container) must fail the
-    # run, not burn runner hours
-    timeout-minutes: 10
-    env:
-      # the merge commit's first parent is the base branch's tip it merges into
-      TURBO_SCM_BASE: HEAD^1
-      # CI never commits, but skip hook install/execution regardless
-      LEFTHOOK: 0
-    steps:
-      # the affected-packages runs and the content digest diff the merge commit against its base
-      # parent, HEAD^1: see the gitleaks job's Checkout for the depth, the filter and the retry
-      - name: Checkout
-        id: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
+    uses: zgeoff/tools/.github/workflows/checks.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
 
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.22.2
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
-
-      # The docs checks that check:docs names, from chex
-      - name: Docs
-        run: bun run --silent check:docs
-
-      - name: Audit
-        run: bun run audit
-
-      - name: Dependency gates
-        run: bun x @zgeoff/chex dependency-gates
-
-      - name: Setup Turbo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-
-
-      - name: Boundaries
-        run: bun run boundaries
-
-      # stale generated contracts fail here; the coverage leg catches a
-      # required key missing from a service's dev env files or either
-      # compose stack
-      - name: Check Env Contracts
-        run: bun run env:contract:check
-
-      - name: Check Env Coverage
-        run: bun run env:coverage
-
-      # every op:// reference that .mcp.json, the workflows and infra/ read is listed by name in
-      # secrets-manifest.json, and every listed one is still read
-      - name: Check Secrets Manifest
-        run: bun run secrets:check
-
-      # a job cancelled by its own concurrency group leaves cancelled() false, so a later job gated
-      # on !cancelled() runs after it unless its if: refuses the cancelled need
-      - name: Check Cancelled Needs
-        run: bun run workflows:check-cancelled-needs
-
-      - name: Check Doc Paths
-        run: bun run docs:check-paths
-
-      # a change to item-gen, roll-crypto or worldmap-content fails here unless it ships as a new
-      # content version, because a retained activity mints through the interpreter its version pins;
-      # the base ref's recorded digests stay as they were
-      - name: Check Content Digest
-        run: bun run content:check-digest --base HEAD^1
-
-      - name: Generate Types
-        run: bun run codegen:types
-
-      - name: Generate Styles
-        run: bun run codegen:styles
-
-      - name: Dead Code
-        run: bun run deadcode
-
-      - name: Check Formatting
-        run: bun run format:check
-
-      - name: Install shfmt and shellcheck
-        run: bash scripts/install-shell-tools.sh
-
-      - name: Shell Lint
-        run: bun run lint:shell
-
-      - name: Lint
-        run: bun run lint
-
-      # 4 turbo tasks on the 4-vCPU runner: on a full cache miss this measured 73 s against 71 s
-      # at turbo's default 10. Each package keeps a plain bun test, because --parallel=1 isolates
-      # every file and measured 157-190 s
-      - name: Start Test Database
-        run: bun run pg:test-container:start
-
-      - name: Unit Tests
-        run:
-          bun run test --concurrency=4 -- --reporter=junit --reporter-outfile=test-report.junit.xml
-
-      # a test over 5 s fails the run, whatever timeout the test sets
-      - name: Slow Tests
-        run: bun run test:check-slow
-
-      - name: Build
-        run: node_modules/.bin/turbo run build --affected
-
-      # the web build is forced rather than --affected so the budget reads real chunk sizes on
-      # every pull request; turbo restores it from cache when nothing changed
-      - name: Build web
-        run: node_modules/.bin/turbo run build --filter=@vers/web
-
-      - name: Bundle size
-        run: bun run --cwd apps/web size
+  checks-web:
+    uses: ./.github/workflows/checks-web.yml
 
   size:
     runs-on: ubuntu-latest
@@ -247,179 +68,46 @@ jobs:
           script:
             bash -c "if grep -q size:delta package.json; then bun run size:delta; else echo []; fi"
 
-  # turbo's affected-packages run counts no package changed by a workflow edit, so a change to the
-  # workflows that run the suite runs every spec
-  e2e-workflow-changes:
-    permissions:
-      contents: read
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@6de0864a43250b3ac1073de6433c93b1ffb88369 # main
+  paths-changed:
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
     with:
       paths: |
-        .github/workflows/main.yml
+        apps/bugsink/**
+        .bun-version
         .github/workflows/pr.yml
 
-  e2e:
-    needs: e2e-workflow-changes
-    if: ${{ !cancelled() }}
-    # the renderer specs run one at a time and take most of the suite's time, so their two shards
-    # and the other projects each get a runner; --no-deps drops the wait on the placeholder
-    # project, which runs on its own runner
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - leg: placeholder
-            projects: --project=chromium --project=firefox --project=webkit
-          - leg: renderer-1
-            projects: --project=chromium-renderer --no-deps --shard=1/2
-          - leg: renderer-2
-            projects: --project=chromium-renderer --no-deps --shard=2/2
-    name: e2e (${{ matrix.leg }})
+  python:
+    needs: paths-changed
+    # != 'false', so a failed paths-changed job still runs the tests
+    if: ${{ !cancelled() && needs.paths-changed.outputs.changed != 'false' }}
     runs-on: ubuntu-latest
-    # a hung step (a wedged webServer, a stuck browser) must fail the run, not
-    # burn runner hours
     timeout-minutes: 10
-    env:
-      # the merge commit's first parent is the base branch's tip it merges into
-      TURBO_SCM_BASE: HEAD^1
-      # a failed gate leaves the output empty, and the suite then runs in full
-      E2E_SCOPE: ${{ needs.e2e-workflow-changes.outputs.changed == 'false' && '--affected' || '' }}
-      # CI never commits, but skip hook install/execution regardless
-      LEFTHOOK: 0
-    steps:
-      # the affected-packages run diffs the merge commit against its base parent, HEAD^1: see the
-      # gitleaks job's Checkout for the depth, the filter and the retry
-      - name: Checkout
-        id: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Setup Dotenv
-        env:
-          DOTENV_APP_WEB_DEV: ${{ secrets.DOTENV_APP_WEB_DEV }}
-        run: printf '%s\n' "$DOTENV_APP_WEB_DEV" > apps/web/.env.development.local
-
-      - name: Setup E2E Dotenv
-        env:
-          DOTENV_APP_WEB_E2E: ${{ secrets.DOTENV_APP_WEB_E2E }}
-        run: printf '%s\n' "$DOTENV_APP_WEB_E2E" > apps/web/.env.e2e
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.22.2
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
-
-      # scoped key so this job's saved cache never collides with the checks job's;
-      # the prefix restore matches either job's most recent save
-      - name: Setup Turbo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo
-          key: turbo-e2e-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            turbo-e2e-${{ runner.os }}-
-            turbo-${{ runner.os }}-
-
-      # the runner's Ubuntu mirror serves the browsers' system packages at a few hundred kB/s on
-      # some runs, long enough to reach the job timeout, so apt keeps its downloads in a cache
-      - name: Read browser package cache key
-        id: browser-packages
-        run:
-          echo "key=e2e-apt-$ImageOS-$(node -p "require('@playwright/test/package.json').version")"
-          >> "$GITHUB_OUTPUT"
-
-      - name: Setup browser package cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/apt-archives
-          key: ${{ steps.browser-packages.outputs.key }}-all
-
-      - name: Install E2E browsers
-        run: bun run ci:install-e2e-browsers chromium firefox webkit
-
-      - name: E2E Tests
-        id: e2e
-        env:
-          # the worker mints an activity start only under a bundled engine hash, and the mock
-          # services the specs run against accept any hash
-          VITE_SIM_ENGINE_HASH: e2e-mock-engine
-          E2E_PROJECTS: ${{ matrix.projects }}
-        # on CI turbo groups each task's log and prints it when the task ends, so a suite cut off at
-        # the job limit printed nothing; streamed, the log shows each test as it finishes
-        run: |
-          # E2E_SCOPE is empty or one flag, and E2E_PROJECTS is a list of project names, so both split
-          # shellcheck disable=SC2086
-          node_modules/.bin/turbo run e2e $E2E_SCOPE --log-order=stream -- $E2E_PROJECTS
-
-      - name: Upload Videos Of Failed E2E
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # gate on the e2e step so an earlier failure doesn't upload an empty artifact
-        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
-        with:
-          name: playwright-results-${{ matrix.leg }}
-          include-hidden-files: true
-          path: apps/web/.test-results
-
-  # main builds the images only at deploy, on Fly's remote builder, so a change to an install
-  # stage's inputs builds every server image here before it merges
-  changes:
-    permissions:
-      contents: read
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@6de0864a43250b3ac1073de6433c93b1ffb88369 # main
-    with:
-      paths: |
-        apps/web/Dockerfile
-        services/Dockerfile
-        services/*/fly.toml
-        .dockerignore
-        package.json
-        **/package.json
-        bun.lock
-        bunfig.toml
-        patches/**
-        scripts/src/ci/run-server-image-builds.ts
-        scripts/src/bin/build-server-images.ts
-        .github/workflows/pr.yml
-
-  images:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.changed != 'false' }}
-    runs-on: ubuntu-latest
-    # a hung build must fail the run, not burn runner hours
-    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Setup uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
+      - name: Run adapter tests
+        working-directory: apps/bugsink
+        run: bun run test:adapter
 
-      - name: Build server images
-        run: bun run ci:build-server-images
+  pr:
+    needs: [checks, checks-web, size, paths-changed, python]
+    # runs after a failed or skipped job, which it reports
+    if: always()
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    uses: zgeoff/tools/.github/workflows/pr-gate.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    with:
+      needs: ${{ toJSON(needs) }}

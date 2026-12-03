@@ -1,0 +1,16 @@
+# The repo's CI settings: the package scripts that every PR and every main run must pass, how they
+# run, and when each slow test in main.yml runs.
+#
+# The checks job in pr.yml and main.yml runs `scripts` after the shared checks. `lint` goes first,
+# because it generates the code that `deadcode` and `typecheck` read. checks-web.yml runs the rest of
+# the checks: they need the Postgres test container, the Turbo cache and the full git history.
+scripts:
+  - lint
+  - deadcode
+  - format:check
+  - typecheck
+node-version: 24.22.2
+timeout-minutes: 15
+slow-tests:
+  e2e: always
+  images: always
