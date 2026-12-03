@@ -21,14 +21,14 @@ metadata:
 ## Departures
 
 - Keep a `checks-web` job beside the shared `checks` job, in
-  [`checks-web.yml`](../../../.github/workflows/checks-web.yml). The `ci-design` skill puts every
-  check in `checks`. The vers tests need the generated code, the Postgres test container, the Turbo
-  cache and the full git history for `bun run content:check-digest`, and the shared `checks` job
-  takes no input for any of them. [`pr.yml`](../../../.github/workflows/pr.yml) and
+  [`checks-web.yml`](../../../.github/workflows/checks-web.yml). `ci-design` has you put every check
+  in `checks`. The vers tests need the generated code, the Postgres test container, the Turbo cache
+  and the full git history for `bun run content:check-digest`, and the shared `checks` job takes no
+  input for any of them. [`pr.yml`](../../../.github/workflows/pr.yml) and
   [`main.yml`](../../../.github/workflows/main.yml) both call it.
-- Keep `size` in `pr.yml` with a read-only token. It builds the pull request's own code, so it posts
-  no comment, and the `pr` job is the only job that holds a write token. It fails the pull request
-  when the bundle passes a budget in `apps/web/package.json`.
+- Keep `size` in `pr.yml` with a read-only token, because it builds the pull request's own code. It
+  posts no comment, and fails the pull request when the bundle passes a budget in
+  `apps/web/package.json`. Only the `pr` job holds a write token.
 
 ## Where a step goes
 
