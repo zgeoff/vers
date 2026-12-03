@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import { readActivityStatus } from '@vers/db';
 import {
@@ -7,6 +5,9 @@ import {
   createAvatarRow,
   createTestDB,
   createTestUser,
+  seedActivityCheckpoint,
+  seedAvatarGrant,
+  seedAvatarItem,
 } from '@vers/service-test-utils/bun';
 import { S3Client } from 'bun';
 import { startStubS3 } from '../test-utils/start-stub-s3';
@@ -46,27 +47,23 @@ test('it archives an activity verified more than 24 hours ago and deletes its ro
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      {
-        activityId: 'act_sweep',
-        appendedAt: new Date('2026-01-01T00:00:01.000Z'),
-        hash: 'hash_1',
-        payload: {},
-        prevHash: 'hash_0',
-        version: 1,
-      },
-      {
-        activityId: 'act_sweep',
-        appendedAt: new Date('2026-01-01T00:00:02.000Z'),
-        hash: 'hash_2',
-        payload: {},
-        prevHash: 'hash_1',
-        version: 2,
-      },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_sweep',
+    appendedAt: new Date('2026-01-01T00:00:01.000Z'),
+    hash: 'hash_1',
+    payload: {},
+    prevHash: 'hash_0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_sweep',
+    appendedAt: new Date('2026-01-01T00:00:02.000Z'),
+    hash: 'hash_2',
+    payload: {},
+    prevHash: 'hash_1',
+    version: 2,
+  });
 
   const summary = await runCheckpointSweep(ctx, { apply: true, limit: 10, now });
   const archive = await ctx.bucket.file('checkpoints/avatar_sweep/act_sweep.jsonl.gz').bytes();
@@ -124,13 +121,21 @@ test('it skips an activity already archived on a rerun', async () => {
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      { activityId: 'act_rerun', hash: 'hash_1', payload: {}, prevHash: 'hash_0', version: 1 },
-      { activityId: 'act_rerun', hash: 'hash_2', payload: {}, prevHash: 'hash_1', version: 2 },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_rerun',
+    hash: 'hash_1',
+    payload: {},
+    prevHash: 'hash_0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_rerun',
+    hash: 'hash_2',
+    payload: {},
+    prevHash: 'hash_1',
+    version: 2,
+  });
 
   await runCheckpointSweep(ctx, { apply: true, limit: 10, now });
 
@@ -162,13 +167,21 @@ test('it keeps the rows of an activity verified less than 24 hours ago', async (
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      { activityId: 'act_recent', hash: 'hash_1', payload: {}, prevHash: 'hash_0', version: 1 },
-      { activityId: 'act_recent', hash: 'hash_2', payload: {}, prevHash: 'hash_1', version: 2 },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_recent',
+    hash: 'hash_1',
+    payload: {},
+    prevHash: 'hash_0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_recent',
+    hash: 'hash_2',
+    payload: {},
+    prevHash: 'hash_1',
+    version: 2,
+  });
 
   await runCheckpointSweep(ctx, { apply: true, limit: 10, now });
 
@@ -198,13 +211,21 @@ test('it writes and deletes nothing without apply', async () => {
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      { activityId: 'act_report', hash: 'hash_1', payload: {}, prevHash: 'hash_0', version: 1 },
-      { activityId: 'act_report', hash: 'hash_2', payload: {}, prevHash: 'hash_1', version: 2 },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_report',
+    hash: 'hash_1',
+    payload: {},
+    prevHash: 'hash_0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_report',
+    hash: 'hash_2',
+    payload: {},
+    prevHash: 'hash_1',
+    version: 2,
+  });
 
   const summary = await runCheckpointSweep(ctx, { apply: false, limit: 10, now });
   const written = await ctx.bucket.exists('checkpoints/avatar_report/act_report.jsonl.gz');
@@ -356,35 +377,36 @@ test('it never removes the head row, the avatar items or the avatar grants', asy
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values([
-      { activityId: 'act_kept', hash: 'hash_1', payload: {}, prevHash: 'hash_0', version: 1 },
-      { activityId: 'act_kept', hash: 'hash_2', payload: {}, prevHash: 'hash_1', version: 2 },
-    ])
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_kept',
+    hash: 'hash_1',
+    payload: {},
+    prevHash: 'hash_0',
+    version: 1,
+  });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values({
-      affixes: [],
-      avatarId: avatar.id,
-      baseId: 'base_sword',
-      chainIndex: 1,
-      contentVersion: '0.0.0-dev',
-      keyVersion: 1,
-      ordinal: 0,
-      rarityId: 'common',
-      scopeId: 'node_kept',
-      scopeType: 'world_map_node',
-    })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: 'act_kept',
+    hash: 'hash_2',
+    payload: {},
+    prevHash: 'hash_1',
+    version: 2,
+  });
 
-  await ctx.db
-    .insertInto('avatarGrants')
-    .values({ avatarId: avatar.id, key: 'node_kept', kind: 'first_clear' })
-    .execute();
+  await seedAvatarItem(ctx, {
+    affixes: [],
+    avatarId: avatar.id,
+    baseId: 'base_sword',
+    chainIndex: 1,
+    contentVersion: '0.0.0-dev',
+    keyVersion: 1,
+    ordinal: 0,
+    rarityId: 'common',
+    scopeId: 'node_kept',
+    scopeType: 'world_map_node',
+  });
 
+  await seedAvatarGrant(ctx, { avatarId: avatar.id, key: 'node_kept', kind: 'first_clear' });
   await runCheckpointSweep(ctx, { apply: true, limit: 10, now: archivedAt });
 
   await runCheckpointSweep(ctx, {

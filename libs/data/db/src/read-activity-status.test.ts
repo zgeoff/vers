@@ -1,8 +1,9 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { readActivityStatus } from './read-activity-status';
 import { createTestDB } from './test-support/create-test-db';
+import { seedActivity } from './test-utils/seed-activity';
+import { seedAvatar } from './test-utils/seed-avatar';
+import { seedUser } from './test-utils/seed-user';
 import { transitionActivityStatus } from './transition-activity-status';
 
 function setupTest() {
@@ -12,39 +13,22 @@ function setupTest() {
 test('it reads the status and the parked-from status of an activity', async () => {
   await using ctx = await setupTest();
 
-  await ctx.db
-    .insertInto('users')
-    .values({
-      email: 'status-reader@example.com',
-      id: 'usr_status_reader',
-      name: 'Status Reader',
-      username: 'status_reader',
-    })
-    .execute();
+  await seedUser(ctx, {
+    email: 'status-reader@example.com',
+    id: 'usr_status_reader',
+    name: 'Status Reader',
+    username: 'status_reader',
+  });
 
-  await ctx.db
-    .insertInto('avatars')
-    .values({ id: 'avt_status_reader', name: 'wanderer', userId: 'usr_status_reader' })
-    .execute();
+  await seedAvatar(ctx, { id: 'avt_status_reader', name: 'wanderer', userId: 'usr_status_reader' });
 
-  await ctx.db
-    .insertInto('activities')
-    .values({
-      avatarId: 'avt_status_reader',
-      buildSnapshot: { level: 1, xp: 0 },
-      contentVersion: '2',
-      encounterNode: { difficulty: 1 },
-      id: 'act_status_reader',
-      lastHash: 'aa11',
-      scopeId: '0_0',
-      scopeType: 'world_map_node',
-      secretRef: 'worldmap',
-      secretVersion: 1,
-      seed: 'bb22',
-      simVersion: 'engine-a',
-      startHash: 'aa11',
-    })
-    .execute();
+  await seedActivity(ctx, {
+    avatarId: 'avt_status_reader',
+    id: 'act_status_reader',
+    lastHash: 'aa11',
+    seed: 'bb22',
+    startHash: 'aa11',
+  });
 
   await transitionActivityStatus(ctx.db, 'act_status_reader', {
     from: ['active'],

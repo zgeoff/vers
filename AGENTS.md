@@ -20,11 +20,10 @@ and read the architecture doc for the subsystem in full before reasoning from it
 
 When you write or edit a skill:
 
-1. Load the `skill-writing`, `cold-read` and `deslop` skills from `.agents/skills/`. repo-sync
-   delivers them there at the `zgeoff/skills` commit that `zgeoff/tools` pins, so install none of
-   them yourself.
-2. Do every step in the "Check it" section of `.agents/skills/skill-writing/SKILL.md`. In its last
-   step, fill in the `## Checks` section of the PR template.
+1. Load the `skill-writing`, `cold-read` and `deslop` skills from your agent's own install. This
+   repo keeps no copy of them.
+2. Do every step in the "Check it" section of the `skill-writing` skill. In its last step, fill in
+   the `## Checks` section of the PR template.
 
 Start at `docs/architecture/overview.md`, the entry point to the system's docs. Learn a subsystem's
 invariants from its doc: grep finds the code but not the rules. Read the doc for the area in full
@@ -73,12 +72,10 @@ Dependencies:
 - Pin exact versions, with no `^` or `~` ranges. `bun add` saves exact versions, so the rule covers
   hand-written edits.
 - When you add, change or remove a release-age exclude in `bunfig.toml`, or an override or an audit
-  ignore in the root `package.json`, follow the
-  [Dependency exceptions](.agents/skills/ci-design/SKILL.md#dependency-exceptions) rule in
-  ci-design.
+  ignore in the root `package.json`, follow the "Dependency exceptions" rule in the `ci-design`
+  skill.
 - Give every first-party package that `bun.lock` installs, such as `@zgeoff/std`, a release-age
-  exclude, by the [First-party packages](.agents/skills/ci-design/SKILL.md#first-party-packages)
-  rule in ci-design.
+  exclude, by the "First-party packages" rule in the `ci-design` skill.
 - Run `bun x @zgeoff/chex dependency-gates` to check release-age excludes, overrides and audit
   ignores. CI runs it in the PR checks and the weekly dependency-health job.
 - TypeScript is version 7, with no `baseUrl` and no path aliases, so write each import relative to

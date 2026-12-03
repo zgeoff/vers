@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import type { AvatarContract } from '@vers/contract-avatar';
 import {
@@ -58,10 +56,7 @@ test('it answers null active selection when avatars exist but none is selected',
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  const avatar = await client.createAvatar({ name: 'Lingering' });
-
-  await ctx.db.deleteFrom('activeAvatars').where('userId', '=', viewer.user.id).execute();
-
+  const avatar = await createAvatarRow(ctx.db, { name: 'Lingering', userId: viewer.user.id });
   const roster = await client.getAvatars({});
 
   expect(roster.avatars.map((entry) => entry.id)).toStrictEqual([avatar.id]);

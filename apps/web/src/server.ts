@@ -65,8 +65,6 @@ export default serverEntry;
 // process's cwd, since the root `server.mjs` shim and the Docker runtime image invoke this bundle
 // from different working directories
 const CLIENT_ASSETS_DIRECTORY = fileURLToPath(new URL('../client', import.meta.url));
-
-// oxlint-disable-next-line zgeoff/no-abbreviated-names -- srvx names the option `dir`
 const clientAssets = staticMiddleware({ dir: CLIENT_ASSETS_DIRECTORY });
 
 function serveClientAssets(request: Request, next: () => Promise<Response>): Promise<Response> {

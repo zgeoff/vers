@@ -1,5 +1,3 @@
-// oxlint-disable zgeoff/file-named-for-export -- every repo's hook entries run this path
-
 // A harness runs the call when a PreToolUse hook exits with any status but 2, so a static import
 // that fails would let the call through. This file therefore imports only Node builtins.
 import type { SpawnSyncReturns } from 'node:child_process';
@@ -36,7 +34,10 @@ export interface InstallDependencies {
   readonly importAgentHooks: () => Promise<AgentHooksModule>;
 }
 
-async function runHook(argv: readonly string[], dependencies: InstallDependencies): Promise<never> {
+export async function start(
+  argv: readonly string[],
+  dependencies: InstallDependencies,
+): Promise<never> {
   const args = parseHookArgs(argv);
 
   if (args.kind === 'error') {
@@ -370,23 +371,22 @@ const LATE_INSTALL_STEPS = {
 
 type InstallLock = keyof typeof INSTALL_STEPS;
 
-interface Claim<Lock extends InstallLock> {
+interface Claim<Lock extends InstallLock, State extends LockState> {
   readonly lock: Lock;
-  readonly state: LockState;
+  readonly state: State;
   readonly timedOut: boolean;
 }
 
-type StepOf<Lock extends InstallLock> =
-  | (typeof INSTALL_STEPS)[Lock][LockState]
-  | (typeof LATE_INSTALL_STEPS)[Lock][LockState];
+type StepOf<Lock extends InstallLock, State extends LockState> =
+  | (typeof INSTALL_STEPS)[Lock][State]
+  | (typeof LATE_INSTALL_STEPS)[Lock][State];
 
-export function pickInstallStep(claim: Claim<'guard'>): StepOf<'guard'>;
-export function pickInstallStep(claim: Claim<'install'>): StepOf<'install'>;
-export function pickInstallStep(claim: Claim<'waited'>): StepOf<'waited'>;
-export function pickInstallStep(claim: Claim<InstallLock>): InstallStep;
-
-export function pickInstallStep(claim: Claim<InstallLock>): InstallStep {
-  return (claim.timedOut ? LATE_INSTALL_STEPS : INSTALL_STEPS)[claim.lock][claim.state];
+export function pickInstallStep<Lock extends InstallLock, State extends LockState>(
+  claim: Claim<Lock, State>,
+): StepOf<Lock, State> {
+  return claim.timedOut
+    ? LATE_INSTALL_STEPS[claim.lock][claim.state]
+    : INSTALL_STEPS[claim.lock][claim.state];
 }
 
 async function runAfterInstallWait(
@@ -605,7 +605,7 @@ export const NODE_INSTALL_DEPENDENCIES: InstallDependencies = {
 
 // A top-level await holds back every line under it, so the entry point sits last.
 if (import.meta.main) {
-  await runHook(process.argv.slice(2), NODE_INSTALL_DEPENDENCIES).catch((error: unknown) => {
+  await start(process.argv.slice(2), NODE_INSTALL_DEPENDENCIES).catch((error: unknown) => {
     NODE_INSTALL_DEPENDENCIES.writeError(`The agent hook failed: ${String(error)}`);
 
     return exitWithFallbackVerdict(NODE_INSTALL_DEPENDENCIES);

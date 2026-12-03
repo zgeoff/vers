@@ -10,6 +10,7 @@ import {
   RGBAFormat,
   UnsignedByteType,
 } from 'three';
+import { texture as textureNode } from 'three/tsl';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import invariant from 'tiny-invariant';
 import { buildChunkKey } from '../chunk-stream/build-chunk-key';
@@ -18,7 +19,6 @@ import { NODE_POSITION_SCALING_FACTOR } from '../consts';
 import { scatterBuildStats } from '../scatter-build-stats';
 import { useFogViewport } from '../state/use-fog-viewport';
 import { useUserSeed } from '../state/use-user-seed';
-import { sceneTSL } from './scene-tsl';
 
 const BIOME_CHUNK_CACHE_CAPACITY = 256;
 const BIOME_GROUND_ELEVATION = -0.05;
@@ -75,7 +75,7 @@ function buildBiomeChunkEntry(userSeed: number, chunkX: number, chunkY: number):
 
   const material = new MeshBasicNodeMaterial();
 
-  material.colorNode = sceneTSL.toNode(sceneTSL.texture(texture));
+  material.colorNode = textureNode(texture);
 
   return {
     chunkX,

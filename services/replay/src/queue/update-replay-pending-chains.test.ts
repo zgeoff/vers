@@ -1,10 +1,9 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import { sql } from 'kysely';
-import { createActivityRow } from '../test-utils/create-activity-row';
-import { createChainRow } from '../test-utils/create-chain-row';
+import { seedActivity } from '../test-utils/seed-activity';
+import { seedAvatarChains } from '../test-utils/seed-avatar-chains';
+import { seedChain } from '../test-utils/seed-chain';
 import { claimNextSeedChain } from './claim-next-seed-chain';
 import { updateReplayPendingChains } from './update-replay-pending-chains';
 
@@ -18,9 +17,9 @@ async function setupTest() {
 test('it flags a chain whose unverified activity has every predecessor settled', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -40,18 +39,18 @@ test('it flags a chain whose unverified activity has every predecessor settled',
 test('it clears the flag on a chain whose only unverified activity waits behind a predecessor', async () => {
   await using ctx = await setupTest();
 
-  const earlierChain = await createChainRow(ctx.db, { scopeId: '0_0' });
+  const earlierChain = await seedChain(ctx, { scopeId: '0_0' });
 
-  const earlier = await createActivityRow(ctx.db, {
+  const earlier = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: earlierChain.avatarId,
     scopeId: '0_0',
     status: 'stopped',
   });
 
-  await createChainRow(ctx.db, { avatarId: earlierChain.avatarId, scopeId: '0_1' });
+  await seedChain(ctx, { avatarId: earlierChain.avatarId, scopeId: '0_1' });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: earlierChain.avatarId,
     predecessorActivityId: earlier.id,
@@ -82,18 +81,18 @@ test('it clears the flag on a chain whose only unverified activity waits behind 
 test("it moves the flag to the successor's chain once the predecessor verifies", async () => {
   await using ctx = await setupTest();
 
-  const earlierChain = await createChainRow(ctx.db, { scopeId: '0_0' });
+  const earlierChain = await seedChain(ctx, { scopeId: '0_0' });
 
-  const earlier = await createActivityRow(ctx.db, {
+  const earlier = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: earlierChain.avatarId,
     scopeId: '0_0',
     status: 'stopped',
   });
 
-  await createChainRow(ctx.db, { avatarId: earlierChain.avatarId, scopeId: '0_1' });
+  await seedChain(ctx, { avatarId: earlierChain.avatarId, scopeId: '0_1' });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: earlierChain.avatarId,
     predecessorActivityId: earlier.id,
@@ -124,9 +123,9 @@ test("it moves the flag to the successor's chain once the predecessor verifies",
 test('it keeps the flag on a chain whose next activity an operator holds', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -136,15 +135,22 @@ test('it keeps the flag on a chain whose next activity an operator holds', async
 
   const repaired = await updateReplayPendingChains(ctx.db, chain.avatarId);
 
+  const flag = await ctx.db
+    .selectFrom('activityChains')
+    .select('replayPending')
+    .where('avatarId', '=', chain.avatarId)
+    .executeTakeFirstOrThrow();
+
   expect(repaired).toStrictEqual({ cleared: 0, flagged: 0 });
+  expect(flag.replayPending).toBe(true);
 });
 
 test('it clears the flag when only a rejected activity has appends past its verified cursor', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -164,10 +170,10 @@ test('it clears the flag when only a rejected activity has appends past its veri
 test('it leaves the chains of other avatars alone when it repairs one avatar', async () => {
   await using ctx = await setupTest();
 
-  const repairedChain = await createChainRow(ctx.db);
-  const otherChain = await createChainRow(ctx.db);
+  const repairedChain = await seedChain(ctx);
+  const otherChain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: otherChain.avatarId,
     scopeId: otherChain.scopeId,
@@ -187,9 +193,9 @@ test('it leaves the chains of other avatars alone when it repairs one avatar', a
 test('it skips a chain another transaction holds instead of waiting on it', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -218,24 +224,7 @@ test('it skips a chain another transaction holds instead of waiting on it', asyn
 test('it leaves 800 avatars with one flagged chain each, so a claim reads only the first', async () => {
   await using ctx = await setupTest();
 
-  await sql`
-    insert into users (id, email, name, username)
-    select 'usr_' || n, 'player' || n || '@example.com', 'player' || n, 'player' || n
-    from generate_series(1, 800) as n
-  `.execute(ctx.db);
-
-  await sql`
-    insert into avatars (id, name, user_id)
-    select 'avt_' || n, 'avatar' || n, 'usr_' || n from generate_series(1, 800) as n
-  `.execute(ctx.db);
-
-  await sql`
-    insert into activity_chains
-      (avatar_id, scope_type, scope_id, priority, replay_pending, genesis_seed, appended_next_seed, verified_next_seed)
-    select 'avt_' || n, 'world_map_node', chain.scope_id, chain.priority, true, 'aa', 'aa', 'aa'
-    from generate_series(1, 800) as n,
-      (values ('0_0', 0), ('0_1', 10)) as chain (scope_id, priority)
-  `.execute(ctx.db);
+  await seedAvatarChains(ctx, { avatarCount: 800 });
 
   await sql`
     insert into activities

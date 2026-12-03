@@ -3,7 +3,7 @@ import type { VerificationContract } from '@vers/contract-verification';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createVerificationService } from '../create-verification-service';
-import { createVerificationRow } from '../test-utils/create-verification-row';
+import { seedVerification } from '../test-utils/seed-verification';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -19,7 +19,7 @@ test('it updates a verification record', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  const verification = await createVerificationRow(ctx.db, { type: 'onboarding' });
+  const verification = await seedVerification(ctx, { type: 'onboarding' });
   const result = await client.updateVerification({ id: verification.id, type: '2fa' });
 
   expect(result).toStrictEqual({ updatedID: verification.id });
@@ -40,7 +40,7 @@ test('it leaves the record unchanged when no fields are provided', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  const verification = await createVerificationRow(ctx.db, { type: 'onboarding' });
+  const verification = await seedVerification(ctx, { type: 'onboarding' });
   const result = await client.updateVerification({ id: verification.id });
 
   expect(result).toStrictEqual({ updatedID: verification.id });

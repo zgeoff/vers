@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import { readChainAnchors } from '../queue/read-chain-anchors';
 import { readReplayProgress } from '../queue/read-replay-progress';
-import { createActivityRow } from '../test-utils/create-activity-row';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
-import { createChainRow } from '../test-utils/create-chain-row';
+import { seedActivity } from '../test-utils/seed-activity';
+import { seedAvatar } from '../test-utils/seed-avatar';
+import { seedChain } from '../test-utils/seed-chain';
 import { applyVerifiedSegment } from './apply-verified-segment';
 
 // the apply opens its own `db.transaction()` when handed a non-transaction handle, which the
@@ -18,9 +18,9 @@ async function setupTest() {
 test('it applies a duplicate segment exactly once', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db, { xp: 100 });
+  const avatar = await seedAvatar(ctx, { xp: 100 });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 5,
     avatarId: avatar.id,
   });
@@ -70,15 +70,15 @@ test('it applies a duplicate segment exactly once', async () => {
 test('it grants a one-shot reward exactly once across re-farms', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const firstRun = await createActivityRow(ctx.db, {
+  const firstRun = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: avatar.id,
     status: 'stopped',
   });
 
-  const secondRun = await createActivityRow(ctx.db, {
+  const secondRun = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: avatar.id,
     scopeId: firstRun.scopeId,
@@ -120,15 +120,15 @@ test('it grants a one-shot reward exactly once across re-farms', async () => {
 test('it advances the chain anchor forward only', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     avatarId: avatar.id,
     verifiedChainIndex: 10,
     verifiedNextSeed: 'aa'.repeat(16),
   });
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 2,
     avatarId: avatar.id,
     scopeId: chain.scopeId,
@@ -195,8 +195,8 @@ test('it advances the chain anchor forward only', async () => {
 test('it floors xp at zero on an adverse delta', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db, { xp: 10 });
-  const activity = await createActivityRow(ctx.db, { appendedHead: 1, avatarId: avatar.id });
+  const avatar = await seedAvatar(ctx, { xp: 10 });
+  const activity = await seedActivity(ctx, { appendedHead: 1, avatarId: avatar.id });
 
   await applyVerifiedSegment(ctx.db, {
     activityID: activity.id,
@@ -219,9 +219,9 @@ test('it floors xp at zero on an adverse delta', async () => {
 test('it resets the attempt counter and clears the backoff on a successful apply', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: avatar.id,
     replayAttempts: 3,
@@ -253,9 +253,9 @@ test('it resets the attempt counter and clears the backoff on a successful apply
 test('it mints reward items alongside the verified anchor', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: avatar.id,
   });
@@ -301,15 +301,15 @@ test('it mints reward items alongside the verified anchor', async () => {
 test('it leaves one minted row set across a re-verified double apply', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const firstRun = await createActivityRow(ctx.db, {
+  const firstRun = await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: avatar.id,
     status: 'stopped',
   });
 
-  const secondRun = await createActivityRow(ctx.db, {
+  const secondRun = await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: avatar.id,
     scopeId: firstRun.scopeId,

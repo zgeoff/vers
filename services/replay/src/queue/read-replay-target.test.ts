@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createActivityRow } from '../test-utils/create-activity-row';
+import { seedActivity } from '../test-utils/seed-activity';
 import { readReplayTarget } from './read-replay-target';
 
 async function setupTest() {
@@ -12,7 +12,7 @@ async function setupTest() {
 test("it loads the claimed activity's own replay fields", async () => {
   await using ctx = await setupTest();
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 4,
     startChainIndex: 2,
     status: 'stopped',

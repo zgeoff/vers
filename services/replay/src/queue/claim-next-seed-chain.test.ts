@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import { sql } from 'kysely';
-import { createActivityRow } from '../test-utils/create-activity-row';
-import { createChainRow } from '../test-utils/create-chain-row';
+import { seedActivity } from '../test-utils/seed-activity';
+import { seedChain } from '../test-utils/seed-chain';
 import { claimNextSeedChain } from './claim-next-seed-chain';
 
 // the claim is a `FOR NO KEY UPDATE SKIP LOCKED` row lock held across concurrent transactions, which
@@ -16,9 +16,9 @@ async function setupTest() {
 test('it claims an avatar with appends past the verified cursor', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -50,9 +50,9 @@ test('it turns plan compilation off for the rest of the claiming transaction', a
 test('it reports an empty queue as undefined', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -67,17 +67,17 @@ test('it reports an empty queue as undefined', async () => {
 test('it claims the highest-priority avatar first', async () => {
   await using ctx = await setupTest();
 
-  const routine = await createChainRow(ctx.db);
+  const routine = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: routine.avatarId,
     scopeId: routine.scopeId,
   });
 
-  const bumped = await createChainRow(ctx.db, { priority: 10 });
+  const bumped = await seedChain(ctx, { priority: 10 });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: bumped.avatarId,
     scopeId: bumped.scopeId,
@@ -91,9 +91,9 @@ test('it claims the highest-priority avatar first', async () => {
 test('it skips an avatar another worker holds', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -113,9 +113,9 @@ test('it skips an avatar another worker holds', async () => {
 test('it skips an avatar whose claimable activity is quarantined', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -131,9 +131,9 @@ test('it skips an avatar whose claimable activity is quarantined', async () => {
 test('it skips a rejected predecessor and claims the honest activity behind it', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const predecessor = await createActivityRow(ctx.db, {
+  const predecessor = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -141,7 +141,7 @@ test('it skips a rejected predecessor and claims the honest activity behind it',
     status: 'rejected',
   });
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     appendedHead: 2,
     avatarId: chain.avatarId,
     predecessorActivityId: predecessor.id,
@@ -164,9 +164,9 @@ test('it skips a rejected predecessor and claims the honest activity behind it',
 test('it does not re-claim an avatar whose only pending work is a rejected activity', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -182,9 +182,9 @@ test('it does not re-claim an avatar whose only pending work is a rejected activ
 test('it skips an avatar whose claimable activity is parked', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -200,9 +200,9 @@ test('it skips an avatar whose claimable activity is parked', async () => {
 test('it blocks a successor whose predecessor still has appends past its verified cursor', async () => {
   await using ctx = await setupTest();
 
-  const predecessorChain = await createChainRow(ctx.db, { scopeId: 'scope_predecessor' });
+  const predecessorChain = await seedChain(ctx, { scopeId: 'scope_predecessor' });
 
-  const predecessor = await createActivityRow(ctx.db, {
+  const predecessor = await seedActivity(ctx, {
     appendedHead: 4,
     avatarId: predecessorChain.avatarId,
     scopeId: 'scope_predecessor',
@@ -210,9 +210,9 @@ test('it blocks a successor whose predecessor still has appends past its verifie
     verifiedHead: 1,
   });
 
-  const successorChain = await createChainRow(ctx.db, { avatarId: predecessorChain.avatarId });
+  const successorChain = await seedChain(ctx, { avatarId: predecessorChain.avatarId });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: predecessorChain.avatarId,
     predecessorActivityId: predecessor.id,
@@ -233,11 +233,11 @@ test('it blocks a successor whose predecessor still has appends past its verifie
 test('it claims a successor once its predecessor has fully verified', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createChainRow(ctx.db, { avatarId: chain.avatarId, scopeId: 'scope_predecessor' });
+  await seedChain(ctx, { avatarId: chain.avatarId, scopeId: 'scope_predecessor' });
 
-  const predecessor = await createActivityRow(ctx.db, {
+  const predecessor = await seedActivity(ctx, {
     appendedHead: 4,
     avatarId: chain.avatarId,
     scopeId: 'scope_predecessor',
@@ -245,7 +245,7 @@ test('it claims a successor once its predecessor has fully verified', async () =
     verifiedHead: 4,
   });
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     predecessorActivityId: predecessor.id,
@@ -266,11 +266,11 @@ test('it claims a successor once its predecessor has fully verified', async () =
 test('it blocks a successor whose predecessor is held by an operator', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createChainRow(ctx.db, { avatarId: chain.avatarId, scopeId: 'scope_predecessor' });
+  await seedChain(ctx, { avatarId: chain.avatarId, scopeId: 'scope_predecessor' });
 
-  const predecessor = await createActivityRow(ctx.db, {
+  const predecessor = await seedActivity(ctx, {
     appendedHead: 4,
     avatarId: chain.avatarId,
     scopeId: 'scope_predecessor',
@@ -278,7 +278,7 @@ test('it blocks a successor whose predecessor is held by an operator', async () 
     verifiedHead: 1,
   });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     predecessorActivityId: predecessor.id,
@@ -293,9 +293,9 @@ test('it blocks a successor whose predecessor is held by an operator', async () 
 test("it claims the avatar's origin activity with a null predecessor", async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 1,
     avatarId: chain.avatarId,
     predecessorActivityId: null,
@@ -310,9 +310,9 @@ test("it claims the avatar's origin activity with a null predecessor", async () 
 test('it skips an avatar whose claimable activity is backed off into the future', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     replayBackoffUntil: new Date(Date.now() + 60_000),
@@ -327,9 +327,9 @@ test('it skips an avatar whose claimable activity is backed off into the future'
 test('it claims an activity whose backoff has elapsed', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const activity = await createActivityRow(ctx.db, {
+  const activity = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     replayBackoffUntil: new Date(Date.now() - 1000),
@@ -344,16 +344,16 @@ test('it claims an activity whose backoff has elapsed', async () => {
 test('it claims an earlier unsettled activity before a later one queued behind an activity that appended nothing', async () => {
   await using ctx = await setupTest();
 
-  const laterChain = await createChainRow(ctx.db, { scopeId: '0_0' });
+  const laterChain = await seedChain(ctx, { scopeId: '0_0' });
 
-  await createChainRow(ctx.db, {
+  await seedChain(ctx, {
     appendedChainIndex: 12,
     avatarId: laterChain.avatarId,
     scopeId: '1_0',
     verifiedChainIndex: 9,
   });
 
-  const earlier = await createActivityRow(ctx.db, {
+  const earlier = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: laterChain.avatarId,
     scopeId: '1_0',
@@ -361,14 +361,14 @@ test('it claims an earlier unsettled activity before a later one queued behind a
     status: 'stopped',
   });
 
-  const empty = await createActivityRow(ctx.db, {
+  const empty = await seedActivity(ctx, {
     avatarId: laterChain.avatarId,
     predecessorActivityId: earlier.id,
     scopeId: '0_0',
     status: 'stopped',
   });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: laterChain.avatarId,
     predecessorActivityId: empty.id,
@@ -385,9 +385,9 @@ test('it claims an earlier unsettled activity before a later one queued behind a
 test('it waits on a predecessor that has not arrived', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     predecessorActivityId: 'act_undelivered',
@@ -402,9 +402,9 @@ test('it waits on a predecessor that has not arrived', async () => {
 test("it waits on a predecessor that names another avatar's settled activity", async () => {
   await using ctx = await setupTest();
 
-  const foreignChain = await createChainRow(ctx.db);
+  const foreignChain = await seedChain(ctx);
 
-  const foreign = await createActivityRow(ctx.db, {
+  const foreign = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: foreignChain.avatarId,
     scopeId: foreignChain.scopeId,
@@ -412,9 +412,9 @@ test("it waits on a predecessor that names another avatar's settled activity", a
     verifiedHead: 3,
   });
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     predecessorActivityId: foreign.id,
@@ -429,15 +429,15 @@ test("it waits on a predecessor that names another avatar's settled activity", a
 test('it ends the walk back through earlier activities on a cycle of declared predecessors', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  const first = await createActivityRow(ctx.db, {
+  const first = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
     status: 'stopped',
   });
 
-  const second = await createActivityRow(ctx.db, {
+  const second = await seedActivity(ctx, {
     avatarId: chain.avatarId,
     predecessorActivityId: first.id,
     scopeId: chain.scopeId,
@@ -450,7 +450,7 @@ test('it ends the walk back through earlier activities on a cycle of declared pr
     .where('id', '=', first.id)
     .execute();
 
-  const successor = await createActivityRow(ctx.db, {
+  const successor = await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     predecessorActivityId: second.id,
@@ -465,9 +465,9 @@ test('it ends the walk back through earlier activities on a cycle of declared pr
 test('it skips a chain whose replay flag is clear', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,
@@ -487,9 +487,9 @@ test('it skips a chain whose replay flag is clear', async () => {
 test("it ranks an avatar by the chain of its next activity, not by a later chain's priority", async () => {
   await using ctx = await setupTest();
 
-  const routine = await createChainRow(ctx.db, { priority: 0, scopeId: '0_0' });
+  const routine = await seedChain(ctx, { priority: 0, scopeId: '0_0' });
 
-  const earlier = await createActivityRow(ctx.db, {
+  const earlier = await seedActivity(ctx, {
     appendedHead: 2,
     avatarId: routine.avatarId,
     scopeId: '0_0',
@@ -497,9 +497,9 @@ test("it ranks an avatar by the chain of its next activity, not by a later chain
     status: 'stopped',
   });
 
-  await createChainRow(ctx.db, { avatarId: routine.avatarId, priority: 10, scopeId: '0_1' });
+  await seedChain(ctx, { avatarId: routine.avatarId, priority: 10, scopeId: '0_1' });
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 2,
     avatarId: routine.avatarId,
     predecessorActivityId: earlier.id,
@@ -507,9 +507,9 @@ test("it ranks an avatar by the chain of its next activity, not by a later chain
     startChainIndex: 0,
   });
 
-  const bumped = await createChainRow(ctx.db, { priority: 5 });
+  const bumped = await seedChain(ctx, { priority: 5 });
 
-  const bumpedActivity = await createActivityRow(ctx.db, {
+  const bumpedActivity = await seedActivity(ctx, {
     appendedHead: 2,
     avatarId: bumped.avatarId,
     scopeId: bumped.scopeId,
@@ -529,9 +529,9 @@ test("it ranks an avatar by the chain of its next activity, not by a later chain
 test('it leaves a claimed chain open to the key-share lock an append takes', async () => {
   await using ctx = await setupTest();
 
-  const chain = await createChainRow(ctx.db);
+  const chain = await seedChain(ctx);
 
-  await createActivityRow(ctx.db, {
+  await seedActivity(ctx, {
     appendedHead: 3,
     avatarId: chain.avatarId,
     scopeId: chain.scopeId,

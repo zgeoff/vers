@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, expectTypeOf, test } from 'bun:test';
 import * as z from 'zod';
 import { defineErrors } from './define-errors';
 
@@ -13,19 +13,23 @@ test('it returns the error map unchanged', () => {
 });
 
 test('it rejects a bespoke code without a status at compile time', () => {
-  const errors = defineErrors({
-    // @ts-expect-error -- bespoke codes must declare an explicit status
-    RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired' },
-  });
+  const withoutStatus = { RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired' } };
 
-  expect(errors).toContainAllKeys(['RESET_TOKEN_EXPIRED']);
+  const withStatus = {
+    RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired', status: 410 },
+  };
+
+  expectTypeOf(withoutStatus).not.toExtend<
+    Parameters<typeof defineErrors<typeof withoutStatus>>[0]
+  >();
+
+  expectTypeOf(withStatus).toExtend<Parameters<typeof defineErrors<typeof withStatus>>[0]>();
 });
 
 test('it rejects a canonical code that restates its built-in status at compile time', () => {
-  const errors = defineErrors({
-    // @ts-expect-error -- canonical codes keep oRPC's built-in status
-    NOT_FOUND: { data: z.object({}), message: 'Not found', status: 404 },
-  });
+  const restated = { NOT_FOUND: { data: z.object({}), message: 'Not found', status: 404 } };
+  const plain = { NOT_FOUND: { data: z.object({}), message: 'Not found' } };
 
-  expect(errors).toContainAllKeys(['NOT_FOUND']);
+  expectTypeOf(restated).not.toExtend<Parameters<typeof defineErrors<typeof restated>>[0]>();
+  expectTypeOf(plain).toExtend<Parameters<typeof defineErrors<typeof plain>>[0]>();
 });

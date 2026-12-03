@@ -3,7 +3,7 @@ import type { VerificationContract } from '@vers/contract-verification';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createVerificationService } from '../create-verification-service';
-import { createVerificationRow } from '../test-utils/create-verification-row';
+import { seedVerification } from '../test-utils/seed-verification';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -52,7 +52,7 @@ test('it rejects an invalid code with INVALID_CODE', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  await createVerificationRow(ctx.db, { target: 'invalid@example.com', type: 'onboarding' });
+  await seedVerification(ctx, { target: 'invalid@example.com', type: 'onboarding' });
 
   expect(
     client.verifyCode({ code: 'wrong-code', target: 'invalid@example.com', type: 'onboarding' }),
@@ -66,7 +66,7 @@ test('it rejects an expired code with CODE_EXPIRED and deletes it', async () => 
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  const verification = await createVerificationRow(ctx.db, {
+  const verification = await seedVerification(ctx, {
     expiresAt: new Date(Date.now() - 60_000),
     target: 'expired@example.com',
     type: 'onboarding',

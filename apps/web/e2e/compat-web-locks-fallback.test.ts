@@ -1,32 +1,13 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from '../src/test-utils/test';
+import { readWriterLock } from '../src/test-utils/verify/read-writer-lock';
 import { waitForHoneypotWindow } from '../src/test-utils/verify/wait-for-honeypot-window';
-
-const WRITER_LOCK_NAME = 'vers-idle-writer';
-
-interface LockProbe {
-  readonly heldClientIDs: ReadonlyArray<string>;
-  readonly pendingCount: number;
-}
-
-// `navigator.locks.query()` from the page also reports locks held by the page's dedicated workers
-function readWriterLock(page: Page, lockName: string): Promise<LockProbe> {
-  return page.evaluate(async (name) => {
-    const state = await navigator.locks.query();
-
-    return {
-      heldClientIDs: (state.held ?? [])
-        .filter((lock) => lock.name === name)
-        .map((lock) => lock.clientId ?? ''),
-      pendingCount: (state.pending ?? []).filter((lock) => lock.name === name).length,
-    };
-  }, lockName);
-}
 
 test('it elects one writer without SharedWorker and promotes a survivor when the writer tab closes', async ({
   context,
   page,
 }) => {
+  const writerLockName = 'vers-idle-writer';
+
   // simulate Android Chrome: no SharedWorker in any page of this context, so the capability pick
   // takes the Web Locks path
   await context.addInitScript(() => {
@@ -57,13 +38,13 @@ test('it elects one writer without SharedWorker and promotes a survivor when the
 
   await expect
     .poll(async () => {
-      const probe = await readWriterLock(page, WRITER_LOCK_NAME);
+      const probe = await readWriterLock(page, writerLockName);
 
       return probe.heldClientIDs.length;
     })
     .toBe(1);
 
-  const firstProbe = await readWriterLock(page, WRITER_LOCK_NAME);
+  const firstProbe = await readWriterLock(page, writerLockName);
 
   expect(firstProbe.pendingCount).toBe(0);
 
@@ -83,13 +64,13 @@ test('it elects one writer without SharedWorker and promotes a survivor when the
 
   await expect
     .poll(async () => {
-      const probe = await readWriterLock(secondPage, WRITER_LOCK_NAME);
+      const probe = await readWriterLock(secondPage, writerLockName);
 
       return probe.pendingCount;
     })
     .toBe(1);
 
-  const bothOpenProbe = await readWriterLock(secondPage, WRITER_LOCK_NAME);
+  const bothOpenProbe = await readWriterLock(secondPage, writerLockName);
 
   expect(bothOpenProbe.heldClientIDs).toStrictEqual(firstProbe.heldClientIDs);
 
@@ -99,13 +80,13 @@ test('it elects one writer without SharedWorker and promotes a survivor when the
 
   await expect
     .poll(async () => {
-      const probe = await readWriterLock(secondPage, WRITER_LOCK_NAME);
+      const probe = await readWriterLock(secondPage, writerLockName);
 
       return probe.heldClientIDs.length === 1 && probe.pendingCount === 0;
     })
     .toBe(true);
 
-  const succeededProbe = await readWriterLock(secondPage, WRITER_LOCK_NAME);
+  const succeededProbe = await readWriterLock(secondPage, writerLockName);
 
   expect(succeededProbe.heldClientIDs).not.toStrictEqual(firstProbe.heldClientIDs);
 

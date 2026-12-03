@@ -2,11 +2,12 @@ import { z } from 'zod';
 import { expect, test } from '../src/test-utils/test';
 import { waitForHoneypotWindow } from '../src/test-utils/verify/wait-for-honeypot-window';
 
-test.skip(({ codeSource }) => codeSource === 'mock', 'the mock-mode build has no tracker tag');
-
 test('it loads the tracker once and records one pageview per client navigation', async ({
+  codeSource,
   page,
 }) => {
+  test.skip(codeSource === 'mock', 'the mock-mode build has no tracker tag');
+
   const trackerRequests: Array<string> = [];
   const pageviewPaths: Array<string> = [];
 

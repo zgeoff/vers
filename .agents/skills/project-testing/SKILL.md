@@ -21,10 +21,9 @@ metadata:
 ## Departures
 
 - Run each package's `bun test` suites with plain `bun test --randomize`, in one process. Use it in
-  place of the `--parallel=<N> --no-isolate` from the run-mode rule in
-  [testing](../testing/SKILL.md). Turbo runs four packages at once in CI, and plain mode uses the
-  least memory. Find the times in the comment above the Unit Tests step in
-  [`pr.yml`](../../../.github/workflows/pr.yml).
+  place of the `--parallel=<N> --no-isolate` from the run-mode rule in the `testing` skill. Turbo
+  runs four packages at once in CI, and plain mode uses the least memory. Find the times in the
+  comment above the Unit Tests step in [`pr.yml`](../../../.github/workflows/pr.yml).
 
 ## The run mode
 
@@ -36,10 +35,9 @@ metadata:
 
 ## Stored state
 
-Read a stored row through the module that creates it, by the
-[Stored state](../testing/SKILL.md#stored-state) rule in testing. Several vers modules write
-`activities`, `activityChains`, `avatars`, `avatarItems` and `avatarGrants`, so pick the read
-functions for those tables by the package your test is in:
+Read a stored row through the module that creates it, by the "Stored state" rule in the `testing`
+skill. Several vers modules write `activities`, `activityChains`, `avatars`, `avatarItems` and
+`avatarGrants`, so pick the read functions for those tables by the package your test is in:
 
 - In `@vers/service-activity`, read `activities` and `activityChains` directly, `status` included.
   Its `src/handlers/` creates those rows and picks each status move, so its tests are that module's
@@ -69,9 +67,8 @@ a test.
 - Name the service test `create-<service>-service.test.ts`. In it, drive one write through an
   injected database, and read the row back from that database through a read function in the
   service's `src/handlers/`. When the write's result already holds the row's fields, check the
-  result instead, as the [Stored state](../testing/SKILL.md#stored-state) rule in testing allows.
-  Also create the service with no database injected, so it reads `env.DATABASE_URL`, and dispose of
-  each service you create.
+  result instead, as the "Stored state" rule in the `testing` skill allows. Also create the service
+  with no database injected, so it reads `env.DATABASE_URL`, and dispose of each service you create.
 - Check that a stop destroys the database the service built with `spyOn(db, 'destroy')`. A query
   after the stop proves nothing. Kysely opens the pool again for it.
 - Put the router test beside the module that builds the router, such as

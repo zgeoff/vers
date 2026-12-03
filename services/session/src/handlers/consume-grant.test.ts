@@ -12,8 +12,8 @@ import {
 import { buildRPCTestClient } from '@vers/test-utils';
 import { buildGrantTokenHash } from '../build-grant-token-hash';
 import { createSessionService } from '../create-session-service';
-import { createPendingTransactionRow } from '../test-utils/create-pending-transaction-row';
-import { createSessionRow } from '../test-utils/create-session-row';
+import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
+import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -29,9 +29,9 @@ test('it redeems a grant for the action, target and session it was issued for', 
   await using ctx = await setupTest();
 
   const created = await createTestUser(ctx.db);
-  const session = await createSessionRow(ctx.db, { userId: created.user.id });
+  const session = await seedSession(ctx, { userId: created.user.id });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: session.id,
@@ -59,7 +59,7 @@ test('it redeems a grant for the action, target and session it was issued for', 
 test('it refuses a grant presented a second time', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangeEmail',
     ipAddress: '127.0.0.1',
     sessionId: null,
@@ -135,9 +135,9 @@ test.each([
   await using ctx = await setupTest();
 
   const created = await createTestUser(ctx.db);
-  const session = await createSessionRow(ctx.db, { userId: created.user.id });
+  const session = await seedSession(ctx, { userId: created.user.id });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: session.id,
@@ -166,10 +166,10 @@ test('it refuses a grant presented under another session', async () => {
   await using ctx = await setupTest();
 
   const created = await createTestUser(ctx.db);
-  const issuing = await createSessionRow(ctx.db, { userId: created.user.id });
-  const other = await createSessionRow(ctx.db, { userId: created.user.id });
+  const issuing = await seedSession(ctx, { userId: created.user.id });
+  const other = await seedSession(ctx, { userId: created.user.id });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: issuing.id,
@@ -198,9 +198,9 @@ test('it refuses a session-bound grant presented with no session', async () => {
   await using ctx = await setupTest();
 
   const created = await createTestUser(ctx.db);
-  const session = await createSessionRow(ctx.db, { userId: created.user.id });
+  const session = await seedSession(ctx, { userId: created.user.id });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: session.id,
@@ -229,9 +229,9 @@ test('it refuses a grant issued with no session when presented under a session',
   await using ctx = await setupTest();
 
   const created = await createTestUser(ctx.db);
-  const session = await createSessionRow(ctx.db, { userId: created.user.id });
+  const session = await seedSession(ctx, { userId: created.user.id });
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangeEmail',
     ipAddress: '127.0.0.1',
     sessionId: null,
@@ -259,7 +259,7 @@ test('it refuses a grant issued with no session when presented under a session',
 test('it keeps a grant redeemable after a presentation for a different action', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await createPendingTransactionRow(ctx.db, {
+  const transaction = await seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
     sessionId: null,
@@ -307,12 +307,15 @@ test('it redeems in a fresh process a grant issued in this one', async () => {
 
   const client = buildRPCTestClient<SessionContract>(service.app, { token: viewer.token });
 
-  const transaction = await createPendingTransactionRow(db, {
-    action: 'ChangePassword',
-    ipAddress: '127.0.0.1',
-    sessionId: null,
-    target: 'fresh-process@example.com',
-  });
+  const transaction = await seedPendingTransaction(
+    { db },
+    {
+      action: 'ChangePassword',
+      ipAddress: '127.0.0.1',
+      sessionId: null,
+      target: 'fresh-process@example.com',
+    },
+  );
 
   const grant = await client.stepUp.consumePendingTransaction({
     action: 'ChangePassword',

@@ -21,10 +21,9 @@ metadata:
 ## Departures
 
 - Write each check as a step of the `checks` job in [`pr.yml`](../../../.github/workflows/pr.yml).
-  The [Jobs](../ci-design/SKILL.md#jobs) section of ci-design calls `bun-checks.yml` instead. The
-  vers tests need the Postgres test container, the Turbo cache, and the full git history for
-  `turbo --affected` and `bun run content:check-digest`. `bun-checks.yml` takes no input for any of
-  them.
+  The "Jobs" section of the `ci-design` skill calls `bun-checks.yml` instead. The vers tests need
+  the Postgres test container, the Turbo cache, and the full git history for `turbo --affected` and
+  `bun run content:check-digest`. `bun-checks.yml` takes no input for any of them.
 
 ## Where a step goes
 

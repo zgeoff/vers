@@ -3,7 +3,7 @@ import type { SessionContract } from '@vers/contract-session';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createSessionService } from '../create-session-service';
-import { createPendingTransactionRow } from '../test-utils/create-pending-transaction-row';
+import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -41,7 +41,7 @@ test('it creates a pending transaction under the given id', async () => {
 test('it throws CONFLICT when the id is already in use', async () => {
   await using ctx = await setupTest();
 
-  await createPendingTransactionRow(ctx.db, { id: 'taken' });
+  await seedPendingTransaction(ctx, { id: 'taken' });
 
   const viewer = await createAnonymousViewer({ audience: 'service-session' });
 
@@ -62,7 +62,7 @@ test('it throws CONFLICT when the id is already in use', async () => {
 test('it sweeps expired pending transactions before creating a new one', async () => {
   await using ctx = await setupTest();
 
-  await createPendingTransactionRow(ctx.db, {
+  await seedPendingTransaction(ctx, {
     expiresAt: new Date(Date.now() - 1000),
     id: 'expired',
   });

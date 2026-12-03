@@ -208,7 +208,6 @@ export const checkpointActivityMachine = setup({
             raise((args) => buildFlushSettledEvent(args.event.output)),
           ],
         },
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'runCheckpointFlushAttempt',
       },
       on: {
@@ -367,7 +366,6 @@ export const checkpointActivityMachine = setup({
       }),
       invoke: {
         input: (args) => ({ signal: args.context.signal }),
-        // oxlint-disable-next-line zgeoff/no-abbreviated-names -- xstate names an invoke's actor `src`
         src: 'subscribeToShutdownAbort',
       },
       on: {

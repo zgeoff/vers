@@ -1,13 +1,12 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, onTestFinished, test } from 'bun:test';
 import {
   createActivityRow,
   createAvatarRow,
   createTestDB,
   createTestUser,
+  seedActivityCheckpoint,
+  seedVerifiedHead,
 } from '@vers/service-test-utils/bun';
-import { sql } from 'kysely';
 import { makeReadVerifiedAges } from './make-read-verified-ages';
 
 async function setupTest() {
@@ -24,29 +23,37 @@ test('it reads one age for each checkpoint proved since the last read', async ()
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
   const activity = await createActivityRow(ctx.db, { appendedHead: 3, avatarId: avatar.id });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values(
-      [1, 2, 3].map((version) => ({
-        activityId: activity.id,
-        appendedAt: sql`now() at time zone 'UTC'`,
-        hash: `h${version}`,
-        payload: {},
-        prevHash: `h${version - 1}`,
-        version,
-      })),
-    )
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    appendedAt: new Date().toISOString(),
+    hash: 'h1',
+    payload: {},
+    prevHash: 'h0',
+    version: 1,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    appendedAt: new Date().toISOString(),
+    hash: 'h2',
+    payload: {},
+    prevHash: 'h1',
+    version: 2,
+  });
+
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    appendedAt: new Date().toISOString(),
+    hash: 'h3',
+    payload: {},
+    prevHash: 'h2',
+    version: 3,
+  });
 
   const readVerifiedAges = makeReadVerifiedAges(ctx.db);
 
   await readVerifiedAges();
-
-  await ctx.db
-    .updateTable('activities')
-    .set({ verifiedHead: 2 })
-    .where('id', '=', activity.id)
-    .execute();
+  await seedVerifiedHead(ctx, { activityID: activity.id, verifiedHead: 2 });
 
   const ages = await readVerifiedAges();
 
@@ -65,10 +72,13 @@ test('it reads no age for a checkpoint proved before its first read', async () =
     verifiedHead: 1,
   });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values({ activityId: activity.id, hash: 'h1', payload: {}, prevHash: 'h0', version: 1 })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    hash: 'h1',
+    payload: {},
+    prevHash: 'h0',
+    version: 1,
+  });
 
   const readVerifiedAges = makeReadVerifiedAges(ctx.db);
 
@@ -83,10 +93,13 @@ test('it reads the age of a proof whose transaction commits after a read', async
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
   const activity = await createActivityRow(ctx.db, { appendedHead: 1, avatarId: avatar.id });
 
-  await ctx.db
-    .insertInto('activityCheckpoints')
-    .values({ activityId: activity.id, hash: 'h1', payload: {}, prevHash: 'h0', version: 1 })
-    .execute();
+  await seedActivityCheckpoint(ctx, {
+    activityId: activity.id,
+    hash: 'h1',
+    payload: {},
+    prevHash: 'h0',
+    version: 1,
+  });
 
   const readVerifiedAges = makeReadVerifiedAges(ctx.db);
   const updated = Promise.withResolvers<void>();
@@ -95,11 +108,10 @@ test('it reads the age of a proof whose transaction commits after a read', async
   await readVerifiedAges();
 
   const apply = ctx.db.transaction().execute(async (trx) => {
-    await trx
-      .updateTable('activities')
-      .set({ verifiedAt: new Date(), verifiedHead: 1 })
-      .where('id', '=', activity.id)
-      .execute();
+    await seedVerifiedHead(
+      { db: trx },
+      { activityID: activity.id, verifiedAt: new Date(), verifiedHead: 1 },
+    );
 
     updated.resolve();
 

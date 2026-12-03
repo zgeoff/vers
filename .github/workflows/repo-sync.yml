@@ -43,13 +43,11 @@ jobs:
       checks: read
       statuses: read
       actions: read
-    uses: zgeoff/tools/.github/workflows/repo-sync.yml@05782f705f2aa63e6cfa58a4e66e9b72147d77d4 # main
+    uses: zgeoff/tools/.github/workflows/repo-sync.yml@6de0864a43250b3ac1073de6433c93b1ffb88369 # main
     with:
       ref: ${{ github.event.client_payload.sha }}
       skip: editorconfig, memory-cap
-      include:
-        skill-testing, hook-start, skill-docs-writing, skill-code-style, skill-skill-writing,
-        workflow-audit-fix, skill-ci-design, knip-runner
+      include: hook-start, workflow-audit-fix, knip-runner
     secrets:
       REPO_SYNC_APP_CLIENT_ID: ${{ secrets.REPO_SYNC_APP_CLIENT_ID }}
       REPO_SYNC_APP_PRIVATE_KEY: ${{ secrets.REPO_SYNC_APP_PRIVATE_KEY }}

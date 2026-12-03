@@ -65,6 +65,9 @@
     "libs/testing/load-harness": {
       "entry": ["src/bin/*.ts"]
     },
+    "libs/game/idle-core": {
+      "entry": ["src/*.bench.ts"]
+    },
     "libs/data/db": {
       "entry": ["kysely.config.ts", "migrations/*.ts", "seeds/*.ts"]
     },

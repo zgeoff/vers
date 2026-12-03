@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
 import { loadReplaySegment } from './load-replay-segment';
 
 async function setupTest() {
@@ -12,7 +12,7 @@ async function setupTest() {
 test('it anchors a genesis segment on the activity startHash and seed', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, { duration: 80_000 });
+  const fixture = await seedHonestActivity(ctx, { duration: 80_000 });
 
   const segment = await loadReplaySegment(ctx.db, {
     activityID: fixture.activity.id,
@@ -60,7 +60,7 @@ test('it anchors a genesis segment on the activity startHash and seed', async ()
 test('it anchors a continuation segment on the last verified checkpoint hash and nextSeed', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, { duration: 80_000 });
+  const fixture = await seedHonestActivity(ctx, { duration: 80_000 });
 
   const verifiedHead = 1;
 

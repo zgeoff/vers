@@ -1,12 +1,10 @@
 import invariant from 'tiny-invariant';
-import * as z from 'zod';
 import { createSharedWorkerOutage } from '../src/test-utils/create-shared-worker-outage';
 import { signIn } from '../src/test-utils/sign-in';
 import { expect, test } from '../src/test-utils/test';
+import { ActivityStatusSchema } from '../src/test-utils/verify/activity-status-schema';
 import { navigateClientRoute } from '../src/test-utils/verify/navigate-client-route';
 import { readWorkerSnapshot } from '../src/test-utils/verify/read-worker-snapshot';
-
-const ActivityStatusSchema = z.object({ appendedHead: z.int(), status: z.string() });
 
 test('it keeps a run started with the network down as started, with its progress, through a reconnect and a reload', async ({
   browser,

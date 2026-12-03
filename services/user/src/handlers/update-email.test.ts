@@ -3,7 +3,7 @@ import type { UserContract } from '@vers/contract-user';
 import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createUserService } from '../create-user-service';
-import { createVerificationRow } from '../test-utils/create-verification-row';
+import { seedVerification } from '../test-utils/seed-verification';
 
 async function setupTest() {
   const db = await createTestDB();
@@ -41,7 +41,7 @@ test('it repoints an in-progress 2fa verification to the new email', async () =>
     user: { email: 'current@test.com' },
   });
 
-  const verification = await createVerificationRow(ctx.db, {
+  const verification = await seedVerification(ctx, {
     target: 'current@test.com',
     type: '2fa',
   });
@@ -68,7 +68,7 @@ test('it repoints an in-progress 2fa-setup verification to the new email', async
     user: { email: 'current@test.com' },
   });
 
-  const verification = await createVerificationRow(ctx.db, {
+  const verification = await seedVerification(ctx, {
     target: 'current@test.com',
     type: '2fa-setup',
   });

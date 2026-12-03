@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { buildStateFromSeed } from '@vers/game-utils';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import invariant from 'tiny-invariant';
-import { createHonestActivityFixture } from '../test-utils/create-honest-activity-fixture';
+import { seedHonestActivity } from '../test-utils/seed-honest-activity';
 import { readVerifiedAnchorPredecessor } from './read-verified-anchor-predecessor';
 
 async function setupTest() {
@@ -14,7 +14,7 @@ async function setupTest() {
 test('it finds a fully verified, stopped predecessor rooted at the chain verified anchor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -48,7 +48,7 @@ test('it finds a fully verified, stopped predecessor rooted at the chain verifie
 test('it finds a fully verified, capped predecessor rooted at the chain verified anchor', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'capped' },
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -82,7 +82,7 @@ test('it finds a fully verified, capped predecessor rooted at the chain verified
 test('it finds no predecessor when the activity at that position is still active', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
   });
@@ -108,7 +108,7 @@ test('it finds no predecessor when the activity at that position is still active
 test('it finds no predecessor when the activity has not fully verified', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),
@@ -127,7 +127,7 @@ test('it finds no predecessor when the activity has not fully verified', async (
 test('it finds no predecessor whose tail checkpoint is the Started one', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 1,
     seed: buildStateFromSeed(3_047_525_658),
@@ -155,7 +155,7 @@ test('it finds no predecessor whose tail checkpoint is the Started one', async (
 test('it finds the consuming predecessor when a Started-only stopped activity shares its startChainIndex', async () => {
   await using ctx = await setupTest();
 
-  const startedOnly = await createHonestActivityFixture(ctx.db, {
+  const startedOnly = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 1,
     seed: buildStateFromSeed(3_047_525_658),
@@ -170,7 +170,7 @@ test('it finds the consuming predecessor when a Started-only stopped activity sh
     .where('id', '=', startedOnly.activity.id)
     .execute();
 
-  const consuming = await createHonestActivityFixture(ctx.db, {
+  const consuming = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 80_000,
     chainRow: startedOnly.chain,
@@ -206,7 +206,7 @@ test('it finds the consuming predecessor when a Started-only stopped activity sh
 test('it finds no predecessor rooted at a different chain position', async () => {
   await using ctx = await setupTest();
 
-  const fixture = await createHonestActivityFixture(ctx.db, {
+  const fixture = await seedHonestActivity(ctx, {
     activity: { status: 'stopped' },
     duration: 80_000,
     seed: buildStateFromSeed(3_047_525_658),

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createTestDB } from '@vers/service-test-utils/bun';
 import { readChainAnchors } from '../queue/read-chain-anchors';
-import { createAvatarRow } from '../test-utils/create-avatar-row';
-import { createChainRow } from '../test-utils/create-chain-row';
+import { seedAvatar } from '../test-utils/seed-avatar';
+import { seedChain } from '../test-utils/seed-chain';
 import { updateVerifiedChainAnchor } from './update-verified-chain-anchor';
 
 async function setupTest() {
@@ -14,9 +14,9 @@ async function setupTest() {
 test('it advances the chain row verified anchor', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     avatarId: avatar.id,
     verifiedChainIndex: 2,
     verifiedNextSeed: 'aa'.repeat(16),
@@ -47,9 +47,9 @@ test('it advances the chain row verified anchor', async () => {
 test('it leaves a stale advance untouched', async () => {
   await using ctx = await setupTest();
 
-  const avatar = await createAvatarRow(ctx.db);
+  const avatar = await seedAvatar(ctx);
 
-  const chain = await createChainRow(ctx.db, {
+  const chain = await seedChain(ctx, {
     avatarId: avatar.id,
     verifiedChainIndex: 10,
     verifiedNextSeed: 'aa'.repeat(16),

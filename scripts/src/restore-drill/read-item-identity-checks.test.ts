@@ -1,11 +1,10 @@
-// oxlint-disable zgeoff/seed-only -- direct table writes predate the rule; moving them behind the owner's `seed…` function is its own change
-
 import { expect, test } from 'bun:test';
 import {
   createActivityRow,
   createAvatarRow,
   createTestDB,
   createTestUser,
+  seedAvatarItem,
 } from '@vers/service-test-utils/bun';
 import { readItemIdentityChecks } from './read-item-identity-checks';
 
@@ -39,21 +38,18 @@ test('it finds no violation when each item sits at a verified position of one ch
     startChainIndex: 4,
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values({
-      affixes: [],
-      avatarId: avatar.id,
-      baseId: 'rusty-sword',
-      chainIndex: 3,
-      contentVersion: '1',
-      keyVersion: 1,
-      ordinal: 0,
-      rarityId: 'common',
-      scopeId: '2_3',
-      scopeType: 'world_map_node',
-    })
-    .execute();
+  await seedAvatarItem(ctx, {
+    affixes: [],
+    avatarId: avatar.id,
+    baseId: 'rusty-sword',
+    chainIndex: 3,
+    contentVersion: '1',
+    keyVersion: 1,
+    ordinal: 0,
+    rarityId: 'common',
+    scopeId: '2_3',
+    scopeType: 'world_map_node',
+  });
 
   const checks = await readItemIdentityChecks(ctx.db);
 
@@ -91,21 +87,18 @@ test('it reports an item past the verified head of every activity on its chain',
     verifiedHead: 3,
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values({
-      affixes: [],
-      avatarId: avatar.id,
-      baseId: 'rusty-sword',
-      chainIndex: 4,
-      contentVersion: '1',
-      keyVersion: 1,
-      ordinal: 1,
-      rarityId: 'common',
-      scopeId: '2_3',
-      scopeType: 'world_map_node',
-    })
-    .execute();
+  await seedAvatarItem(ctx, {
+    affixes: [],
+    avatarId: avatar.id,
+    baseId: 'rusty-sword',
+    chainIndex: 4,
+    contentVersion: '1',
+    keyVersion: 1,
+    ordinal: 1,
+    rarityId: 'common',
+    scopeId: '2_3',
+    scopeType: 'world_map_node',
+  });
 
   const checks = await readItemIdentityChecks(ctx.db);
 
@@ -230,21 +223,18 @@ test('it reports an item whose content version is unpublished', async () => {
     verifiedHead: 2,
   });
 
-  await ctx.db
-    .insertInto('avatarItems')
-    .values({
-      affixes: [],
-      avatarId: avatar.id,
-      baseId: 'rusty-sword',
-      chainIndex: 2,
-      contentVersion: '9.9.9-missing',
-      keyVersion: 1,
-      ordinal: 0,
-      rarityId: 'common',
-      scopeId: '2_3',
-      scopeType: 'world_map_node',
-    })
-    .execute();
+  await seedAvatarItem(ctx, {
+    affixes: [],
+    avatarId: avatar.id,
+    baseId: 'rusty-sword',
+    chainIndex: 2,
+    contentVersion: '9.9.9-missing',
+    keyVersion: 1,
+    ordinal: 0,
+    rarityId: 'common',
+    scopeId: '2_3',
+    scopeType: 'world_map_node',
+  });
 
   const checks = await readItemIdentityChecks(ctx.db);
 

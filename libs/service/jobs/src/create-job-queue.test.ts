@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
 import { createDatabaseFromTemplate } from '@vers/service-test-utils/bun';
 import { findTraceContext } from '@vers/service-utils';
 import { waitFor } from '@zgeoff/testing';
@@ -8,6 +8,7 @@ import { PgBoss } from 'pg-boss';
 import invariant from 'tiny-invariant';
 import * as z from 'zod';
 import { createJobQueue } from './create-job-queue';
+import type { JobQueue } from './create-job-queue';
 import { defineJobs } from './define-jobs';
 
 test('it delivers a sent job to its handler via drain', async () => {
@@ -126,10 +127,16 @@ test('it rejects a send whose payload fails the schema', async () => {
 
   onTestFinished(() => queue.stop());
 
-  // @ts-expect-error -- exercising the runtime rejection of a payload the type system would reject too
-  const sent = queue.send('email', { to: 42 });
+  const sent: unknown = Reflect.apply(queue.send, queue, ['email', { to: 42 }]);
 
   expect(sent).rejects.toMatchObject({ name: 'ZodError' });
+});
+
+test('it refuses a payload that its schema rejects at compile time', () => {
+  type Send = JobQueue<{ email: { to: string } }>['send'];
+
+  expectTypeOf<{ to: number }>().not.toExtend<Parameters<Send>[1]>();
+  expectTypeOf<{ to: string }>().toExtend<Parameters<Send>[1]>();
 });
 
 test('it retries a failed job after its retry delay', async () => {

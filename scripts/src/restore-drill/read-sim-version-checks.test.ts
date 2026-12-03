@@ -5,7 +5,7 @@ import {
   createTestDB,
   createTestUser,
 } from '@vers/service-test-utils/bun';
-import { createSimVersionRow } from '@vers/sim-registry/test-utils';
+import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { readSimVersionChecks } from './read-sim-version-checks';
 
 async function setupTest() {
@@ -20,12 +20,12 @@ test('it finds no violation when unverified work pins a retained sim version and
   const user = await createTestUser(ctx.db);
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
 
-  const engine = await createSimVersionRow(ctx.db, {
+  const engine = await seedSimVersion(ctx, {
     retainedUntil: new Date(Date.now() + 86_400_000),
     status: 'active',
   });
 
-  const prunedEngine = await createSimVersionRow(ctx.db, { status: 'pruned' });
+  const prunedEngine = await seedSimVersion(ctx, { status: 'pruned' });
 
   await createActivityRow(ctx.db, {
     appendedHead: 3,
@@ -66,13 +66,13 @@ test('it reports unverified work on an unregistered, pruned, or expired sim vers
   const user = await createTestUser(ctx.db);
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
 
-  const prunedEngine = await createSimVersionRow(ctx.db, {
+  const prunedEngine = await seedSimVersion(ctx, {
     engineHash: 'engine-pruned',
     retainedUntil: new Date(Date.now() + 86_400_000),
     status: 'pruned',
   });
 
-  const expiredEngine = await createSimVersionRow(ctx.db, {
+  const expiredEngine = await seedSimVersion(ctx, {
     engineHash: 'engine-expired',
     retainedUntil: new Date(Date.now() - 60_000),
     status: 'active',
@@ -123,7 +123,7 @@ test('it accepts unverified work on the running engine whatever its registry row
   const user = await createTestUser(ctx.db);
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
 
-  const runningEngine = await createSimVersionRow(ctx.db, {
+  const runningEngine = await seedSimVersion(ctx, {
     engineHash: 'engine-running',
     retainedUntil: new Date(Date.now() - 60_000),
     status: 'active',
@@ -151,7 +151,7 @@ test('it reports work on the newest registered engine once it expires and the fl
   const user = await createTestUser(ctx.db);
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
 
-  const newestEngine = await createSimVersionRow(ctx.db, {
+  const newestEngine = await seedSimVersion(ctx, {
     deployedAt: new Date('2026-10-20T09:00:00Z'),
     engineHash: 'engine-newest-registered',
     retainedUntil: new Date(Date.now() - 60_000),
