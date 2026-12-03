@@ -23,7 +23,8 @@ metadata:
 - Run each package's `bun test` suites with plain `bun test --randomize`, in one process. Use it in
   place of the `--parallel=<N> --no-isolate` from the run-mode rule in the `testing` skill. Turbo
   runs four packages at once in CI, and plain mode uses the least memory. Find the times in the
-  comment above the Unit Tests step in [`pr.yml`](../../../.github/workflows/pr.yml).
+  comment above the Unit Tests step in
+  [`checks-web.yml`](../../../.github/workflows/checks-web.yml).
 
 ## The run mode
 

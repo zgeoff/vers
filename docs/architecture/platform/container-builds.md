@@ -13,9 +13,9 @@ pruned manifests and the pruned lockfile, so the build fails when bun resolves t
 differently from the lockfile that turbo wrote. That round trip depends on the turbo release,
 because older releases kept the root workspace's hoisting choices in the pruned lockfile
 (turborepo#11007). The prune stage therefore runs the turbo version from the workspace catalog. The
-[deploy pipeline](./deployment.md#pipeline) builds the images only after a merge, so a pull request
-that changes a Dockerfile, a package manifest, the lockfile, or a patch builds every server image in
-the PR checks.
+[`images` job](./deployment.md#images-and-cutover) of the `Main` workflow builds every image after a
+merge, so a pull request that breaks a Dockerfile merges, and its `Main` run fails in `images`
+before any release job starts.
 
 ## Runtimes
 

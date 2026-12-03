@@ -211,11 +211,10 @@ the fleet is online and current. Read `docs/architecture/platform/deployment.md`
 rollout or a secret, and `docs/architecture/platform/container-builds.md` before you change a
 container build.
 
-- Database migrations run in their own `migrate` job, once per green push that no newer push
-  supersedes, and that job is never cancelled. They never run per service, because every service
-  shares one database.
-- Deploy jobs target the `production` GitHub environment. Repo-level secrets hold only what PR
-  checks need.
+- Database migrations run in their own `migrate` job, once per green push to `main`, and that job is
+  never cancelled. They never run per service, because every service shares one database.
+- The release jobs of `main.yml` target the `release` GitHub environment, which admits `main` alone,
+  and read every production credential from it. Repo-level secrets hold only what tests need.
 
 ## Postgres access (MCP)
 

@@ -41,7 +41,7 @@ an older SHA ([sim-version registry](./game/replay-verification.md#sim-version-r
 Each server image is built from its app's Dockerfile
 ([container builds](./platform/container-builds.md)). The external accounts and settings around the
 fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program, which applies
-on merge ([infra deploys](./platform/infra-deploys.md)).
+on merge, in a release job of the main run ([infra deploys](./platform/infra-deploys.md)).
 
 ## Data
 

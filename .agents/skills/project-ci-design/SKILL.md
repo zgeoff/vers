@@ -1,10 +1,10 @@
 ---
 name: project-ci-design
 description:
-  "vers's test budget and required checks, and the ci-design rule it replaces: vers runs its own
-  checks job in place of bun-checks.yml. Covers where a new CI step or job goes, and which steps a
-  deploy waits for. Load it beside ci-design before you add or change a workflow, a job or a step in
-  vers."
+  "vers's test budget and required checks, and the ci-design rule it adds to: vers keeps a
+  checks-web job beside the shared checks job. Covers where a new CI step or job goes, and which
+  jobs a release waits for. Load it beside ci-design before you add or change a workflow, a job or a
+  step in vers."
 metadata:
   kind: rule-set
 ---
@@ -20,20 +20,27 @@ metadata:
 
 ## Departures
 
-- Write each check as a step of the `checks` job in [`pr.yml`](../../../.github/workflows/pr.yml).
-  The "Jobs" section of the `ci-design` skill calls `bun-checks.yml` instead. The vers tests need
-  the Postgres test container, the Turbo cache, and the full git history for `turbo --affected` and
-  `bun run content:check-digest`. `bun-checks.yml` takes no input for any of them.
+- Keep a `checks-web` job beside the shared `checks` job, in
+  [`checks-web.yml`](../../../.github/workflows/checks-web.yml). The `ci-design` skill puts every
+  check in `checks`. The vers tests need the generated code, the Postgres test container, the Turbo
+  cache and the full git history for `bun run content:check-digest`, and the shared `checks` job
+  takes no input for any of them. [`pr.yml`](../../../.github/workflows/pr.yml) and
+  [`main.yml`](../../../.github/workflows/main.yml) both call it.
+- Keep `size` in `pr.yml` with `pull-requests: write`, because the size action posts its comment
+  with that token. It is the one job besides `pr` that holds a write token.
 
 ## Where a step goes
 
-- Add each new check to the `checks` job in `pr.yml`, as a step.
-- Add a step that checks the code a deploy ships, such as a lint or a test, to the `checks` job of
-  [`main.yml`](../../../.github/workflows/main.yml) as well as `pr.yml`. Each deploy job in
-  `main.yml` lists `checks` under `needs:`, so a deploy waits for every step there.
-- Keep a check that a deploy doesn't need, such as the doc-link check or `bun run audit`, in
-  `pr.yml` only.
-- Add a job of its own only for work that needs another runner or other permissions. `size` runs
-  alone because it needs write access to pull requests to post its comment.
+- Add a package script that needs no database and no generated output beyond what it makes itself,
+  such as a lint, to `scripts` in [`.github/ci.yml`](../../../.github/ci.yml). The shared `checks`
+  job runs the list on every pull request and every main run, in order, so keep `lint` first: it
+  generates the code that `deadcode` and `typecheck` read.
+- Add any other check as a step of `checks-web.yml`, which both workflows run.
+- Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
+  job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
+  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`.
+- Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
+  in its `needs`. `bun test` in `scripts` fails a release job that lacks any of them, or that reads
+  a repository secret that only tests read.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.

@@ -82,14 +82,10 @@ The Cloudflare token needs `Zone → DNS → Edit` (versidle.com) and
 
 ## Deploy
 
-The `infra-deploy` workflow applies each merge to `main` that changes the program. Each run first
-runs a drift check: a preview of the commit before its push. The run's guard holds a plan that
-deletes or replaces a resource, or that follows a failed drift check. For the workflow, the guard
-and drift, see [Infra deploys](../architecture/platform/infra-deploys.md).
-
-Apply a held plan through the workflow, never with `bun run up`. The workflow's run waits in the
-`infra-prod` queue, so it never overlaps another apply or preview, and its summary records the plan
-and the apply.
+The `infra` job of the `Main` workflow applies each merge to `main` that changes the program. Each
+run first runs a drift check: a preview of the commit that the last passed run tested. The run's
+guard holds a plan that deletes or replaces a resource, or that follows a failed drift check. For
+the job, the guard and drift, see [Infra deploys](../architecture/platform/infra-deploys.md).
 
 ### Answer a held apply
 
@@ -106,36 +102,34 @@ the run's summary lists each reason under `Apply plan (prod)`.
 
 2. When you keep a drifted resource's console change, merge a pull request that adds the change to
    the program. Expect: that merge's run holds too, because its drift check still finds the drift.
-3. Dispatch the workflow on `main`:
+3. Make sure no run holds the stack, then apply from the same checkout:
 
    ```sh
-   gh workflow run infra-deploy.yml --ref main
+   gh run list --workflow main.yml --status in_progress
+   bun run up -- --refresh
    ```
 
-   The dispatched run applies the plan of main's tip whatever the guard finds about deletes,
-   replaces and drift. That plan reverts each console change that the program lacks. When `main`
-   moves while the run waits, the run holds with
-   `this run's commit <commit> is not main's tip <tip>`; dispatch the workflow again. Expect: the
-   run's `Apply plan (prod)` holds `the job applies it because a person dispatched the run`, and
-   `Drift after the apply (prod)` ends with every resource unchanged.
+   Expect: no run in the list, which could apply or preview at the same time. When the list shows a
+   run, wait for it to end. The apply reverts each console change that the program lacks, and
+   whatever the guard found about deletes, replaces and drift. Expect: the preview that `up` prints
+   matches step 1, and a later `bun run preview -- --refresh --expect-no-changes` shows no change.
 
 To drop a held change instead, merge a pull request that reverts it, then do step 3. The revert's
 run holds as well. Its drift check previews the held commit, whose change never reached the stack.
 
 ### Recover a failed apply
 
-A failed run posts `[infra] critical — prod apply failed`. Read the error under `Apply (prod)` in
-the run's summary, then act on its cause:
+A failed run posts `[CI] critical — main pipeline failed`, with `infra` among the failed jobs. Read
+the error under `Apply (prod)` in the run's summary, then act on its cause:
 
-| Cause                                        | Action                                                                       |
-| -------------------------------------------- | ---------------------------------------------------------------------------- |
-| a provider's 5xx answer or a network timeout | dispatch the workflow, as step 3 of the held apply shows                     |
-| an error in the program                      | merge a fix in a pull request, then dispatch the workflow when its run holds |
-| `the stack is currently locked`              | [clear the stale lock](#clear-a-stale-lock)                                  |
+| Cause                                        | Action                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| a provider's 5xx answer or a network timeout | re-run the failed `infra` job of the run                                      |
+| an error in the program                      | merge a fix in a pull request, then apply its held plan as step 3 above shows |
+| `the stack is currently locked`              | [clear the stale lock](#clear-a-stale-lock)                                   |
 
 A failed apply leaves the stack out of step with the commit it tried to apply. The fix's drift check
-previews that commit and finds the difference, so the guard holds the fix until you dispatch the
-workflow.
+previews that commit and finds the difference, so the guard holds the fix until you apply it.
 
 ### Clear a stale lock
 
@@ -145,7 +139,7 @@ fails with `the stack is currently locked`.
 1. List the runs in progress:
 
    ```sh
-   gh run list --workflow infra-deploy.yml --status in_progress
+   gh run list --workflow main.yml --status in_progress
    ```
 
    Expect: no runs. When the list shows a run, wait for it to end.
@@ -158,11 +152,7 @@ fails with `the stack is currently locked`.
 
    Expect: exit 0.
 
-3. Dispatch the workflow on `main`:
-
-   ```sh
-   gh workflow run infra-deploy.yml --ref main
-   ```
+3. Re-run the failed `infra` job of the run, or apply as step 3 of the held apply shows.
 
 ## TLS for the hostnames
 
