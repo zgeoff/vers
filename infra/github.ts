@@ -114,12 +114,6 @@ const productionEnvironment = new github.RepositoryEnvironment(
   { protect: true },
 );
 
-const umamiWebsiteIDVariable = new github.ActionsVariable('vite-umami-website-id', {
-  repository,
-  variableName: 'VITE_UMAMI_WEBSITE_ID',
-  value: 'b72918cb-3763-411c-b471-ac694e31d8f4',
-});
-
 const serviceAuthJWKSVariable = new github.ActionsEnvironmentVariable('service-auth-jwks', {
   repository,
   environment: productionEnvironment.environment,
@@ -196,7 +190,6 @@ function requireEnv(name: string): pulumi.Output<string> {
 export const labelCount = labels.labels.apply((entries) => entries?.length ?? 0);
 export const mainProtectionRulesetName = mainProtectionRuleset.name;
 export const productionEnvironmentName = productionEnvironment.environment;
-export const umamiWebsiteIDVariableName = umamiWebsiteIDVariable.variableName;
 export const serviceAuthJWKSVariableName = serviceAuthJWKSVariable.variableName;
 export const sentryDSNVariableName = sentryDSNVariable.variableName;
 export const dotenvAppWebDevSecretName = dotenvAppWebDevSecret.secretName;

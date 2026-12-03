@@ -93,15 +93,21 @@ test('it finds no change for a commit that is the last applied one or older', as
   expect(change).toStrictEqual({ base: applied, changed: false });
 });
 
-test('it compares with the commit before the push when no apply is recorded', async () => {
+test('it plans on every push while no apply is recorded, so a held change stays pending', async () => {
   const ctx = await setupTest();
-  const before = await ctx.commitFile('README.md');
+  const first = await ctx.commitFile('README.md');
 
   await ctx.commitFile('infra/axiom.ts');
 
-  const change = await readInfraChange({ beforeSHA: before, cwd: ctx.cwd, appliedSHA: undefined });
+  const retry = await readInfraChange({ beforeSHA: first, cwd: ctx.cwd, appliedSHA: undefined });
+  const held = await ctx.git(['rev-parse', 'HEAD']);
 
-  expect(change).toStrictEqual({ base: before, changed: true });
+  await ctx.commitFile('apps/web/src/index.ts');
+
+  const later = await readInfraChange({ beforeSHA: held, cwd: ctx.cwd, appliedSHA: undefined });
+
+  expect(retry).toStrictEqual({ base: first, changed: true });
+  expect(later).toStrictEqual({ base: held, changed: true });
 });
 
 test('it applies when the last applied commit is missing from the history', async () => {

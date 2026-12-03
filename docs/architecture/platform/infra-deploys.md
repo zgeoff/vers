@@ -30,7 +30,8 @@ the `infra-prod` environment names, and lists the files changed since it. A pass
 baseline, because a held plan ends the run green and an apply can precede a failed deploy. The job
 applies nothing when no file the program reads changed, or when the tested commit is that commit or
 an older one, as in a rerun of an old run, because an older program would revert what a newer run
-applied. With no apply recorded yet, it compares with the commit before the push.
+applied. With no apply recorded yet, every push plans, so a change that the guard held stays
+pending.
 
 The job records each apply right after `pulumi up` succeeds: it creates a deployment of the
 `infra-prod` environment for the tested commit, with a success status, through the `deployments`
@@ -72,13 +73,16 @@ checkout or install of `main` is not drift: the job writes a warning that `main`
 and still previews the pull request's change.
 
 The pull request's run executes the pull request's own program, so it reads no production
-credential. It runs in the `infra-preview` environment, whose `OP_SERVICE_ACCOUNT_TOKEN` is a token
-that reads the stack's state and the providers and writes nothing. The weekly run and the `infra`
-job run in the `release` environment, which admits `main` alone. No repository secret holds either
-token. The `preview` job is an advisory check: the ruleset in `infra/github.ts` leaves it out of the
-required checks.
+credential. It runs in the `infra-preview` environment, whose `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` is
+a token that reads the stack's state and the providers and writes nothing. Its name differs from the
+production token's on purpose: an environment without a secret of the name a job reads falls back to
+a repository secret of that name, so the preview reads a name that no repository secret holds. The
+weekly `drift` job and the `infra` job run in the `release` environment, which admits `main` alone.
+No repository secret holds either token. `find-workflow-faults` fails when the preview reads a
+secret that a release job reads. The `preview` job is an advisory check: the ruleset in
+`infra/github.ts` leaves it out of the required checks.
 
-The same job runs weekly on `main` with `--expect-no-changes`, and fails on drift, because drift
+The `drift` job runs weekly on `main` with `--expect-no-changes`, and fails on drift, because drift
 from a console arrives with no commit.
 
 ## One job at a time

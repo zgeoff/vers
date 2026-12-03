@@ -213,7 +213,22 @@ test('it finds a job that reads a production secret outside an environment', asy
   });
 
   expect(faults).toStrictEqual([
-    'infra-drift.yml job preview reads OP_SERVICE_ACCOUNT_TOKEN outside an environment',
+    'infra-drift.yml job preview reads OP_PREVIEW_SERVICE_ACCOUNT_TOKEN outside an environment',
+  ]);
+});
+
+test('it finds a preview that reads the production token by its production name', async () => {
+  const ctx = await setupTest();
+
+  const faults = ctx.find({
+    infraDriftWorkflow: ctx.infraDriftWorkflow.replaceAll(
+      'OP_PREVIEW_SERVICE_ACCOUNT_TOKEN',
+      'OP_SERVICE_ACCOUNT_TOKEN',
+    ),
+  });
+
+  expect(faults).toStrictEqual([
+    'infra-drift.yml job preview reads OP_SERVICE_ACCOUNT_TOKEN, a production secret, outside the release environment',
   ]);
 });
 

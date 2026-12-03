@@ -4,10 +4,6 @@
 # The checks job in pr.yml and main.yml runs `scripts` after the shared checks. `lint` goes first,
 # because it generates the code that `deadcode` and `typecheck` read. checks-web.yml runs the rest of
 # the checks: they need the Postgres test container, the Turbo cache and the full git history.
-#
-# This file replaces no repository variable that the workflows read. In particular,
-# VITE_UMAMI_WEBSITE_ID stays a repository variable: the images job bakes it into the web bundle, and
-# a bundle without it ships no analytics tracker.
 scripts:
   - lint
   - deadcode

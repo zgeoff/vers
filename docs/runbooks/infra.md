@@ -35,11 +35,11 @@ comes up, see [Provisioning](./provisioning.md).
   key the program itself runs with ([prerequisites](#prerequisites)). GitHub cannot return a
   secret's value, so the program pushes and the vault stays the source of truth. These stay
   console-managed, so they don't count as drift: milestones and project boards, which are planning
-  state rather than schema; the `OP_SERVICE_ACCOUNT_TOKEN` secrets, the credentials the resolution
-  itself authenticates with, one in the `release` environment for the apply and the weekly drift
-  check, and one in the `infra-preview` environment for the preview on a pull request, which reads
-  the stack and writes nothing, with no repository secret holding either; and the provider's own
-  PAT, for the same reason as the Axiom token.
+  state rather than schema; the service-account tokens, the credentials the resolution itself
+  authenticates with: `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for the apply and the
+  weekly drift check, and `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` in the `infra-preview` environment for
+  the preview on a pull request, which reads the stack and writes nothing, with no repository secret
+  holding either; and the provider's own PAT, for the same reason as the Axiom token.
 - `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
   providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
   `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`

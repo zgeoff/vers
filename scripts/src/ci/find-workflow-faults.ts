@@ -81,6 +81,7 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
     ...releaseFaults,
     ...findEnvironmentlessSecretFaults('main.yml', workflow.jobs, input.testOnlySecrets),
     ...findEnvironmentlessSecretFaults('infra-drift.yml', infraDrift.jobs, input.testOnlySecrets),
+    ...findProductionSecretFaults(infraDrift.jobs, collectProductionSecrets(workflow.jobs, input)),
   ];
 }
 
@@ -284,4 +285,36 @@ function findEnvironmentlessSecretFaults(
       `${workflowName} job ${name} reads ${[...outside, ...(reads.isDynamic ? ['secrets'] : [])].join(', ')} outside an environment`,
     ];
   });
+}
+
+// A repository secret reaches a job whose environment holds no secret of that name, so a job
+// outside the release environment, such as the preview, reads no name that a release job reads.
+function findProductionSecretFaults(
+  jobs: Readonly<Record<string, Job>>,
+  productionSecrets: ReadonlySet<string>,
+): ReadonlyArray<string> {
+  return Object.entries(jobs)
+    .filter(([, job]) => findEnvironment(job) !== 'release')
+    .flatMap(([name, job]) =>
+      [...collectSecretReads(job).names]
+        .filter((secret) => productionSecrets.has(secret) && secret !== 'GITHUB_TOKEN')
+        .map(
+          (secret) =>
+            `infra-drift.yml job ${name} reads ${secret}, a production secret, outside the release environment`,
+        ),
+    );
+}
+
+// the secret names that the release jobs read: each holds a production credential
+function collectProductionSecrets(
+  jobs: Readonly<Record<string, Job>>,
+  input: Readonly<WorkflowFaultInput>,
+): ReadonlySet<string> {
+  return new Set(
+    input.releaseJobs.flatMap((name) => {
+      const job = jobs[name];
+
+      return job === undefined ? [] : [...collectSecretReads(job).names];
+    }),
+  );
 }

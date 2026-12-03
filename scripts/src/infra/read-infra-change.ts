@@ -2,7 +2,7 @@ import { readChangedPathsSince } from '../deploy/read-changed-paths-since';
 import { readCommitRelation } from '../deploy/read-commit-relation';
 
 interface InfraChangeOptions {
-  // a stand-in until an apply is recorded: the commit before the push
+  // the base the drift check reads until an apply is recorded: the commit before the push
   readonly beforeSHA: string;
   readonly cwd?: string;
 
@@ -32,10 +32,14 @@ export function hasInfraChange(changedPaths: ReadonlyArray<string>): boolean {
   return changedPaths.some((changed) => globs.some((glob) => glob.match(changed)));
 }
 
-// A commit that is the last applied one or older applies nothing, such as a rerun of an old run,
-// because its program would revert what a newer run applied.
+// A commit that is the last applied one or older applies nothing, such as a rerun of an old run.
+// Until an apply is recorded every run plans, so a change the guard held stays pending.
 export async function readInfraChange(options: Readonly<InfraChangeOptions>): Promise<InfraChange> {
-  const base = options.appliedSHA ?? options.beforeSHA;
+  if (options.appliedSHA === undefined) {
+    return { base: options.beforeSHA, changed: true };
+  }
+
+  const base = options.appliedSHA;
   const gitOptions = options.cwd === undefined ? {} : { cwd: options.cwd };
 
   const relation = await readCommitRelation(base, gitOptions);

@@ -200,7 +200,9 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-          VITE_UMAMI_WEBSITE_ID: ${{ vars.VITE_UMAMI_WEBSITE_ID }}
+          # the vers site's ID in the Umami instance: the browser sends it with every event, so it
+          # is public, and it lives here as a literal, not in a repository variable
+          VITE_UMAMI_WEBSITE_ID: b72918cb-3763-411c-b471-ac694e31d8f4
         with:
           args: ${{ github.event_name == 'push' && 'build-all' || 'build-all --no-push' }}
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}

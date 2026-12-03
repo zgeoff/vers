@@ -13,7 +13,7 @@ const appliedSHA = await readLastAppliedSHA({
 });
 
 const change = await readInfraChange({
-  beforeSHA: requireEnvVar('BEFORE', 'it stands in until an apply is recorded'),
+  beforeSHA: requireEnvVar('BEFORE', 'it is the drift base until an apply is recorded'),
   appliedSHA,
 });
 

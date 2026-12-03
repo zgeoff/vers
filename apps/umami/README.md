@@ -32,5 +32,5 @@ its schema itself on boot.
 
 The admin credentials live on the `umami` item in the `vers` 1Password vault. The stock image boots
 with `admin`/`umami`; change the password in the UI on first login. Manage websites and their
-tracking IDs in the UI. The `vers` website's ID is the `VITE_UMAMI_WEBSITE_ID` GitHub Actions
-variable baked into `app-web`'s client bundle.
+tracking IDs in the UI. The `vers` website's ID is the `VITE_UMAMI_WEBSITE_ID` literal in the
+`images` job of `.github/workflows/main.yml`, baked into `app-web`'s client bundle.
