@@ -30,13 +30,7 @@ Resend, so mail to any address on it, such as `qa+signup-1@qa.versidle.com`, lan
 [inbox script](#inbox) reads it. Drive the public host `https://versidle.com`, never the app's
 `fly.dev` hostname.
 
-QA accounts live in the production database. Keep 50 or fewer there at a time. The scripts do not
-count them, so count them with the `execute_sql_prod` tool of the `postgres` MCP server before you
-seed one:
-
-```sql
-select count(*) from users where email like '%@qa.versidle.com';
-```
+QA accounts live in the production database.
 
 ## Accounts
 
