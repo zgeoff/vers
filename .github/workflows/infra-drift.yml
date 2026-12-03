@@ -1,20 +1,12 @@
 name: infra-drift
 
-# Previews the prod stack of infra/. A pull request's run checks main for drift, which fails the
-# job, and shows the pull request's planned change, which fails it only on an error. The weekly run
-# checks main for drift, because console drift arrives with no commit. infra-deploy applies each
-# merge.
+# Previews the prod stack of infra/. A pull request's run shows the pull request's planned change,
+# which fails the job only when the change itself can't preview, and notes drift between main and
+# production on the pull request without failing it: the pull request did not cause that drift. The
+# weekly run checks main for drift and fails on it, because console drift arrives with no commit.
+# The release job `infra` in main.yml applies each merge.
 on:
   pull_request:
-    # the root manifest's catalog and the lockfile pin the program's Pulumi packages
-    paths:
-      - 'infra/**'
-      - 'package.json'
-      - 'bun.lock'
-      - 'scripts/src/infra/**'
-      - 'scripts/src/bin/infra-step.ts'
-      - 'scripts/src/bin/pulumi-stack.ts'
-      - '.github/workflows/infra-drift.yml'
   schedule:
     - cron: '17 19 * * 1'
   workflow_dispatch:
@@ -27,14 +19,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # the program reads the root manifest's catalog and the lockfile for its Pulumi packages
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    with:
+      paths: |
+        infra/**
+        package.json
+        bun.lock
+        scripts/src/infra/**
+        scripts/src/bin/infra-step.ts
+        scripts/src/bin/pulumi-stack.ts
+        .github/workflows/infra-drift.yml
+
   preview:
-    # fork PRs run without secrets, so the preview cannot authenticate — skip them
-    if:
-      github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name ==
-      github.repository
+    needs: changes
+    # A fork PR runs without secrets, so the preview cannot authenticate: skip it. A PR that changes
+    # no file the program reads skips it too; `!= 'false'` keeps a failed changes job from skipping
+    # it. The schedule and a dispatch skip the changes job and always run.
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.changes.outputs.changed !=
+      'false' && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # a preview takes no lock on the stack's state, so one that runs beside infra-deploy's apply
+    # a preview takes no lock on the stack's state, so one that runs beside main.yml's infra job
     # reads a half-applied stack; every job that reads or writes the prod stack waits its turn here
     concurrency:
       group: infra-prod
@@ -79,16 +90,28 @@ jobs:
         working-directory: base
         run: bun install --frozen-lockfile
 
+      # drift is not this pull request's fault, so the step never fails the job; the note below
+      # tells the author
       - name: Check main for drift
+        id: drift
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         env:
           STEP: drift-before
           INFRA_PATH: base/infra
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: bun run ci:infra-step
 
+      - name: Note drift on the pull request
+        if: ${{ steps.drift.outcome == 'failure' }}
+        run:
+          echo "::notice title=Drift between main and production::The preview of main found changes,
+          from a console edit or a plan the guard held. This pull request did not cause them. See
+          the Drift before this change section of the job summary, and the infra runbook."
+
+      # fails only when the change itself can't preview
       - name: Preview the change
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: github.event_name == 'pull_request'
         env:
           STEP: change
           INFRA_PATH: infra
