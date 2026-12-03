@@ -162,18 +162,21 @@ The `images` job builds every app image on Fly's remote builder from the app's D
 derived from the commit, so no image blob crosses from the GitHub runner and no ref travels between
 jobs. It runs `deploy build-all`, which builds four apps at once and finishes the other builds when
 one fails. Re-running the job overwrites its own tags, and only a push run pushes. The release
-builds nothing: it ships the stored images. The `manifest` job resolves each app's image once, for
-the whole run, and pins the stored image of each stale app by its digest, because a registry tag can
-be pushed again between the full-stack gate and the cutover and a digest cannot. The gate boots the
-pinned refs, and each cutover leg deploys the same one from `IMAGE_REFS`. A missing image fails the
-`manifest` job, before the gate. flyctl sets no deadline on a remote build, whose push can stall
-with no output. The deploy CLI rebuilds when a build stays silent longer than a healthy build ever
-does, and the Build images step's timeout fails the job before the job's own. A stale cutover leg
-deploys the stored ref, waits for the fleet to report the new commit, then runs the app's
-post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against an expected
-body, or a Lighthouse audit of the live page against the manifest's performance budget. An app with
-no Dockerfile cuts over to the image named in its `fly.toml`, which pins a digest. For a manual
-rollout, the CLI's `deploy` command builds and cuts over in one invocation.
+builds nothing: it ships the stored images.
+
+The `manifest` job resolves each app's image once, for the whole run, and pins the stored image of
+each stale app by its digest, because a registry tag can be pushed again between the full-stack gate
+and the cutover and a digest cannot. The gate boots the pinned refs, and each cutover leg deploys
+the same one from `IMAGE_REFS`. A missing image fails the `manifest` job, before the gate.
+
+flyctl sets no deadline on a remote build, whose push can stall with no output. The deploy CLI
+rebuilds when a build stays silent longer than a healthy build ever does, and the Build images
+step's timeout fails the job before the job's own. A stale cutover leg deploys the stored ref, waits
+for the fleet to report the new commit, then runs the app's post-deploy probes from the manifest: an
+HTTP status check, a JSON round-trip against an expected body, or a Lighthouse audit of the live
+page against the manifest's performance budget. An app with no Dockerfile cuts over to the image
+named in its `fly.toml`, which pins a digest. For a manual rollout, the CLI's `deploy` command
+builds and cuts over in one invocation.
 
 An app whose `fly.toml` sets the blue-green strategy, which is the web app and every service, rolls
 out that way: Fly boots a parallel fleet, gates it on `/health`, cuts traffic over, then retires the
