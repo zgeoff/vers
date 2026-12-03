@@ -8,6 +8,7 @@ import { define } from 'gunshi';
 import type { Kysely } from 'kysely';
 import { applyBuild } from '../deploy/apply-build';
 import { applyDeploy } from '../deploy/apply-deploy';
+import { applyImageBuilds } from '../deploy/apply-image-builds';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
 import { applyScheduledMachineActions } from '../deploy/apply-scheduled-machine-actions';
@@ -56,6 +57,15 @@ const buildCommand = define({
   args: DEPLOY_APP_ARGS,
   run: async (ctx) => {
     await runBuild(ctx.values.app);
+  },
+});
+
+const buildAllCommand = define({
+  name: 'build-all',
+  description:
+    "build and push every app's image for HEAD, whatever its fleet runs, so a passed run stores them",
+  run: async () => {
+    await runBuildAll();
   },
 });
 
@@ -178,6 +188,30 @@ async function runBuild(app: string): Promise<void> {
   const image = await applyBuild(target, staleness.sha);
 
   console.log(`pushed ${image}`);
+}
+
+// the remote builder runs every build, so a few at once cost this runner only their log output
+const IMAGE_BUILD_CONCURRENCY = 4;
+
+async function runBuildAll(): Promise<void> {
+  const manifest = await loadDeployManifest();
+  const sha = await readHeadSHA();
+
+  console.log(`building every app image at ${sha}`);
+
+  const refs = await applyImageBuilds({
+    run: async (target) => {
+      await setEngineHashEnv(target);
+
+      return applyBuild(target, sha);
+    },
+    concurrency: IMAGE_BUILD_CONCURRENCY,
+    targets: manifest.apps,
+  });
+
+  for (const ref of refs) {
+    console.log(`pushed ${ref}`);
+  }
 }
 
 async function runCutover(app: string): Promise<void> {
@@ -526,6 +560,7 @@ const ran = await runCommandLine(process.argv.slice(2), entry, {
   output: console,
   subCommands: {
     build: buildCommand,
+    'build-all': buildAllCommand,
     cutover: cutoverCommand,
     deploy: deployCommand,
     'engine-hash': engineHashCommand,
