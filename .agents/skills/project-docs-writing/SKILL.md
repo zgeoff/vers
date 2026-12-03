@@ -14,7 +14,7 @@ metadata:
 ## Departures
 
 - Treat each game-design note in [`docs/game-design/`](../../../docs/game-design/) as a design that
-  stays. In the `docs-writing` skill's "The docs/ tree" reference, you delete a design once its code
+  stays. The `docs-writing` skill's "The docs/ tree" reference says to delete a design once its code
   is built. Keep the note after its code lands, and write each new game-design decision into it
   before the code exists. The note records what the player experiences, and no architecture doc
   covers that.
