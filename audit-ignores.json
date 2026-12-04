@@ -13,10 +13,5 @@
     "package": "minimatch",
     "reason": "The fix is minimatch 11.0.8, but @eslint/config-array@0.23.5 accepts only ^10.2.4; eslint@10.8.0 accepts only ^10.2.5.",
     "expires": "2026-12-30"
-  },
-  "GHSA-ghv9-86vm-4v8m": {
-    "package": "cross-spawn",
-    "reason": "The advisory is a command injection on Windows only, and this repo never runs on Windows. The fix, cross-spawn 7.1.0, has no npm provenance and is younger than the release-age gate until 2026-12-05.",
-    "expires": "2026-12-06"
   }
 }
