@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
 
   checks-web:
     uses: ./.github/workflows/checks-web.yml
@@ -61,7 +61,7 @@ jobs:
         run: bun run --cwd apps/web size
 
   paths-changed:
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
     with:
       paths: |
         apps/bugsink/**
@@ -100,6 +100,6 @@ jobs:
       contents: read
       pull-requests: write
       actions: read
-    uses: zgeoff/tools/.github/workflows/pr-gate.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    uses: zgeoff/tools/.github/workflows/pr-gate.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
     with:
       needs: ${{ toJSON(needs) }}

@@ -32,12 +32,12 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
     with:
       only: ${{ inputs.tests }}
 
   checks:
-    uses: zgeoff/tools/.github/workflows/checks.yml@02d43997beba642b508f01efb665ec30ecf3a4ec # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
 
   checks-web:
     uses: ./.github/workflows/checks-web.yml
