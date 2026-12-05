@@ -92,12 +92,12 @@ before the gate passes. Each ships the commit the run tested, and ships nothing 
 runs that commit or a newer one ([staleness](#staleness)). The production credentials are secrets of
 the `release` environment, so a run on a branch cannot read them.
 
-A run on a branch, started with `gh workflow run main.yml --ref <branch>`, runs the checks and the
-`e2e` slow test and reaches no release job. Its `images-check` job fails at the `release`
-environment, which holds the source-map upload token and admits `main` alone, so a branch run never
-reports a green build that built nothing. On the daily run and a dispatched run, `images-check`
-builds the images without pushing them, so it never overwrites a tag that a release reads. Only the
-`images` job of a push run can write packages.
+To run the checks and the `e2e` slow test on a branch, start a run with
+`gh workflow run main.yml --ref <branch>`. The run reaches no release job. Its `images-check` job
+fails at the `release` environment, which holds the source-map upload token and admits `main` alone,
+so the run never reports a green build that built nothing. On the daily run and a dispatched run,
+`images-check` builds the images without pushing them, so it never overwrites a tag that a release
+reads. Only the `images` job of a push run can write packages.
 
 ### Pipeline
 

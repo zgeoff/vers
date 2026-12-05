@@ -35,6 +35,9 @@ metadata:
   environment admits `main` alone, so a dispatch on a branch fails there instead of reporting a
   green run that built nothing. The job holds no Fly credential: it builds on the runner and pushes
   to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
+- `packages: write` is a job-level grant, so run `images` on a push only, the one event that stores
+  images. On the daily and dispatched runs, `images-check` builds the same matrix with the same
+  steps, which it takes from `images` through YAML aliases, and holds no write access.
 - Store the images in `ghcr.io` instead of passing them between jobs as artifacts, because Fly pulls
   its image from a registry. Make each package public, because Fly cannot pull a private one. Ask
   the owner to make each new package public once, in its settings. The `manifest` job fails until
