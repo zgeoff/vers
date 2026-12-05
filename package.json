@@ -115,7 +115,7 @@
       "@zgeoff/oxlint-config": "0.15.3",
       "@zgeoff/rig": "0.3.3",
       "@zgeoff/std": "0.8.1",
-      "@zgeoff/testing": "0.5.4",
+      "@zgeoff/testing": "0.5.5",
       "@zgeoff/umami-mcp": "0.1.2",
       "autoprefixer": "10.7.0",
       "babel-plugin-react-compiler": "1.0.0",
