@@ -9,14 +9,15 @@ repo root as the build context. Every domain service builds from the one service
 `images` job's matrix, the app's `fly.toml` and its compose service each pass the service's folder
 name to it as the `SERVICE` build arg. Each Dockerfile opens with a prune stage that cuts the
 workspace to the target's dependency graph with `turbo prune`, and its later stages install, build,
-and assemble a minimal runtime. The install stages run a frozen install from the pruned manifests
-and the pruned lockfile, so the build fails when bun resolves the smaller workspace differently from
-the lockfile that turbo wrote. That round trip depends on the turbo release, because older releases
-kept the root workspace's hoisting choices in the pruned lockfile (turborepo#11007). The prune stage
-therefore runs the turbo version from the workspace catalog. The
-[`images` job](./deployment.md#images-and-cutover) of the `Main` workflow builds every image after a
-merge, so a pull request that breaks a Dockerfile merges, and its `Main` run fails in `images`
-before any release job starts.
+and assemble a minimal runtime.
+
+The install stages run a frozen install from the pruned manifests and the pruned lockfile, so the
+build fails when bun resolves the smaller workspace differently from the lockfile that turbo wrote.
+That round trip depends on the turbo release, because older releases kept the root workspace's
+hoisting choices in the pruned lockfile (turborepo#11007). The prune stage therefore runs the turbo
+version from the workspace catalog. The [`images` job](./deployment.md#images-and-cutover) of the
+`Main` workflow builds every image after a merge, so a pull request that breaks a Dockerfile merges,
+and its `Main` run fails in `images` before any release job starts.
 
 ## Build inputs
 

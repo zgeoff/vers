@@ -108,9 +108,9 @@ after it shipped (expand and contract), which is what makes redeploying a previo
 
 The deploy matrix derives from the manifest, so adding an app to the manifest is the whole change.
 The `images` job builds every app with a Dockerfile. When an app's build fails, the job fails, and
-no release job starts. A new app needs a leg in the job's matrix, and the `manifest` job fails until
-it has one, because it finds no image to pin. The analytics dashboard has no Dockerfile, so `images`
-builds nothing for it, and it ships the digest-pinned image in its `fly.toml`.
+no release job starts. Give a new app a leg in the job's matrix. Until it has one, the `manifest`
+job finds no image to pin and fails. The analytics dashboard has no Dockerfile, so `images` builds
+nothing for it, and it ships the digest-pinned image in its `fly.toml`.
 
 ### Staleness
 
@@ -166,15 +166,16 @@ Re-running the job overwrites its own tags, and only a push run pushes. The rele
 it ships the pushed images.
 
 Fly pulls an image from `ghcr.io` with no credential, so each package must be public. GitHub makes a
-new package private, and no workflow token can change that. The owner makes each package public
-once, in its package settings. Until then the `manifest` job fails, before the gate and before any
-change to production.
+new package private, and no workflow token can change that. Ask the owner to make each new package
+public once, in its package settings. Until then the `manifest` job fails, before the gate and
+before any change to production.
 
 The `manifest` job resolves each app's image once, for the whole run, and pins the pushed image of
 every app with a Dockerfile by its digest, because a registry tag can be pushed again between the
 full-stack gate and the cutover and a digest cannot. It also lists the apps whose rollout this run
 ships. The gate boots the pinned refs, each cutover leg deploys the same one from `IMAGE_REFS`, and
-the `verify` job reads the list from it. A missing image fails the `manifest` job, before the gate.
+the `verify` job reads the list from `IMAGE_REFS` too. A missing image fails the `manifest` job,
+before the gate.
 
 A stale cutover leg deploys the pinned ref, waits for the fleet to report the new commit, then runs
 the app's post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against an
@@ -219,13 +220,15 @@ with no recorded release yet is left serving the broken release, reported in the
 The `verify` job runs `deploy verify` on every release, even when every deploy leg shipped nothing.
 It checks only the apps that this run deployed, which the `manifest` job listed, and passes when the
 run deployed none. An app that this run never touched can fail for a reason that is not this run's,
-such as Fly refusing to wake a suspended machine, so the job leaves it out. For each app it checks
-that the app is online and current, so it catches an app at zero machines or a fleet behind HEAD. A
-rolled-back app reads stale there by design. It also checks each private entry's addresses
-([networking](#networking)), each declared scheduled machine against the app's image, and each
-shared secret's digests across the checked apps that declare it. It then runs the verify CLI's
-read-only doctor against versidle.com: the web app, the browser that loads it, and the served commit
-against the run's commit. Run by hand with no `IMAGE_REFS`, `deploy verify` checks every app.
+such as Fly refusing to wake a suspended machine, so the job leaves it out. Run by hand with no
+`IMAGE_REFS`, `deploy verify` checks every app.
+
+For each app, `deploy verify` checks that the app is online and current, so it catches an app at
+zero machines or a fleet behind HEAD. A rolled-back app reads stale there by design. It also checks
+each private entry's addresses ([networking](#networking)), each declared scheduled machine against
+the app's image, and each shared secret's digests across the checked apps that declare it. It then
+runs the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads it,
+and the served commit against the run's commit.
 
 ### Scheduled machines
 

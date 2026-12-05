@@ -35,24 +35,25 @@ metadata:
   environment admits `main` alone, so a dispatch on a branch fails there instead of reporting a
   green run that built nothing. The job holds no Fly credential: it builds on the runner and pushes
   to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
-- Store the images in `ghcr.io` instead of passing them between jobs as artifacts. Fly pulls its
-  image from a registry, and a package is public, because Fly cannot pull a private one. The owner
-  makes each new package public once, in its settings, and the `manifest` job fails until then.
-- Split the release into several jobs of `main.yml`, not one: `migrate`, `manifest`, `preflight`,
-  `full-stack-e2e`, `deploy` (one leg per app), `verify` and `infra`. Each runs in `release` and
-  waits for every test job. The database must migrate once, before any service rolls out, and the
-  deploy fans out per app, so one job cannot hold them.
+- Store the images in `ghcr.io` instead of passing them between jobs as artifacts, because Fly pulls
+  its image from a registry. Make each package public, because Fly cannot pull a private one. Ask
+  the owner to make each new package public once, in its settings. The `manifest` job fails until
+  then.
+- Split the release into the jobs `migrate`, `manifest`, `preflight`, `full-stack-e2e`, `deploy`
+  (one leg per app), `verify` and `infra`, all in `main.yml`. Each runs in `release` and waits for
+  every test job. The database must migrate once, before any service rolls out, and the deploy fans
+  out per app, so one job cannot hold them.
 - Give each release job a concurrency group of its own, and `queue: max` on `migrate`, `deploy` and
   `infra`, instead of the shared group. A cancelled flyctl rollout strands green machines, and Fly
-  then fails every later deploy with "found multiple image versions", so no run cancels a rollout
-  and no waiting run replaces another.
-- Run the `full-stack-e2e` gate inside the release chain, with no entry under `slow-tests`. It boots
+  then fails every later deploy with "found multiple image versions". With these settings, no run
+  cancels a rollout and no waiting run replaces another.
+- Run the `full-stack-e2e` gate among the release jobs, with no entry under `slow-tests`. It boots
   the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
   every job that changes production.
-- Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks what chex does not:
-  that the release jobs run in `release`, wait for every test job and for the full-stack gate, and
-  read no secret that only tests read, and that no job outside an environment reads a production
-  secret. chex's needs rule misses vers, which has no job named `release`.
+- Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks that the release
+  jobs run in `release`, wait for every test job and for the full-stack gate, and read no secret
+  that only tests read, and that no job outside an environment reads a production secret. chex
+  checks none of these, and its needs rule misses vers, which has no job named `release`.
 
 ## Where a step goes
 
@@ -63,8 +64,8 @@ metadata:
 - Add any other check as a step of `checks-web.yml`, which both workflows run.
 - Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
   job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
-  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. A new app
-  with a Dockerfile also gets a leg in the matrix of the `images` job.
+  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Give a new
+  app with a Dockerfile a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
   in its `needs`. Give each job that changes production, which is `migrate`, `deploy` and `infra`,
   `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that lacks
