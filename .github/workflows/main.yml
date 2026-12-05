@@ -243,7 +243,7 @@ jobs:
       - name: Read the engine hash
         id: engine
         if: ${{ matrix.engine-arg }}
-        run: echo "hash=$(bun scripts/src/bin/deploy.ts engine-hash)" >> "$GITHUB_OUTPUT"
+        run: bun scripts/src/bin/deploy.ts engine-hash --output hash
 
       - name: Setup Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -394,7 +394,7 @@ jobs:
         id: refs
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: echo "refs=$(bun scripts/src/bin/deploy.ts images)" >> "$GITHUB_OUTPUT"
+        run: bun scripts/src/bin/deploy.ts images --output refs
 
   preflight:
     name: Check deploy env

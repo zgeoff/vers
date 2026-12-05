@@ -1,3 +1,4 @@
+import { appendFile } from 'node:fs/promises';
 import { BUNDLED_CONTENT_VERSION } from '@vers/content-version';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
@@ -5,6 +6,7 @@ import { readLatestRelease, recordRelease } from '@vers/release-registry';
 import type { ReleaseRow } from '@vers/release-registry';
 import { $ } from 'bun';
 import { define } from 'gunshi';
+import type { Args } from 'gunshi';
 import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';
 import { applyDeploy } from '../deploy/apply-deploy';
@@ -44,6 +46,16 @@ import { requireEnvVar } from '../utils/require-env-var';
 import { runCommandLine } from '../utils/run-command-line';
 import { withDeadline } from '../utils/with-deadline';
 
+// with --output, a command writes its value to the step's outputs itself, so a step that runs it
+// fails when it fails: `echo "name=$(command)"` writes an empty value and passes
+const OUTPUT_ARGS = {
+  output: {
+    description: 'append the value to GITHUB_OUTPUT under this name, in place of printing it',
+    metavar: 'name',
+    type: 'string',
+  },
+} as const satisfies Args;
+
 const cutoverCommand = define({
   name: 'cutover',
   description: 'cut a stale app over to the image that the manifest job pinned in IMAGE_REFS',
@@ -57,8 +69,9 @@ const imagesCommand = define({
   name: 'images',
   description:
     "print each buildable app's image ref for HEAD, pinned by digest, and the apps this run ships, as JSON",
-  run: async () => {
-    await runImages();
+  args: OUTPUT_ARGS,
+  run: async (ctx) => {
+    await runImages(ctx.values.output);
   },
 });
 
@@ -102,10 +115,11 @@ const listCommand = define({
 const engineHashCommand = define({
   name: 'engine-hash',
   description: 'print the canonical sim engine bundle hash',
-  run: async () => {
+  args: OUTPUT_ARGS,
+  run: async (ctx) => {
     const hash = await loadEngineHash();
 
-    console.log(hash);
+    await writeValue(hash, ctx.values.output);
   },
 });
 
@@ -149,7 +163,7 @@ async function runCutover(app: string): Promise<void> {
   });
 }
 
-async function runImages(): Promise<void> {
+async function runImages(output: string | undefined): Promise<void> {
   const manifest = await loadDeployManifest();
   const sha = await readHeadSHA();
 
@@ -170,7 +184,20 @@ async function runImages(): Promise<void> {
     }
   }
 
-  console.log(JSON.stringify({ images, stale } satisfies ImageRefs));
+  await writeValue(JSON.stringify({ images, stale } satisfies ImageRefs), output);
+}
+
+async function writeValue(value: string, output: string | undefined): Promise<void> {
+  if (output === undefined) {
+    console.log(value);
+
+    return;
+  }
+
+  await appendFile(
+    requireEnvVar('GITHUB_OUTPUT', 'the value goes in the step outputs'),
+    `${output}=${value}\n`,
+  );
 }
 
 function runImageEnv(): void {
