@@ -183,8 +183,9 @@ A stale cutover leg deploys the pinned ref, waits for the fleet to report the ne
 the app's post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against an
 expected body, or a Lighthouse audit of the live page against the manifest's performance budget. An
 app with no Dockerfile cuts over to the image named in its `fly.toml`, which pins a digest. No path
-builds an image on Fly. For a manual rollout, set `IMAGE_REFS` to the JSON that `deploy images`
-prints for the commit, then run `deploy cutover --app <app>`.
+builds an image on Fly. A leg for an app that the `manifest` job did not list ships nothing, even
+when the app reads stale by the time the leg runs. For a manual rollout, set `IMAGE_REFS` to the
+JSON that `deploy images` prints for the commit, then run `deploy cutover --app <app>`.
 
 An app whose `fly.toml` sets the blue-green strategy, which is the web app and every service, rolls
 out that way: Fly boots a parallel fleet, gates it on `/health`, cuts traffic over, then retires the

@@ -127,6 +127,15 @@ async function runCutover(app: string): Promise<void> {
     return;
   }
 
+  // the manifest job pins an image for every app, so the run ships only the apps its plan named:
+  // an app that it saw as current may have changed since, as when an older rerun finds a newer
+  // release rolled back, and that is not this run's to deploy
+  if (!(readStaleApps() ?? [app]).includes(app)) {
+    console.log(`${app} was current when this run planned its release — skipping`);
+
+    return;
+  }
+
   const target = staleness.target;
 
   console.log(`deploying ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
