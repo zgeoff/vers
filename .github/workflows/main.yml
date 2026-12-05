@@ -163,19 +163,66 @@ jobs:
           include-hidden-files: true
           path: apps/web/.test-results
 
-  # Builds and pushes every app image under the commit's SHA on Fly's remote builder, so the
-  # release ships the bytes the run tested and never builds them again. Only a push run stores
-  # anything: the daily run builds without pushing, so it never overwrites a tag the release reads.
-  # The registry token lives in the release environment, which admits main alone, so a dispatch on a
-  # branch fails at the environment and never reports a green run that built nothing.
+  # Builds every app image on the runner and pushes it to ghcr.io/zgeoff/<app> under the commit's
+  # SHA, so the release ships the bytes the run tested and never builds them again. The job holds no
+  # Fly credential: it pushes with its own token. Only a push run stores anything: the daily run
+  # builds without pushing, so it never overwrites a tag the release reads. A new package starts
+  # private and Fly cannot pull a private image, so the owner makes each package public once, in its
+  # settings. docs/architecture/platform/container-builds.md covers the build. The job runs in
+  # the release environment, which admits main alone and holds the source-map upload token, so a
+  # dispatch on a branch fails at the environment and never reports a green run that built nothing.
   images:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['images'] }}
     runs-on: ubuntu-latest
     environment: release
-    # worst observed leg (app-web remote build) is ~6.5 minutes, and four builds run at once; the
-    # build step and the checkout fit inside the job's limit, so the step fails before the job does
-    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    # one leg per image with a Dockerfile: the umami image is stock upstream and has none. A leg
+    # that is missing here fails the manifest job, which finds no image to pin for the app.
+    # An image that failed never stops the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: vers-service-activity
+            file: services/Dockerfile
+            args: SERVICE=activity
+          - app: vers-service-avatar
+            file: services/Dockerfile
+            args: SERVICE=avatar
+          - app: vers-service-email
+            file: services/Dockerfile
+            args: SERVICE=email
+          - app: vers-service-keys
+            file: services/Dockerfile
+            args: SERVICE=keys
+          - app: vers-service-session
+            file: services/Dockerfile
+            args: SERVICE=session
+          - app: vers-service-user
+            file: services/Dockerfile
+            args: SERVICE=user
+          - app: vers-service-verification
+            file: services/Dockerfile
+            args: SERVICE=verification
+          # the replay binary answers with the engine hash that is baked in at build time
+          - app: vers-service-replay
+            file: services/Dockerfile
+            args: SERVICE=replay
+            engine-arg: SIM_ENGINE_HASH
+          # app-web bakes the browser DSN, the analytics website id and the engine hash into the
+          # client bundle, and uploads source maps to the error tracker with a build secret. The
+          # Umami site id is public: the browser sends it with every event, so it stays a literal.
+          - app: vers-app-web
+            file: apps/web/Dockerfile
+            args: VITE_UMAMI_WEBSITE_ID=b72918cb-3763-411c-b471-ac694e31d8f4
+            engine-arg: VITE_SIM_ENGINE_HASH
+            is-web: true
+          - app: vers-bugsink
+            file: apps/bugsink/Dockerfile
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,29 +230,53 @@ jobs:
         with:
           persist-credentials: false
 
-      # The images build and push on Fly's remote builder (inside Fly's network, avoiding a
-      # GitHub-runner-to-registry.fly.io blob upload, which 502s on the large compiled-binary
-      # layers), tagged by commit SHA so the release derives the same ref without anything
-      # travelling between the jobs.
-      #
-      # app-web's image build bakes the browser DSN into the client bundle and uploads source maps
-      # to the error tracker; both no-op when the token/DSN aren't configured (the CLI forwards
-      # build args only when set).
-      #
-      # The deploy CLI interrupts and retries a build whose output goes silent, as a push to Fly's
-      # registry can stall with no deadline of its own.
-      - name: Build images
-        uses: ./.github/actions/fly-deploy
-        timeout-minutes: 25
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-          # the vers site's ID in the Umami instance: the browser sends it with every event, so it
-          # is public, and it lives here as a literal, not in a repository variable
-          VITE_UMAMI_WEBSITE_ID: b72918cb-3763-411c-b471-ac694e31d8f4
+      - name: Setup Bun
+        if: ${{ matrix.engine-arg }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          args: ${{ github.event_name == 'push' && 'build-all' || 'build-all --no-push' }}
-          fly-api-token: ${{ secrets.FLY_API_TOKEN }}
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        if: ${{ matrix.engine-arg }}
+        run: bun install --frozen-lockfile
+
+      - name: Read the engine hash
+        id: engine
+        if: ${{ matrix.engine-arg }}
+        run: echo "hash=$(bun scripts/src/bin/deploy.ts engine-hash)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        if: ${{ github.event_name == 'push' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # The build secret reaches app-web's build only, and mounts for one RUN step, so no layer,
+      # image config or cache holds it. A build without it skips the source maps. No registry cache
+      # is exported: a cache with every layer would hold the build's intermediate stages in a
+      # package of its own.
+      - name: Build ${{ matrix.app }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: ${{ github.event_name == 'push' }}
+          # a single-manifest image: Fly pulls it by digest
+          provenance: false
+          tags: ghcr.io/zgeoff/${{ matrix.app }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          build-args: |
+            ${{ matrix.args }}
+            ${{ matrix.engine-arg && format('{0}={1}', matrix.engine-arg, steps.engine.outputs.hash) }}
+            ${{ matrix.is-web && format('VITE_SENTRY_DSN={0}', vars.VITE_SENTRY_DSN) }}
+          secrets: |
+            ${{ matrix.is-web && format('SENTRY_AUTH_TOKEN={0}', secrets.SENTRY_AUTH_TOKEN) }}
 
   # The release jobs run only on a push to main, in the release environment, and only after every
   # test job passed. Each ships the commit this run tested, and ships nothing when that commit is
@@ -269,11 +340,12 @@ jobs:
       group: ${{ github.workflow }}-manifest
       cancel-in-progress: false
     # the deploy matrix derives from deploy.config.ts, so adding an app to the manifest is the whole
-    # change: a hand-maintained matrix drifts, and a manifest app with no deploy leg is a guaranteed
-    # verify failure. The image refs resolve here once and pin each stored image by digest, so the
-    # full-stack gate and every cutover leg run the same bytes: a tag the registry holds can be
-    # pushed again between the gate and the cutover, and a digest cannot. A missing image fails
-    # this job, before the gate.
+    # change: a hand-maintained matrix drifts, and a manifest app with no deploy leg is never shipped.
+    # The image refs resolve here once and pin each pushed image by digest, so the full-stack gate
+    # and every cutover leg run the same bytes: a tag the registry holds can be pushed again between
+    # the gate and the cutover, and a digest cannot. The job also lists the apps this run ships,
+    # which is what verify checks. A missing image fails this job, before the gate, and so does a
+    # package that is still private: the job reads the images with no credential, as Fly does.
     outputs:
       apps: ${{ steps.list.outputs.apps }}
       refs: ${{ steps.refs.outputs.refs }}
@@ -318,16 +390,10 @@ jobs:
         id: list
         run: echo "apps=$(bun scripts/src/bin/deploy.ts list)" >> "$GITHUB_OUTPUT"
 
-      - name: Authenticate Docker to the Fly registry
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl auth docker
-
       - name: Resolve and pin the deployable image refs
         id: refs
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: echo "refs=$(bun scripts/src/bin/deploy.ts images)" >> "$GITHUB_OUTPUT"
 
   preflight:
@@ -387,10 +453,10 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-full-stack-e2e
       cancel-in-progress: false
-    # the pre-cutover gate: journeys run against the pinned images the cutover is about to promote,
-    # because every app's ref resolves to this commit's image when stale and to the newest recorded
-    # release otherwise. A missing image fails the manifest job instead of skipping the app, and a
-    # failed gate stops every job that changes production, so production stays where it was
+    # the pre-cutover gate: journeys run against the pinned images the images job pushed for this
+    # commit, which the cutover is about to promote. The job pulls them with no credential, so it
+    # holds no Fly token. A failed gate stops every job that changes production, so production stays
+    # where it was
     steps:
       # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so the
       # CLI needs the pushed commit's full history: see the checkout in checks-web.yml for the depth,
@@ -414,15 +480,6 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
-      # Renovate bumps this exact version. flyctl's bluegreen health poll retries a
-      # failed machine read on a 408, 429, 5xx or network error, but a 404 "machine
-      # not found" for a just-created green machine aborts the rollout:
-      # https://github.com/superfly/flyctl/blob/v0.4.116/internal/flapsutil/retry.go#L30-L52
-      - name: Setup flyctl
-        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-        with:
-          version: 0.5.1
-
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -436,11 +493,6 @@ jobs:
         env:
           IMAGE_REFS: ${{ needs.manifest.outputs.refs }}
         run: bun run deploy image-env >> "$GITHUB_ENV"
-
-      - name: Authenticate Docker to the Fly registry
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl auth docker
 
       # postgres first, migrated before any service boots: a service must
       # never observe the unmigrated schema, even transiently
@@ -542,8 +594,8 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
-      # The fleet cuts over to the image that the images job stored for this commit, which the
-      # manifest job pinned by digest and the full-stack gate booted. Each app's
+      # The fleet cuts over to the image that the images job pushed for this commit, which the
+      # manifest job pinned by digest and the full-stack gate booted. Fly pulls it from ghcr.io. Each app's
       # strategy (per fly.toml) gates cutover on the /health check, so a machine that fails to boot
       # blocks the release; a release that boots but fails its post-deploy probes is rolled back to
       # the app's previous recorded release, with the leg left red to fix forward. A leg whose app
@@ -564,7 +616,7 @@ jobs:
 
   verify:
     name: Verify
-    needs: [pick-tests, checks, checks-web, python, e2e, images, deploy]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, manifest, deploy]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -601,11 +653,13 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
-      # every app in the manifest must be online and current, even when every deploy leg shipped
-      # nothing. This catches a silently-missing deploy (an app at zero machines, or a fleet still
-      # running code from before a cancelled rollout) and fails the run.
-      - name: Verify fleet
+      # every app this run deployed, which the manifest job listed, must be online and current. An
+      # app this run never touched is out of scope: Fly can refuse to wake it for a reason that is
+      # not this run's. A run that deployed nothing passes.
+      - name: Verify deployed apps
         uses: ./.github/actions/fly-deploy
+        env:
+          IMAGE_REFS: ${{ needs.manifest.outputs.refs }}
         with:
           args: verify
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}

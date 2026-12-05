@@ -2,6 +2,7 @@ import { checkParkedApp } from './check-parked-app';
 import { checkSharedSecrets } from './check-shared-secrets';
 import { checkTarget } from './check-target';
 import { loadDeployManifest } from './load-deploy-manifest';
+import { pickVerifyTargets } from './pick-verify-targets';
 import { planIPPosture } from './plan-ip-posture';
 import { readAppState } from './read-app-state';
 import { readChangesSince } from './read-changes-since';
@@ -9,14 +10,22 @@ import { readFleetRelations } from './read-fleet-relations';
 import { readFlySecrets } from './read-fly-secrets';
 import { readIPList } from './read-ip-list';
 import { runProbes } from './run-probes';
-import type { DeployManifest, SharedSecretHolder } from './types';
+import type { DeployTarget, SharedSecretHolder } from './types';
 
-export async function runVerify(): Promise<void> {
+export async function runVerify(deployed: ReadonlyArray<string> | null): Promise<void> {
   const manifest = await loadDeployManifest();
+
+  const targets = pickVerifyTargets(manifest.apps, deployed);
+
+  if (targets.length === 0) {
+    console.log('this run deployed no app — nothing to verify');
+
+    return;
+  }
 
   let failed = false;
 
-  for (const target of manifest.apps) {
+  for (const target of targets) {
     const state = await readAppState(target.app);
 
     const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
@@ -45,7 +54,7 @@ export async function runVerify(): Promise<void> {
     }
   }
 
-  const holders = await readSharedSecretHolders(manifest);
+  const holders = await readSharedSecretHolders(targets);
 
   const sharedSecretFindings = checkSharedSecrets(holders);
 
@@ -65,9 +74,9 @@ export async function runVerify(): Promise<void> {
 }
 
 function readSharedSecretHolders(
-  manifest: DeployManifest,
+  targets: ReadonlyArray<DeployTarget>,
 ): Promise<ReadonlyArray<SharedSecretHolder>> {
-  const declaring = manifest.apps.filter((target) => (target.sharedSecrets ?? []).length > 0);
+  const declaring = targets.filter((target) => (target.sharedSecrets ?? []).length > 0);
 
   return Promise.all(
     declaring.map(async (target) => ({

@@ -69,7 +69,7 @@ domain service that opens a connection carries.
 
 ```mermaid
 flowchart LR
-  T["tests<br>checks, checks-web, python, e2e"] --> I["images<br>every app image, stored under the commit"]
+  T["tests<br>checks, checks-web, python, e2e"] --> I["images<br>every app image, pushed to ghcr.io under the commit"]
   T --> X["read deploy manifest<br>pins each image by digest"]
   I --> X
   T --> P[env preflight]
@@ -93,8 +93,8 @@ credentials are secrets of the `release` environment, so a run on a branch canno
 
 A run on a branch, started with `gh workflow run main.yml --ref <branch>`, runs the checks and the
 `e2e` slow test and reaches no release job. Its `images` job fails at the `release` environment,
-which holds the registry token and admits `main` alone, so a branch run never reports a green
-`images` that built nothing. The daily run builds the images without pushing them, so it never
+which holds the source-map upload token and admits `main` alone, so a branch run never reports a
+green `images` that built nothing. The daily run builds the images without pushing them, so it never
 overwrites a tag that a release reads.
 
 ### Pipeline
@@ -108,8 +108,9 @@ after it shipped (expand and contract), which is what makes redeploying a previo
 
 The deploy matrix derives from the manifest, so adding an app to the manifest is the whole change.
 The `images` job builds every app with a Dockerfile. When an app's build fails, the job fails, and
-no release job starts. The analytics dashboard has no Dockerfile, so `images` builds nothing for it,
-and it ships the digest-pinned image in its `fly.toml`.
+no release job starts. A new app needs a leg in the job's matrix, and the `manifest` job fails until
+it has one, because it finds no image to pin. The analytics dashboard has no Dockerfile, so `images`
+builds nothing for it, and it ships the digest-pinned image in its `fly.toml`.
 
 ### Staleness
 
@@ -157,26 +158,30 @@ pinned upstream apps included, and production stays where it was.
 
 ### Images and cutover
 
-The `images` job builds every app image on Fly's remote builder from the app's Dockerfile
-([container builds](./container-builds.md)), whatever the fleet runs, and pushes each under a tag
-derived from the commit, so no image blob crosses from the GitHub runner and no ref travels between
-jobs. It runs `deploy build-all`, which builds four apps at once and finishes the other builds when
-one fails. Re-running the job overwrites its own tags, and only a push run pushes. The release
-builds nothing: it ships the stored images.
+The `images` job builds every app image on the GitHub runner with Docker buildx, from the app's
+Dockerfile ([container builds](./container-builds.md)), whatever the fleet runs. It pushes each
+image to `ghcr.io/zgeoff/<app>` under the commit's SHA with the job's own token, so the job holds no
+Fly credential. It builds one image per matrix leg, and a failed build never stops the others.
+Re-running the job overwrites its own tags, and only a push run pushes. The release builds nothing:
+it ships the pushed images.
 
-The `manifest` job resolves each app's image once, for the whole run, and pins the stored image of
-each stale app by its digest, because a registry tag can be pushed again between the full-stack gate
-and the cutover and a digest cannot. The gate boots the pinned refs, and each cutover leg deploys
-the same one from `IMAGE_REFS`. A missing image fails the `manifest` job, before the gate.
+Fly pulls an image from `ghcr.io` with no credential, so each package must be public. GitHub makes a
+new package private, and no workflow token can change that. The owner makes each package public
+once, in its package settings. Until then the `manifest` job fails, before the gate and before any
+change to production.
 
-flyctl sets no deadline on a remote build, whose push can stall with no output. The deploy CLI
-rebuilds when a build stays silent longer than a healthy build ever does, and the Build images
-step's timeout fails the job before the job's own. A stale cutover leg deploys the stored ref, waits
-for the fleet to report the new commit, then runs the app's post-deploy probes from the manifest: an
-HTTP status check, a JSON round-trip against an expected body, or a Lighthouse audit of the live
-page against the manifest's performance budget. An app with no Dockerfile cuts over to the image
-named in its `fly.toml`, which pins a digest. For a manual rollout, the CLI's `deploy` command
-builds and cuts over in one invocation.
+The `manifest` job resolves each app's image once, for the whole run, and pins the pushed image of
+every app with a Dockerfile by its digest, because a registry tag can be pushed again between the
+full-stack gate and the cutover and a digest cannot. It also lists the apps whose rollout this run
+ships. The gate boots the pinned refs, each cutover leg deploys the same one from `IMAGE_REFS`, and
+the `verify` job reads the list from it. A missing image fails the `manifest` job, before the gate.
+
+A stale cutover leg deploys the pinned ref, waits for the fleet to report the new commit, then runs
+the app's post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against an
+expected body, or a Lighthouse audit of the live page against the manifest's performance budget. An
+app with no Dockerfile cuts over to the image named in its `fly.toml`, which pins a digest. No path
+builds an image on Fly. For a manual rollout, set `IMAGE_REFS` to the JSON that `deploy images`
+prints for the commit, then run `deploy cutover --app <app>`.
 
 An app whose `fly.toml` sets the blue-green strategy, which is the web app and every service, rolls
 out that way: Fly boots a parallel fleet, gates it on `/health`, cuts traffic over, then retires the
@@ -212,12 +217,15 @@ with no recorded release yet is left serving the broken release, reported in the
 ### Fleet verification
 
 The `verify` job runs `deploy verify` on every release, even when every deploy leg shipped nothing.
-It asserts every manifest app is online and current, so it catches an app at zero machines or a
-fleet behind HEAD. A rolled-back app reads stale there by design. It also checks each private
-entry's addresses ([networking](#networking)), each declared scheduled machine against the app's
-image, and each shared secret's digests across its declaring apps. It then runs the verify CLI's
+It checks only the apps that this run deployed, which the `manifest` job listed, and passes when the
+run deployed none. An app that this run never touched can fail for a reason that is not this run's,
+such as Fly refusing to wake a suspended machine, so the job leaves it out. For each app it checks
+that the app is online and current, so it catches an app at zero machines or a fleet behind HEAD. A
+rolled-back app reads stale there by design. It also checks each private entry's addresses
+([networking](#networking)), each declared scheduled machine against the app's image, and each
+shared secret's digests across the checked apps that declare it. It then runs the verify CLI's
 read-only doctor against versidle.com: the web app, the browser that loads it, and the served commit
-against the run's commit.
+against the run's commit. Run by hand with no `IMAGE_REFS`, `deploy verify` checks every app.
 
 ### Scheduled machines
 

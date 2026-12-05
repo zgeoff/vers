@@ -94,8 +94,8 @@ test('it finds a release job that reads a repository secret that only tests read
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}verify:[\s\S]*?\n {6}- name: Verify fleet\n)/u,
-      `$<job>        env:\n          LEAK: ${reference}\n`,
+      /(?<job> {2}verify:[\s\S]*?\n {6}- name: Verify deployed apps\n {8}uses: .*\n {8}env:\n)/u,
+      `$<job>          LEAK: ${reference}\n`,
     ),
   });
 
@@ -112,8 +112,8 @@ test.each([
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}verify:[\s\S]*?\n {6}- name: Verify fleet\n)/u,
-      `$<job>        env:\n          LEAK: \${{ ${reference} }}\n`,
+      /(?<job> {2}verify:[\s\S]*?\n {6}- name: Verify deployed apps\n {8}uses: .*\n {8}env:\n)/u,
+      `$<job>          LEAK: \${{ ${reference} }}\n`,
     ),
   });
 
@@ -127,8 +127,8 @@ test('it finds a release job that reads every secret through toJSON', async () =
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}verify:[\s\S]*?\n {6}- name: Verify fleet\n)/u,
-      `$<job>        env:\n          LEAK: \${{ toJSON(secrets) }}\n`,
+      /(?<job> {2}verify:[\s\S]*?\n {6}- name: Verify deployed apps\n {8}uses: .*\n {8}env:\n)/u,
+      `$<job>          LEAK: \${{ toJSON(secrets) }}\n`,
     ),
   });
 

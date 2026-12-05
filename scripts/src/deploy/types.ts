@@ -13,8 +13,9 @@ export interface DeployTarget {
   readonly exposure: Exposure;
   readonly trigger: DeployTrigger;
   readonly minStartedMachines?: number;
+
+  // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
-  readonly buildSecretsFromEnv?: ReadonlyArray<string>;
   readonly probes?: ReadonlyArray<Probe>;
   readonly scheduledMachines?: ReadonlyArray<ScheduledMachine>;
   readonly sharedSecrets?: ReadonlyArray<string>;
