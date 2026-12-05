@@ -2,40 +2,47 @@
   <h1>vers</h1>
 
   <p>
-    A browser idle game on a microservice backend: a deterministic simulation runs on the client,
-    and the server verifies its results by replay.
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0 license"></a>
   </p>
 
   <p>
+    <a href="https://versidle.com">Play</a> •
     <a href="./docs/README.md">Documentation</a> •
-    <a href="./docs/architecture/overview.md">Architecture</a> •
-    <a href="./AGENTS.md">Agent Guidelines</a>
+    <a href="./docs/architecture/overview.md">Architecture</a>
   </p>
 </div>
 
-## Quick start
+**vers** is a browser idle RPG, and an excuse to over-engineer one. Your browser runs the game, and
+the server believes your progress only after it replays it and gets the same answer.
+
+It's a very slow work in progress.
+
+## Run it
 
 ```sh
-bun install                       # whole workspace
-bun run stack start               # full backend via docker compose
-bun run dev:app-web               # web app dev server
-bun run stack stop                # tear the backend down
+bun install
+bun run stack start
+bun run dev:app-web
 ```
 
-## Checks
+`bun run stack stop` tears the backend down.
 
-```sh
-bun run typecheck
-bun run test                      # postgres suites need: bun run pg:test-container:start
-bun run lint
-bun run format
-bun run e2e                       # playwright; first run: bun playwright install
-```
+## Features
 
-## Layout and conventions
+- **[Same seed, same world](./docs/architecture/game/game-simulation.md):** every roll comes from a
+  seeded stream, so the same inputs give byte-identical results.
+- **[Trust, but replay](./docs/architecture/game/replay-verification.md):** the server replays each
+  stretch of play under the engine version that made it, then settles it or rejects it.
+- **[Progress while you're away](./docs/architecture/game/offline-reconcile.md):** your device plays
+  on offline, and the server checks the lot when you reconnect.
+- **[A map that never ends](./docs/architecture/game/worldmap.md):** each avatar gets its own
+  infinite world, and the server keeps what's in it sealed until you get there.
+- **[Old versions still count](./docs/architecture/game/replay-verification.md#sim-version-registry):**
+  older engine builds stay replayable, so an update never strands a save.
+- **[Typed all the way down](./docs/architecture/services/service-contracts.md):** each service has
+  its own oRPC contract, and every call carries a signed service token.
 
-- For a map of the architecture and every workspace project, read
-  [docs/architecture/overview.md](./docs/architecture/overview.md).
-- Follow the engineering conventions in [AGENTS.md](./AGENTS.md).
-- Deploys run through `bun run deploy`. For the details, read
-  [docs/architecture/platform/deployment.md](./docs/architecture/platform/deployment.md).
+## Documentation
+
+Read [docs/](./docs/README.md) for the architecture, the game design and the runbooks, and
+[AGENTS.md](./AGENTS.md) for the checks and the rules for working in this repo.
