@@ -21,7 +21,9 @@ permissions:
 # Pushes queue in one group and never cancel, so every merge reaches its tests and a release never
 # stops halfway: a cancelled flyctl rollout strands the green machines and fails every later deploy
 # with "found multiple image versions". The schedule and each dispatch get a group of their own, so
-# neither replaces a waiting push run.
+# neither replaces a waiting push run. Each test job and gate also groups by commit and never
+# cancels, so a schedule or dispatch at a push's commit waits for that push's job. Migrate, deploy
+# and infra each keep one fixed group with queue: max.
 concurrency:
   group:
     ${{ github.event_name == 'push' && 'main-run-push' || format('main-run-{0}', github.run_id) }}
@@ -29,6 +31,9 @@ concurrency:
 
 jobs:
   pick-tests:
+    concurrency:
+      group: ${{ github.workflow }}-pick-tests-${{ github.sha }}
+      cancel-in-progress: false
     permissions:
       contents: read
       actions: read
@@ -37,14 +42,23 @@ jobs:
       only: ${{ inputs.tests }}
 
   checks:
+    concurrency:
+      group: ${{ github.workflow }}-checks-${{ github.sha }}
+      cancel-in-progress: false
     uses: zgeoff/tools/.github/workflows/checks.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
 
   checks-web:
+    concurrency:
+      group: ${{ github.workflow }}-checks-web-${{ github.sha }}
+      cancel-in-progress: false
     uses: ./.github/workflows/checks-web.yml
 
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: ${{ github.workflow }}-python-${{ github.sha }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,6 +97,9 @@ jobs:
     runs-on: ubuntu-latest
     # a hung step (a wedged webServer, a stuck browser) must fail the run, not burn runner hours
     timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-e2e-${{ matrix.leg }}-${{ github.sha }}
+      cancel-in-progress: false
     env:
       # CI never commits, but skip hook install/execution regardless
       LEFTHOOK: 0
@@ -224,6 +241,9 @@ jobs:
           - app: vers-bugsink
             file: apps/bugsink/Dockerfile
     timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-images-${{ matrix.app }}-${{ github.sha }}
+      cancel-in-progress: false
     steps: &images-steps
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -288,6 +308,9 @@ jobs:
       contents: read
     strategy: *images-strategy
     timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-images-check-${{ matrix.app }}-${{ github.sha }}
+      cancel-in-progress: false
     steps: *images-steps
 
   # The release jobs run only on a push to main, in the release environment, and only after every
@@ -463,7 +486,7 @@ jobs:
     environment: release
     timeout-minutes: 20
     concurrency:
-      group: ${{ github.workflow }}-full-stack-e2e
+      group: ${{ github.workflow }}-full-stack-e2e-${{ github.sha }}
       cancel-in-progress: false
     # the pre-cutover gate: journeys run against the pinned images the images job pushed for this
     # commit, which the cutover is about to promote. The job pulls them with no credential, so it
@@ -639,7 +662,7 @@ jobs:
     environment: release
     timeout-minutes: 15
     concurrency:
-      group: ${{ github.workflow }}-verify
+      group: ${{ github.workflow }}-verify-${{ github.sha }}
       cancel-in-progress: false
     env:
       LEFTHOOK: 0
@@ -715,7 +738,7 @@ jobs:
   # matches: a held plan, or an apply that a failed deploy followed, leaves it right. A held run ends
   # green and posts to Discord. docs/runbooks/infra.md covers a held run.
   infra:
-    name: Apply infra
+    name: Deploy infra
     needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
@@ -913,6 +936,10 @@ jobs:
     if: ${{ !cancelled() && needs.infra.outputs.outcome == 'held' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # each held plan gets its own alert, so a newer run never cancels this one
+    concurrency:
+      group: ${{ github.workflow }}-alert-infra-${{ github.sha }}
+      cancel-in-progress: false
     environment: release
     steps:
       - name: Checkout
