@@ -61,14 +61,18 @@ export function parseAppState(json: unknown): AppState {
   };
 }
 
-// `flyctl deploy` records a machine's image as a bare tag, while `flyctl machine run`/`update`
-// append the resolved `@sha256:…` digest, so images compare with the digest stripped
+// `flyctl deploy` records a tagged image as a bare tag, while `flyctl machine run`/`update` append
+// the resolved `@sha256:…` digest, so a tagged image compares with the digest stripped. An image
+// pinned by digest alone keeps it: without the digest, the ref names no image.
 function normalizeImage(image: string | undefined): string | null {
   if (image === undefined) {
     return null;
   }
 
-  return image.split('@')[0] ?? null;
+  const [name = image] = image.split('@');
+  const hasTag = name.lastIndexOf(':') > name.lastIndexOf('/');
+
+  return hasTag ? name : image;
 }
 
 function pickDeployedSHA(machines: ReadonlyArray<AppMachine>): string | null {

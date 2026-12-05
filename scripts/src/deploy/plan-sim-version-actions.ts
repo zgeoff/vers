@@ -26,10 +26,6 @@ export function planSimVersionActions(
 
   const actions: Array<SimVersionAction> = [];
 
-  // launch and replace target the fleet's tag, never its digest: `flyctl machine run` mangles a
-  // `@sha256:` ref
-  const tagRef = `${input.fleetImage.repository}:${input.fleetImage.tag}`;
-
   if (!input.providerAppExists) {
     actions.push(
       { app: providerApp, kind: 'create-provider-app' },
@@ -40,7 +36,7 @@ export function planSimVersionActions(
   if (!input.providerAppExists || !input.providerMachineExists) {
     actions.push({
       app: providerApp,
-      image: tagRef,
+      image: imageRef,
       kind: 'run-provider-machine',
       region: input.region,
     });
@@ -49,7 +45,7 @@ export function planSimVersionActions(
 
     actions.push({
       app: providerApp,
-      image: tagRef,
+      image: imageRef,
       kind: 'replace-provider-machine',
       machineID: input.providerMachineID,
       region: input.region,
