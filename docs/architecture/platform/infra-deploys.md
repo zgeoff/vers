@@ -78,8 +78,7 @@ a token that reads the stack's state and the providers and writes nothing. Its n
 production token's on purpose: an environment without a secret of the name a job reads falls back to
 a repository secret of that name, so the preview reads a name that no repository secret holds. The
 weekly `drift` job and the `infra` job run in the `release` environment, which admits `main` alone.
-No repository secret holds either token. `find-workflow-faults` fails when the preview reads a
-secret that a release job reads. The `preview` job is an advisory check: the ruleset in
+No repository secret holds either token. The `preview` job is an advisory check: the ruleset in
 `infra/github.ts` leaves it out of the required checks.
 
 The `drift` job runs weekly on `main` with `--expect-no-changes`, and fails on drift, because drift

@@ -3,9 +3,9 @@ name: project-ci-design
 description:
   "vers's test budget and required checks, and each departure from the shared ci-design rules, with
   its reason: a checks-web job beside the shared checks job, an images job in the release
-  environment, and a release of several jobs. Covers where a new CI step or job goes, and which jobs
-  a release waits for. Load it beside ci-design before you add or change a workflow, a job or a step
-  in vers."
+  environment, a release of several jobs, an alert job that is not a release job, and a weekly drift
+  job that carries a chex-allow. Covers where a new CI step or job goes, and which jobs a release
+  waits for. Load it beside ci-design before you add or change a workflow, a job or a step in vers."
 metadata:
   kind: rule-set
 ---
@@ -54,10 +54,15 @@ metadata:
   the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
   every job that changes production.
 - Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks that the release
-  jobs run in `release`, wait for every test job (and, for the jobs that change production, for the
-  full-stack gate), and read no secret that only tests read, and that no job outside an environment
-  reads a production secret. chex checks none of these, and its needs rule misses vers, which has no
-  job named `release`.
+  jobs run in `release`, wait for every test job and read no secret that only tests read. chex
+  checks none of these, and its needs rule misses vers, which has no job named `release`.
+- Keep the `alert` job of `main.yml` out of the release jobs, with a `chex-allow release-shape`. It
+  runs only when a job failed or was cancelled, so it cannot carry the push-only `if:` that chex
+  asks of a release job. It runs in `release` to read the channel webhook, and the environment
+  admits `main` alone, so a run on a branch alerts nobody.
+- Keep a `chex-allow release-shape` on the `drift` job of `infra-drift.yml`. In vers, chex lets only
+  `main.yml` use the `release` environment, but the weekly run must read production through it,
+  because the environment admits `main` alone. The job changes nothing.
 
 ## Where a step goes
 
@@ -73,8 +78,7 @@ metadata:
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
   in its `needs`. Give each job that changes production, which is `migrate`, `deploy` and `infra`,
   `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that lacks
-  the environment or any of the needs, or that reads a repository secret that only tests read. It
-  also fails a job that reads a secret other than the token of its own run without an `environment`.
-  chex checks the push-only `if:`.
+  the environment or any test job in its needs, or that reads a repository secret that only tests
+  read. chex checks the push-only `if:`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.
