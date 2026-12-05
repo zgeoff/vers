@@ -19,6 +19,7 @@ import { buildProviderAppName } from '../deploy/build-provider-app-name';
 import { DEPLOY_APP_ARGS } from '../deploy/deploy-args';
 import { DEPLOY_BOUNDS } from '../deploy/deploy-bounds';
 import { findStaleReason } from '../deploy/find-stale-reason';
+import { formatFleetImageRef } from '../deploy/format-fleet-image-ref';
 import { formatImageEnv } from '../deploy/format-image-env';
 import { formatMachineTable } from '../deploy/format-machine-table';
 import { imageRefsSchema } from '../deploy/image-refs';
@@ -340,7 +341,7 @@ async function recordRolloutRelease(
 ): Promise<void> {
   const fleetImage = await readFleetImage(target.app);
 
-  const ref = image ?? (fleetImage === null ? null : `${fleetImage.repository}:${fleetImage.tag}`);
+  const ref = image ?? (fleetImage === null ? null : formatFleetImageRef(fleetImage));
 
   if (ref === null) {
     console.log(`${target.app} has no single fleet image — skipping the release record`);
