@@ -144,6 +144,7 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_PREVIEW_SERVICE_ACCOUNT_TOKEN }}
 
   # The weekly run reads production through the release environment, which admits main alone.
+  # chex-allow release-shape: the weekly drift check reads production and changes nothing
   drift:
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest

@@ -17,6 +17,7 @@ minimumReleaseAge = 604800
 # workflow writes. chex dependency-gates fails once the date in it passes, and
 # the audit-fix workflow removes an entry whose line ends "(audit-fix)".
 # cross-spawn 7.1.0 (published 2026-11-28, patches GHSA-ghv9-86vm-4v8m + GHSA-m6qr-m48x-3xhh) ages past the gate ~2026-12-05 — remove then (audit-fix)
+# minimatch 11.0.10 (published 2026-11-30) ages past the gate ~2026-12-07 — remove then (audit-fix)
 minimumReleaseAgeExcludes = [
   "@wringer/browser",
   "@wringer/core",
@@ -37,6 +38,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/testing",
   "@zgeoff/umami-mcp",
   "cross-spawn",
+  "minimatch",
 ]
 
 [test]

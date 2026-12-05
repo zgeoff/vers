@@ -14,3 +14,4 @@ timeout-minutes: 15
 slow-tests:
   e2e: always
   images: always
+  python: always

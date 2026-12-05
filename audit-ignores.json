@@ -4,6 +4,11 @@
     "reason": "The fix is glob 13.0.7, but archiver-utils@5.0.2 accepts only ^10.0.0.",
     "expires": "2026-12-30"
   },
+  "GHSA-c6wh-w8c3-cv3g": {
+    "package": "glob",
+    "reason": "The fix is glob 14.0.6, but archiver-utils@5.0.2 accepts only ^10.0.0.",
+    "expires": "2027-01-04"
+  },
   "GHSA-c859-jr93-m5j4": {
     "package": "minimatch",
     "reason": "The fix is minimatch 11.0.8, but @eslint/config-array@0.23.5 accepts only ^10.2.4; eslint@10.8.0 accepts only ^10.2.5.",

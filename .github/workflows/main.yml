@@ -47,6 +47,7 @@ jobs:
       cancel-in-progress: false
     uses: zgeoff/tools/.github/workflows/checks.yml@70a941042b1627330b66a15337e58ff6dfa4d2c7 # main
 
+  # chex-allow main-run-shape: checks-web runs the fast checks that need Postgres, beside checks
   checks-web:
     concurrency:
       group: ${{ github.workflow }}-checks-web-${{ github.sha }}
@@ -54,6 +55,8 @@ jobs:
     uses: ./.github/workflows/checks-web.yml
 
   python:
+    needs: [pick-tests, checks]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['python'] }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -191,7 +194,9 @@ jobs:
   # dispatch on a branch fails at the environment and never reports a green run that built nothing.
   images:
     needs: [pick-tests, checks, checks-web]
-    if: ${{ github.event_name == 'push' && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -299,6 +304,7 @@ jobs:
           secrets: |
             ${{ matrix.is-web && format('SENTRY_AUTH_TOKEN={0}', secrets.SENTRY_AUTH_TOKEN) }}
 
+  # chex-allow release-shape: images-check builds without pushing on a schedule or dispatch run
   images-check:
     needs: [pick-tests, checks, checks-web]
     if: ${{ github.event_name != 'push' && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
@@ -868,6 +874,7 @@ jobs:
   # newer run's concurrency cancel gives, so the job runs on either and the alert script drops the
   # run when a newer run exists. A run on a branch alerts nobody: the release environment admits
   # main alone.
+  # chex-allow release-shape: the alert runs only when a job failed or was cancelled
   alert:
     name: Alert on failure
     needs:
@@ -893,10 +900,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: release
-    # only the newest run's alert matters, so a newer run's alert cancels this one
+    # a main run is never cancelled, so each run's alert groups by commit and runs to the end
     concurrency:
-      group: ${{ github.workflow }}-alert
-      cancel-in-progress: true
+      group: ${{ github.workflow }}-alert-${{ github.sha }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -933,7 +940,9 @@ jobs:
   alert-infra:
     name: Alert on held infra
     needs: [infra]
-    if: ${{ !cancelled() && needs.infra.outputs.outcome == 'held' }}
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') && needs.infra.outputs.outcome == 'held' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # each held plan gets its own alert, so a newer run never cancels this one

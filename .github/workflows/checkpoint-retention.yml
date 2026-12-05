@@ -40,7 +40,7 @@ jobs:
           CHECKPOINT_ARCHIVE_ENDPOINT: ${{ secrets.CHECKPOINT_ARCHIVE_ENDPOINT }}
           CHECKPOINT_ARCHIVE_SECRET_ACCESS_KEY: ${{ secrets.CHECKPOINT_ARCHIVE_SECRET_ACCESS_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: bun run checkpoints:archive sweep ${APPLY}
+        run: bun run checkpoints:archive sweep ${APPLY:+"$APPLY"}
 
       # nobody watches a scheduled run's Actions tab, so a failed sweep alarms the channel
       - name: Send Discord alert
