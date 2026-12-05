@@ -3,8 +3,14 @@ import { runFlyctl } from '../utils/run-flyctl';
 import { isServiceMachine } from './is-service-machine';
 import type { FleetImage } from './types';
 
+// a machine deployed by digest (`repo@sha256:…`) carries no tag in its image_ref
 const imageRefSchema = z
-  .object({ digest: z.string(), registry: z.string(), repository: z.string(), tag: z.string() })
+  .object({
+    digest: z.string(),
+    registry: z.string(),
+    repository: z.string(),
+    tag: z.string().optional(),
+  })
   .readonly();
 
 const stringRecordSchema = z.record(z.string(), z.string()).readonly();
@@ -35,10 +41,16 @@ export async function readFleetImage(app: string): Promise<FleetImage | null> {
     return null;
   }
 
+  // the digest names the image, and a tag only names it too when every machine carries the same
+  // one
+  const tags = new Set(refs.map((ref) => ref.tag ?? null));
+
+  const [tag = null] = tags.size === 1 ? tags : [];
+
   return {
     digest: first.digest,
     repository: `${first.registry}/${first.repository}`,
-    tag: first.tag,
+    tag,
   };
 }
 
@@ -48,7 +60,6 @@ function isSameImage(left: Readonly<ImageRef>, right: Readonly<ImageRef>): boole
   return (
     left.registry === right.registry &&
     left.repository === right.repository &&
-    left.tag === right.tag &&
     left.digest === right.digest
   );
 }

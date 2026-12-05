@@ -116,7 +116,9 @@ export interface IgnorePattern {
 
 export interface FleetImage {
   readonly repository: string;
-  readonly tag: string;
+
+  // null when the fleet was deployed by digest, or its machines disagree on the tag
+  readonly tag: string | null;
   readonly digest: string;
 }
 
