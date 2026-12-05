@@ -60,10 +60,10 @@ a build arg, so no layer or build cache keeps it. The build skips source maps wh
 
 A shared secret holds one value on every app that carries it. Each manifest entry that carries one
 lists it, and you set a shared secret once, with the same value, on every declaring app.
-`deploy verify` reads each declaring app's secret digests and fails the run when a shared secret
-holds more than one digest across those apps, or when a declaring app does not hold it at all,
-naming each app under its digest prefix. The database connection string is the shared secret every
-domain service that opens a connection carries.
+`deploy verify` reads the secret digests of each declaring app it checks, and fails the run when a
+shared secret holds more than one digest across those apps, or when a declaring app does not hold it
+at all, naming each app under its digest prefix. The database connection string is the shared secret
+every domain service that opens a connection carries.
 
 ## Release
 
@@ -73,7 +73,7 @@ flowchart LR
   T --> X["read deploy manifest<br>pins each image by digest"]
   I --> X
   T --> P[env preflight]
-  X --> G["full-stack gate<br>every pinned image in one compose stack"]
+  X --> G["full-stack gate<br>the pinned images in one compose stack"]
   P --> G
   G --> M[migrate]
   G --> F[infra apply]
@@ -83,13 +83,14 @@ flowchart LR
 ```
 
 A push to `main` runs the `Main` workflow. Its test jobs run first: `pick-tests`, the shared
-`checks`, `checks-web`, `python`, and the slow tests `e2e` and `images`. The release jobs run only
-on a push to `main`, in the `release` environment, which admits `main` alone, and only after every
-test job passed or skipped for its files. Each release job lists every test job in its `needs`, so
-none starts early, and `migrate`, `infra` and `deploy` also wait for the full-stack gate, so no job
-changes production before the gate passes. Each ships the commit the run tested, and ships nothing
-when an app already runs that commit or a newer one ([staleness](#staleness)). The production
-credentials are secrets of the `release` environment, so a run on a branch cannot read them.
+`checks`, `checks-web`, `python` and the slow test `e2e`, beside the `images` job, which builds and
+pushes the images in the `release` environment. The release jobs run only on a push to `main`, in
+the `release` environment, which admits `main` alone, and only after every test job passed or
+skipped for its files. Each release job lists every test job in its `needs`, so none starts early,
+and `migrate`, `infra` and `deploy` also wait for the full-stack gate, so no job changes production
+before the gate passes. Each ships the commit the run tested, and ships nothing when an app already
+runs that commit or a newer one ([staleness](#staleness)). The production credentials are secrets of
+the `release` environment, so a run on a branch cannot read them.
 
 A run on a branch, started with `gh workflow run main.yml --ref <branch>`, runs the checks and the
 `e2e` slow test and reaches no release job. Its `images` job fails at the `release` environment,
@@ -106,11 +107,11 @@ any migration runs, and a [database restore](../../runbooks/database-restore.md)
 branch. Database migrations are never rolled back: a release must tolerate every migration applied
 after it shipped (expand and contract), which is what makes redeploying a previous image safe.
 
-The deploy matrix derives from the manifest, so adding an app to the manifest is the whole change.
-The `images` job builds every app with a Dockerfile. When an app's build fails, the job fails, and
-no release job starts. Give a new app a leg in the job's matrix. Until it has one, the `manifest`
-job finds no image to pin and fails. The analytics dashboard has no Dockerfile, so `images` builds
-nothing for it, and it ships the digest-pinned image in its `fly.toml`.
+The deploy matrix derives from the manifest. The `images` job builds every app with a Dockerfile.
+When an app's build fails, the job fails, and no release job starts. Give a new app a leg in the
+job's matrix. Until it has one, the `manifest` job finds no image to pin and fails. The analytics
+dashboard has no Dockerfile, so `images` builds nothing for it, and it ships the digest-pinned image
+in its `fly.toml`.
 
 ### Staleness
 
@@ -130,9 +131,10 @@ the kept group has started machines, the sweep destroys the rest and the leg dep
 For an older deployed commit, the change set is the paths git reports changed since it plus the
 packages turbo reports affected from that base. The CLI checks the app's manifest trigger against
 that set: a turbo-affected trigger is stale when its package is affected, and a paths trigger is
-stale when a changed path matches one of its globs. A path the root `.dockerignore` excludes never
-counts as a change, because a file the build context never holds cannot change an image. The filter
-never reaches turbo's affected set, so a README edit under an app's directory still ships that app.
+stale when a changed path matches one of its globs. For a paths trigger, a path the root
+`.dockerignore` excludes never counts as a change, because a file the build context never holds
+cannot change an image. The filter never reaches turbo's affected set, so a README edit under the
+directory of an app with a turbo-affected trigger still ships that app.
 
 ### Env preflight
 

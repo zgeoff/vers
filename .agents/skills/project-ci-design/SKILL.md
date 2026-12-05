@@ -51,9 +51,10 @@ metadata:
   the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
   every job that changes production.
 - Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks that the release
-  jobs run in `release`, wait for every test job and for the full-stack gate, and read no secret
-  that only tests read, and that no job outside an environment reads a production secret. chex
-  checks none of these, and its needs rule misses vers, which has no job named `release`.
+  jobs run in `release`, wait for every test job (and, for the jobs that change production, for the
+  full-stack gate), and read no secret that only tests read, and that no job outside an environment
+  reads a production secret. chex checks none of these, and its needs rule misses vers, which has no
+  job named `release`.
 
 ## Where a step goes
 
@@ -61,7 +62,7 @@ metadata:
   such as a lint, to `scripts` in [`.github/ci.yml`](../../../.github/ci.yml). The shared `checks`
   job runs the list on every pull request and every main run, in order, so keep `lint` first: it
   generates the code that `deadcode` and `typecheck` read.
-- Add any other check as a step of `checks-web.yml`, which both workflows run.
+- Add any other check of the pull request as a step of `checks-web.yml`, which both workflows run.
 - Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
   job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
   build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Give a new
