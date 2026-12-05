@@ -60,7 +60,7 @@ metadata:
   runs only when a job failed or was cancelled, so it cannot carry the push-only `if:` that chex
   asks of a release job. It runs in `release` to read the channel webhook, and the environment
   admits `main` alone, so a run on a branch alerts nobody.
-- Keep a `chex-allow release-shape` on the `drift` job of `infra-drift.yml`. chex lets only
+- Keep a `chex-allow release-shape` on the `drift` job of `infra-drift.yml`. In vers, chex lets only
   `main.yml` use the `release` environment, but the weekly run must read production through it,
   because the environment admits `main` alone. The job changes nothing.
 
