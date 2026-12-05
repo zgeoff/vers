@@ -1,12 +1,6 @@
-const IMAGE_REGISTRY = 'registry.fly.io';
+const IMAGE_REGISTRY = 'ghcr.io/zgeoff';
 
-interface ImageRef {
-  readonly label: string;
-  readonly ref: string;
-}
-
-export function buildImageRef(app: string, sha: string): ImageRef {
-  const label = `deployment-${sha}`;
-
-  return { label, ref: `${IMAGE_REGISTRY}/${app}:${label}` };
+// the ref the images job pushes: one package per app, tagged with the commit
+export function buildImageRef(app: string, sha: string): string {
+  return `${IMAGE_REGISTRY}/${app}:${sha}`;
 }

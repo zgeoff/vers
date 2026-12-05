@@ -1,12 +1,14 @@
 # Self-hosted Umami web analytics. Public because browsers load the tracker
 # script and post pageview beacons directly to it. Deploys the pinned stock
 # image with no build; a merge to main touching this directory redeploys it,
-# and upgrading Umami is a tag bump on the [build] image line.
+# and upgrading Umami is a tag bump on the [build] image line. The digest pins
+# the one image the tag named when it was bumped, so the release ships the bytes
+# of the tested commit even when the upstream tag moves.
 app = 'vers-umami'
 primary_region = 'syd'
 
 [build]
-image = 'ghcr.io/umami-software/umami:3.2.0'
+image = 'ghcr.io/umami-software/umami:3.2.0@sha256:8edfe4beaef13f9d1300619fa264ef250a3688df9cc54d24ca830ca31cb475ec'
 
 [http_service]
 internal_port = 3000

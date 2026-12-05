@@ -1,163 +1,88 @@
-name: Main
+name: Main # repo sync and audit-fix find the workflow by this name
 
 on:
   push:
     branches:
       - main
+  # once a day: every slow test, no skips
+  schedule:
+    - cron: '23 3 * * *'
+  # an agent runs it on its own branch, to get the slow tests' results before a merge
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: Space-separated slow-test job names; empty runs every test but the daily ones
+        type: string
+        default: ''
 
 permissions:
-  actions: read
   contents: read
 
-# Concurrency is per-job, not per-workflow: a workflow-level cancel-in-progress
-# kills flyctl mid-bluegreen rollout, stranding the green machines and failing
-# every later deploy with "found multiple image versions". The checks, e2e,
-# builds, full-stack gate and verifies group by commit and never cancel, so
-# every push to main is tested. Migrate, manifest, preflight and deploy each
-# have one fixed group that never cancels, so they run one job at a time. The
-# superseded job skips the deploy stages of a run that a newer push overtook.
+# Pushes queue in one group and never cancel, so every merge reaches its tests and a release never
+# stops halfway: a cancelled flyctl rollout strands the green machines and fails every later deploy
+# with "found multiple image versions". The schedule and each dispatch get a group of their own, so
+# neither replaces a waiting push run. Each test job and gate also groups by commit and never
+# cancels, so a schedule or dispatch at a push's commit waits for that push's job. Migrate, deploy
+# and infra each keep one fixed group with queue: max.
+concurrency:
+  group:
+    ${{ github.event_name == 'push' && 'main-run-push' || format('main-run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
+  pick-tests:
+    concurrency:
+      group: ${{ github.workflow }}-pick-tests-${{ github.sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@f6f164aca2134034f59951a0dbf8302836d8bb6d # main
+    with:
+      only: ${{ inputs.tests }}
+
   checks:
-    runs-on: ubuntu-latest
-    # a hung step (a script that never exits, a wedged container) must fail the
-    # run, not burn runner hours — the suite's worst observed run is ~4 minutes
-    timeout-minutes: 10
     concurrency:
       group: ${{ github.workflow }}-checks-${{ github.sha }}
       cancel-in-progress: false
-    env:
-      TURBO_SCM_BASE: ${{ github.event.before }}
-      # CI never commits, but skip hook install/execution regardless
-      LEFTHOOK: 0
-      # shfmt and shellcheck are pinned with their published hashes, so what this job lints
-      # with does not move with the runner image
-      SHFMT_VERSION: v3.13.1
-      SHFMT_SHA256: fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1
-      SHELLCHECK_VERSION: v0.11.0
-      SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+    uses: zgeoff/tools/.github/workflows/checks.yml@f6f164aca2134034f59951a0dbf8302836d8bb6d # main
+
+  # chex-allow main-run-shape: checks-web runs the fast checks that need Postgres, beside checks
+  checks-web:
+    concurrency:
+      group: ${{ github.workflow }}-checks-web-${{ github.sha }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/checks-web.yml
+
+  python:
+    needs: [pick-tests, checks]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['python'] }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ${{ github.workflow }}-python-${{ github.sha }}
+      cancel-in-progress: false
     steps:
-      # The affected-packages run and the content digest read the pushed commit's history back to
-      # github.event.before. A positive fetch-depth fetches only the pushed commit and its history,
-      # where 0 fetches every branch and tag; 2147483647 is git's infinite depth, so the clone is
-      # not shallow.
-      # blob:none fetches a file's contents only when git first reads them. A fetch that stalls
-      # fails the step at its timeout, and the retry fetches again with time left in the job.
       - name: Checkout
-        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
         with:
-          fetch-depth: 2147483647
-          filter: blob:none
+          persist-credentials: false
 
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Setup Dotenv
-        env:
-          DOTENV_APP_WEB_DEV: ${{ secrets.DOTENV_APP_WEB_DEV }}
-        run: printf '%s\n' "$DOTENV_APP_WEB_DEV" > apps/web/.env.development.local
-
-      - name: Setup E2E Dotenv
-        env:
-          DOTENV_APP_WEB_E2E: ${{ secrets.DOTENV_APP_WEB_E2E }}
-        run: printf '%s\n' "$DOTENV_APP_WEB_E2E" > apps/web/.env.e2e
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.22.2
+      - name: Setup uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
+      - name: Run adapter tests
+        working-directory: apps/bugsink
+        run: bun run test:adapter
 
-      - name: Setup Turbo cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-
-
-      - name: Boundaries
-        run: bun run boundaries
-
-      # stale generated contracts fail here; the coverage leg catches a
-      # required key missing from a service's dev env files or either
-      # compose stack
-      - name: Check Env Contracts
-        run: bun run env:contract:check
-
-      - name: Check Env Coverage
-        run: bun run env:coverage
-
-      # every op:// reference that .mcp.json, the workflows and infra/ read is listed by name in
-      # secrets-manifest.json, and every listed one is still read
-      - name: Check Secrets Manifest
-        run: bun run secrets:check
-
-      # a job cancelled by its own concurrency group leaves cancelled() false, so a later job gated
-      # on !cancelled() runs after it unless its if: refuses the cancelled need
-      - name: Check Cancelled Needs
-        run: bun run workflows:check-cancelled-needs
-
-      # a change to item-gen, roll-crypto or worldmap-content fails here unless it ships as a new
-      # content version, because a retained activity mints through the interpreter its version pins;
-      # the base ref's recorded digests stay as they were
-      - name: Check Content Digest
-        env:
-          CONTENT_BASE: ${{ github.event.before }}
-        run: bun run content:check-digest --base "$CONTENT_BASE"
-
-      - name: Generate Types
-        run: bun run codegen:types
-
-      - name: Generate Styles
-        run: bun run codegen:styles
-
-      - name: Dead Code
-        run: bun run deadcode
-
-      - name: Check Formatting
-        run: bun run format:check
-
-      - name: Install shfmt and shellcheck
-        run: bash scripts/install-shell-tools.sh
-
-      - name: Shell Lint
-        run: bun run lint:shell
-
-      - name: Lint
-        run: bun run lint
-
-      # 4 turbo tasks on the 4-vCPU runner: on a full cache miss this measured 73 s against 71 s
-      # at turbo's default 10. Each package keeps a plain bun test, because --parallel=1 isolates
-      # every file and measured 157-190 s
-      - name: Start Test Database
-        run: bun run pg:test-container:start
-
-      - name: Unit Tests
-        run:
-          bun run test --concurrency=4 -- --reporter=junit --reporter-outfile=test-report.junit.xml
-
-      # a test over 5 s fails the run, whatever timeout the test sets
-      - name: Slow Tests
-        run: bun run test:check-slow
-
-  # e2e runs beside checks, as in the PR checks, so lint and the unit tests take none of the
-  # suite's time limit
   e2e:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['e2e'] }}
     # the renderer specs run one at a time and take most of the suite's time, so their two shards
     # and the other projects each get a runner; --no-deps drops the wait on the placeholder
     # project, which runs on its own runner
@@ -174,32 +99,18 @@ jobs:
     name: e2e (${{ matrix.leg }})
     runs-on: ubuntu-latest
     # a hung step (a wedged webServer, a stuck browser) must fail the run, not burn runner hours
-    timeout-minutes: 10
+    timeout-minutes: 20
     concurrency:
       group: ${{ github.workflow }}-e2e-${{ matrix.leg }}-${{ github.sha }}
       cancel-in-progress: false
     env:
-      TURBO_SCM_BASE: ${{ github.event.before }}
       # CI never commits, but skip hook install/execution regardless
       LEFTHOOK: 0
     steps:
-      # see the checks job's Checkout for the depth, the filter and the retry
       - name: Checkout
-        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
         with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
+          persist-credentials: false
 
       - name: Setup Dotenv
         env:
@@ -224,8 +135,8 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
-      # scoped key so this job's saved cache never collides with the checks job's; the prefix
-      # restore matches either job's most recent save
+      # scoped key so this job's saved cache never collides with checks-web's; the prefix restore
+      # matches either job's most recent save
       - name: Setup Turbo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -272,52 +183,160 @@ jobs:
           include-hidden-files: true
           path: apps/web/.test-results
 
-  # every push runs its checks to the end, so an older run can pass them after a newer push landed;
-  # this gate skips that run's deploy stages, so an older commit never migrates or deploys after a
-  # newer one, and the newest run ships every change since the fleet's commit
-  superseded:
-    name: Check for a newer run
-    needs: [checks, e2e]
-    if: ${{ needs.checks.result == 'success' && needs.e2e.result == 'success' }}
+  # Builds every app image on the runner and pushes it to ghcr.io/zgeoff/<app> under the commit's
+  # SHA, so the release ships the bytes the run tested and never builds them again. The job holds no
+  # Fly credential: it pushes with its own token. Only a push run stores anything: on the daily and
+  # dispatched runs the images-check job builds the same legs without pushing, with no write access
+  # to packages, so it never overwrites a tag the release reads. A new package starts
+  # private and Fly cannot pull a private image, so the owner makes each package public once, in its
+  # settings. docs/architecture/platform/container-builds.md covers the build. The job runs in
+  # the release environment, which admits main alone and holds the source-map upload token, so a
+  # dispatch on a branch fails at the environment and never reports a green run that built nothing.
+  images:
+    needs: [pick-tests, checks, checks-web]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    # one leg per image with a Dockerfile: the umami image is stock upstream and has none. A leg
+    # that is missing here fails the manifest job, which finds no image to pin for the app.
+    # An image that failed never stops the others.
+    strategy: &images-strategy
+      fail-fast: false
+      matrix:
+        include:
+          - app: vers-service-activity
+            file: services/Dockerfile
+            args: SERVICE=activity
+          - app: vers-service-avatar
+            file: services/Dockerfile
+            args: SERVICE=avatar
+          - app: vers-service-email
+            file: services/Dockerfile
+            args: SERVICE=email
+          - app: vers-service-keys
+            file: services/Dockerfile
+            args: SERVICE=keys
+          - app: vers-service-session
+            file: services/Dockerfile
+            args: SERVICE=session
+          - app: vers-service-user
+            file: services/Dockerfile
+            args: SERVICE=user
+          - app: vers-service-verification
+            file: services/Dockerfile
+            args: SERVICE=verification
+          # the replay binary answers with the engine hash that is baked in at build time
+          - app: vers-service-replay
+            file: services/Dockerfile
+            args: SERVICE=replay
+            engine-arg: SIM_ENGINE_HASH
+          # app-web bakes the browser DSN, the analytics website id and the engine hash into the
+          # client bundle, and uploads source maps to the error tracker with a build secret. The
+          # Umami site id is public: the browser sends it with every event, so it stays a literal.
+          - app: vers-app-web
+            file: apps/web/Dockerfile
+            args: VITE_UMAMI_WEBSITE_ID=b72918cb-3763-411c-b471-ac694e31d8f4
+            engine-arg: VITE_SIM_ENGINE_HASH
+            is-web: true
+          - app: vers-bugsink
+            file: apps/bugsink/Dockerfile
+    timeout-minutes: 20
     concurrency:
-      group: ${{ github.workflow }}-superseded-${{ github.sha }}
+      group: ${{ github.workflow }}-images-${{ matrix.app }}-${{ github.sha }}
       cancel-in-progress: false
-    outputs:
-      superseded: ${{ steps.probe.outputs.superseded }}
-    steps:
+    steps: &images-steps
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
         with:
           persist-credentials: false
 
       - name: Setup Bun
+        if: ${{ matrix.engine-arg }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      # the probe imports no package, so the job skips the install
-      - name: Probe for a newer run
-        id: probe
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun run --silent ci:probe-superseded-run
+      - name: Install Dependencies
+        if: ${{ matrix.engine-arg }}
+        run: bun install --frozen-lockfile
+
+      - name: Read the engine hash
+        id: engine
+        if: ${{ matrix.engine-arg }}
+        run: bun scripts/src/bin/deploy.ts engine-hash --output hash
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        if: ${{ github.event_name == 'push' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # The build secret reaches app-web's build only, and mounts for one RUN step, so no layer,
+      # image config or cache holds it. A build without it skips the source maps. No registry cache
+      # is exported: a cache with every layer would hold the build's intermediate stages in a
+      # package of its own.
+      - name: Build ${{ matrix.app }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        timeout-minutes: 15
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: ${{ github.event_name == 'push' }}
+          # a single-manifest image: Fly pulls it by digest
+          provenance: false
+          tags: ghcr.io/zgeoff/${{ matrix.app }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          build-args: |
+            ${{ matrix.args }}
+            ${{ matrix.engine-arg && format('{0}={1}', matrix.engine-arg, steps.engine.outputs.hash) }}
+            ${{ matrix.is-web && format('VITE_SENTRY_DSN={0}', vars.VITE_SENTRY_DSN) }}
+          secrets: |
+            ${{ matrix.is-web && format('SENTRY_AUTH_TOKEN={0}', secrets.SENTRY_AUTH_TOKEN) }}
+
+  # chex-allow release-shape: images-check builds without pushing on a schedule or dispatch run
+  images-check:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ github.event_name != 'push' && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    strategy: *images-strategy
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-images-check-${{ matrix.app }}-${{ github.sha }}
+      cancel-in-progress: false
+    steps: *images-steps
+
+  # The release jobs run only on a push to main, in the release environment, and only after every
+  # test job passed. Each ships the commit this run tested, and ships nothing when that commit is
+  # the one a target already runs or an older one: the deploy CLI compares the commit with the
+  # deployed SHA of each app, and an up-to-date database gets no backup and no migration. The
+  # full-stack gate runs before any job that changes production: migrate, deploy and infra all wait
+  # for it, so a failed gate leaves production where it was.
 
   migrate:
     name: Migrate database
-    needs: [checks, e2e, superseded]
-    # migrations are a deploy action, not a check: they run once per green
-    # push that no newer push has superseded — several services share the one
-    # database, so they never run per-service — and, like rollouts, are never
-    # cancelled mid-run; a newer push queues behind them. Idempotent: an
-    # up-to-date database gets no backup and no migration.
-    if:
-      ${{ needs.checks.result == 'success' && needs.e2e.result == 'success' &&
-      needs.superseded.result == 'success' && needs.superseded.outputs.superseded != 'true' }}
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 10
-    environment: production
     # one migrate at a time, in arrival order; every waiting migrate keeps its turn, as the default
     # queue drops a waiting migrate when a later one arrives, which may be an older commit's
     concurrency:
@@ -327,6 +346,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -347,25 +368,56 @@ jobs:
 
   manifest:
     name: Read deploy manifest
-    needs: [checks, e2e, superseded]
-    # the deploy matrix derives from deploy.config.ts, so adding an app to the
-    # manifest is the whole change — a hand-maintained matrix drifts, and a
-    # manifest app with no deploy leg is a guaranteed verify-fleet failure
-    if:
-      ${{ needs.checks.result == 'success' && needs.e2e.result == 'success' &&
-      needs.superseded.result == 'success' && needs.superseded.outputs.superseded != 'true' }}
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # a deploy stage: one run at a time, the newest waiting run replaces an older one, and the
-    # workflow lint reads "deploy" in the job name as a deploy job, which never cancels
+    environment: release
+    timeout-minutes: 10
     concurrency:
       group: ${{ github.workflow }}-manifest
       cancel-in-progress: false
+    # the deploy matrix derives from deploy.config.ts, so adding an app to the manifest is the whole
+    # change: a hand-maintained matrix drifts, and a manifest app with no deploy leg is never shipped.
+    # The image refs resolve here once and pin each pushed image by digest, so the full-stack gate
+    # and every cutover leg run the same bytes: a tag the registry holds can be pushed again between
+    # the gate and the cutover, and a digest cannot. The job also lists the apps this run ships,
+    # which is what verify checks. A missing image fails this job, before the gate, and so does a
+    # package that is still private: the job reads the images with no credential, as Fly does.
     outputs:
       apps: ${{ steps.list.outputs.apps }}
+      refs: ${{ steps.refs.outputs.refs }}
     steps:
+      # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so the
+      # CLI needs the pushed commit's full history: see the checkout in checks-web.yml for the depth,
+      # the filter and the retry
       - name: Checkout
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          fetch-depth: 2147483647
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Retry checkout
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          fetch-depth: 2147483647
+          filter: blob:none
+          persist-credentials: false
+
+      # Renovate bumps this exact version, as in the preflight job
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        with:
+          version: 0.5.1
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -379,20 +431,23 @@ jobs:
         id: list
         run: echo "apps=$(bun scripts/src/bin/deploy.ts list)" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve and pin the deployable image refs
+        id: refs
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: bun scripts/src/bin/deploy.ts images --output refs
+
   preflight:
     name: Check deploy env
-    needs: [checks, e2e, superseded]
-    # a required env key uncovered by an app's fly.toml [env], set secrets, or
-    # baked build args fails the run before any image builds — boot-time
-    # validation would otherwise report the gap as a crash loop after cutover
-    if:
-      ${{ needs.checks.result == 'success' && needs.e2e.result == 'success' &&
-      needs.superseded.result == 'success' && needs.superseded.outputs.superseded != 'true' }}
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
-    environment: production
+    environment: release
     timeout-minutes: 5
-    # a deploy stage: one run at a time, the newest waiting run replaces an older one, and the
-    # workflow lint reads "deploy" in the job name as a deploy job, which never cancels
     concurrency:
       group: ${{ github.workflow }}-preflight
       cancel-in-progress: false
@@ -425,34 +480,27 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
         run: bun scripts/src/bin/deploy.ts preflight
 
-  build:
-    name: Build
-    needs: [checks, e2e, manifest, preflight]
-    # build images for every stale app as soon as checks are green — the phase
-    # has no fleet side effects, so it runs beside migrate rather than after
-    # it. Each leg self-gates inside the deploy CLI: it compares HEAD against
-    # the GIT_SHA stamped on the app's machines, so a build skipped by an
-    # earlier failure or cancellation stays "stale" and ships on the next push.
-    if:
-      ${{ needs.checks.result == 'success' && needs.e2e.result == 'success' && needs.manifest.result
-      == 'success' && needs.preflight.result == 'success' }}
+  full-stack-e2e:
+    name: Full-stack E2E
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, manifest, preflight]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
-    environment: production
-    # worst observed leg (app-web remote build) is ~6.5 minutes; headroom for
-    # builder variance and one retried build without holding the queue
-    timeout-minutes: 15
-    # a build changes nothing on the fleet, so it groups by commit like the checks and never cancels
+    environment: release
+    timeout-minutes: 20
     concurrency:
-      group: ${{ github.workflow }}-build-${{ matrix.app }}-${{ github.sha }}
+      group: ${{ github.workflow }}-full-stack-e2e-${{ github.sha }}
       cancel-in-progress: false
-    strategy:
-      # each app is independent — one build failing must not abandon the others
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.manifest.outputs.apps) }}
+    # the pre-cutover gate: journeys run against the pinned images the images job pushed for this
+    # commit, which the cutover is about to promote. The job pulls them with no credential, so it
+    # holds no Fly token. A failed gate stops every job that changes production, so production stays
+    # where it was
     steps:
-      # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so
-      # the CLI needs the pushed commit's full history: see the checks job's Checkout for the depth,
+      # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so the
+      # CLI needs the pushed commit's full history: see the checkout in checks-web.yml for the depth,
       # the filter and the retry
       - name: Checkout
         id: checkout
@@ -462,7 +510,6 @@ jobs:
         with:
           fetch-depth: 2147483647
           filter: blob:none
-          # no later step needs authenticated git access
           persist-credentials: false
 
       - name: Retry checkout
@@ -473,85 +520,6 @@ jobs:
           fetch-depth: 2147483647
           filter: blob:none
           persist-credentials: false
-
-      # The image builds and pushes on Fly's remote builder (inside Fly's
-      # network, avoiding a GitHub-runner-to-registry.fly.io blob upload, which
-      # 502s on the large compiled-binary layers), tagged by commit SHA so the
-      # cutover phase derives the same ref without anything travelling between
-      # the jobs.
-      #
-      # app-web's image build bakes the browser DSN into the client bundle and
-      # uploads source maps to the error tracker; both no-op when the token/DSN
-      # aren't configured (the CLI forwards build args only when set).
-      #
-      # The deploy CLI interrupts and retries a build whose output goes silent, as a push to Fly's
-      # registry can stall with no deadline of its own. A stall at the end of the slowest healthy
-      # leg (382 s) ends about 580 s in, so a retry that rebuilds in full can outrun this step's
-      # 10 minutes. The step timeout then fails the leg before the job's timeout cancels it: both
-      # checkout attempts (2 + 2) plus this step (10) leave a minute of the job's 15 for setup.
-      - name: Build ${{ matrix.app }}
-        uses: ./.github/actions/fly-deploy
-        timeout-minutes: 10
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
-          VITE_UMAMI_WEBSITE_ID: ${{ vars.VITE_UMAMI_WEBSITE_ID }}
-        with:
-          args: build --app ${{ matrix.app }}
-          fly-api-token: ${{ secrets.FLY_API_TOKEN }}
-
-  stack-e2e:
-    name: Full-stack E2E
-    needs: [checks, e2e, manifest, build]
-    # the pre-cutover gate: journeys run against the exact images the cutover
-    # is about to promote — every app's ref resolves to this commit's build
-    # when stale or the newest recorded release otherwise, so the suite always
-    # exercises the fleet main is about to become. A failed build leg fails
-    # this job on the missing image instead of skipping it. A build leg that
-    # hits its timeout reports cancelled but leaves cancelled() false, so the
-    # job skips on a cancelled need itself.
-    if:
-      ${{ !cancelled() && !contains(needs.*.result, 'cancelled') && needs.checks.result == 'success'
-      && needs.e2e.result == 'success' && needs.manifest.result == 'success' }}
-    runs-on: ubuntu-latest
-    environment: production
-    # image pulls plus stack boot plus journeys is ~6 minutes at worst
-    timeout-minutes: 20
-    # a test on this runner, so it groups by commit like the checks and never cancels
-    concurrency:
-      group: ${{ github.workflow }}-stack-e2e-${{ github.sha }}
-      cancel-in-progress: false
-    steps:
-      # ref resolution runs turbo/git against each app's deployed SHA, which can be many pushes
-      # old, so the CLI needs the pushed commit's full history: see the checks job's Checkout for
-      # the depth, the filter and the retry
-      - name: Checkout
-        id: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-          persist-credentials: false
-
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-          persist-credentials: false
-
-      # Renovate bumps this exact version. flyctl's bluegreen health poll retries a
-      # failed machine read on a 408, 429, 5xx or network error, but a 404 "machine
-      # not found" for a just-created green machine aborts the rollout:
-      # https://github.com/superfly/flyctl/blob/v0.4.116/internal/flapsutil/retry.go#L30-L52
-      - name: Setup flyctl
-        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-        with:
-          version: 0.5.1
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -561,18 +529,13 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
-      - name: Resolve deployable image refs
+      # the refs the manifest job pinned by digest: the cutover ships these same images
+      - name: Read the pinned image refs
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: bun run deploy images --env >> "$GITHUB_ENV"
+          IMAGE_REFS: ${{ needs.manifest.outputs.refs }}
+        run: bun run deploy image-env >> "$GITHUB_ENV"
 
-      - name: Authenticate Docker to the Fly registry
-        env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl auth docker
-
-      # postgres first, migrated before any service boots — a service must
+      # postgres first, migrated before any service boots: a service must
       # never observe the unmigrated schema, even transiently
       - name: Boot the stack database
         run:
@@ -593,20 +556,6 @@ jobs:
 
       - name: Boot the stack
         run: docker compose -f apps/web/docker-compose.stack.yml up -d --quiet-pull --wait
-
-      # the runner's Ubuntu mirror serves the browsers' system packages at a few hundred kB/s on
-      # some runs, so apt keeps its downloads in a cache
-      - name: Read browser package cache key
-        id: browser-packages
-        run:
-          echo "key=e2e-apt-$ImageOS-$(node -p "require('@playwright/test/package.json').version")"
-          >> "$GITHUB_OUTPUT"
-
-      - name: Setup browser package cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/apt-archives
-          key: ${{ steps.browser-packages.outputs.key }}-chromium
 
       - name: Install E2E browsers
         run: bun run ci:install-e2e-browsers chromium
@@ -630,22 +579,28 @@ jobs:
 
   deploy:
     name: Deploy
-    needs: [checks, e2e, migrate, manifest, preflight, build, stack-e2e]
-    # cut over after the shared schema is current and the full-stack suite
-    # has passed against the images being promoted. The build job is an
-    # ordering edge only — its matrix result never gates this job directly —
-    # but any missing image surfaces as a stack-e2e failure, and that gate is
-    # deliberately fleet-wide: a combined state that fails its journeys, or
-    # can't even boot, ships for no app. Legs self-gate on staleness exactly
-    # as the build phase does.
-    if:
-      ${{ !cancelled() && needs.checks.result == 'success' && needs.e2e.result == 'success' &&
-      needs.migrate.result == 'success' && needs.manifest.result == 'success' &&
-      needs.preflight.result == 'success' && needs.stack-e2e.result == 'success' }}
+    needs:
+      [
+        pick-tests,
+        checks,
+        checks-web,
+        python,
+        e2e,
+        images,
+        images-check,
+        migrate,
+        manifest,
+        preflight,
+        full-stack-e2e,
+      ]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
-    environment: production
-    # bluegreen cutover plus probes is ~3 minutes at worst; headroom without
-    # holding the queue
+    environment: release
+    # bluegreen cutover plus probes is ~3 minutes at worst; headroom without holding the queue
     timeout-minutes: 15
     # never cancel a rollout mid-flight; every waiting deploy keeps its turn, as the default queue
     # drops a waiting deploy when a later one arrives, which may be an older commit's
@@ -654,13 +609,13 @@ jobs:
       cancel-in-progress: false
       queue: max
     strategy:
-      # each app is independent — one rollout failing must not abandon the others
+      # each app is independent: one rollout failing must not abandon the others
       fail-fast: false
       matrix:
         app: ${{ fromJSON(needs.manifest.outputs.apps) }}
     steps:
-      # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so
-      # the CLI needs the pushed commit's full history: see the checks job's Checkout for the depth,
+      # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so the
+      # CLI needs the pushed commit's full history: see the checkout in checks-web.yml for the depth,
       # the filter and the retry
       - name: Checkout
         id: checkout
@@ -670,6 +625,7 @@ jobs:
         with:
           fetch-depth: 2147483647
           filter: blob:none
+          persist-credentials: false
 
       - name: Retry checkout
         if: ${{ steps.checkout.outcome != 'success' }}
@@ -678,90 +634,48 @@ jobs:
         with:
           fetch-depth: 2147483647
           filter: blob:none
+          persist-credentials: false
 
-      # The fleet cuts over to the ref the build phase pushed for this commit.
-      # Each app's strategy (per fly.toml) gates cutover on the /health check,
-      # so a machine that fails to boot blocks the release; a release that
-      # boots but fails its post-deploy probes is rolled back to the app's
-      # previous recorded release, with the leg left red to fix forward.
+      # The fleet cuts over to the image that the images job pushed for this commit, which the
+      # manifest job pinned by digest and the full-stack gate booted. Fly pulls it from ghcr.io. Each app's
+      # strategy (per fly.toml) gates cutover on the /health check, so a machine that fails to boot
+      # blocks the release; a release that boots but fails its post-deploy probes is rolled back to
+      # the app's previous recorded release, with the leg left red to fix forward. A leg whose app
+      # runs this commit or a newer one ships nothing.
       #
-      # syd host capacity is intermittently tight: a rollout that can't reserve a
-      # machine fails with "insufficient resources / could not reserve resource"
-      # and Fly rolls it back cleanly — re-run the failed job.
+      # syd host capacity is intermittently tight: a rollout that can't reserve a machine fails
+      # with "insufficient resources / could not reserve resource" and Fly rolls it back cleanly,
+      # so re-run the failed job.
       - name: Deploy ${{ matrix.app }}
         uses: ./.github/actions/fly-deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          IMAGE_REFS: ${{ needs.manifest.outputs.refs }}
           SERVICE_AUTH_JWKS: ${{ vars.SERVICE_AUTH_JWKS }}
         with:
           args: cutover --app ${{ matrix.app }}
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}
 
-  verify-fleet:
-    name: Verify fleet
-    needs: [checks, e2e, superseded, build, stack-e2e, deploy]
-    # the deploy gate: every app in the manifest must be online and current, on
-    # every green main push — even when every deploy leg skipped. This is what
-    # catches a silently-missing deploy (an app at zero machines, or a fleet
-    # still running code from before a cancelled rollout) and fails the run.
-    # A need that hits its timeout reports cancelled but leaves cancelled()
-    # false, so the job skips on a cancelled need itself.
-    if:
-      ${{ !cancelled() && !contains(needs.*.result, 'cancelled') && needs.checks.result == 'success'
-      && needs.e2e.result == 'success' && needs.superseded.result == 'success' &&
-      needs.superseded.outputs.superseded != 'true' }}
+  verify:
+    name: Verify
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, manifest, deploy]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
-    environment: production
-    # six fleet reads plus probe retries fit in ~3 minutes at worst
-    timeout-minutes: 10
-    # a read-only check, so it groups by commit like the checks and never cancels
+    environment: release
+    timeout-minutes: 15
     concurrency:
-      group: ${{ github.workflow }}-verify-fleet-${{ github.sha }}
-      cancel-in-progress: false
-    steps:
-      # verify runs turbo/git against each app's deployed SHA, as the deploy job does: see the
-      # checks job's Checkout for the depth, the filter and the retry
-      - name: Checkout
-        id: checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        continue-on-error: true
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Retry checkout
-        if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          fetch-depth: 2147483647
-          filter: blob:none
-
-      - name: Verify fleet
-        uses: ./.github/actions/fly-deploy
-        with:
-          args: verify
-          fly-api-token: ${{ secrets.FLY_API_TOKEN }}
-
-  verify-prod:
-    name: Verify prod
-    needs: [verify-fleet]
-    # the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads it,
-    # and the served commit against this run's main, by the rule `deploy verify` applies. It reads
-    # only public pages, so it holds no secret
-    if: ${{ !cancelled() && needs.verify-fleet.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # a read-only check, so it groups by commit like the checks and never cancels
-    concurrency:
-      group: ${{ github.workflow }}-verify-prod-${{ github.sha }}
+      group: ${{ github.workflow }}-verify-${{ github.sha }}
       cancel-in-progress: false
     env:
       LEFTHOOK: 0
     steps:
-      # the served-build check runs turbo and git from the served commit to main: see the checks
-      # job's Checkout for the depth, the filter and the retry
+      # staleness runs turbo/git against each app's deployed SHA, which can be many pushes old, so the
+      # CLI needs the pushed commit's full history: see the checkout in checks-web.yml for the depth,
+      # the filter and the retry
       - name: Checkout
         id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -781,80 +695,215 @@ jobs:
           filter: blob:none
           persist-credentials: false
 
+      # every app this run deployed, which the manifest job listed, must be online and current. An
+      # app this run never touched is out of scope: Fly can refuse to wake it for a reason that is
+      # not this run's. A run that deployed nothing passes.
+      - name: Verify deployed apps
+        uses: ./.github/actions/fly-deploy
+        env:
+          IMAGE_REFS: ${{ needs.manifest.outputs.refs }}
+        with:
+          args: verify
+          fly-api-token: ${{ secrets.FLY_API_TOKEN }}
+
       - name: Setup Node
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.2
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: .bun-version
-
-      - name: Install Dependencies
-        run: bun install --frozen-lockfile
-
-      # see the e2e job's browser package cache for why apt keeps its downloads
-      - name: Read browser package cache key
-        id: browser-packages
-        run:
-          echo "key=e2e-apt-$ImageOS-$(node -p "require('@playwright/test/package.json').version")"
-          >> "$GITHUB_OUTPUT"
-
-      - name: Setup browser package cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/apt-archives
-          key: ${{ steps.browser-packages.outputs.key }}-chromium
-
+      # the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads
+      # it, and the served commit against this run's main, by the rule `deploy verify` applies. It
+      # reads only public pages. A run that deployed no app skips it, so the run never fails over a
+      # production state that it left alone
       # the e2e install brings Chromium's system packages but only its headless shell, and the verify
       # CLI launches the full Chromium
       - name: Install Chromium packages
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun run ci:install-e2e-browsers chromium
 
       - name: Install the verify browser
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun run verify:install-browser
 
       - name: Attach to prod
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify attach --target prod
 
       - name: Prod doctor
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify doctor --target prod --json
 
       - name: Detach from prod
-        if: ${{ always() }}
+        if: ${{ always() && join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify detach --target prod
 
+  # Applies the tested commit to the prod stack of infra/ when the program changed since the last
+  # commit that an apply covered, unless the guard holds the plan for a person. The job records each
+  # apply as a deployment of the infra-prod environment, so the baseline is the commit the stack
+  # matches: a held plan, or an apply that a failed deploy followed, leaves it right. A held run ends
+  # green and posts to Discord. docs/runbooks/infra.md covers a held run.
+  infra:
+    name: Deploy infra
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
+    # on a push only, after every test job passed or skipped for its files: a skipped job counts as
+    # passed, and a failed or cancelled one stops the release
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    # never cancelled, because a cut-off apply leaves the stack half changed and its lock in the
+    # state; queue: max keeps every waiting run, so no push's apply takes the place of another's.
+    # infra-drift's previews share the group, because a preview takes no lock on the state.
+    concurrency:
+      group: infra-prod
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      deployments: write
+    outputs:
+      outcome: ${{ steps.plan.outputs.outcome }}
+    steps:
+      # the diff against the last applied commit and the drift check before this change read that
+      # commit's tree, so the clone takes the whole history
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Find the infra change
+        id: change
+        env:
+          BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun run ci:infra-change
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.change.outputs.changed == 'true'
+        with:
+          node-version: 24.22.2
+
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+        if: steps.change.outputs.changed == 'true'
+        with:
+          version: 2.34.1
+
+      - uses: pulumi/actions@96c7761824268174e0d2a4e8c7d75671eebd24a7 # v7.1.0
+        if: steps.change.outputs.changed == 'true'
+        with:
+          pulumi-version: 3.277.0
+
+      # the last applied commit: any change its preview finds is drift, because the stack matches
+      # that commit unless someone changed it by hand
+      - name: Check out the last applied commit
+        if: steps.change.outputs.changed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.change.outputs.base }}
+          path: before
+          persist-credentials: false
+
+      - name: Install its dependencies
+        if: steps.change.outputs.changed == 'true'
+        working-directory: before
+        run: bun install --frozen-lockfile
+
+      - name: Check drift before this change
+        id: drift
+        if: steps.change.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          STEP: drift-before
+          INFRA_PATH: before/infra
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: bun run ci:infra-step
+
+      - name: Preview and guard
+        id: plan
+        if: steps.change.outputs.changed == 'true'
+        env:
+          DRIFT: ${{ steps.drift.outcome }}
+          INFRA_PATH: infra
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: bun run ci:infra-plan-check
+
+      - name: Apply
+        if: steps.plan.outputs.outcome == 'apply'
+        env:
+          STEP: apply
+          INFRA_PATH: infra
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: bun run ci:infra-step
+
+      # the stack matches this commit from here on, whatever the drift check after the apply finds
+      - name: Record the applied commit
+        if: steps.plan.outputs.outcome == 'apply'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun run ci:infra-record-applied
+
+      - name: Check drift after the apply
+        if: steps.plan.outputs.outcome == 'apply'
+        env:
+          STEP: drift-after
+          INFRA_PATH: infra
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: bun run ci:infra-step
+
+      - name: Report token rate limit
+        if: ${{ always() && steps.change.outputs.changed == 'true' }}
+        continue-on-error: true
+        run: op service-account ratelimit
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+
+  # a red main run pages the team channel: agent-driven pushes mean nobody is necessarily watching
+  # the Actions tab, and a failed deploy or fleet verification left unnoticed is exactly how version
+  # skew lingers. GitHub reports a need that hit its timeout-minutes as cancelled, the same result a
+  # newer run's concurrency cancel gives, so the job runs on either and the alert script drops the
+  # run when a newer run exists. A run on a branch alerts nobody: the release environment admits
+  # main alone.
+  # chex-allow release-shape: the alert runs only when a job failed or was cancelled
   alert:
     name: Alert on failure
     needs:
       [
+        pick-tests,
         checks,
+        checks-web,
+        python,
         e2e,
-        superseded,
+        images,
+        images-check,
         migrate,
         manifest,
-        build,
-        stack-e2e,
+        preflight,
+        full-stack-e2e,
         deploy,
-        verify-fleet,
-        verify-prod,
+        verify,
+        infra,
       ]
-    # a red main pipeline pages the team channel: agent-driven pushes mean
-    # nobody is necessarily watching the Actions tab, and a failed deploy or
-    # fleet verification left unnoticed is exactly how version skew lingers. GitHub reports a need
-    # that hit its timeout-minutes as cancelled, the same result a newer run's concurrency cancel
-    # gives, so the job runs on either and the alert script drops the run when a newer run exists
-    if:
-      ${{ !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result,
-      'cancelled')) }}
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') ||
+      contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: production
-    # only the newest run's alert matters, so a newer run's alert cancels this one
+    environment: release
+    # a main run is never cancelled, so each run's alert groups by commit and runs to the end
     concurrency:
-      group: ${{ github.workflow }}-alert
-      cancel-in-progress: true
+      group: ${{ github.workflow }}-alert-${{ github.sha }}
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -876,11 +925,49 @@ jobs:
           ALERT_TITLE: '[CI] critical — main pipeline failed'
           ALERT_DESCRIPTION: ${{ github.event.head_commit.message }}
           ALERT_FAILED_JOBS: >-
-            checks=${{ needs.checks.result }}, e2e=${{ needs.e2e.result }}, superseded=${{
-            needs.superseded.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
-            needs.manifest.result }}, build=${{ needs.build.result }}, stack-e2e=${{
-            needs.stack-e2e.result }}, deploy=${{ needs.deploy.result }}, verify-fleet=${{
-            needs.verify-fleet.result }}
+            pick-tests=${{ needs.pick-tests.result }}, checks=${{ needs.checks.result }},
+            checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
+            needs.e2e.result }}, images=${{ needs.images.result }}, images-check=${{
+            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
+            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
+            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, verify=${{
+            needs.verify.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun run ci:discord-alert
+
+  # posts an infra apply that the guard held for a person: that run ends green
+  alert-infra:
+    name: Alert on held infra
+    needs: [infra]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') && needs.infra.outputs.outcome == 'held' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # each held plan gets its own alert, so a newer run never cancels this one
+    concurrency:
+      group: ${{ github.workflow }}-alert-infra-${{ github.sha }}
+      cancel-in-progress: false
+    environment: release
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      # the alert script imports no package, so the job skips the install
+      - name: Send Discord alert
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL:
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_TITLE: '[infra] prod apply held for a person'
+          ALERT_DESCRIPTION: ${{ github.event.head_commit.message }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

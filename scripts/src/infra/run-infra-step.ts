@@ -4,6 +4,9 @@ import { runInfraStack } from './run-infra-stack';
 
 interface InfraStepOptions {
   readonly infraPath: string;
+
+  // where the step writes its `result` output, a runner's GITHUB_OUTPUT file
+  readonly outputPath: string;
   readonly stepName: string;
   readonly summaryPath: string;
 }
@@ -45,6 +48,8 @@ export async function runInfraStep(options: Readonly<InfraStepOptions>): Promise
 
   const output = `${result.stdout}${result.stderr}`;
 
+  await appendFile(options.outputPath, `result=${pickOutcome(result.exitCode, output)}\n`);
+
   await appendFile(
     options.summaryPath,
     formatSummarySection({
@@ -55,4 +60,18 @@ export async function runInfraStep(options: Readonly<InfraStepOptions>): Promise
   );
 
   return { exitCode: result.exitCode, output };
+}
+
+// `drift` is a failed `--expect-no-changes` preview that found changes, and `error` is any other
+// failure, such as a Pulumi crash or a provider that would not load, which says nothing about drift
+type InfraStepOutcome = 'clean' | 'drift' | 'error';
+
+const driftMessage = /no changes were expected but changes were seen/u;
+
+function pickOutcome(exitCode: number, output: string): InfraStepOutcome {
+  if (exitCode === 0) {
+    return 'clean';
+  }
+
+  return driftMessage.test(output) ? 'drift' : 'error';
 }

@@ -15,7 +15,6 @@
     "e2e:stack": "playwright test --config e2e/playwright.stack.config.ts",
     "size": "size-limit",
     "size:build": "turbo run build --filter=@vers/web",
-    "size:delta": "bun run size:build 1>&2 && size-limit --json",
     "stack:seed": "bun src/test-utils/run-stack-seed.ts",
     "test": "bun test --randomize ./src",
     "typecheck": "tsrs --fast -p tsconfig.json --noEmit",

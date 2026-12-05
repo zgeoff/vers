@@ -215,9 +215,9 @@ empty secret.
      -d "{\"currentPassword\":\"umami\",\"newPassword\":\"$(op read 'op://vers/umami/password')\"}"
    ```
 
-8. In the Umami UI, create the `vers` website and set its ID as the `VITE_UMAMI_WEBSITE_ID` GitHub
-   Actions variable, then assemble the acquisition funnel report over the tracked events
-   ([analytics](../architecture/analytics.md)).
+8. In the Umami UI, create the `vers` website and set its ID as the `VITE_UMAMI_WEBSITE_ID` literal
+   in the `images` job of `.github/workflows/main.yml`, then assemble the acquisition funnel report
+   over the tracked events ([analytics](../architecture/analytics.md)).
 
 9. Stand up the telemetry backend. Create the Axiom account in its UI, and mint one credential in
    the console to bootstrap the rest: the `iac-token` field on the `vers-ci` vault's `axiom` item,

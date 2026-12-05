@@ -43,3 +43,29 @@ test('it meets failure() when a need failed', () => {
     ),
   ).toBeTrue();
 });
+
+test('it reads a slow test in the pick-tests output as running', () => {
+  expect(
+    isConditionMet(
+      {
+        needs: ['pick-tests'],
+        condition: "fromJSON(needs.pick-tests.outputs.runs)['e2e']",
+        cancelsInProgress: false,
+      },
+      new Map([['pick-tests', 'success']]),
+    ),
+  ).toBeTrue();
+});
+
+test('it reads a push to main in the github context', () => {
+  expect(
+    isConditionMet(
+      {
+        needs: ['bake'],
+        condition: "!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        cancelsInProgress: false,
+      },
+      new Map([['bake', 'success']]),
+    ),
+  ).toBeTrue();
+});

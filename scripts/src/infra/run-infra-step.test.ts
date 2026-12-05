@@ -12,7 +12,11 @@ async function setupTest() {
 
   onTestFinished(() => rm(directory, { force: true, recursive: true }));
 
-  return { directory, summaryPath: join(directory, 'summary.md') };
+  return {
+    directory,
+    outputPath: join(directory, 'output.txt'),
+    summaryPath: join(directory, 'summary.md'),
+  };
 }
 
 test.each([
@@ -31,6 +35,7 @@ test.each([
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
+    outputPath: ctx.outputPath,
     stepName,
     summaryPath: ctx.summaryPath,
   });
@@ -52,7 +57,12 @@ test("it adds the step's output and errors to the step summary under the step's 
       "#!/bin/sh\necho '  ~ github:index/issueLabel:IssueLabel bug update'\necho 'error: 1 change found' >&2\nexit 255",
   });
 
-  await runInfraStep({ infraPath: ctx.directory, stepName: 'drift', summaryPath: ctx.summaryPath });
+  await runInfraStep({
+    infraPath: ctx.directory,
+    outputPath: ctx.outputPath,
+    stepName: 'drift',
+    summaryPath: ctx.summaryPath,
+  });
 
   const summary = await readFile(ctx.summaryPath, 'utf8');
 
@@ -83,6 +93,7 @@ test("it returns the pulumi command's exit code when the step fails", async () =
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
+    outputPath: ctx.outputPath,
     stepName: 'drift-before',
     summaryPath: ctx.summaryPath,
   });
@@ -98,7 +109,12 @@ test('it says the step wrote nothing when the command printed no output', async 
   updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
   createStubBin(stubDirectory, 'op', { script: '#!/bin/sh\nexit 1' });
 
-  await runInfraStep({ infraPath: ctx.directory, stepName: 'apply', summaryPath: ctx.summaryPath });
+  await runInfraStep({
+    infraPath: ctx.directory,
+    outputPath: ctx.outputPath,
+    stepName: 'apply',
+    summaryPath: ctx.summaryPath,
+  });
 
   const summary = await readFile(ctx.summaryPath, 'utf8');
 
@@ -116,6 +132,7 @@ test('it refuses a step name the workflows never use, and runs nothing', async (
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
+    outputPath: ctx.outputPath,
     stepName: 'destroy',
     summaryPath: ctx.summaryPath,
   });
@@ -126,5 +143,39 @@ test('it refuses a step name the workflows never use, and runs nothing', async (
       "infra-step: no step named 'destroy'; name one of drift, drift-before, change, apply, drift-after\n",
   });
 
-  expect(Bun.file(recordPath).exists()).resolves.toBeFalse();
+  const wasRun = await Bun.file(recordPath).exists();
+
+  expect(wasRun).toBeFalse();
+});
+
+test.each([
+  ['a preview with no change', 'echo ok', 0, 'clean'],
+  [
+    'a preview that found changes',
+    "echo 'error: no changes were expected but changes were seen' >&2; exit 255",
+    255,
+    'drift',
+  ],
+  ['an error in the program', "echo 'error: the program threw' >&2; exit 1", 1, 'error'],
+])('it writes the result of %s to the step outputs', async (_name, script, exitCode, expected) => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+  createStubBin(stubDirectory, 'op', { script: `#!/bin/sh\n${script}` });
+
+  const result = await runInfraStep({
+    infraPath: ctx.directory,
+    outputPath: ctx.outputPath,
+    stepName: 'drift-before',
+    summaryPath: ctx.summaryPath,
+  });
+
+  const output = await readFile(ctx.outputPath, 'utf8');
+
+  expect({ exitCode: result.exitCode, output }).toStrictEqual({
+    exitCode,
+    output: `result=${expected}\n`,
+  });
 });

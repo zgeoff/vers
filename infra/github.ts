@@ -94,8 +94,12 @@ const mainProtectionRuleset = new github.RepositoryRuleset('main-protection', {
       requiredApprovingReviewCount: 0,
     },
     requiredStatusChecks: {
-      // 15368 is the GitHub Actions app, so only a workflow job can report the verify gate
-      requiredChecks: [{ context: 'checks' }, { context: 'verify / gate', integrationId: 15_368 }],
+      // 15368 is the GitHub Actions app, so only a workflow job can report either gate: `pr / checks`
+      // is the pr job of pr.yml, and `verify / gate` is the verify workflow
+      requiredChecks: [
+        { context: 'pr / checks', integrationId: 15_368 },
+        { context: 'verify / gate', integrationId: 15_368 },
+      ],
       strictRequiredStatusChecksPolicy: false,
     },
   },
@@ -109,12 +113,6 @@ const productionEnvironment = new github.RepositoryEnvironment(
   },
   { protect: true },
 );
-
-const umamiWebsiteIDVariable = new github.ActionsVariable('vite-umami-website-id', {
-  repository,
-  variableName: 'VITE_UMAMI_WEBSITE_ID',
-  value: 'b72918cb-3763-411c-b471-ac694e31d8f4',
-});
 
 const serviceAuthJWKSVariable = new github.ActionsEnvironmentVariable('service-auth-jwks', {
   repository,
@@ -192,7 +190,6 @@ function requireEnv(name: string): pulumi.Output<string> {
 export const labelCount = labels.labels.apply((entries) => entries?.length ?? 0);
 export const mainProtectionRulesetName = mainProtectionRuleset.name;
 export const productionEnvironmentName = productionEnvironment.environment;
-export const umamiWebsiteIDVariableName = umamiWebsiteIDVariable.variableName;
 export const serviceAuthJWKSVariableName = serviceAuthJWKSVariable.variableName;
 export const sentryDSNVariableName = sentryDSNVariable.variableName;
 export const dotenvAppWebDevSecretName = dotenvAppWebDevSecret.secretName;

@@ -31,7 +31,7 @@ test('it provisions everything for a fresh engine hash', () => {
     { app: 'vers-replay-a1b2c3d4e5f6', kind: 'allocate-flycast-ip' },
     {
       app: 'vers-replay-a1b2c3d4e5f6',
-      image: `${fleetImage.repository}:${fleetImage.tag}`,
+      image: `${fleetImage.repository}@${fleetImage.digest}`,
       kind: 'run-provider-machine',
       region: 'syd',
     },
@@ -134,7 +134,7 @@ test('it recreates the provider app and refreshes the row when the app is missin
     { app: 'vers-replay-a1b2c3d4e5f6', kind: 'allocate-flycast-ip' },
     {
       app: 'vers-replay-a1b2c3d4e5f6',
-      image: `${fleetImage.repository}:${fleetImage.tag}`,
+      image: `${fleetImage.repository}@${fleetImage.digest}`,
       kind: 'run-provider-machine',
       region: 'syd',
     },
@@ -260,7 +260,7 @@ test('it relaunches only the machine when the app survives but its machine is go
   expect(actions).toStrictEqual([
     {
       app: 'vers-replay-a1b2c3d4e5f6',
-      image: `${fleetImage.repository}:${fleetImage.tag}`,
+      image: `${fleetImage.repository}@${fleetImage.digest}`,
       kind: 'run-provider-machine',
       region: 'syd',
     },
@@ -306,7 +306,7 @@ test('it replaces a running machine whose image digest has drifted from the flee
   expect(actions).toStrictEqual([
     {
       app: 'vers-replay-a1b2c3d4e5f6',
-      image: `${fleetImage.repository}:${fleetImage.tag}`,
+      image: `${fleetImage.repository}@${fleetImage.digest}`,
       kind: 'replace-provider-machine',
       machineID: 'machine-1',
       region: 'syd',
@@ -353,7 +353,7 @@ test('it replaces a running machine sitting outside the declared region even whe
   expect(actions).toStrictEqual([
     {
       app: 'vers-replay-a1b2c3d4e5f6',
-      image: `${fleetImage.repository}:${fleetImage.tag}`,
+      image: `${fleetImage.repository}@${fleetImage.digest}`,
       kind: 'replace-provider-machine',
       machineID: 'machine-1',
       region: 'syd',
@@ -409,7 +409,7 @@ test('it refreshes only the row when the app and machine exist but the row is mi
   ]);
 });
 
-test('it launches the provider machine by tag, never by digest', () => {
+test('it launches the provider machine by the digest it records', () => {
   const fleetImage: FleetImage = {
     digest: 'sha256:current',
     repository: 'registry.fly.io/vers-service-replay',
@@ -433,11 +433,10 @@ test('it launches the provider machine by tag, never by digest', () => {
 
   const runAction = actions.find((action) => action.kind === 'run-provider-machine');
 
-  expect(runAction?.image).toBe(`${fleetImage.repository}:${fleetImage.tag}`);
-  expect(runAction?.image).not.toInclude('sha256:');
+  expect(runAction?.image).toBe(`${fleetImage.repository}@${fleetImage.digest}`);
 });
 
-test('it replaces the provider machine by tag, never by digest', () => {
+test('it replaces the provider machine by the digest it records', () => {
   const fleetImage: FleetImage = {
     digest: 'sha256:current',
     repository: 'registry.fly.io/vers-service-replay',
@@ -461,8 +460,7 @@ test('it replaces the provider machine by tag, never by digest', () => {
 
   const replaceAction = actions.find((action) => action.kind === 'replace-provider-machine');
 
-  expect(replaceAction?.image).toBe(`${fleetImage.repository}:${fleetImage.tag}`);
-  expect(replaceAction?.image).not.toInclude('sha256:');
+  expect(replaceAction?.image).toBe(`${fleetImage.repository}@${fleetImage.digest}`);
 });
 
 test('it derives the provider app name and flycast URL from the first 12 hex chars of the engine hash', () => {

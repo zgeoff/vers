@@ -28,14 +28,18 @@ comes up, see [Provisioning](./provisioning.md).
   environment, the Actions variables, and the Actions secrets. Variables are repo- and
   environment-scoped. The service-auth public key value comes from encrypted stack config, and the
   rest sit in code. Secret values resolve from the `vers-ci` vault as environment variables at run
-  time. The `NEON_API_KEY` Actions secret in the `production` environment, which the migrate job's
-  backup uses, is a key scoped to the `vers` Neon project, read from the `neon-vers-prod-backup`
-  item as `NEON_BACKUP_API_KEY`. It is not the org key the program itself runs with
-  ([prerequisites](#prerequisites)). GitHub cannot return a secret's value, so the program pushes
-  and the vault stays the source of truth. These stay console-managed, so they don't count as drift:
-  milestones and project boards, which are planning state rather than schema; the
-  `OP_SERVICE_ACCOUNT_TOKEN` secret, the credential the resolution itself authenticates with; and
-  the provider's own PAT, for the same reason as the Axiom token.
+  time. The `NEON_API_KEY` Actions secret that the migrate job's backup reads from the `release`
+  environment is a key scoped to the `vers` Neon project, read from the `neon-vers-prod-backup` item
+  as `NEON_BACKUP_API_KEY`. The program still declares that secret, and the other secrets of the
+  release jobs, in a `production` environment, until the move to `release` lands. It is not the org
+  key the program itself runs with ([prerequisites](#prerequisites)). GitHub cannot return a
+  secret's value, so the program pushes and the vault stays the source of truth. These stay
+  console-managed, so they don't count as drift: milestones and project boards, which are planning
+  state rather than schema; the service-account tokens, the credentials the resolution itself
+  authenticates with: `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for the apply and the
+  weekly drift check, and `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` in the `infra-preview` environment for
+  the preview on a pull request, which reads the stack and writes nothing, with no repository secret
+  holding either; and the provider's own PAT, for the same reason as the Axiom token.
 - `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
   providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
   `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`
@@ -82,14 +86,11 @@ The Cloudflare token needs `Zone → DNS → Edit` (versidle.com) and
 
 ## Deploy
 
-The `infra-deploy` workflow applies each merge to `main` that changes the program. Each run first
-runs a drift check: a preview of the commit before its push. The run's guard holds a plan that
-deletes or replaces a resource, or that follows a failed drift check. For the workflow, the guard
-and drift, see [Infra deploys](../architecture/platform/infra-deploys.md).
-
-Apply a held plan through the workflow, never with `bun run up`. The workflow's run waits in the
-`infra-prod` queue, so it never overlaps another apply or preview, and its summary records the plan
-and the apply.
+The `infra` job of the `Main` workflow applies each merge to `main` that changes the program. Each
+run first runs a drift check: a preview of the last applied commit, which a deployment of the
+`infra-prod` environment records. The run's guard holds a plan that deletes or replaces a resource,
+or that follows a failed drift check. For the job, the guard and drift, see
+[Infra deploys](../architecture/platform/infra-deploys.md).
 
 ### Answer a held apply
 
@@ -106,36 +107,45 @@ the run's summary lists each reason under `Apply plan (prod)`.
 
 2. When you keep a drifted resource's console change, merge a pull request that adds the change to
    the program. Expect: that merge's run holds too, because its drift check still finds the drift.
-3. Dispatch the workflow on `main`:
+3. Make sure no run holds the stack, then apply from the same checkout:
 
    ```sh
-   gh workflow run infra-deploy.yml --ref main
+   gh run list --workflow main.yml --status in_progress
+   bun run up -- --refresh
    ```
 
-   The dispatched run applies the plan of main's tip whatever the guard finds about deletes,
-   replaces and drift. That plan reverts each console change that the program lacks. When `main`
-   moves while the run waits, the run holds with
-   `this run's commit <commit> is not main's tip <tip>`; dispatch the workflow again. Expect: the
-   run's `Apply plan (prod)` holds `the job applies it because a person dispatched the run`, and
-   `Drift after the apply (prod)` ends with every resource unchanged.
+   Expect: no run in the list, which could apply or preview at the same time. When the list shows a
+   run, wait for it to end. The apply reverts each console change that the program lacks, and
+   whatever the guard found about deletes, replaces and drift. Expect: the preview that `up` prints
+   matches step 1, and a later `bun run preview -- --refresh --expect-no-changes` shows no change.
 
-To drop a held change instead, merge a pull request that reverts it, then do step 3. The revert's
-run holds as well. Its drift check previews the held commit, whose change never reached the stack.
+4. Record the apply, so the next run previews against the commit that the stack now matches:
+
+   ```sh
+   GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=zgeoff/vers GITHUB_API_URL=https://api.github.com \
+     GITHUB_SHA=$(git rev-parse HEAD) bun run ci:infra-record-applied
+   ```
+
+   Expect: `recorded that the prod stack of infra/ matches` and the commit. Without the record, the
+   next run's drift check finds the changes you applied and holds its plan.
+
+To drop a held change instead, merge a pull request that reverts it. The revert's run previews
+against the last applied commit, which never held the change, so its plan shows nothing to revert.
 
 ### Recover a failed apply
 
-A failed run posts `[infra] critical — prod apply failed`. Read the error under `Apply (prod)` in
-the run's summary, then act on its cause:
+A failed run posts `[CI] critical — main pipeline failed`, with `infra` among the failed jobs. Read
+the error under `Apply (prod)` in the run's summary, then act on its cause:
 
-| Cause                                        | Action                                                                       |
-| -------------------------------------------- | ---------------------------------------------------------------------------- |
-| a provider's 5xx answer or a network timeout | dispatch the workflow, as step 3 of the held apply shows                     |
-| an error in the program                      | merge a fix in a pull request, then dispatch the workflow when its run holds |
-| `the stack is currently locked`              | [clear the stale lock](#clear-a-stale-lock)                                  |
+| Cause                                        | Action                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| a provider's 5xx answer or a network timeout | re-run the failed `infra` job of the run                                      |
+| an error in the program                      | merge a fix in a pull request; apply its plan as steps 3 and 4 above, if held |
+| `the stack is currently locked`              | [clear the stale lock](#clear-a-stale-lock)                                   |
 
-A failed apply leaves the stack out of step with the commit it tried to apply. The fix's drift check
-previews that commit and finds the difference, so the guard holds the fix until you dispatch the
-workflow.
+A failed apply records nothing, so the stack stays out of step with the commit it tried to apply.
+The fix's plan includes the failed change, and the guard holds it only when that change deletes or
+replaces a resource.
 
 ### Clear a stale lock
 
@@ -145,7 +155,7 @@ fails with `the stack is currently locked`.
 1. List the runs in progress:
 
    ```sh
-   gh run list --workflow infra-deploy.yml --status in_progress
+   gh run list --workflow main.yml --status in_progress
    ```
 
    Expect: no runs. When the list shows a run, wait for it to end.
@@ -158,11 +168,7 @@ fails with `the stack is currently locked`.
 
    Expect: exit 0.
 
-3. Dispatch the workflow on `main`:
-
-   ```sh
-   gh workflow run infra-deploy.yml --ref main
-   ```
+3. Re-run the failed `infra` job of the run, or apply as steps 3 and 4 of the held apply show.
 
 ## TLS for the hostnames
 

@@ -1,0 +1,139 @@
+# The checks that need more than the shared checks job gives: the generated code, the Postgres test
+# container, the Turbo cache and the full git history. pr.yml and main.yml call it as `checks-web`.
+# It runs the unit tests of every package and the web build, and holds no secret and no write token.
+name: Checks web (reusable)
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# shfmt and shellcheck are pinned with their published hashes, so what the shell lint reads with
+# does not move with the runner image
+env:
+  SHFMT_VERSION: v3.13.1
+  SHFMT_SHA256: fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1
+  SHELLCHECK_VERSION: v0.11.0
+  SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+
+jobs:
+  checks-web:
+    runs-on: ubuntu-latest
+    # a hung step (a script that never exits, a wedged container) must fail the run, not burn
+    # runner hours
+    timeout-minutes: 10
+    env:
+      # CI never commits, but skip hook install/execution regardless
+      LEFTHOOK: 0
+    steps:
+      # The content digest reads the base commit, HEAD^1, which is the base branch's tip on a pull
+      # request and the previous commit on a main run. A positive fetch-depth fetches only the
+      # event's commit and its history, where 0 fetches every branch and tag; 2147483647 is git's
+      # infinite depth, so the clone is not shallow. blob:none fetches a file's contents only when
+      # git first reads them. A fetch that stalls fails the step at its timeout, and the retry
+      # fetches again with time left in the job.
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          fetch-depth: 2147483647
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Retry checkout
+        if: ${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          fetch-depth: 2147483647
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.2
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Setup Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+
+      - name: Generate Types
+        run: bun run codegen:types
+
+      - name: Generate Styles
+        run: bun run codegen:styles
+
+      - name: Boundaries
+        run: bun run boundaries
+
+      # stale generated contracts fail here; the coverage leg catches a
+      # required key missing from a service's dev env files or either
+      # compose stack
+      - name: Check Env Contracts
+        run: bun run env:contract:check
+
+      - name: Check Env Coverage
+        run: bun run env:coverage
+
+      # every op:// reference that .mcp.json, the workflows and infra/ read is listed by name in
+      # secrets-manifest.json, and every listed one is still read
+      - name: Check Secrets Manifest
+        run: bun run secrets:check
+
+      # a job cancelled by its own concurrency group leaves cancelled() false, so a later job gated
+      # on !cancelled() runs after it unless its if: refuses the cancelled need
+      - name: Check Cancelled Needs
+        run: bun run workflows:check-cancelled-needs
+
+      - name: Check Doc Paths
+        run: bun run docs:check-paths
+
+      # a change to item-gen, roll-crypto or worldmap-content fails here unless it ships as a new
+      # content version, because a retained activity mints through the interpreter its version pins;
+      # the base ref's recorded digests stay as they were
+      - name: Check Content Digest
+        run: bun run content:check-digest --base HEAD^1
+
+      - name: Install shfmt and shellcheck
+        run: bash scripts/install-shell-tools.sh
+
+      - name: Shell Lint
+        run: bun run lint:shell
+
+      # 4 turbo tasks on the 4-vCPU runner: on a full cache miss this measured 73 s against 71 s
+      # at turbo's default 10. Each package keeps a plain bun test, because --parallel=1 isolates
+      # every file and measured 157-190 s
+      - name: Start Test Database
+        run: bun run pg:test-container:start
+
+      - name: Unit Tests
+        run:
+          bun run test --concurrency=4 -- --reporter=junit --reporter-outfile=test-report.junit.xml
+
+      # a test over 5 s fails the run, whatever timeout the test sets
+      - name: Slow Tests
+        run: bun run test:check-slow
+
+      # the web build is forced rather than --affected so the budget reads real chunk sizes on
+      # every run; turbo restores it from cache when nothing changed
+      - name: Build web
+        run: node_modules/.bin/turbo run build --filter=@vers/web
+
+      - name: Bundle size
+        run: bun run --cwd apps/web size

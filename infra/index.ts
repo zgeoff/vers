@@ -31,7 +31,6 @@ export {
   sentryAuthTokenSecretName,
   sentryDSNVariableName,
   serviceAuthJWKSVariableName,
-  umamiWebsiteIDVariableName,
 } from './github.ts';
 
 export {

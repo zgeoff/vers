@@ -50,58 +50,69 @@ domain service verifies inbound calls with the key set holding each minter's pub
 ([auth](../services/auth.md#service-to-service-tokens)). For any other secret, see the doc of the
 feature that reads it.
 
-The browser-side values come from GitHub Actions configuration. The deploy workflow bakes the
-browser error-tracker DSN and the analytics website id into the web app's client bundle as build
-args, and a bundle without the website id ships no analytics tracker ([analytics](../analytics.md)).
-Source-map uploads authenticate with an Actions secret, passed to the image build as a build secret
-rather than a build arg, so no layer or build cache keeps it. The build skips source maps when it is
-unset.
+The browser-side values come from GitHub Actions configuration. The `images` job bakes the browser
+error-tracker DSN and the analytics website id into the web app's client bundle as build args, and a
+bundle without the website id ships no analytics tracker ([analytics](../analytics.md)). Source-map
+uploads authenticate with an Actions secret, passed to the image build as a build secret rather than
+a build arg, so no layer or build cache keeps it. The build skips source maps when it is unset.
 
 ### Shared secrets
 
 A shared secret holds one value on every app that carries it. Each manifest entry that carries one
 lists it, and you set a shared secret once, with the same value, on every declaring app.
-`deploy verify` reads each declaring app's secret digests and fails the run when a shared secret
-holds more than one digest across those apps, or when a declaring app does not hold it at all,
-naming each app under its digest prefix. The database connection string is the shared secret every
-domain service that opens a connection carries.
+`deploy verify` reads the secret digests of each declaring app it checks, and fails the run when a
+shared secret holds more than one digest across those apps, or when a declaring app does not hold it
+at all, naming each app under its digest prefix. The database connection string is the shared secret
+every domain service that opens a connection carries.
 
 ## Release
 
 ```mermaid
 flowchart LR
-  C[checks] --> M[migrate]
-  E[e2e] --> M
-  C --> P[env preflight]
-  E --> P
-  C --> X[read deploy manifest]
-  E --> X
-  P --> B["build<br>one leg per stale app"]
-  X --> B
-  B --> G["full-stack gate<br>every built image in one compose stack"]
+  T["tests<br>checks, checks-web, python, e2e"] --> I["images<br>every app image, pushed to ghcr.io under the commit"]
+  T --> X["read deploy manifest<br>pins each image by digest"]
+  I --> X
+  T --> P[env preflight]
+  X --> G["full-stack gate<br>the pinned images in one compose stack"]
+  P --> G
+  G --> M[migrate]
+  G --> F[infra apply]
+  G --> D["deploy<br>one leg per app"]
   M --> D
-  P --> D
-  X --> D
-  G --> D["deploy<br>one leg per stale app"]
-  D -.->|"even when every leg skipped"| V[deploy verify]
+  D --> V["verify<br>fleet and served build"]
 ```
 
-A push to `main` runs the main workflow. The `checks` and `e2e` jobs run side by side, and every
-later job waits for both to pass. Each build and deploy leg skips an app that is not stale, so a
-phase lost to an earlier failure ships on the next push.
+A push to `main` runs the `Main` workflow. Its test jobs run first: `pick-tests`, the shared
+`checks`, `checks-web`, `python` and the slow test `e2e`, beside the `images` job, which builds and
+pushes the images in the `release` environment. The release jobs run only on a push to `main`, in
+the `release` environment, which admits `main` alone, and only after every test job passed or
+skipped for its files. Each release job lists every test job in its `needs`, so none starts early,
+and `migrate`, `infra` and `deploy` also wait for the full-stack gate, so no job changes production
+before the gate passes. Each ships the commit the run tested, and ships nothing when an app already
+runs that commit or a newer one ([staleness](#staleness)). The production credentials are secrets of
+the `release` environment, so a run on a branch cannot read them.
+
+To run the checks and the `e2e` slow test on a branch, start a run with
+`gh workflow run main.yml --ref <branch>`. The run reaches no release job. Its `images-check` job
+fails at the `release` environment, which holds the source-map upload token and admits `main` alone,
+so the run never reports a green build that built nothing. On the daily run and a dispatched run,
+`images-check` builds the images without pushing them, so it never overwrites a tag that a release
+reads. Only the `images` job of a push run can write packages.
 
 ### Pipeline
 
-Neon migrations apply once, in their own never-cancelled `migrate` job, because several services
-share one database. Before the job applies a pending migration, it creates a Neon branch off `main`
-as the backup point and logs the branch's name. A backup that fails stops the job before any
-migration runs, and a [database restore](../../runbooks/database-restore.md) starts from that
+Neon migrations apply once, in their own never-cancelled `migrate` release job, because several
+services share one database. Before the job applies a pending migration, it creates a Neon branch
+off `main` as the backup point and logs the branch's name. A backup that fails stops the job before
+any migration runs, and a [database restore](../../runbooks/database-restore.md) starts from that
 branch. Database migrations are never rolled back: a release must tolerate every migration applied
 after it shipped (expand and contract), which is what makes redeploying a previous image safe.
 
-The build and deploy matrices derive from the manifest, so adding an app to the manifest is the
-whole change. When an app's build fails, the full-stack gate has no ref for that app and fails,
-which holds every app's cutover.
+The deploy matrix derives from the manifest. The `images` job builds every app with a Dockerfile.
+When an app's build fails, the job fails, and no release job starts. Give a new app a leg in the
+job's matrix. Until it has one, the `manifest` job finds no image to pin and fails. The analytics
+dashboard has no Dockerfile, so `images` builds nothing for it, and it ships the digest-pinned image
+in its `fly.toml`.
 
 ### Staleness
 
@@ -121,44 +132,61 @@ the kept group has started machines, the sweep destroys the rest and the leg dep
 For an older deployed commit, the change set is the paths git reports changed since it plus the
 packages turbo reports affected from that base. The CLI checks the app's manifest trigger against
 that set: a turbo-affected trigger is stale when its package is affected, and a paths trigger is
-stale when a changed path matches one of its globs. A path the root `.dockerignore` excludes never
-counts as a change, because a file the build context never holds cannot change an image. The filter
-never reaches turbo's affected set, so a README edit under an app's directory still ships that app.
+stale when a changed path matches one of its globs. For a paths trigger, a path the root
+`.dockerignore` excludes never counts as a change, because a file the build context never holds
+cannot change an image. The filter never reaches turbo's affected set, so a README edit under the
+directory of an app with a turbo-affected trigger still ships that app.
 
 ### Env preflight
 
 Each service commits its env contract, the sorted required and optional key lists derived from its
 env shape merged over the base schema; a key is required exactly when its schema rejects an absent
 value. `bun run env:contract` regenerates the artifacts, so a PR that adds a required key shows it
-in the diff. The checks job fails on a stale artifact and on a required key missing from the
+in the diff. The `checks-web` job fails on a stale artifact and on a required key missing from the
 service's dev env files or either compose stack. Keys a Dockerfile bakes into the binary from build
 args count as covered wherever the built image runs.
 
-The `preflight` job gates `build` and `deploy`: every required key of each contract-carrying app
-must appear in its `fly.toml` env table, its set Fly secrets, or its baked build args. Fly reports
-secret names and digests only, so no secret value enters the run.
+The `preflight` job gates the full-stack gate and `deploy`: every required key of each
+contract-carrying app must appear in its `fly.toml` env table, its set Fly secrets, or its baked
+build args. Fly reports secret names and digests only, so no secret value enters the run.
 
 ### Full-stack gate
 
-Between build and cutover, the `stack-e2e` job boots every deployable image except the two
+Before cutover, the `full-stack-e2e` job boots every deployable image except the two
 [pinned upstream images](#pinned-upstream-images) in a compose stack: every service image, the web
 app's production image, postgres, a capture-only email stub, and an analytics stub behind the web
 app's proxy. It migrates the stack's own database and drives the e2e suite's stack journeys against
-it. When the combined stack fails a journey, no app ships, the pinned upstream apps included.
+it. When the combined stack fails a journey, the release fails before cutover, no app ships, the
+pinned upstream apps included, and production stays where it was.
 
-### Build and cutover
+### Images and cutover
 
-A stale build leg builds on Fly's remote builder from the app's Dockerfile
-([container builds](./container-builds.md)) and pushes the image under a tag derived from the
-commit, so no image blob crosses from the GitHub runner and no ref travels between jobs. Re-running
-a leg overwrites its own tag. flyctl sets no deadline on a remote build, whose push can stall with
-no output. The deploy CLI rebuilds when a build stays silent longer than a healthy build ever does,
-and the Build step's timeout fails the leg before the job's. A stale cutover leg deploys that pushed
-ref, waits for the fleet to report the new commit, then runs the app's post-deploy probes from the
-manifest: an HTTP status check, a JSON round-trip against an expected body, or a Lighthouse audit of
-the live page against the manifest's performance budget. An app with no Dockerfile cuts over to the
-image named in its `fly.toml`. For a manual rollout, the CLI's `deploy` command runs both phases in
-one invocation.
+The `images` job builds every app image on the GitHub runner with Docker buildx, from the app's
+Dockerfile ([container builds](./container-builds.md)), whatever the fleet runs. It pushes each
+image to `ghcr.io/zgeoff/<app>` under the commit's SHA with the job's own token, so the job holds no
+Fly credential. It builds one image per matrix leg, and a failed build never stops the others.
+Re-running the job overwrites its own tags, and only a push run pushes. The release builds nothing:
+it ships the pushed images.
+
+Fly pulls an image from `ghcr.io` with no credential, so each package must be public. GitHub makes a
+new package private, and no workflow token can change that. Ask the owner to make each new package
+public once, in its package settings. Until then the `manifest` job fails, before the gate and
+before any change to production.
+
+The `manifest` job resolves each app's image once, for the whole run, and pins the pushed image of
+every app with a Dockerfile by its digest, because a registry tag can be pushed again between the
+full-stack gate and the cutover and a digest cannot. It also lists the apps whose rollout this run
+ships. The gate boots the pinned refs, each cutover leg deploys the same one from `IMAGE_REFS`, and
+the `verify` job reads the list from `IMAGE_REFS` too. A missing image fails the `manifest` job,
+before the gate.
+
+A stale cutover leg deploys the pinned ref, waits for the fleet to report the new commit, then runs
+the app's post-deploy probes from the manifest: an HTTP status check, a JSON round-trip against an
+expected body, or a Lighthouse audit of the live page against the manifest's performance budget. An
+app with no Dockerfile cuts over to the image named in its `fly.toml`, which pins a digest. No path
+builds an image on Fly. A leg for an app that the `manifest` job did not list ships nothing, even
+when the app reads stale by the time the leg runs. For a manual rollout, set `IMAGE_REFS` to the
+JSON that `deploy images` prints for the commit, then run `deploy cutover --app <app>`.
 
 An app whose `fly.toml` sets the blue-green strategy, which is the web app and every service, rolls
 out that way: Fly boots a parallel fleet, gates it on `/health`, cuts traffic over, then retires the
@@ -170,14 +198,15 @@ and destroys its green machines. After a grace period, it gets SIGKILL. Both bou
 deploy job's timeout, which would otherwise kill flyctl mid-rollout and leave the green machines
 started. The two pinned upstream apps set no strategy and roll over in place.
 
-Deploy jobs queue rather than cancel. The checks, e2e, builds, full-stack gate and verifies group by
-commit and never cancel, so every push to `main` is tested in full. A run whose checks pass after a
-newer push has landed skips its deploy stages, so an older run never migrates or deploys after a
-newer one, and the newest run ships every change. Only a [rollback](#release-record-and-rollback)
-puts an older commit back on an app. Migrate and each app's deploy each have one fixed group that
-never cancels, so each group runs one job at a time, and every waiting job keeps its turn. When a
-rollout fails on a transient host-capacity refusal, Fly rolls back cleanly, so re-run the failed
-job.
+Pushes to `main` queue in one concurrency group and never cancel, so every merge reaches its tests
+and a release never stops halfway. GitHub keeps one waiting run per group: a newer waiting run
+replaces an older one that has not started, and the newer run contains the older commit. Migrate and
+each app's deploy also have a job-level group that never cancels, so a rerun of an old run waits for
+a newer rollout, and every waiting job keeps its turn. A rerun of an old run ships nothing for an
+app that runs a newer commit, so an older run never migrates or deploys after a newer one, and the
+newest run ships every change. Only a [rollback](#release-record-and-rollback) puts an older commit
+back on an app. When a rollout fails on a transient host-capacity refusal, Fly rolls back cleanly,
+so re-run the failed job.
 
 ### Release record and rollback
 
@@ -192,11 +221,18 @@ with no recorded release yet is left serving the broken release, reported in the
 
 ### Fleet verification
 
-The `verify-fleet` job runs `deploy verify` on every green push that no newer run replaced, even
-when every deploy leg skipped. It asserts every manifest app is online and current, so it catches an
-app at zero machines or a fleet behind HEAD. A rolled-back app reads stale there by design. It also
-checks each private entry's addresses ([networking](#networking)), each declared scheduled machine
-against the app's image, and each shared secret's digests across its declaring apps.
+The `verify` job runs `deploy verify` on every release, even when every deploy leg shipped nothing.
+It checks only the apps that this run deployed, which the `manifest` job listed, and passes when the
+run deployed none. An app that this run never touched can fail for a reason that is not this run's,
+such as Fly refusing to wake a suspended machine, so the job leaves it out. Run by hand with no
+`IMAGE_REFS`, `deploy verify` checks every app.
+
+For each app, `deploy verify` checks that the app is online and current, so it catches an app at
+zero machines or a fleet behind HEAD. A rolled-back app reads stale there by design. It also checks
+each private entry's addresses ([networking](#networking)), each declared scheduled machine against
+the app's image, and each shared secret's digests across the checked apps that declare it. It then
+runs the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads it,
+and the served commit against the run's commit. A run that deployed no app skips the doctor.
 
 ### Scheduled machines
 
@@ -233,4 +269,5 @@ one.
 The error tracker and the analytics dashboard ship pinned upstream images. Neither sits in the turbo
 task graph, so their staleness triggers are path globs, and upgrading either is a tag bump. The
 tracker's tag is in its Dockerfile, which adds object storage for uploaded files over the stock
-image. The dashboard's is in its `fly.toml`.
+image. The dashboard's is in its `fly.toml`, followed by the digest of that tag's image, which a
+bump replaces.

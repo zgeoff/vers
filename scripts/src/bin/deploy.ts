@@ -1,3 +1,4 @@
+import { appendFile } from 'node:fs/promises';
 import { BUNDLED_CONTENT_VERSION } from '@vers/content-version';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
@@ -5,8 +6,9 @@ import { readLatestRelease, recordRelease } from '@vers/release-registry';
 import type { ReleaseRow } from '@vers/release-registry';
 import { $ } from 'bun';
 import { define } from 'gunshi';
+import type { Args } from 'gunshi';
 import type { Kysely } from 'kysely';
-import { applyBuild } from '../deploy/apply-build';
+import invariant from 'tiny-invariant';
 import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
@@ -19,8 +21,11 @@ import { DEPLOY_BOUNDS } from '../deploy/deploy-bounds';
 import { findStaleReason } from '../deploy/find-stale-reason';
 import { formatImageEnv } from '../deploy/format-image-env';
 import { formatMachineTable } from '../deploy/format-machine-table';
+import { imageRefsSchema } from '../deploy/image-refs';
+import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
 import { PINNED_BUN_VERSION, loadEngineHash } from '../deploy/load-engine-hash';
+import { pinImageRef } from '../deploy/pin-image-ref';
 import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
@@ -41,27 +46,19 @@ import { requireEnvVar } from '../utils/require-env-var';
 import { runCommandLine } from '../utils/run-command-line';
 import { withDeadline } from '../utils/with-deadline';
 
-const deployCommand = define({
-  name: 'deploy',
-  description: 'deploy an app when its fleet is stale relative to HEAD',
-  args: DEPLOY_APP_ARGS,
-  run: async (ctx) => {
-    await runDeploy(ctx.values.app);
+// with --output, a command writes its value to the step's outputs itself, so a step that runs it
+// fails when it fails: `echo "name=$(command)"` writes an empty value and passes
+const OUTPUT_ARGS = {
+  output: {
+    description: 'append the value to GITHUB_OUTPUT under this name, in place of printing it',
+    metavar: 'name',
+    type: 'string',
   },
-});
-
-const buildCommand = define({
-  name: 'build',
-  description: 'build and push an app image when its fleet is stale relative to HEAD',
-  args: DEPLOY_APP_ARGS,
-  run: async (ctx) => {
-    await runBuild(ctx.values.app);
-  },
-});
+} as const satisfies Args;
 
 const cutoverCommand = define({
   name: 'cutover',
-  description: 'cut a stale app over to the image its build phase pushed for HEAD',
+  description: 'cut a stale app over to the image that the manifest job pinned in IMAGE_REFS',
   args: DEPLOY_APP_ARGS,
   run: async (ctx) => {
     await runCutover(ctx.values.app);
@@ -70,25 +67,29 @@ const cutoverCommand = define({
 
 const imagesCommand = define({
   name: 'images',
-  description: "print each buildable app's deployable image ref for HEAD as JSON",
-  args: {
-    env: {
-      description: 'print one IMAGE_<APP>=<ref> line per app, for GITHUB_ENV, in place of JSON',
-      type: 'boolean',
-    },
-  },
+  description:
+    "print each buildable app's image ref for HEAD, pinned by digest, and the apps this run ships, as JSON",
+  args: OUTPUT_ARGS,
   run: async (ctx) => {
-    const format = ctx.values.env === true ? 'env' : 'json';
+    await runImages(ctx.values.output);
+  },
+});
 
-    await runImages(format);
+const imageEnvCommand = define({
+  name: 'image-env',
+  description:
+    'print one IMAGE_<APP>=<ref> line per app, for GITHUB_ENV, from the refs in IMAGE_REFS',
+  run: () => {
+    runImageEnv();
   },
 });
 
 const verifyCommand = define({
   name: 'verify',
-  description: 'assert every app is online and current; any finding fails the run',
+  description:
+    'assert the apps this run deployed are online and current, from IMAGE_REFS; with no IMAGE_REFS, assert every app; any finding fails the run',
   run: async () => {
-    await runVerify();
+    await runVerify(readStaleApps());
   },
 });
 
@@ -114,10 +115,11 @@ const listCommand = define({
 const engineHashCommand = define({
   name: 'engine-hash',
   description: 'print the canonical sim engine bundle hash',
-  run: async () => {
+  args: OUTPUT_ARGS,
+  run: async (ctx) => {
     const hash = await loadEngineHash();
 
-    console.log(hash);
+    await writeValue(hash, ctx.values.output);
   },
 });
 
@@ -130,56 +132,6 @@ const sweepReplayCommand = define({
   },
 });
 
-async function runDeploy(app: string): Promise<void> {
-  const staleness = await checkTargetStaleness(app);
-
-  if (staleness.staleReason === null) {
-    await runReconcilesForCurrentTarget(staleness);
-
-    return;
-  }
-
-  const target = staleness.target;
-
-  console.log(`deploying ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
-
-  await setEngineHashEnv(target);
-
-  const image = target.dockerfile === undefined ? null : await applyBuild(target, staleness.sha);
-
-  await withReleaseDB(async (db) => {
-    await runRollout(db, target, staleness.sha, image);
-  });
-}
-
-async function runBuild(app: string): Promise<void> {
-  const staleness = await checkTargetStaleness(app);
-
-  const target = staleness.target;
-
-  if (staleness.staleReason === null) {
-    console.log(
-      `${target.app} is current at ${staleness.state.deployedSHA ?? 'unknown'} — skipping`,
-    );
-
-    return;
-  }
-
-  if (target.dockerfile === undefined) {
-    console.log(`${target.app} has no dockerfile — nothing to build`);
-
-    return;
-  }
-
-  console.log(`building ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
-
-  await setEngineHashEnv(target);
-
-  const image = await applyBuild(target, staleness.sha);
-
-  console.log(`pushed ${image}`);
-}
-
 async function runCutover(app: string): Promise<void> {
   const staleness = await checkTargetStaleness(app);
 
@@ -189,66 +141,86 @@ async function runCutover(app: string): Promise<void> {
     return;
   }
 
+  // the manifest job pins an image for every app, so the run ships only the apps its plan named:
+  // an app that it saw as current may have changed since, as when an older rerun finds a newer
+  // release rolled back, and that is not this run's to deploy
+  if (!(readStaleApps() ?? [app]).includes(app)) {
+    console.log(`${app} was current when this run planned its release — skipping`);
+
+    return;
+  }
+
   const target = staleness.target;
 
   console.log(`deploying ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
 
-  // the build phase already pushed this exact ref — both phases derive it from (app, HEAD), so
-  // nothing needs to travel between the jobs
-  const image =
-    target.dockerfile === undefined ? null : buildImageRef(target.app, staleness.sha).ref;
+  // the manifest job pinned the image this run pushed, and the full-stack gate booted that same
+  // ref, so a push of the same tag after the gate cannot change what ships
+  const image = target.dockerfile === undefined ? null : readImageRef(target.app);
 
   await withReleaseDB(async (db) => {
     await runRollout(db, target, staleness.sha, image);
   });
 }
 
-async function runImages(format: 'json' | 'env'): Promise<void> {
+async function runImages(output: string | undefined): Promise<void> {
   const manifest = await loadDeployManifest();
   const sha = await readHeadSHA();
 
-  const refs: Record<string, string> = {};
+  const images: Record<string, string> = {};
+  const stale: Array<string> = [];
 
-  await withReleaseDB(async (db) => {
-    for (const target of manifest.apps) {
-      if (target.dockerfile === undefined) {
-        continue;
-      }
+  for (const target of manifest.apps) {
+    const state = await readAppState(target.app);
 
-      const state = await readAppState(target.app);
+    const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
 
-      const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
-      const staleReason = findStaleReason(target, changes);
-
-      if (staleReason !== null) {
-        refs[target.app] = buildImageRef(target.app, sha).ref;
-        continue;
-      }
-
-      const release = await readLatestRelease(db, target.app);
-
-      if (release !== undefined) {
-        refs[target.app] = release.image;
-        continue;
-      }
-
-      const fleetImage = await readFleetImage(target.app);
-
-      if (fleetImage === null) {
-        throw new Error(
-          `${target.app} has no built ref, recorded release, or single fleet image to resolve`,
-        );
-      }
-
-      refs[target.app] = `${fleetImage.repository}:${fleetImage.tag}`;
+    if (findStaleReason(target, changes) !== null) {
+      stale.push(target.app);
     }
-  });
 
-  if (format === 'env') {
-    process.stdout.write(formatImageEnv(refs));
-  } else {
-    console.log(JSON.stringify(refs));
+    if (target.dockerfile !== undefined) {
+      images[target.app] = await pinImageRef(buildImageRef(target.app, sha));
+    }
   }
+
+  await writeValue(JSON.stringify({ images, stale } satisfies ImageRefs), output);
+}
+
+async function writeValue(value: string, output: string | undefined): Promise<void> {
+  if (output === undefined) {
+    console.log(value);
+
+    return;
+  }
+
+  await appendFile(
+    requireEnvVar('GITHUB_OUTPUT', 'the value goes in the step outputs'),
+    `${output}=${value}\n`,
+  );
+}
+
+function runImageEnv(): void {
+  process.stdout.write(formatImageEnv(readImageRefs().images));
+}
+
+function readImageRefs(): ImageRefs {
+  const text = requireEnvVar('IMAGE_REFS', 'the manifest job resolved the refs once, as JSON');
+
+  return imageRefsSchema.parse(JSON.parse(text));
+}
+
+// the apps this run ships, or null when no IMAGE_REFS says so, as in a manual run
+function readStaleApps(): ReadonlyArray<string> | null {
+  return process.env['IMAGE_REFS'] === undefined ? null : readImageRefs().stale;
+}
+
+function readImageRef(app: string): string {
+  const ref = readImageRefs().images[app];
+
+  invariant(ref !== undefined, `the manifest job pinned no image for ${app}`);
+
+  return ref;
 }
 
 interface TargetStaleness {
@@ -410,22 +382,6 @@ async function runRollback(target: DeployTarget, previous: ReleaseRow): Promise<
   );
 }
 
-const SIM_ENGINE_HASH_BUILD_ARG_NAMES = ['SIM_ENGINE_HASH', 'VITE_SIM_ENGINE_HASH'];
-
-async function setEngineHashEnv(target: DeployTarget): Promise<void> {
-  const buildArgs = target.buildArgsFromEnv ?? [];
-
-  if (!SIM_ENGINE_HASH_BUILD_ARG_NAMES.some((name) => buildArgs.includes(name))) {
-    return;
-  }
-
-  const hash = await loadEngineHashOnce();
-
-  for (const name of SIM_ENGINE_HASH_BUILD_ARG_NAMES) {
-    process.env[name] = hash;
-  }
-}
-
 async function runIPPostureReconcile(target: DeployTarget): Promise<void> {
   const ips = await readIPList(target.app);
 
@@ -525,10 +481,9 @@ const entry = define({
 const ran = await runCommandLine(process.argv.slice(2), entry, {
   output: console,
   subCommands: {
-    build: buildCommand,
     cutover: cutoverCommand,
-    deploy: deployCommand,
     'engine-hash': engineHashCommand,
+    'image-env': imageEnvCommand,
     images: imagesCommand,
     list: listCommand,
     preflight: preflightCommand,
