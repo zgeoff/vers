@@ -1,10 +1,11 @@
 ---
 name: project-ci-design
 description:
-  "vers's test budget and required checks, and the ci-design rule it adds to: vers keeps a
-  checks-web job beside the shared checks job. Covers where a new CI step or job goes, and which
-  jobs a release waits for. Load it beside ci-design before you add or change a workflow, a job or a
-  step in vers."
+  "vers's test budget and required checks, and each departure from the shared ci-design rules, with
+  its reason: a checks-web job beside the shared checks job, an images job in the release
+  environment, and a release of several jobs. Covers where a new CI step or job goes, and which jobs
+  a release waits for. Load it beside ci-design before you add or change a workflow, a job or a step
+  in vers."
 metadata:
   kind: rule-set
 ---
@@ -29,6 +30,29 @@ metadata:
 - Keep `size` in `pr.yml` with a read-only token, because it builds the pull request's own code. It
   posts no comment, and fails the pull request when the bundle passes a budget in
   `apps/web/package.json`. Only the `pr` job holds a write token.
+- Run the `images` job in the `release` environment, though it is a slow test. It reads
+  `SENTRY_AUTH_TOKEN`, the source-map upload token, which is a production credential, and the
+  environment admits `main` alone, so a dispatch on a branch fails there instead of reporting a
+  green run that built nothing. The job holds no Fly credential: it builds on the runner and pushes
+  to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
+- Store the images in `ghcr.io` instead of passing them between jobs as artifacts. Fly pulls its
+  image from a registry, and a package is public, because Fly cannot pull a private one. The owner
+  makes each new package public once, in its settings, and the `manifest` job fails until then.
+- Split the release into several jobs of `main.yml`, not one: `migrate`, `manifest`, `preflight`,
+  `full-stack-e2e`, `deploy` (one leg per app), `verify` and `infra`. Each runs in `release` and
+  waits for every test job. The database must migrate once, before any service rolls out, and the
+  deploy fans out per app, so one job cannot hold them.
+- Give each release job a concurrency group of its own, and `queue: max` on `migrate`, `deploy` and
+  `infra`, instead of the shared group. A cancelled flyctl rollout strands green machines, and Fly
+  then fails every later deploy with "found multiple image versions", so no run cancels a rollout
+  and no waiting run replaces another.
+- Run the `full-stack-e2e` gate inside the release chain, with no entry under `slow-tests`. It boots
+  the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
+  every job that changes production.
+- Keep `find-workflow-faults.ts` in `scripts`, which `bun test` runs. It checks what chex does not:
+  that the release jobs run in `release`, wait for every test job and for the full-stack gate, and
+  read no secret that only tests read, and that no job outside an environment reads a production
+  secret. chex's needs rule misses vers, which has no job named `release`.
 
 ## Where a step goes
 
@@ -39,11 +63,13 @@ metadata:
 - Add any other check as a step of `checks-web.yml`, which both workflows run.
 - Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
   job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
-  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`.
+  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. A new app
+  with a Dockerfile also gets a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
   in its `needs`. Give each job that changes production, which is `migrate`, `deploy` and `infra`,
   `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that lacks
-  any of them, or that reads a repository secret that only tests read. It also fails a job that
-  reads a secret other than the token of its own run without an `environment`.
+  the environment or any of the needs, or that reads a repository secret that only tests read. It
+  also fails a job that reads a secret other than the token of its own run without an `environment`.
+  chex checks the push-only `if:`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.
