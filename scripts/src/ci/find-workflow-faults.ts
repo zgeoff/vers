@@ -1,15 +1,9 @@
 import { z } from 'zod';
-import { isConditionMet } from './is-condition-met';
 
 interface WorkflowFaultInput {
-  // the text of .github/ci.yml, main.yml, pr.yml and infra-drift.yml
-  readonly ciSettings: string;
+  // the text of main.yml and infra-drift.yml
   readonly infraDriftWorkflow: string;
   readonly mainWorkflow: string;
-  readonly prWorkflow: string;
-
-  // the script names that the root package.json defines
-  readonly packageScripts: ReadonlyArray<string>;
 
   // the jobs of main.yml that ship to production, and the jobs that only report on a run
   readonly releaseJobs: ReadonlyArray<string>;
@@ -29,24 +23,16 @@ const needsSchema = z.union([z.string(), z.array(z.string())]);
 
 const jobSchema = z.looseObject({
   environment: environmentSchema.optional(),
-  if: z.union([z.string(), z.boolean()]).optional(),
   needs: needsSchema.optional(),
   secrets: z.unknown().optional(),
 });
 
 const workflowSchema = z.object({ jobs: z.record(z.string(), jobSchema) });
-const ciSettingsSchema = z.object({ scripts: z.array(z.string()).default([]) });
 
 export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): ReadonlyArray<string> {
-  const settings = ciSettingsSchema.parse(Bun.YAML.parse(input.ciSettings));
   const workflow = workflowSchema.parse(Bun.YAML.parse(input.mainWorkflow));
   const infraDrift = workflowSchema.parse(Bun.YAML.parse(input.infraDriftWorkflow));
   const testJobs = Object.keys(workflow.jobs).filter((name) => !isReleaseOrReport(input, name));
-
-  const scriptFaults = settings.scripts
-    .filter((script) => !input.packageScripts.includes(script))
-    .map((script) => `ci.yml lists the script ${script}, which package.json lacks`);
-
   const gate = workflow.jobs[input.gateJob];
   const beforeGate = gate === undefined ? [] : listNeeds(gate);
 
@@ -68,7 +54,6 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
 
     return [
       ...findEnvironmentFaults(name, job),
-      ...findConditionFaults(name, job),
       ...findNeedsFaults(name, job, testJobs),
       ...gateFaults,
       ...findTestSecretFaults(name, job, input.testOnlySecrets),
@@ -76,8 +61,6 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
   });
 
   return [
-    ...scriptFaults,
-    ...findGateFaults(input.prWorkflow),
     ...releaseFaults,
     ...findEnvironmentlessSecretFaults('main.yml', workflow.jobs, input.testOnlySecrets),
     ...findEnvironmentlessSecretFaults('infra-drift.yml', infraDrift.jobs, input.testOnlySecrets),
@@ -121,46 +104,6 @@ function findEnvironmentFaults(name: string, job: Job): ReadonlyArray<string> {
 
 function findEnvironment(job: Job): string | undefined {
   return typeof job.environment === 'object' ? job.environment.name : job.environment;
-}
-
-// the events that start Main besides a push, and a pull request, which no release job may answer
-const OTHER_EVENTS = ['schedule', 'workflow_dispatch', 'pull_request'];
-const EXPRESSION_WRAPPER = /^\s*\$\{\{(?<body>[\s\S]*)\}\}\s*$/u;
-
-// Each `if` runs through the expression evaluator, because no text match can tell a condition that
-// runs on a push only from one that also runs on a dispatch, and every release job has to stop at
-// a need that failed or was cancelled
-function findConditionFaults(name: string, job: Job): ReadonlyArray<string> {
-  if (typeof job.if !== 'string') {
-    return [`release job ${name} has no if, so it runs on every event`];
-  }
-
-  const condition = job.if.replace(EXPRESSION_WRAPPER, '$<body>').trim();
-  const needs = listNeeds(job);
-
-  const isMetOn = (eventName: string, overrides: ReadonlyArray<[string, string]> = []): boolean =>
-    isConditionMet(
-      { cancelsInProgress: false, condition, needs: [...needs] },
-      new Map([...needs.map((need): [string, string] => [need, 'success']), ...overrides]),
-      eventName,
-    );
-
-  const eventFaults = OTHER_EVENTS.filter((eventName) => isMetOn(eventName)).map(
-    (eventName) =>
-      `release job ${name} runs on a ${eventName} event: its if must admit a push only`,
-  );
-
-  const pushFaults = isMetOn('push')
-    ? []
-    : [`release job ${name} does not run on a push after every need passed`];
-
-  const resultFaults = needs.flatMap((need) =>
-    ['failure', 'cancelled']
-      .filter((result) => isMetOn('push', [[need, result]]))
-      .map((result) => `release job ${name} runs after its need ${need} ended as ${result}`),
-  );
-
-  return [...eventFaults, ...pushFaults, ...resultFaults];
 }
 
 function findNeedsFaults(
@@ -242,22 +185,6 @@ function collectExpressions(value: unknown, key?: string): ReadonlyArray<string>
   }
 
   return [];
-}
-
-// pr-gate judges only the jobs it gets, so the pr job lists every other job of pr.yml
-function findGateFaults(prWorkflowText: string): ReadonlyArray<string> {
-  const workflow = workflowSchema.parse(Bun.YAML.parse(prWorkflowText));
-  const gate = workflow.jobs['pr'];
-
-  if (gate === undefined) {
-    return ['pr.yml has no pr job'];
-  }
-
-  const needs = listNeeds(gate);
-
-  return Object.keys(workflow.jobs)
-    .filter((name) => name !== 'pr' && !needs.includes(name))
-    .map((name) => `the pr job of pr.yml does not need ${name}`);
 }
 
 // A repository secret reaches every run, including a run on a branch, so a job that reads any

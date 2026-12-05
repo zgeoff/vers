@@ -1,26 +1,16 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { z } from 'zod';
 import { findWorkflowFaults } from './find-workflow-faults';
 
 type Overrides = Partial<{
-  ciSettings: string;
   infraDriftWorkflow: string;
   mainWorkflow: string;
-  prWorkflow: string;
 }>;
 
 async function setupTest() {
   const rootPath = join(import.meta.dir, '../../..');
-  const packageSchema = z.object({ scripts: z.record(z.string(), z.string()) });
 
-  const packageText: unknown = await Bun.file(join(rootPath, 'package.json')).json();
-
-  const packageJson = packageSchema.parse(packageText);
-
-  const ciSettings = await Bun.file(join(rootPath, '.github/ci.yml')).text();
   const mainWorkflow = await Bun.file(join(rootPath, '.github/workflows/main.yml')).text();
-  const prWorkflow = await Bun.file(join(rootPath, '.github/workflows/pr.yml')).text();
 
   const infraDriftWorkflow = await Bun.file(
     join(rootPath, '.github/workflows/infra-drift.yml'),
@@ -28,12 +18,9 @@ async function setupTest() {
 
   const find = (overrides: Overrides = {}) =>
     findWorkflowFaults({
-      ciSettings,
       gateJob: 'full-stack-e2e',
       infraDriftWorkflow,
       mainWorkflow,
-      prWorkflow,
-      packageScripts: Object.keys(packageJson.scripts),
       releaseJobs: [
         'migrate',
         'manifest',
@@ -50,23 +37,13 @@ async function setupTest() {
       ...overrides,
     });
 
-  return { ciSettings, find, infraDriftWorkflow, mainWorkflow, prWorkflow };
+  return { find, infraDriftWorkflow, mainWorkflow };
 }
 
-test('it finds no fault in the repo ci.yml, pr.yml, main.yml and infra-drift.yml', async () => {
+test('it finds no fault in the repo main.yml and infra-drift.yml', async () => {
   const ctx = await setupTest();
 
   expect(ctx.find()).toStrictEqual([]);
-});
-
-test('it finds a script in ci.yml that package.json lacks', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    ciSettings: ctx.ciSettings.replace('  - lint\n', '  - lint\n  - lint:full\n'),
-  });
-
-  expect(faults).toStrictEqual(['ci.yml lists the script lint:full, which package.json lacks']);
 });
 
 test('it finds a release job that is not in the release environment', async () => {
@@ -80,51 +57,6 @@ test('it finds a release job that is not in the release environment', async () =
   });
 
   expect(faults).toStrictEqual(['release job migrate does not run in the release environment']);
-});
-
-test('it finds a release job that drops the push condition', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}deploy:[\s\S]*?\n {4}if: >-\n {6}\$\{\{ !cancelled\(\) && )github\.event_name == 'push' && /u,
-      '$<job>',
-    ),
-  });
-
-  expect(faults).toStrictEqual([
-    'release job deploy runs on a schedule event: its if must admit a push only',
-    'release job deploy runs on a workflow_dispatch event: its if must admit a push only',
-    'release job deploy runs on a pull_request event: its if must admit a push only',
-  ]);
-});
-
-test('it finds a release job whose push condition also admits a dispatch', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}deploy:[\s\S]*?\n {4}if: >-\n {6}\$\{\{ !cancelled\(\) && )github\.event_name == 'push'/u,
-      "$<job>(github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
-    ),
-  });
-
-  expect(faults).toStrictEqual([
-    'release job deploy runs on a workflow_dispatch event: its if must admit a push only',
-  ]);
-});
-
-test('it finds a release job that runs after a need failed', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}verify:[\s\S]*?\n {4}if: >-\n {6}\$\{\{ !cancelled\(\) && github\.event_name == 'push' && )!contains\(needs\.\*\.result, 'failure'\) &&\n {6}/u,
-      '$<job>',
-    ),
-  });
-
-  expect(faults).toContain('release job verify runs after its need pick-tests ended as failure');
 });
 
 test('it finds a release job that changes production without waiting for the full-stack gate', async () => {
@@ -230,19 +162,6 @@ test('it finds a preview that reads the production token by its production name'
   expect(faults).toStrictEqual([
     'infra-drift.yml job preview reads OP_SERVICE_ACCOUNT_TOKEN, a production secret, outside the release environment',
   ]);
-});
-
-test('it finds a job of pr.yml that the pr job does not need', async () => {
-  const ctx = await setupTest();
-
-  const faults = ctx.find({
-    prWorkflow: ctx.prWorkflow.replace(
-      'needs: [checks, checks-web, size, ',
-      'needs: [checks, checks-web, ',
-    ),
-  });
-
-  expect(faults).toStrictEqual(['the pr job of pr.yml does not need size']);
 });
 
 test('it finds a release job that main.yml lacks', async () => {

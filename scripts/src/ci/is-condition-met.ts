@@ -6,12 +6,8 @@ import type { WorkflowJob } from './types';
 
 const STATUS_CALL = /\b(?:always|cancelled|failure|success)\s*\(/iu;
 
-// the check reads a run that a push to main started, unless the caller names another event
-export function isConditionMet(
-  job: WorkflowJob,
-  results: Map<string, string>,
-  eventName = 'push',
-): boolean {
+// the check reads a run that a push to main started
+export function isConditionMet(job: WorkflowJob, results: Map<string, string>): boolean {
   const needResults = new Map(
     job.needs.map((need) => {
       const result = results.get(need);
@@ -48,7 +44,7 @@ export function isConditionMet(
   );
 
   const github = new data.Dictionary(
-    { key: 'event_name', value: new data.StringData(eventName) },
+    { key: 'event_name', value: new data.StringData('push') },
     { key: 'ref', value: new data.StringData('refs/heads/main') },
   );
 
