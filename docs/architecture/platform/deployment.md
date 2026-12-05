@@ -231,7 +231,7 @@ zero machines or a fleet behind HEAD. A rolled-back app reads stale there by des
 each private entry's addresses ([networking](#networking)), each declared scheduled machine against
 the app's image, and each shared secret's digests across the checked apps that declare it. It then
 runs the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads it,
-and the served commit against the run's commit.
+and the served commit against the run's commit. A run that deployed no app skips the doctor.
 
 ### Scheduled machines
 

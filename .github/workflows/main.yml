@@ -665,29 +665,35 @@ jobs:
           fly-api-token: ${{ secrets.FLY_API_TOKEN }}
 
       - name: Setup Node
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.2
 
       # the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads
       # it, and the served commit against this run's main, by the rule `deploy verify` applies. It
-      # reads only public pages
+      # reads only public pages. A run that deployed no app skips it, so the run never fails over a
+      # production state that it left alone
       # the e2e install brings Chromium's system packages but only its headless shell, and the verify
       # CLI launches the full Chromium
       - name: Install Chromium packages
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun run ci:install-e2e-browsers chromium
 
       - name: Install the verify browser
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun run verify:install-browser
 
       - name: Attach to prod
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify attach --target prod
 
       - name: Prod doctor
+        if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify doctor --target prod --json
 
       - name: Detach from prod
-        if: ${{ always() }}
+        if: ${{ always() && join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         run: bun verify detach --target prod
 
   # Applies the tested commit to the prod stack of infra/ when the program changed since the last
