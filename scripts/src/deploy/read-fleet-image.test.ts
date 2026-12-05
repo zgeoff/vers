@@ -114,7 +114,7 @@ test('it reads no single image from service machines on two digests', async () =
   expect(image).toBeNull();
 });
 
-test('it reads one image with no tag when its service machines share a digest under two tags', async () => {
+test('it reads one image with no tag when only some of its service machines carry the tag', async () => {
   const ctx = setupTest();
 
   ctx.listMachines([
