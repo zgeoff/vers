@@ -64,7 +64,7 @@ test('it finds a release job that changes production without waiting for the ful
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}migrate:[\s\S]*?\n {4}needs: \[pick-tests, checks, checks-web, python, e2e, images), full-stack-e2e\]/u,
+      /(?<job> {2}migrate:[\s\S]*?\n {4}needs: \[pick-tests, checks, checks-web, python, e2e, images, images-check), full-stack-e2e\]/u,
       '$<job>]',
     ),
   });

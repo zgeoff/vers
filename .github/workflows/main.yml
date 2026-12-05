@@ -165,15 +165,16 @@ jobs:
 
   # Builds every app image on the runner and pushes it to ghcr.io/zgeoff/<app> under the commit's
   # SHA, so the release ships the bytes the run tested and never builds them again. The job holds no
-  # Fly credential: it pushes with its own token. Only a push run stores anything: the daily run
-  # builds without pushing, so it never overwrites a tag the release reads. A new package starts
+  # Fly credential: it pushes with its own token. Only a push run stores anything: on the daily and
+  # dispatched runs the images-check job builds the same legs without pushing, with no write access
+  # to packages, so it never overwrites a tag the release reads. A new package starts
   # private and Fly cannot pull a private image, so the owner makes each package public once, in its
   # settings. docs/architecture/platform/container-builds.md covers the build. The job runs in
   # the release environment, which admits main alone and holds the source-map upload token, so a
   # dispatch on a branch fails at the environment and never reports a green run that built nothing.
   images:
     needs: [pick-tests, checks, checks-web]
-    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['images'] }}
+    if: ${{ github.event_name == 'push' && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -182,7 +183,7 @@ jobs:
     # one leg per image with a Dockerfile: the umami image is stock upstream and has none. A leg
     # that is missing here fails the manifest job, which finds no image to pin for the app.
     # An image that failed never stops the others.
-    strategy:
+    strategy: &images-strategy
       fail-fast: false
       matrix:
         include:
@@ -223,7 +224,7 @@ jobs:
           - app: vers-bugsink
             file: apps/bugsink/Dockerfile
     timeout-minutes: 20
-    steps:
+    steps: &images-steps
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 2
@@ -278,6 +279,17 @@ jobs:
           secrets: |
             ${{ matrix.is-web && format('SENTRY_AUTH_TOKEN={0}', secrets.SENTRY_AUTH_TOKEN) }}
 
+  images-check:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ github.event_name != 'push' && fromJSON(needs.pick-tests.outputs.runs)['images'] }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    strategy: *images-strategy
+    timeout-minutes: 20
+    steps: *images-steps
+
   # The release jobs run only on a push to main, in the release environment, and only after every
   # test job passed. Each ships the commit this run tested, and ships nothing when that commit is
   # the one a target already runs or an older one: the deploy CLI compares the commit with the
@@ -287,7 +299,7 @@ jobs:
 
   migrate:
     name: Migrate database
-    needs: [pick-tests, checks, checks-web, python, e2e, images, full-stack-e2e]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -327,7 +339,7 @@ jobs:
 
   manifest:
     name: Read deploy manifest
-    needs: [pick-tests, checks, checks-web, python, e2e, images]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -398,7 +410,7 @@ jobs:
 
   preflight:
     name: Check deploy env
-    needs: [pick-tests, checks, checks-web, python, e2e, images]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -441,7 +453,7 @@ jobs:
 
   full-stack-e2e:
     name: Full-stack E2E
-    needs: [pick-tests, checks, checks-web, python, e2e, images, manifest, preflight]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, manifest, preflight]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -546,6 +558,7 @@ jobs:
         python,
         e2e,
         images,
+        images-check,
         migrate,
         manifest,
         preflight,
@@ -616,7 +629,7 @@ jobs:
 
   verify:
     name: Verify
-    needs: [pick-tests, checks, checks-web, python, e2e, images, manifest, deploy]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, manifest, deploy]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -703,7 +716,7 @@ jobs:
   # green and posts to Discord. docs/runbooks/infra.md covers a held run.
   infra:
     name: Apply infra
-    needs: [pick-tests, checks, checks-web, python, e2e, images, full-stack-e2e]
+    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -842,6 +855,7 @@ jobs:
         python,
         e2e,
         images,
+        images-check,
         migrate,
         manifest,
         preflight,
@@ -883,10 +897,11 @@ jobs:
           ALERT_FAILED_JOBS: >-
             pick-tests=${{ needs.pick-tests.result }}, checks=${{ needs.checks.result }},
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
-            needs.e2e.result }}, images=${{ needs.images.result }}, migrate=${{ needs.migrate.result
-            }}, manifest=${{ needs.manifest.result }}, preflight=${{ needs.preflight.result }},
-            full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }},
-            verify=${{ needs.verify.result }}, infra=${{ needs.infra.result }}
+            needs.e2e.result }}, images=${{ needs.images.result }}, images-check=${{
+            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
+            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
+            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, verify=${{
+            needs.verify.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert
