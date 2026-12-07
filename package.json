@@ -142,7 +142,7 @@
       "lighthouse": "13.6.0",
       "lru-cache": "11.5.3",
       "msw": "3.0.4",
-      "ora": "9.4.1",
+      "ora": "10.0.0",
       "oxfmt": "0.74.0",
       "oxlint": "1.89.0",
       "oxlint-tsgolint": "7.0.2005",
