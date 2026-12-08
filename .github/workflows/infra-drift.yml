@@ -25,7 +25,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
-    uses: zgeoff/tools/.github/workflows/paths-changed.yml@a1b6958dd69dc9f92572b17f142193fbe2d3cf6a # main
+    uses: zgeoff/tools/.github/workflows/paths-changed.yml@224a6e0fc70d68bc0c9e1a95704fb4eb5ef101c8 # main
     with:
       paths: |
         infra/**
