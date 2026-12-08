@@ -1,5 +1,16 @@
 # Agent Guidelines
 
+## Vision
+
+Aim every design, build and review decision at these goals:
+
+- vers is an idle game with the depth of an ARPG: builds, loot and systems you can sink months into.
+- vers is multiplayer: you trade with, fight and rank against other players.
+- Your character keeps playing while you're away, and that progress counts as much as the progress
+  you watch.
+- Every player's progress is real, so a trade, a fight or a place on a leaderboard means something.
+- The systems combine, so players find builds and strategies nobody designed.
+
 ## Required reading
 
 Follow these rules in all work in vers. Find the rules for one kind of work in its skill and its
