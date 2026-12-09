@@ -42,9 +42,9 @@ bun verify action set-network --network online
 bun verify browser snapshot
 ```
 
-`second-device-sign-in` prints `data.tookOver`, which says whether the login asked to take over. The
-cut and the return of the network make the first device call the server at once. Read the account's
-sessions before and after the sign-in:
+`second-device-sign-in` prints `data.tookOver`, which says whether the login asked to take over.
+Cutting the network and bringing it back makes the first device call the server at once. Read the
+account's sessions before and after the sign-in:
 
 ```wringer
 bun verify db query "select s.id, s.created_at from sessions s join users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
@@ -55,4 +55,5 @@ bun verify db query "select s.id, s.created_at from sessions s join users u on u
 - The server shows a new run `active` several seconds after the start, and a run at node `0_0` ends
   by itself within about 15 s. Sign in on the second device as soon as the query shows the run
   `active`. When the run ended first, start a new one.
-- A redirect on `/login` that starts with `/_serverFn` is a bug: it names a server call, not a page.
+- A redirect on `/login` that starts with `/_serverFn` is a bug, because it names a server call
+  where a page belongs.

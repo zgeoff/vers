@@ -52,4 +52,4 @@ password.
   the game's state hook stops answering for the account.
 - A change of email or password can ask for a fresh login first, when the session is older than the
   step-up window. Log in again, and repeat the change.
-- Each change updates what every later map types. Note the new email or password.
+- Every later map types the account's email and password, so note the new ones after a change.
