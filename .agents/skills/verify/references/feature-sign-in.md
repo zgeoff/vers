@@ -31,6 +31,7 @@ Sign up first, as the [signup map](feature-signup.md) says. Log out, then log in
 ```wringer
 bun verify browser goto /settings
 bun verify browser click --role button --name "Log out"
+bun verify browser snapshot --until-text "Welcome to vers"
 bun verify browser goto /login
 bun verify browser type --role textbox --name Email --value wv-heron@qa.versidle.com
 bun verify browser type --role textbox --name Password --value Verify-pass-123
@@ -41,7 +42,8 @@ bun verify browser snapshot --until-text "Switch avatar"
 For a reset, open `/forgot-password` signed out, type the email, and click "Reset Password". Then
 run `bun verify action read-email --to wv-heron@qa.versidle.com --kind reset-password`, which prints
 the link's path in `data.path`, and open it with `bun verify browser goto <path>`. Type the new
-password twice, send the form, and log in with the new password.
+password into "New Password" and "Confirm Password", click "Reset Password", and log in with the new
+password on `/login`.
 
 To show a session began or ended, read the account's sessions before and after:
 

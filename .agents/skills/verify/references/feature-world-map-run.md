@@ -54,10 +54,10 @@ is set.
 
 ## Gotchas
 
-- A new avatar at node `0_0` usually falls within about 15 s. An avatar that has levelled up clears
-  the node and chains on, so the outcome may never show: drive the outcome with a new avatar, as the
-  [avatar-roster map](feature-avatar-roster.md) says. Snapshot the run screen as soon as
-  `Click to start` returns.
+- A new avatar at node `0_0` falls within a minute, often within 15 s. An avatar that has levelled
+  up clears the node and chains on, so the outcome may never show: drive the outcome with a new
+  avatar, as the [avatar-roster map](feature-avatar-roster.md) says. Snapshot the run screen as soon
+  as `Click to start` returns.
 - A fallen run loses a tenth of the avatar's XP into its current level. The outcome shows the XP
   before the loss, so the avatar's XP and the run's `settled_xp` come out lower than its figure.
 - `browser click` can't reach a node on the canvas, as the conventions say.

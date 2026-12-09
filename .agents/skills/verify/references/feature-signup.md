@@ -35,10 +35,26 @@ bun verify browser click --role button --name Verify
 bun verify browser snapshot --until-url /onboarding
 ```
 
-On `/onboarding`, type the username `wv_heron`, a name, and the password `Verify-pass-123` into
-"Password" and "Confirm Password". Tick the terms with
-`bun verify browser check --label "Agree to terms"`, then click "Create an Account", and wait with
-`--until-url /avatars/create`. Type the avatar name `Wvheron`, and click "Create Avatar".
+On `/onboarding`, fill the profile, tick the terms, and wait for the avatar form. The URL moves to
+`/avatars/create` before the form shows, so wait on its button's text:
+
+```wringer
+bun verify browser type --role textbox --name Username --value wv_heron
+bun verify browser type --role textbox --name Name --value "Heron Wren"
+bun verify browser type --role textbox --name Password --value Verify-pass-123
+bun verify browser type --role textbox --name "Confirm Password" --value Verify-pass-123
+bun verify browser check --label "Agree to terms"
+bun verify browser click --role button --name "Create an Account"
+bun verify browser snapshot --until-text "Create Avatar"
+```
+
+Name the first avatar, and wait for the game:
+
+```wringer
+bun verify browser type --role textbox --name Name --value Wvheron
+bun verify browser click --role button --name "Create Avatar"
+bun verify browser snapshot --until-url /explore
+```
 
 To show the account exists beyond the page, read its row before and after:
 
