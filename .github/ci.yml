@@ -9,6 +9,7 @@ scripts:
   - deadcode
   - format:check
   - typecheck
+  - verify:lint
 node-version: 24.22.2
 timeout-minutes: 15
 slow-tests:

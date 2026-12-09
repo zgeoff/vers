@@ -7,6 +7,8 @@ interface NetworkCut {
   readonly workerCount: number;
 }
 
+const WORKER_RESTORE_MS = 2000;
+
 const WORKER_TARGET_TYPES: ReadonlySet<string> = new Set(['service_worker', 'shared_worker']);
 
 const TargetInfoSchema = z.object({ targetId: z.string(), type: z.string() });
@@ -97,6 +99,19 @@ export async function createNetworkCut(
   const sendToWorkers = (method: string, params: object) =>
     Promise.all(workerSessionIDs.map((sessionId) => sendToWorker(sessionId, method, params)));
 
+  // A worker ends when its last page leaves the game, such as on a page load that fails offline, and
+  // an ended worker never answers. Each restore waits a bounded time, so `end` still brings the
+  // page back online: an ended worker has no network to restore.
+  const restoreWorkers = (params: object) =>
+    Promise.all(
+      workerSessionIDs.map((sessionId) =>
+        Promise.race([
+          sendToWorker(sessionId, 'Network.emulateNetworkConditions', params),
+          Bun.sleep(WORKER_RESTORE_MS),
+        ]),
+      ),
+    );
+
   const networkConditions = { downloadThroughput: -1, latency: 0, uploadThroughput: -1 };
 
   await sendToWorkers('Network.enable', {});
@@ -104,10 +119,7 @@ export async function createNetworkCut(
 
   return {
     end: async () => {
-      await sendToWorkers('Network.emulateNetworkConditions', {
-        ...networkConditions,
-        offline: false,
-      });
+      await restoreWorkers({ ...networkConditions, offline: false });
 
       await session.detach();
       await context.setOffline(false);

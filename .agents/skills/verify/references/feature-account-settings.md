@@ -1,0 +1,55 @@
+# account-settings
+
+A signed-in player sees their account on the Account tab of the settings screen, and changes its
+email address or its password there.
+
+## Sub-features
+
+- Account tab: `/settings` shows the username, the name, the email, and whether 2FA is on, with the
+  links "Change email", "Change password" and "Enable 2FA", and the "Log out" button.
+- Change email: `/account/change-email` takes a new address, and emails a code to it. The code
+  confirms the change, and the Account tab then shows the new address.
+- Change password: `/account/change-password` takes the current password and the new one twice. The
+  new password logs in, and the old one fails.
+- Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` link, and asks for an
+  authenticator code. Can't be driven: no command makes an authenticator code.
+- Settings tabs: Game, Audio and Interface. Placeholders, with nothing to drive.
+
+## How a user reaches it
+
+- The `Settings` link in the game's navigation, then the Account tab, which opens first.
+- Each change page also opens from its path while signed in.
+
+## How to drive it
+
+Sign up first, as the [signup map](feature-signup.md) says, and open the change from the Account
+tab:
+
+```wringer
+bun verify browser goto /settings
+bun verify browser click --role link --name "Change email"
+bun verify browser type --role textbox --name "New email address" --value wv-wren@qa.versidle.com
+bun verify browser click --role button --name "Change email"
+```
+
+Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, and type the code it prints as
+the page asks. For a password, click "Change password", fill "Current password", "New password" and
+"Confirm new password", and send the form.
+
+To show a change reached the account, read its row before and after, by its id, because the email
+itself changes:
+
+```wringer
+bun verify db query "select id, email, updated_at from users where username = 'wv_heron'"
+```
+
+Then log out and log in, as the [sign-in map](feature-sign-in.md) says, with the new email or
+password.
+
+## Gotchas
+
+- A new address keeps the `wv-` prefix and the `qa.versidle.com` domain, as the conventions say, or
+  the game's state hook stops answering for the account.
+- A change of email or password can ask for a fresh login first, when the session is older than the
+  step-up window. Log in again, and repeat the change.
+- Each change updates what every later map types. Note the new email or password.

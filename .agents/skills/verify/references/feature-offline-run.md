@@ -1,52 +1,54 @@
 # offline-run
 
-A player starts a run from a node of the world map. A SharedWorker in the browser plays the run.
-While the network is down, the worker keeps playing, and holds each run start and checkpoint that
-the server hasn't received in its outbox. When the network comes back, the worker sends its outbox.
-The replay service, which `up` starts with the others, then replays each run and marks it verified
-in the database.
+A run keeps playing while the network is down. The browser's run worker holds each run start and
+save that the server hasn't received in its outbox. When the network comes back, the worker sends
+the outbox, and the replay service verifies the run, as for any
+[world-map run](feature-world-map-run.md).
 
-Run this journey after the [signup journey](./feature-signup.md), in the same `bun verify up`, and
-before device-takeover, which signs this browser out. Put the account name you picked in the signup
-journey in place of `RUN`. Before you start, know these facts about the journey's commands:
+## Sub-features
 
-- The journey opens a map node with `bun verify action navigate-route`, because the map is a canvas,
-  which `browser click` can't reach.
-- The journey's first run is online, because that run loads the game's code into the page, which the
-  offline run needs.
-- `bun verify action set-network --network offline` cuts the network for the page and its worker,
-  and `--network online` brings it back.
-- In the database, a run is a row of `activities`. A run ends by itself about 15 s after it starts.
-  When `END RUN` is gone, the run already ended: go on with the journey.
-- Where a comment says to run a command every 2 s, loop it in the shell, and read the field the
-  comment names, as in
-  `for i in $(seq 15); do bun verify action read-game-state | tail -1 | jq -c .data.state.outbox; sleep 2; done`.
+- Offline start: a run starts with the network cut, once the game's code has loaded in the page.
+- Outbox: the worker keeps the run's start and its saves until the server takes them.
+- Save line: the run screen shows what this device saved and what the server holds, such as "server
+  has none" while offline.
+- Sync: when the network returns, the worker sends the outbox, and it empties.
+- Verify: the server stores the run, and the replay marks it verified.
+- Offline reload: a page loaded with the network cut. Can't be driven: `set-network` cuts the live
+  page and worker, and `browser goto` then fails to load the page.
 
-## Journey
+## How a user reaches it
 
-```bash
-bun verify use --feature offline-run
-bun verify action navigate-route --path /explore/node/0_0
-bun verify browser click --role link --name "Click to start"
-bun verify browser click --role button --name "END RUN"
+- Any run, started or playing while the device loses its network.
+
+## How to drive it
+
+Sign up first, as the [signup map](feature-signup.md) says. Play one run online first, as the
+[world-map-run map](feature-world-map-run.md) says: it loads the game's code, which an offline start
+needs. Then cut the network, and start a second run:
+
+```wringer
 bun verify action set-network --network offline
-# expect data.workers of 1 or more: the worker lost its network too
 bun verify action navigate-route --path /explore/node/0_0
 bun verify browser click --role link --name "Click to start"
 bun verify action read-game-state
-# expect data.state.liveRun, and an entry with its activityID in data.state.outbox.activityStarts
 bun verify browser click --role button --name "END RUN"
-bun verify db query "select a.id, a.status from activities a join avatars v on v.id = a.avatar_id join users u on u.id = v.user_id where u.email = 'wv-RUN@qa.versidle.com' order by a.created_at"
-# expect one row, the online run, stopped: the server has no row for the offline run
-bun verify action set-network --network online
-# run read-game-state every 2 s, for up to 30 s, until activityStarts and checkpoints are empty
-bun verify action read-game-state
-# run this query every 2 s, for up to 30 s, until both rows have a verified_at
-bun verify db query "select a.id, a.status, a.appended_head, a.verified_head, a.verified_at from activities a join avatars v on v.id = a.avatar_id join users u on u.id = v.user_id where u.email = 'wv-RUN@qa.versidle.com' order by a.created_at"
 ```
 
-## End state
+`read-game-state` shows the live run in `data.state.liveRun`, and its start and saves under
+`data.state.outbox`. Read the account's runs while offline and after, to show the server had no row
+for the run until the network came back:
 
-- The last `read-game-state` shows empty `activityStarts` and `checkpoints` in `data.state.outbox`.
-- The last `db query` prints two rows, both `stopped`, each with `verified_head` equal to
-  `appended_head` and a `verified_at`.
+```wringer
+bun verify db query "select a.id, a.status, a.appended_head, a.verified_head, a.verified_at from activities a join avatars v on v.id = a.avatar_id join users u on u.id = v.user_id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at"
+bun verify action set-network --network online
+```
+
+Run `read-game-state` again until the outbox's `activityStarts` and `checkpoints` are empty, then
+the query again until the run's `verified_at` is set.
+
+## Gotchas
+
+- `set-network` reports how many workers it cut in `data.workers`. With none, the worker never lost
+  its network, and the run isn't offline: load a game page, and cut it again.
+- A run that ends offline still waits in the outbox. Its row appears only after the network returns.
+- `read-game-state` answers only on a game page of a `qa.versidle.com` account.
