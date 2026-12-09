@@ -12,7 +12,8 @@ Follow the row for its exit code and `error.code` in [Exit codes](exit-codes.md)
   `bun verify doctor`, and drive the feature again. `done` warns with `stale-app` when the app runs
   older code than your worktree.
 - When the map is wrong, or you mean to change what it describes, follow
-  [Keep the map true](../SKILL.md#keep-the-map-true) to fix the map, and run `bun verify lint`.
+  [Keep the map true](edit-the-skill.md#keep-the-map-true) to fix the map, and run
+  `bun verify lint`.
 - When you can't check a path, such as a write that a read-only target refuses, or a path blocked by
   a bug your change didn't cause, name it in `--not-reached` and go on.
 

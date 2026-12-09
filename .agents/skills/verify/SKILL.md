@@ -5,7 +5,7 @@ description:
   says what you checked. Load it before you check a change in the running game, drive a feature, or
   put the verdicts in a PR.'
 metadata:
-  wringer-template: 'sha256:59f6e4e13a21'
+  wringer-template: 'sha256:30ce0ee0904c'
   wringer-command: bun verify
 ---
 
@@ -19,31 +19,31 @@ you could not check.
 
 - [Check a change](#check-a-change): drive what your change touches, `done`, then publish.
 - [What counts as proof](#what-counts-as-proof): the user's path, with trigger and end state.
-- [Drive this app](#drive-this-app): this repo's conventions and baseline.
-- [Write a map](#write-a-map): four sections, and one line for each sub-feature.
-- [Keep the map true](#keep-the-map-true): fix a wrong map in the same PR, assert no exact output,
-  and follow the item you created.
-- [Targets](#targets): a launch target, unless your task names another.
-- [Commands](#commands): `--help` before you guess a flag.
+- [Drive this app](#drive-this-app): this repo's targets, conventions and baseline.
 
 ## References
 
 - [Features](references/features.md): to find the feature your change touches, by area.
+- [Edit the skill](references/edit-the-skill.md): before you write or fix a map, or edit this skill
+  or the registry.
 - [When it goes wrong](references/when-it-goes-wrong.md): when a command fails, a feature misbehaves
   or `done` warns, and what to write in a verdict.
 - [Exit codes](references/exit-codes.md): what to do for a failed command's `error.code`.
 - [The envelope](references/envelope.md): to read a command's output, or print it in one line.
-- [Edit the skill](references/edit-the-skill.md): before you edit this skill, a map or the registry.
 
 ## Check a change
 
 A feature file is a map, with no steps to run in order. Decide what your change needs checked, and
-drive that. When anything goes wrong, read [When it goes wrong](references/when-it-goes-wrong.md).
+drive that. Run `bun verify --help` for the commands, and `bun verify <command> --help` for a
+command's flags, before you guess one. When anything goes wrong, read
+[When it goes wrong](references/when-it-goes-wrong.md).
 
 1. In [Features](references/features.md), find each feature your change touches or your task names,
    and read its map.
-2. Start the target your task names, or the first launch target in [Targets](#targets). Run
-   `bun verify doctor`. Expect: `data.passed: true`.
+2. Start the target your task names, or the first launch target in
+   [Drive this app](#drive-this-app). `up` starts a launch target's app from your worktree. `attach`
+   connects to an app that runs elsewhere, which never holds your edits. Run `bun verify doctor`.
+   Expect: `data.passed: true`.
 3. Take one feature at a time. Run `bun verify use --feature <feature>`, then drive each path your
    change can affect with the map's "How to drive it", and open each file in `evidence`.
 4. Before the next feature, run
@@ -72,10 +72,18 @@ Keep these rules in every check. A verdict is your claim that you kept them.
 
 ## Drive this app
 
-These hold for every feature, so keep them here and out of each map.
+These hold for every feature, so keep them here and out of each map. The help marks each command
+`[read]` or `[write]`, and a read-only target refuses each `[write]` command but `publish`.
 
 <!-- repo: conventions -->
 
+- Check a change on `local`: run `bun verify use --target local`, then `bun verify up`. It starts
+  Postgres in Docker, the services, the web server and an email stub, so it needs Docker.
+- `prod` is the deployed game at versidle.com, read-only: run `bun verify use --target prod`, then
+  `bun verify attach`, and drive only the landing page there. Its `doctor` check `served-build`
+  fails while main holds web app changes that versidle.com doesn't serve yet. Wait for the `Main`
+  workflow run of that merge, run `git fetch origin main`, and run `doctor` again.
+- Before the first run on either target, install Chromium with `bun run verify:install-browser`.
 - Each `bun verify up` starts an empty database and a signed-out browser. Drive the
   [landing page](references/feature-landing-page.md) first, while no one is signed in. Then sign up,
   as the [signup map](references/feature-signup.md) says, and play every other feature as that
@@ -96,107 +104,11 @@ These hold for every feature, so keep them here and out of each map.
   data behind them. The Market is behind the `market` flag, which the local stack leaves off.
 - Logging out, and the takeover in [device-takeover](references/feature-device-takeover.md), sign
   the browser out. Log back in on `/login` before you drive the next feature.
-
-<!-- /repo -->
-
-## Write a map
-
-Write each map in this shape, and keep it about this short:
-
-```markdown
-# <feature>
-
-<What the feature does for a user, in a sentence or two.>
-
-## Sub-features
-
-- <name>: <what exists, as a user sees it>
-- <name>: <what exists>. Can't be driven: <what blocks it>.
-
-## How a user reaches it
-
-- <each way in, such as a page and the button to press>
-
-## How to drive it
-
-<The commands that drive it, in a `wringer` block, and what each one is for.>
-
-## Gotchas
-
-- <what misleads an agent that drives this feature>
-```
-
-## Keep the map true
-
-- When a map disagrees with the app, or your change adds or changes behaviour, fix the map in the
-  same pull request.
-- Keep a map at the level of behaviour, and short enough to drive without reading the source. Split
-  a file when one of its sections needs its own preconditions.
-- When a feature needs another feature's setup, such as connecting an account, link that feature's
-  map instead of copying its steps.
-- Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
-  payload or a message's full text. Never use a command flag that fails on a mismatch, such as
-  `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
-  that check in the repo's tests.
-- To show a write happened, find the item your check created, and show its state before and after
-  the trigger. Never compare a count with a baseline, because another check's write changes the
-  count too.
-- Mark each path the repo's commands can't drive with what blocks it, so the next agent names that
-  path in `--not-reached` and drives the closest one.
-
-## Targets
-
-`up` starts a launch target's app from your worktree, and `down` stops it. `attach` connects to an
-app that runs elsewhere and never holds your edits, and `detach` leaves it running. `use --target`
-picks the target for later commands.
-
-<!-- repo: targets -->
-
-| Target  | Start with                                               | Access     | Notes                                                                                    |
-| ------- | -------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
-| `local` | `bun verify use --target local`, then `bun verify up`    | read-write | Starts Postgres in Docker, the services, the web server and an email stub. Needs Docker. |
-| `prod`  | `bun verify use --target prod`, then `bun verify attach` | read-only  | The deployed game at versidle.com. Drive only the landing page there.                    |
-
-Before the first run on either target, install Chromium with `bun run verify:install-browser`. On
-`prod`, `doctor`'s `served-build` check fails while main holds web app changes that versidle.com
-doesn't serve yet. Wait for the `Main` workflow run of that merge, run `git fetch origin main`, and
-run `doctor` again.
-
-<!-- /repo -->
-
-## Commands
-
-Run `bun verify --help` for the commands, each marked `[read]` or `[write]`, and
-`bun verify <command> --help` for a command's flags. A read-only target refuses each `[write]`
-command but `publish`.
-
-<!-- repo: commands -->
-
-- `action read-email --to <address>` waits for the last email to that address, and prints its code,
-  or the path of its link, such as a password reset's, for `browser goto`. When an older email to
-  the address may still be the last, such as the welcome email before a reset, pass
-  `--kind reset-password` or `--kind change-email`, and it waits for that kind.
-- `action second-device-sign-in` signs in on a second browser and confirms the takeover itself.
-  `--device second` points `navigate-route` and `read-game-state` at it, and `second-device-click`
-  and `second-device-snapshot` drive it.
-- `action read-game-state` reads the run worker's live run and its outbox, the run starts and saves
-  that the server hasn't received yet.
-- `action set-network --network offline` cuts the network for the page and its worker, and
-  `--network online` brings it back.
-- `action remove-account` deletes a `wv-` account with its avatars, runs and sessions, so you can
-  sign up again with its name in the same run.
 - `publish` uploads the evidence to the file host in `CLOUD_FILES_URL`. Run it in a subshell that
   reads the token from the 1Password reference in `CLOUD_FILES_TOKEN_REF`, so the token stays out of
   your shell:
   `(CLOUD_FILES_TOKEN="$(op read "$CLOUD_FILES_TOKEN_REF")" && export CLOUD_FILES_TOKEN && bun verify publish)`.
   When either variable is empty, run `bun verify publish --no-upload`, and say so in your reply.
-
-<!-- /repo -->
-
-<!-- repo: registry -->
-
-The registry, `apps/web/src/test-utils/verify/create-verify-registry.ts`, declares the targets,
-actions, doctor checks and features. CI runs `bun verify lint` on each PR.
 
 <!-- /repo -->
 
