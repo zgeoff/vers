@@ -1,5 +1,6 @@
 import type { Browser, BrowserContext } from '@playwright/test';
 import * as z from 'zod';
+import { settleWithin } from './settle-within';
 
 interface NetworkCut {
   readonly end: () => Promise<void>;
@@ -99,16 +100,16 @@ export async function createNetworkCut(
   const sendToWorkers = (method: string, params: object) =>
     Promise.all(workerSessionIDs.map((sessionId) => sendToWorker(sessionId, method, params)));
 
-  // A worker ends when its last page leaves the game, such as on a page load that fails offline, and
-  // an ended worker never answers. Each restore waits a bounded time, so `end` still brings the
-  // page back online: an ended worker has no network to restore.
+  // A worker ends when its last page leaves the game, such as on a page load that fails offline,
+  // and then never answers or has its session refused. An ended worker has no network to restore,
+  // so each restore is bounded and a refusal is dropped, and `end` still brings the page online.
   const restoreWorkers = (params: object) =>
     Promise.all(
       workerSessionIDs.map((sessionId) =>
-        Promise.race([
+        settleWithin(
           sendToWorker(sessionId, 'Network.emulateNetworkConditions', params),
-          Bun.sleep(WORKER_RESTORE_MS),
-        ]),
+          WORKER_RESTORE_MS,
+        ),
       ),
     );
 

@@ -105,17 +105,21 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     .action({
       name: 'read-email',
       summary:
-        'Read the code, or the path of the link, in the last email the Resend stub captured for --to, waiting up to 20 s for it',
+        'Read the code, or the path of the link, in the last email the Resend stub captured for --to, waiting up to 20 s for it. With --kind, wait until the last email is of that kind',
       effect: 'read',
       targets: ['local'],
-      input: z.strictObject({ to: z.email() }),
+      input: z.strictObject({
+        to: z.email(),
+        kind: z.enum(['any', 'welcome', 'reset-password', 'change-email']).default('any'),
+      }),
       data: z.strictObject({
         subject: z.string(),
         code: z.string().nullable(),
         path: z.string().nullable(),
       }),
       timeoutMs: 30_000,
-      run: (input, ctx) => readLastEmail(String(ctx.endpoints['resend']), input.to, ctx.signal),
+      run: (input, ctx) =>
+        readLastEmail(String(ctx.endpoints['resend']), input.to, input.kind, ctx.signal),
     })
     .action({
       name: 'load-page',

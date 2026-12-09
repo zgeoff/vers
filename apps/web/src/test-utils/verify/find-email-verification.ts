@@ -1,4 +1,5 @@
 import { findVerification } from '@vers/scripts';
+import type { VerificationKindOption } from '@vers/scripts';
 
 interface CapturedEmail {
   readonly subject: string;
@@ -12,11 +13,12 @@ export interface EmailVerification {
   readonly path: string | null;
 }
 
-// The last captured email decides: an older one to the same address holds a stale code. A reset
-// email carries a link where the others carry a code, so the path is the link's path and query,
-// which `browser goto` opens on the run's own web app.
+// The last captured email decides, because an older one to the same address holds a stale code.
+// A reset email carries a link, so the path is the link's path and query, which `browser goto`
+// opens on the run's own web app.
 export function findEmailVerification(
   emails: ReadonlyArray<CapturedEmail>,
+  kind: VerificationKindOption,
 ): EmailVerification | null {
   const last = emails.at(-1);
 
@@ -24,7 +26,7 @@ export function findEmailVerification(
     return null;
   }
 
-  const found = findVerification(last, 'any');
+  const found = findVerification(last, kind);
 
   if (found === null) {
     return null;

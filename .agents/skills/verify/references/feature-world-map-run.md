@@ -28,8 +28,9 @@ The server's replay service then replays the run, and pays its XP and items once
 
 ## How to drive it
 
-Sign up first, as the [signup map](feature-signup.md) says. Open a node, start a run, and wait for
-the avatar to fall:
+Sign up first, as the [signup map](feature-signup.md) says, and play with the avatar that signup
+makes. A new avatar falls at node `0_0`, while one that has levelled up may clear it and chain on,
+as the gotchas say. Open the node, start a run, and wait for the avatar to fall:
 
 ```wringer
 bun verify action navigate-route --path /explore/node/0_0

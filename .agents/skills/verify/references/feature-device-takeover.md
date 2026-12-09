@@ -43,8 +43,9 @@ bun verify browser snapshot
 ```
 
 `second-device-sign-in` prints `data.tookOver`, which says whether the login asked to take over.
-Cutting the network and bringing it back makes the first device call the server at once. Read the
-account's sessions before and after the sign-in:
+Cutting the network and bringing it back makes the first device send its queued saves at once. With
+none queued it calls nothing, so cut and restore again until the first device leaves the game. Read
+the account's sessions before and after the sign-in:
 
 ```wringer
 bun verify db query "select s.id, s.created_at from sessions s join users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"

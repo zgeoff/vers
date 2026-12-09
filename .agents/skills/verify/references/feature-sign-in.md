@@ -39,9 +39,9 @@ bun verify browser snapshot --until-text "Switch avatar"
 ```
 
 For a reset, open `/forgot-password` signed out, type the email, and click "Reset Password". Then
-run `bun verify action read-email --to wv-heron@qa.versidle.com`, which prints the link's path in
-`data.path`, and open it with `bun verify browser goto <path>`. Type the new password twice, send
-the form, and log in with the new password.
+run `bun verify action read-email --to wv-heron@qa.versidle.com --kind reset-password`, which prints
+the link's path in `data.path`, and open it with `bun verify browser goto <path>`. Type the new
+password twice, send the form, and log in with the new password.
 
 To show a session began or ended, read the account's sessions before and after:
 

@@ -8,8 +8,8 @@ services. No command here writes game data, so drive it on `local` or on `prod`.
 
 - Landing page: the `Welcome to vers` heading, the `Log in` and `Sign up` links, and the sections
   about the game below them. The page raises no console error while it loads.
-- Health endpoint: `/health` answers with `ok` and the commit it serves. The commit is `null` on
-  `local`.
+- Health endpoint: `/health` answers whether the server is up, and which commit it serves. A `local`
+  run serves no commit.
 - RPC proxy: a call to a service through `/api/rpc/` with no session gets the contract's typed
   `UNAUTHORIZED` error, with the reason `missing-session`.
 

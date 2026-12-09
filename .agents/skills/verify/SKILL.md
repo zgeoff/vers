@@ -173,7 +173,9 @@ command but `publish`.
 <!-- repo: commands -->
 
 - `action read-email --to <address>` waits for the last email to that address, and prints its code,
-  or the path of its link, such as a password reset's, for `browser goto`.
+  or the path of its link, such as a password reset's, for `browser goto`. When an older email to
+  the address may still be the last, such as the welcome email before a reset, pass
+  `--kind reset-password` or `--kind change-email`, and it waits for that kind.
 - `action second-device-sign-in` signs in on a second browser and confirms the takeover itself.
   `--device second` points `navigate-route` and `read-game-state` at it, and `second-device-click`
   and `second-device-snapshot` drive it.
