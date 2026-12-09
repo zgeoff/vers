@@ -1,38 +1,51 @@
 # avatar-roster
 
-A player keeps several avatars. The `Switch avatar (<name>)` link in the game's navigation opens the
-roster on `/avatars`, which lists a card for each avatar and marks the active one `Active`.
-`+ Create avatar` adds an avatar and makes it the active one. A click on another avatar's card makes
-that avatar active. The server stores the choice, so a fresh page load still plays as that avatar.
+A player keeps several avatars and plays as one at a time. The roster lists them, adds one in either
+economy mode, and switches the active one. The server stores the choice, so a fresh page load plays
+as the same avatar. The avatar screen shows the active avatar's level and XP.
 
-Run this journey after the [signup journey](./feature-signup.md), in the same `bun verify up`. Put
-the account name you picked there in place of `RUN`. The signup journey made the avatar `WvRUN`, and
-this journey adds `WvRUNb`. To run this journey again, run `bun verify up --restart` and the signup
-journey first. Avatar names are unique, so a second `WvRUNb` fails.
+## Sub-features
 
-## Journey
+- Roster: `/avatars` lists a card for each avatar, with its name, level and economy mode, and marks
+  the active one `Active`. A click on another card makes that avatar active.
+- Create avatar: `/avatars/create` takes a name and an economy mode, Trade or Self-Found. "Create
+  Avatar" adds the avatar, makes it active, and opens `/explore`.
+- Active avatar: the game's navigation shows a `Switch avatar (<name>)` link for the active avatar.
+- Avatar screen: `/avatar` shows the active avatar's name, level and XP on its Sheet tab. Its other
+  panels and the Passive Tree tab are placeholders.
 
-```bash
-bun verify use --feature avatar-roster
-bun verify browser click --role link --name "Switch avatar (WvRUN)"
-bun verify browser click --role link --name "+ Create avatar"
-bun verify browser type --role textbox --name Name --value WvRUNb
+## How a user reaches it
+
+- The `Switch avatar (<name>)` link in the game's navigation opens the roster.
+- The `+ Create avatar` link on the roster, or `/avatars/create`.
+- The `Avatar` link in the game's navigation opens the avatar screen.
+
+## How to drive it
+
+Sign up first, as the [signup map](feature-signup.md) says, which makes the first avatar, such as
+`Wvheron`. Add a second one in the other mode:
+
+```wringer
+bun verify browser goto /avatars
+bun verify browser click --text "+ Create avatar"
+bun verify browser type --role textbox --name Name --value Wvheronb
+bun verify browser check --role radio --name Self-Found
 bun verify browser click --role button --name "Create Avatar"
-# the click returns before the page moves, so the snapshot shows the page; expect /explore
-bun verify browser snapshot
-bun verify browser click --role link --name "Switch avatar (WvRUNb)"
-bun verify browser snapshot
-# a card's button name starts with its avatar's name, such as "WvRUN Level 1 · Trade"
-bun verify browser click --role button --name "<the button name of the WvRUN card in the snapshot>"
-# goto loads the page from the server, so it shows what the server stored
-bun verify browser goto /explore
-bun verify browser snapshot
-bun verify db query "select a.name from active_avatars aa join avatars a on a.id = aa.avatar_id join users u on u.id = aa.user_id where u.email = 'wv-RUN@qa.versidle.com'"
+bun verify browser snapshot --until-text "Switch avatar (Wvheronb)"
 ```
 
-## End state
+A card's button name starts with the avatar's name, its level and its mode, such as
+`Wvheron Level 1 · Trade`. Click it on `/avatars` to switch, then load a page from the server with
+`browser goto /explore`, and read the navigation link. To show what the server stored, read the
+account's avatars before and after:
 
-- The `snapshot` of the roster, the one after `Switch avatar (WvRUNb)`, lists two avatar cards, and
-  only the `WvRUNb` card says `Active`.
-- The last `snapshot` has a `Switch avatar (WvRUN)` link.
-- The `db query` prints one row, `WvRUN`.
+```wringer
+bun verify db query "select a.name, a.mode, a.level, a.xp, aa.avatar_id is not null as active from avatars a join users u on u.id = a.user_id left join active_avatars aa on aa.avatar_id = a.id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at"
+```
+
+## Gotchas
+
+- Avatar names are unique across the database, so a second run of the same name fails. Pick a new
+  one, or start again after `up --restart`.
+- The roster's card for the active avatar has `Active` at the end of its button name.
+- Level and XP change only after a run settles. See [world-map-run](feature-world-map-run.md).

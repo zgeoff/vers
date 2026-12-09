@@ -1,63 +1,77 @@
 # signup
 
-Sign up on `/signup` with an email address, type the 6-character code from the welcome email, fill
-in the onboarding form, and create a first avatar. The game then opens on `/explore`. The `local`
-target sends each email to a stub, and `bun verify action read-email` prints the code of the last
-one in `data.code`.
+A new player signs up with an email address, types the 6-character code from the welcome email,
+fills in a profile, and creates a first avatar. The game then opens on the world map, signed in.
+Every other feature plays as the account this one makes.
 
-`bun verify up` starts an empty database. Run this journey first after each `up` or `up --restart`:
-the other journeys play as the account it makes.
+## Sub-features
 
-Before you start:
+- Email step: `/signup` takes an email address, and moves to `/verify-otp`, which asks for the code.
+- Welcome email: the email service sends a code, which the local stub captures.
+- Code step: six code boxes. A code typed into the first box fills all six.
+- Profile: `/onboarding` takes a username, a name, a password twice, the terms checkbox and
+  "Remember me", which starts ticked. "Create an Account" stores the user and signs in.
+- First avatar: `/avatars/create` takes a name and an economy mode, Trade or Self-Found. "Create
+  Avatar" opens `/explore`, with a `Switch avatar (<name>)` link in the game's navigation.
 
-- Pick an account name of 3 to 6 lowercase letters, such as `heron`. Put it in place of `RUN` in
-  this journey and in every other one, as you typed it: `heron` makes `wv-heron@qa.versidle.com` and
-  the avatar `Wvheron`. An avatar name takes letters only, so a digit breaks `Create Avatar`.
-- Keep the `wv-` prefix and the `qa.versidle.com` domain. The game's state hook answers only for
-  that domain, and `remove-account` removes only `wv-` accounts.
-- Tick the terms checkbox by clicking its label by `--ref`. The checkbox input is hidden, so a click
-  on `--role checkbox` times out. The snapshot shows the label as
-  `generic [ref=eN]: Agree to terms`, next to the checkbox.
-- When a page shows "Something went wrong", you sent its form within 1.5 s of the page loading.
-  Click the submit button again.
+## How a user reaches it
 
-## Journey
+- The `Sign up` link on the landing page, or `/signup`.
+- The `Create an account` link on `/login`.
+- The link in the welcome email opens `/verify-otp` with the code filled in.
 
-```bash
-bun verify use --feature signup
+## How to drive it
+
+Use the account name from the conventions, such as `heron`. The code changes with each email, so
+read it with `bun verify action read-email --to wv-heron@qa.versidle.com`, and type it with
+`bun verify browser type --role textbox --name "pin code 1 of 6" --value <code>`.
+
+```wringer
 bun verify browser goto /signup
-bun verify browser type --role textbox --name Email --value wv-RUN@qa.versidle.com
+bun verify browser type --role textbox --name Email --value wv-heron@qa.versidle.com
 bun verify browser click --role button --name Signup
-# expect data.url on /verify-otp
-bun verify browser snapshot
-# waits up to 20 s for the email
-bun verify action read-email --to wv-RUN@qa.versidle.com
-# typing the code into the first box fills all six
-bun verify browser type --role textbox --name "pin code 1 of 6" --value "<data.code from read-email>"
+bun verify browser snapshot --until-url /verify-otp
 bun verify browser click --role button --name Verify
-# expect data.url on /onboarding
-bun verify browser snapshot
-bun verify browser type --role textbox --name Username --value wv_RUN
-bun verify browser type --role textbox --name Name --value "Verify Player"
-bun verify browser type --role textbox --name Password --value Verify-pass-123
-bun verify browser type --role textbox --name "Confirm Password" --value Verify-pass-123
-bun verify browser snapshot
-bun verify browser click --ref "<ref of the Agree to terms label in the snapshot>"
-bun verify browser click --role button --name "Create an Account"
-# expect data.url on /avatars/create
-bun verify browser snapshot
-bun verify browser type --role textbox --name Name --value WvRUN
-bun verify browser click --role button --name "Create Avatar"
-# expect data.url on /explore
-bun verify browser snapshot
-bun verify db query "select u.username, a.name from users u join avatars a on a.user_id = u.id where u.email = 'wv-RUN@qa.versidle.com'"
+bun verify browser snapshot --until-url /onboarding
 ```
 
-A `click` returns before the page moves, so its `data.url` can still name the old page. Check each
-`# expect data.url` comment against the `snapshot` after it. When that snapshot is on another page,
-fix what it shows, and click again.
+On `/onboarding`, fill the profile, tick the terms, and wait for the avatar form. The URL moves to
+`/avatars/create` before the form shows, so wait on its button's text:
 
-## End state
+```wringer
+bun verify browser type --role textbox --name Username --value wv_heron
+bun verify browser type --role textbox --name Name --value "Heron Wren"
+bun verify browser type --role textbox --name Password --value Verify-pass-123
+bun verify browser type --role textbox --name "Confirm Password" --value Verify-pass-123
+bun verify browser check --label "Agree to terms"
+bun verify browser click --role button --name "Create an Account"
+bun verify browser snapshot --until-text "Create Avatar"
+```
 
-- The last `snapshot` has a `Switch avatar (WvRUN)` link in the game's navigation.
-- The `db query` prints one row: `wv_RUN` and `WvRUN`.
+Name the first avatar, and wait for the game:
+
+```wringer
+bun verify browser type --role textbox --name Name --value Wvheron
+bun verify browser click --role button --name "Create Avatar"
+bun verify browser snapshot --until-url /explore
+```
+
+To show the account exists beyond the page, read its row before and after:
+
+```wringer
+bun verify db query "select u.username, a.name, a.mode from users u join avatars a on a.user_id = u.id where u.email = 'wv-heron@qa.versidle.com'"
+```
+
+## Gotchas
+
+- A taken email address still moves on to `/verify-otp`, and gets an email that says the account
+  exists, with no code, so `read-email` times out. Pick another name, or run `action remove-account`
+  on the old account first.
+- A Signup click within 1.5 s of `browser goto` lands inside the form's window, as the conventions
+  say. Click it again.
+- The terms `browser check` takes about 15 s and then succeeds, because a styled box covers the
+  input, and the check waits out its timeout before it clicks the input itself.
+- `read-email` reads the last email to the address. After a second Signup click, it waits for the
+  new email, and the older code no longer works.
+- An avatar name with a digit or a space stays on the form, and marks the Name field invalid with a
+  message under it.

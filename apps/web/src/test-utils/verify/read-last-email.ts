@@ -1,6 +1,8 @@
+import type { VerificationKindOption } from '@vers/scripts';
 import { WringerError } from '@wringer/core';
 import { z } from 'zod';
-import { findEmailCode } from './find-email-code';
+import { findEmailVerification } from './find-email-verification';
+import type { EmailVerification } from './find-email-verification';
 
 const capturedEmailSchema = z.object({ subject: z.string(), html: z.string(), text: z.string() });
 const capturedEmailsSchema = z.object({ emails: z.array(capturedEmailSchema) });
@@ -8,13 +10,14 @@ const pollMs = 250;
 const waitMs = 20_000;
 
 // The email service sends from a job queue, so the stub captures the mail a moment after the page
-// moves on; this polls until the last mail to the address carries a code. It calls the stub itself,
+// moves on; this polls until the last mail to the address is of `kind` and carries a code or a link. It calls the stub itself,
 // because the run's http driver points at the web app.
 export async function readLastEmail(
   resendURL: string,
   to: string,
+  kind: VerificationKindOption,
   signal: AbortSignal,
-): Promise<{ subject: string; code: string }> {
+): Promise<EmailVerification> {
   const deadline = Date.now() + waitMs;
 
   while (Date.now() < deadline && !signal.aborted) {
@@ -25,7 +28,7 @@ export async function readLastEmail(
     const body: unknown = await response.json();
 
     const captured = capturedEmailsSchema.parse(body);
-    const found = findEmailCode(captured.emails);
+    const found = findEmailVerification(captured.emails, kind);
 
     if (found !== null) {
       return found;
@@ -35,7 +38,7 @@ export async function readLastEmail(
   }
 
   throw new WringerError('check-failed', {
-    message: `The Resend stub captured no email with a code for ${to} within ${waitMs} ms.`,
-    hint: 'Check the address, and that the form moved on to the code step.',
+    message: `The Resend stub captured no ${kind} email with a code or a link for ${to} within ${waitMs} ms.`,
+    hint: 'Check the address and --kind, and that the form moved on to the code step.',
   });
 }

@@ -5,7 +5,6 @@ import type { Wringer } from '@wringer/core';
 import { db } from '@wringer/db';
 import { http } from '@wringer/http';
 import { z } from 'zod';
-import { featurePaths, ignoredPaths, sharedPaths } from './feature-paths';
 import { game } from './game/game';
 import { deviceSchema, gameServiceContract } from './game/game-service-contract';
 import { toCredentialedURL } from './local/create-postgres-container';
@@ -46,254 +45,275 @@ const refusalHint =
 // The registry's name is not `vers`: gunshi reads a command group named like the program as the
 // program itself.
 export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
-  return (
-    createWringer({ name: 'vers-verify' })
-      .use(browser({ executablePath: options.chromiumLauncher, actionTimeoutMs: 15_000 }))
-      .use(http({}))
-      .use(db({}))
-      .use(game({ devtoolsPort: options.devtoolsPort }))
-      .target('local', {
-        mode: 'launch',
-        access: 'read-write',
+  return createWringer({ name: 'vers-verify' })
+    .use(browser({ executablePath: options.chromiumLauncher, actionTimeoutMs: 15_000 }))
+    .use(http({}))
+    .use(db({}))
+    .use(game({ devtoolsPort: options.devtoolsPort }))
+    .target('local', {
+      mode: 'launch',
+      access: 'read-write',
 
-        // a fresh database, a signed-out browser and a stub mailbox: the evidence holds no
-        // player's data
-        evidence: 'upload',
-        refusalHint,
-        host: local(),
-        launch: () => ({
-          command: [process.execPath, stackPath],
-          ready: (line) =>
-            line['event'] === 'ready'
-              ? Object.fromEntries(
-                  Object.entries(line).flatMap(([key, value]) =>
-                    key === 'event' ? [] : [[key, String(value)]],
-                  ),
-                )
-              : null,
+      // a fresh database, a signed-out browser and a stub mailbox: the evidence holds no
+      // player's data
+      evidence: 'upload',
+      refusalHint,
+      host: local(),
+      launch: () => ({
+        command: [process.execPath, stackPath],
+        ready: (line) =>
+          line['event'] === 'ready'
+            ? Object.fromEntries(
+                Object.entries(line).flatMap(([key, value]) =>
+                  key === 'event' ? [] : [[key, String(value)]],
+                ),
+              )
+            : null,
+      }),
+      drivers: {
+        browser: () => ({}),
+        http: () => ({ healthPath: '/health' }),
+        db: (ctx) => ({
+          via: 'sql',
+          adapter: 'postgres',
+          url: toCredentialedURL(String(ctx.endpoints['db'])),
         }),
-        drivers: {
-          browser: () => ({}),
-          http: () => ({ healthPath: '/health' }),
-          db: (ctx) => ({
-            via: 'sql',
-            adapter: 'postgres',
-            url: toCredentialedURL(String(ctx.endpoints['db'])),
-          }),
-          game: () => ({}),
-        },
-      })
-      .target('prod', {
-        mode: 'attach',
-        access: 'read-only',
+        game: () => ({}),
+      },
+    })
+    .target('prod', {
+      mode: 'attach',
+      access: 'read-only',
 
-        // the smoke reads sign in as nobody, so their evidence holds no player's data
-        evidence: 'upload',
-        refusalHint:
-          'prod is the deployed game at versidle.com, and it is read-only. Leave the write undone, skip `done` for this feature, and report the write you needed.',
-        host: local(),
-        endpoints: () => ({ web: prodOrigin }),
-        drivers: {
-          browser: () => ({}),
-          http: () => ({
-            healthPath: '/health',
+      // the smoke reads sign in as nobody, so their evidence holds no player's data
+      evidence: 'upload',
+      refusalHint:
+        'prod is the deployed game at versidle.com, and it is read-only. Leave the write undone, skip `done` for this feature, and report the write you needed.',
+      host: local(),
+      endpoints: () => ({ web: prodOrigin }),
+      drivers: {
+        browser: () => ({}),
+        http: () => ({
+          healthPath: '/health',
 
-            // a read in all but method: an anonymous call answers the contract's typed UNAUTHORIZED
-            readOnly: { allow: [{ method: 'POST', path: anonymousRPCPath }] },
-          }),
-          game: () => ({}),
-        },
-      })
-      .action({
-        name: 'read-email',
-        summary:
-          'Read the code in the last email the Resend stub captured for --to, waiting up to 20 s for it',
-        effect: 'read',
-        targets: ['local'],
-        input: z.strictObject({ to: z.email() }),
-        data: z.strictObject({ subject: z.string(), code: z.string() }),
-        timeoutMs: 30_000,
-        run: (input, ctx) => readLastEmail(String(ctx.endpoints['resend']), input.to, ctx.signal),
-      })
-      .action({
-        name: 'load-page',
-        summary:
-          'Load --path in the browser, wait until its network is idle, and list each console error and uncaught page error it raised',
-        effect: 'read',
-        input: gameServiceContract.loadPage.args,
-        data: gameServiceContract.loadPage.result,
-        timeoutMs: 30_000,
-        run: (input, ctx) => ctx.drivers.game.loadPage(input),
-      })
-      .action({
-        name: 'read-game-state',
-        summary:
-          "Read the writer worker's state through the page's QA hook: its live run, outbox and events. The hook answers only on a game page of a qa.versidle.com account",
-        effect: 'read',
-        input: z.strictObject({ device: deviceSchema.default('first') }),
-        data: z.strictObject({ url: z.string(), state: z.unknown() }),
-        run: (input, ctx) => ctx.drivers.game.readState(input),
-      })
-      .action({
-        name: 'navigate-route',
-        summary:
-          "Move the page's client router to --path, as a click on a world-map node does, with no page load",
-        effect: 'write',
-        targets: ['local'],
-        input: z.strictObject({
-          path: z.string().startsWith('/'),
-          device: deviceSchema.default('first'),
+          // a read in all but method: an anonymous call answers the contract's typed UNAUTHORIZED
+          readOnly: { allow: [{ method: 'POST', path: anonymousRPCPath }] },
         }),
-        data: z.strictObject({ url: z.string() }),
-        run: (input, ctx) => ctx.drivers.game.navigate(input),
-      })
-      .action({
-        name: 'set-network',
-        summary:
-          "Cut the network for the browser's page and its SharedWorker (--network offline), or bring it back (--network online)",
-        effect: 'write',
-        targets: ['local'],
-        input: z.strictObject({ network: z.enum(['offline', 'online']) }),
-        data: z.strictObject({ network: z.enum(['offline', 'online']), workers: z.number().int() }),
-        run: (input, ctx) => ctx.drivers.game.setNetwork(input),
-      })
-      .action({
-        name: 'second-device-sign-in',
-        summary:
-          'Sign in on a second device, a new browser context each time, and confirm the takeover the sign-in asks for',
-        effect: 'write',
-        targets: ['local'],
-        input: z.strictObject({ email: z.email(), password: z.string().min(1) }),
-        data: z.strictObject({ url: z.string(), tookOver: z.boolean() }),
-        timeoutMs: 60_000,
-        run: (input, ctx) => ctx.drivers.game.signInSecond(input),
-      })
-      .action({
-        name: 'second-device-click',
-        summary: 'Click the element with --role and the exact --name on the second device',
-        effect: 'write',
-        targets: ['local'],
-        input: z.strictObject({ role: z.string().min(1), name: z.string() }),
-        data: z.strictObject({ url: z.string() }),
-        run: (input, ctx) => ctx.drivers.game.clickSecond(input),
-      })
-      .action({
-        name: 'second-device-snapshot',
-        summary: "Print the second device's page as an accessibility tree",
-        effect: 'read',
-        input: z.strictObject({}),
-        data: z.strictObject({ url: z.string(), snapshot: z.string() }),
-        run: (_input, ctx) => ctx.drivers.game.snapshotSecond(),
-      })
-      .action({
-        name: 'remove-account',
-        summary:
-          'Remove a journey account, wv-<run>@qa.versidle.com, with its avatars, runs and sessions',
-        effect: 'write',
-        targets: ['local'],
-        input: z.strictObject({ email: z.email() }),
-        data: z.strictObject({ removed: z.string() }),
-        timeoutMs: 30_000,
-        run: async (input, ctx) => {
-          const refusal = pickAccountRefusal(input.email);
+        game: () => ({}),
+      },
+    })
+    .action({
+      name: 'read-email',
+      summary:
+        'Read the code, or the path of the link, in the last email the Resend stub captured for --to, waiting up to 20 s for it. With --kind, wait until the last email is of that kind',
+      effect: 'read',
+      targets: ['local'],
+      input: z.strictObject({
+        to: z.email(),
+        kind: z.enum(['any', 'welcome', 'reset-password', 'change-email']).default('any'),
+      }),
+      data: z.strictObject({
+        subject: z.string(),
+        code: z.string().nullable(),
+        path: z.string().nullable(),
+      }),
+      timeoutMs: 30_000,
+      run: (input, ctx) =>
+        readLastEmail(String(ctx.endpoints['resend']), input.to, input.kind, ctx.signal),
+    })
+    .action({
+      name: 'load-page',
+      summary:
+        'Load --path in the browser, wait until its network is idle, and list each console error and uncaught page error it raised',
+      effect: 'read',
+      input: gameServiceContract.loadPage.args,
+      data: gameServiceContract.loadPage.result,
+      timeoutMs: 30_000,
+      run: (input, ctx) => ctx.drivers.game.loadPage(input),
+    })
+    .action({
+      name: 'read-game-state',
+      summary:
+        "Read the writer worker's state through the page's QA hook: its live run, outbox and events. The hook answers only on a game page of a qa.versidle.com account",
+      effect: 'read',
+      input: z.strictObject({ device: deviceSchema.default('first') }),
+      data: z.strictObject({ url: z.string(), state: z.unknown() }),
+      run: (input, ctx) => ctx.drivers.game.readState(input),
+    })
+    .action({
+      name: 'navigate-route',
+      summary:
+        "Move the page's client router to --path, as a click on a world-map node does, with no page load",
+      effect: 'write',
+      targets: ['local'],
+      input: z.strictObject({
+        path: z.string().startsWith('/'),
+        device: deviceSchema.default('first'),
+      }),
+      data: z.strictObject({ url: z.string() }),
+      run: (input, ctx) => ctx.drivers.game.navigate(input),
+    })
+    .action({
+      name: 'set-network',
+      summary:
+        "Cut the network for the browser's page and its SharedWorker (--network offline), or bring it back (--network online)",
+      effect: 'write',
+      targets: ['local'],
+      input: z.strictObject({ network: z.enum(['offline', 'online']) }),
+      data: z.strictObject({ network: z.enum(['offline', 'online']), workers: z.number().int() }),
+      run: (input, ctx) => ctx.drivers.game.setNetwork(input),
+    })
+    .action({
+      name: 'second-device-sign-in',
+      summary:
+        'Sign in on a second device, a new browser context each time, and confirm the takeover the sign-in asks for',
+      effect: 'write',
+      targets: ['local'],
+      input: z.strictObject({ email: z.email(), password: z.string().min(1) }),
+      data: z.strictObject({ url: z.string(), tookOver: z.boolean() }),
+      timeoutMs: 60_000,
+      run: (input, ctx) => ctx.drivers.game.signInSecond(input),
+    })
+    .action({
+      name: 'second-device-click',
+      summary: 'Click the element with --role and the exact --name on the second device',
+      effect: 'write',
+      targets: ['local'],
+      input: z.strictObject({ role: z.string().min(1), name: z.string() }),
+      data: z.strictObject({ url: z.string() }),
+      run: (input, ctx) => ctx.drivers.game.clickSecond(input),
+    })
+    .action({
+      name: 'second-device-snapshot',
+      summary: "Print the second device's page as an accessibility tree",
+      effect: 'read',
+      input: z.strictObject({}),
+      data: z.strictObject({ url: z.string(), snapshot: z.string() }),
+      run: (_input, ctx) => ctx.drivers.game.snapshotSecond(),
+    })
+    .action({
+      name: 'remove-account',
+      summary:
+        'Remove a verify account, wv-<name>@qa.versidle.com, with its avatars, runs and sessions',
+      effect: 'write',
+      targets: ['local'],
+      input: z.strictObject({ email: z.email() }),
+      data: z.strictObject({ removed: z.string() }),
+      timeoutMs: 30_000,
+      run: async (input, ctx) => {
+        const refusal = pickAccountRefusal(input.email);
 
-          if (refusal !== null) {
-            throw new WringerError('usage', { message: refusal });
-          }
+        if (refusal !== null) {
+          throw new WringerError('usage', { message: refusal });
+        }
 
-          const ran = await ctx.exec([
-            'env',
-            `DATABASE_URL=${toCredentialedURL(String(ctx.endpoints['db']))}`,
-            process.execPath,
-            qaResetPath,
-            '--user',
-            input.email,
-            '--all',
-          ]);
+        const ran = await ctx.exec([
+          'env',
+          `DATABASE_URL=${toCredentialedURL(String(ctx.endpoints['db']))}`,
+          process.execPath,
+          qaResetPath,
+          '--user',
+          input.email,
+          '--all',
+        ]);
 
-          if (ran.exitCode !== 0) {
+        if (ran.exitCode !== 0) {
+          throw new WringerError('check-failed', {
+            message: `qa-reset failed: ${ran.stderr.trim()}`,
+          });
+        }
+
+        return { removed: ran.stdout.trim().split('\n').at(-1) ?? '' };
+      },
+    })
+    .check({
+      name: 'stack',
+      targets: ['local'],
+      input: z.strictObject({}),
+      data: stackCheckDataSchema,
+      timeoutMs: 15_000,
+      run: async (_input, ctx) => {
+        const healthy: Array<string> = [];
+
+        for (const name of stackHealthEndpoints) {
+          const response = await fetch(`${ctx.endpoints[name] ?? ''}/health`, {
+            signal: ctx.signal,
+          }).catch(() => null);
+
+          if (response?.ok !== true) {
             throw new WringerError('check-failed', {
-              message: `qa-reset failed: ${ran.stderr.trim()}`,
+              message: `${name} does not answer /health`,
+              hint: 'Read the run log, then run `bun verify up --restart` and `bun verify doctor`.',
             });
           }
 
-          return { removed: ran.stdout.trim().split('\n').at(-1) ?? '' };
-        },
-      })
-      .check({
-        name: 'stack',
-        targets: ['local'],
-        input: z.strictObject({}),
-        data: stackCheckDataSchema,
-        timeoutMs: 15_000,
-        run: async (_input, ctx) => {
-          const healthy: Array<string> = [];
+          healthy.push(name);
+        }
 
-          for (const name of stackHealthEndpoints) {
-            const response = await fetch(`${ctx.endpoints[name] ?? ''}/health`, {
-              signal: ctx.signal,
-            }).catch(() => null);
+        return { healthy };
+      },
+    })
+    .check({
+      name: 'served-build',
+      targets: ['prod'],
+      input: z.strictObject({}),
+      data: z.strictObject({ served: z.string(), main: z.string() }),
+      timeoutMs: 30_000,
+      run: (_input, ctx) => readServedBuild(ctx.drivers.http),
+    })
 
-            if (response?.ok !== true) {
-              throw new WringerError('check-failed', {
-                message: `${name} does not answer /health`,
-                hint: 'Read the run log, then run `bun verify up --restart` and `bun verify doctor`.',
-              });
-            }
-
-            healthy.push(name);
-          }
-
-          return { healthy };
-        },
-      })
-      .check({
-        name: 'served-build',
-        targets: ['prod'],
-        input: z.strictObject({}),
-        data: z.strictObject({ served: z.string(), main: z.string() }),
-        timeoutMs: 30_000,
-        run: (_input, ctx) => readServedBuild(ctx.drivers.http),
-      })
-
-      // public-smoke runs first on local, because it loads the home page signed out, as each `up`
-      // leaves the browser
-      .feature(
-        {
-          name: 'public-smoke',
-          summary:
-            'Load the home page with no console error, and see /health and an anonymous RPC call answer',
-          paths: featurePaths['public-smoke'],
-        },
-        {
-          name: 'signup',
-          summary: 'Sign up with an emailed code, and land signed in with a user row',
-          paths: featurePaths.signup,
-        },
-        {
-          name: 'avatar-roster',
-          summary: 'Create and switch avatars, and see the roster and the database agree',
-          paths: featurePaths['avatar-roster'],
-        },
-        {
-          name: 'offline-run',
-          summary: 'Start a run offline, and see it sync and verify once the network returns',
-          paths: featurePaths['offline-run'],
-        },
-
-        // last: the takeover signs the first device out, and each other journey plays on it
-        {
-          name: 'device-takeover',
-          summary: 'Sign in on a second device, and see the first one told it was taken over',
-          paths: featurePaths['device-takeover'],
-        },
-      )
-      .hook(
-        'upload',
-        createHostUploader({ urlEnv: 'CLOUD_FILES_URL', tokenEnv: 'CLOUD_FILES_TOKEN' }),
-      )
-      .shared(...sharedPaths)
-      .ignore(...ignoredPaths)
-      .build()
-  );
+    .feature(
+      {
+        name: 'landing-page',
+        area: 'Public site',
+        summary:
+          'See the landing page signed out, with the health endpoint and the RPC proxy answering',
+      },
+      {
+        name: 'signup',
+        area: 'Account',
+        summary: 'Sign up with an emailed code, fill in the profile, and create a first avatar',
+      },
+      {
+        name: 'sign-in',
+        area: 'Account',
+        summary:
+          "Log in, log out, and reset a forgotten password from the emailed link (can't be driven: 2FA at login, no command makes an authenticator code)",
+      },
+      {
+        name: 'account-settings',
+        area: 'Account',
+        summary:
+          "See the account on the settings screen, and change its email or password (can't be driven: enabling 2FA, no command makes an authenticator code)",
+      },
+      {
+        name: 'avatar-roster',
+        area: 'Avatars',
+        summary:
+          'Create avatars in either economy mode, switch the active one, and see its level and XP',
+      },
+      {
+        name: 'world-map-run',
+        area: 'Runs',
+        summary:
+          'Start a run from a world-map node, end it or let it end, and see the outcome, the rewards and the XP it settles',
+      },
+      {
+        name: 'offline-run',
+        area: 'Runs',
+        summary:
+          'Play a run with the network cut, and see it sync and verify once the network returns',
+      },
+      {
+        name: 'device-takeover',
+        area: 'Runs',
+        summary:
+          'Sign in on a second device while a run plays, and see the first device signed out',
+      },
+    )
+    .hook(
+      'upload',
+      createHostUploader({ urlEnv: 'CLOUD_FILES_URL', tokenEnv: 'CLOUD_FILES_TOKEN' }),
+    )
+    .build();
 }
