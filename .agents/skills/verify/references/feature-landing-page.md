@@ -15,7 +15,8 @@ services. Every command here is a read, so drive it on `local` or on `prod`.
 
 ## How a user reaches it
 
-- Open the site's root, `/`, signed out. A signed-in player who opens `/` gets the same page.
+- Open the site's root, `/`, signed out. A signed-in player who opens `/` gets a "Welcome back"
+  heading with their name instead, and no `Log in` link.
 - `/health` and `/api/rpc/` are what the page and the game call; no link leads there.
 
 ## How to drive it

@@ -190,7 +190,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     .action({
       name: 'remove-account',
       summary:
-        'Remove a journey account, wv-<run>@qa.versidle.com, with its avatars, runs and sessions',
+        'Remove a verify account, wv-<name>@qa.versidle.com, with its avatars, runs and sessions',
       effect: 'write',
       targets: ['local'],
       input: z.strictObject({ email: z.email() }),

@@ -13,11 +13,25 @@ test('it serves the home page and renders the signed-out actions', async ({ page
   expect(html).toContain('href="/login"');
   expect(html).toContain('href="/signup"');
 
-  await page.goto('/');
+  const pageErrors: Array<string> = [];
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      pageErrors.push(message.text());
+    }
+  });
+
+  page.on('pageerror', (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.goto('/', { waitUntil: 'networkidle' });
 
   await expect(page.getByRole('heading', { name: 'Welcome to vers' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign up' })).toBeVisible();
+
+  expect(pageErrors).toStrictEqual([]);
 });
 
 test('it renders the signed-in home page for a seeded account', async ({ page }) => {
