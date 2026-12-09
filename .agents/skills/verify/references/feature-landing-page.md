@@ -2,7 +2,7 @@
 
 A visitor who isn't signed in gets the landing page at `/`, with links to log in and to sign up.
 Behind the page, the web server answers `/health`, and its RPC proxy passes calls on to the
-services. Every command here is a read, so drive it on `local` or on `prod`.
+services. No command here writes game data, so drive it on `local` or on `prod`.
 
 ## Sub-features
 

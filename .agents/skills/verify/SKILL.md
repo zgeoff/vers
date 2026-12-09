@@ -76,8 +76,10 @@ These hold for every feature, so keep them here and out of each map.
 
 <!-- repo: conventions -->
 
-- Each `bun verify up` starts an empty database and a signed-out browser. Sign up first, as the
-  [signup map](references/feature-signup.md) says, and play every other feature as that account.
+- Each `bun verify up` starts an empty database and a signed-out browser. Drive the
+  [landing page](references/feature-landing-page.md) first, while no one is signed in. Then sign up,
+  as the [signup map](references/feature-signup.md) says, and play every other feature as that
+  account.
 - Name the account `wv-<name>@qa.versidle.com`, with a name of 3 to 6 lowercase letters, such as
   `wv-heron@qa.versidle.com`. The game's state hook answers only for the `qa.versidle.com` domain,
   and `remove-account` removes only `wv-` accounts. An avatar name takes letters only, such as

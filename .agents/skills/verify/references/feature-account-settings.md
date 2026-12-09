@@ -11,6 +11,8 @@ email address or its password there.
   confirms the change, and the Account tab then shows the new address.
 - Change password: `/account/change-password` takes the current password and the new one twice. The
   new password logs in, and the old one fails.
+- Step-up: on an account with 2FA, each change first asks for an authenticator code. Can't be
+  driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` link, and asks for an
   authenticator code. Can't be driven: no command makes an authenticator code.
 - Settings tabs: Game, Audio and Interface. Placeholders, with nothing to drive.
@@ -36,8 +38,8 @@ Then run `bun verify action read-email --to wv-wren@qa.versidle.com`, and type t
 the page asks. For a password, click "Change password", fill "Current password", "New password" and
 "Confirm new password", and send the form.
 
-To show a change reached the account, read its row before and after, by its id, because the email
-itself changes:
+To show a change reached the account, read its row before and after. Select it by username, which
+stays the same when the email changes:
 
 ```wringer
 bun verify db query "select id, email, updated_at from users where username = 'wv_heron'"
@@ -50,6 +52,4 @@ password.
 
 - A new address keeps the `wv-` prefix and the `qa.versidle.com` domain, as the conventions say, or
   the game's state hook stops answering for the account.
-- A change of email or password can ask for a fresh login first, when the session is older than the
-  step-up window. Log in again, and repeat the change.
 - Every later map types the account's email and password, so note the new ones after a change.
