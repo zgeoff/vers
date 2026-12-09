@@ -51,8 +51,10 @@ bun verify db query "select u.username, a.name, a.mode from users u join avatars
 - A taken email address still moves on to `/verify-otp`, and gets an email that says the account
   exists, with no code, so `read-email` times out. Pick another name, or run `action remove-account`
   on the old account first.
-- The first Signup click after `browser goto` usually lands inside the form's 1.5 s window, as the
-  conventions say. Click it again.
+- A Signup click within 1.5 s of `browser goto` lands inside the form's window, as the conventions
+  say. Click it again.
+- The terms `browser check` takes about 15 s and then succeeds, because a styled box covers the
+  input, and the check waits out its timeout before it clicks the input itself.
 - `read-email` reads the last email to the address. After a second Signup click, it waits for the
   new email, and the older code no longer works.
 - An avatar name with a digit or a space stays on the form, and marks the Name field invalid with a

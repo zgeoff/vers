@@ -36,7 +36,7 @@ bun verify browser click --role button --name "END RUN"
 
 `read-game-state` shows the live run in `data.state.liveRun`, and its start and saves under
 `data.state.outbox`. Read the account's runs while offline and after, to show the server had no row
-for the run until the network came back:
+for the run until the network came back. Offline, the query lists only the online run:
 
 ```wringer
 bun verify db query "select a.id, a.status, a.appended_head, a.verified_head, a.verified_at from activities a join avatars v on v.id = a.avatar_id join users u on u.id = v.user_id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at"
@@ -52,5 +52,7 @@ the query again until the run's `verified_at` is set.
   its network, and the run isn't offline: load a game page, and cut it again.
 - A run that ends offline still waits in the outbox. Its row appears only after the network returns.
 - `read-game-state` answers only on a game page of a `qa.versidle.com` account.
+- The state's `connectivityOnline` stays `true` while the network is cut, because the cut fires no
+  offline event inside the worker. Read the outbox instead.
 - `browser goto` while offline fails, and leaves the game for Chrome's error page, which ends the
   run worker. Bring the network back, then load a game page, before you drive anything else.

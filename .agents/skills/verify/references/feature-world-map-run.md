@@ -40,8 +40,10 @@ bun verify browser snapshot --until-text Rewards --wait-ms 60000
 bun verify browser snapshot --until-no-text "Reading rewards"
 ```
 
-Click `END RUN` to stop a run, or a chain that won't end. To show the run settled, read its row and
-the avatar before and after:
+When the `Rewards` wait times out, the avatar is still fighting, so run it again.
+
+Click `END RUN` to stop a run, or a chain that won't end. To show the run settled, run this query
+before you start the run and again after it ends:
 
 ```wringer
 bun verify db query "select a.id, a.status, a.appended_head, a.verified_head, a.verified_at, a.settled_xp, a.predecessor_activity_id, v.xp from activities a join avatars v on v.id = a.avatar_id where v.name = 'Wvheron' order by a.created_at"
