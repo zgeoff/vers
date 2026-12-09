@@ -52,8 +52,8 @@ bun verify db query "select s.id, s.created_at from sessions s join users u on u
 
 ## Gotchas
 
-- The server shows a new run `active` several seconds after the start, and a run at node `0_0` ends
-  by itself within about 15 s. Sign in on the second device as soon as the query shows the run
-  `active`. When the run ended first, start a new one.
+- The server shows a new run `active` several seconds after the start, and a new avatar's run at
+  node `0_0` can end by itself within about 15 s. Sign in on the second device as soon as the query
+  shows the run `active`. When the run ended first, start a new one.
 - A redirect on `/login` that starts with `/_serverFn` is a bug, because it names a server call
   where a page belongs.
