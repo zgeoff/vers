@@ -52,3 +52,5 @@ the query again until the run's `verified_at` is set.
   its network, and the run isn't offline: load a game page, and cut it again.
 - A run that ends offline still waits in the outbox. Its row appears only after the network returns.
 - `read-game-state` answers only on a game page of a `qa.versidle.com` account.
+- `browser goto` while offline fails, and leaves the game for Chrome's error page, which ends the
+  run worker. Bring the network back, then load a game page, before you drive anything else.

@@ -1543,11 +1543,11 @@
     "@types/three": "0.186.0",
     "@vitejs/plugin-react": "6.3.0",
     "@vitejs/plugin-rsc": "0.5.38",
-    "@wringer/browser": "0.3.7",
-    "@wringer/core": "0.7.1",
-    "@wringer/db": "0.1.16",
-    "@wringer/gunshi": "0.7.2",
-    "@wringer/http": "0.1.17",
+    "@wringer/browser": "0.3.8",
+    "@wringer/core": "0.7.2",
+    "@wringer/db": "0.1.17",
+    "@wringer/gunshi": "0.7.3",
+    "@wringer/http": "0.1.18",
     "@zgeoff/agent-hooks": "0.3.10",
     "@zgeoff/bugsink-mcp": "0.2.0",
     "@zgeoff/bun-test-extended": "0.2.4",
@@ -2944,15 +2944,15 @@
 
     "@vitejs/plugin-rsc": ["@vitejs/plugin-rsc@0.5.38", "", { "dependencies": { "@rolldown/pluginutils": "^1.0.1", "es-module-lexer": "^3.0.3", "estree-walker": "^3.0.3", "magic-string": "^1.4.3", "obug": "^3.0.0", "srvx": "^1.0.5", "strip-literal": "^4.0.0", "turbo-stream": "^3.2.1", "vitefu": "^1.1.3" }, "peerDependencies": { "react": "*", "react-dom": "*", "react-server-dom-webpack": "*", "vite": "*" }, "optionalPeers": ["react-server-dom-webpack"] }, "sha512-SoiRBJBVd3Qg6Frnvdk6LwugJYlQKgee+uqySxKz5T/KsCZUgdw529Klzg4IDJuP/EOfsIJ2YiOKAFY8tnr1kg=="],
 
-    "@wringer/browser": ["@wringer/browser@0.3.7", "", { "dependencies": { "@zgeoff/std": "0.8.2", "tiny-invariant": "1.3.3", "xstate": "5.33.3" }, "peerDependencies": { "@wringer/core": "0.7.1", "playwright-core": "^1.64.0", "zod": "^4.0.0" } }, "sha512-VL6e5xG025wEqID9kplMOsm3OwMdWM8cbjdD2CR/5yecyWyuLYBrssyjN9iGhCs+Jm6UNdM1nNfIlD7j8GWvHg=="],
+    "@wringer/browser": ["@wringer/browser@0.3.8", "", { "dependencies": { "@zgeoff/std": "0.8.2", "tiny-invariant": "1.3.3", "xstate": "5.33.3" }, "peerDependencies": { "@wringer/core": "0.7.2", "playwright-core": "^1.64.0", "zod": "^4.0.0" } }, "sha512-R4ybXiN60JtjkTrjDx94yzXFnOnjGTTeF5xqTbYluHDVRgdHKQaK53r2nhYhMif2wWCReUZh4TL5S2+i1IY9Lw=="],
 
-    "@wringer/core": ["@wringer/core@0.7.1", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2", "xstate": "5.33.3" }, "peerDependencies": { "zod": "^4.0.0" } }, "sha512-2y2/LJc8IVcgOCQq0dEPSrZ1T2TGWpKOTo+lA+rc50tU15NnLW9MG23ezC2cSwb3dGJEKap33cVSTyIgYvpHKQ=="],
+    "@wringer/core": ["@wringer/core@0.7.2", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2", "xstate": "5.33.3" }, "peerDependencies": { "zod": "^4.0.0" } }, "sha512-Tzh3dmfrMJ0Dte0a9c8xQISoRjCMTRAznSvpD4EZYLYfFb3lUGul2+qlBgjWg81VEfkBvhL7J41YdtRou55YYg=="],
 
-    "@wringer/db": ["@wringer/db@0.1.16", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2" }, "peerDependencies": { "@wringer/core": "0.7.1", "zod": "^4.0.0" } }, "sha512-FMdLUbs4KwfC+GR5SYow2JoD8efNDBonJ/FBlXMt/tj8XzfIrU9MWTukC1E35EBu0uEms2PGuOEzn/ce1RKZTA=="],
+    "@wringer/db": ["@wringer/db@0.1.17", "", { "dependencies": { "@zgeoff/std": "0.8.2", "ts-pattern": "5.9.2" }, "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" } }, "sha512-yP+eRFk3LVyfX0yBJ+Pr7Xr7QBGxR8olUEqfJISYKbeBFeQ7ln/IFXi63lUtHMs8aCNFN//5DcwlX8u06diTyg=="],
 
-    "@wringer/gunshi": ["@wringer/gunshi@0.7.2", "", { "dependencies": { "gunshi": "0.37.3", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" }, "peerDependencies": { "@wringer/core": "0.7.1", "zod": "^4.0.0" }, "bin": { "wringer-gunshi": "src/wringer-gunshi.ts" } }, "sha512-6hPMK01ZcZlGPn2qcQ96bMerCMCEusI7FyNYtvi1OkN/nVsf+jf1OucFLipv2S4VCFQHpM0Pa7dfaN2A4pRXNQ=="],
+    "@wringer/gunshi": ["@wringer/gunshi@0.7.3", "", { "dependencies": { "gunshi": "0.37.3", "tiny-invariant": "1.3.3", "ts-pattern": "5.9.2" }, "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" }, "bin": { "wringer-gunshi": "src/wringer-gunshi.ts" } }, "sha512-lJA//SEQA+cswV4BcgLtEmziXnt6N0UF5QGqqZrQg0E1jRyrxDPN3kamhOdyBsHGZBCXrQ7IUvFq8HVLXCzisg=="],
 
-    "@wringer/http": ["@wringer/http@0.1.17", "", { "peerDependencies": { "@wringer/core": "0.7.1", "zod": "^4.0.0" } }, "sha512-qTp9RxXIqSrllEOFcfvHW8s/+kEyhDnArtkr/KPvqaq4FXRwSM2reggaUE+pjZvqlCtklA/TIbxrZrirH/6JbQ=="],
+    "@wringer/http": ["@wringer/http@0.1.18", "", { "peerDependencies": { "@wringer/core": "0.7.2", "zod": "^4.0.0" } }, "sha512-D2ZKpZ5/fIwB4WOFDPJN+8YeuBZPit5YIJapBh52t84F1eVIJX4LR9ERHDpXd0kfl758N07zirnx9tCDFahYcg=="],
 
     "@zag-js/accordion": ["@zag-js/accordion@1.47.0", "", { "dependencies": { "@zag-js/anatomy": "1.47.0", "@zag-js/core": "1.47.0", "@zag-js/dom-query": "1.47.0", "@zag-js/types": "1.47.0", "@zag-js/utils": "1.47.0" } }, "sha512-rXij62gBLdmhMYsTiygavOL83xP2MfmD8HpArtZxW30icQeXn1mgWq9xKL/DWqNEnYj/J9W2RpZk/7Q16ckN+Q=="],
 
