@@ -40,7 +40,7 @@ bun verify browser snapshot --until-text Rewards --wait-ms 60000
 bun verify browser snapshot --until-no-text "Reading rewards"
 ```
 
-When the `Rewards` wait times out, the avatar is still fighting, so run it again.
+When the `Rewards` wait times out, the avatar is still fighting, so run that wait again.
 
 Click `END RUN` to stop a run, or a chain that won't end. To show the run settled, run this query
 before you start the run and again after it ends:
