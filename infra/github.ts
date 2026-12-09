@@ -107,8 +107,18 @@ const productionEnvironment = new github.RepositoryEnvironment(
   {
     repository,
     environment: 'production',
+
+    // only `main` may deploy to production, through the production-main rule below
+    deploymentBranchPolicy: { protectedBranches: false, customBranchPolicies: true },
   },
   { protect: true },
+);
+
+// the rule was made in the console before the program held it; `import` adopts it as it stands
+const productionMainBranchPolicy = new github.RepositoryEnvironmentDeploymentPolicy(
+  'production-main',
+  { repository, environment: productionEnvironment.environment, branchPattern: 'main' },
+  { import: 'vers:production:69606277' },
 );
 
 const serviceAuthJWKSVariable = new github.ActionsEnvironmentVariable('service-auth-jwks', {
@@ -187,6 +197,7 @@ function requireEnv(name: string): pulumi.Output<string> {
 export const labelCount = labels.labels.apply((entries) => entries?.length ?? 0);
 export const mainProtectionRulesetName = mainProtectionRuleset.name;
 export const productionEnvironmentName = productionEnvironment.environment;
+export const productionBranchPattern = productionMainBranchPolicy.branchPattern;
 export const serviceAuthJWKSVariableName = serviceAuthJWKSVariable.variableName;
 export const sentryDSNVariableName = sentryDSNVariable.variableName;
 export const dotenvAppWebDevSecretName = dotenvAppWebDevSecret.secretName;

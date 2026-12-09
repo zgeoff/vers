@@ -27,6 +27,7 @@ export {
   labelCount,
   mainProtectionRulesetName,
   neonAPIKeySecretName,
+  productionBranchPattern,
   productionEnvironmentName,
   sentryAuthTokenSecretName,
   sentryDSNVariableName,
