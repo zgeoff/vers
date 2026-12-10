@@ -114,11 +114,9 @@ const productionEnvironment = new github.RepositoryEnvironment(
   { protect: true },
 );
 
-// the rule was made in the console before the program held it; `import` adopts it as it stands
 const productionMainBranchPolicy = new github.RepositoryEnvironmentDeploymentPolicy(
   'production-main',
   { repository, environment: productionEnvironment.environment, branchPattern: 'main' },
-  { import: 'vers:production:69606277' },
 );
 
 const serviceAuthJWKSVariable = new github.ActionsEnvironmentVariable('service-auth-jwks', {
