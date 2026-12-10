@@ -30,10 +30,10 @@ comes up, see [Provisioning](./provisioning.md).
   rest sit in code. Secret values resolve from the `vers-ci` vault as environment variables at run
   time. The `NEON_API_KEY` Actions secret that the migrate job's backup reads from the `release`
   environment is a key scoped to the `vers` Neon project, read from the `neon-vers-prod-backup` item
-  as `NEON_BACKUP_API_KEY`. The program still declares that secret, and the other secrets of the
-  release jobs, in a `production` environment, until the move to `release` lands. It is not the org
-  key the program itself runs with ([prerequisites](#prerequisites)). GitHub cannot return a
-  secret's value, so the program pushes and the vault stays the source of truth. These stay
+  as `NEON_BACKUP_API_KEY`. The program pushes that secret to `release`. It still declares the other
+  secrets of the release jobs in a `production` environment, until the move to `release` lands. It
+  is not the org key the program itself runs with ([prerequisites](#prerequisites)). GitHub cannot
+  return a secret's value, so the program pushes and the vault stays the source of truth. These stay
   console-managed, so they don't count as drift: milestones and project boards, which are planning
   state rather than schema; the service-account tokens, the credentials the resolution itself
   authenticates with: `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for the apply and the

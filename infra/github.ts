@@ -167,10 +167,11 @@ const flyAPITokenSecret = new github.ActionsEnvironmentSecret('fly-api-token', {
 });
 
 // a key scoped to the vers Neon project, for the backup branch the migrate job creates; the
-// program's own NEON_API_KEY is the provider's key, so this one arrives under another name
+// program's own NEON_API_KEY is the provider's key, so this one arrives under another name. It
+// goes to `release`, the migrate job's environment, which the program doesn't manage yet
 const neonAPIKeySecret = new github.ActionsEnvironmentSecret('neon-api-key', {
   repository,
-  environment: productionEnvironment.environment,
+  environment: 'release',
   secretName: 'NEON_API_KEY',
   value: requireEnv('NEON_BACKUP_API_KEY'),
 });
