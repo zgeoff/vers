@@ -1551,7 +1551,7 @@
     "@zgeoff/agent-hooks": "0.3.19",
     "@zgeoff/bugsink-mcp": "0.2.0",
     "@zgeoff/bun-test-extended": "0.2.4",
-    "@zgeoff/chex": "0.8.5",
+    "@zgeoff/chex": "0.10.0",
     "@zgeoff/dbhub": "0.23.5",
     "@zgeoff/diet": "0.3.10",
     "@zgeoff/format-codemod": "0.4.0",
@@ -3114,7 +3114,7 @@
 
     "@zgeoff/bun-test-extended": ["@zgeoff/bun-test-extended@0.2.4", "", { "dependencies": { "jest-extended": "7.0.0", "jest-matcher-utils": "30.5.2" } }, "sha512-pjHhfUFSQVOG97CPobmUJ3v1xbigRe5DOD+7VDoe5IIYvAOMkctmkHznj4EKKnZSpQp0b3/jqvYuzIFrpeaZMw=="],
 
-    "@zgeoff/chex": ["@zgeoff/chex@0.8.5", "", { "dependencies": { "@zgeoff/std": "0.8.1", "oxc-parser": "0.160.0", "ts-pattern": "5.9.2" }, "bin": { "chex": "src/cli.ts" } }, "sha512-BcvbZiWPG5T85H+511qW3HM7IL9+K4pYSuurHMDtPa5aCFH/aKDaVTuTR4xgHE68G4clYDsEsE7CAE1yU1tIkQ=="],
+    "@zgeoff/chex": ["@zgeoff/chex@0.10.0", "", { "dependencies": { "@zgeoff/std": "0.8.2", "oxc-parser": "0.160.0", "ts-pattern": "5.9.2", "yaml": "2.9.1" }, "bin": { "chex": "src/cli.ts" } }, "sha512-o9O72w21w5uTyMcEURNLf4bH5yTnObDgtDy7vMPrFKPdKcmuRtWm9vfwbERzTUorxdkWQhvhXGXuZKXtKmkejw=="],
 
     "@zgeoff/dbhub": ["@zgeoff/dbhub@0.23.5", "", { "dependencies": { "@iarna/toml": "2.2.5", "@modelcontextprotocol/sdk": "1.29.0", "dotenv": "16.5.0", "express": "5.2.1", "ssh-config": "5.0.3", "ssh2": "1.16.0", "zod": "4.6.7" }, "optionalDependencies": { "@aws-sdk/rds-signer": "3.1079.0", "@azure/identity": "4.13.1", "mariadb": "3.4.2", "mssql": "11.0.1", "mysql2": "3.14.1", "pg": "8.16.0" }, "bin": { "dbhub": "dist/index.js" } }, "sha512-jZIfyJHRONRI9fxc3JgxUXAiH0ZKtAISqGw3cpzsXcFRRJtgU8nsZpJak6rn7P/yPQQoC2y9TDj86j8lXdJeVw=="],
 
@@ -5059,8 +5059,6 @@
     "@vitejs/plugin-rsc/srvx": ["srvx@1.0.5", "", { "bin": { "srvx": "./bin/srvx.mjs" } }, "sha512-KvSKRpgPG/oaq3cyT614OQ2bAa7DynuGamivCZeoZzIUULOdbQz6wUtnnVuC4+DCx2Zglzo8v5gBYmWIWYhDxA=="],
 
     "@wringer/gunshi/gunshi": ["gunshi@0.37.3", "", {}, "sha512-uwm23bguqDcleEetknuQnF5okLcgmQPM3iv4aWVHTPDbiSs9shh02F079NCY0mWkrIRjHqNhgmzW6k0FCXhy1g=="],
-
-    "@zgeoff/chex/@zgeoff/std": ["@zgeoff/std@0.8.1", "", {}, "sha512-jYoyelGYoiI1CbAwNFRd1mnq3gljYa2vHXlsFXVw60v+hSzEjeeXQUWxQnawKdUgKMVOYwDRuvXHn+stZr3lXQ=="],
 
     "@zgeoff/dbhub/dotenv": ["dotenv@16.5.0", "", {}, "sha512-m/C+AwOAr9/W1UOIZUo232ejMNnJAJtYQjUbHoNTBNTJSvqzzDh7vnrei3o3r3m9blf6ZoDkvcw0VmozNRFJxg=="],
 
