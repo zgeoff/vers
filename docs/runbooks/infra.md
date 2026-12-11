@@ -94,9 +94,9 @@ or that follows a failed drift check. For the job, the guard and drift, see
 ### Preview a change before you merge
 
 CI never previews a pull request's change, because the preview would run the branch's code with
-every production credential. The local preview runs it with those credentials too, so review the
-branch's commits and any dependency it changes before you run it. Then preview it from the branch,
-in `infra/`:
+every production credential. Run locally, the preview uses those credentials too, so review the
+branch's commits and any dependency it changes before you run it. Then preview from the branch, in
+`infra/`:
 
 ```sh
 op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts preview --refresh --diff

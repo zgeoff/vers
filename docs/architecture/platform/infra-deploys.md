@@ -56,11 +56,11 @@ later push that changes the program previews against the last applied commit, so
 shows in its plan again, and the guard holds it again for the same reason. After a person records an
 apply by hand, the next push previews against that commit.
 
-A Pulumi command retries up to three times when Pulumi or a provider plugin fails in a way that a
-second run can clear: the download of a bridged provider, which Pulumi abandons after one attempt, a
-provider that cannot load, a Go panic or a plugin that exits. A preview that finds drift, a failed
-program and a guard hold never retry. The download of the Neon and Axiom providers from github.com
-is the usual failure that a retry clears.
+A Pulumi command retries up to three times when Pulumi or a provider plugin fails and a second run
+can clear the failure. These failures are the download of a bridged provider, which Pulumi abandons
+after one attempt, a provider that cannot load, a Go panic and a plugin that exits. A preview that
+finds drift, a program that fails and a guard hold never retry. Usually a retry clears a failed
+download of the Neon and Axiom providers from github.com.
 
 ## Previews of a change
 
