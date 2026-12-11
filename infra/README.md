@@ -17,19 +17,17 @@ before you change or deploy the program.
 - `.env` — `op://` references resolved by `op run`; `.env.example` is the copyable full set. Keep
   every value in it an `op://` reference, so no secret lands on disk.
 
-To change the program, open a pull request, read the `infra-drift` preview, and merge. When a merge
-to `main` changes this program, the `infra` job of the `Main` workflow applies it, unless a guard
-holds the plan for a person. Read the [infra runbook](../docs/runbooks/infra.md) for what stays
-outside code in each resource set, the prerequisites, the one-time setup, and the commands you run
-by hand. Run `bun run up` yourself only for the steps in
-[provisioning](../docs/runbooks/provisioning.md):
+To change the program, open a pull request, preview the change locally as the infra runbook shows,
+and merge. When a merge to `main` changes this program, the `infra` job of the `Main` workflow
+applies it, unless a guard holds the plan for a person. Read the
+[infra runbook](../docs/runbooks/infra.md) for what stays outside code in each resource set, the
+prerequisites, the one-time setup, and the commands you run by hand. Run `bun run up` yourself only
+for the steps in [provisioning](../docs/runbooks/provisioning.md):
 
 ```sh
 bun run preview   # op run --env-file=.env -- pulumi preview
 bun run up        # op run --env-file=.env -- pulumi up
 ```
 
-Apply a held plan from a clean checkout of `main`, following the infra runbook. On a pull request,
-the `infra-drift` workflow's `preview` job previews the pull request's change and notes drift on
-`main` without failing. For both, see
-[Infra deploys](../docs/architecture/platform/infra-deploys.md).
+Apply a held plan from a clean checkout of `main`, following the infra runbook. For the apply job
+and the weekly drift check, see [Infra deploys](../docs/architecture/platform/infra-deploys.md).

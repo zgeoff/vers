@@ -756,7 +756,7 @@ jobs:
     environment: release
     # never cancelled, because a cut-off apply leaves the stack half changed and its lock in the
     # state; queue: max keeps every waiting run, so no push's apply takes the place of another's.
-    # infra-drift's previews share the group, because a preview takes no lock on the state.
+    # infra-drift's weekly check shares the group, because a preview takes no lock on the state.
     concurrency:
       group: infra-prod
       cancel-in-progress: false

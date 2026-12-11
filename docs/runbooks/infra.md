@@ -33,14 +33,12 @@ comes up, see [Provisioning](./provisioning.md).
   as `NEON_BACKUP_API_KEY`. The program pushes that secret to `release`. It still declares the other
   secrets of the release jobs in a `production` environment, until the move to `release` lands. The
   backup key is not the org key the program itself runs with ([prerequisites](#prerequisites)).
-  GitHub cannot return a secret's value, so the program pushes and the vault stays the source of
-  truth. These stay console-managed, so they don't count as drift: milestones and project boards,
-  which are planning state rather than schema; the service-account tokens, the credentials the
-  resolution itself authenticates with: `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for
-  the apply and the weekly drift check, and `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` in the
-  `infra-preview` environment for the preview on a pull request, which reads the stack and writes
-  nothing, with no repository secret holding either; and the provider's own PAT, for the same reason
-  as the Axiom token.
+  GitHub never returns a secret's value, so the vault stays the source of truth and the program
+  pushes from it. Manage these in the console, where they don't count as drift: milestones and
+  project boards, which hold planning state; the provider's own PAT, for the same reason as the
+  Axiom token; and the service-account tokens that the resolution itself authenticates with, such as
+  `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for the apply and the weekly drift check.
+  No repository secret holds that token.
 - `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
   providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
   `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`
@@ -92,6 +90,22 @@ run first runs a drift check: a preview of the last applied commit, which a depl
 `infra-prod` environment records. The run's guard holds a plan that deletes or replaces a resource,
 or that follows a failed drift check. For the job, the guard and drift, see
 [Infra deploys](../architecture/platform/infra-deploys.md).
+
+### Preview a change before you merge
+
+CI never previews a pull request's change, because the preview would run the branch's code with
+every production credential. Run locally, the preview uses those credentials too, so review the
+branch's commits and any dependency it changes before you run it. Then preview from the branch, in
+`infra/`:
+
+```sh
+op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts preview --refresh --diff
+```
+
+The wrapper points Pulumi at the R2 state backend and the `prod` stack, as CI does, so the preview
+needs no local `.env` and no `pulumi login`. Expect only the changes the pull request means to make,
+and summarize them in the pull request's description. When the plan deletes or replaces a resource,
+the guard holds the apply after the merge, and you answer the hold as the next section says.
 
 ### Answer a held apply
 

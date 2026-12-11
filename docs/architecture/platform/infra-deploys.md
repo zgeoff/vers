@@ -1,12 +1,12 @@
 # Infra deploys
 
-Pulumi runs on the production stack of the `infra/` program from two GitHub Actions workflows, with
-the secrets in the `vers-ci` 1Password vault: the `infra` release job of `Main` applies each merge,
-and `infra-drift` previews. Drift is a difference between the live resources and the program on
-`main`, such as a setting that a person changed in a provider's console. Both read the same files:
-`infra/`, their own scripts, and the root `package.json` and `bun.lock`, which pin the program's
-Pulumi packages. A person answers drift and every plan that the guard holds, with the steps in the
-[infra runbook](../../runbooks/infra.md#answer-a-held-apply).
+Two GitHub Actions workflows run Pulumi on the production stack of the `infra/` program, with the
+secrets in the `vers-ci` 1Password vault: the `infra` release job of `Main` applies each merge, and
+the weekly `infra-drift` job checks for drift. Drift is a difference between the live resources and
+the program on `main`, such as a setting that a person changed in a provider's console. Both read
+the same files: `infra/`, their own scripts, and the root `package.json` and `bun.lock`, which pin
+the program's Pulumi packages. Answer drift and every plan that the guard holds with the steps in
+the [infra runbook](../../runbooks/infra.md#answer-a-held-apply).
 
 ## The apply on merge
 
@@ -56,37 +56,29 @@ later push that changes the program previews against the last applied commit, so
 shows in its plan again, and the guard holds it again for the same reason. After a person records an
 apply by hand, the next push previews against that commit.
 
-A Pulumi command retries up to three times when Pulumi or a provider plugin fails in a way that a
-second run can clear: the download of a bridged provider, which Pulumi abandons after one attempt, a
-provider that cannot load, a Go panic or a plugin that exits. A drift preview, a failed program and
-a guard hold never retry. The cause of the failures in the preview runs of `infra-drift` was the
-download of the Neon and Axiom providers from github.com, which failed after one attempt.
+A Pulumi command retries up to three times when Pulumi or a provider plugin fails and a second run
+can clear the failure. These failures are the download of a bridged provider, which Pulumi abandons
+after one attempt, a provider that cannot load, a Go panic and a plugin that exits. A preview that
+finds drift, a program that fails and a guard hold never retry. Usually a retry clears a failed
+download of the Neon and Axiom providers from github.com.
 
-## The preview on a pull request
+## Previews of a change
 
-The `preview` job of `infra-drift` runs on each pull request that changes a file the program reads.
-It previews the pull request's own change, which fails the job only when the change itself can't
-preview. It first previews `main` with `--expect-no-changes`. A change there is drift that the pull
-request did not cause, so the job never fails on it: it writes a note on the pull request's checks
-and the job summary shows both previews. A crash, a provider that would not load, or a failed
-checkout or install of `main` is not drift: the job writes a warning that `main` was not checked,
-and still previews the pull request's change.
+No pull request runs the program in CI. A pull request's run executes the pull request's own code,
+and a preview needs the state bucket's keys, the stack's passphrase and the provider keys. With
+them, the pull request's code could decrypt every secret the stack holds and call each provider with
+full access. Preview an infra change locally before you merge it, as the
+[infra runbook](../../runbooks/infra.md#preview-a-change-before-you-merge) shows. The guard on
+`main` still holds each risky plan for a person.
 
-The pull request's run executes the pull request's own program, so it reads no production
-credential. It runs in the `infra-preview` environment, whose `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` is
-a token that reads the stack's state and the providers and writes nothing. Its name differs from the
-production token's on purpose: an environment without a secret of the name a job reads falls back to
-a repository secret of that name, so the preview reads a name that no repository secret holds. The
-weekly `drift` job and the `infra` job run in the `release` environment, which admits `main` alone.
-No repository secret holds either token. The `preview` job is an advisory check: the ruleset in
-`infra/github.ts` leaves it out of the required checks.
-
-The `drift` job runs weekly on `main` with `--expect-no-changes`, and fails on drift, because drift
-from a console arrives with no commit.
+The `drift` job of `infra-drift` runs weekly on `main` in the `release` environment, which admits
+`main` alone. Drift from a console arrives with no commit, so the job previews with
+`--expect-no-changes` and fails on drift. No repository secret holds the 1Password token that both
+jobs read.
 
 ## One job at a time
 
-The `infra` job and the `preview` job share the `infra-prod` concurrency group, so they run one at a
-time, and the group keeps every waiting run. A preview takes no lock on the stack's state, so a
+The `infra` job and the weekly `drift` job share the `infra-prod` concurrency group, so they run one
+at a time, and the group keeps every waiting run. A preview takes no lock on the stack's state, so a
 preview beside an apply would read a half-applied stack. The `infra` job never cancels, because a
 cut-off apply leaves the stack half changed and leaves Pulumi's lock in the state.
