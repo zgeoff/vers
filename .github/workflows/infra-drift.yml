@@ -13,10 +13,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: infra-drift-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   # The weekly run reads production through the release environment, which admits main alone.
   # chex-allow release-shape: the weekly drift check reads production and changes nothing

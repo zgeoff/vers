@@ -94,16 +94,18 @@ or that follows a failed drift check. For the job, the guard and drift, see
 ### Preview a change before you merge
 
 CI never previews a pull request's change, because the preview would run the branch's code with
-every production credential. Before you merge a change to the program, preview it from its branch in
-`infra/`, and put the plan in the pull request's description:
+every production credential. The local preview runs it with those credentials too, so review the
+branch's commits and any dependency it changes before you run it. Then preview it from the branch,
+in `infra/`:
 
 ```sh
-bun run preview -- --refresh --diff
+op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts preview --refresh --diff
 ```
 
-Expect only the changes the pull request means to make. When the plan deletes or replaces a
-resource, the guard holds the apply after the merge, and you answer the hold as the next section
-says.
+The wrapper points Pulumi at the R2 state backend and the `prod` stack, as CI does, so the preview
+needs no local `.env` and no `pulumi login`. Expect only the changes the pull request means to make,
+and summarize them in the pull request's description. When the plan deletes or replaces a resource,
+the guard holds the apply after the merge, and you answer the hold as the next section says.
 
 ### Answer a held apply
 
