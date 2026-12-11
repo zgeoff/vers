@@ -33,12 +33,12 @@ comes up, see [Provisioning](./provisioning.md).
   as `NEON_BACKUP_API_KEY`. The program pushes that secret to `release`. It still declares the other
   secrets of the release jobs in a `production` environment, until the move to `release` lands. The
   backup key is not the org key the program itself runs with ([prerequisites](#prerequisites)).
-  GitHub cannot return a secret's value, so the program pushes and the vault stays the source of
-  truth. These stay console-managed, so they don't count as drift: milestones and project boards,
-  which are planning state rather than schema; the service-account tokens, the credentials the
-  resolution itself authenticates with: `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for
-  the apply and the weekly drift check, which no repository secret holds; and the provider's own
-  PAT, for the same reason as the Axiom token.
+  GitHub never returns a secret's value, so the vault stays the source of truth and the program
+  pushes from it. Manage these in the console, where they don't count as drift: milestones and
+  project boards, which hold planning state; the provider's own PAT, for the same reason as the
+  Axiom token; and the service-account tokens that the resolution itself authenticates with, such as
+  `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for the apply and the weekly drift check.
+  No repository secret holds that token.
 - `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
   providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
   `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`
@@ -101,8 +101,9 @@ every production credential. Before you merge a change to the program, preview i
 bun run preview -- --refresh --diff
 ```
 
-Expect only the changes the pull request means to make. A delete or a replace in the plan makes the
-guard hold the apply after the merge, so plan to answer it as the next section says.
+Expect only the changes the pull request means to make. When the plan deletes or replaces a
+resource, the guard holds the apply after the merge, and you answer the hold as the next section
+says.
 
 ### Answer a held apply
 

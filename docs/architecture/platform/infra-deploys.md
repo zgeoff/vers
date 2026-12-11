@@ -1,12 +1,12 @@
 # Infra deploys
 
-Pulumi runs on the production stack of the `infra/` program from two GitHub Actions workflows, with
-the secrets in the `vers-ci` 1Password vault: the `infra` release job of `Main` applies each merge,
-and the weekly `infra-drift` job checks for drift. Drift is a difference between the live resources
-and the program on `main`, such as a setting that a person changed in a provider's console. Both
-read the same files: `infra/`, their own scripts, and the root `package.json` and `bun.lock`, which
-pin the program's Pulumi packages. A person answers drift and every plan that the guard holds, with
-the steps in the [infra runbook](../../runbooks/infra.md#answer-a-held-apply).
+Two GitHub Actions workflows run Pulumi on the production stack of the `infra/` program, with the
+secrets in the `vers-ci` 1Password vault: the `infra` release job of `Main` applies each merge, and
+the weekly `infra-drift` job checks for drift. Drift is a difference between the live resources and
+the program on `main`, such as a setting that a person changed in a provider's console. Both read
+the same files: `infra/`, their own scripts, and the root `package.json` and `bun.lock`, which pin
+the program's Pulumi packages. Answer drift and every plan that the guard holds with the steps in
+the [infra runbook](../../runbooks/infra.md#answer-a-held-apply).
 
 ## The apply on merge
 
@@ -72,8 +72,9 @@ full access. Preview an infra change locally before you merge it, as the
 `main` still holds each risky plan for a person.
 
 The `drift` job of `infra-drift` runs weekly on `main` in the `release` environment, which admits
-`main` alone. It previews with `--expect-no-changes`, and fails on drift, because drift from a
-console arrives with no commit. No repository secret holds the 1Password token that both jobs read.
+`main` alone. Drift from a console arrives with no commit, so the job previews with
+`--expect-no-changes` and fails on drift. No repository secret holds the 1Password token that both
+jobs read.
 
 ## One job at a time
 
