@@ -14,7 +14,6 @@ async function setupTest() {
 
   return {
     directory,
-    outputPath: join(directory, 'output.txt'),
     summaryPath: join(directory, 'summary.md'),
   };
 }
@@ -23,7 +22,6 @@ test.each([
   ['drift', 'preview --refresh --diff --expect-no-changes'],
   ['drift-before', 'preview --refresh --diff --expect-no-changes'],
   ['drift-after', 'preview --refresh --diff --expect-no-changes'],
-  ['change', 'preview --refresh --diff'],
   ['apply', 'up --refresh --yes --skip-preview --diff'],
 ])('it runs the %s step as pulumi %s', async (stepName, pulumiArgs) => {
   const ctx = await setupTest();
@@ -35,7 +33,6 @@ test.each([
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
-    outputPath: ctx.outputPath,
     stepName,
     summaryPath: ctx.summaryPath,
   });
@@ -59,7 +56,6 @@ test("it adds the step's output and errors to the step summary under the step's 
 
   await runInfraStep({
     infraPath: ctx.directory,
-    outputPath: ctx.outputPath,
     stepName: 'drift',
     summaryPath: ctx.summaryPath,
   });
@@ -93,8 +89,7 @@ test("it returns the pulumi command's exit code when the step fails", async () =
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
-    outputPath: ctx.outputPath,
-    stepName: 'drift-before',
+    stepName: 'drift',
     summaryPath: ctx.summaryPath,
   });
 
@@ -111,7 +106,6 @@ test('it says the step wrote nothing when the command printed no output', async 
 
   await runInfraStep({
     infraPath: ctx.directory,
-    outputPath: ctx.outputPath,
     stepName: 'apply',
     summaryPath: ctx.summaryPath,
   });
@@ -132,7 +126,6 @@ test('it refuses a step name the workflows never use, and runs nothing', async (
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
-    outputPath: ctx.outputPath,
     stepName: 'destroy',
     summaryPath: ctx.summaryPath,
   });
@@ -140,42 +133,10 @@ test('it refuses a step name the workflows never use, and runs nothing', async (
   expect(result).toStrictEqual({
     exitCode: 2,
     output:
-      "infra-step: no step named 'destroy'; name one of drift, drift-before, change, apply, drift-after\n",
+      "infra-step: no step named 'destroy'; name one of drift, drift-before, apply, drift-after\n",
   });
 
   const wasRun = await Bun.file(recordPath).exists();
 
   expect(wasRun).toBeFalse();
-});
-
-test.each([
-  ['a preview with no change', 'echo ok', 0, 'clean'],
-  [
-    'a preview that found changes',
-    "echo 'error: no changes were expected but changes were seen' >&2; exit 255",
-    255,
-    'drift',
-  ],
-  ['an error in the program', "echo 'error: the program threw' >&2; exit 1", 1, 'error'],
-])('it writes the result of %s to the step outputs', async (_name, script, exitCode, expected) => {
-  const ctx = await setupTest();
-
-  const stubDirectory = createTempDir('stubs').path;
-
-  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
-  createStubBin(stubDirectory, 'op', { script: `#!/bin/sh\n${script}` });
-
-  const result = await runInfraStep({
-    infraPath: ctx.directory,
-    outputPath: ctx.outputPath,
-    stepName: 'drift-before',
-    summaryPath: ctx.summaryPath,
-  });
-
-  const output = await readFile(ctx.outputPath, 'utf8');
-
-  expect({ exitCode: result.exitCode, output }).toStrictEqual({
-    exitCode,
-    output: `result=${expected}\n`,
-  });
 });

@@ -37,10 +37,8 @@ comes up, see [Provisioning](./provisioning.md).
   truth. These stay console-managed, so they don't count as drift: milestones and project boards,
   which are planning state rather than schema; the service-account tokens, the credentials the
   resolution itself authenticates with: `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for
-  the apply and the weekly drift check, and `OP_PREVIEW_SERVICE_ACCOUNT_TOKEN` in the
-  `infra-preview` environment for the preview on a pull request, which reads the stack and writes
-  nothing, with no repository secret holding either; and the provider's own PAT, for the same reason
-  as the Axiom token.
+  the apply and the weekly drift check, which no repository secret holds; and the provider's own
+  PAT, for the same reason as the Axiom token.
 - `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
   providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
   `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`
@@ -92,6 +90,19 @@ run first runs a drift check: a preview of the last applied commit, which a depl
 `infra-prod` environment records. The run's guard holds a plan that deletes or replaces a resource,
 or that follows a failed drift check. For the job, the guard and drift, see
 [Infra deploys](../architecture/platform/infra-deploys.md).
+
+### Preview a change before you merge
+
+CI never previews a pull request's change, because the preview would run the branch's code with
+every production credential. Before you merge a change to the program, preview it from its branch in
+`infra/`, and put the plan in the pull request's description:
+
+```sh
+bun run preview -- --refresh --diff
+```
+
+Expect only the changes the pull request means to make. A delete or a replace in the plan makes the
+guard hold the apply after the merge, so plan to answer it as the next section says.
 
 ### Answer a held apply
 
