@@ -43,7 +43,7 @@ jobs:
       checks: read
       statuses: read
       actions: read
-    uses: zgeoff/tools/.github/workflows/repo-sync.yml@d8d3053a1dc841546968e5a9393bfac0c41710dc # main
+    uses: zgeoff/tools/.github/workflows/repo-sync.yml@4aadfaacf2e8f2b07fbf3799f18f6b3e220e5514 # main
     with:
       ref: ${{ github.event.client_payload.sha }}
       skip: editorconfig, memory-cap
