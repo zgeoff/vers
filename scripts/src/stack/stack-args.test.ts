@@ -30,7 +30,7 @@ test('#start rejects a service the stack lacks', () => {
   const resolved = resolveArgs(STACK_ARGS.start, parseArgs(['mailer']));
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: expect.toStartWith('Invalid service "mailer"'),
+    message: expect.toStartWith(`Invalid value for 'service': Invalid service "mailer"`),
   });
 });
 
