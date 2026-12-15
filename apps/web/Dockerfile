@@ -28,9 +28,10 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 # --- build the client + SSR server bundle ---
 FROM installer AS builder
 
-# sentry-cli uploads sourcemaps over TLS through libcurl, which reads the
-# system CA store the slim base image omits — without it every upload fails
-# certificate verification (bun is unaffected: it bundles its own roots)
+# the sourcemap upload goes over TLS, and the slim base image omits the
+# system CA store. Sentry CLI 3 read it through libcurl, so without it every
+# upload failed certificate verification. Version 4 uploads from JavaScript,
+# so keep the store here until a Docker build shows the upload works without it
 RUN apt-get update && \
   apt-get install -y --no-install-recommends ca-certificates && \
   rm -rf /var/lib/apt/lists/*

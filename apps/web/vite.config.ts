@@ -1,7 +1,7 @@
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import babel from '@rolldown/plugin-babel';
-import SentryCLI from '@sentry/cli';
+import createSentrySDK from '@sentry/cli';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import viteReact, { reactCompilerPreset } from '@vitejs/plugin-react';
 import rsc from '@vitejs/plugin-rsc';
@@ -128,20 +128,24 @@ function buildSourcemapUploadPlugin(options: SourcemapUploadOptions): Plugin {
       async handler(builder) {
         const distDir = path.resolve(builder.config.root, 'dist');
 
-        const cli = new SentryCLI(null, {
-          authToken: options.authToken,
+        // the sourcemap upload posts to an organization-level endpoint, which the default scope to
+        // one project refuses
+        const sentry = createSentrySDK({
+          limitToTarget: false,
           org: 'bugsink',
           project: 'web',
+          token: options.authToken,
           url: options.url,
         });
 
         // vite rewrites some chunks and their maps after a bundler plugin's last hook, worker
         // bundles among them, so Debug IDs go in once every environment has built
-        await cli.execute(['sourcemaps', 'inject', distDir], 'rejectOnError');
+        await sentry.sourcemap.inject({ directory: distDir });
 
         // Bugsink assembles each upload under a global write lock for about a minute, and a second
-        // upload that waits on it hits gunicorn's 30s timeout as a 500, so one upload sends it all
-        await cli.execute(['sourcemaps', 'upload', distDir], 'rejectOnError');
+        // upload that waits on it hits gunicorn's 30s timeout as a 500, so one upload sends it all.
+        // The v4 CLI waits for assembly on CI unless told not to, which v3 never did
+        await sentry.sourcemap.upload({ directory: distDir, noWait: true });
 
         await removeSourcemaps(distDir);
       },
