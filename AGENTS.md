@@ -122,9 +122,9 @@ Repo scripts:
 
 - `bun run typecheck`, `bun run test`, `bun run build` and `bun run e2e` run through turbo. Pass
   `--filter=@vers/<name>` for one project.
-- Every JS and TS package runs its unit and integration tests on `bun test`, and the Playwright
-  suites in `apps/web/e2e/` run on Playwright; never add vitest. Start
-  `bun run pg:test-container:start` before a postgres-backed suite.
+- Run every JS and TS package's unit and integration tests on `bun test`, and the Playwright suites
+  in `apps/web/e2e/` on Playwright; never add vitest. Start `bun run pg:test-container:start` before
+  a postgres-backed suite.
 - CI fails a run when any `bun test` test takes longer than 5 s, whatever timeout the test sets. On
   CI each package's `bun test` writes a JUnit report, and `bun run test:check-slow` reads every
   report and lists the slowest tests.
