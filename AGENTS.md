@@ -63,6 +63,9 @@ services/          domain services; each compiles to a Bun binary on alpine
 contracts/         one oRPC contract per service, plus contract-base
 libs/<domain>/     shared libraries, grouped by domain for browsing only: core, data, design,
                    game, service, testing
+testing/           private packages that only test code imports: test utils, mock services, the load
+                   harness. `libs/testing/qa-account` stays in libs, because services/activity
+                   imports it in production code
 infra/             the vers-infra Pulumi program (Cloudflare DNS, GitHub labels and settings, Neon,
                    Axiom) and the Tinybird datasources
 scripts/           @vers/scripts: the operational CLIs behind bun run deploy, stack and pg:*

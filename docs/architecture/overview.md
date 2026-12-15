@@ -121,7 +121,7 @@ react-three-fiber ([game rendering](./game/game-rendering.md)).
 
 The workspace globs and the naming rule that derive the project list are in AGENTS.md's monorepo
 layout. These members behave differently from the rest of their set: `libs/game/worldmap-content`,
-`libs/testing/qa-account` and `libs/testing/load-harness` are `server-only`, the second because it
+`libs/testing/qa-account` and `testing/load-harness` are `server-only`, the second because it
 imports the first and the third because it signs service tokens and writes the database directly;
 `libs/design/styled-system` is generated output; and `libs/game/content-version` is shared by the
 deploy CLI, the sim-version registry and the content digest check, so a content version bump and its
