@@ -1,4 +1,9 @@
 {
+  "GHSA-2mw9-3rwf-qwcg": {
+    "package": "tedious",
+    "reason": "The fix is tedious 20.4.1, but mssql@11.0.1 accepts only ^18.2.1.",
+    "expires": "2027-01-14"
+  },
   "GHSA-3g3m-2fjr-6pw4": {
     "package": "glob",
     "reason": "The fix is glob 13.0.7, but archiver-utils@5.0.2 accepts only ^10.0.0.",
