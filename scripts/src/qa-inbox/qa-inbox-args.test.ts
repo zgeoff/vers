@@ -51,7 +51,7 @@ test('#wait rejects a timeout that is not a number of seconds', () => {
   );
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: 'expected a non-negative number of seconds, got "later"',
+    message: `Invalid value for '--timeout': expected a non-negative number of seconds, got "later"`,
   });
 });
 
@@ -74,7 +74,7 @@ test.each(['0', '101', '2.5', 'all'])('#list rejects the limit %s', (limit) => {
   const resolved = resolveArgs(QA_INBOX_ARGS.list, parseArgs(['--limit', limit]));
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: `expected an integer from 1 to 100, got "${limit}"`,
+    message: `Invalid value for '--limit': expected an integer from 1 to 100, got "${limit}"`,
   });
 });
 

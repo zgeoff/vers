@@ -1,4 +1,4 @@
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.4.5
 
 FROM oven/bun:${BUN_VERSION}-slim AS base
 
@@ -55,7 +55,7 @@ RUN mkdir /tmp/bin && \
   done
 
 # --- runtime: the binaries on alpine (busybox shell kept for `fly ssh console`) ---
-FROM alpine:3.24
+FROM alpine:3.25
 
 # bun's musl binaries link against libgcc and libstdc++
 RUN apk add --no-cache libgcc libstdc++
