@@ -76,7 +76,7 @@
       "@sentry/react": "11.24.0",
       "@sinclair/typebox": "0.34.52",
       "@size-limit/file": "14.3.0",
-      "@stylistic/eslint-plugin": "5.10.0",
+      "@stylistic/eslint-plugin": "6.1.0",
       "@tanstack/react-query": "5.108.6",
       "@tanstack/react-router": "1.171.0",
       "@tanstack/react-router-ssr-query": "1.167.3",
