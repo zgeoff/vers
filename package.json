@@ -109,13 +109,13 @@
       "@zgeoff/bun-test-extended": "0.2.4",
       "@zgeoff/chex": "0.10.0",
       "@zgeoff/dbhub": "0.23.5",
-      "@zgeoff/diet": "0.3.10",
+      "@zgeoff/diet": "0.3.13",
       "@zgeoff/format-codemod": "0.4.2",
       "@zgeoff/mcp-remote": "0.1.38",
       "@zgeoff/oxlint-config": "0.15.3",
-      "@zgeoff/rig": "0.3.17",
+      "@zgeoff/rig": "0.3.19",
       "@zgeoff/std": "0.8.2",
-      "@zgeoff/testing": "0.5.5",
+      "@zgeoff/testing": "0.5.8",
       "@zgeoff/umami-mcp": "0.1.2",
       "autoprefixer": "10.7.0",
       "babel-plugin-react-compiler": "1.0.0",
@@ -303,7 +303,8 @@
     "decode-uri-component": "0.5.1",
     "mariadb": "3.5.4",
     "mysql2": "3.24.6",
-    "qs": "6.17.1"
+    "qs": "6.17.1",
+    "tedious": "20.4.4"
   },
   "packageManager": "bun@1.4.4",
   "patchedDependencies": {
