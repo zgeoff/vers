@@ -41,9 +41,9 @@ about this short:
   change" in `SKILL.md` says.
 - Say in order how a user reaches something, and what the user then sees. Never write a run of
   commands with a result to check after each one: that run is a test, and it goes in the repo's
-  tests. `lint` warns with check `script` on a `wringer` block of more than 8 lines, a line with
-  `--expect-data`, and a numbered list. Read each warning, and keep what it names only when the map
-  needs it.
+  tests. `lint` warns with check `script` on a `wringer` block of more than 8 lines, on a numbered
+  list, and on a line with `--expect-data` and no wait flag such as `--wait-ms`. Read each warning,
+  and keep what it names only when the map needs it.
 
 ## Keep the map true
 
@@ -56,7 +56,8 @@ about this short:
 - Name what exists and what a user sees. Never assert an exact output, such as an exit code, a
   payload or a message's full text. Never use a command flag that fails on a mismatch, such as
   `--count`. Nothing checks a value in a map, so a map that asserts one is a test nobody runs. Put
-  that check in the repo's tests.
+  that check in the repo's tests. To wait for the state the next step needs, you may name that state
+  in `--expect-data` beside a wait flag such as `--wait-ms`.
 - To show a write happened, find the item your check created, and show its state before and after
   the trigger. Never compare a count with a baseline, because another check's write changes the
   count too.
