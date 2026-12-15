@@ -52,8 +52,8 @@ skill. Several vers modules write `activities`, `activityChains`, `avatars`, `av
   `read-*.ts` files in [`src/queue/`](../../../services/replay/src/queue/).
 - In `@vers/service-replay`, read `avatars`, `avatarItems` and `avatarGrants` with the `read-*.ts`
   files in [`src/apply/`](../../../services/replay/src/apply/).
-- In a `lib`, such as `@vers/scripts`, read the other `activities` columns through a read function
-  in [`libs/data/db/src/`](../../../libs/data/db/src/). Boundaries bar a `lib` from importing a
+- In a `lib` or in `@vers/scripts`, read the other `activities` columns through a read function in
+  [`libs/data/db/src/`](../../../libs/data/db/src/). Boundaries bar a `lib` from importing a
   service. Read a column that the lib's own code writes, such as `archivedAt` in `@vers/scripts`,
   directly in the tests of that code.
 - In any other service, read the other columns through the module that creates the rows.
