@@ -78,11 +78,11 @@
       "@size-limit/file": "13.1.1",
       "@stylistic/eslint-plugin": "5.10.0",
       "@tanstack/react-query": "5.108.2",
-      "@tanstack/react-router": "1.170.46",
+      "@tanstack/react-router": "1.171.0",
       "@tanstack/react-router-ssr-query": "1.167.3",
-      "@tanstack/react-start": "1.170.0",
-      "@tanstack/router-cli": "1.168.1",
-      "@tanstack/start-storage-context": "1.167.41",
+      "@tanstack/react-start": "1.170.1",
+      "@tanstack/router-cli": "1.168.2",
+      "@tanstack/start-storage-context": "1.167.42",
       "@testcontainers/postgresql": "12.2.1",
       "@testing-library/jest-dom": "7.0.1",
       "@testing-library/react": "16.3.3",
@@ -309,6 +309,6 @@
   "packageManager": "bun@1.4.4",
   "patchedDependencies": {
     "kysely-codegen@0.20.0": "patches/kysely-codegen@0.20.0.patch",
-    "@tanstack/react-router@1.170.46": "patches/@tanstack%2Freact-router@1.170.46.patch"
+    "@tanstack/react-router@1.171.0": "patches/@tanstack%2Freact-router@1.171.0.patch"
   }
 }
