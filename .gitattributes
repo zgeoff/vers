@@ -17,3 +17,6 @@
 .agents/skills/neon-postgres/** linguist-vendored
 .agents/skills/neon-postgres-branches/** linguist-vendored
 .agents/skills/neon-postgres-egress-optimizer/** linguist-vendored
+
+# Pulumi generates these SDKs from Terraform providers; regenerate them, never edit by hand
+infra/sdks/** linguist-generated

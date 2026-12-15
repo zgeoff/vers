@@ -4,6 +4,7 @@ import { runInfraStack } from './run-infra-stack';
 
 interface InfraStepOptions {
   readonly infraPath: string;
+
   readonly stepName: string;
   readonly summaryPath: string;
 }
@@ -23,7 +24,6 @@ const driftArgs = ['preview', '--refresh', '--diff', '--expect-no-changes'];
 const infraSteps = new Map<string, InfraStep>([
   ['drift', { args: driftArgs, heading: 'Drift (prod)' }],
   ['drift-before', { args: driftArgs, heading: 'Drift before this change (prod)' }],
-  ['change', { args: ['preview', '--refresh', '--diff'], heading: 'Planned change (prod)' }],
   [
     'apply',
     { args: ['up', '--refresh', '--yes', '--skip-preview', '--diff'], heading: 'Apply (prod)' },

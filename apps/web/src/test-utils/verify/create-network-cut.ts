@@ -1,11 +1,14 @@
 import type { Browser, BrowserContext } from '@playwright/test';
 import * as z from 'zod';
+import { settleWithin } from './settle-within';
 
 interface NetworkCut {
   readonly end: () => Promise<void>;
   readonly readWorkerFetches: () => Promise<ReadonlyArray<string>>;
   readonly workerCount: number;
 }
+
+const WORKER_RESTORE_MS = 2000;
 
 const WORKER_TARGET_TYPES: ReadonlySet<string> = new Set(['service_worker', 'shared_worker']);
 
@@ -97,6 +100,19 @@ export async function createNetworkCut(
   const sendToWorkers = (method: string, params: object) =>
     Promise.all(workerSessionIDs.map((sessionId) => sendToWorker(sessionId, method, params)));
 
+  // A worker ends when its last page leaves the game, such as on a page load that fails offline,
+  // and then never answers or has its session refused. An ended worker has no network to restore,
+  // so each restore is bounded and a refusal is dropped, and `end` still brings the page online.
+  const restoreWorkers = (params: object) =>
+    Promise.all(
+      workerSessionIDs.map((sessionId) =>
+        settleWithin(
+          sendToWorker(sessionId, 'Network.emulateNetworkConditions', params),
+          WORKER_RESTORE_MS,
+        ),
+      ),
+    );
+
   const networkConditions = { downloadThroughput: -1, latency: 0, uploadThroughput: -1 };
 
   await sendToWorkers('Network.enable', {});
@@ -104,10 +120,7 @@ export async function createNetworkCut(
 
   return {
     end: async () => {
-      await sendToWorkers('Network.emulateNetworkConditions', {
-        ...networkConditions,
-        offline: false,
-      });
+      await restoreWorkers({ ...networkConditions, offline: false });
 
       await session.detach();
       await context.setOffline(false);

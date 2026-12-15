@@ -27,11 +27,11 @@ export {
   labelCount,
   mainProtectionRulesetName,
   neonAPIKeySecretName,
+  productionBranchPattern,
   productionEnvironmentName,
   sentryAuthTokenSecretName,
   sentryDSNVariableName,
   serviceAuthJWKSVariableName,
-  umamiWebsiteIDVariableName,
 } from './github.ts';
 
 export {

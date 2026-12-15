@@ -1,7 +1,7 @@
 # The full-stack e2e harness: the real service images the deploy pipeline is about to promote,
 # postgres, and app-web's production image, wired together with the throwaway keypair in stack.env
 # a capture-only Resend stub, and an umami stub behind the analytics proxy. Image refs arrive as IMAGE_* env vars from
-# `bun run deploy -- images`. Host ports: app-web 3200, postgres 5533, resend stub 3020 — off the
+# `bun run deploy image-env`, which reads the refs the manifest job pinned. Host ports: app-web 3200, postgres 5533, resend stub 3020 — off the
 # dev stack's ranges so both can run beside each other.
 
 x-service-base: &service-base

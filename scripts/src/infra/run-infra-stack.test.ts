@@ -12,7 +12,10 @@ async function setupTest() {
 
   onTestFinished(() => rm(directory, { force: true, recursive: true }));
 
-  return { directory };
+  const downloadFailure =
+    "error: could not load provider: load plugin for neon provider 'urn:pulumi:prod::vers-infra::pulumi:providers:neon::default_0_13_0': rpc error: code = Unknown desc = github.com: GET https://github.com/kislerdm/terraform-provider-neon/releases/download/v0.13.0/terraform-provider-neon_0.13.0_linux_amd64.zip giving up after 1 attempt(s)";
+
+  return { directory, downloadFailure };
 }
 
 test("it runs the pulumi stack script under op with the infra directory's env file and its arguments", async () => {
@@ -77,4 +80,123 @@ test("it returns op's exit code when the command fails", async () => {
     stdout: '',
     stderr: 'error: 1 change found\n',
   });
+});
+
+test('it runs the command again when the download of a provider fails, and returns the second run', async () => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  createStubBin(stubDirectory, 'op', {
+    script: `#!/bin/sh\n${[
+      'calls="$(dirname "$0")/calls"',
+      'echo call >> "$calls"',
+      `if [ "$(wc -l < "$calls")" -eq 1 ]; then echo "${ctx.downloadFailure}" >&2; exit 255; fi`,
+      'echo \'{"steps": []}\'',
+    ].join('\n')}`,
+  });
+
+  const result = await runInfraStack({
+    args: ['preview', '--json'],
+    infraPath: ctx.directory,
+    retryDelayMs: 0,
+  });
+
+  expect(result).toStrictEqual({ exitCode: 0, stdout: '{"steps": []}\n', stderr: '' });
+});
+
+test('it gives up after three failed provider downloads', async () => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  createStubBin(stubDirectory, 'op', {
+    script: `#!/bin/sh\n${[
+      'echo call >> "$(dirname "$0")/calls"',
+      `echo "${ctx.downloadFailure}" >&2`,
+      'exit 255',
+    ].join('\n')}`,
+  });
+
+  const result = await runInfraStack({
+    args: ['preview', '--json'],
+    infraPath: ctx.directory,
+    retryDelayMs: 0,
+  });
+
+  const calls = await Bun.file(join(stubDirectory, 'calls')).text();
+
+  expect({ calls, exitCode: result.exitCode }).toStrictEqual({
+    calls: 'call\ncall\ncall\n',
+    exitCode: 255,
+  });
+});
+
+test.each([
+  [
+    'a panic of a provider plugin',
+    'panic: runtime error: invalid memory address or nil pointer dereference',
+  ],
+  ['a fatal error of the Go runtime', 'fatal error: concurrent map writes'],
+  [
+    'a plugin that exited unexpectedly',
+    'error: resource monitor shut down: plugin exited unexpectedly',
+  ],
+  [
+    'a dropped connection to a plugin',
+    'error: rpc error: code = Unavailable desc = error reading from server: EOF',
+  ],
+])('it runs the command again after %s', async (_name, crash) => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  createStubBin(stubDirectory, 'op', {
+    script: `#!/bin/sh\n${[
+      'calls="$(dirname "$0")/calls"',
+      'echo call >> "$calls"',
+      `if [ "$(wc -l < "$calls")" -eq 1 ]; then echo "${crash}" >&2; exit 2; fi`,
+      'echo \'{"steps": []}\'',
+    ].join('\n')}`,
+  });
+
+  const result = await runInfraStack({
+    args: ['preview', '--json'],
+    infraPath: ctx.directory,
+    retryDelayMs: 0,
+  });
+
+  expect(result).toStrictEqual({ exitCode: 0, stdout: '{"steps": []}\n', stderr: '' });
+});
+
+test('it does not run the command again when the preview finds drift', async () => {
+  const ctx = await setupTest();
+
+  const stubDirectory = createTempDir('stubs').path;
+
+  updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
+
+  createStubBin(stubDirectory, 'op', {
+    script: `#!/bin/sh\n${[
+      'echo call >> "$(dirname "$0")/calls"',
+      "echo 'error: no changes were expected but changes were seen' >&2",
+      'exit 255',
+    ].join('\n')}`,
+  });
+
+  await runInfraStack({
+    args: ['preview', '--expect-no-changes'],
+    infraPath: ctx.directory,
+    retryDelayMs: 0,
+  });
+
+  const calls = await Bun.file(join(stubDirectory, 'calls')).text();
+
+  expect(calls).toBe('call\n');
 });

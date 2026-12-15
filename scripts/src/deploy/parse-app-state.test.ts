@@ -209,6 +209,20 @@ test('it reads images with the resolved digest stripped', () => {
   });
 });
 
+test('it keeps the digest of an image pinned by digest alone', () => {
+  const image = `ghcr.io/example/x@sha256:${'1'.repeat(64)}`;
+
+  const json = [
+    { config: { image }, id: 'm1', name: 'm1', state: 'started' },
+    { config: { image, schedule: 'hourly' }, id: 'm2', name: 'sweeper', state: 'stopped' },
+  ];
+
+  expect(parseAppState(json)).toMatchObject({
+    scheduledMachines: [{ id: 'm2', image, name: 'sweeper' }],
+    serviceImage: image,
+  });
+});
+
 test('it parses an empty fleet', () => {
   expect(parseAppState([])).toStrictEqual({
     deployedSHA: null,

@@ -94,8 +94,9 @@ const mainProtectionRuleset = new github.RepositoryRuleset('main-protection', {
       requiredApprovingReviewCount: 0,
     },
     requiredStatusChecks: {
-      // 15368 is the GitHub Actions app, so only a workflow job can report the verify gate
-      requiredChecks: [{ context: 'checks' }, { context: 'verify / gate', integrationId: 15_368 }],
+      // 15368 is the GitHub Actions app, so only a workflow job can report the gate: `pr / checks` is
+      // the pr job of pr.yml
+      requiredChecks: [{ context: 'pr / checks', integrationId: 15_368 }],
       strictRequiredStatusChecksPolicy: false,
     },
   },
@@ -106,15 +107,17 @@ const productionEnvironment = new github.RepositoryEnvironment(
   {
     repository,
     environment: 'production',
+
+    // only `main` may deploy to production, through the production-main rule below
+    deploymentBranchPolicy: { protectedBranches: false, customBranchPolicies: true },
   },
   { protect: true },
 );
 
-const umamiWebsiteIDVariable = new github.ActionsVariable('vite-umami-website-id', {
-  repository,
-  variableName: 'VITE_UMAMI_WEBSITE_ID',
-  value: 'b72918cb-3763-411c-b471-ac694e31d8f4',
-});
+const productionMainBranchPolicy = new github.RepositoryEnvironmentDeploymentPolicy(
+  'production-main',
+  { repository, environment: productionEnvironment.environment, branchPattern: 'main' },
+);
 
 const serviceAuthJWKSVariable = new github.ActionsEnvironmentVariable('service-auth-jwks', {
   repository,
@@ -164,10 +167,11 @@ const flyAPITokenSecret = new github.ActionsEnvironmentSecret('fly-api-token', {
 });
 
 // a key scoped to the vers Neon project, for the backup branch the migrate job creates; the
-// program's own NEON_API_KEY is the provider's key, so this one arrives under another name
+// program's own NEON_API_KEY is the provider's key, so this one arrives under another name. It
+// goes to `release`, the migrate job's environment, which the program doesn't manage yet
 const neonAPIKeySecret = new github.ActionsEnvironmentSecret('neon-api-key', {
   repository,
-  environment: productionEnvironment.environment,
+  environment: 'release',
   secretName: 'NEON_API_KEY',
   value: requireEnv('NEON_BACKUP_API_KEY'),
 });
@@ -192,7 +196,7 @@ function requireEnv(name: string): pulumi.Output<string> {
 export const labelCount = labels.labels.apply((entries) => entries?.length ?? 0);
 export const mainProtectionRulesetName = mainProtectionRuleset.name;
 export const productionEnvironmentName = productionEnvironment.environment;
-export const umamiWebsiteIDVariableName = umamiWebsiteIDVariable.variableName;
+export const productionBranchPattern = productionMainBranchPolicy.branchPattern;
 export const serviceAuthJWKSVariableName = serviceAuthJWKSVariable.variableName;
 export const sentryDSNVariableName = sentryDSNVariable.variableName;
 export const dotenvAppWebDevSecretName = dotenvAppWebDevSecret.secretName;

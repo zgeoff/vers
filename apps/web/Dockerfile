@@ -50,16 +50,18 @@ ENV VITE_UMAMI_WEBSITE_ID=$VITE_UMAMI_WEBSITE_ID
 
 WORKDIR /app/apps/web
 
-# the sourcemap upload token comes in as a build secret, mounted for this step
-# only, so no layer, image config or cache key holds it; with no secret the file
-# is absent and the build skips sourcemaps
+# without removing dev/test env files, vite loads the wrong one in our prod
+# bundle — doesn't reproduce outside docker, not worth chasing further
+RUN rm -f .env.development .env.test && \
+  /app/node_modules/.bin/turbo run codegen typegen --filter=@vers/web...
+
+# the sourcemap upload token comes in as a build secret, mounted for the build
+# that uploads the sourcemaps only, so codegen never sees it and no layer, image
+# config or cache key holds it; with no secret the file is absent and the build
+# skips sourcemaps
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN \
   SENTRY_AUTH_TOKEN="$(cat /run/secrets/SENTRY_AUTH_TOKEN 2>/dev/null || true)" && \
   export SENTRY_AUTH_TOKEN && \
-  # without removing dev/test env files, vite loads the wrong one in our prod
-  # bundle — doesn't reproduce outside docker, not worth chasing further
-  rm -f .env.development .env.test && \
-  /app/node_modules/.bin/turbo run codegen typegen --filter=@vers/web... && \
   bun run build --mode production && \
   rm -f dist/client/mockServiceWorker.js
 

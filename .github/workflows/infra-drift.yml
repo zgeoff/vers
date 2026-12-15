@@ -1,20 +1,11 @@
 name: infra-drift
 
-# Previews the prod stack of infra/. A pull request's run checks main for drift, which fails the
-# job, and shows the pull request's planned change, which fails it only on an error. The weekly run
-# checks main for drift, because console drift arrives with no commit. infra-deploy applies each
-# merge.
+# Checks the prod stack of infra/ for drift from main each week, and fails on it, because console
+# drift arrives with no commit. The release job `infra` in main.yml applies each merge. No pull
+# request runs this program in CI: a pull request's run executes the pull request's own code, and
+# the preview needs the state passphrase and provider keys that would hand it every production
+# secret. Preview a change locally before you merge it, as the infra runbook says.
 on:
-  pull_request:
-    # the root manifest's catalog and the lockfile pin the program's Pulumi packages
-    paths:
-      - 'infra/**'
-      - 'package.json'
-      - 'bun.lock'
-      - 'scripts/src/infra/**'
-      - 'scripts/src/bin/infra-step.ts'
-      - 'scripts/src/bin/pulumi-stack.ts'
-      - '.github/workflows/infra-drift.yml'
   schedule:
     - cron: '17 19 * * 1'
   workflow_dispatch:
@@ -22,20 +13,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: infra-drift-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  preview:
-    # fork PRs run without secrets, so the preview cannot authenticate — skip them
-    if:
-      github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name ==
-      github.repository
+  # The weekly run reads production through the release environment, which admits main alone.
+  # chex-allow release-shape: the weekly drift check reads production and changes nothing
+  drift:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # a preview takes no lock on the stack's state, so one that runs beside infra-deploy's apply
-    # reads a half-applied stack; every job that reads or writes the prod stack waits its turn here
+    environment: release
+    # a check takes no lock on the stack's state, so one that runs beside main.yml's infra job reads
+    # a half-applied stack; every job that reads or writes the prod stack waits its turn here
     concurrency:
       group: infra-prod
       cancel-in-progress: false
@@ -64,39 +50,7 @@ jobs:
         with:
           pulumi-version: 3.277.0
 
-      # main's tip when the job holds the queue, never the event's base: a queued run or a rerun
-      # would preview an older program and report a deploy that landed since as drift
-      - name: Check out main
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          path: base
-          persist-credentials: false
-
-      - name: Install main's dependencies
-        if: github.event_name == 'pull_request'
-        working-directory: base
-        run: bun install --frozen-lockfile
-
-      - name: Check main for drift
-        if: github.event_name == 'pull_request'
-        env:
-          STEP: drift-before
-          INFRA_PATH: base/infra
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: bun run ci:infra-step
-
-      - name: Preview the change
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          STEP: change
-          INFRA_PATH: infra
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: bun run ci:infra-step
-
       - name: Check for drift
-        if: github.event_name != 'pull_request'
         env:
           STEP: drift
           INFRA_PATH: infra

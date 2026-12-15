@@ -12,14 +12,16 @@ async function setupTest() {
 
   onTestFinished(() => rm(directory, { force: true, recursive: true }));
 
-  return { directory, summaryPath: join(directory, 'summary.md') };
+  return {
+    directory,
+    summaryPath: join(directory, 'summary.md'),
+  };
 }
 
 test.each([
   ['drift', 'preview --refresh --diff --expect-no-changes'],
   ['drift-before', 'preview --refresh --diff --expect-no-changes'],
   ['drift-after', 'preview --refresh --diff --expect-no-changes'],
-  ['change', 'preview --refresh --diff'],
   ['apply', 'up --refresh --yes --skip-preview --diff'],
 ])('it runs the %s step as pulumi %s', async (stepName, pulumiArgs) => {
   const ctx = await setupTest();
@@ -52,7 +54,11 @@ test("it adds the step's output and errors to the step summary under the step's 
       "#!/bin/sh\necho '  ~ github:index/issueLabel:IssueLabel bug update'\necho 'error: 1 change found' >&2\nexit 255",
   });
 
-  await runInfraStep({ infraPath: ctx.directory, stepName: 'drift', summaryPath: ctx.summaryPath });
+  await runInfraStep({
+    infraPath: ctx.directory,
+    stepName: 'drift',
+    summaryPath: ctx.summaryPath,
+  });
 
   const summary = await readFile(ctx.summaryPath, 'utf8');
 
@@ -83,7 +89,7 @@ test("it returns the pulumi command's exit code when the step fails", async () =
 
   const result = await runInfraStep({
     infraPath: ctx.directory,
-    stepName: 'drift-before',
+    stepName: 'drift',
     summaryPath: ctx.summaryPath,
   });
 
@@ -98,7 +104,11 @@ test('it says the step wrote nothing when the command printed no output', async 
   updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
   createStubBin(stubDirectory, 'op', { script: '#!/bin/sh\nexit 1' });
 
-  await runInfraStep({ infraPath: ctx.directory, stepName: 'apply', summaryPath: ctx.summaryPath });
+  await runInfraStep({
+    infraPath: ctx.directory,
+    stepName: 'apply',
+    summaryPath: ctx.summaryPath,
+  });
 
   const summary = await readFile(ctx.summaryPath, 'utf8');
 
@@ -123,8 +133,10 @@ test('it refuses a step name the workflows never use, and runs nothing', async (
   expect(result).toStrictEqual({
     exitCode: 2,
     output:
-      "infra-step: no step named 'destroy'; name one of drift, drift-before, change, apply, drift-after\n",
+      "infra-step: no step named 'destroy'; name one of drift, drift-before, apply, drift-after\n",
   });
 
-  expect(Bun.file(recordPath).exists()).resolves.toBeFalse();
+  const wasRun = await Bun.file(recordPath).exists();
+
+  expect(wasRun).toBeFalse();
 });

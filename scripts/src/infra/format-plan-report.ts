@@ -20,25 +20,17 @@ export function formatPlanReport(report: Readonly<PlanReport>): string {
   ].join('\n');
 }
 
-const dispatchCommand = 'gh workflow run infra-deploy.yml --ref main';
+const runbookStep = 'To apply it, follow "Answer a held apply" in docs/runbooks/infra.md.';
 
 function formatVerdict(report: Readonly<PlanReport>): string {
   const holdList = report.holds.map((hold) => `- ${hold}`).join('\n');
 
   return match(report)
-    .with(
-      { outcome: 'apply', holds: [] },
-      () => 'The guard passed the plan, so the job applies it.',
-    )
-    .with(
-      { outcome: 'apply' },
-      () =>
-        `The guard held the plan for these reasons, and the job applies it because a person dispatched the run:\n\n${holdList}`,
-    )
+    .with({ outcome: 'apply' }, () => 'The guard passed the plan, so the job applies it.')
     .with(
       { outcome: 'held' },
       () =>
-        `The guard held the plan for a person, for these reasons:\n\n${holdList}\n\nTo apply the plan of main's tip, dispatch the workflow: \`${dispatchCommand}\``,
+        `The guard held the plan for a person, for these reasons:\n\n${holdList}\n\n${runbookStep}`,
     )
     .exhaustive();
 }
