@@ -254,7 +254,7 @@
     "@commitlint/cli": "catalog:",
     "@dotenvx/dotenvx": "catalog:",
     "@playwright/test": "catalog:",
-    "@stylistic/eslint-plugin": "6.1.0",
+    "@stylistic/eslint-plugin": "catalog:",
     "@tsconfig/strictest": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
