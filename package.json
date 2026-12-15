@@ -71,7 +71,7 @@
       "@rolldown/plugin-babel": "0.3.2",
       "@sentry/browser": "11.24.0",
       "@sentry/bun": "11.24.0",
-      "@sentry/cli": "2.58.6",
+      "@sentry/cli": "4.7.0",
       "@sentry/node": "11.24.0",
       "@sentry/react": "11.24.0",
       "@sinclair/typebox": "0.34.52",
