@@ -183,7 +183,9 @@ test('it parses the click coordinates as numbers', () => {
 test('it rejects a click coordinate that is not a number', () => {
   const resolved = resolveArgs(QA_CDP_ARGS.click, parseArgs(['T1', 'left', '40']));
 
-  expect(resolved.error?.errors).toPartiallyContain({ message: 'expected a number, got "left"' });
+  expect(resolved.error?.errors).toPartiallyContain({
+    message: `Invalid value for 'x': expected a number, got "left"`,
+  });
 });
 
 test.each(['on', 'off'])('it reads the offline state %s', (state) => {
@@ -196,7 +198,7 @@ test('it rejects an offline state other than on or off', () => {
   const resolved = resolveArgs(QA_CDP_ARGS.offline, parseArgs(['T1', 'maybe']));
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: 'expected on or off, got "maybe"',
+    message: `Invalid value for 'state': expected on or off, got "maybe"`,
   });
 });
 

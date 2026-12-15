@@ -19,6 +19,6 @@ test.each(['0', '70000', '92.5', 'auto'])('it rejects the port %s', (port) => {
   const resolved = resolveArgs(QA_CHROME_ARGS.start, parseArgs(['--port', port]));
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: `expected a port from 1 to 65535, got "${port}"`,
+    message: `Invalid value for '--port': expected a port from 1 to 65535, got "${port}"`,
   });
 });
