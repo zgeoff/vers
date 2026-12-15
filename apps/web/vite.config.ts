@@ -138,13 +138,9 @@ function buildSourcemapUploadPlugin(options: SourcemapUploadOptions): Plugin {
           url: options.url,
         });
 
-        // vite rewrites some chunks and their maps after a bundler plugin's last hook, worker
-        // bundles among them, so Debug IDs go in once every environment has built
-        await sentry.sourcemap.inject({ directory: distDir });
-
-        // Bugsink assembles each upload under a global write lock for about a minute, and a second
-        // upload that waits on it hits gunicorn's 30s timeout as a 500, so one upload sends it all.
-        // The v4 CLI waits for assembly on CI unless told not to, and the CLI before it never did
+        // one upload sends it all: Bugsink assembles under a global write lock, and a second upload
+        // that waits on it hits gunicorn's 30s timeout. noWait keeps the old CLI's default, since v4
+        // waits for assembly on CI. The upload injects Debug IDs once every environment has built
         await sentry.sourcemap.upload({ directory: distDir, noWait: true });
 
         await removeSourcemaps(distDir);
