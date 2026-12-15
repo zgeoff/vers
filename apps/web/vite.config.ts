@@ -144,7 +144,7 @@ function buildSourcemapUploadPlugin(options: SourcemapUploadOptions): Plugin {
 
         // Bugsink assembles each upload under a global write lock for about a minute, and a second
         // upload that waits on it hits gunicorn's 30s timeout as a 500, so one upload sends it all.
-        // The v4 CLI waits for assembly on CI unless told not to, which v3 never did
+        // The v4 CLI waits for assembly on CI unless told not to, and the CLI before it never did
         await sentry.sourcemap.upload({ directory: distDir, noWait: true });
 
         await removeSourcemaps(distDir);

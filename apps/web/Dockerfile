@@ -29,9 +29,9 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 FROM installer AS builder
 
 # the sourcemap upload goes over TLS, and the slim base image omits the
-# system CA store. Sentry CLI 3 read it through libcurl, so without it every
-# upload failed certificate verification. Version 4 uploads from JavaScript,
-# so keep the store here until a Docker build shows the upload works without it
+# system CA store. The Sentry CLI before version 4 read it through libcurl, so
+# without it every upload failed certificate verification. Version 4 uploads
+# from JavaScript, so keep the store here until a Docker build shows the upload works without it
 RUN apt-get update && \
   apt-get install -y --no-install-recommends ca-certificates && \
   rm -rf /var/lib/apt/lists/*
