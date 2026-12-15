@@ -81,7 +81,10 @@ test('it reports the message a flag parser throws', async () => {
   const ran = await runCommandLine(['--limit', 'many'], entry, { output: ctx.output });
 
   expect(ran).toBeFalse();
-  expect(ctx.output.error).toHaveBeenCalledExactlyOnceWith('tool: expected a limit, got "many"');
+
+  expect(ctx.output.error).toHaveBeenCalledExactlyOnceWith(
+    `tool: Invalid value for '--limit': expected a limit, got "many"`,
+  );
 });
 
 test('it refuses a positional word that no argument takes before the command runs', async () => {

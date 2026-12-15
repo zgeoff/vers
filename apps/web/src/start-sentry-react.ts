@@ -3,7 +3,8 @@ import { isViewTransitionAbort } from './lib/is-view-transition-abort';
 
 interface StartSentryReactOptions {
   // test-only: the SDK's default integrations patch the console, fetch and history, and send a
-  // session envelope, which would leak into a shared test run
+  // session envelope, and an event dropped by a processor queues a client report that goes out
+  // later, so both would leak into a shared test run
   readonly disableDefaultIntegrations?: boolean;
 }
 
@@ -29,6 +30,9 @@ export function startSentryReact(options: Readonly<StartSentryReactOptions> = {}
     tracesSampleRate: 0,
 
     beforeSend: (event, hint) => (isViewTransitionAbort(hint.originalException) ? null : event),
-    ...(options.disableDefaultIntegrations === true && { defaultIntegrations: false }),
+    ...(options.disableDefaultIntegrations === true && {
+      defaultIntegrations: false,
+      sendClientReports: false,
+    }),
   });
 }
