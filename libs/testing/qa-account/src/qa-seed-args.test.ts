@@ -47,7 +47,7 @@ test('it reports a negative level through the level parser', async () => {
   expect(ran).toBeFalse();
 
   expect(output.error).toHaveBeenCalledExactlyOnceWith(
-    'qa-seed: expected an integer of at least 1, got "-2"',
+    `qa-seed: Invalid value for '--level': expected an integer of at least 1, got "-2"`,
   );
 });
 
@@ -130,7 +130,7 @@ test('it rejects a level below 1', () => {
   );
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: 'expected an integer of at least 1, got "0"',
+    message: `Invalid value for '--level': expected an integer of at least 1, got "0"`,
   });
 });
 
@@ -168,6 +168,6 @@ test('it rejects a fraction of a run', () => {
   );
 
   expect(resolved.error?.errors).toPartiallyContain({
-    message: 'expected an integer of at least 0, got "1.5"',
+    message: `Invalid value for '--runs': expected an integer of at least 0, got "1.5"`,
   });
 });
