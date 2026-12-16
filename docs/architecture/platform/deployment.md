@@ -267,7 +267,6 @@ one.
 ### Pinned upstream images
 
 The error tracker and the analytics dashboard ship pinned upstream images. Neither sits in the turbo
-task graph, so their staleness triggers are path globs, and upgrading either is a tag bump. The
-tracker's tag is in its Dockerfile, which adds object storage for uploaded files over the stock
-image. The dashboard's is in its `fly.toml`, followed by the digest of that tag's image, which a
-bump replaces.
+task graph, so their staleness triggers are path globs. Each pins its image by tag and digest, and
+an upgrade replaces both. The tracker's pin is in its Dockerfile, which adds object storage for
+uploaded files over the stock image. The dashboard's is in its `fly.toml`.

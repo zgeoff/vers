@@ -1,8 +1,9 @@
 # Self-hosted Bugsink error tracker. Public because browsers post error envelopes
 # directly to it; every other client is a server SDK. Builds a thin image over the
 # pinned stock Bugsink that adds an R2 object-storage backend for uploaded files; a
-# merge to main touching this directory redeploys it, and upgrading Bugsink is a tag
-# bump on the Dockerfile's FROM line.
+# merge to main touching this directory redeploys it. To upgrade Bugsink, bump both
+# the tag and the digest on the Dockerfile's FROM line: the digest alone picks the
+# image, so a new tag with the old digest still builds the old Bugsink.
 app = 'vers-bugsink'
 primary_region = 'syd'
 
