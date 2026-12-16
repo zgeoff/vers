@@ -7,12 +7,10 @@ deploy, upgrade or change the `vers-bugsink` app.
 
 This directory holds Fly config plus a thin image (`Dockerfile`) over the pinned stock
 `bugsink/bugsink`, adding boto3 and the R2 storage backend below. A merge to `main` touching this
-directory redeploys it. To upgrade Bugsink, bump the tag and digest on the `Dockerfile` `FROM` line.
-When the build's `pip check` then fails, move the boto3 and botocore pins, in the `Dockerfile` and
-`test:adapter`, to a release whose ranges admit Bugsink's own pins. A manual roll is
-`fly deploy --config apps/bugsink/fly.toml`. `bugsink_conf.py` imports the stock image's config and
-overrides only the file object storage, so the rest of Bugsink's env-driven settings stay
-upstream's.
+directory redeploys it, and upgrading Bugsink is a tag bump on the `Dockerfile` `FROM` line. A
+manual roll is `fly deploy --config apps/bugsink/fly.toml`. `bugsink_conf.py` imports the stock
+image's config and overrides only the file object storage, so the rest of Bugsink's env-driven
+settings stay upstream's.
 
 The Python here (`r2_storage.py`) sits outside the Bun test graph, so `@vers/bugsink` carries a
 `test:adapter` script that runs its pytest suite (moto-mocked S3) under `uv`. The `python` job of
