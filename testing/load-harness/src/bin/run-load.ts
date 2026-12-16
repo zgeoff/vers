@@ -6,7 +6,7 @@ import { LOAD_RUN_ARGS } from '../load-run-args';
 import { parseCountListOption } from '../parse-count-list-option';
 import { runLoad } from '../run-load';
 
-const RESULTS_ROOT = path.resolve(import.meta.dirname, '../../../../../.load-results');
+const RESULTS_ROOT = path.resolve(import.meta.dirname, '../../../../.load-results');
 
 const entry = define({
   name: 'load',
