@@ -5,8 +5,7 @@ address serves the reporting dashboard. Tracker traffic arrives through `app-web
 analytics proxy at `/site.js` and `/site/api/send`, which forwards to the `UMAMI_URL` in `app-web`'s
 `fly.toml` and stamps each visitor's address into `x-vers-client-ip`. Umami takes the address for
 geolocation from the header set in `CLIENT_IP_HEADER`. `app-web` injects the tracker from its root
-route when `VITE_UMAMI_WEBSITE_ID` is set at build time. For why the proxy exists and what belongs
-in Umami versus the product-analytics stream, see [Analytics](../../docs/architecture/analytics.md).
+route when `VITE_UMAMI_WEBSITE_ID` is set at build time.
 
 This directory holds Fly config only. `fly.toml` deploys the pinned stock
 `ghcr.io/umami-software/umami` image with no build. A merge to `main` touching this directory

@@ -2,8 +2,7 @@
 
 Rebuild vers after losing its Neon project or Fly fleet. Reuse any surviving resources and restore
 from backup when you have production data to recover. Keep the existing key roots with the data they
-serve. See [Rollouts](../architecture/platform/rollouts.md) for release behavior and recovery after
-cutover.
+serve.
 
 1. Confirm the target Neon project, Fly org and Pulumi stack with the owner. Get approval before
    replacing resources or opening the rebuilt fleet to traffic. Have the owner unlock 1Password or
@@ -75,8 +74,7 @@ cutover.
    owner's approval because the tags can point to different digests. If cutover creates the provider
    app but fails to allocate its private Flycast address, allocate the address before retrying. Once
    `bun run deploy preflight` passes, rerun the failed jobs in `Main`. If the rollout stops partway
-   through, use the failed job and
-   [cutover recovery](../architecture/platform/rollouts.md#cutover-and-rollback) to resume.
+   through, use the failed job and cutover recovery to resume.
 
 10. Restore agent database access after migration. As the database owner on `main`, grant `mcp_ro`
     usage on `public` and select on its existing and future tables. Set its default transactions to

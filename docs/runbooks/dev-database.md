@@ -1,8 +1,7 @@
 # Dev database
 
 Develop against your worktree database on Neon `dev`. Use the local Postgres test container for
-Postgres-backed tests. For production migrations, see
-[rollouts](../architecture/platform/rollouts.md).
+Postgres-backed tests.
 
 ## Regenerate the TypeScript schema
 

@@ -119,7 +119,7 @@ export const userClient: ContractRouterClient<typeof userContract, ServiceLinkCo
 In app-web the link is isomorphic (`buildServiceLink`). On the server it mints a short-lived s2s
 token for the target service and attaches it ([auth](./auth.md#service-to-service-tokens)). Every
 attempt the server link makes is bounded, and a GET or HEAD procedure is resent under the
-[retry policy](./error-handling.md#retry-policy). Services are not reachable outside the private
+retry policy. Services are not reachable outside the private
 mesh ([overview](../overview.md)), so in the browser the link routes through the app's same-origin
 `/api/rpc/$service` proxy, and the session cookie rides along.
 
@@ -143,9 +143,8 @@ Authentication fails in two classes, kept deliberately separate, and only one is
   naming the acting user when the call has one ([auth](./auth.md#service-to-service-tokens)). A
   token that fails verification means something is misconfigured or someone is probing, never
   something a browser user can fix. The service runtime rejects it with a plain 401 before any
-  handler runs, and the edge reports it as a 5xx with alerting
-  ([error handling](./error-handling.md#service-layer)). The runtime rejects a token that verifies
-  but names an issuer the service does not accept with a plain 403 on the same terms
+  handler runs, and the edge reports it as a 5xx with alerting. The runtime rejects a token that
+  verifies but names an issuer the service does not accept with a plain 403 on the same terms
   ([auth](./auth.md)).
 
 Services never see cookies ([auth](./auth.md)). Identity reaches a handler as the verified token's
@@ -162,8 +161,7 @@ interface ServiceContext {
 ```
 
 `actingUserID`, `actingSessionID`, and `issuer` come from the verified token. `issuer` names the
-service that minted the token. `logger` and `traceID` are the runtime's per-request infrastructure
-([error handling](./error-handling.md#trace-context)).
+service that minted the token. `logger` and `traceID` are the runtime's per-request infrastructure.
 
 When a session expires, the edge replies with the contract-shaped
 `UNAUTHORIZED { reason: 'expired-session' }` without calling the service at all. Services throw only
@@ -203,7 +201,6 @@ Two layers cover a contract, per the repo's mock-free testing rules:
   request before oRPC can read it.
 - SSR dehydration of an errored query redacts `ORPCError` to a plain `Error`, losing the `code` and
   `data`. When an error state must survive SSR, fold it into a result union with oRPC's `safe()`
-  inside a server function. An auth error instead throws `redirect()`
-  ([error handling](./error-handling.md#app-web)).
+  inside a server function. An auth error instead throws `redirect()`.
 - `RPCLink` has no default type parameter: annotate `RPCLink<Record<never, never>>` or let inference
   run end-to-end.

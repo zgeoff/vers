@@ -71,9 +71,8 @@ moved past, rather than layering it onto a position that no longer exists.
 
 The device keeps a start whose refusal a later server state can clear, and drops a start the server
 would refuse under any order, such as a chain that was never revealed. It tells the two apart by the
-refusal's error code and the reason the refusal carries
-([error handling](../services/error-handling.md)). Two refusals need more than the code and the
-reason:
+refusal's error code and the reason the refusal carries. Two refusals need more than the code and
+the reason:
 
 - A build-snapshot mismatch. The device asks the server for the avatar's latest activity and keeps
   the start only while an undelivered predecessor explains the mismatch.

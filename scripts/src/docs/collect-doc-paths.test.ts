@@ -10,10 +10,10 @@ test('it collects a rooted path named in prose', () => {
 });
 
 test('it resolves a relative link against the document directory', () => {
-  const markdown = 'See [replay](../services/error-handling.md#taxonomy).';
+  const markdown = 'See [replay](../services/service-contracts.md#errors-and-the-trust-boundary).';
 
   expect(collectDocPaths(markdown, 'docs/architecture/game/game-simulation.md')).toStrictEqual([
-    { line: 1, path: 'docs/architecture/services/error-handling.md' },
+    { line: 1, path: 'docs/architecture/services/service-contracts.md' },
   ]);
 });
 

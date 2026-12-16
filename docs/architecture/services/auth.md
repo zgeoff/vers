@@ -141,7 +141,7 @@ service does not accept with a plain 403 ([service contracts](./service-contract
 
 The `qa:seed` script asks the edge's `/api/qa` route for a QA account: a test account whose email
 address ends in `@qa.versidle.com`, with an avatar at a chosen level and, on request, finished game
-runs ([manual QA](../../runbooks/qa.md#accounts)). The script sends a bearer token in place of a
+runs ([manual QA](../../runbooks/qa.md#run-a-pass)). The script sends a bearer token in place of a
 session cookie. The edge passes an admitted request to the activity service, which writes the
 account, simulates the runs, and gets the avatar's roll key and scope secret from the keys service.
 

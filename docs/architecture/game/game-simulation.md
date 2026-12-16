@@ -5,7 +5,7 @@ decides by replay whether to trust it. The client runs every real-time simulatio
 of a fixed set of inputs and a seeded random stream, and writes each step to an append-only
 checkpoint stream. The server never simulates on a player's request path, except in the activity
 service's QA seeding procedure, which simulates up to 20 runs for a new QA account
-([manual QA](../../runbooks/qa.md#accounts)). The same inputs re-run to byte-identical results,
+([manual QA](../../runbooks/qa.md#run-a-pass)). The same inputs re-run to byte-identical results,
 which lets a verifier check a stream it did not compute and lets a returning client rebuild
 simulation state it no longer holds. [Replay verification](./replay-verification.md) owns the
 verifier and settlement, the [seed chain](./seed-chain.md) owns where an activity's randomness comes
@@ -126,7 +126,7 @@ the row's position in the stream. A single head row carries the stream's two cur
 checkpoint hash, and the activity status. The appended head tracks how far the client has written;
 the verified head tracks how far the verifier has trusted. After the verifier settles the last
 checkpoint of an ended activity, its stream moves to object storage and only its last checkpoint
-stays beside the head row ([checkpoint retention](../platform/database.md#checkpoint-retention)).
+stays beside the head row ([checkpoint retention](../../runbooks/checkpoint-archive.md)).
 
 - Each checkpoint links the last. A checkpoint hashes a frozen set of fields that never gains,
   loses, or repurposes a member, and the set includes the previous checkpoint's hash. The chain
@@ -162,7 +162,7 @@ absorbs tick-boundary and network jitter, elapsed wall clock is the only credit 
 avatar, so no player avatar earns simulated time faster than real time. Live play self-funds,
 because each flush banks the wall clock it consumed. A QA avatar's meter is the exception: it
 refills at a multiple of wall clock
-([QA debug hook](../../runbooks/qa-debug-hook.md#set-the-speed)).
+([QA debug hook](../../runbooks/qa.md#debug-hook)).
 
 A batch whose delta exceeds the accrued budget is rejected whole, and the activity takes the
 terminal `capped` transition at its current head. The `ACTIVITY_CAPPED` error carries that head as

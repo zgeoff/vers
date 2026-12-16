@@ -30,4 +30,4 @@ bun run up        # op run --env-file=.env -- pulumi up
 ```
 
 Apply a held plan from a clean checkout of `main`, following the infra runbook. For the apply job
-and the weekly drift check, see [Infra deploys](../docs/architecture/platform/infra-deploys.md).
+and the weekly drift check, see [Infra deploys](../docs/runbooks/infra.md).

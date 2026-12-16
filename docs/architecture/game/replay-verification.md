@@ -87,8 +87,8 @@ verified head.
 
 The replay service serves deterministic replay for one engine build per request, and several engine
 builds can be live at once, each answered by its own provider app. An engine build's sim version
-derives from the compiled replay engine, and the replay service and the web app bake the same value
-([deployment](../platform/deployment.md)). After the replay service deploys, the deploy CLI
+derives from the compiled replay engine, and the replay service and the web app bake the same value.
+After the replay service deploys, the deploy CLI
 reconciles the sim-version registry against the fleet: a sim version with no provider app gets one,
 and its row records the newest content version this engine build derives and replays.
 

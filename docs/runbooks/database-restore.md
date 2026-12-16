@@ -48,11 +48,10 @@ it.
 
    If the connection drops before you see `COMMIT`, reconnect to the restore branch and rerun the
    transaction. After you restore production from this branch, old sessions cannot authenticate
-   requests. See [request identity](../architecture/platform/request-identity.md).
+   requests. See [request identity](../architecture/services/auth.md#session-lifecycle).
 
 3. Find the common `GIT_SHA` on the replay service machines. If the machines disagree, resolve the
-   interrupted rollout before choosing an engine for the drill. See
-   [cutover and rollback](../architecture/platform/rollouts.md#cutover-and-rollback).
+   interrupted rollout before choosing an engine for the drill.
 4. Run `bun run db:restore-drill` from the replay fleet's revision. Set `RESTORE_DRILL_ENGINE_HASH`
    from `bun run --silent deploy engine-hash` at that revision. Point `RESTORE_DRILL_DATABASE_URL`
    at the restore branch with `sslmode=verify-full` and omit `channel_binding`. If the drill cannot
@@ -93,17 +92,14 @@ it.
    `DATABASE_URL` and `SERVICE_AUTH_JWKS`. Cutover can renew an expired or pruned row if its image
    or content version differs from the fleet's, or if the provider needs repair. Recheck the row and
    content coverage. If either check fails, keep releases paused and tell the owner what you found.
-   See [simulation versions](../architecture/game/simulation-versions.md).
+   See [simulation versions](../architecture/game/replay-verification.md#sim-version-registry).
 
 4. Confirm that the release commit excludes every migration that must stay out, because the next
    release can apply pending migrations. Enable `Main`, then have the owner merge the revert PR. If
-   no revert is needed, rerun all jobs of the push run for the current `main` commit. The release
-   uses the [rollout gates](../architecture/platform/rollouts.md#release-plan).
+   no revert is needed, rerun all jobs of the push run for the current `main` commit.
 5. Check that the release passed and that players can sign in and start an activity. If a rollout
-   stopped partway, use the
-   [rollout recovery steps](../architecture/platform/rollouts.md#cutover-and-rollback). Ask the
-   owner to send or approve the player notice with the restore time in UTC, the progress lost and
-   the need to sign in again.
+   stopped partway, use the rollout recovery steps. Ask the owner to send or approve the player
+   notice with the restore time in UTC, the progress lost and the need to sign in again.
 6. Keep the preserved branch for retrieving lost rows. Keep the restore source while it has
    children. Before deleting either branch, confirm that it has no children, is safe to remove and
    holds no data you still need.

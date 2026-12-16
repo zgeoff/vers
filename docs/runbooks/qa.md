@@ -14,7 +14,7 @@ approval before you seed, reset, or delete a production QA account or cool the p
    avatar above level 1, seed a run so the worker can read the avatar's XP from that run. If seeding
    returns `503`, try signing in with the password from the first attempt before you retry or reset
    the account. The first attempt may have created the account. See
-   [request identity](../architecture/platform/request-identity.md#private-service-calls).
+   [request identity](../architecture/services/auth.md#qa-seeding-route).
 3. On Linux, run `bun run qa:chrome start`. To take every tab and worker offline together,
    [start with `--netns`](#cut-the-whole-browsers-network).
 4. To capture worker traffic, start `qa:capture` before you run the flow. For a cold-start pass,
@@ -47,7 +47,7 @@ the debug hook.
 
 On production, open a game page signed in with a QA address. On a non-production build, add `?qa=1`
 to enable the hook. Use the page console to inspect the
-[writer worker](../architecture/game/play-ownership.md#writer-worker) without attaching a debugger
+[writer worker](../architecture/game/offline-reconcile.md#worker-lifecycle) without attaching a debugger
 to it.
 
 1. For a connectivity test, compare `tab.online` with `connectivityOnline` in
@@ -56,7 +56,7 @@ to it.
 2. After reconnecting, save the first snapshot because reading a snapshot removes completed refusal
    captures from browser storage. Check `refusalCaptures` for the refusal. Take another snapshot if
    the capture is still pending. See
-   [held starts and checkpoints](../architecture/game/offline-recovery.md#held-saves-and-stops).
+   [held starts and checkpoints](../architecture/game/offline-reconcile.md#worker-lifecycle).
 3. To speed up live play on a seeded QA avatar, pass an integer from 1 to 20 to `setSpeed()`. Every
    tab connected to that writer worker runs at that speed. If the worker restarts, set the speed
    again.
@@ -82,8 +82,7 @@ Install Chromium, `pasta`, `unshare`, `nsenter` and `ip`. For IPv6 routes, also 
 
 ## Test a cold start
 
-Use `qa:cold` to test the first request to a cold production fleet. See
-[rollouts](../architecture/platform/rollouts.md).
+Use `qa:cold` to test the first request to a cold production fleet.
 
 1. Finish any seeding and close existing test tabs before checking whether the fleet is idle.
 2. Get the repo owner's approval before you run `bun run qa:cold --wait` because the command can
