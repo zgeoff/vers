@@ -7,11 +7,11 @@ it. Item generation starts once a source exists and ends at item content: rarity
 ## The roll stream
 
 A roll stream is a deterministic sequence of typed draws: a bounded range, a weighted pick. A
-key-expansion function stretches one seed into the stream, so a single seed yields as many draws
-as the interpreter asks for, and the same seed and domain yield the same draw sequence. The stream is the
-only randomness an interpreter ever sees. Each entropy source has its own stream builder, the code
-that turns that source into a roll stream, and an interpreter cannot tell which builder fed it. To
-add an entropy source, write a new stream builder, and never change the interpreter.
+key-expansion function stretches one seed into the stream, so a single seed yields as many draws as
+the interpreter asks for, and the same seed and domain yield the same draw sequence. The stream is
+the only randomness an interpreter ever sees. Each entropy source has its own stream builder, the
+code that turns that source into a roll stream, and an interpreter cannot tell which builder fed it.
+To add an entropy source, write a new stream builder, and never change the interpreter.
 
 A keyed position stream starts from a keyed digest over a position's canonical byte encoding, hashed
 under the avatar key. Only a key holder can compute it. The keyed position stream builder serves
@@ -37,22 +37,22 @@ Context is client-computable, so the rule on heavy upper tails covers it
 ## Draw order and content versions
 
 A content version pins table data and interpreter behaviour together. Inserting, removing, or
-reordering one draw can shift every draw after it in the sequence, so any change to the draw sequence
-is a new content version. Every shipped content version stays loadable, so mint and replay resolve
-under the content version the activity pins ([version pinning](./game-entropy.md#version-pinning)).
-The reward reveal read path resolves nothing itself; it returns the item the settlement mint
-persisted.
+reordering one draw can shift every draw after it in the sequence, so any change to the draw
+sequence is a new content version. Every shipped content version stays loadable, so mint and replay
+resolve under the content version the activity pins
+([version pinning](./game-entropy.md#version-pinning)). The reward reveal read path resolves nothing
+itself; it returns the item the settlement mint persisted.
 
-The interpreter keeps one item roll entry per shipped content version, and each roll dispatches on the
-content version its tables carry. A changed draw order ships as a new entry beside the old ones, so
-the settlement mint rolls an old activity's rewards in the draw order that activity pinned, whatever
-build runs the mint. Tables whose content version has no entry fail the roll rather than fall back
-to another draw order.
+The interpreter keeps one item roll entry per shipped content version, and each roll dispatches on
+the content version its tables carry. A changed draw order ships as a new entry beside the old ones,
+so the settlement mint rolls an old activity's rewards in the draw order that activity pinned,
+whatever build runs the mint. Tables whose content version has no entry fail the roll rather than
+fall back to another draw order.
 
-Each bundled content version records a digest of the sources of `@vers/item-gen`, `@vers/roll-crypto`
-and `@vers/worldmap-content`, tests, mocks and test utilities excluded. The digest covers
-`@vers/roll-crypto` because the roll stream and its weighted pick live there, and they decide draws
-as much as the interpreter does. CI recomputes the digest and fails when it differs from the one
-recorded for the bundled content version, so a change to those sources lands only with a new
-content version. A recorded digest never changes: CI also fails when a branch rewrites or removes
-a digest that its base revision records.
+Each bundled content version records a digest of the sources of `@vers/item-gen`,
+`@vers/roll-crypto` and `@vers/worldmap-content`, tests, mocks and test utilities excluded. The
+digest covers `@vers/roll-crypto` because the roll stream and its weighted pick live there, and they
+decide draws as much as the interpreter does. CI recomputes the digest and fails when it differs
+from the one recorded for the bundled content version, so a change to those sources lands only with
+a new content version. A recorded digest never changes: CI also fails when a branch rewrites or
+removes a digest that its base revision records.

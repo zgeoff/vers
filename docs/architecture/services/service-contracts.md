@@ -10,9 +10,9 @@ can receive, never what the service emits internally.
 A contract package declares, for one service, every operation it exposes: route, input/output
 schemas, and the errors a caller can receive. It contains no service implementation. Both sides
 derive from it. The service implements it through oRPC's `implement()`, so an implementation that
-drifts from the declaration fails typecheck. Clients construct a fully typed client from the contract
-alone, without importing service code. The dependency is inverted: service and callers both depend on the
-contract, neither on each other.
+drifts from the declaration fails typecheck. Clients construct a fully typed client from the
+contract alone, without importing service code. The dependency is inverted: service and callers both
+depend on the contract, neither on each other.
 
 ## The packages
 
@@ -118,11 +118,10 @@ export const userClient: ContractRouterClient<typeof userContract, ServiceLinkCo
 
 In app-web the client is isomorphic (`buildServiceLink` and `buildProxyServiceLink`). On the server
 the link mints a short-lived s2s token for the target service and attaches it
-([auth](./auth.md#service-to-service-tokens)). Every
-attempt the server link makes is bounded, and a GET or HEAD procedure is resent under the
-retry policy. Services are not reachable outside the private
-mesh ([overview](../overview.md)), so in the browser the link routes through the app's same-origin
-`/api/rpc/$service` proxy, and the session cookie rides along.
+([auth](./auth.md#service-to-service-tokens)). Every attempt the server link makes is bounded, and a
+GET or HEAD procedure is resent under the retry policy. Services are not reachable outside the
+private mesh ([overview](../overview.md)), so in the browser the link routes through the app's
+same-origin `/api/rpc/$service` proxy, and the session cookie rides along.
 
 The proxy mints its token for whichever browser calls it, and a service uses that token to
 authenticate the call. The proxy therefore forwards only the services that browser code calls, and
@@ -162,12 +161,13 @@ interface ServiceContext {
 }
 ```
 
-`actingUserID`, `actingSessionID`, `issuer`, and `scope` come from the verified token. `issuer` names
-the service that minted the token. `logger` and `traceID` are the runtime's per-request infrastructure.
+`actingUserID`, `actingSessionID`, `issuer`, and `scope` come from the verified token. `issuer`
+names the service that minted the token. `logger` and `traceID` are the runtime's per-request
+infrastructure.
 
-When a session expires, the edge clears the cookie and forwards the call anonymously. Services
-throw only `missing-session`, as defense in depth when a caller reaches an authed procedure without
-an acting user. The shared enum is caller-facing vocabulary, not an inventory of who throws what.
+When a session expires, the edge clears the cookie and forwards the call anonymously. Services throw
+only `missing-session`, as defense in depth when a caller reaches an authed procedure without an
+acting user. The shared enum is caller-facing vocabulary, not an inventory of who throws what.
 
 `FORBIDDEN` is declared with an empty `data` payload: the QA seeding scope needs no fields, and any
 fields a permission model needs arrive additively.
@@ -184,12 +184,12 @@ the compatibility mechanism.
 
 Two layers cover a contract, per the repo's mock-free testing rules:
 
-- **Conformance** (generic, per contract). `collectConformanceCases` (`@vers/test-utils`)
-  walks a contract and collects applicable mechanical cases to run against the real
-  Elysia app in-process via `app.handle(request)`, with no network and no mocks. The app rejects
-  malformed input with `BAD_REQUEST` and rejects sampled anonymous calls that require a session with
-  `UNAUTHORIZED { reason: 'missing-session' }`, and the helper generates an OpenAPI document
-  from the contract.
+- **Conformance** (generic, per contract). `collectConformanceCases` (`@vers/test-utils`) walks a
+  contract and collects applicable mechanical cases to run against the real Elysia app in-process
+  via `app.handle(request)`, with no network and no mocks. The app rejects malformed input with
+  `BAD_REQUEST` and rejects sampled anonymous calls that require a session with
+  `UNAUTHORIZED { reason: 'missing-session' }`, and the helper generates an OpenAPI document from
+  the contract.
 - **Behavioural** (hand-written, per service): what the service actually does, with test data
   declared inline.
 

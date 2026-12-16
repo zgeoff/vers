@@ -47,11 +47,11 @@ delivers nothing until it later reconnects.
 ## Resuming: fast-forward first, then play
 
 When the device resumes an active activity it can write to, it fast-forwards any eligible gap
-between its last simulated position and now, then resumes live play. A fast-forward re-simulates
-the elapsed time from that position,
-deterministically, as re-attempts of the node the avatar was last on. A zero-length gap does
-nothing. The simulation is local, but the worker reads the server's confirmed position before it
-fast-forwards anything, so a fast-forward runs only once the server is reachable.
+between its last simulated position and now, then resumes live play. A fast-forward re-simulates the
+elapsed time from that position, deterministically, as re-attempts of the node the avatar was last
+on. A zero-length gap does nothing. The simulation is local, but the worker reads the server's
+confirmed position before it fast-forwards anything, so a fast-forward runs only once the server is
+reachable.
 
 The fast-forward runs before live play resumes, because the server refuses a resumed activity with
 stale inputs:
@@ -59,8 +59,8 @@ stale inputs:
 - A stale chain position. The appended idle attempts spend chain positions, so the server's anchor
   check refuses an activity that resumes from the device's stale position
   ([seed chain](./seed-chain.md#handing-an-activity-start-to-the-server)).
-- A stale build snapshot. The resumed activity carries a build snapshot without the XP the
-  appended idle attempts earned, so the server rejects it as a mismatch on delivery.
+- A stale build snapshot. The resumed activity carries a build snapshot without the XP the appended
+  idle attempts earned, so the server rejects it as a mismatch on delivery.
 
 Network availability gates the start of a fast-forward and the delivery of its result, never the
 simulation between. The server enforces the anti-cheat limit at delivery: it meters the
@@ -144,7 +144,8 @@ the cached anchor, because the cached positions belong to a chain the server no 
 A replay rejection or a database restore moves a chain's appended anchor back behind the device's
 cached anchor. The server refuses the device's next start at that node as stale, and the refusal
 carries the server's anchor. If the refusal persists, the worker caches the server's anchor for the
-node, then removes that start from the outbox, so the start after it draws from the server's position
+node, then removes that start from the outbox, so the start after it draws from the server's
+position
 ([handing an activity start to the server](./seed-chain.md#handing-an-activity-start-to-the-server)).
 
 ## Settlement in order
@@ -185,32 +186,33 @@ separated from its predecessor, delays a successor until its named predecessor l
 worker drops the predecessor and its successors. It never points the server at the wrong activity.
 
 The verifier skips a settled or rejected predecessor with no proven checkpoint, such as one that
-appended nothing, because it learns nothing from that predecessor about the activities before it. The verifier waits
-on that predecessor's own predecessor instead. A client that declares a false order gains nothing,
-because the checks read only settled state.
+appended nothing, because it learns nothing from that predecessor about the activities before it.
+The verifier waits on that predecessor's own predecessor instead. A client that declares a false
+order gains nothing, because the checks read only settled state.
 
 ## Held activities
 
 A [parked](./glossary.md) or [quarantined](./glossary.md) activity is neither a settle nor a
 rejection, and both mark a bug or an incident. Because settlement is a single order, a held activity
-stops every later activity of that avatar from settling until an operator or the replay sweep releases it,
-and the server never settles progress on a foundation it cannot verify. An outage of a service the
-verifier depends on is neither a hold nor a verdict: the verifier retries the activity later
-([replay](./replay-verification.md#replay)), and the activity waits longer to settle.
+stops every later activity of that avatar from settling until an operator or the replay sweep
+releases it, and the server never settles progress on a foundation it cannot verify. An outage of a
+service the verifier depends on is neither a hold nor a verdict: the verifier retries the activity
+later ([replay](./replay-verification.md#replay)), and the activity waits longer to settle.
 
 ## Worker lifecycle
 
 One writer worker per browser profile owns local activity transitions. The tabs express intent and
-read the worker's outcome, but a tab sends a stop directly when it has no worker connection. The worker
-is an explicit state machine that runs one flow at a time, so one flow never replaces the running activity
-while another flow is setting one up. The outbox discard on a sign-out confirm or a takeover is a
-flow as well, so it waits for the flow in flight, and no activity start that the in-flight flow
-writes for an avatar covered by the discard survives.
+read the worker's outcome, but a tab sends a stop directly when it has no worker connection. The
+worker is an explicit state machine that runs one flow at a time, so one flow never replaces the
+running activity while another flow is setting one up. The outbox discard on a sign-out confirm or a
+takeover is a flow as well, so it waits for the flow in flight, and no activity start that the
+in-flight flow writes for an avatar covered by the discard survives.
 
 A resync is the flow that a reconnect or a reopen runs when no activity is live: it reads the
-server's confirmed state and decides what to fast-forward. A start waits on the worker's first resync of its avatar since the
-worker booted. The worker refuses the start if that first resync fails, or if the checkpoint stream
-it rebuilds diverges from the server's. The next resync that succeeds lifts the refusal.
+server's confirmed state and decides what to fast-forward. A start waits on the worker's first
+resync of its avatar since the worker booted. The worker refuses the start if that first resync
+fails, or if the checkpoint stream it rebuilds diverges from the server's. The next resync that
+succeeds lifts the refusal.
 
 Stopping does not queue behind the active flow: it halts the local simulation at once and needs no
 network. The worker then flushes the checkpoints of each earlier activity that the stopped activity
@@ -226,12 +228,13 @@ one. It keeps deferred work and retries it on its backoff.
 The server defers a start that follows an activity it still holds as active, because the start's
 chain position and folded XP depend on that activity's checkpoints, which the server has not
 appended yet. The worker therefore sends a sequence of activities played offline, each the
-predecessor of the next, one start at a time. On a reconnect, it drains pending starts in predecessor order
-and skips starts whose predecessor the outbox still holds when it flushes the checkpoints it queued
-offline. It flushes a registered successor when the server acknowledges the terminal checkpoint,
-the one that ends the activity before it, with no backoff wait. Separately, a
+predecessor of the next, one start at a time. On a reconnect, it drains pending starts in
+predecessor order and skips starts whose predecessor the outbox still holds when it flushes the
+checkpoints it queued offline. It flushes a registered successor when the server acknowledges the
+terminal checkpoint, the one that ends the activity before it, with no backoff wait. Separately, a
 start the server deferred goes out again on its own backoff.
 
 The worker sends a start from inside one of its flows or during a checkpoint flush. A start left
-from before a reload, with no registered checkpoint queue, waits for the next reconnect drain, because a delivery outside the flows could
-write outbox rows back after a sign-out discard had cleared them.
+from before a reload, with no registered checkpoint queue, waits for the next reconnect drain,
+because a delivery outside the flows could write outbox rows back after a sign-out discard had
+cleared them.

@@ -7,11 +7,11 @@ The replay provider apps of older engine builds keep their images, as described 
 
 ## Request path
 
-The web app (`apps/web`) is the only public-facing game deployment. Its TanStack Start server renders
-the UI and is the trust edge. It holds the session cookie and validates the session, mints a short-lived
-signed service token carrying the acting user's ID when present, and calls domain services through
-typed oRPC contract clients over Fly's private mesh. Services verify that token on every RPC call,
-do their work against Postgres on Neon, and return typed results.
+The web app (`apps/web`) is the only public-facing game deployment. Its TanStack Start server
+renders the UI and is the trust edge. It holds the session cookie and validates the session, mints a
+short-lived signed service token carrying the acting user's ID when present, and calls domain
+services through typed oRPC contract clients over Fly's private mesh. Services verify that token on
+every RPC call, do their work against Postgres on Neon, and return typed results.
 
 ```mermaid
 flowchart LR
@@ -30,17 +30,16 @@ session on the account, and an evicted device is signed out on its next request
 ## Topology
 
 Each domain service is its own Fly deployment, reachable only on the private mesh. An idle service
-scales to zero, except the session and activity services, which each keep one machine warm.
-The replay service runs off the request path: it carries no player traffic, and the activity
-service requests a wake each time an append leaves unverified work. Older engine builds stay
-replayable through per-version replay provider apps. The deploy CLI provisions one for each new
-engine build, and it keeps running an image for that build, so these apps can stay on an older SHA
-after a later release
-([sim-version registry](./game/replay-verification.md#sim-version-registry)).
+scales to zero, except the session and activity services, which each keep one machine warm. The
+replay service runs off the request path: it carries no player traffic, and the activity service
+requests a wake each time an append leaves unverified work. Older engine builds stay replayable
+through per-version replay provider apps. The deploy CLI provisions one for each new engine build,
+and it keeps running an image for that build, so these apps can stay on an older SHA after a later
+release ([sim-version registry](./game/replay-verification.md#sim-version-registry)).
 
 Each server image that CI builds comes from a repo Dockerfile. The external accounts and settings
-around the fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program, which
-applies on merge when the program changes, in a release job of the main run
+around the fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program,
+which applies on merge when the program changes, in a release job of the main run
 ([infra deploys](../runbooks/infra.md)).
 
 ## Data
@@ -91,9 +90,9 @@ react-three-fiber.
 - **Contracts** — each service declares its API in its own `@vers/contract-*` package, oRPC
   contract-first with Zod schemas owned by the declaring contract
   ([service contracts](./services/service-contracts.md)).
-- **Releases** — contracts are unversioned workspace source packages, and each release
-  leaves current apps on their deployed SHA. For the change discipline that keeps consumers and
-  services in step, see [service contracts](./services/service-contracts.md#change-discipline).
+- **Releases** — contracts are unversioned workspace source packages, and each release leaves
+  current apps on their deployed SHA. For the change discipline that keeps consumers and services in
+  step, see [service contracts](./services/service-contracts.md#change-discipline).
 - **Observability** — OpenTelemetry sends traces, logs, and metrics to Axiom; the Sentry SDK sends
   errors to Bugsink. The service runtime wires both into every service, and one trace id follows a
   request from edge to service.

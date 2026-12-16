@@ -37,8 +37,8 @@ Purity rests on these invariants:
 
 - Every random draw comes from the seeded stream. No draw reads a system random source or a wall
   clock.
-- Every enemy id derives from its position in the input. An enemy's id comes from its wave index
-  and its slot in the wave, never from a minted random value.
+- Every enemy id derives from its position in the input. An enemy's id comes from its wave index and
+  its slot in the wave, never from a minted random value.
 - Combat events resolve into one total order. Events sort by event time. At an equal time the
   avatar's own events sort ahead of enemy events, and events that still tie sort by the sequence
   number the executor stamped when it scheduled them.
@@ -81,9 +81,9 @@ The server admits a client-authored start by checking the simulation inputs agai
   ([seed chain](./seed-chain.md#handing-an-activity-start-to-the-server)).
 
 Admission checks no node reachability; replay adjudicates it, because an offline gap can
-legitimately reach a neighbour whose opening clear is still unverified. One admission request
-can carry a batch of continuations, so an offline gap the client simulated locally can take more
-than one round trip.
+legitimately reach a neighbour whose opening clear is still unverified. One admission request can
+carry a batch of continuations, so an offline gap the client simulated locally can take more than
+one round trip.
 
 ## Building against unsettled XP
 
@@ -106,9 +106,9 @@ previous activity that the outbox does not hold, so the next start folds from no
 
 ## What replay pins
 
-The admission handler pins replay inputs as columns of the activity's head row: the sim
-and content versions, the key version ([game entropy](./game-entropy.md#version-pinning)), the build
-snapshot, the encounter node, and the chain index the activity started from
+The admission handler pins replay inputs as columns of the activity's head row: the sim and content
+versions, the key version ([game entropy](./game-entropy.md#version-pinning)), the build snapshot,
+the encounter node, and the chain index the activity started from
 ([seed chain](./seed-chain.md#positions-on-the-chain)). The `Started` checkpoint, the activity's
 first checkpoint, carries the start seed and no version. The activity's id is a client-assigned
 label with no cryptographic role, which lets the client compute a whole fast-forward run with no
@@ -116,8 +116,8 @@ per-row round trip.
 
 A node's encounter parameters freeze onto the head row at the content version the start pins, and
 every continuation in the same request inherits them. They fold into the start hash, so a later
-content change cannot alter an activity in flight. The client renders a level-up optimistically,
-and the server applies it when it settles a verified segment.
+content change cannot alter an activity in flight. The client renders a level-up optimistically, and
+the server applies it when it settles a verified segment.
 
 ## Checkpoint streams
 
@@ -161,10 +161,9 @@ head row's accounted time, never a sum of per-checkpoint times. Apart from an in
 absorbs tick-boundary and network jitter, elapsed wall clock is the only credit source for a player
 avatar, so no player avatar earns simulated time faster than real time. Live play self-funds,
 because each flush banks the wall clock it consumed. A QA avatar's meter is the exception: it
-refills at a multiple of wall clock
-([QA debug hook](../../runbooks/qa.md#debug-hook)).
+refills at a multiple of wall clock ([QA debug hook](../../runbooks/qa.md#debug-hook)).
 
 A batch whose delta exceeds the accrued budget is rejected whole, and the activity takes the
-terminal `capped` transition at its current head. The `ACTIVITY_CAPPED` error carries that head,
-and resuming needs a resync. Which rewards an offline simulation may produce is an economy rule the
+terminal `capped` transition at its current head. The `ACTIVITY_CAPPED` error carries that head, and
+resuming needs a resync. Which rewards an offline simulation may produce is an economy rule the
 [economy modes note](../../game-design/economy-modes.md) owns.

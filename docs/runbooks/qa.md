@@ -47,8 +47,8 @@ the debug hook.
 
 On production, open a game page signed in with a QA address. On a non-production build, add `?qa=1`
 to enable the hook. Use the page console to inspect the
-[writer worker](../architecture/game/offline-reconcile.md#worker-lifecycle) without attaching a debugger
-to it.
+[writer worker](../architecture/game/offline-reconcile.md#worker-lifecycle) without attaching a
+debugger to it.
 
 1. For a connectivity test, compare `tab.online` with `connectivityOnline` in
    `await window.__versQA.snapshot()`. The DevTools Offline toggle on the tab affects only the tab.

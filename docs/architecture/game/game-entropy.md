@@ -40,8 +40,8 @@ replayed ordinal, so replaying the chain reproduces every coordinate exactly.
 
 Every position carries equal expected value, and the server discloses a coordinate's content only
 once the verifier settles its checkpoint
-([applying verified progress](./replay-verification.md#applying-verified-progress)), so reaching
-a new position trades one blind roll for an independent roll of equal worth.
+([applying verified progress](./replay-verification.md#applying-verified-progress)), so reaching a
+new position trades one blind roll for an independent roll of equal worth.
 
 Rolled content is `f(key, coordinate)`, where `f` is a keyed pseudorandom function (PRF): its
 revealed outputs carry no predictive power over unrevealed coordinates.
@@ -50,11 +50,11 @@ revealed outputs carry no predictive power over unrevealed coordinates.
 ### Key custody
 
 Every avatar rolls under trade custody: the avatar key never leaves the server, and mint at
-settlement derives every reward under the trade key. Connected play settles a wave clear's rewards as
-its checkpoint batches verify. A return from offline settles the activities of the offline stretch
-in play order. No connectivity state changes what a committed reward is worth. Mint derives under
-the trade population whatever economy mode the avatar records, so no caller derives a self-found
-key, and no roll runs under device custody. The
+settlement derives every reward under the trade key. Connected play settles a wave clear's rewards
+as its checkpoint batches verify. A return from offline settles the activities of the offline
+stretch in play order. No connectivity state changes what a committed reward is worth. Mint derives
+under the trade population whatever economy mode the avatar records, so no caller derives a
+self-found key, and no roll runs under device custody. The
 [economy modes note](../../game-design/economy-modes.md#the-mode-choice) owns the design of the
 self-found mode, its device custody, and why its earnings never reach the market.
 

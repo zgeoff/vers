@@ -2,9 +2,9 @@
 
 Read this before you turn on the checkpoint archive or restore an archived activity for an
 investigation. The daily production sweep copies
-[eligible checkpoint streams](../architecture/game/game-simulation.md#checkpoint-streams)
-to R2 and keeps each head row in Postgres. The sweep purges archives after 90 days, even if the
-activity has been deleted.
+[eligible checkpoint streams](../architecture/game/game-simulation.md#checkpoint-streams) to R2 and
+keeps each head row in Postgres. The sweep purges archives after 90 days, even if the activity has
+been deleted.
 
 ## Enable the sweep
 

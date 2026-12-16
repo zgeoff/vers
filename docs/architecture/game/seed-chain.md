@@ -47,9 +47,10 @@ and compares.
 The chain index counts checkpoints along the whole chain rather than within one activity. It never
 resets on a new activity, so a failed activity's indices are spent and gone. Each activity records
 the index it started from. A checkpoint's chain index is that start index plus the checkpoint's
-position in the activity's stream, so an activity's first checkpoint sits one past where the activity began. Reward
-coordinates key on the chain index, so a replay that reproduces the index reproduces the reward, and
-the server checks every submitted checkpoint's index against the value it derives for that position.
+position in the activity's stream, so an activity's first checkpoint sits one past where the
+activity began. Reward coordinates key on the chain index, so a replay that reproduces the index
+reproduces the reward, and the server checks every submitted checkpoint's index against the value it
+derives for that position.
 
 ## Drawing a position
 
@@ -87,12 +88,12 @@ the reason:
 
 The worker resends a kept start on its backoff
 ([worker lifecycle](./offline-reconcile.md#worker-lifecycle)). When the device drops a start, it
-drops the start's queued checkpoints too. The server appended nothing for a start dropped for
-either refusal, so the device first moves its node's cached anchor back to the anchor the start was
-minted from if the cache is ahead. When that drop covers several starts on one node, it moves the
-anchor back to the earliest start's anchor. After a stale-anchor drop, the device sets the node's
-cached anchor to the server's anchor, which the refusal carries, even when it sits ahead of the
-start's anchor.
+drops the start's queued checkpoints too. The server appended nothing for a start dropped for either
+refusal, so the device first moves its node's cached anchor back to the anchor the start was minted
+from if the cache is ahead. When that drop covers several starts on one node, it moves the anchor
+back to the earliest start's anchor. After a stale-anchor drop, the device sets the node's cached
+anchor to the server's anchor, which the refusal carries, even when it sits ahead of the start's
+anchor.
 
 ## The anchors
 
@@ -106,9 +107,9 @@ The verified anchor moves only when a proved activity ends, or when a rejection 
 partly proved. A catch-up at claim time, below, counts as the first case: it moves the anchor to a
 predecessor that already ended proved. A segment part way through an activity settles what it proved
 and advances that activity's own verified head, but leaves the chain's anchor where it stands. The
-anchor moves on the segment that reaches a forward-exited activity's last appended checkpoint.
-When the verifier claims an activity whose start index sits ahead of the anchor, it
-catches the anchor up from the forward-exited predecessor before it adjudicates.
+anchor moves on the segment that reaches a forward-exited activity's last appended checkpoint. When
+the verifier claims an activity whose start index sits ahead of the anchor, it catches the anchor up
+from the forward-exited predecessor before it adjudicates.
 
 Settlement trusts a position only at or below the chain index of the activity's verified head
 ([applying verified progress](./replay-verification.md#applying-verified-progress)).
@@ -116,8 +117,8 @@ Settlement trusts a position only at or below the chain index of the activity's 
 The chain also carries a replay priority and a replay flag. The flag belongs on a chain while it
 holds an activity the verifier could take next if it were neither held nor backed off: one that is
 not rejected, holds checkpoints the verifier has not proved, and follows only settled or rejected
-activities. An avatar's later activities wait behind that one, so their chains stay unflagged, and
-a claim reads only flagged chains, in priority order. The verifier picks between avatars by the
+activities. An avatar's later activities wait behind that one, so their chains stay unflagged, and a
+claim reads only flagged chains, in priority order. The verifier picks between avatars by the
 priority of the chain that holds each avatar's next activity, highest first and older chain on a
 tie, and it never reorders one avatar's own chains against each other.
 
@@ -131,9 +132,8 @@ wake that append sends starts the drain that repairs it.
 
 During play, every writer that takes both rows takes the chain row before the activity row to avoid
 deadlocks. A request that moves an anchor takes the chain row exclusively. Any other append takes a
-shared lock that the verifier's claim admits, so it can take that lock during replay. The
-verifier and the repair pass skip a chain row another transaction holds exclusively rather than wait
-on it.
+shared lock that the verifier's claim admits, so it can take that lock during replay. The verifier
+and the repair pass skip a chain row another transaction holds exclusively rather than wait on it.
 
 ## Pulling the appended anchor back
 
