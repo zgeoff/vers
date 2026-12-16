@@ -29,6 +29,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/dbhub",
   "@zgeoff/diet",
   "@zgeoff/format-codemod",
+  "@zgeoff/gunshi-schema",
   "@zgeoff/mcp-remote",
   "@zgeoff/oxlint-config",
   "@zgeoff/rig",
