@@ -1,195 +1,114 @@
 # Infra
 
-How the vers-infra Pulumi program in `infra/` is set up and deployed, its own credentials and
-commands, and what each of its resource sets keeps out of code. For the order in which the platform
-comes up, see [Provisioning](./provisioning.md).
+Preview Pulumi changes locally before merging. If GitHub Actions holds an apply, check the plan
+summary. If an apply or drift check fails, check the failed step's output. Check for other stack
+operations before you run a local preview or apply.
 
-## Resource sets
-
-- `index.ts` — apex and `www` records pointing `versidle.com` at the Fly web app, DNS-only so Fly
-  serves TLS, plus the Resend records: the sending set for `transactional.versidle.com` and the
-  receiving MX for `qa.versidle.com`, the domain QA test inboxes live on.
-- `axiom.ts` — the Axiom resource set: the `vers-*` datasets, the ingest and query API tokens, the
-  threshold monitors, the Discord alarms notifier, and the dashboards. For what the monitors and
-  instruments watch, see the registries in
-  [observability](../architecture/platform/observability.md). Token secret values live in 1Password,
-  out of code; stack state holds sensitive outputs encrypted. Any change to a token's arguments
-  regenerates its secret, so after a scope edit, update the vault item and the dependent Fly secrets
-  within the 48-hour rotation grace window. The provider's own credential is console-managed: a
-  token cannot rotate itself without invalidating the session doing the rotating.
-- `neon.ts` — the Neon layer: the `vers` project, its `main` and `dev` branches with their compute
-  endpoints, and the `mcp_ro` and `mcp_dev` roles. Databases, schemas, and migrations stay with the
-  migration pipeline. Each role's in-database grants are SQL applied per the
-  [provisioning](./provisioning.md) steps, because the Neon API models role existence and not
-  privileges. Role passwords are Neon-generated secret outputs held in encrypted stack state. The
-  provider's own API key is console-managed, for the same reason as the Axiom token.
-- `github.ts` — the zgeoff/vers repo configuration: the label set, retained until its removal and
-  kept on GitHub when the resource goes, the `main protection` branch ruleset, the `production`
-  environment, the Actions variables, and the Actions secrets. Variables are repo- and
-  environment-scoped. The service-auth public key value comes from encrypted stack config, and the
-  rest sit in code. Secret values resolve from the `vers-ci` vault as environment variables at run
-  time. The `NEON_API_KEY` Actions secret that the migrate job's backup reads from the `release`
-  environment is a key scoped to the `vers` Neon project, read from the `neon-vers-prod-backup` item
-  as `NEON_BACKUP_API_KEY`. The program pushes that secret to `release`. It still declares the other
-  secrets of the release jobs in a `production` environment, until the move to `release` lands. The
-  backup key is not the org key the program itself runs with ([prerequisites](#prerequisites)).
-  GitHub never returns a secret's value, so the vault stays the source of truth and the program
-  pushes from it. Manage these in the console, where they don't count as drift: milestones and
-  project boards, which hold planning state; the provider's own PAT, for the same reason as the
-  Axiom token; and the service-account tokens that the resolution itself authenticates with, such as
-  `OP_SERVICE_ACCOUNT_TOKEN` in the `release` environment for the apply and the weekly drift check.
-  No repository secret holds that token.
-- `sdks/axiom/`, `sdks/neon/` — committed TypeScript SDKs generated from the bridged Terraform
-  providers. `pulumi package add terraform-provider axiomhq/axiom 1.6.2` and
-  `pulumi package add terraform-provider kislerdm/neon 0.13.0` regenerate them, and `Pulumi.yaml`
-  pins both versions.
+After the required jobs for a push to `main` have passed or been skipped,
+[Main](../../.github/workflows/main.yml) checks for infrastructure changes since the last recorded
+apply. If no apply is on record, the workflow plans against the commit before the push. It applies
+only after a clean baseline preview and guard approval.
+[`infra-drift`](../../.github/workflows/infra-drift.yml) checks `main` weekly or on manual dispatch.
+Both jobs use the `release` environment.
 
 ## Prerequisites
 
-- `op` authenticated (service account: `OP_SERVICE_ACCOUNT_TOKEN` in the environment).
-- `versidle.com` added to Cloudflare, with the registrar's nameservers pointed at the pair
-  Cloudflare assigns. DNS records attach to a zone, so this comes first.
-- An Axiom API token (the `iac-token` field on the `vers-ci` vault's `axiom` item) with org-level
-  create/read/update/delete on monitors, notifiers, dashboards, datasets, and API tokens, plus query
-  permission on all datasets — Axiom rejects monitor writes unless the token can query every dataset
-  the monitor's APL references.
-- A GitHub fine-grained PAT (the `github-token` field on the `vers-ci` vault's `vers-infra` item)
-  scoped to the zgeoff/vers repository with read/write on Administration, Environments, Issues,
-  Secrets, Variables, and Webhooks.
-- A Neon org API key (the `api-key` field on the `vers-ci` vault's `neon` item, read as
-  `NEON_API_KEY`) that manages projects, branches, endpoints, and roles in the `vers` org.
+Install Bun, Pulumi and the workspace dependencies. Use `gh` to record a manual apply. Use 1Password
+to resolve the references in `infra/.env.example`. If you lack access, have the owner authenticate.
+Use an Axiom provider credential with permission to manage datasets, tokens, monitors, notifiers,
+and dashboards and to query the datasets used by monitors.
 
-## One-time setup
+## Preview a change before you merge
 
-Run these from `infra/`. Create the state bucket, `vers-pulumi-state`, the value of
-`R2_STATE_BUCKET`:
-
-```sh
-op run --env-file=.env -- sh -c 'curl -fsS -X POST \
-  "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
-  --data "{\"name\":\"$R2_STATE_BUCKET\"}"'
-```
-
-Point Pulumi at the R2 backend and record the zone id (Cloudflare dashboard → versidle.com →
-Overview → Zone ID):
-
-```sh
-op run --env-file=.env -- sh -c 'pulumi login \
-  "s3://$R2_STATE_BUCKET?endpoint=$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com&region=auto&s3ForcePathStyle=true"'
-op run --env-file=.env -- pulumi config set vers-infra:zoneId <zone-id> --stack prod
-```
-
-The Cloudflare token needs `Zone → DNS → Edit` (versidle.com) and
-`Account → Workers R2 Storage → Edit`; the R2 S3 keys authenticate the state backend.
-
-## Deploy
-
-The `infra` job of the `Main` workflow applies each merge to `main` that changes the program. Each
-run first runs a drift check: a preview of the last applied commit, which a deployment of the
-`infra-prod` environment records. The run's guard holds a plan that deletes or replaces a resource,
-or that follows a failed drift check. For the job, the guard and drift, see
-[Infra deploys](../architecture/platform/infra-deploys.md).
-
-### Preview a change before you merge
-
-CI never previews a pull request's change, because the preview would run the branch's code with
-every production credential. Run locally, the preview uses those credentials too, so review the
-branch's commits and any dependency it changes before you run it. Then preview from the branch, in
-`infra/`:
-
-```sh
-op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts preview --refresh --diff
-```
-
-The wrapper points Pulumi at the R2 state backend and the `prod` stack, as CI does, so the preview
-needs no local `.env` and no `pulumi login`. Expect only the changes the pull request means to make,
-and summarize them in the pull request's description. When the plan deletes or replaces a resource,
-the guard holds the apply after the merge, and you answer the hold as the next section says.
-
-### Answer a held apply
-
-A held run applies nothing and ends green. Discord shows `[infra] prod apply held for a person`, and
-the run's summary lists each reason under `Apply plan (prod)`.
-
-1. From `infra/` in a clean checkout of `main`, show each change in full:
+1. Review the branch's code and dependency changes before previewing because the preview runs branch
+   code with production credentials.
+2. [Check for other stack operations](#check-for-other-stack-operations). From `infra/`, preview the
+   branch.
 
    ```sh
-   bun run preview -- --refresh --diff
+   op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts preview --refresh --diff
    ```
 
-   Expect: a change on each resource that the reasons name.
+3. Compare the diff with the intended change. Resolve unexpected changes before asking the owner to
+   merge. If the change rotates an Axiom token, confirm before merging that the owner can update the
+   1Password field and roll out any dependent Fly secret before the old token expires.
 
-2. When you keep a drifted resource's console change, merge a pull request that adds the change to
-   the program. Expect: that merge's run holds too, because its drift check still finds the drift.
-3. Make sure no run holds the stack, then apply from the same checkout:
+## Check for other stack operations
+
+1. Check active and queued runs of `main.yml` and `infra-drift.yml` on `main`. Wait for any run that
+   can reach the stack to finish. Local commands run outside the GitHub Actions queue, so a local
+   preview can read a stack before an apply finishes.
+2. Check for other manual operations. Coordinate with the owner to avoid running manual writes
+   during merges, workflow dispatches, reruns, or the scheduled drift check.
+
+## Answer a held apply
+
+Even if the run is green, look under `Apply plan (prod)` in the `Deploy infra` summary to see why
+GitHub Actions held the apply. For a drift failure, check the failed step's output for resource
+changes or preview errors.
+
+1. Decide with the owner which state to keep. To keep a console change, put it in the program and
+   have the owner merge it first. To drop a held code change, have the owner merge a revert.
+2. Start from a clean checkout of the latest `main`.
+   [Check for other stack operations](#check-for-other-stack-operations) and run the local preview
+   from `infra/`. Compare the live diff with the intended state even if GitHub Actions held the
+   apply again after the merge.
+3. Get the owner's approval for the diff because an apply can erase console changes or delete
+   resources and their data. From `infra/`, run the interactive update. Confirm only if the update's
+   preview matches the approved diff.
 
    ```sh
-   gh run list --workflow main.yml --status in_progress
-   bun run up -- --refresh
+   op run --env-file=.env.example -- sh -c '
+     export PULUMI_BACKEND_URL="s3://${R2_STATE_BUCKET}?endpoint=${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com&region=auto&s3ForcePathStyle=true"
+     exec pulumi up --stack prod --refresh --diff
+   '
    ```
 
-   Expect: no run in the list, which could apply or preview at the same time. When the list shows a
-   run, wait for it to end. The apply reverts each console change that the program lacks, and
-   whatever the guard found about deletes, replaces and drift. Expect: the preview that `up` prints
-   matches step 1, and a later `bun run preview -- --refresh --expect-no-changes` shows no change.
+4. After the update succeeds, [record the manual apply](#record-a-manual-apply).
 
-4. Record the apply, so the next run previews against the commit that the stack now matches:
+## Record a manual apply
+
+1. If a later apply superseded the commit you applied, leave the newer record in place because the
+   next run uses that record as the baseline. Otherwise,
+   [check for other stack operations](#check-for-other-stack-operations) and run the local preview
+   from the applied commit with `--expect-no-changes`.
+2. If the preview passes, record the commit from the repo root. Use a GitHub login with permission
+   to write deployments.
 
    ```sh
    GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=zgeoff/vers GITHUB_API_URL=https://api.github.com \
      GITHUB_SHA=$(git rev-parse HEAD) bun run ci:infra-record-applied
    ```
 
-   Expect: `recorded that the prod stack of infra/ matches` and the commit. Without the record, the
-   next run's drift check finds the changes you applied and holds its plan.
+3. Check that GitHub shows a successful `infra-prod` deployment for that commit. If recording fails
+   and GitHub shows no successful deployment, start at step 1 before retrying.
 
-To drop a held change instead, merge a pull request that reverts it. The revert's run previews
-against the last applied commit, which never held the change, so its plan shows nothing to revert.
+## Recover a failed apply
 
-### Recover a failed apply
+1. Check the `Deploy infra` step logs to see whether the preview, apply, recording, or final drift
+   check failed. Look for a successful `infra-prod` deployment for the run's commit because the
+   final drift check can fail after the workflow records a successful apply.
+2. If the stack is locked, follow [the stale lock procedure](#clear-a-stale-lock) first. If the
+   apply stopped partway through,
+   [check for other stack operations](#check-for-other-stack-operations) and preview the latest
+   `main`. If Pulumi reports a pending operation, check whether the provider completed it before
+   retrying.
+3. For a transient failure, rerun the failed job if its commit is still current and the remaining
+   diff is expected. For a program error, have the owner merge a fix and
+   [resolve any held apply](#answer-a-held-apply). If the apply succeeded and only the record is
+   missing, [verify and record the commit](#record-a-manual-apply). If the final preview found
+   drift, [decide which state to keep](#answer-a-held-apply).
 
-A failed run posts `[CI] critical — main pipeline failed`, with `infra` among the failed jobs. Read
-the error under `Apply (prod)` in the run's summary, then act on its cause:
+## Clear a stale lock
 
-| Cause                                        | Action                                                                        |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| a provider's 5xx answer or a network timeout | re-run the failed `infra` job of the run                                      |
-| an error in the program                      | merge a fix in a pull request; apply its plan as steps 3 and 4 above, if held |
-| `the stack is currently locked`              | [clear the stale lock](#clear-a-stale-lock)                                   |
-
-A failed apply records nothing, so the stack stays out of step with the commit it tried to apply.
-The fix's plan includes the failed change, and the guard holds it only when that change deletes or
-replaces a resource.
-
-### Clear a stale lock
-
-An apply that hit the job's 30-minute timeout leaves Pulumi's lock on the state, and every later run
-fails with `the stack is currently locked`.
-
-1. List the runs in progress:
+1. [Check for other stack operations](#check-for-other-stack-operations). Confirm that the operation
+   that acquired the lock has ended.
+2. Canceling a live update can leave production partly changed. Get the owner's approval to clear
+   the lock. From `infra/`, cancel the abandoned update.
 
    ```sh
-   gh run list --workflow main.yml --status in_progress
+   op run --env-file=.env.example -- bun ../scripts/src/bin/pulumi-stack.ts cancel --yes
    ```
 
-   Expect: no runs. When the list shows a run, wait for it to end.
-
-2. From `infra/`, clear the lock:
-
-   ```sh
-   op run --env-file=.env -- pulumi cancel --stack prod --yes
-   ```
-
-   Expect: exit 0.
-
-3. Re-run the failed `infra` job of the run, or apply as steps 3 and 4 of the held apply show.
-
-## TLS for the hostnames
-
-Once the records exist, let Fly serve TLS for the hostnames:
-
-```sh
-fly certs add versidle.com -a vers-app-web
-fly certs add www.versidle.com -a vers-app-web
-```
+3. Return to [Recover a failed apply](#recover-a-failed-apply). Check the live diff before retrying
+   because clearing the lock leaves any changes the interrupted update made in place.

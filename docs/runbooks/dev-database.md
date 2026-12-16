@@ -1,53 +1,40 @@
 # Dev database
 
-From a local checkout or an agent session, develop against the shared `main` branch for migrations
-and scripts, a Neon branch for an isolated experiment, or, in an MCP session, a per-worktree clone
-on the Neon `dev` branch. For the topology and the connection rules, see
-[Database](../architecture/platform/database.md).
+Develop against your worktree database on Neon `dev`. Use the local Postgres test container for
+Postgres-backed tests. For production migrations, see
+[rollouts](../architecture/platform/rollouts.md).
 
-## Local dev
+## Regenerate the TypeScript schema
 
-`libs/data/db/.env.local` (gitignored) holds `DATABASE_URL` pointing at the Neon `main` branch. Pass
-it explicitly when running the kysely-ctl scripts: bun's automatic `.env` loading covers bun's own
-process but does not reach the node-shebang `kysely` binary a package script spawns.
+1. From your worktree, run `SELECT current_database()` against the Postgres MCP `dev` source. On the
+   first call, the server clones `dev_base` if needed and applies pending migrations.
+2. Keep the connection URL out of output. Set `DATABASE_URL` to the dev maintenance connection URL
+   with the clone name from step 1 as the database path. Without MCP, point `DATABASE_URL` at the
+   existing clone and run `bun run --cwd libs/data/db db:migrate`.
+3. Run an isolated copy of the workspace's `kysely-codegen` version with TypeScript 5. Run it from
+   `libs/data/db` to load the column overrides. Use the same options and formatting as `db:codegen`,
+   then review the schema diff.
 
-```sh
-cd libs/data/db
-bun --env-file=.env.local run db:migrate   # also db:seed, db:rollback
-```
+## Rebuild the template after seed changes
 
-`db:codegen` does not run under the workspace's TypeScript 7. Regenerate through an isolated
-kysely-codegen install pinned to TypeScript 5.
+The rebuild disconnects clients from `dev_base`, deletes the template and then seeds a replacement.
+If you try to clone during the rebuild, you can get an error or an incomplete copy.
 
-For isolated experiments, branch the database instead of sharing `main`:
+1. Get the owner's approval to replace the template. Pause new clones except for the one you use to
+   verify the replacement.
+2. Run `bun run pg:dev:refresh-base` from the repo root with 1Password access to the dev maintenance
+   connection.
+3. If the rebuild fails, keep clones paused, fix the error and rerun the command. If the vault read
+   fails and you lack access, ask the owner to restore your access.
+4. Check the seed data in a fresh worktree clone before lifting the pause. If Postgres reports that
+   the template is busy, wait for the sessions using the template to end before retrying. If you got
+   your clone during a failed rebuild, use a fresh clone.
 
-```sh
-neonctl branches create --project-id patient-dust-07220142 --name <name>
-neonctl connection-string <name> --project-id patient-dust-07220142 --database-name vers
-```
+## Remove old worktree databases
 
-A branch is a full copy-on-write postgres. Run migrations against it, introspect it with the
-isolated kysely-codegen install, and delete it when done (`neonctl branches delete`).
+When you run the sweep, you permanently drop this machine's clones on Neon `dev` whose Git branches
+no longer exist locally.
 
-## Per-worktree dev databases
-
-A worktree's database is named `dev_<machine>_<branch>`, both fragments sanitized to `[a-z0-9_]`.
-The machine fragment (from the hostname) is capped at 16 chars. A name over postgres's 63-byte
-identifier limit is truncated and suffixed with a hash of the raw machine/branch pair.
-
-The first dev tool call of a session provisions the database through dbhub's `init_command`. It
-clones the template (`CREATE DATABASE … TEMPLATE dev_base`), stamps machine, branch, and creation
-time as a database comment, then migrates the clone forward. An existing database therefore catches
-up with migrations that landed after the template was last refreshed.
-
-- `dev_base` is the migrated, seeded clone template. `bun run pg:dev:refresh-base` rebuilds it
-  (drop, create, migrate, seed) and leaves existing clones untouched. Run it when seed data changes.
-- `bun run pg:dev:sweep` drops this machine's databases whose branch no longer exists locally. The
-  machine prefix scopes the sweep, so one machine's sweep can never drop another's databases, and
-  `dev_base` never matches the prefix.
-- Provisioning and sweeping connect to `vers` on the `dev` branch, never to `dev_base`: postgres
-  refuses to clone a template that has open connections.
-- `dev_base` refuses connections outright (`ALLOW_CONNECTIONS false`, like template0) except during
-  a rebuild. Neon parks invisible backends on recently connected databases for minutes, and any
-  session on the template blocks cloning. Neon's compute also opens short-lived internal sessions
-  while waking from scale-to-zero, so provisioning retries a busy-template failure briefly.
+1. Preserve any data you need before removing the local branch.
+2. After removing the worktree and branch, run `bun run pg:dev:sweep` from the repo root. If it
+   stops partway, fix the error and rerun it.

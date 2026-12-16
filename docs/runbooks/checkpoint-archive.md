@@ -1,13 +1,10 @@
 # Checkpoint archive
 
 Read this before you turn on the checkpoint archive or restore an archived activity for an
-investigation. The checkpoint retention workflow runs the archive sweep once a day against the
-production database. Once it is turned on, the sweep archives the checkpoint rows of each activity
-verified more than 24 hours ago to the `vers-checkpoint-archive` R2 bucket, and purges an archive 90
-days after the sweep wrote it. The same purge removes a 90-day-old archive whose activity row is
-gone, such as one of a deleted avatar. For the tiers and the rules that move rows between them, read
-[Database](../architecture/platform/database.md#checkpoint-retention). Turn on the sweep and restore
-one activity's rows with the steps below.
+investigation. The daily production sweep copies
+[eligible checkpoint streams](../architecture/game/checkpoint-retention.md#activities-ready-to-archive)
+to R2 and keeps each head row in Postgres. The sweep purges archives after 90 days, even if the
+activity has been deleted.
 
 ## Enable the sweep
 
@@ -45,9 +42,8 @@ pair.
 
 ## Restore one activity
 
-The restore reinserts every archived row of one activity into the checkpoint table and clears the
-head row's archive stamp. The next daily sweep archives the activity again, so finish the
-investigation before that run, or run the restore again.
+When you restore an activity, you reinsert its missing checkpoint rows and clear its archive stamp.
+A later sweep in apply mode can archive the activity again.
 
 1. Export the production `DATABASE_URL` and the four `CHECKPOINT_ARCHIVE_*` values into your shell.
 2. Run the restore with the activity id:
