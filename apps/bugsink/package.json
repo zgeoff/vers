@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:adapter": "uv run --with boto3==1.45.0 --with botocore==1.45.0 --with moto --with pytest pytest r2_storage_test.py"
+    "test:adapter": "uv run --with boto3==1.43.46 --with moto --with pytest pytest r2_storage_test.py"
   }
 }
