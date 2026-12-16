@@ -732,7 +732,7 @@ jobs:
 
       - name: Prod doctor
         if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
-        run: bun verify doctor --target prod --json
+        run: bun verify doctor --target prod
 
       - name: Detach from prod
         if: ${{ always() && join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
