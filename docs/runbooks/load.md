@@ -49,7 +49,7 @@ measured peak stayed under 1.5 GB.
 1. Run every scenario from the repo root:
 
    ```bash
-   bun run --cwd libs/testing/load-harness load
+   bun run --cwd testing/load-harness load
    ```
 
    Expect a log line per scenario stage, ending with `report: <path>`. When any container exited
@@ -59,8 +59,8 @@ measured peak stayed under 1.5 GB.
 2. Run one scenario, or other volumes, with the options that `--help` lists:
 
    ```bash
-   bun run --cwd libs/testing/load-harness load --scenario offline-return --offline-players 100 --offline-hours 24
-   bun run --cwd libs/testing/load-harness load --scenario recovery --outage-service service-replay --skip-build
+   bun run --cwd testing/load-harness load --scenario offline-return --offline-players 100 --offline-hours 24
+   bun run --cwd testing/load-harness load --scenario recovery --outage-service service-replay --skip-build
    ```
 
    `--skip-build` reuses the images an earlier run built for the same commit.
@@ -71,7 +71,7 @@ measured peak stayed under 1.5 GB.
    command exits 1.
 
    ```bash
-   bun run --cwd libs/testing/load-harness load --scenario steady --steady-players 400
+   bun run --cwd testing/load-harness load --scenario steady --steady-players 400
    ```
 
 4. Read the report at the printed path, under `.load-results/<timestamp>/`. The folder also holds

@@ -7,7 +7,7 @@ import { LOAD_STACK_APPS } from './load-stack-apps';
 import { parseFlyBuildArgs } from './parse-fly-build-args';
 import type { LoadEngineVersions } from './types';
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
 
 // built from the deploy manifest's Dockerfiles with the fly configs' build args, so the stack runs
 // the binaries a deploy would push
