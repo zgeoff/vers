@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: zgeoff/tools/.github/workflows/pick-tests.yml@0738ee80c66c173c50395b1f885c557af6567078 # main
+    uses: zgeoff/tools/.github/workflows/pick-tests.yml@60a09dfb3756ef50b743af17604911bb165e1d2c # main
     with:
       only: ${{ inputs.tests }}
 
@@ -45,7 +45,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-checks-${{ github.sha }}
       cancel-in-progress: false
-    uses: zgeoff/tools/.github/workflows/checks.yml@0738ee80c66c173c50395b1f885c557af6567078 # main
+    uses: zgeoff/tools/.github/workflows/checks.yml@60a09dfb3756ef50b743af17604911bb165e1d2c # main
 
   # chex-allow main-run-shape: checks-web runs the fast checks that need Postgres, beside checks
   checks-web:

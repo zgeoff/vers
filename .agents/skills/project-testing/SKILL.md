@@ -16,7 +16,7 @@ metadata:
 | Fact          | Where                                                                                                                                                               |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Test commands | `bun run e2e` runs the main Playwright config in [`apps/web/e2e/`](../../../apps/web/e2e/), with each suite's timeout in the `timeout` of a `playwright*.config.ts` |
-| Test utils    | the packages under [`libs/testing/`](../../../libs/testing/), then the package's own `src/test-utils/`                                                              |
+| Test utils    | the packages under [`testing/`](../../../testing/), then the package's own `src/test-utils/`                                                                        |
 
 ## Departures
 
@@ -52,8 +52,9 @@ skill. Several vers modules write `activities`, `activityChains`, `avatars`, `av
   `read-*.ts` files in [`src/queue/`](../../../services/replay/src/queue/).
 - In `@vers/service-replay`, read `avatars`, `avatarItems` and `avatarGrants` with the `read-*.ts`
   files in [`src/apply/`](../../../services/replay/src/apply/).
-- In a `lib`, such as `@vers/scripts`, read the other `activities` columns through a read function
-  in [`libs/data/db/src/`](../../../libs/data/db/src/). Boundaries bar a `lib` from importing a
+- In a `lib`, such as `@vers/scripts`, which its `turbo.json` tags `lib` though it sits in
+  `scripts/`, read the other `activities` columns through a read function in
+  [`libs/data/db/src/`](../../../libs/data/db/src/). Boundaries bar a `lib` from importing a
   service. Read a column that the lib's own code writes, such as `archivedAt` in `@vers/scripts`,
   directly in the tests of that code.
 - In any other service, read the other columns through the module that creates the rows.
@@ -74,11 +75,11 @@ a test.
   after the stop proves nothing. Kysely opens the pool again for it.
 - Put the router test beside the module that builds the router, such as
   `create-avatar-router.test.ts`. Run every case from
-  [`collectConformanceCases`](../../../libs/testing/test-utils/src/collect-conformance-cases.ts)
-  through `await expect(conformanceCase.run(ctx.app)).toResolve()`, with `ctx` from the file's
+  [`collectConformanceCases`](../../../testing/test-utils/src/collect-conformance-cases.ts) through
+  `await expect(conformanceCase.run(ctx.app)).toResolve()`, with `ctx` from the file's
   `setupTest()`.
 - Add an anonymous test, built with
-  [`createAnonymousViewer`](../../../libs/testing/service-test-utils/src/bun/composites/create-anonymous-viewer.ts),
+  [`createAnonymousViewer`](../../../testing/service-test-utils/src/bun/composites/create-anonymous-viewer.ts),
   to a procedure that reads the acting user. It sits beside the allowed and refused tests that
   testing asks for. Skip the anonymous test for a procedure that only another service calls.
 - In the replay service, test the order in which the verifier settles one avatar's activities
