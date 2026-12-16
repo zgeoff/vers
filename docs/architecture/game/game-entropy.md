@@ -14,34 +14,34 @@ simulation can walk any reachable future before the player commits to one. Steer
 a favourable seed spends real attempts, because a failed attempt spends its positions exactly as a
 completed one does ([seed chain](./seed-chain.md)).
 
-The chain seeds only the trajectory: enemies, timing, survival, experience, and which kills commit
-rolled rewards. Rolled content resolves separately, at a coordinate fixed by the kill that commits
-it, and each roll carries equal expected value regardless of position. In reward terms, one
-continuation is worth no more than another, so steering the chain for a better tradeable reward
+The chain seeds only the trajectory: enemies, timing, survival, experience, and which wave clears
+commit rolled rewards. Rolled content resolves separately, at a coordinate fixed by the wave clear
+that commits it, and each roll carries equal expected value regardless of position. In reward terms,
+one continuation is worth no more than another, so steering the chain for a better tradeable reward
 returns less than the attempts it costs. Near-free abandoned attempts can still churn the chain
-forward, and a scan of the chain's own record detects that churn
+forward, and a scan of the chain's own record could detect that churn
 ([reroll scanning](../../game-design/economy-modes.md#reroll-scanning)).
 
 ## Rolled rewards
 
-A rolled reward is a reward whose value lives in its roll; an item drop is the concrete case. A kill
-commits a rolled reward at a deterministic coordinate, and the server rolls its content from that
-coordinate later, under a key.
+A rolled reward is a reward whose value lives in its roll; an item drop is the concrete case. A wave
+clear commits each rolled reward at a deterministic coordinate, and the server rolls its content
+from that coordinate later, under a key.
 
 ### The reward coordinate
 
 The coordinate is `(avatarID, scopeType, scopeID, chainIndex, ordinal)`. The chain index counts
-checkpoints along the whole chain and is monotonic across activities. The ordinal indexes the rolled
-rewards within a checkpoint under the simulation's canonical ordering, independent of how
-checkpoints are batched. The coordinate derives only from the frozen set of fields each checkpoint
-hashes, so replaying the chain reproduces every coordinate exactly.
+checkpoints along the whole chain and is monotonic across verified progress. The ordinal indexes the
+rolled rewards within a checkpoint under the simulation's canonical ordering, independent of how
+checkpoints are batched. The coordinate derives from the activity, the hashed chain index, and the
+replayed ordinal, so replaying the chain reproduces every coordinate exactly.
 
 ### Reward reveal
 
 Every position carries equal expected value, and the server discloses a coordinate's content only
 once the verifier settles its checkpoint
-([applying verified progress](./replay-verification.md#applying-verified-progress)), so re-reaching
-a position trades one blind roll for an independent roll of equal worth.
+([applying verified progress](./replay-verification.md#applying-verified-progress)), so reaching
+a new position trades one blind roll for an independent roll of equal worth.
 
 Rolled content is `f(key, coordinate)`, where `f` is a keyed pseudorandom function (PRF): its
 revealed outputs carry no predictive power over unrevealed coordinates.
@@ -50,11 +50,11 @@ revealed outputs carry no predictive power over unrevealed coordinates.
 ### Key custody
 
 Every avatar rolls under trade custody: the avatar key never leaves the server, and mint at
-settlement derives every reward under the trade key. Connected play settles a kill's rewards as its
-checkpoint batches verify. A return from offline settles every activity of the offline stretch at
-once. No connectivity state changes what a committed reward is worth. Mint derives under the trade
-population whatever economy mode the avatar records, so no caller derives a self-found key, and no
-roll runs under device custody. The
+settlement derives every reward under the trade key. Connected play settles a wave clear's rewards as
+its checkpoint batches verify. A return from offline settles the activities of the offline stretch
+in play order. No connectivity state changes what a committed reward is worth. Mint derives under
+the trade population whatever economy mode the avatar records, so no caller derives a self-found
+key, and no roll runs under device custody. The
 [economy modes note](../../game-design/economy-modes.md#the-mode-choice) owns the design of the
 self-found mode, its device custody, and why its earnings never reach the market.
 
@@ -63,8 +63,8 @@ self-found mode, its device custody, and why its earnings never reach the market
 - Every key comes from a one-way key derivation function over a population's root secret. The trade
   and self-found populations are separately rooted, so a self-found key shares no recoverable root
   with any trade key.
-- A key is a pure function of its root secret, the avatar id, and the key version, re-derivable
-  bit-for-bit and never re-randomized.
+- A key is a pure function of its root secret, the population, the avatar id, and the key version,
+  re-derivable bit-for-bit and never re-randomized.
 - Root material lives only on the standalone keys service, the one process that touches it, because
   a leaked trade root makes every future trade drop computable. The keys service holds every root
   version of each population and derives under the version its caller passes, so a pinned key
@@ -85,9 +85,9 @@ a change of the stamped key version.
 Every checkpoint's hashed field set carries an `entropySource` tag naming which source rolled its
 outcomes. The tag holds the custody, server or device, that a client claims the roll ran under.
 Replay recomputes each checkpoint hash with the server-custody tag, so a checkpoint tagged with
-device custody diverges whatever the avatar's mode. Settlement stamps an outcome's provenance from
-server records. The tag cannot raise it, because replay has already rejected every checkpoint whose
-tag claims device custody.
+device custody diverges whatever the avatar's mode. Settlement fixes an outcome's provenance to
+trade custody. The tag cannot raise it, because replay only accepts checkpoints hashed with the
+server-custody tag.
 
 Tradeability keys on one security property: entropy unpredictable at the moment the outcome was
 committed, and provably tied to the party that minted it. Server-custody rolls and sealed salt have

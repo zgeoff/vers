@@ -1,17 +1,17 @@
 # Overview
 
 Vers is a browser idle game on a microservice backend. A deterministic simulation runs on the
-client, the server verifies its results by replay, and each release deploys every app from a single
-SHA. The replay provider apps of older engine builds are the one exception, described under
+client, the server verifies its results by replay, and each release deploys apps that need updating.
+The replay provider apps of older engine builds keep their images, as described under
 [Topology](#topology).
 
 ## Request path
 
-The web app (`apps/web`) is the only public-facing deployment. Its TanStack Start server renders the
-UI and is the trust edge. It holds the session cookie and validates the session, mints a short-lived
-signed service token carrying the acting user's ID, and calls domain services through typed oRPC
-contract clients over Fly's private mesh. Services verify that token on every call, do their work
-against Postgres on Neon, and return typed results.
+The web app (`apps/web`) is the only public-facing game deployment. Its TanStack Start server renders
+the UI and is the trust edge. It holds the session cookie and validates the session, mints a short-lived
+signed service token carrying the acting user's ID when present, and calls domain services through
+typed oRPC contract clients over Fly's private mesh. Services verify that token on every RPC call,
+do their work against Postgres on Neon, and return typed results.
 
 ```mermaid
 flowchart LR
@@ -32,19 +32,20 @@ session on the account, and an evicted device is signed out on its next request
 Each domain service is its own Fly deployment, reachable only on the private mesh. An idle service
 scales to zero, except the session and activity services, which each keep one machine warm.
 The replay service runs off the request path: it carries no player traffic, and the activity
-service wakes it with a service call each time an append
-leaves unverified work. Older engine builds stay replayable through per-version replay provider
-apps. The deploy CLI provisions one for each new engine build, and it keeps running the image of the
-release that created it, so these apps are the one part of the fleet that a later release leaves on
-an older SHA ([sim-version registry](./game/replay-verification.md#sim-version-registry)).
+service requests a wake each time an append leaves unverified work. Older engine builds stay
+replayable through per-version replay provider apps. The deploy CLI provisions one for each new
+engine build, and it keeps running an image for that build, so these apps can stay on an older SHA
+after a later release
+([sim-version registry](./game/replay-verification.md#sim-version-registry)).
 
-Each server image is built from its app's Dockerfile. The external accounts and settings around the
-fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program, which applies
-on merge, in a release job of the main run ([infra deploys](../runbooks/infra.md)).
+Each server image that CI builds comes from a repo Dockerfile. The external accounts and settings
+around the fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program, which
+applies on merge when the program changes, in a release job of the main run
+([infra deploys](../runbooks/infra.md)).
 
 ## Data
 
-The shared Neon database holds three shapes of game data, and it scales to zero when nobody is
+The shared Neon database holds several shapes of game data, and it scales to zero when nobody is
 playing. Every application table is accessed through Kysely and migrated by kysely-ctl in
 `@vers/db`, except the `pgboss` schema, which pg-boss owns and migrates itself.
 
@@ -59,9 +60,9 @@ playing. Every application table is accessed through Kysely and migrated by kyse
 
 The simulation is deterministic. A seeded tick engine (`@vers/idle-core`) runs combat in a
 SharedWorker on the client and emits a stream of hash-chained checkpoints
-([game simulation](./game/game-simulation.md)). Encounter derivation is a pure function of node seed
-and difficulty that lives in shared libraries rather than a service, so the client and the verifier
-compute identical encounters from the same inputs.
+([game simulation](./game/game-simulation.md)). Encounter derivation lives in shared libraries
+rather than a service and is a pure function of the activity seed, node descriptor and pinned
+content, so the client and the verifier compute identical encounters from the same inputs.
 
 The server trusts progress only through replay. The client submits checkpoint batches to the
 activity service, and the verifier replays the same seeds server-side and compares results before
@@ -84,33 +85,32 @@ react-three-fiber.
 
 ## Cross-cutting
 
-- **Service-to-service (s2s) auth** — services trust no caller, the private mesh included; every
-  call carries a short-lived signed token from a registered issuer
+- **Service-to-service (s2s) auth** — services trust no RPC caller, the private mesh included; every
+  RPC call carries a short-lived signed token from a registered issuer
   ([s2s tokens](./services/auth.md#service-to-service-tokens)).
 - **Contracts** — each service declares its API in its own `@vers/contract-*` package, oRPC
   contract-first with Zod schemas owned by the declaring contract
   ([service contracts](./services/service-contracts.md)).
-- **Single-SHA release** — contracts are unversioned workspace source packages, and each release
-  deploys every app from one SHA, apart from the older replay provider apps. For the change
-  discipline that keeps consumers and services in step, see
-  [service contracts](./services/service-contracts.md#change-discipline).
+- **Releases** — contracts are unversioned workspace source packages, and each release
+  leaves current apps on their deployed SHA. For the change discipline that keeps consumers and
+  services in step, see [service contracts](./services/service-contracts.md#change-discipline).
 - **Observability** — OpenTelemetry sends traces, logs, and metrics to Axiom; the Sentry SDK sends
   errors to Bugsink. The service runtime wires both into every service, and one trace id follows a
   request from edge to service.
-- **Error handling** — one taxonomy classifies every failure, sets its status and decides whether it
-  reaches Bugsink, in the services, the web app and the idle worker.
+- **Error handling** — the services and the web app set failure statuses, and they and the idle
+  worker each decide which failures reach Bugsink.
 - **Analytics** — Umami counts site visits and the acquisition funnel, and Tinybird holds the
   product events of what players do in the game.
-- **Feature flags** — every flag check goes through OpenFeature, served by an in-house provider.
+- **Feature flags** — flag values come from OpenFeature, served by an in-house provider.
 - **Rate limits** — the web app's server answers a request over its tier's budget with a 429 before
   any handler runs.
 - **Providers** — each concern runs on one provider behind a vendor-neutral interface.
 - **Manual QA** — a QA pass drives production at `https://versidle.com` with an account under
   `qa.versidle.com`, a debug Chrome, and the `bun run qa:*` scripts that seed accounts, read
   verification email, log worker traffic, and send the fleet cold ([manual QA](../runbooks/qa.md)).
-- **Load runs** — a local compose stack of the pipeline's production images takes typed player
-  clients through steady play, synchronized offline returns, and a dependency outage, and reports
-  settlement age and resource use per scenario ([load runs](../runbooks/load.md)).
+- **Load runs** — a local compose stack of images built from the production Dockerfiles takes typed
+  player clients through steady play, synchronized offline returns, and a dependency outage, and
+  reports settlement age and resource use per scenario ([load runs](../runbooks/load.md)).
 
 ## Projects
 
