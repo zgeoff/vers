@@ -1519,7 +1519,7 @@
     "@wringer/db": "0.1.20",
     "@wringer/gunshi": "0.8.0",
     "@wringer/http": "0.2.0",
-    "@zgeoff/agent-hooks": "0.3.22",
+    "@zgeoff/agent-hooks": "0.3.24",
     "@zgeoff/bugsink-mcp": "0.2.0",
     "@zgeoff/bun-test-extended": "0.2.4",
     "@zgeoff/chex": "0.10.5",
@@ -3067,7 +3067,7 @@
 
     "@zag-js/utils": ["@zag-js/utils@1.49.0", "", {}, "sha512-3iW5RiJ1GdlYuMdrPy41BYIh7tOj/WNcYECeUd8HtAv+wy8d24v/zk65o3TAjcvXwhYseZszQ+nwVwFxWbcQQQ=="],
 
-    "@zgeoff/agent-hooks": ["@zgeoff/agent-hooks@0.3.22", "", { "bin": { "agent-hooks": "dist/cli.js" } }, "sha512-XUB+zDUPdEeuf/kEFSNuszwYrdH154XTCQH1g0GfpJZmwCdnuJ1+cQbeLSveFdIZ3sc7ntJofzewBq465/9P9Q=="],
+    "@zgeoff/agent-hooks": ["@zgeoff/agent-hooks@0.3.24", "", { "bin": { "agent-hooks": "dist/cli.js" } }, "sha512-M7dB1v/T7RM/aOukwJHE0MQhStl4k0rAps6yhPN3KEfh/RKKUpAj0PVjzQRYmhH2kBaEa5JnVhJkdzrCqjbUkg=="],
 
     "@zgeoff/bugsink-mcp": ["@zgeoff/bugsink-mcp@0.2.0", "", { "dependencies": { "@modelcontextprotocol/sdk": "^1.0.0" }, "peerDependencies": { "zod": "^3.25.0" }, "bin": { "bugsink-mcp": "dist/index.js" } }, "sha512-frOYmUHkNbvI7+9ib1btG3qiqr3Hu4tM30fIjwzXwIbSJCJwLhkG6bLHy5WWlezi95Lf2Fmg6kHQnDGtSIjNaQ=="],
 
