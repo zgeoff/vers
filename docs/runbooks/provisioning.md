@@ -1,294 +1,86 @@
-# Provisioning
+# Rebuild production
 
-To stand the platform up from nothing, or tear it down, follow these steps in order: the Neon
-project, the Fly fleet and its secrets, and the roles agent sessions query through. For what a
-rollout does once the fleet exists, see [Deployment](../architecture/platform/deployment.md); for
-the Neon topology and connection rules, see [database](../architecture/platform/database.md).
+Rebuild vers after losing its Neon project or Fly fleet. Reuse any surviving resources and restore
+from backup when you have production data to recover. Keep the existing key roots with the data they
+serve.
 
-## Neon project
+1. Confirm the target Neon project, Fly org and Pulumi stack with the owner. Get approval before
+   replacing resources or opening the rebuilt fleet to traffic. Have the owner unlock 1Password or
+   grant missing provider access. Use the existing state backend and the credentials in the
+   [infra prerequisites](./infra.md#prerequisites). If a resource still exists at the provider but
+   is missing from Pulumi state, reconcile the resource into the stack before applying.
 
-Run the Pulumi program to create the Neon layer: project, branches, endpoints and roles. Then
-authenticate with `neonctl auth`, and create the database and its connection string with neonctl:
+2. If the Neon project is missing, use Pulumi's `--target` to select the Neon resources in
+   `infra/neon.ts`. Pulumi evaluates the whole program even with targets. For this run, set any
+   unresolved GitHub secret inputs in the local environment file to nonempty placeholders, including
+   `DATABASE_URL`, `FLY_API_TOKEN` and `NEON_BACKUP_API_KEY`. Set the required
+   `vers-infra:serviceAuthJWKS` stack config. Keep the placeholders local because they would break a
+   release if written to GitHub. Apply only if the preview shows changes limited to those Neon
+   resources. Resume a failed apply against the same stack after checking which resources it
+   created.
 
-```sh
-cd infra && bun run up
-neonctl databases create --project-id <new-id> --name vers --owner-name neondb_owner
-neonctl connection-string main --project-id <new-id> --database-name vers
-# then: rewrite sslmode to verify-full, drop channel_binding, and distribute to the consumer stores
-```
+3. Restore or create the `vers` database on Neon `main`. If `dev` branched before the database
+   existed, create `vers` there too. Use the fields in `infra/.env.example` to store the direct
+   production connection URL and create the project-scoped backup API key. Preflight queries the
+   content and engine registries before the workflow can migrate. If either registry is missing, run
+   `bun run db:migrate:production` before the first release with the direct `DATABASE_URL`,
+   `NEON_API_KEY` and `NEON_PROJECT_ID`. For the backup name, set `GITHUB_SHA` to the checkout
+   commit, `GITHUB_RUN_ID` to a unique bootstrap label and `GITHUB_RUN_ATTEMPT` to the attempt
+   number. The command backs up the database before migrating. If the command fails, check what
+   persisted before retrying. To roll back, follow [Database restore](./database-restore.md). On a
+   blank database, migrations publish content. Deploy replay in step 9 to register the engine that
+   preflight checks.
 
-After provisioning, write the string into `libs/data/db/.env.local`. Then run `db:migrate` and
-`db:seed` with `--env-file=.env.local` to bring the schema and dev seed data up from zero. Update
-the `database-url` field on the `vers-ci` vault's `github-actions` item (the vers-infra program
-pushes it to the `DATABASE_URL` Actions secret) to the new string. On a build from nothing, you set
-it as `DATABASE_URL` on each app that reads the `vers` database in the Fly fleet steps below. When
-you replace the string on a running fleet, also update the secret on each of those apps.
+4. Create missing Fly apps from `deploy.config.ts` and allocate public addresses for the public
+   apps. Cutover allocates private Flycast addresses when the private apps exist. Create the Fly org
+   deploy token and save it in the vault field referenced in `infra/.env.example`. If app creation
+   or address allocation fails, check Fly for the result before retrying.
 
-## Fly fleet
+5. Recover both root sets from the `key-roots` item in the `vers` vault before staging
+   `ROLL_KEY_ROOTS` and `SCOPE_SECRET_ROOTS`. If you lose a root or change its value under an
+   existing version, you can break replay or change derived secrets for existing data. Generate
+   initial roots only after confirming that neither root set exists and no data depends on them. If
+   the vault read fails, resolve access or recover the roots before proceeding. Keep each issuer's
+   signing key paired with its public key in the shared JWKS. Stage the required secrets using the
+   apps' environment contracts and Fly config. If staging stops partway through, finish with the
+   same keys.
 
-Before you start, authenticate `flyctl` to the `vers` org, and set the Neon `DATABASE_URL` (the
-direct host — [database](../architecture/platform/database.md)) and the domain in `$DOMAIN`. Export
-`EMAIL_FROM`, `RESEND_API_KEY`, `TINYBIRD_URL`, and `TINYBIRD_INGEST_TOKEN` from the `vers` vault
-before step 4. Step 4's script stops at the first unset variable, because `flyctl` would accept an
-empty secret.
+6. Restore Bugsink and Umami with their own Neon databases before you point the web build at them.
+   If you lost those databases, start both apps manually before the first release. For an empty
+   Bugsink database, use the first-boot admin secret and unset it after login. Restrict access to a
+   fresh Umami instance until you change the default admin password it exposes. Recreate missing
+   Bugsink projects and update the apps' DSNs and the web build's `VITE_SENTRY_DSN`. Update the
+   Umami website ID in the `Main` image build if it changed.
 
-1. Create the apps:
+7. Have the owner merge any required Pulumi program changes, such as the web Sentry DSN. Replace the
+   local placeholders with real inputs and preview the full stack from the updated `main`. Get the
+   owner's approval for any deletion, replacement or change that points public DNS at the rebuilt
+   app. Apply and record that revision as described in the
+   [infra runbook](./infra.md#answer-a-held-apply). Attach any missing Fly certificates for the
+   public hostnames. Stage the Axiom ingest settings after the datasets and token exist.
 
-   ```sh
-   for app in app-web service-activity service-avatar service-email service-keys service-replay service-session service-user service-verification; do
-     fly apps create "vers-$app" --org vers
-   done
-   ```
+8. Before starting the release, set the GitHub `release` environment variables `VITE_SENTRY_DSN`,
+   `SERVICE_AUTH_JWKS` and `NEON_PROJECT_ID`. Set its secrets `DATABASE_URL`, `FLY_API_TOKEN`,
+   `SENTRY_AUTH_TOKEN`, `DISCORD_WEBHOOK_URL` and `OP_SERVICE_ACCOUNT_TOKEN`. Pulumi sets
+   `NEON_API_KEY` in `release` and directs its other environment inputs to `production`. Keep the
+   test dotenv secrets at repository scope.
 
-2. Give `app-web` its public addresses. The deploy CLI allocates a service's flycast address on its
-   first rollout ([networking](../architecture/platform/deployment.md#networking)):
+9. Once the apps, secrets and migrated database are ready, push to `main` to start the release. If
+   preflight fails on engine coverage, get the owner's approval to deploy replay from that run's
+   image. You will change the replay fleet before the full-stack tests pass. From the same revision,
+   run `bun run deploy cutover --app vers-service-replay` with Fly access, `DATABASE_URL`,
+   `SERVICE_AUTH_JWKS` and the `IMAGE_REFS` JSON pinned by that run's manifest job. If the job
+   output is unavailable, use Docker Buildx and `bun run deploy images` from that revision with the
+   owner's approval because the tags can point to different digests. If cutover creates the provider
+   app but fails to allocate its private Flycast address, allocate the address before retrying. Once
+   `bun run deploy preflight` passes, rerun the failed jobs in `Main`. If the rollout stops partway
+   through, use the failed job and cutover recovery to resume.
 
-   ```sh
-   fly ips allocate-v4 --shared -a vers-app-web
-   fly ips allocate-v6 -a vers-app-web
-   ```
-
-3. Mint the CI deploy token and store it where the vers-infra program reads it (`infra/github.ts`
-   pushes it to the `FLY_API_TOKEN` secret on its next `pulumi up`):
-
-   ```sh
-   fly tokens create org -o vers --name github-actions |
-     op item edit github-actions --vault vers-ci 'fly-api-token[concealed]=-'
-   ```
-
-4. Generate the keys and set each app's secrets. Each minting issuer (`app-web`, `service-activity`,
-   `service-replay`) gets its own Ed25519 keypair: the private half lands only in that app's
-   secrets, and the public halves combine into the `SERVICE_AUTH_JWKS` every domain service verifies
-   with. The JWKS also goes into the `vers` 1Password vault (`s2s-auth` item, `jwks` field): to
-   provision a single service later, read it with `op read 'op://vers/s2s-auth/jwks'`. The generated
-   key files are deleted once the secrets are set, so the deployed private keys live only in Fly's
-   secret store. Take the Tinybird pair — the Events API origin and the `product_events` append
-   token ([analytics](../architecture/analytics.md)) — from the `tinybird` item in the `vers`
-   1Password vault.
-
-   ```sh
-   set -euo pipefail
-
-   for issuer in app-web service-activity service-replay; do
-     openssl genpkey -algorithm ed25519 -out "s2s-$issuer.key"
-   done
-   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out session.key
-
-   SERVICE_AUTH_JWKS="$(bun -e '
-     import { createPublicKey } from "node:crypto";
-     import { readFileSync } from "node:fs";
-     const keys = ["app-web", "service-activity", "service-replay"].map((kid) => ({
-       ...createPublicKey(readFileSync(`s2s-${kid}.key`)).export({ format: "jwk" }),
-       kid,
-     }));
-     console.log(JSON.stringify({ keys }));
-   ')"
-
-   op item create --vault vers --category "API Credential" --title s2s-auth \
-     "jwks[text]=$SERVICE_AUTH_JWKS"
-
-   for svc in avatar user verification; do
-     fly secrets set -a "vers-service-$svc" \
-       DATABASE_URL="$DATABASE_URL" \
-       SERVICE_AUTH_JWKS="$SERVICE_AUTH_JWKS"
-   done
-
-   fly secrets set -a vers-service-email \
-     DATABASE_URL="$DATABASE_URL" \
-     SERVICE_AUTH_JWKS="$SERVICE_AUTH_JWKS" \
-     EMAIL_FROM="$EMAIL_FROM" \
-     RESEND_API_KEY="$RESEND_API_KEY"
-
-   fly secrets set -a vers-service-activity \
-     DATABASE_URL="$DATABASE_URL" \
-     SERVICE_AUTH_JWKS="$SERVICE_AUTH_JWKS" \
-     SERVICE_AUTH_PRIVATE_KEY="$(cat s2s-service-activity.key)"
-
-   # Persisted rows reference root versions by number, so a rerun reuses the roots the `vers`
-   # vault already holds. A rotation appends a new version and never overwrites an existing one.
-   if op item get key-roots --vault vers >/dev/null 2>&1; then
-     ROLL_KEY_ROOTS="$(op read 'op://vers/key-roots/roll-key-roots')"
-     SCOPE_SECRET_ROOTS="$(op read 'op://vers/key-roots/scope-secret-roots')"
-   else
-     ROLL_KEY_ROOTS="$(jq -nc \
-       --arg trade "$(openssl rand -hex 32)" \
-       --arg selfFound "$(openssl rand -hex 32)" \
-       '{trade: {current: 1, roots: {"1": $trade}}, "self-found": {current: 1, roots: {"1": $selfFound}}}')"
-     SCOPE_SECRET_ROOTS="$(jq -nc \
-       --arg worldmap "$(openssl rand -hex 32)" \
-       '{worldmap: {current: 1, roots: {"1": $worldmap}}}')"
-
-     op item create --vault vers --category "API Credential" --title key-roots \
-       "roll-key-roots[concealed]=$ROLL_KEY_ROOTS" \
-       "scope-secret-roots[concealed]=$SCOPE_SECRET_ROOTS"
-   fi
-
-   fly secrets set -a vers-service-keys \
-     SERVICE_AUTH_JWKS="$SERVICE_AUTH_JWKS" \
-     ROLL_KEY_ROOTS="$ROLL_KEY_ROOTS" \
-     SCOPE_SECRET_ROOTS="$SCOPE_SECRET_ROOTS"
-
-   fly secrets set -a vers-service-session \
-     DATABASE_URL="$DATABASE_URL" \
-     SERVICE_AUTH_JWKS="$SERVICE_AUTH_JWKS" \
-     API_IDENTIFIER=vers-api \
-     JWT_SIGNING_PRIVKEY="$(cat session.key)"
-
-   fly secrets set -a vers-service-replay \
-     DATABASE_URL="$DATABASE_URL" \
-     SERVICE_AUTH_JWKS="$SERVICE_AUTH_JWKS" \
-     SERVICE_AUTH_PRIVATE_KEY="$(cat s2s-service-replay.key)"
-
-   fly secrets set -a vers-app-web \
-     SESSION_SECRET="$(openssl rand -base64 32)" \
-     COOKIE_DOMAIN="$DOMAIN" \
-     SERVICE_AUTH_PRIVATE_KEY="$(cat s2s-app-web.key)" \
-     TINYBIRD_URL="$TINYBIRD_URL" \
-     TINYBIRD_INGEST_TOKEN="$TINYBIRD_INGEST_TOKEN"
-
-   rm s2s-*.key session.key
-   ```
-
-5. Stand up the error tracker. The first deploy is by hand; CI redeploys it on later config changes.
-   `--ha=false` keeps the app to one machine. Fly otherwise creates a pair on first deploy. The
-   admin credentials live on the `bugsink` item in the `vers` 1Password vault, the same item that
-   later carries the MCP token.
-
-   ```sh
-   fly apps create vers-bugsink --org vers
-   fly ips allocate-v4 --shared -a vers-bugsink
-   fly ips allocate-v6 -a vers-bugsink
-
-   neonctl databases create --name bugsink
-
-   BUGSINK_ADMIN_PASSWORD="$(openssl rand -base64 16)"
-   op item create --vault vers --category login --title bugsink \
-     --url https://vers-bugsink.fly.dev \
-     "username=me@$DOMAIN" "password=$BUGSINK_ADMIN_PASSWORD"
-
-   fly secrets set -a vers-bugsink \
-     SECRET_KEY="$(openssl rand -base64 50)" \
-     DATABASE_URL="<the bugsink database's pooled connection URL>" \
-     CREATE_SUPERUSER="me@$DOMAIN:$BUGSINK_ADMIN_PASSWORD"
-
-   fly deploy --config apps/bugsink/fly.toml --ha=false
-   fly secrets unset CREATE_SUPERUSER -a vers-bugsink
-   ```
-
-6. In the Bugsink UI:
-
-   - Create one project per app and set each project's DSN as that app's `SENTRY_DSN` secret.
-   - Set the web project's DSN as the `VITE_SENTRY_DSN` GitHub Actions variable plus a
-     `vers-app-web` secret of the same name.
-   - Add the alarms Discord webhook (the `bugsink-discord-webhook` item in the `vers` 1Password
-     vault) as each project's messaging service, so new-issue alerts reach the alarms channel.
-   - Mint an API token for CI source-map uploads (the `sentry-auth-token` field on the `vers-ci`
-     vault's `github-actions` item, pushed to the `SENTRY_AUTH_TOKEN` secret by the vers-infra
-     program) and one for the MCP server, added to the `bugsink` vault item as `mcp-token`.
-
-7. Stand up web analytics. The first deploy is by hand; CI redeploys it on later config changes.
-   Umami boots with an `admin`/`umami` account, so rotate its password to the vault value in the
-   same block. The stock credential is live from first boot until the rotation lands:
-
-   ```sh
-   fly apps create vers-umami --org vers
-   fly ips allocate-v4 --shared -a vers-umami
-   fly ips allocate-v6 -a vers-umami
-
-   neonctl databases create --name umami
-
-   op item create --vault vers --category login --title umami \
-     --url https://vers-umami.fly.dev \
-     "username=admin" "password=$(openssl rand -base64 16)"
-
-   fly secrets set -a vers-umami \
-     APP_SECRET="$(openssl rand -base64 32)" \
-     DATABASE_URL="<the umami database's pooled connection URL>"
-
-   fly deploy --config apps/umami/fly.toml --ha=false
-
-   TOKEN=$(curl -s https://vers-umami.fly.dev/api/auth/login \
-     -H 'content-type: application/json' \
-     -d '{"username":"admin","password":"umami"}' | jq -r .token)
-   curl -s -X POST https://vers-umami.fly.dev/api/me/password \
-     -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-     -d "{\"currentPassword\":\"umami\",\"newPassword\":\"$(op read 'op://vers/umami/password')\"}"
-   ```
-
-8. In the Umami UI, create the `vers` website and set its ID as the `VITE_UMAMI_WEBSITE_ID` literal
-   in the `images` job of `.github/workflows/main.yml`, then assemble the acquisition funnel report
-   over the tracked events ([analytics](../architecture/analytics.md)).
-
-9. Stand up the telemetry backend. Create the Axiom account in its UI, and mint one credential in
-   the console to bootstrap the rest: the `iac-token` field on the `vers-ci` vault's `axiom` item,
-   the Pulumi provider's API token, with the scopes listed in the
-   [infra runbook](./infra.md#prerequisites). Provision every other Axiom resource with the `infra/`
-   Pulumi program (`bun run up` in `infra/`); the resource registry and drift stance live in
-   [observability](../architecture/platform/observability.md). Token secret values sit on the
-   `axiom` item in the `vers` 1Password vault (`ingest-token`, `mcp-token`). When a scope change in
-   the program regenerates a token's value, update the vault field and the fleet's staged OTel
-   secrets within the 48-hour rotation grace window. For destructive administration outside the
-   program, mint a short-lived token in the UI with the needed scopes, and revoke it when the work
-   is done.
-
-   Point the fleet at the datasets:
-
-   ```sh
-   INGEST="$(op read 'op://vers/axiom/ingest-token')"
-   for app in vers-app-web vers-service-activity vers-service-avatar vers-service-email vers-service-keys vers-service-replay vers-service-session vers-service-user vers-service-verification; do
-     fly secrets set -a "$app" --stage \
-       OTEL_EXPORTER_OTLP_ENDPOINT="https://api.axiom.co" \
-       OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer ${INGEST},X-Axiom-Dataset=vers-traces" \
-       OTEL_EXPORTER_OTLP_LOGS_HEADERS="Authorization=Bearer ${INGEST},X-Axiom-Dataset=vers-logs" \
-       OTEL_EXPORTER_OTLP_METRICS_HEADERS="Authorization=Bearer ${INGEST},X-Axiom-Metrics-Dataset=vers-metrics"
-   done
-   ```
-
-Agent access goes through the hosted MCP server (`https://mcp.axiom.co/mcp`, OAuth) declared in
-`.mcp.json`. The next push to `main` fills the machines.
-
-## Agent database access
-
-The Pulumi program creates the `dev` branch and both roles. Set up the grants, passwords and vault
-items by hand.
-
-1. Apply the program. It declares the `dev` branch and the `mcp_ro` and `mcp_dev` roles.
-
-   ```sh
-   cd infra && bun run up
-   ```
-
-2. Grant the read-only role as `neondb_owner` against `vers` on `main`.
-
-   ```sql
-   GRANT USAGE ON SCHEMA public TO mcp_ro;
-   GRANT SELECT ON ALL TABLES IN SCHEMA public TO mcp_ro;
-   ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO mcp_ro;
-   ALTER ROLE mcp_ro SET default_transaction_read_only = on;
-   ```
-
-3. Grant the dev role as `neondb_owner` against `vers` on `dev`.
-
-   ```sql
-   ALTER ROLE mcp_dev CREATEDB;
-   ```
-
-4. Mint each role's password (`neonctl roles reset-password` or the console), store both DSNs, and
-   build the template. Both point at the `vers` database with `sslmode=verify-full` — `mcp_ro` on
-   the `main` host, `mcp_dev` on the `dev` host.
-
-   ```sh
-   op item create --vault vers --category Password --title neon-mcp-ro "dsn[concealed]=<mcp_ro DSN>"
-   op item create --vault vers --category Password --title neon-mcp-dev "dsn[concealed]=<mcp_dev DSN>"
-   bun run pg:dev:refresh-base
-   ```
-
-## Teardown
-
-```sh
-for app in app-web bugsink umami service-activity service-avatar service-email service-keys service-replay service-session service-user service-verification; do
-  fly apps destroy "vers-$app" --yes
-done
-```
-
-Destroying an app releases its IPs and secrets. The Neon project and the domain outlive it.
+10. Restore agent database access after migration. As the database owner on `main`, grant `mcp_ro`
+    usage on `public` and select on its existing and future tables. Set its default transactions to
+    read-only. On `dev`, grant `mcp_dev` the `CREATEDB` role attribute. Store the direct,
+    TLS-verified DSNs in the `vers` vault under `neon-mcp-ro` and `neon-mcp-dev`. Update the vault
+    DSN if you reset either role's password. The template refresh drops `dev_base` and disconnects
+    its clients. Confirm that the dev DSN points to `dev` before running
+    `bun run pg:dev:refresh-base`. If the refresh fails partway through, fix the cause and run it
+    again.

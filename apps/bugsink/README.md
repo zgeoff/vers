@@ -41,8 +41,7 @@ webhook added in its settings. No outgoing email is configured, so alerting is w
 Per-project alert toggles live in each Bugsink project's settings.
 
 Bugsink's Discord messaging service renders a fixed body the app doesn't template, so these alerts
-look different from the structured embed the CI path posts to the same channel (see
-[Alarms](../../docs/architecture/platform/observability.md#alarms)).
+look different from the structured embed the CI path posts to the same channel.
 
 ## Housekeeping
 

@@ -5,7 +5,7 @@ decides by replay whether to trust it. The client runs every real-time simulatio
 of a fixed set of inputs and a seeded random stream, and writes each step to an append-only
 checkpoint stream. The server never simulates on a player's request path, except in the activity
 service's QA seeding procedure, which simulates up to 20 runs for a new QA account
-([manual QA](../../runbooks/qa.md#accounts)). The same inputs re-run to byte-identical results,
+([manual QA](../../runbooks/qa.md#run-a-pass)). The same inputs re-run to byte-identical results,
 which lets a verifier check a stream it did not compute and lets a returning client rebuild
 simulation state it no longer holds. [Replay verification](./replay-verification.md) owns the
 verifier and settlement, the [seed chain](./seed-chain.md) owns where an activity's randomness comes
@@ -21,14 +21,15 @@ flowchart LR
   Q --> V["verifier<br>replays the segment under its pinned sim version"]
   V -->|match| S["settlement<br>moves the verified head, pays XP and items"]
   V -->|reproducible divergence| R["rejection<br>rewinds the appended anchor"]
-  V -->|cannot replay yet| P["parked or quarantined<br>waits for an operator or a later deploy"]
+  V -->|cannot replay yet| P["parked or quarantined<br>waits for an operator or the replay retention sweep"]
 ```
 
 ## Activities and encounters
 
 Combat is how a world-map encounter resolves: each tick, the activity type's executor advances the
 avatar and the current wave's enemies and dispatches their attack events. Encounter derivation is a
-pure function of the node, the seed, and the content, and the idle engine runs any activity type.
+pure function of the node, the seed, and the content, and the idle engine runs only world-map
+encounters.
 
 ## The deterministic core
 
@@ -36,8 +37,8 @@ Purity rests on these invariants:
 
 - Every random draw comes from the seeded stream. No draw reads a system random source or a wall
   clock.
-- Every entity id derives from its position in the input. An enemy's id comes from its wave index
-  and its slot in the wave, never from a minted random value.
+- Every enemy id derives from its position in the input. An enemy's id comes from its wave index and
+  its slot in the wave, never from a minted random value.
 - Combat events resolve into one total order. Events sort by event time. At an equal time the
   avatar's own events sort ahead of enemy events, and events that still tie sort by the sequence
   number the executor stamped when it scheduled them.
@@ -48,7 +49,8 @@ Purity rests on these invariants:
 
 Arithmetic on those quantities uses addition, subtraction, multiplication, division, square root,
 floor, round, minimum, maximum, and raising to a power whose exponent is written as an integer
-literal. A lint rule scoped to the simulation packages enforces the rule.
+literal. A lint rule scoped to the simulation packages checks exponents and bans selected math
+operations.
 
 One writer worker per browser profile runs the simulation on a fixed timestep
 ([worker lifecycle](./offline-reconcile.md#worker-lifecycle)). Every other tab is a viewer that
@@ -58,14 +60,13 @@ renders the writer's sim snapshot.
 
 Apart from QA seeding, the client authors every activity input, and the server verifies it. To start
 an activity, the client builds the activity start from the materials it cached at node reveal and
-drops into the simulation with no server round trip. The same local build covers a tap on a node, a
+drops into the simulation without awaiting admission. The same local build covers a tap on a node, a
 continuation (the next activity at the same scope after a terminal checkpoint), and an offline gap
 caught up on reconnect. The client persists the start to the device's outbox before it installs it,
 so a crash between building and installing loses nothing. The outbox also queues the activity's
 checkpoints, and a durable submitter lands them whenever the server is next reachable.
 
-The server admits a client-authored start by re-deriving every authoritative input from its own
-truth. It trusts none of the payload:
+The server admits a client-authored start by checking the simulation inputs against its own truth:
 
 - It refuses a start whose sim version is unknown or expired
   ([sim-version registry](./replay-verification.md#sim-version-registry)).
@@ -74,14 +75,14 @@ truth. It trusts none of the payload:
   avatar's progression ([building against unsettled XP](#building-against-unsettled-xp)), and
   rejects a start whose predicted snapshot differs.
 - It recomputes the start hash from the server-derived encounter and stamps and requires the
-  submitted hash to equal it. The match proves the client simulated against the content and
-  encounter the server derives.
+  submitted hash to equal it. The match binds the start to the content version and encounter the
+  server derives.
 - It checks the submitted seed and start index against the seed chain's live appended anchor
   ([seed chain](./seed-chain.md#handing-an-activity-start-to-the-server)).
 
 Admission checks no node reachability; replay adjudicates it, because an offline gap can
-legitimately reach a neighbour whose opening clear is still unverified. One admission request
-carries a whole run of continuations, so an offline gap the client simulated locally is admitted in
+legitimately reach a neighbour whose opening clear is still unverified. One admission request can
+carry a batch of continuations, so an offline gap the client simulated locally can take more than
 one round trip.
 
 ## Building against unsettled XP
@@ -90,7 +91,7 @@ A new activity's build snapshot counts the unsettled XP of every activity this a
 still waits for its verifier, except a held one, so a player who finishes one activity and starts
 another builds against what they just earned. Identity is avatar-wide while chains are per scope, so
 a snapshot draws from activities on other chains too. A held activity does not count: a parked or
-quarantined activity reaches verification only after an operator or a later deploy releases it, so
+quarantined activity reaches verification only after an operator or the replay sweep releases it, so
 counting it could stamp XP that never settles into this snapshot and every later one. XP is the only
 quantity a snapshot draws ahead of proof, because an item mints only for a proved segment.
 
@@ -105,9 +106,9 @@ previous activity that the outbox does not hold, so the next start folds from no
 
 ## What replay pins
 
-The admission handler pins every input a replay needs as columns of the activity's head row: the sim
-and content versions, the key version ([game entropy](./game-entropy.md#version-pinning)), the build
-snapshot, the encounter node, and the chain index the activity started from
+The admission handler pins replay inputs as columns of the activity's head row: the sim and content
+versions, the key version ([game entropy](./game-entropy.md#version-pinning)), the build snapshot,
+the encounter node, and the chain index the activity started from
 ([seed chain](./seed-chain.md#positions-on-the-chain)). The `Started` checkpoint, the activity's
 first checkpoint, carries the start seed and no version. The activity's id is a client-assigned
 label with no cryptographic role, which lets the client compute a whole fast-forward run with no
@@ -115,9 +116,8 @@ per-row round trip.
 
 A node's encounter parameters freeze onto the head row at the content version the start pins, and
 every continuation in the same request inherits them. They fold into the start hash, so a later
-content change cannot alter an activity in flight. The server also gates build mutations while an
-activity is active: the client renders a level-up optimistically, and the server applies it between
-activities.
+content change cannot alter an activity in flight. The client renders a level-up optimistically, and
+the server applies it when it settles a verified segment.
 
 ## Checkpoint streams
 
@@ -125,20 +125,20 @@ Each activity is one append-only stream: one checkpoint row per step, keyed by t
 the row's position in the stream. A single head row carries the stream's two cursors, its last
 checkpoint hash, and the activity status. The appended head tracks how far the client has written;
 the verified head tracks how far the verifier has trusted. After the verifier settles the last
-checkpoint of an ended activity, its stream moves to object storage and only its last checkpoint
-stays beside the head row ([checkpoint retention](../platform/database.md#checkpoint-retention)).
+checkpoint of an ended activity, its stream can move to object storage, leaving only its last
+checkpoint beside the head row ([checkpoint retention](../../runbooks/checkpoint-archive.md)).
 
 - Each checkpoint links the last. A checkpoint hashes a frozen set of fields that never gains,
   loses, or repurposes a member, and the set includes the previous checkpoint's hash. The chain
   position sits inside the hash, so replay reproduces every reward coordinate keyed on it, and the
-  entropy-source tag makes a checkpoint's provenance derivable from the stream alone.
+  entropy-source tag makes a checkpoint's claimed provenance derivable from the stream alone.
 - The hash links checkpoints and proves nothing about rewards. The stream carries rewards outside
   the hashed set, so only a replay validates a reward.
 - An append is a guarded update of the head row. The append advances the appended head only if the
   head still holds its expected value. A stale head fails the append with a retryable conflict
-  carrying the current head, and the client resends the tail. A resend deduplicates on the
-  activity-and-position key, because checkpoint content is deterministic, and it deduplicates before
-  elapsed-time accounting, so a replayed tail never inflates duration.
+  carrying the current head, and the client resends the tail. The server re-acknowledges a resend
+  only for a non-active activity with a matching tail hash, and debits time only after a guarded
+  append, so a replayed tail never inflates duration.
 - A batch carries at most a fixed number of checkpoints. The contract refuses a longer batch, and a
   live flush of a longer queue sends the remainder on the flush that follows the acknowledgement.
 - Each activity has one writer. The head row stamps the session allowed to append, and a writer
@@ -161,11 +161,9 @@ head row's accounted time, never a sum of per-checkpoint times. Apart from an in
 absorbs tick-boundary and network jitter, elapsed wall clock is the only credit source for a player
 avatar, so no player avatar earns simulated time faster than real time. Live play self-funds,
 because each flush banks the wall clock it consumed. A QA avatar's meter is the exception: it
-refills at a multiple of wall clock
-([QA debug hook](../../runbooks/qa-debug-hook.md#set-the-speed)).
+refills at a multiple of wall clock ([QA debug hook](../../runbooks/qa.md#debug-hook)).
 
 A batch whose delta exceeds the accrued budget is rejected whole, and the activity takes the
-terminal `capped` transition at its current head. The `ACTIVITY_CAPPED` error carries that head as
-the index the client rebases its stream cursor from, and resuming needs a resync. Which rewards an
-offline simulation may produce is an economy rule the
+terminal `capped` transition at its current head. The `ACTIVITY_CAPPED` error carries that head, and
+resuming needs a resync. Which rewards an offline simulation may produce is an economy rule the
 [economy modes note](../../game-design/economy-modes.md) owns.

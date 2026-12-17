@@ -15,8 +15,6 @@
 How the platform is built — system design, data flows, and operational wiring.
 
 - [Overview](./architecture/overview.md) — system architecture, request path, and the project layout
-- [Analytics](./architecture/analytics.md) — the web/product analytics split, funnel events, and the
-  privacy stance
 
 ### Services
 
@@ -24,27 +22,6 @@ How the platform is built — system design, data flows, and operational wiring.
   service-to-service tokens
 - [Service contracts](./architecture/services/service-contracts.md) — contract-first oRPC mechanics
   and change discipline
-- [Error handling](./architecture/services/error-handling.md) — error taxonomy, status rules, and
-  the reporting split
-- [Rate limits](./architecture/services/rate-limits.md) — app-web's request tiers and the
-  session-keyed rpc budget
-- [Feature flags](./architecture/services/feature-flags.md) — OpenFeature registry, resolution, and
-  route gating
-- [Service providers](./architecture/services/service-providers.md) — the external services and what
-  each one owns
-
-### Platform
-
-- [Database](./architecture/platform/database.md) — Neon postgres topology and connection rules
-- [Queues](./architecture/platform/queues.md) — pg-boss behind `@vers/jobs`, the drain delivery
-  model, and retry/idempotency rules
-- [Deployment](./architecture/platform/deployment.md) — Fly rollouts, staleness, and secrets
-- [Infra deploys](./architecture/platform/infra-deploys.md) — the Pulumi apply on merge, its guard,
-  and the drift checks
-- [Container builds](./architecture/platform/container-builds.md) — the Dockerfiles, the pruned
-  install, and each service's runtime
-- [Observability](./architecture/platform/observability.md) — OpenTelemetry traces, logs, and
-  metrics, and what the monitors watch
 
 ### Game
 
@@ -62,8 +39,6 @@ How the platform is built — system design, data flows, and operational wiring.
   geometry, server-sealed content, reveal projection, and biome terrain
 - [Replay verification](./architecture/game/replay-verification.md) — the queue-fed verifier,
   settlement, and the sim-version registry that keeps old engine builds replayable
-- [Game rendering](./architecture/game/game-rendering.md) — the persistent three.js canvas and scene
-  state
 - [Glossary](./architecture/game/glossary.md) — the terms the game docs share, each defined once
 
 ## Runbooks
@@ -84,14 +59,6 @@ Procedures an operator or an agent runs by hand.
   stack, and read its report
 - [Manual QA](./runbooks/qa.md) — QA accounts, the inbox, the browser tools, the debug hook, and the
   cold-path script for a manual pass against production
-- [QA cold path](./runbooks/qa-cold-path.md) — send every service machine cold before a manual QA
-  pass of a cold start
-- [QA debug hook](./runbooks/qa-debug-hook.md) — read the writer worker's state and set a QA
-  avatar's simulation speed from a game page's console
-- [Cut the network](./runbooks/qa-network-cut.md) — run the debug Chromium in a network namespace,
-  and cut and restore its network for every page and worker at once
-- [Refusal captures](./runbooks/qa-refusal-captures.md) — what the debug hook saves when a refused
-  run reaches a tab offline, and how a later snapshot returns it
 
 ## Game design
 
