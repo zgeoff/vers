@@ -25,6 +25,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/agent-hooks",
   "@zgeoff/bugsink-mcp",
   "@zgeoff/chex",
+  "@zgeoff/commitlint-config",
   "@zgeoff/bun-test-extended",
   "@zgeoff/dbhub",
   "@zgeoff/diet",
