@@ -4,9 +4,9 @@ The web edge and the domain services split authentication and step-up authorizat
 edge runs the credential and code flows, holds the session cookie, and signs the service-to-service
 token for its own outbound calls. Durable state lives in the services: sessions, step-up
 transactions and step-up grants in the session service, password credentials and reset tokens in the
-user service, TOTP verifications in the verification service. Services never see cookies. The edge
-validates the session and passes each service a short-lived token naming the acting user when the
-call has one. A service trusts the token's claims and nothing else
+user service, TOTP verifications in the verification service. Services never authenticate with
+cookies. The edge validates the session and passes each service a short-lived token naming the
+acting user when the call has one. A service trusts the token's claims and nothing else
 ([service contracts](./service-contracts.md)).
 
 ## Session lifecycle
@@ -30,11 +30,11 @@ then completes the same sign-in. An onboarding retry that finds the email alread
 submitted password: a match signs the player in through the same path, and a mismatch reports that
 the account exists.
 
-Sign-in redirects to a force-logout prompt when the account already holds a live session; otherwise
-it verifies the session and seals the cookie. Verifying a session mints the first access and refresh
-token pair, marks the row verified, and evicts every other session of the same user in one
-statement, so at most one verified session per user survives. Each token is a JWT subject-bound to
-the user and signed with the session service's private key. The edge verifies the access token's
+Sign-in redirects to a force-logout prompt when the account already has another session row;
+otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
+and refresh token pair, marks the row verified, and evicts every other session of the same user in
+one statement, so at most one verified session per user survives. Each token is a JWT subject-bound
+to the user and signed with the session service's private key. The edge verifies the access token's
 signature against the session service's published key set, selected by the token's key id, and
 requires the token's subject to match the cookie's user before it trusts any claim; a token no
 published key signed, or whose subject is not the cookie's user, reads as signed out.
@@ -42,25 +42,26 @@ published key signed, or whose subject is not the cookie's user, reads as signed
 Access tokens are short-lived. A refresh call re-mints the access token, and rotates the refresh
 token only once the session has outlived its short lifetime. A rotation opens a bounded grace window
 on the session, and the session service answers the previous refresh token presented inside that
-window with the current pair, so two refresh calls racing on one session converge on the same pair.
-A reused refresh token presented after the window closes, or an expired session, revokes the
-session.
+window with the current refresh token and a fresh access token, so two refresh calls racing on one
+session converge on the same refresh token. The previous refresh token presented after the window
+closes, or an expired session, revokes the session.
 
 A signing key rotates through an overlap window in which the service signs with the new key and
 publishes both, and a refresh token is matched against the session row rather than verified by
 signature, so a rotation never invalidates a live session. A service token can outlive its session
-by its own short lifetime, so the edge re-confirms the session still exists on every request while
-the access token is fresh, and an evicted device is signed out on its next request.
+by its own short lifetime, so the edge re-confirms the session still exists when resolving the
+caller with a fresh access token, and an evicted device is signed out the next time the edge
+resolves its session.
 
 The session cookie is httpOnly, same-site lax, secure in production, and sealed by an app secret
 with iron-session. Each write seals the cookie for the time left until the session's stored expiry,
-so a later write never extends it, and a write after that expiry clears the cookie instead. Reading
-it never throws, and an absent token is how the edge observes "signed out". The edge logs a warning
-for a cookie that fails to unseal for any reason other than its expiry, because that is the only
-sign of a tampered cookie or a changed secret. A partial session, one missing any of the session id,
-access token, or refresh token, reads the same way. The edge runs the logout path before it
-redirects to login. A service's `UNAUTHORIZED` on a page load's server call takes the same logout
-path and redirect.
+so a later write never extends it, and a write after that expiry clears the cookie instead. An
+unseal failure never throws, and an absent token is how the edge observes "signed out". The edge
+logs a warning for a cookie that fails to unseal for any reason other than its expiry, because that
+is the only sign of a tampered cookie or a changed secret. A partial session, one missing any of the
+session id, access token, or refresh token, reads the same way. The edge runs the logout path before
+it redirects to login. A service's defined `UNAUTHORIZED` caught by `withRequiredSession` takes the
+same logout path and redirect.
 
 ## Step-up authorization
 
@@ -100,7 +101,7 @@ redeems once, and only for the pending transaction's mutation and session. A red
 not match leaves the grant in place. Postgres cascade-deletes a grant with its session, so a logout
 revokes it, and the session service sweeps expired grants each time it issues one.
 
-Only the edge's server code issues a grant, after it checks the code. The browser proxy
+Only the edge's server code requests a grant, after it checks the code. The browser proxy
 ([service contracts](./service-contracts.md#the-client-side)) refuses every call to the session
 service, so a browser cannot consume a pending transaction it created itself.
 
@@ -108,9 +109,10 @@ service, so a browser cannot consume a pending transaction it created itself.
 
 The verification service issues and checks TOTP codes, one verification row per target and type. An
 emailed code (onboarding and an email change) carries an expiry; an authenticator code (2FA and 2FA
-setup) lives one TOTP period. Verifying consumes an emailed code on success and deletes its row. An
-authenticator row stays and records its last verified code and time, so a repeat of the same code
-matches zero rows. The service also returns the authenticator-app URI for a pending 2FA setup.
+setup) is checked in the current TOTP period and the two adjacent periods. Verifying consumes an
+emailed code on success and deletes its row. An authenticator row stays and records its last
+verified code and time, so a repeat of the last verified code within the replay window matches zero
+rows. The service also returns the authenticator-app URI for a pending 2FA setup.
 
 ## Credentials and password reset
 
@@ -121,16 +123,17 @@ reset email, and the reset matches it in constant time.
 
 ## Service-to-service tokens
 
-Every service call over the private network carries a short-lived JWT signed with an Ed25519
-keypair. The issuer claim and the key id both name the minting service, the subject names the acting
-user and is omitted for a verified-anonymous call, a session claim names the acting session, and the
-audience is the target service's registered audience. A scope claim marks a token the edge mints for
-one route only, and a procedure that requires a scope refuses a token without it. Every issuer holds
-a private key that no other app holds: the web edge for its outbound calls, the replay service for
-its calls toward the keys service and the version-pinned replay providers, and the activity service
-for the wake call a committed append sends toward the replay service.
+Every service RPC over the private network carries a short-lived JWT signed with an Ed25519 keypair.
+The issuer claim and the key id both name the minting service, the subject names the acting user and
+is omitted for a verified-anonymous call, an optional session claim names the acting session, and
+the audience is the target service's registered audience. A scope claim marks a token the edge mints
+for one route only, and a procedure that requires a scope refuses a token without it. Every issuer
+holds a private key that no other app holds: the web edge for its outbound calls, the replay service
+for its calls toward the keys service and the version-pinned replay providers, and the activity
+service for its calls toward the keys service and the wake call a committed append sends toward the
+replay service.
 
-The service runtime verifies every inbound token before any handler runs, against a key set
+The service runtime verifies every inbound token before any RPC handler runs, against a key set
 registering every issuer's public key under its key id. A token's claimed issuer must be a known
 issuer and equal its key id, and the signature validates only against that issuer's registered key.
 Each service declares the issuers it accepts, so a leaked minting key reaches only the services that
@@ -141,7 +144,7 @@ service does not accept with a plain 403 ([service contracts](./service-contract
 
 The `qa:seed` script asks the edge's `/api/qa` route for a QA account: a test account whose email
 address ends in `@qa.versidle.com`, with an avatar at a chosen level and, on request, finished game
-runs ([manual QA](../../runbooks/qa.md#accounts)). The script sends a bearer token in place of a
+runs ([manual QA](../../runbooks/qa.md#run-a-pass)). The script sends a bearer token in place of a
 session cookie. The edge passes an admitted request to the activity service, which writes the
 account, simulates the runs, and gets the avatar's roll key and scope secret from the keys service.
 
@@ -161,5 +164,5 @@ checks keep a browser out of `createQAAccount`:
 - The activity service answers `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy
   never mints that scope.
 
-Each web app machine gives each client IP 10 requests a minute to any path under `/api/qa`, whatever
-the method, the same budget as a sign-in form submission.
+In production, each web app machine gives each client IP 10 requests a minute to any path under
+`/api/qa`, whatever the method, the same budget as a sign-in form submission.

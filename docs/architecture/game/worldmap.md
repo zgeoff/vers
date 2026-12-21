@@ -3,9 +3,8 @@
 The world map is the graph of places an avatar travels to reach content. Every avatar walks a
 different map, which runs in every direction as far as a cell can be addressed
 ([a node's identity](#a-nodes-identity)) and grows harder, up to a maximum, the farther from its
-origin it runs. The server stores no part of the map. The client computes the shape on the device,
-the server computes what each place holds, and the wire carries only the nodes a player has
-revealed.
+origin it runs. The server stores no map shape. The client computes the shape on the device, the
+server computes what each place holds, and the wire carries only the nodes a player has revealed.
 
 The map's shape is public and any client can compute it, while a node's contents are sealed and only
 the server can compute them. The two derive from different inputs, so knowing the whole shape tells
@@ -20,15 +19,15 @@ those rules answer, and [game entropy](./game-entropy.md) owns the entropy model
 
 Every derived value sits on one of two planes, split by who can compute it.
 
-| Plane    | Derived from                                     | Holds                                       | Who computes it  |
-| -------- | ------------------------------------------------ | ------------------------------------------- | ---------------- |
-| geometry | `userSeed` and the coordinate                    | positions, edges, difficulty, biome         | anyone           |
-| content  | the scope secret, `userSeed`, and the coordinate | the node's sealed reward and encounter pool | the server alone |
+| Plane    | Derived from                                     | Holds                               | Who computes it  |
+| -------- | ------------------------------------------------ | ----------------------------------- | ---------------- |
+| geometry | `userSeed` and the coordinate                    | positions, edges, difficulty, biome | anyone           |
+| content  | the scope secret, `userSeed`, and the coordinate | the node's sealed encounter pool    | the server alone |
 
 `userSeed` is the avatar's own seed. It differs per avatar, so every map differs, and it is not a
 secret: shipping it leaks nothing, because the shape it produces is worth nothing on its own. The
-client derives the whole map from it in a worker shared across the tabs, so panning never waits on a
-round trip.
+client derives the map from it one viewport at a time on the main thread, so panning never waits on
+a round trip.
 
 The scope secret seals the content plane. It is per-avatar, held server-side, and never shipped.
 Content folds in the same `userSeed` geometry uses, but without the secret that shared input derives
@@ -68,9 +67,9 @@ coordinate id is what makes a node server-recomputable: the coordinate feeds str
 derivation, so the server reconstructs any node for verification without having stored it.
 
 Spatial queries pack a cell's two axes into one
-[Morton](https://en.wikipedia.org/wiki/Z-order_curve) key, so nearby cells sort close together and a
-viewport box covers a handful of one-dimensional ranges. That packing bounds how far from the origin
-a cell can be addressed, and a cell outside that bound is refused rather than wrapped.
+[Morton](https://en.wikipedia.org/wiki/Z-order_curve) key, so nearby cells sort close together, and
+a viewport box clips the reveal discs before packing. That packing bounds how far from the origin a
+cell can be addressed, and a cell outside that bound is refused rather than wrapped.
 
 ## What a player may see
 
@@ -79,14 +78,13 @@ reveal radius around every node the avatar has cleared and had verified, plus on
 so a new avatar sees its starting ground. A node is revealed when it falls inside any of those
 discs. The radius is a security limit, because look-ahead value climbs with it.
 
-No reveal state is stored, so the projection is idempotent by construction, and storage grows with
-the nodes an avatar has completed, never with the area it can see.
+No reveal projection is stored, so the projection is idempotent by construction, and seed-chain
+storage grows with the revealed nodes an avatar requests.
 
 Apart from the origin's disc, the server discloses a node only after the clear that opened it
 verifies, never on an optimistic one. It discloses the node's difficulty and its sealed content
-fields, never the secret those fields derive from, and it caps how many nodes one clear can fan out
-to. A request for one specific node is served ahead of the bulk fan-out, so the online path stays
-responsive.
+fields, never the secret those fields derive from, and it caps how many nodes each reveal batch can
+request.
 
 A reveal request names specific nodes, and the server authorizes each against its own projection
 rather than trusting the list. A node the projection does not cover discloses nothing and mints no
@@ -97,13 +95,13 @@ it counts every refusal.
 
 Travel selection is narrow, and it uses a different rule from reveal. A node is selectable when it
 is the origin, or when an edge joins it to a node the avatar has cleared. A cleared node is
-selectable by the same rule, when an edge joins it to another cleared node. Reveal measures hex
-distance; selection follows edges. A revealed node two hops away with no edge to a cleared node is
-visible and unreachable, and that is the intended shape of the boundary.
+selectable on its own. Reveal measures hex distance; selection follows edges. A revealed node two
+hops away with no edge to a cleared node is visible and unreachable, and that is the intended shape
+of the boundary.
 
 The server holds that boundary. The avatar's cleared frontier, the set of nodes whose first clear
 has verified, bounds travel: replay rejects an activity at a node with no edge to a node on the
-frontier, except at the origin, which always counts as reachable
+frontier, except at the origin and at cleared nodes, which always count as reachable
 ([replay verification](./replay-verification.md#replay)). Client and server derive edges from
 identical inputs, so they never disagree about which nodes connect.
 
@@ -132,9 +130,9 @@ node degree, no region shape, and no biome, so no client-visible channel can pre
 holds. Each content version registers its own pool list, and the digest picks from it uniformly
 without consuming any simulation randomness.
 
-The content derivation is constant-time and stores nothing. The server derives a node's enemies when
-an activity is admitted, and the verifier derives them again at replay, so no stored row exists to
-forge.
+The content derivation is constant-time and stores nothing. The server derives and stores a node's
+encounter fields when an activity is admitted, and the verifier derives them again at replay, so it
+can detect a mismatch in those fields.
 
 Every activity row carries a scope-secret reference and version as columns of its own, never as
 fields inside the checkpoint stream. The reference names only a versioned root the keys service
@@ -146,12 +144,11 @@ difficulty and sealed fields on each stream's first pass and rejects a mismatch.
 Biome is how the ground looks, so it renders on the client and sits on the geometry plane. A player
 sees it through fog before reaching it.
 
-The generator samples terrain in two independent layers. A base layer paints regional patches from a
-low-frequency hybrid of [Worley](https://en.wikipedia.org/wiki/Worley_noise) and
+The generator samples terrain in two independent layers. A base layer paints regional patches from
+low-frequency [Worley noise](https://en.wikipedia.org/wiki/Worley_noise) warped by
 [value noise](https://en.wikipedia.org/wiki/Value_noise), with each biome's rarity banded by
 distance from the origin. A second layer paints a rarer modifier over the top, spanning several base
-patches. Both sample at any real position, not only at cell centres, so a renderer can fill a texel
-grid between nodes.
+patches. The renderer looks up both layers at cell centres and fills a texel grid between nodes.
 
 Terrain draws as node territories. Every point of ground takes the biome of its nearest jittered
 node, a patch is the union of its nodes' territories, and borders weave between nodes so no node

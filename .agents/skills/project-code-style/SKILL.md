@@ -102,6 +102,4 @@ Keep client state in Zustand, and the server cache in TanStack Query.
 - Apply middleware to the combined store, never to a slice. Middleware wraps the function you pass
   to `create`, and a slice factory only returns values.
 - Inside the React Three Fiber frame loop, read state with the store's `getState()`, or with an
-  exported `get*` function from another package, as
-  [game-rendering](../../../docs/architecture/game/game-rendering.md) explains. Subscribe a DOM
-  component through a selector hook.
+  exported `get*` function from another package. Subscribe a DOM component through a selector hook.

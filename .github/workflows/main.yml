@@ -189,7 +189,7 @@ jobs:
   # dispatched runs the images-check job builds the same legs without pushing, with no write access
   # to packages, so it never overwrites a tag the release reads. A new package starts
   # private and Fly cannot pull a private image, so the owner makes each package public once, in its
-  # settings. docs/architecture/platform/container-builds.md covers the build. The job runs in
+  # settings. The job runs in
   # the release environment, which admits main alone and holds the source-map upload token, so a
   # dispatch on a branch fails at the environment and never reports a green run that built nothing.
   images:

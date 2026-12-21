@@ -47,8 +47,6 @@ before substantial work there:
 - World-map generation, reveal or fog of war: `docs/architecture/game/worldmap.md`.
 - Item and reward rolls, or content entropy: `docs/architecture/game/item-generation.md` and
   `docs/architecture/game/game-entropy.md`.
-- Error handling, metrics, analytics, deploys and the database: the doc that each section below
-  points to.
 
 ## Repo structure
 
@@ -154,9 +152,6 @@ Repo scripts:
 
 ## Error handling
 
-Before you add or change a failure path, read `docs/architecture/services/error-handling.md` for the
-taxonomy, the status rules, trace context and the reporting split.
-
 - In a procedure handler, throw only its typed `opts.errors.*` constructors or `invariant()`. Add no
   try/catch for logging or reporting to a handler, because the central `onError` interceptor in
   `createService` does that.
@@ -177,8 +172,7 @@ taxonomy, the status rules, trace context and the reporting split.
 ## Metrics
 
 When your work adds a pipeline, queue, worker or failure path, land it with the OpenTelemetry
-metrics that make it observable. Read `docs/architecture/platform/observability.md` before you add
-an instrument.
+metrics that make it observable.
 
 - Define an instrument in its owning package through the global metrics API (`metrics.getMeter` from
   `@opentelemetry/api`). Never construct, receive or stop a meter provider in domain code, because
@@ -193,9 +187,6 @@ an instrument.
 
 ## Analytics
 
-Before you add or reshape an analytics event, read `docs/architecture/analytics.md` for both
-streams, the event registry and the privacy stance.
-
 - When a player-facing flow's completion is an acquisition-funnel step, fire a curated Umami web
   analytics event through `sendAnalyticsEvent`. Put no personal data and no user or avatar keys in
   it.
@@ -205,9 +196,8 @@ streams, the event registry and the privacy stance.
   properties the IDs of the entities it is about. The server stamps identity from the caller's
   session, so never put user or session keys in a client payload.
 - Land a new product event in one PR with its entry in the `@vers/product-analytics` registry types,
-  its arm in app-web's ingest schema, any new column in
-  `infra/tinybird/datasources/product_events.datasource`, and its row in the registry table in
-  `docs/architecture/analytics.md`.
+  its arm in app-web's ingest schema, and any new column in
+  `infra/tinybird/datasources/product_events.datasource`.
 - Never await `emitProductEvent`, and never gate a flow on it. Fire it only for something that has
   already happened, such as a service response, a worker broadcast or a completed client transition,
   never for an intent.
@@ -231,9 +221,7 @@ A service's env contract is the `envShape` it passes to `createService`, merged 
 ## Deploys
 
 `bun run deploy` drives every Fly rollout from `deploy.config.ts`, and `deploy verify` checks that
-the apps a run deployed are online and current. Read `docs/architecture/platform/deployment.md`
-before you change a rollout or a secret, and `docs/architecture/platform/container-builds.md` before
-you change a container build.
+the apps a run deployed are online and current.
 
 - Database migrations run in their own `migrate` job, once per green push to `main`, and that job is
   never cancelled. They never run per service, because every service shares one database.
@@ -242,8 +230,7 @@ you change a container build.
 
 ## Postgres access (MCP)
 
-The `postgres` MCP server exposes a production source and a dev source. Read
-`docs/architecture/platform/database.md` before you connect to or provision the database.
+The `postgres` MCP server exposes a production source and a dev source.
 
 - `execute_sql_prod` and `search_objects_prod` query production read-only. The tool and the role
   both refuse writes.
