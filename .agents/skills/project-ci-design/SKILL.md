@@ -68,8 +68,8 @@ metadata:
 
 - Add a package script that needs no database and no generated output beyond what it makes itself,
   such as a lint, to `scripts` in [`.github/ci.yml`](../../../.github/ci.yml). The shared `checks`
-  job runs the list on every pull request and every main run, in order, so keep `lint:full` first:
-  it generates the code that `deadcode` and `typecheck` read.
+  job runs the list on every pull request and every main run, in order, so keep `lint` first: it
+  generates the code that `deadcode` and `typecheck` read.
 - Add any other check of the pull request as a step of `checks-web.yml`, which both workflows run.
 - Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
   job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
