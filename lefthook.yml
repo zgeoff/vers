@@ -10,7 +10,7 @@ extends:
 
 pre-commit:
   piped: true
-  # the typecheck job below runs in place of the baseline's whole-tree one
+  # pre-commit only fixes staged files; the pre-push typecheck job checks types
   exclude_tags:
     - chex-typecheck
   jobs:
@@ -61,11 +61,6 @@ pre-commit:
       glob: '**/*.graphql'
       run: bun run format
       stage_fixed: true
-    # after the fixers and codegen, so it checks what they wrote; skipped when
-    # no staged file matches the glob
-    - name: typecheck
-      glob: '*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,json,jsonc}'
-      run: bun run typecheck
     # last so it scans what the fixers above re-staged; needs the gitleaks
     # binary on PATH (mise: `mise use -g gitleaks`)
     - name: gitleaks
