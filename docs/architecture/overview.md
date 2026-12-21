@@ -24,7 +24,7 @@ The oRPC client is isomorphic and takes its type from the service's contract pac
 ([service contracts](./services/service-contracts.md)).
 
 A user has at most one verified session at a time, so completing a sign-in evicts every other
-session on the account, and an evicted device is signed out the next time the edge resolves its
+session on the account. The edge signs an evicted device out the next time it resolves the device's
 session ([auth](./services/auth.md)).
 
 ## Topology
@@ -39,8 +39,8 @@ release ([sim-version registry](./game/replay-verification.md#sim-version-regist
 
 Each server image that CI builds comes from a repo Dockerfile. The external accounts and settings
 around the fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program,
-which the main workflow applies when it detects an infrastructure change and the preview passes the
-guard ([infra deploys](../runbooks/infra.md)).
+which the main workflow applies when it detects an infrastructure change and the guard approves the
+preview ([infra deploys](../runbooks/infra.md)).
 
 ## Data
 

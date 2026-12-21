@@ -3,8 +3,8 @@
 The world map is the graph of places an avatar travels to reach content. Every avatar walks a
 different map, which runs in every direction as far as a cell can be addressed
 ([a node's identity](#a-nodes-identity)) and grows harder, up to a maximum, the farther from its
-origin it runs. The server stores no map shape. The client computes the shape on the device, the
-server computes what each place holds, and the wire carries only the nodes a player has revealed.
+origin it runs. The client computes the map's shape locally, and the server computes each node's
+contents without storing the shape. Only the nodes a player has revealed cross the network.
 
 The map's shape is public and any client can compute it, while a node's contents are sealed and only
 the server can compute them. The two derive from different inputs, so knowing the whole shape tells
@@ -146,9 +146,9 @@ sees it through fog before reaching it.
 
 The generator samples terrain in two independent layers. A base layer paints regional patches from
 low-frequency [Worley noise](https://en.wikipedia.org/wiki/Worley_noise) warped by
-[value noise](https://en.wikipedia.org/wiki/Value_noise), with each biome's rarity banded by
-distance from the origin. A second layer paints a rarer modifier over the top, spanning several base
-patches. The renderer looks up both layers at cell centres and fills a texel grid between nodes.
+[value noise](https://en.wikipedia.org/wiki/Value_noise). Each biome's rarity varies by distance
+band from the origin. A second layer adds a rarer modifier that spans several base patches. The
+renderer looks up both layers at cell centres and fills a texel grid between nodes.
 
 Terrain draws as node territories. Every point of ground takes the biome of its nearest jittered
 node, a patch is the union of its nodes' territories, and borders weave between nodes so no node
