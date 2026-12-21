@@ -91,10 +91,10 @@ A new activity's build snapshot counts the unsettled XP of every activity this a
 still waits for its verifier, except a held one, so a player who finishes one activity and starts
 another builds against what they just earned. Identity is avatar-wide while chains are per scope, so
 a snapshot draws from activities on other chains too. A held activity does not count: a parked or
-quarantined activity may carry XP that never settles. Counting that XP would put it in this snapshot
-and every later one. The verifier can check a held activity only after an operator releases it or
-the replay sweep releases it from a parked state. XP is the only quantity a snapshot can include
-before verification, because items mint only for proved segments.
+quarantined activity reaches verification only after an operator releases it or, if parked, the
+replay sweep releases it, so counting it could stamp XP that never settles into this snapshot and
+every later one. XP is the only quantity a snapshot draws ahead of proof, because an item mints only
+for a proved segment.
 
 The client predicts the snapshot as the previous activity's start snapshot plus that activity's own
 XP, and the server folds the same rule from its own rows, leaving out a held activity. When the two
@@ -138,8 +138,8 @@ checkpoint beside the head row ([checkpoint retention](../../runbooks/checkpoint
 - An append is a guarded update of the head row. The append advances the appended head only if the
   head still holds its expected value. A stale head fails the append with a retryable conflict
   carrying the current head, and the client resends the tail. The server re-acknowledges a resend
-  only if the activity is non-active and the batch links correctly and ends at the stored head and
-  hash. The server debits time only after a guarded append, so a replayed tail never adds time.
+  only for a non-active activity when the batch links and ends at the stored head and hash, and
+  debits time only after a guarded append, so a replayed tail never inflates duration.
 - A batch carries at most a fixed number of checkpoints. The contract refuses a longer batch, and a
   live flush of a longer queue sends the remainder on the flush that follows the acknowledgement.
 - Each activity has one writer. The head row stamps the session allowed to append, and a writer
@@ -164,7 +164,7 @@ avatar, so no player avatar earns simulated time faster than real time. Live pla
 because each flush banks the wall clock it consumed. A QA avatar's meter is the exception: it
 refills at a multiple of wall clock ([QA debug hook](../../runbooks/qa.md#debug-hook)).
 
-If a batch targets the current head and its time delta exceeds the accrued budget, the server
-rejects the entire batch and moves the activity to the terminal `capped` state at that head. The
-`ACTIVITY_CAPPED` error carries the head, and resuming requires a resync. The
-[economy modes note](../../game-design/economy-modes.md) covers which rewards offline play can earn.
+The server rejects a batch whole if it targets the current head and its delta exceeds the accrued
+budget, and the activity takes the terminal `capped` transition at that head. The `ACTIVITY_CAPPED`
+error carries that head, and resuming needs a resync. Which rewards an offline simulation may
+produce is an economy rule the [economy modes note](../../game-design/economy-modes.md) owns.

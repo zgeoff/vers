@@ -1,10 +1,11 @@
 # The seed chain
 
 Every activity an avatar runs at a node draws its randomness from one place: that node's seed chain.
-The chain is one forward sequence of positions. Each activity assigns a chain index to every
-checkpoint and leaves the next unspent position for the following activity. Failed and completed
-activities spend positions the same way. Once a proved position advances the chain, it stays spent.
-The next attempt at that node draws from the next stretch of the chain.
+The chain is a single sequence of chain positions running forward. An activity gives each checkpoint
+a chain index and leaves the next unspent position for the activity that follows. A proved position
+that advances the chain is never drawn twice, so a failed activity spends its positions exactly as a
+completed one does. Playing a node again never re-rolls the last result; it plays the next stretch
+of the chain.
 
 The chain carries two anchors. The appended anchor marks how far the player claims to have played.
 The verified anchor marks how far the server has proved through ended activities. Play runs ahead of
@@ -43,12 +44,12 @@ activity's opening seed is the seed the previous activity left at its last posit
 than computed. The verifier never trusts a submitted seed: it reproduces the position from the chain
 and compares.
 
-The chain index counts checkpoints across activities. Only proved positions that advance the chain
-are permanently spent. Each activity records its starting chain index. A checkpoint's chain index is
-the starting index plus the checkpoint's position in the activity's stream. The first checkpoint is
-one past the starting index. Reward coordinates depend on the chain index, so a replay that
-reproduces the index reproduces the reward. The server derives the expected index for every
-submitted checkpoint and checks it against the submitted value.
+The chain index counts checkpoints along the whole chain rather than within one activity. Only
+proved positions that advance the chain are spent for good. Each activity records the index it
+started from. A checkpoint's chain index is that start index plus the checkpoint's position in the
+activity's stream, so an activity's first checkpoint sits one past where the activity began. Reward
+coordinates key on the chain index, so a replay that reproduces the index reproduces the reward, and
+the server checks every submitted checkpoint's index against the value it derives for that position.
 
 ## Drawing a position
 
@@ -80,9 +81,9 @@ the reason:
   while its own undelivered work could still move that anchor onto the start's position: an earlier
   start on the same chain, a queued checkpoint, or a stop it has not delivered. Otherwise, the
   device resends the start once, because an earlier delivery can land between the refusal and that
-  check. After a second stale-anchor refusal, if a progress read returns the latest activity or
-  confirms there is none, the device drops the start and caches the anchor from the refusal for that
-  node ([cached anchors](./offline-reconcile.md#cached-anchors)).
+  check. After a second stale-anchor refusal, the device drops the start and resets the node's
+  cached anchor to the anchor in the refusal if the progress read returns the latest activity or
+  confirms none exists ([cached anchors](./offline-reconcile.md#cached-anchors)).
 
 The worker resends a kept start on its backoff
 ([worker lifecycle](./offline-reconcile.md#worker-lifecycle)). When the device drops a start, it
