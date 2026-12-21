@@ -20,12 +20,12 @@ flowchart LR
     S -->|Kysely| P[("Postgres<br>(Neon)")]
 ```
 
-The oRPC link is isomorphic, and either way the client is typed by the service's contract package
-alone ([service contracts](./services/service-contracts.md)).
+The oRPC client is isomorphic and takes its type from the service's contract package alone
+([service contracts](./services/service-contracts.md)).
 
 A user has at most one verified session at a time, so completing a sign-in evicts every other
-session on the account, and an evicted device is signed out on its next request
-([auth](./services/auth.md)).
+session on the account, and an evicted device is signed out the next time the edge resolves its
+session ([auth](./services/auth.md)).
 
 ## Topology
 
@@ -39,8 +39,8 @@ release ([sim-version registry](./game/replay-verification.md#sim-version-regist
 
 Each server image that CI builds comes from a repo Dockerfile. The external accounts and settings
 around the fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program,
-which applies on merge when the program changes, in a release job of the main run
-([infra deploys](../runbooks/infra.md)).
+which the main workflow applies when it detects an infrastructure change and the preview passes the
+guard ([infra deploys](../runbooks/infra.md)).
 
 ## Data
 

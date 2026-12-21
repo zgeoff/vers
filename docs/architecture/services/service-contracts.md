@@ -136,9 +136,9 @@ mints.
 
 Authentication fails in two classes, kept deliberately separate, and only one is a contract error.
 
-- **A bad session is a contract error.** The session is missing or expired, and the caller can fix
-  that by signing in again. Callers receive `UNAUTHORIZED` with a typed `data.reason` of
-  `missing-session`, declared once in `@vers/contract-base`.
+- **Procedures that require a session reject missing or expired sessions.** The caller can sign in
+  again. The procedures return `UNAUTHORIZED` with a typed `data.reason` of `missing-session`,
+  declared once in `@vers/contract-base`.
 - **A bad s2s token is not.** Services accept only a short-lived token from a registered issuer,
   naming the acting user when the call has one ([auth](./auth.md#service-to-service-tokens)). A
   token that fails verification means something is misconfigured or someone is probing, never
@@ -165,9 +165,9 @@ interface ServiceContext {
 names the service that minted the token. `logger` and `traceID` are the runtime's per-request
 infrastructure.
 
-When a session expires, the edge clears the cookie and forwards the call anonymously. Services throw
-only `missing-session`, as defense in depth when a caller reaches an authed procedure without an
-acting user. The shared enum is caller-facing vocabulary, not an inventory of who throws what.
+The proxy forwards permitted RPCs anonymously after ordinary expiry. Services throw only
+`missing-session`, as defense in depth when a caller reaches an authed procedure without an acting
+user. The shared enum is caller-facing vocabulary, not an inventory of who throws what.
 
 `FORBIDDEN` is declared with an empty `data` payload: the QA seeding scope needs no fields, and any
 fields a permission model needs arrive additively.
@@ -188,8 +188,8 @@ Two layers cover a contract, per the repo's mock-free testing rules:
   contract and collects applicable mechanical cases to run against the real Elysia app in-process
   via `app.handle(request)`, with no network and no mocks. The app rejects malformed input with
   `BAD_REQUEST` and rejects sampled anonymous calls that require a session with
-  `UNAUTHORIZED { reason: 'missing-session' }`, and the helper generates an OpenAPI document from
-  the contract.
+  `UNAUTHORIZED { reason: 'missing-session' }`, and one case generates an OpenAPI document from the
+  contract.
 - **Behavioural** (hand-written, per service): what the service actually does, with test data
   declared inline.
 

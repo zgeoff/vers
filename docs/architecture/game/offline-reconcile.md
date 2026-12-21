@@ -47,20 +47,20 @@ delivers nothing until it later reconnects.
 ## Resuming: fast-forward first, then play
 
 When the device resumes an active activity it can write to, it fast-forwards any eligible gap
-between its last simulated position and now, then resumes live play. A fast-forward re-simulates the
-elapsed time from that position, deterministically, as re-attempts of the node the avatar was last
-on. A zero-length gap does nothing. The simulation is local, but the worker reads the server's
-confirmed position before it fast-forwards anything, so a fast-forward runs only once the server is
-reachable.
+between its last simulated position and now, then resumes live play if the run can continue. A
+fast-forward re-simulates the elapsed time from that position, deterministically, as re-attempts of
+the node the avatar was last on. A zero-length gap does nothing. The simulation is local, but the
+worker reads the server's confirmed position before it fast-forwards anything, so a fast-forward
+runs only once the server is reachable.
 
-The fast-forward runs before live play resumes, because the server refuses a resumed activity with
-stale inputs:
+The server refuses a new start built before already-appended idle attempts when either input is
+stale:
 
 - A stale chain position. The appended idle attempts spend chain positions, so the server's anchor
-  check refuses an activity that resumes from the device's stale position
+  check refuses a start from the device's stale position
   ([seed chain](./seed-chain.md#handing-an-activity-start-to-the-server)).
-- A stale build snapshot. The resumed activity carries a build snapshot without the XP the appended
-  idle attempts earned, so the server rejects it as a mismatch on delivery.
+- A stale build snapshot. The new start carries a build snapshot without the XP the appended idle
+  attempts earned, so the server rejects it as a mismatch on delivery.
 
 Network availability gates the start of a fast-forward and the delivery of its result, never the
 simulation between. The server enforces the anti-cheat limit at delivery: it meters the
@@ -143,27 +143,27 @@ the cached anchor, because the cached positions belong to a chain the server no 
 
 A replay rejection or a database restore moves a chain's appended anchor back behind the device's
 cached anchor. The server refuses the device's next start at that node as stale, and the refusal
-carries the server's anchor. If the refusal persists, the worker caches the server's anchor for the
-node, then removes that start from the outbox, so the start after it draws from the server's
-position
+carries the server's anchor. If the retry still reports a stale anchor and the progress read
+confirms the latest activity or its absence, the worker caches the server's anchor for the node,
+then removes that start from the outbox, so the start after it draws from the server's position
 ([handing an activity start to the server](./seed-chain.md#handing-an-activity-start-to-the-server)).
 
 ## Settlement in order
 
 An activity's rewards are provisional until the verifier confirms the segment that earned them
-([replay verification](./replay-verification.md)). Only then does the reward settle: the avatar's XP
-total changes, its items mint, and the node's first clear opens its neighbours. An activity built on
-an earlier one's reward is provisional in the same way, so the server settles an avatar's activities
-one at a time, in the order the player played them, and checks each only after every earlier one is
-settled or rejected. The verifier skips a settled or rejected earlier activity with no proven
+([replay verification](./replay-verification.md)). The server applies any XP change, items, or first
+clear the segment proved. An activity built on an earlier one's reward is provisional in the same
+way, so the server settles an avatar's activities one at a time, in the order the player played
+them, and checks each only after every recorded predecessor in its chain of dependencies has settled
+or been rejected. The verifier skips a settled or rejected earlier activity with no proven
 checkpoint ([where the order comes from](#where-the-order-comes-from)).
 
 A player clears one node, then walks to its neighbour. The neighbour is built on the first twice:
 its build snapshot folds in the XP the first earned, and the neighbour is reachable only because the
 first node was cleared. Settling the neighbour before the first node's clear is confirmed would pay
-out against a clear the server might still reject, and the server never takes back a reward it has
-paid. A rejected activity takes its unproved XP and clear with it, so any later activity that leaned
-on either fails its own check.
+out against a clear the server might still reject, and a replay rejection preserves settled rewards.
+A rejected activity takes its unproved XP and clear with it, so any later activity that leaned on
+either fails its own check.
 
 The server uses the order only to decide when it checks each activity, never whether the activity is
 legal. An activity whose avatar lost its encounter still settles, so the activities behind it stop
@@ -194,10 +194,11 @@ order gains nothing, because the checks read only settled state.
 
 A [parked](./glossary.md) or [quarantined](./glossary.md) activity is neither a settle nor a
 rejection, and both mark a bug or an incident. Because settlement is a single order, a held activity
-stops every later activity of that avatar from settling until an operator or the replay sweep
-releases it, and the server never settles progress on a foundation it cannot verify. An outage of a
-service the verifier depends on is neither a hold nor a verdict: the verifier retries the activity
-later ([replay](./replay-verification.md#replay)), and the activity waits longer to settle.
+stops every later activity of that avatar from settling until an operator releases it or, if parked,
+the replay sweep releases it, and the server never settles progress on a foundation it cannot
+verify. An outage of a service the verifier depends on is neither a hold nor a verdict: the verifier
+retries the activity later ([replay](./replay-verification.md#replay)), and the activity waits
+longer to settle.
 
 ## Worker lifecycle
 
@@ -209,10 +210,8 @@ takeover is a flow as well, so it waits for the flow in flight, and no activity 
 in-flight flow writes for an avatar covered by the discard survives.
 
 A resync is the flow that a reconnect or a reopen runs when no activity is live: it reads the
-server's confirmed state and decides what to fast-forward. A start waits on the worker's first
-resync of its avatar since the worker booted. The worker refuses the start if that first resync
-fails, or if the checkpoint stream it rebuilds diverges from the server's. The next resync that
-succeeds lifts the refusal.
+server's confirmed state and decides what to fast-forward. The worker refuses a new start until the
+avatar's first successful reconstruction since the worker booted.
 
 Stopping does not queue behind the active flow: it halts the local simulation at once and needs no
 network. The worker then flushes the checkpoints of each earlier activity that the stopped activity

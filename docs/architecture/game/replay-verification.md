@@ -31,8 +31,8 @@ ends in one of these states:
 - Backed off. A dependency failure or an unexpected fault leaves the activity's status alone and
   sets a retry time that grows up to a cap on consecutive failures. The verifier skips the activity
   and its successors until that time passes, and a verified segment clears the backoff.
-- Parked. An unknown or retention-expired sim version, or a replay that trips its duration cap on
-  confirmation, parks the activity for an operator.
+- Parked. An unknown or retention-expired sim version needed for cross-version replay, or a replay
+  that trips its duration cap on confirmation, parks the activity for an operator.
 - Quarantined. A divergence that fails to reproduce too many times sets the activity aside for an
   operator rather than retrying forever. While a chain scope holds a quarantined activity, no new
   activity can start there.
@@ -111,10 +111,12 @@ tombstones the current version. It never deletes a registry row, because admissi
 version from an unknown one by the row. A version that is past its retention deadline, or whose row
 is `pruned`, is expired: admission refuses a start under it, and the client must reload to get the
 current version, while the verifier parks an activity already pinned to it if replay needs a
-provider. A sim version with no row at all is unknown (`SIM_VERSION_UNKNOWN`): the activity parks
-until an operator or a later deploy registers it. When an older version past its deadline still has
-non-rejected, appended-but-unverified activities pinned to it, the sweep refuses to tombstone it and
-fails its run, so that version's provider app survives while that work is parked.
+provider. A sim version with no row is unknown (`SIM_VERSION_UNKNOWN`), and an activity that needs
+it for cross-version replay parks until the version is registered and the activity is unparked.
+
+When an older version with an active registry row is past its deadline and still has non-rejected,
+appended-but-unverified activities pinned to it, the sweep refuses to tombstone it and fails its
+run, so that version's provider app survives while that work is parked.
 
 Only after a row is tombstoned does the sweep destroy its provider app, so an `active` row never
 points at a destroyed app. The sweep finishes by unparking every activity whose stamped sim version

@@ -16,11 +16,9 @@ completed one does ([seed chain](./seed-chain.md)).
 
 The chain seeds only the trajectory: enemies, timing, survival, experience, and which wave clears
 commit rolled rewards. Rolled content resolves separately, at a coordinate fixed by the wave clear
-that commits it, and each roll carries equal expected value regardless of position. In reward terms,
-one continuation is worth no more than another, so steering the chain for a better tradeable reward
-returns less than the attempts it costs. Near-free abandoned attempts can still churn the chain
-forward, and a scan of the chain's own record could detect that churn
-([reroll scanning](../../game-design/economy-modes.md#reroll-scanning)).
+that commits it, and each roll carries equal expected value regardless of position. Near-free
+abandoned attempts can still churn the chain forward, and a scan of the chain's own record could
+detect that churn ([reroll scanning](../../game-design/economy-modes.md#reroll-scanning)).
 
 ## Rolled rewards
 
@@ -38,10 +36,10 @@ replayed ordinal, so replaying the chain reproduces every coordinate exactly.
 
 ### Reward reveal
 
-Every position carries equal expected value, and the server discloses a coordinate's content only
-once the verifier settles its checkpoint
-([applying verified progress](./replay-verification.md#applying-verified-progress)), so reaching a
-new position trades one blind roll for an independent roll of equal worth.
+Each roll carries equal expected value, and the server discloses a coordinate's content only once
+the verifier settles its checkpoint
+([applying verified progress](./replay-verification.md#applying-verified-progress)), so a roll at a
+new coordinate is blind and independent.
 
 Rolled content is `f(key, coordinate)`, where `f` is a keyed pseudorandom function (PRF): its
 revealed outputs carry no predictive power over unrevealed coordinates.
