@@ -120,8 +120,11 @@ Repo scripts:
 
 ## Commands
 
-- `bun run typecheck`, `bun run test`, `bun run build` and `bun run e2e` run through turbo. Pass
-  `--filter=@vers/<name>` for one project.
+- Rerun the test files you're working on by naming them with `bun test <file>`. The pre-push hook
+  runs the related tests of the files you push, so don't run `bun run test:related` by hand first.
+  Leave folders, packages and whole suites to CI, because on a small host they are slow and can time
+  out tests your change didn't break. `bun run test`, `bun run build` and `bun run e2e` run through
+  turbo, and CI runs them.
 - Run every JS and TS package's unit and integration tests on `bun test`, and the Playwright suites
   in `apps/web/e2e/` on Playwright; never add vitest. Start `bun run pg:test-container:start` before
   a postgres-backed suite.
@@ -130,14 +133,20 @@ Repo scripts:
   report and lists the slowest tests.
 - `bun test` reads `bunfig.toml` from the working directory and never merges it up. A root-invoked
   `bun test <file>` still resolves the jest-extended matchers from the root preload.
-- `bun run lint` runs codegen and typegen first, then the type-aware oxlint pass over the whole
-  tree. Without the generated output, those imports degrade to `any` and the unsafe rules report
-  hundreds of false violations.
+- Run `bun run lint` and `bun run typecheck` over the whole repo before a push. `bun run lint` is
+  plain oxlint, so it is safe on a small host. Pass `--filter=@vers/<name>` to `bun run typecheck`
+  for one project.
+- Leave `bun run lint:full` to CI. It runs codegen and typegen first, then the type-aware oxlint
+  pass over the whole tree, which can run out of memory on a small host. Without the generated
+  output, those imports degrade to `any` and the unsafe rules report hundreds of false violations.
 - Run `bun run format` from the repo root. The codemod reads its exclusions from the working
   directory.
 - `bun run deadcode` runs knip, which also needs the codegen output. When knip can't see a
   dependency, add a `knip.json` ignore for it in the PR that adds the dependency.
-- lefthook runs the light checks before a commit and a push, and CI runs the rest.
+- lefthook fixes the staged files before a commit. Before a push, it checks the formatting, lints
+  the files you changed, typechecks one project at a time, runs the docs checks on a changed doc and
+  runs the related tests of the files you changed. Fix what it reports. Run the docs checks when a
+  skill you load says to. CI runs the rest.
 - `apps/bugsink` is Python. Its `test:adapter` script runs `pytest` under `uv`, outside the Bun
   graph.
 - The `bun run qa:*` scripts drive manual QA: a QA account, the verification inbox, a debug Chrome,
