@@ -135,7 +135,7 @@ Repo scripts:
   `bun test <file>` still resolves the jest-extended matchers from the root preload.
 - A bare `bun run lint` or `bun run typecheck` refuses outside CI. To check your work before a push,
   lint named files with `bun run lint <file>...`, or typecheck one project with
-  `bun run typecheck --filter=@vers/<name>`, or run `bun run typecheck` in one package's folder.
+  `bun run typecheck --filter=@vers/<name>`, which generates the code that project reads first.
 - Leave `bun run lint:full`, the type-aware lint, to CI. It runs codegen and typegen first, because
   without the generated output those imports degrade to `any` and the unsafe rules report hundreds
   of false violations. It can run out of memory on a small host.
