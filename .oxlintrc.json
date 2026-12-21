@@ -21,6 +21,45 @@
     }
   },
   "rules": {
+    // See the port-rule allowances note in "overrides".
+    "zgeoff/no-unported-call": [
+      "error",
+      {
+        "ignore": [
+          "apps/web/src/lib/auth/build-honeypot-valid-from.ts",
+          "apps/web/src/lib/auth/check-honeypot.ts",
+          "apps/web/src/lib/auth/update-auth-session.ts",
+          "apps/web/src/lib/offline/read-server-fn-response.ts",
+          "apps/web/src/lib/product-events/run-product-event-ingest.ts",
+          "apps/web/src/lib/qa/register-qa-debug-hook.ts",
+          "apps/web/src/lib/rpc/forward-service-request.ts",
+          "apps/web/src/lib/rpc/make-bounded-fetch.ts",
+          "apps/web/src/lib/rpc/verify-access-token.ts",
+          "apps/web/src/server/make-rate-limiter.ts",
+          "apps/web/src/server/make-umami-proxy.ts",
+          "services/activity/src/handlers/create-qa-account.ts",
+          "services/activity/src/resolve-sim-version-stamp.ts",
+          "services/activity/src/wake/make-replay-waker.ts",
+          "services/email/src/build-router.ts",
+          "services/email/src/is-past-deadline.ts",
+          "services/replay/src/dispatch/run-replay-segment.ts",
+          "services/replay/src/worker/apply-match.ts",
+          "services/session/src/create-session-router.ts",
+          "services/session/src/handlers/consume-grant.ts",
+          "services/session/src/handlers/consume-pending-transaction.ts",
+          "services/session/src/handlers/create-pending-transaction.ts",
+          "services/session/src/handlers/create-session.ts",
+          "services/session/src/handlers/read-pending-transaction.ts",
+          "services/session/src/handlers/record-failed-attempt.ts",
+          "services/session/src/handlers/verify-session.ts",
+          "services/user/src/handlers/create-password-reset-token.ts",
+          "services/user/src/handlers/reset-password.ts",
+          "services/verification/src/handlers/create-verification.ts",
+          "services/verification/src/handlers/read-verification.ts",
+          "services/verification/src/handlers/verify-code.ts"
+        ]
+      }
+    ],
     // `executeQuery` implements Kysely's database connection, which calls it
     // by that name; `seed` is the export kysely-ctl runs from a seeds/ file;
     // `getCookie`, `getRequestHeader` and `getRequestIP` stand in for
@@ -218,6 +257,113 @@
     "unicorn/require-post-message-target-origin": "off"
   },
   "overrides": [
+    // Port-rule allowances: each entry names the code that breaks zgeoff/no-domain-io
+    // or zgeoff/no-unported-call today, and only the calls it makes. An architectural
+    // review of vers must remove every entry by fixing its code. Never add an entry
+    // for new code: route the call through a port instead.
+    {
+      "files": ["libs/core/email/scripts/preview.ts"],
+      "rules": {
+        "zgeoff/no-domain-io": [
+          "error",
+          { "allow": ["node:fs/promises", "process.argv", "process.exit"] }
+        ]
+      }
+    },
+    {
+      "files": [
+        "libs/core/flags/src/env-flag-provider.ts",
+        "libs/data/db/kysely.config.ts",
+        "libs/data/db/src/test-support/resolve-test-db-target.ts",
+        "libs/data/db/test-setup.ts",
+        "libs/game/idle-client/test-setup.ts",
+        "libs/service/service-utils/src/otel/read-telemetry-resource.ts",
+        "libs/testing/qa-account/src/env.ts",
+        "libs/testing/qa-account/src/require-env-var.ts"
+      ],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.env"] }] }
+    },
+    {
+      "files": ["libs/data/db/src/build-migrator.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:fs"] }] }
+    },
+    {
+      "files": [
+        "libs/data/db/src/create-db.ts",
+        "libs/game/idle-client/src/worker/load-activity-start.ts"
+      ],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Date"] }] }
+    },
+    {
+      "files": [
+        "libs/data/db/src/start-resume-detector.ts",
+        "libs/game/game-utils/src/create-seed.ts",
+        "libs/game/idle-client/src/worker/create-debug-recorder.ts",
+        "libs/game/idle-client/src/worker/create-worker-demux.ts",
+        "libs/game/idle-client/src/worker/create-worker-runtime.ts",
+        "libs/game/idle-client/src/worker/handle-read-debug-snapshot-message.ts",
+        "libs/game/idle-client/src/worker/worker-lifecycle-machine.ts"
+      ],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Date.now"] }] }
+    },
+    {
+      "files": ["libs/data/db/src/test-support/build-cloned-db-name.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.pid"] }] }
+    },
+    {
+      "files": [
+        "libs/data/db/src/test-support/is-test-container-reachable.ts",
+        "libs/data/db/src/test-support/start-stalling-proxy.ts"
+      ],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:net"] }] }
+    },
+    {
+      "files": ["libs/data/db/src/test-support/read-clone-owner-prefix.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:fs", "node:os"] }] }
+    },
+    {
+      "files": ["libs/data/db/src/test-support/read-current-branch.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["node:child_process"] }] }
+    },
+    {
+      "files": ["libs/data/db/src/test-support/remove-orphaned-clones.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.kill"] }] }
+    },
+    {
+      "files": ["libs/design/design-system/src/bin/write-scene-colors.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Bun.write"] }] }
+    },
+    {
+      "files": [
+        "libs/game/idle-client/src/submission/create-activity-service-client.ts",
+        "libs/service/product-analytics/src/make-product-event-sender.ts"
+      ],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["fetch"] }] }
+    },
+    {
+      "files": ["libs/service/service-runtime/src/create-service.ts"],
+      "rules": {
+        "zgeoff/no-domain-io": [
+          "error",
+          { "allow": ["process.env", "process.exit", "process.off", "process.once"] }
+        ]
+      }
+    },
+    {
+      "files": ["libs/service/service-runtime/src/logging/configure-logging.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.stdout"] }] }
+    },
+    {
+      "files": ["libs/testing/qa-account/src/apply-qa-seed.ts"],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Bun.password"] }] }
+    },
+    {
+      "files": [
+        "libs/testing/qa-account/src/bin/qa-reset.ts",
+        "libs/testing/qa-account/src/bin/qa-seed.ts"
+      ],
+      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.argv", "process.exit"] }] }
+    },
     {
       // kysely-ctl names a migration or a seed `<timestamp>_<name>.ts` and loads it
       // by that name, so the generated names stay as they are
