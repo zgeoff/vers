@@ -133,10 +133,12 @@ Repo scripts:
   report and lists the slowest tests.
 - `bun test` reads `bunfig.toml` from the working directory and never merges it up. A root-invoked
   `bun test <file>` still resolves the jest-extended matchers from the root preload.
-- Run `bun run lint` and `bun run typecheck` over the whole repo before a push. `bun run lint` runs
-  codegen and typegen first, then the type-aware oxlint pass over the whole tree. Without the
-  generated output, those imports degrade to `any` and the unsafe rules report hundreds of false
-  violations. Pass `--filter=@vers/<name>` to `bun run typecheck` for one project.
+- Run `bun run lint` and `bun run typecheck` over the whole repo before a push. `bun run lint` is
+  plain oxlint, so it is safe on a small host. Pass `--filter=@vers/<name>` to `bun run typecheck`
+  for one project.
+- Leave `bun run lint:full` to CI. It runs codegen and typegen first, then the type-aware oxlint
+  pass over the whole tree, which can run out of memory on a small host. Without the generated
+  output, those imports degrade to `any` and the unsafe rules report hundreds of false violations.
 - Run `bun run format` from the repo root. The codemod reads its exclusions from the working
   directory.
 - `bun run deadcode` runs knip, which also needs the codegen output. When knip can't see a
