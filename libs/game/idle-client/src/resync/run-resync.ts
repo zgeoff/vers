@@ -28,6 +28,9 @@ interface RunResyncOptions {
     'advanceActivity' | 'getLatestActivityProgress' | 'resumeActivity'
   >;
 
+  // sends the starts still waiting on this device, and answers whether the server took any
+  readonly deliverWaitingStarts?: () => Promise<boolean>;
+
   readonly isActivityLive?: (activityID: string) => boolean;
 
   readonly onProgress?: (progress: FastForwardProgress) => void;
@@ -64,6 +67,14 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
   const drained = isLive
     ? false
     : await drainQueuedCheckpoints(options.outbox, options.submitter, first);
+
+  // a start waits while the server still holds the activity before it as active, so the queue just
+  // drained can be what it waited for, and the activity it adds is the one to plan against
+  const deliveredStart = !isLive && (await options.deliverWaitingStarts?.()) === true;
+
+  if (deliveredStart) {
+    return runResync(options);
+  }
 
   let progress = drained ? await readLatestProgress(options) : first;
 

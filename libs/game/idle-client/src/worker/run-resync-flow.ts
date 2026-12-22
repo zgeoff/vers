@@ -17,9 +17,11 @@ import { runResync } from '../resync/run-resync';
 import type { FastForwardReport, ResyncPlan, ResyncResult } from '../resync/types';
 import type { ActivitySubmissionContext } from '../submission/types';
 import { WorkerMessageType } from '../types';
+import { drainActivityStarts } from './drain-activity-starts';
 import { findLiveRun } from './find-live-run';
 import { flushPendingStop } from './flush-pending-stop';
 import { isAbortError } from './is-abort-error';
+import { pickKeepActivityIDs } from './pick-keep-activity-ids';
 import { registerSimulationListeners } from './register-simulation-listeners';
 import { reportWorkerFault } from './report-worker-fault';
 import { resetSimulation } from './reset-simulation';
@@ -133,6 +135,7 @@ async function runResyncPass(
     },
     claimWriter: claim,
     client: context.getClient(),
+    deliverWaitingStarts: () => drainActivityStarts(context, avatarID),
     isActivityLive: (activityID) => context.getSimulation().activity?.id === activityID,
     onWriterLost: (activityID) => {
       if (context.getActivity()?.id === activityID) {
@@ -167,7 +170,13 @@ async function runResyncPass(
   });
 
   try {
-    await context.getOutbox().sweepStaleCheckpoints(pickKeepActivityIDs(context, result));
+    const waitingStarts = await context.getOutbox().readAllActivityStarts();
+
+    await context
+      .getOutbox()
+      .sweepStaleCheckpoints(
+        pickKeepActivityIDs(result, waitingStarts, context.getSimulation().activity?.id),
+      );
   } catch (error) {
     // a stranded row costs nothing but disk until the next sweep
     reportWorkerFault('resync', error);
@@ -226,35 +235,6 @@ function emitFailureActionStatus(
 
 function toActivityFailureAction(failureAction: ContractFailureAction): ActivityFailureAction {
   return failureAction === 'retry' ? ActivityFailureAction.Retry : ActivityFailureAction.Abort;
-}
-
-function pickKeepActivityIDs(
-  context: WorkerContext,
-  result: Readonly<ResyncResult>,
-): Array<string> {
-  return [
-    ...new Set(
-      [pickLatestActivityID(result), context.getSimulation().activity?.id].filter(
-        (activityID): activityID is string => activityID !== undefined,
-      ),
-    ),
-  ];
-}
-
-function pickLatestActivityID(result: Readonly<ResyncResult>): string | undefined {
-  if (result.report !== undefined) {
-    return result.report.activity.id;
-  }
-
-  if (result.plan.kind === 'none') {
-    return undefined;
-  }
-
-  if (result.plan.kind === 'active-elsewhere') {
-    return result.plan.activityID;
-  }
-
-  return result.plan.context.activityID;
 }
 
 function applyResyncResult(

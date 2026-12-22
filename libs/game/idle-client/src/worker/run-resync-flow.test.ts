@@ -394,7 +394,21 @@ test('it keeps a recorded run that is still an undelivered start ahead of the fe
     buildSnapshot: { level: buildLevelFromXP(436), xp: 436 },
     id: 'act_pending_local',
     predecessorActivityID: closed.id,
+    startKey: 'start_pending_local',
   });
+
+  network.use(
+    mockActivityService.advanceActivity.handler((opts) => {
+      throw opts.errors.CONFLICT({
+        data: {
+          activityID: pending.id,
+          appendedHead: 0,
+          avatarID: viewer.avatar.id,
+          reason: 'active-run-exists',
+        },
+      });
+    }),
+  );
 
   await writeActivityStart(pending);
   await writeLastStartedActivity({ avatarID: viewer.avatar.id, lastActivityID: pending.id });

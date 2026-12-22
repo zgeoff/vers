@@ -25,6 +25,7 @@ import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeFailureActionCache } from '../submission/write-failure-action-cache';
+import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
 import { writeQueuedCheckpoint } from '../submission/write-queued-checkpoint';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
@@ -1306,4 +1307,44 @@ test('it resends only the checkpoints the server lacks after a reload', async ()
   await runResyncTurn(ctx.context, viewer.avatar.id, true);
 
   expect(sent).toStrictEqual([[3]]);
+});
+
+test('it keeps the checkpoints of a fight whose start is still waiting', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const ended = await db.activityCollection.create({
+    avatarID: viewer.avatar.id,
+    startedAt: new Date(),
+    status: 'stopped',
+  });
+
+  const waiting = createMockActivityData({
+    avatarID: viewer.avatar.id,
+    id: 'act_waiting',
+    predecessorActivityID: ended.id,
+    startKey: 'start_waiting',
+  });
+
+  // the server defers the start, so its play has to outlive this resync
+  network.use(
+    mockActivityService.advanceActivity.handler((opts) => {
+      throw opts.errors.CONFLICT({
+        data: {
+          activityID: waiting.id,
+          appendedHead: 0,
+          avatarID: viewer.avatar.id,
+          reason: 'active-run-exists',
+        },
+      });
+    }),
+  );
+
+  await writeMintedActivityStart(waiting);
+  await writeQueuedCheckpoint(waiting.id, createMockCheckpointBatchEntry({ version: 1 }));
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  const kept = await readQueuedCheckpoints(waiting.id);
+
+  expect(kept).toHaveLength(1);
 });

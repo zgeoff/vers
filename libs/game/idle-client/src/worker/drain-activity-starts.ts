@@ -2,7 +2,10 @@ import type { ActivityData } from '@vers/contract-activity';
 import { ingestAndBroadcastActivityStart } from './ingest-and-broadcast-activity-start';
 import type { WorkerContext } from './types';
 
-export async function drainActivityStarts(context: WorkerContext, avatarID: string): Promise<void> {
+export async function drainActivityStarts(
+  context: WorkerContext,
+  avatarID: string,
+): Promise<boolean> {
   const allRows = await context.getOutbox().readAllActivityStarts();
 
   const rows = allRows.filter((row) => row.avatarID === avatarID);
@@ -10,6 +13,8 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
 
   const dropped = new Set<string>();
   const deferred = new Set<string>();
+
+  let hasIngested = false;
 
   for (const row of ordered) {
     const predecessorID = row.predecessorActivityID;
@@ -56,6 +61,8 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
       continue;
     }
 
+    hasIngested = true;
+
     // repair the durable predecessor a reload orphaned: record this drained activity start as the
     // avatar's last-started, so the next start stamps it rather than a stale or absent predecessor
     await context
@@ -74,6 +81,8 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
   }
 
   await removeDroppedLastStarted(context, avatarID, dropped);
+
+  return hasIngested;
 }
 
 function sortByPredecessor(rows: ReadonlyArray<ActivityData>): Array<ActivityData> {

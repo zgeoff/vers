@@ -88,3 +88,25 @@ test('it starts a fight after a lost reply and a closed tab', async () => {
 
   expect(laptop.fightingAt).not.toBeNull();
 });
+
+test('it delivers an offline fight that followed one ending offline', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.dropConnection('laptop');
+  await world.passTime(150_000);
+  await world.closeTab('laptop');
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.passTime(5000);
+  await world.stopFight('laptop');
+  await world.openTab('laptop');
+
+  const play = await world.readPlay();
+
+  expect(play.missingFights).toStrictEqual([]);
+});
