@@ -156,8 +156,8 @@ Repo scripts:
   try/catch for logging or reporting to a handler, because the central `onError` interceptor in
   `createService` does that.
 - Build every contract `.errors({…})` map with `defineErrors` from `@vers/contract-base`. Give a
-  code outside oRPC's canonical set an explicit `status`; its `defineErrors` entry is its registry.
-  Name such a code `NOUN_PROBLEM`.
+  code outside oRPC's canonical set its status in `ERROR_STATUS_MAP`, in the same package. Name such
+  a code `NOUN_PROBLEM`.
 - In a client, narrow on `code` through `isDefinedError` or `safe` and act on `data` fields, never
   on `message` strings.
 - The Sentry SDK is the only path to the error backend, and LogTape is a log sink only. Never wire a

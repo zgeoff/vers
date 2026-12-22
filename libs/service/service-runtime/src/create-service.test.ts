@@ -1,8 +1,9 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import { setImmediate } from 'node:timers/promises';
 import { trace } from '@opentelemetry/api';
+import { openapi } from '@orpc/openapi';
 import { implement } from '@orpc/server';
-import { authedRoute, publicRoute } from '@vers/contract-base';
+import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
 import { createServiceToken, resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
 import { findSpanTraceContext } from '@vers/service-utils';
 import { buildRPCTestClient, collectConformanceCases } from '@vers/test-utils';
@@ -21,13 +22,16 @@ function setupTest() {
     getActiveSpanStability: publicRoute.output(z.object({ sameSpanAcrossAwaits: z.boolean() })),
     getSpanTraceID: publicRoute.output(z.object({ traceID: z.string().nullable() })),
     getThing: authedRoute
-      .route({ method: 'GET', path: '/things' })
+      .meta(openapi({ method: 'GET', path: '/things' }))
       .input(z.object({ id: z.string() }))
       .output(z.object({ id: z.string() })),
     hold: publicRoute
       .input(z.object({ label: z.string() }))
       .output(z.object({ released: z.boolean() })),
     ping: publicRoute.output(z.object({ pong: z.boolean() })),
+    refuse: publicRoute
+      .output(z.object({}))
+      .errors(defineErrors({ SESSION_EVICTED: { data: z.object({}), message: 'Evicted' } })),
     throwPlainError: publicRoute.output(z.object({})),
   };
 
@@ -64,6 +68,9 @@ function setupTest() {
       return { released: true };
     }),
     ping: os.ping.handler(() => ({ pong: true })),
+    refuse: os.refuse.handler((opts) => {
+      throw opts.errors.SESSION_EVICTED({ data: {} });
+    }),
     throwPlainError: os.throwPlainError.handler(() => {
       throw new Error('a secret internal detail');
     }),
@@ -610,10 +617,9 @@ test('it masks an unexpected handler error as a bare INTERNAL_SERVER_ERROR', asy
     headers: { authorization: `Bearer ${token}` },
   });
 
-  await expect(client.throwPlainError({})).rejects.toMatchObject({
+  await expect(client.throwPlainError()).rejects.toMatchObject({
     code: 'INTERNAL_SERVER_ERROR',
-    message: 'Internal server error',
-    status: 500,
+    message: 'Internal Server Error',
   });
 });
 
@@ -657,7 +663,7 @@ test('it reports an unexpected handler error to the error backend exactly once',
     headers: { authorization: `Bearer ${token}` },
   });
 
-  await expect(client.throwPlainError({})).rejects.toMatchObject({
+  await expect(client.throwPlainError()).rejects.toMatchObject({
     code: 'INTERNAL_SERVER_ERROR',
   });
 
@@ -840,6 +846,44 @@ test('it logs a refused /rpc call at warn with the code, the status, and the dat
   });
 });
 
+test('it answers and logs a bespoke declared error with the status its code maps to', async () => {
+  const keyPair = await resolveTestServiceKeyPair();
+
+  updateEnv('SERVICE_AUTH_JWKS', keyPair.jwksJSON);
+
+  const ctx = setupTest();
+
+  const service = await createService({
+    resources: () => ({}),
+    allowedIssuers: ['app-web'],
+    createRouter: () => ctx.router,
+    envShape: {},
+    name: 'test-service',
+  });
+
+  const logs = createInMemoryLogs({ lowestLevel: 'warning' });
+
+  const token = await createServiceToken({
+    audience: 'test-service',
+    privateKey: keyPair.privateKey,
+  });
+
+  const response = await service.app.handle(
+    new Request('http://test.local/rpc/refuse', {
+      headers: { authorization: `Bearer ${token}` },
+      method: 'POST',
+    }),
+  );
+
+  expect(response.status).toBe(403);
+
+  expect(logs.records).toPartiallyContain({
+    level: 'warning',
+    properties: { code: 'SESSION_EVICTED', data: {}, status: 403 },
+    rawMessage: 'request refused',
+  });
+});
+
 test('it logs an undeclared 4xx at warn with its code and status and no data', async () => {
   const keyPair = await resolveTestServiceKeyPair();
 
@@ -905,7 +949,7 @@ test('it logs a failed /rpc call at error severity', async () => {
     headers: { authorization: `Bearer ${token}` },
   });
 
-  const pending = client.throwPlainError({});
+  const pending = client.throwPlainError();
 
   await expect(pending).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
@@ -1091,7 +1135,7 @@ test('it keeps a slow 5xx at error severity without the slow flag', async () => 
     headers: { authorization: `Bearer ${token}` },
   });
 
-  await expect(client.throwPlainError({})).toReject();
+  await expect(client.throwPlainError()).toReject();
 
   expect(logs.records).toPartiallyContain({
     level: 'error',

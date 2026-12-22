@@ -7,7 +7,7 @@ test('it derives one 64-hex stamp from the wire contract', () => {
 
 test('it derives the stamp of the current wire contract', () => {
   expect(buildProtocolStamp()).toMatchInlineSnapshot(
-    `"436e8a39735c393aae09c4264e4a138facede1254631c60954229354fb333fb8"`,
+    `"f230cbefd221eed513475092628106535bff8cd32285f83b64b9155b3043cc12"`,
   );
 });
 

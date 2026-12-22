@@ -26,14 +26,11 @@ test('it reads getCurrentUser through the isomorphic client against a mocked ser
 });
 
 test('it reports the typed UNAUTHORIZED error for a signed-out call', async () => {
-  const [error, , isDefined] = await safe(
-    userClient.getCurrentUser({}, { context: { actingUserID: null } }),
-  );
+  const [error] = await safe(userClient.getCurrentUser({}, { context: { actingUserID: null } }));
 
   const isKnownError = isDefinedError(error);
   const errorData = isKnownError ? error.data : null;
 
-  expect(isDefined).toBe(true);
   expect(isKnownError).toBe(true);
   expect(errorData).toStrictEqual({ reason: 'missing-session' });
 });

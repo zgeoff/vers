@@ -1,7 +1,7 @@
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { createORPCClient, isDefinedError, safe } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import type { SecretRef, keysContract } from '@vers/contract-keys';
 import { createServiceToken } from '@vers/service-auth';
 import type { TokenIssuer } from '@vers/service-auth';
@@ -33,11 +33,12 @@ export async function readScopeSecret(
     privateKey: deps.privateKey,
   });
 
-  const client: ContractRouterClient<typeof keysContract> = createORPCClient(
-    new RPCLink({
-      clientInterceptors: [makeTracingInterceptor()],
+  const client: RouterContractClient<typeof keysContract> = createORPCClient(
+    buildRPCLink({
+      transportInterceptors: [makeTracingInterceptor()],
       headers: { authorization: `Bearer ${token}` },
-      url: `${deps.keysServiceURL}/rpc`,
+      origin: deps.keysServiceURL,
+      url: '/rpc',
     }),
   );
 

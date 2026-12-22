@@ -3,11 +3,11 @@ import { ORPCError } from '@orpc/client';
 import { isRateLimitedError } from './is-rate-limited-error';
 
 test('it recognises a 429 answer as rate-limited', () => {
-  expect(isRateLimitedError(new ORPCError('TOO_MANY_REQUESTS', { status: 429 }))).toBeTrue();
+  expect(isRateLimitedError(new ORPCError('TOO_MANY_REQUESTS'))).toBeTrue();
 });
 
 test('it treats another server error as not rate-limited', () => {
-  expect(isRateLimitedError(new ORPCError('SERVICE_UNAVAILABLE', { status: 503 }))).toBeFalse();
+  expect(isRateLimitedError(new ORPCError('SERVICE_UNAVAILABLE'))).toBeFalse();
 });
 
 test('it treats a failed fetch as not rate-limited', () => {

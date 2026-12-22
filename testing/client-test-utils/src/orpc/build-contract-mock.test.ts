@@ -2,8 +2,9 @@ import { expect, expectTypeOf, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import { oc } from '@orpc/contract';
+import { openapi } from '@orpc/openapi';
 import { implement } from '@orpc/server';
 import type { HttpHandler } from 'msw';
 import * as z from 'zod';
@@ -16,13 +17,13 @@ type SecretContext = Record<string, unknown> & { actingUserID: string | null };
 function setupTest() {
   const contract = {
     getOther: oc
-      .route({ method: 'GET', path: '/other' })
+      .meta(openapi({ method: 'GET', path: '/other' }))
       .input(z.object({}))
       .output(z.object({ value: z.string() })),
 
     getSecret: oc
       .errors({ UNAUTHORIZED: { data: z.object({ reason: z.string() }) } })
-      .route({ method: 'GET', path: '/secret' })
+      .meta(openapi({ method: 'GET', path: '/secret' }))
       .input(z.object({}))
       .output(z.object({ value: z.string() })),
   };
@@ -54,10 +55,11 @@ function setupTest() {
 test('it resolves the actingUserID a client forwards via the Authorization header', async () => {
   const ctx = setupTest();
 
-  const client: ContractRouterClient<typeof ctx.contract> = createORPCClient(
-    new RPCLink<Record<string, never>>({
+  const client: RouterContractClient<typeof ctx.contract> = createORPCClient(
+    new RPCLink({
       headers: { authorization: 'Bearer user_1' },
-      url: 'http://secret.test/rpc',
+      origin: 'http://secret.test',
+      url: '/rpc',
     }),
   );
 
@@ -86,10 +88,11 @@ test('it overrides only the mocked procedure, leaving the rest on the base backe
     })),
   );
 
-  const client: ContractRouterClient<typeof ctx.contract> = createORPCClient(
-    new RPCLink<Record<string, never>>({
+  const client: RouterContractClient<typeof ctx.contract> = createORPCClient(
+    new RPCLink({
       headers: { authorization: 'Bearer user_2' },
-      url: 'http://secret.test/rpc',
+      origin: 'http://secret.test',
+      url: '/rpc',
     }),
   );
 
@@ -120,10 +123,11 @@ test('it surfaces a mock-thrown typed error as a defined ORPCError client-side',
     }),
   );
 
-  const client: ContractRouterClient<typeof ctx.contract> = createORPCClient(
-    new RPCLink<Record<string, never>>({
+  const client: RouterContractClient<typeof ctx.contract> = createORPCClient(
+    new RPCLink({
       headers: { authorization: 'Bearer user_3' },
-      url: 'http://secret.test/rpc',
+      origin: 'http://secret.test',
+      url: '/rpc',
     }),
   );
 
@@ -133,13 +137,13 @@ test('it surfaces a mock-thrown typed error as a defined ORPCError client-side',
 test('it overrides a nested-namespace procedure while a sibling top-level call stays on the base backend', async () => {
   const authContract = {
     getStatus: oc
-      .route({ method: 'GET', path: '/status' })
+      .meta(openapi({ method: 'GET', path: '/status' }))
       .input(z.object({}))
       .output(z.object({ status: z.string() })),
 
     stepUp: {
       getPendingTransaction: oc
-        .route({ method: 'GET', path: '/step-up/pending' })
+        .meta(openapi({ method: 'GET', path: '/step-up/pending' }))
         .input(z.object({}))
         .output(z.object({ transactionID: z.string() })),
     },
@@ -173,9 +177,9 @@ test('it overrides a nested-namespace procedure while a sibling top-level call s
     mock.stepUp.getPendingTransaction.handler(() => ({ transactionID: 'overridden-txn' })),
   );
 
-  const link = new RPCLink<Record<string, never>>({ url: 'http://auth.test/rpc' });
+  const link = new RPCLink({ origin: 'http://auth.test', url: '/rpc' });
 
-  const client: ContractRouterClient<typeof authContract> = createORPCClient(link);
+  const client: RouterContractClient<typeof authContract> = createORPCClient(link);
 
   const pending = await client.stepUp.getPendingTransaction({});
   const status = await client.getStatus({});
@@ -187,7 +191,7 @@ test('it overrides a nested-namespace procedure while a sibling top-level call s
 test('it surfaces a raw Response returned by a mock handler verbatim to the client transport', async () => {
   const rawContract = {
     getSecret: oc
-      .route({ method: 'GET', path: '/secret' })
+      .meta(openapi({ method: 'GET', path: '/secret' }))
       .input(z.object({}))
       .output(z.object({ value: z.string() })),
   };
@@ -210,20 +214,21 @@ test('it surfaces a raw Response returned by a mock handler verbatim to the clie
 
   let transportResponse: Response | undefined;
 
-  const sendRequest = async (request: Request): Promise<Response> => {
-    const response = await fetch(request);
+  const sendRequest = async (url: string, init: RequestInit): Promise<Response> => {
+    const response = await fetch(url, init);
 
     transportResponse = response.clone();
 
     return response;
   };
 
-  const link = new RPCLink<Record<string, never>>({
+  const link = new RPCLink({
     fetch: sendRequest,
-    url: 'http://raw.test/rpc',
+    origin: 'http://raw.test',
+    url: '/rpc',
   });
 
-  const client: ContractRouterClient<typeof rawContract> = createORPCClient(link);
+  const client: RouterContractClient<typeof rawContract> = createORPCClient(link);
 
   await expect(client.getSecret({})).toReject();
 
@@ -254,7 +259,7 @@ test('it builds a handler for a procedure named like an inherited Object method'
   const contract = {
     nested: {
       toString: oc
-        .route({ method: 'GET', path: '/nested/to-string' })
+        .meta(openapi({ method: 'GET', path: '/nested/to-string' }))
         .input(z.object({}))
         .output(z.object({ value: z.string() })),
     },

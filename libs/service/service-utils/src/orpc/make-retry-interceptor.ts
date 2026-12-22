@@ -1,7 +1,5 @@
 import type { ClientContext } from '@orpc/client';
-import type { StandardLinkClientInterceptorOptions } from '@orpc/client/standard';
-import type { Interceptor } from '@orpc/shared';
-import type { StandardLazyResponse } from '@orpc/standard-server';
+import type { StandardLinkTransportInterceptor } from '@orpc/client/standard';
 import invariant from 'tiny-invariant';
 
 export interface RetryInterceptorOptions {
@@ -19,7 +17,7 @@ const DEFAULT_BACKOFF_MS = 250;
 
 export function makeRetryInterceptor<T extends ClientContext = ClientContext>(
   options: Readonly<RetryInterceptorOptions>,
-): Interceptor<StandardLinkClientInterceptorOptions<T>, Promise<StandardLazyResponse>> {
+): StandardLinkTransportInterceptor<T> {
   const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
   const backoffMs = options.backoffMs ?? DEFAULT_BACKOFF_MS;
 

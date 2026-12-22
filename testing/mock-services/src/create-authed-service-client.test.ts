@@ -1,5 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import { oc } from '@orpc/contract';
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
@@ -39,12 +39,12 @@ test("it mints a client whose calls carry the user's bearer token to the service
   onTestFinished(() => server.stop());
   updateEnv('ACTIVITY_SERVICE_URL', `http://localhost:${server.port}`);
 
-  const client = await createAuthedServiceClient<ContractRouterClient<typeof contract>>(
+  const client = await createAuthedServiceClient<RouterContractClient<typeof contract>>(
     'activity',
     'user-1',
   );
 
-  const result = await client.echoAuthorization({});
+  const result = await client.echoAuthorization();
 
   invariant(result.authorization !== null, 'expected the call to carry an authorization header');
 

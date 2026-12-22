@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
 import { activityContract } from '@vers/contract-activity';
+import { buildRPCLink } from '@vers/contract-base';
 import {
   SESSION_SUPERSEDED_HEADER,
   makeIsRetryable,
@@ -16,12 +16,12 @@ interface CreateActivityServiceClientHooks {
 export function createActivityServiceClient(
   hooks: Readonly<CreateActivityServiceClientHooks>,
 ): ActivityServiceClient {
-  const sendRequest = async (input: Request, init?: RequestInit): Promise<Response> => {
-    const procedure = new URL(input.url).pathname.split('/').at(-1) ?? '';
+  const sendRequest = async (url: string, init: RequestInit): Promise<Response> => {
+    const procedure = new URL(url).pathname.split('/').at(-1) ?? '';
     let response: Response;
 
     try {
-      response = await fetch(input, init);
+      response = await fetch(url, init);
     } catch (error) {
       hooks.onExchangeFailed(
         `${procedure} unanswered ${error instanceof Error ? error.name : 'unknown'}`,
@@ -43,8 +43,10 @@ export function createActivityServiceClient(
     return response;
   };
 
-  const link = new RPCLink<ActivityCallContext>({
-    clientInterceptors: [makeRetryInterceptor({ isRetryable: makeIsRetryable(activityContract) })],
+  const link = buildRPCLink<ActivityCallContext>({
+    transportInterceptors: [
+      makeRetryInterceptor({ isRetryable: makeIsRetryable(activityContract) }),
+    ],
 
     fetch: sendRequest,
 
@@ -53,7 +55,8 @@ export function createActivityServiceClient(
       options.context?.traceparent === undefined
         ? {}
         : { traceparent: options.context.traceparent },
-    url: `${globalThis.location.origin}/api/rpc/activity`,
+    origin: globalThis.location.origin,
+    url: '/api/rpc/activity',
   });
 
   return createORPCClient(link);

@@ -1,5 +1,5 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
+import { buildRPCLink } from '@vers/contract-base';
 import { createServiceToken } from '@vers/service-auth';
 import { makeTracingInterceptor } from '@vers/service-utils/orpc';
 import type { CryptoKey } from 'jose';
@@ -12,8 +12,8 @@ interface CreateKeysClientDeps {
 
 export function createKeysClient(deps: Readonly<CreateKeysClientDeps>): KeysClient {
   return createORPCClient(
-    new RPCLink({
-      clientInterceptors: [makeTracingInterceptor()],
+    buildRPCLink({
+      transportInterceptors: [makeTracingInterceptor()],
       headers: async () => {
         const token = await createServiceToken({
           audience: 'keys',
@@ -23,7 +23,8 @@ export function createKeysClient(deps: Readonly<CreateKeysClientDeps>): KeysClie
 
         return { authorization: `Bearer ${token}` };
       },
-      url: `${deps.keysServiceURL}/rpc`,
+      origin: deps.keysServiceURL,
+      url: '/rpc',
     }),
   );
 }

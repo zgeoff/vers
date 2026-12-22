@@ -14,13 +14,13 @@ export async function readCurrentUser(): Promise<UserData | null> {
     return null;
   }
 
-  const [error, data, isDefined] = await safe(userClient.getCurrentUser({}));
+  const [error, data] = await safe(userClient.getCurrentUser({}));
 
   if (error === null) {
     return data;
   }
 
-  if (isDefined && isDefinedError(error) && error.code === 'UNAUTHORIZED') {
+  if (isDefinedError(error) && error.code === 'UNAUTHORIZED') {
     return null;
   }
 

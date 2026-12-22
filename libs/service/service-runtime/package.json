@@ -23,6 +23,7 @@
     "@orpc/server": "catalog:",
     "@sentry/bun": "catalog:",
     "@sinclair/typebox": "catalog:",
+    "@vers/contract-base": "workspace:*",
     "@vers/service-auth": "workspace:*",
     "@vers/service-utils": "workspace:*",
     "@vers/trace": "workspace:*",
@@ -31,9 +32,9 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@orpc/openapi": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vers/contract-base": "workspace:*",
     "@vers/service-test-utils": "workspace:*",
     "@vers/test-utils": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",

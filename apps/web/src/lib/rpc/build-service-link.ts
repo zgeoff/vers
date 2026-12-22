@@ -1,5 +1,6 @@
-import { RPCLink } from '@orpc/client/fetch';
-import type { AnyContractRouter } from '@orpc/contract';
+import type { RPCLink } from '@orpc/client/fetch';
+import type { RouterContract } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import type { ServiceName } from '@vers/service-auth';
 import { makeIsRetryable, makeTracingInterceptor } from '@vers/service-utils/orpc';
 import { createEdgeServiceToken } from './create-edge-service-token';
@@ -14,11 +15,11 @@ export interface BuildServiceLinkOptions {
 
 export function buildServiceLink(
   service: ServiceName,
-  contract: AnyContractRouter,
+  contract: RouterContract,
   options: Readonly<BuildServiceLinkOptions> = {},
 ): RPCLink<ServiceLinkContext> {
-  return new RPCLink<ServiceLinkContext>({
-    clientInterceptors: [makeTracingInterceptor()],
+  return buildRPCLink<ServiceLinkContext>({
+    transportInterceptors: [makeTracingInterceptor()],
     fetch: makeBoundedFetch({
       ...(options.clock !== undefined && { clock: options.clock }),
       isRetryable: makeIsRetryable(contract),
@@ -45,6 +46,7 @@ export function buildServiceLink(
 
       return { authorization: `Bearer ${token}` };
     },
-    url: `${SERVICE_URLS[service]}/rpc`,
+    origin: SERVICE_URLS[service],
+    url: '/rpc',
   });
 }

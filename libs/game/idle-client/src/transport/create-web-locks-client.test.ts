@@ -2,6 +2,8 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { useIdleStore } from '../state/use-idle-store';
+import { createWorkerDemux } from '../worker/create-worker-demux';
+import { createWorkerRuntime } from '../worker/create-worker-runtime';
 import { RPC_CLIENT_TO_WORKER_CHANNEL, RPC_WORKER_TO_CLIENT_CHANNEL } from './constants';
 import { createWebLocksClient } from './create-web-locks-client';
 
@@ -80,6 +82,27 @@ test('it flags writer contention when the elected writer refuses this tab', asyn
   await expect(client.initialize({})).toReject();
 
   expect(useIdleStore.getState().writerContention).toBeTrue();
+});
+
+test('it reaches the next writer after a writer from another build refused this tab', async () => {
+  using runtime = createWorkerRuntime();
+
+  const client = createWebLocksClient({ createWorker: () => {} });
+  const otherBuild = createWorkerDemux({ protocol: 'other-build', upgrade: runtime.upgrade });
+
+  await expect(client.initialize({})).toReject();
+
+  otherBuild.stop();
+
+  const sameBuild = createWorkerDemux({ upgrade: runtime.upgrade });
+
+  onTestFinished(() => {
+    sameBuild.stop();
+  });
+
+  const result = await client.initialize({});
+
+  expect(result.writerDisplacedActivityID).toBeNull();
 });
 
 test('it mints a distinct tab id for each client', async () => {

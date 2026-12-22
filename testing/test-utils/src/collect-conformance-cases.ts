@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import { ORPCError } from '@orpc/client';
 import type {
-  AnyContractRouter,
+  AnyProcedureContract,
   AnySchema,
-  ContractProcedureDef,
-  ContractRouterClient,
-  ErrorMap,
-  Meta,
+  RouterContract,
+  RouterContractClient,
 } from '@orpc/contract';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { traverseContractProcedures } from '@orpc/server';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { walkProcedureContractsSync } from '@orpc/server';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import { buildRPCTestClient } from './build-rpc-test-client';
 
 export interface ConformanceCaseApp {
@@ -34,7 +33,7 @@ interface CollectConformanceCasesOptions {
 }
 
 export function collectConformanceCases(
-  contract: AnyContractRouter,
+  contract: RouterContract,
   options: CollectConformanceCasesOptions,
 ): Array<ConformanceCase> {
   const rpcPrefix = options.rpcPrefix ?? '/rpc';
@@ -59,23 +58,16 @@ export function collectConformanceCases(
   return cases;
 }
 
-interface TypedContractProcedure {
-  readonly '~orpc': ContractProcedureDef<AnySchema, AnySchema, ErrorMap, Meta>;
-}
-
 interface ContractProcedureEntry {
   readonly dotPath: string;
-  readonly procedure: TypedContractProcedure;
+  readonly procedure: AnyProcedureContract;
 }
 
-function collectContractProcedures(contract: AnyContractRouter): Array<ContractProcedureEntry> {
+function collectContractProcedures(contract: RouterContract): Array<ContractProcedureEntry> {
   const entries: Array<ContractProcedureEntry> = [];
 
-  traverseContractProcedures({ path: [], router: contract }, (node) => {
-    entries.push({
-      dotPath: node.path.join('.'),
-      procedure: node.contract,
-    });
+  walkProcedureContractsSync(contract, (procedure, path) => {
+    entries.push({ dotPath: path.join('.'), procedure });
   });
 
   return entries;
@@ -86,7 +78,7 @@ function buildMalformedInputCase(
   rpcPrefix: string,
   anonymousHeaders: ConformanceHeaders,
 ): ConformanceCase | undefined {
-  const inputSchema = entry.procedure['~orpc'].inputSchema;
+  const inputSchema = entry.procedure['~orpc'].inputSchemas?.[0];
 
   if (!inputSchema) {
     return undefined;
@@ -131,15 +123,15 @@ function buildConformanceClient(
   app: ConformanceCaseApp,
   rpcPrefix: string,
   headers: ConformanceHeaders,
-): ContractRouterClient<AnyContractRouter> {
-  return buildRPCTestClient<AnyContractRouter>(app, {
+): RouterContractClient<RouterContract> {
+  return buildRPCTestClient<RouterContract>(app, {
     headers,
     url: `http://conformance.test${rpcPrefix}`,
   });
 }
 
 function makeProcedureCall(
-  client: ContractRouterClient<AnyContractRouter>,
+  client: RouterContractClient<RouterContract>,
   dotPath: string,
 ): (input: unknown) => Promise<unknown> {
   let current: unknown = client;
@@ -207,15 +199,17 @@ function buildAnonymousRejectionCase(
   };
 }
 
-function buildOpenAPIGenerationCase(contract: AnyContractRouter): ConformanceCase {
+function buildOpenAPIGenerationCase(contract: RouterContract): ConformanceCase {
   return {
     run: async () => {
       const generator = new OpenAPIGenerator({
-        schemaConverters: [new ZodToJsonSchemaConverter()],
+        converters: [new ZodToJsonSchemaConverter()],
       });
 
       const document = await generator.generate(contract, {
-        info: { title: 'conformance', version: '0.0.0' },
+        base: { info: { title: 'conformance', version: '0.0.0' } },
+        errorStatuses: ERROR_STATUS_MAP,
+        version: '3.1.1',
       });
 
       assert.ok(document.openapi, 'expected the generated document to declare an openapi version');

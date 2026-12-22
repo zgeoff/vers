@@ -21,6 +21,7 @@
     "@vers/active-avatar": "workspace:*",
     "@vers/content-registry": "workspace:*",
     "@vers/contract-activity": "workspace:*",
+    "@vers/contract-base": "workspace:*",
     "@vers/contract-keys": "workspace:*",
     "@vers/contract-replay": "workspace:*",
     "@vers/db": "workspace:*",

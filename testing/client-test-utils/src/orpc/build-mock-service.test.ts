@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test';
 import { Collection } from '@msw/data';
 import { createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import { oc } from '@orpc/contract';
+import { openapi } from '@orpc/openapi';
 import { implement } from '@orpc/server';
 import * as z from 'zod';
 import { buildMockService } from './build-mock-service';
@@ -12,7 +13,7 @@ import { network } from './mocks/network';
 function setupTest() {
   const contract = {
     getWidget: oc
-      .route({ method: 'GET', path: '/widgets/{id}' })
+      .meta(openapi({ method: 'GET', path: '/widgets/{id}' }))
       .input(z.object({ id: z.string() }))
       .output(z.object({ id: z.string(), name: z.string() }).nullable()),
   };
@@ -40,9 +41,9 @@ test('it serves a stateful value from an @msw/data-backed router', async () => {
 
   network.use(...handlers);
 
-  const link = new RPCLink<Record<string, never>>({ url: 'http://widget.test/rpc' });
+  const link = new RPCLink({ origin: 'http://widget.test', url: '/rpc' });
 
-  const client: ContractRouterClient<typeof ctx.contract> = createORPCClient(link);
+  const client: RouterContractClient<typeof ctx.contract> = createORPCClient(link);
 
   const result = await client.getWidget({ id: 'widget_1' });
 

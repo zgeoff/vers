@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
 import { activityContract } from '@vers/contract-activity';
+import { buildRPCLink } from '@vers/contract-base';
 import { makeIsRetryable, makeRetryInterceptor } from '@vers/service-utils/orpc';
 import type { CallRecord, CookieJar, PlayerClient } from './types';
 
@@ -13,8 +13,8 @@ interface CreatePlayerClientOptions {
 // the browser's activity client: app-web's RPC proxy behind the session cookie, with the client's
 // own retry policy, so a call the load generator counts as failed is one a player sees fail
 export function createPlayerClient(options: Readonly<CreatePlayerClientOptions>): PlayerClient {
-  const sendRequest = async (input: Request, init?: RequestInit): Promise<Response> => {
-    const request = new Request(input, init);
+  const sendRequest = async (url: string, init: RequestInit): Promise<Response> => {
+    const request = new Request(url, init);
 
     const procedure = new URL(request.url).pathname.split('/').at(-1) ?? 'unknown';
 
@@ -49,10 +49,11 @@ export function createPlayerClient(options: Readonly<CreatePlayerClientOptions>)
   const isRetryable = makeIsRetryable(activityContract);
 
   return createORPCClient(
-    new RPCLink({
-      clientInterceptors: [makeRetryInterceptor({ isRetryable })],
+    buildRPCLink({
+      transportInterceptors: [makeRetryInterceptor({ isRetryable })],
       fetch: sendRequest,
-      url: `${options.appURL}/api/rpc/activity`,
+      origin: options.appURL,
+      url: '/api/rpc/activity',
     }),
   );
 }

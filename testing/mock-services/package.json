@@ -32,6 +32,7 @@
     "@vers/client-test-utils": "workspace:*",
     "@vers/contract-activity": "workspace:*",
     "@vers/contract-avatar": "workspace:*",
+    "@vers/contract-base": "workspace:*",
     "@vers/contract-email": "workspace:*",
     "@vers/contract-keys": "workspace:*",
     "@vers/contract-replay": "workspace:*",

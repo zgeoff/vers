@@ -13,6 +13,7 @@
     "@orpc/contract": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
     "@vers/contract-activity": "workspace:*",
+    "@vers/contract-base": "workspace:*",
     "@vers/contract-session": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/game-utils": "workspace:*",

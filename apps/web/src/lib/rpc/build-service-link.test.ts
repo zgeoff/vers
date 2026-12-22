@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { userContract } from '@vers/contract-user';
 import * as db from '@vers/mock-services/db';
@@ -37,7 +37,7 @@ test('it resends a GET-declared procedure whose first attempt hangs past its bou
     }),
   );
 
-  const client: ContractRouterClient<typeof userContract, ServiceLinkContext> = createORPCClient(
+  const client: RouterContractClient<typeof userContract, ServiceLinkContext> = createORPCClient(
     buildServiceLink('user', userContract, { clock }),
   );
 
@@ -76,7 +76,7 @@ test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when th
     }),
   );
 
-  const client: ContractRouterClient<typeof userContract, ServiceLinkContext> = createORPCClient(
+  const client: RouterContractClient<typeof userContract, ServiceLinkContext> = createORPCClient(
     buildServiceLink('user', userContract, { clock }),
   );
 

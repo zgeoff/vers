@@ -18,6 +18,7 @@
     "@vers/content-registry": "workspace:*",
     "@vers/contract-activity": "workspace:*",
     "@vers/contract-avatar": "workspace:*",
+    "@vers/contract-base": "workspace:*",
     "@vers/contract-keys": "workspace:*",
     "@vers/contract-user": "workspace:*",
     "@vers/db": "workspace:*",

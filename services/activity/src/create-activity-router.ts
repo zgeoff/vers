@@ -35,11 +35,7 @@ interface CreateActivityRouterDeps {
 }
 
 export function createActivityRouter(deps: CreateActivityRouterDeps) {
-  // oRPC validates a contract procedure's input before its middlewares by default, which would
-  // show a caller that a middleware refuses the input schema's issues first
-  const os = implement(activityContract)
-    .$config({ initialInputValidationIndex: Number.POSITIVE_INFINITY })
-    .$context<ServiceContext>();
+  const os = implement(activityContract).$context<ServiceContext>();
 
   return {
     advanceActivity: os.advanceActivity.handler((opts) =>
@@ -58,7 +54,10 @@ export function createActivityRouter(deps: CreateActivityRouterDeps) {
         opts,
       ),
     ),
-    createQAAccount: os.createQAAccount
+
+    // oRPC validates a procedure's input before the middlewares set on that procedure, which would
+    // show a caller this one refuses the input schema's issues first
+    createQAAccount: os
       .use((middleware) => {
         if (middleware.context.scope !== 'qa:seed') {
           throw middleware.errors.FORBIDDEN({ data: {} });
@@ -66,7 +65,7 @@ export function createActivityRouter(deps: CreateActivityRouterDeps) {
 
         return middleware.next();
       })
-      .handler((opts) =>
+      .createQAAccount.handler((opts) =>
         createQAAccount(
           {
             db: deps.db,

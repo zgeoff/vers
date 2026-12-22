@@ -10,9 +10,9 @@ import { workerToClientMessageSchema } from '../worker/worker-to-client-message-
 // refuse a tab from another build without either side carrying a hand-bumped version
 export function buildProtocolStamp(): string {
   const procedures = Object.entries(workerContract).map(([name, procedure]) => ({
-    input: renderSchema(procedure['~orpc'].inputSchema),
+    input: procedure['~orpc'].inputSchemas?.map(renderSchema),
     name,
-    output: renderSchema(procedure['~orpc'].outputSchema),
+    output: procedure['~orpc'].outputSchemas?.map(renderSchema),
   }));
 
   const rendered = JSON.stringify({

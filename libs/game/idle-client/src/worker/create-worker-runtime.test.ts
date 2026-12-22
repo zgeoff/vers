@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { ConnectionClosedError } from '@orpc/client';
 import type { ErrorEvent } from '@sentry/browser';
 import {
   createMockActivityData,
@@ -313,16 +314,7 @@ test('it closes the connection on disconnect so no further call it makes is answ
 
   await testClient.closed;
 
-  const initialize = testClient.client.initialize({});
-
-  await expect(
-    waitFor(
-      () => {
-        expect(Bun.peek.status(initialize)).toBe('fulfilled');
-      },
-      { timeoutMs: 100 },
-    ),
-  ).toReject();
+  await expect(testClient.client.initialize({})).rejects.toBeInstanceOf(ConnectionClosedError);
 });
 
 test("it names the sending worker on a run's outcome", async () => {

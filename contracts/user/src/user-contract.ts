@@ -1,3 +1,4 @@
+import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
 import * as z from 'zod';
 import { NameSchema } from './name-schema';
@@ -12,7 +13,13 @@ const UpdateUserConflictDataSchema = z.object({ field: z.literal('username') });
 
 export const userContract = {
   changePassword: authedRoute
-    .route({ method: 'POST', path: '/users/me/password', summary: "Change the caller's password" })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/users/me/password',
+        summary: "Change the caller's password",
+      }),
+    )
     .input(z.object({ password: PasswordSchema }))
     .output(z.object({ updatedID: z.string() }))
     .errors(
@@ -22,11 +29,13 @@ export const userContract = {
     ),
 
   createPasswordResetToken: publicRoute
-    .route({
-      method: 'POST',
-      path: '/users/password-reset-token',
-      summary: 'Mint a password-reset token for a user',
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/users/password-reset-token',
+        summary: 'Mint a password-reset token for a user',
+      }),
+    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ resetToken: z.string() }))
     .errors(
@@ -35,13 +44,12 @@ export const userContract = {
         PASSWORD_NOT_SET: {
           data: z.object({}),
           message: 'User has no password set',
-          status: 409,
         },
       }),
     ),
 
   createUser: publicRoute
-    .route({ method: 'POST', path: '/users', summary: 'Create a user' })
+    .meta(openapi({ method: 'POST', path: '/users', summary: 'Create a user' }))
     .input(
       z.object({
         email: UserEmailSchema,
@@ -61,17 +69,29 @@ export const userContract = {
     ),
 
   getCurrentUser: authedRoute
-    .route({ method: 'GET', path: '/users/me', summary: 'Get the currently authenticated user' })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/users/me',
+        summary: 'Get the currently authenticated user',
+      }),
+    )
     .input(z.object({}))
     .output(UserDataSchema),
 
   getUser: publicRoute
-    .route({ method: 'GET', path: '/users', summary: 'Look up a user by id or email' })
+    .meta(openapi({ method: 'GET', path: '/users', summary: 'Look up a user by id or email' }))
     .input(z.object({ email: z.string().optional(), id: z.string().optional() }))
     .output(UserDataSchema.nullable()),
 
   resetPassword: publicRoute
-    .route({ method: 'POST', path: '/users/password-reset', summary: 'Reset a password by token' })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/users/password-reset',
+        summary: 'Reset a password by token',
+      }),
+    )
     .input(
       z.object({
         id: z.string(),
@@ -85,19 +105,19 @@ export const userContract = {
         INVALID_RESET_TOKEN: {
           data: z.object({}),
           message: 'Invalid reset token',
-          status: 422,
         },
         NOT_FOUND: { data: z.object({}), message: 'User not found' },
         RESET_TOKEN_EXPIRED: {
           data: z.object({}),
           message: 'Reset token expired',
-          status: 410,
         },
       }),
     ),
 
   updateEmail: authedRoute
-    .route({ method: 'PATCH', path: '/users/me/email', summary: "Change the caller's email" })
+    .meta(
+      openapi({ method: 'PATCH', path: '/users/me/email', summary: "Change the caller's email" }),
+    )
     .input(z.object({ email: UserEmailSchema }))
     .output(z.object({ updatedID: z.string() }))
     .errors(
@@ -111,7 +131,7 @@ export const userContract = {
     ),
 
   updateUser: authedRoute
-    .route({ method: 'PATCH', path: '/users/me', summary: "Update the caller's profile" })
+    .meta(openapi({ method: 'PATCH', path: '/users/me', summary: "Update the caller's profile" }))
     .input(z.object({ name: NameSchema.optional(), username: UsernameSchema.optional() }))
     .output(z.object({ updatedID: z.string() }))
     .errors(
@@ -125,7 +145,13 @@ export const userContract = {
     ),
 
   verifyPassword: publicRoute
-    .route({ method: 'POST', path: '/users/verify-password', summary: "Check a user's password" })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/users/verify-password',
+        summary: "Check a user's password",
+      }),
+    )
     .input(z.object({ email: z.string(), password: z.string() }))
     .output(z.object({ success: z.boolean() })),
 };

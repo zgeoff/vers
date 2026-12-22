@@ -166,7 +166,6 @@ test('it refuses an address outside the QA domain with QA_ACCOUNT_NAME_INVALID',
   ).rejects.toMatchObject({
     code: 'QA_ACCOUNT_NAME_INVALID',
     data: { reason: 'outside-qa-domain' },
-    status: 422,
   });
 });
 
@@ -184,7 +183,7 @@ test('it answers INTERNAL_SERVER_ERROR when the keys service refuses the activit
 
   await expect(
     ctx.client.createQAAccount({ level: 2, runs: 1, twoFactor: false, user: 'qa-bittern' }),
-  ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR', status: 500 });
+  ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
 
 test('it refuses a service token without the QA seeding scope with FORBIDDEN', async () => {
@@ -192,7 +191,7 @@ test('it refuses a service token without the QA seeding scope with FORBIDDEN', a
 
   await expect(
     ctx.unscopedClient.createQAAccount({ level: 1, runs: 0, twoFactor: false, user: 'qa-plover' }),
-  ).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
+  ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 });
 
 test('it refuses a service token without the QA seeding scope with FORBIDDEN before it validates the input', async () => {
@@ -200,7 +199,7 @@ test('it refuses a service token without the QA seeding scope with FORBIDDEN bef
 
   await expect(
     ctx.unscopedClient.createQAAccount({ level: 6, runs: 0, twoFactor: false, user: 'qa-plover' }),
-  ).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
+  ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 });
 
 test('it refuses a level above 1 with no runs with BAD_REQUEST', async () => {

@@ -45,15 +45,16 @@ export function createBroadcastPort(
     // a refusal closes the port for the RPC link, so every pending call settles with a closed
     // error instead of waiting on an answer that never comes
     if ('refused' in event.data) {
-      options.onRefused?.(event.data.refused.protocol);
-
       const closed = new Event('close');
 
       for (const listener of closeListeners) {
         emitToListener(listener, closed);
       }
 
+      // the refused link never reopens, so the port drops it before `onRefused` can attach another
       closeListeners.clear();
+      listeners.clear();
+      options.onRefused?.(event.data.refused.protocol);
 
       return;
     }

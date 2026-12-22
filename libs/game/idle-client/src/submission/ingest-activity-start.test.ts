@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { ORPCError, createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
 import type { ActivityData } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
+import { buildRPCLink } from '@vers/contract-base';
 import { createAuthedServiceClient, createViewer, resolveServiceURL } from '@vers/mock-services';
 import { mockActivityService } from '@vers/mock-services/activity';
 import * as db from '@vers/mock-services/db';
@@ -17,8 +17,7 @@ import { writeActivityStart } from './write-activity-start';
 import { writeQueuedCheckpoint } from './write-queued-checkpoint';
 
 function setupTest() {
-  const link = new RPCLink({ url: `${resolveServiceURL('activity')}/rpc` });
-
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
 
   return { client };
@@ -256,8 +255,6 @@ test("it ingests a stale-chain-head start on the resend once an earlier delivery
           avatarID: row.avatarID,
           reason: 'stale-chain-head',
         },
-        defined: true,
-        status: 409,
       });
     },
     () => ({ activity: row, appendedHead: 0 }),

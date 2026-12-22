@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createORPCClient, isDefinedError, safe } from '@orpc/client';
 import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import { oc } from '@orpc/contract';
 import * as z from 'zod';
 import { buildSessionSupersededResponse } from './build-session-superseded-response';
@@ -22,8 +22,8 @@ test('it decodes as a defined UNAUTHORIZED for a missing session on an RPC clien
 
   const ctx = setupTest();
 
-  const client: ContractRouterClient<typeof contract> = createORPCClient(
-    new RPCLink({ fetch: ctx.sendRequest, url: 'http://app.test/api/rpc/notes' }),
+  const client: RouterContractClient<typeof contract> = createORPCClient(
+    new RPCLink({ fetch: ctx.sendRequest, origin: 'http://app.test', url: '/api/rpc/notes' }),
   );
 
   const [error] = await safe(client.readNote({ noteID: 'note_1' }));

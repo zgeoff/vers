@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import { replayContract } from './replay-contract';
 
 test('it declares UNAUTHORIZED, FORBIDDEN, and a bespoke SIM_VERSION_MISMATCH on replaySegment', () => {
   const replaySegmentDef = replayContract.replaySegment['~orpc'];
 
-  expect(replaySegmentDef.outputSchema).toBeDefined();
+  expect(replaySegmentDef.outputSchemas).toBeDefined();
 
   expect(replaySegmentDef.errorMap).toContainAllKeys([
     'UNAUTHORIZED',
@@ -14,23 +15,23 @@ test('it declares UNAUTHORIZED, FORBIDDEN, and a bespoke SIM_VERSION_MISMATCH on
     'SIM_VERSION_MISMATCH',
   ]);
 
-  expect(replaySegmentDef.errorMap.SIM_VERSION_MISMATCH?.status).toBe(409);
+  expect(ERROR_STATUS_MAP.SIM_VERSION_MISMATCH).toBe(409);
 });
 
 test('it declares no bespoke error codes on wake', () => {
   const wakeDef = replayContract.wake['~orpc'];
 
-  expect(wakeDef.outputSchema).toBeDefined();
+  expect(wakeDef.outputSchemas).toBeDefined();
   expect(Object.keys(wakeDef.errorMap).toSorted()).toStrictEqual(['FORBIDDEN', 'UNAUTHORIZED']);
 });
 
 test('it generates a valid OpenAPI document from the replay contract', async () => {
   const generator = new OpenAPIGenerator({
-    schemaConverters: [new ZodToJsonSchemaConverter()],
+    converters: [new ZodToJsonSchemaConverter()],
   });
 
   const document = await generator.generate(replayContract, {
-    info: { title: 'contract-replay', version: '0.0.0' },
+    base: { info: { title: 'contract-replay', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

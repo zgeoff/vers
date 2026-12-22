@@ -347,7 +347,7 @@ async function runCall(
 
   const response = await safe(request);
 
-  const refusedCode = !response.isSuccess && response.isDefined ? response.error.code : undefined;
+  const refusedCode = response.definedError?.code;
 
   if (!response.isSuccess && (refusedCode === undefined || !isRefusalCode(refusedCode))) {
     throw response.error;

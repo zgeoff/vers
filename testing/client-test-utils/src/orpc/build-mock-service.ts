@@ -1,12 +1,13 @@
-import type { AnyContractRouter } from '@orpc/contract';
-import type { Router } from '@orpc/server';
+import type { RouterContract } from '@orpc/contract';
+import type { ContractedRouter } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import type { HttpHandler, HttpResponseResolver } from 'msw';
 import { http } from 'msw';
 import { RPC_PREFIX } from './rpc-prefix';
 
 export interface BuildMockServiceOptions<
-  TContract extends AnyContractRouter,
+  TContract extends RouterContract,
   TContext extends Record<string, unknown>,
 > {
   baseUrl: string;
@@ -15,21 +16,21 @@ export interface BuildMockServiceOptions<
 
   resolveContext: (request: Request) => TContext | Promise<TContext>;
 
-  router: Router<TContract, TContext>;
+  router: ContractedRouter<TContract, TContext>;
 }
 
 export function buildMockService<
-  TContract extends AnyContractRouter,
+  TContract extends RouterContract,
   TContext extends Record<string, unknown>,
 >(options: Readonly<BuildMockServiceOptions<TContract, TContext>>): Array<HttpHandler> {
   return [http.all(`${options.baseUrl}${RPC_PREFIX}/*`, makeRPCResolver(options))];
 }
 
 function makeRPCResolver<
-  TContract extends AnyContractRouter,
+  TContract extends RouterContract,
   TContext extends Record<string, unknown>,
 >(options: Readonly<BuildMockServiceOptions<TContract, TContext>>): HttpResponseResolver {
-  const rpcHandler = new RPCHandler<TContext>(options.router);
+  const rpcHandler = new RPCHandler<TContext>(options.router, { errorStatuses: ERROR_STATUS_MAP });
 
   return async (info) => {
     const context = await options.resolveContext(info.request);

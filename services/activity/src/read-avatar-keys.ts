@@ -1,5 +1,6 @@
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { ORPCError } from '@orpc/client';
+import { readErrorStatus } from '@vers/contract-base';
 import type { SecretRef } from '@vers/contract-keys';
 import type { AvatarKeys } from '@vers/qa-account';
 import type { KeysClient } from './types';
@@ -42,7 +43,7 @@ export async function readAvatarKeys(
 
 function formatKeysFailure(error: unknown): string {
   if (error instanceof ORPCError) {
-    return `${error.code} ${error.status}`;
+    return `${error.code} ${readErrorStatus(error)}`;
   }
 
   return error instanceof Error ? error.message : String(error);

@@ -1,7 +1,7 @@
 import { hexToBytes } from '@noble/hashes/utils.js';
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import type { keysContract } from '@vers/contract-keys';
 import { createServiceToken } from '@vers/service-auth';
 import { makeTracingInterceptor } from '@vers/service-utils/orpc';
@@ -30,11 +30,12 @@ export async function readAvatarRollKey(
     privateKey: deps.privateKey,
   });
 
-  const client: ContractRouterClient<typeof keysContract> = createORPCClient(
-    new RPCLink({
-      clientInterceptors: [makeTracingInterceptor()],
+  const client: RouterContractClient<typeof keysContract> = createORPCClient(
+    buildRPCLink({
+      transportInterceptors: [makeTracingInterceptor()],
       headers: { authorization: `Bearer ${token}` },
-      url: `${deps.keysServiceURL}/rpc`,
+      origin: deps.keysServiceURL,
+      url: '/rpc',
     }),
   );
 

@@ -1,4 +1,4 @@
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import type {
   ActivityData,
   CheckpointBatchEntry,
@@ -96,7 +96,7 @@ export interface ActivityCallContext {
   readonly traceparent?: string;
 }
 
-export type ActivityServiceClient = ContractRouterClient<
+export type ActivityServiceClient = RouterContractClient<
   typeof activityContract,
   ActivityCallContext
 >;

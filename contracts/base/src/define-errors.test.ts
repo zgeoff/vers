@@ -5,28 +5,22 @@ import { defineErrors } from './define-errors';
 test('it returns the error map unchanged', () => {
   const errors = defineErrors({
     NOT_FOUND: { data: z.object({}), message: 'Not found' },
-    RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired', status: 410 },
+    RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired' },
   });
 
   expect(errors.NOT_FOUND.message).toBe('Not found');
-  expect(errors.RESET_TOKEN_EXPIRED.status).toBe(410);
+  expect(errors.RESET_TOKEN_EXPIRED.message).toBe('Expired');
 });
 
-test('it rejects a bespoke code without a status at compile time', () => {
-  const withoutStatus = { RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired' } };
+test('it rejects a code that no status maps to at compile time', () => {
+  const unmapped = { LANTERN_EXTINGUISHED: { data: z.object({}), message: 'Out' } };
+  const mapped = { RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired' } };
 
-  const withStatus = {
-    RESET_TOKEN_EXPIRED: { data: z.object({}), message: 'Expired', status: 410 },
-  };
-
-  expectTypeOf(withoutStatus).not.toExtend<
-    Parameters<typeof defineErrors<typeof withoutStatus>>[0]
-  >();
-
-  expectTypeOf(withStatus).toExtend<Parameters<typeof defineErrors<typeof withStatus>>[0]>();
+  expectTypeOf(unmapped).not.toExtend<Parameters<typeof defineErrors<typeof unmapped>>[0]>();
+  expectTypeOf(mapped).toExtend<Parameters<typeof defineErrors<typeof mapped>>[0]>();
 });
 
-test('it rejects a canonical code that restates its built-in status at compile time', () => {
+test('it rejects an error that states its own status at compile time', () => {
   const restated = { NOT_FOUND: { data: z.object({}), message: 'Not found', status: 404 } };
   const plain = { NOT_FOUND: { data: z.object({}), message: 'Not found' } };
 

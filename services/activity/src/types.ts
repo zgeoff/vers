@@ -1,4 +1,4 @@
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import type {
   ActivityStatus,
   AdvanceCheckpointInvalidReason,
@@ -8,7 +8,7 @@ import type {
 } from '@vers/contract-activity';
 import type { keysContract } from '@vers/contract-keys';
 
-export type KeysClient = ContractRouterClient<typeof keysContract>;
+export type KeysClient = RouterContractClient<typeof keysContract>;
 
 export interface MissingSessionPayload {
   readonly data: { readonly reason: 'missing-session' };

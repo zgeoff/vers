@@ -1,9 +1,18 @@
 import { expect, test } from 'bun:test';
-import { ORPCError } from '@orpc/client';
+import { ORPCError, ResponseError } from '@orpc/client';
+import { createORPCErrorConstructorMap } from '@orpc/contract';
+import { activityContract } from '@vers/contract-activity';
 import { formatQASeedError } from './format-qa-seed-error';
 
+function setupTest() {
+  return {
+    errors: createORPCErrorConstructorMap(activityContract.createQAAccount['~orpc'].errorMap),
+  };
+}
+
 test('it points an existing account at qa:reset', () => {
-  const error = new ORPCError('CONFLICT', { data: { field: 'email' }, defined: true });
+  const ctx = setupTest();
+  const error = ctx.errors.CONFLICT({ data: { field: 'email' } });
 
   const user = {
     avatarName: 'qaheron',
@@ -27,7 +36,8 @@ test.each([
     field: 'avatarName',
   },
 ] as const)('it asks for another account name when the $field clashes', (row) => {
-  const error = new ORPCError('CONFLICT', { data: { field: row.field }, defined: true });
+  const ctx = setupTest();
+  const error = ctx.errors.CONFLICT({ data: { field: row.field } });
 
   const user = {
     avatarName: 'qaaah',
@@ -40,7 +50,8 @@ test.each([
 });
 
 test('it names the host when the activity service refuses a call without the QA seeding scope', () => {
-  const error = new ORPCError('FORBIDDEN', { data: {}, defined: true, status: 403 });
+  const ctx = setupTest();
+  const error = ctx.errors.FORBIDDEN({ data: {} });
 
   const user = {
     avatarName: 'qaheron',
@@ -55,10 +66,10 @@ test('it names the host when the activity service refuses a call without the QA 
 });
 
 test('it explains an invalid account name from the reason the service gives', () => {
-  const error = new ORPCError('QA_ACCOUNT_NAME_INVALID', {
+  const ctx = setupTest();
+
+  const error = ctx.errors.QA_ACCOUNT_NAME_INVALID({
     data: { reason: 'invalid-avatar-name' },
-    defined: true,
-    status: 422,
   });
 
   const user = { avatarName: 'qb', email: 'q1@qa.versidle.com', name: 'q1', username: 'q1' };
@@ -78,7 +89,10 @@ test.each([
   },
   { expected: 'preview.example.dev answered 502: Service Unavailable', status: 502 },
 ])('it explains a $status from the edge', (row) => {
-  const error = new ORPCError('UNKNOWN', { message: 'Service Unavailable', status: row.status });
+  const error = new ORPCError('UNKNOWN', {
+    cause: new ResponseError({ response: { body: undefined, headers: {}, status: row.status } }),
+    message: 'Service Unavailable',
+  });
 
   const user = {
     avatarName: 'qaheron',

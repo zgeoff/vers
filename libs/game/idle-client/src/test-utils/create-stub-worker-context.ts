@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
 import type { ActivityData } from '@vers/contract-activity';
+import { buildRPCLink } from '@vers/contract-base';
 import type { Simulation } from '@vers/idle-core';
 import { ActivityFailureAction, createSimulation } from '@vers/idle-core';
 import { resolveServiceURL } from '@vers/mock-services';
@@ -184,7 +184,7 @@ function createStubClient(
   getLifecycle: () => ActorRefFromLogic<typeof workerLifecycleMachine>,
 ): ActivityServiceClient {
   if (!activityProxy) {
-    return createORPCClient(new RPCLink({ url: `${resolveServiceURL('activity')}/rpc` }));
+    return createORPCClient(buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' }));
   }
 
   return createActivityServiceClient({

@@ -1,13 +1,14 @@
 import { ORPCError, isDefinedError } from '@orpc/client';
-import type { ErrorFromErrorMap } from '@orpc/contract';
+import type { ORPCErrorFromErrorMap, ThrowableError } from '@orpc/contract';
 import type { activityContract } from '@vers/contract-activity';
+import { readErrorStatus } from '@vers/contract-base';
 import { match } from 'ts-pattern';
 import { formatQAUserRefusal } from './format-qa-user-refusal';
 import type { QASeedClash, QAUser } from './types';
 
-type CreateQAAccountError = ErrorFromErrorMap<
-  (typeof activityContract.createQAAccount)['~orpc']['errorMap']
->;
+type CreateQAAccountError =
+  | ORPCErrorFromErrorMap<(typeof activityContract.createQAAccount)['~orpc']['errorMap']>
+  | ThrowableError;
 
 interface QASeedErrorContext {
   readonly host: string;
@@ -32,8 +33,10 @@ export function formatQASeedError(
   }
 
   if (error instanceof ORPCError) {
+    const status = readErrorStatus(error);
+
     return (
-      match(error.status)
+      match(status)
         .with(401, () => `${context.host} refused QA_SEED_TOKEN`)
         .with(404, () => `${context.host} has QA seeding switched off`)
 
@@ -43,7 +46,7 @@ export function formatQASeedError(
           () =>
             `${context.host} answered 503; the account may still have been created, so rerun once: a CONFLICT on the email means it was`,
         )
-        .otherwise(() => `${context.host} answered ${error.status}: ${error.message}`)
+        .otherwise(() => `${context.host} answered ${status}: ${error.message}`)
     );
   }
 

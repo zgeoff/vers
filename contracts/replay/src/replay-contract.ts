@@ -1,3 +1,4 @@
+import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors } from '@vers/contract-base';
 import * as z from 'zod';
 import { ReplaySegmentInputSchema } from './replay-segment-input-schema';
@@ -8,11 +9,13 @@ const SimVersionMismatchDataSchema = z.object({ providerSimVersion: z.string() }
 
 export const replayContract = {
   replaySegment: authedRoute
-    .route({
-      method: 'POST',
-      path: '/replay-segment',
-      summary: "Replay a simulation segment against this provider's baked engine",
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/replay-segment',
+        summary: "Replay a simulation segment against this provider's baked engine",
+      }),
+    )
     .input(ReplaySegmentInputSchema)
     .output(ReplaySegmentOutputSchema)
     .errors(
@@ -20,17 +23,18 @@ export const replayContract = {
         SIM_VERSION_MISMATCH: {
           data: SimVersionMismatchDataSchema,
           message: "The request's simVersion does not match this provider's baked engine hash",
-          status: 409,
         },
       }),
     ),
 
   wake: authedRoute
-    .route({
-      method: 'POST',
-      path: '/wake',
-      summary: 'Drain the replay queue: claim and adjudicate every chain with claimable work',
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/wake',
+        summary: 'Drain the replay queue: claim and adjudicate every chain with claimable work',
+      }),
+    )
     .input(z.object({}))
     .output(WakeOutputSchema),
 };

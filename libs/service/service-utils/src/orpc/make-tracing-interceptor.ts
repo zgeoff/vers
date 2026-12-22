@@ -1,16 +1,13 @@
 import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import type { ClientContext } from '@orpc/client';
-import type { StandardLinkClientInterceptorOptions } from '@orpc/client/standard';
-import type { Interceptor } from '@orpc/shared';
-import type { StandardLazyResponse } from '@orpc/standard-server';
+import type { StandardLinkTransportInterceptor } from '@orpc/client/standard';
 import { buildTraceparent, createTraceContext } from '@vers/trace';
 import { findSpanTraceContext } from '../trace/find-span-trace-context';
 import { findTraceContext } from '../trace/find-trace-context';
 
-export function makeTracingInterceptor<T extends ClientContext = ClientContext>(): Interceptor<
-  StandardLinkClientInterceptorOptions<T>,
-  Promise<StandardLazyResponse>
-> {
+export function makeTracingInterceptor<
+  T extends ClientContext = ClientContext,
+>(): StandardLinkTransportInterceptor<T> {
   return (options) => {
     const tracer = trace.getTracer('@vers/service-utils');
 
@@ -20,10 +17,17 @@ export function makeTracingInterceptor<T extends ClientContext = ClientContext>(
       async (span) => {
         const outboundTrace = findSpanTraceContext() ?? findTraceContext() ?? createTraceContext();
 
-        options.request.headers['traceparent'] = buildTraceparent(outboundTrace);
-
         try {
-          const response = await options.next();
+          const response = await options.next({
+            ...options,
+            request: {
+              ...options.request,
+              headers: {
+                ...options.request.headers,
+                traceparent: buildTraceparent(outboundTrace),
+              },
+            },
+          });
 
           if (response.status >= 500) {
             span.setStatus({ code: SpanStatusCode.ERROR });

@@ -1,4 +1,5 @@
 import { RPCHandler } from '@orpc/server/fetch';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import { VerificationTypeSchema } from '@vers/contract-verification';
 import type { MockContext } from '@vers/mock-services';
 import { createDemoSeed, resolveServiceURL, resolveSessionContext } from '@vers/mock-services';
@@ -19,15 +20,17 @@ import { userRouter } from '@vers/mock-services/user';
 import { verificationRouter } from '@vers/mock-services/verification';
 import type { ServiceName } from '@vers/service-auth';
 
+const HANDLER_OPTIONS = { errorStatuses: ERROR_STATUS_MAP };
+
 const RPC_HANDLERS: Readonly<Record<ServiceName, RPCHandler<MockContext>>> = {
-  activity: new RPCHandler(activityRouter),
-  avatar: new RPCHandler(avatarRouter),
-  email: new RPCHandler(emailRouter),
-  keys: new RPCHandler(keysRouter),
-  replay: new RPCHandler(replayRouter),
-  session: new RPCHandler(sessionRouter),
-  user: new RPCHandler(userRouter),
-  verification: new RPCHandler(verificationRouter),
+  activity: new RPCHandler(activityRouter, HANDLER_OPTIONS),
+  avatar: new RPCHandler(avatarRouter, HANDLER_OPTIONS),
+  email: new RPCHandler(emailRouter, HANDLER_OPTIONS),
+  keys: new RPCHandler(keysRouter, HANDLER_OPTIONS),
+  replay: new RPCHandler(replayRouter, HANDLER_OPTIONS),
+  session: new RPCHandler(sessionRouter, HANDLER_OPTIONS),
+  user: new RPCHandler(userRouter, HANDLER_OPTIONS),
+  verification: new RPCHandler(verificationRouter, HANDLER_OPTIONS),
 };
 
 await createDemoSeed();

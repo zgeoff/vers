@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import type { sessionContract } from '@vers/contract-session';
 import { createServiceToken } from '@vers/service-auth';
 import { sealData } from 'iron-session';
@@ -20,9 +20,9 @@ export async function createLoadSession(
   deps: Readonly<CreateLoadSessionDeps>,
   userID: string,
 ): Promise<CookieJar> {
-  const client: ContractRouterClient<typeof sessionContract, { actingUserID?: string }> =
+  const client: RouterContractClient<typeof sessionContract, { actingUserID?: string }> =
     createORPCClient(
-      new RPCLink<{ actingUserID?: string }>({
+      buildRPCLink<{ actingUserID?: string }>({
         headers: async (options) => ({
           authorization: `Bearer ${await createServiceToken({
             audience: 'session',
@@ -33,7 +33,8 @@ export async function createLoadSession(
             }),
           })}`,
         }),
-        url: `${deps.sessionServiceURL}/rpc`,
+        origin: deps.sessionServiceURL,
+        url: '/rpc',
       }),
     );
 

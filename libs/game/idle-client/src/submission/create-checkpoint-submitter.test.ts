@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
 import { MAX_CATCH_UP_BATCH_CHECKPOINTS } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
+import { buildRPCLink } from '@vers/contract-base';
 import { resolveServiceURL } from '@vers/mock-services';
 import { mockActivityService } from '@vers/mock-services/activity';
 import { waitFor } from '@zgeoff/testing';
@@ -42,12 +42,13 @@ function setupTest(
 ) {
   const clock = new SimulatedClock();
 
-  const link = new RPCLink<{ traceparent?: string }>({
+  const link = buildRPCLink<{ traceparent?: string }>({
     headers: (options) =>
       options.context?.traceparent === undefined
         ? {}
         : { traceparent: options.context.traceparent },
-    url: `${resolveServiceURL('activity')}/rpc`,
+    origin: resolveServiceURL('activity'),
+    url: '/rpc',
   });
 
   const client: ActivityServiceClient = createORPCClient(link);

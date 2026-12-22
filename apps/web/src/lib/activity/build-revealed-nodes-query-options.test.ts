@@ -25,5 +25,5 @@ test('it keys the query by avatar id and viewport, with a sensible staleTime', (
     ]
   `);
 
-  expect(options.staleTime).toBe(30_000);
+  expect(options).toMatchObject({ staleTime: 30_000 });
 });

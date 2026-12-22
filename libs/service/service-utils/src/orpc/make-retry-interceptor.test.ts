@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import type { StandardLazyResponse } from '@orpc/standard-server';
+import type { StandardLazyResponse } from '@orpc/client';
 import { makeRetryInterceptor } from './make-retry-interceptor';
 
 test('it retries a 5xx response and returns the following success', async () => {
@@ -9,7 +9,7 @@ test('it retries a 5xx response and returns the following success', async () => 
     callCount += 1;
 
     return Promise.resolve({
-      body: () => Promise.resolve(undefined),
+      resolveBody: () => Promise.resolve(undefined),
       headers: {},
       status: callCount === 1 ? 503 : 200,
     });
@@ -19,7 +19,6 @@ test('it retries a 5xx response and returns the following success', async () => 
 
   const response = await interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -27,7 +26,7 @@ test('it retries a 5xx response and returns the following success', async () => 
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -45,14 +44,17 @@ test('it retries a thrown transport error and returns the following success', as
       throw new Error('transport down');
     }
 
-    return Promise.resolve({ body: () => Promise.resolve(undefined), headers: {}, status: 200 });
+    return Promise.resolve({
+      resolveBody: () => Promise.resolve(undefined),
+      headers: {},
+      status: 200,
+    });
   });
 
   const interceptor = makeRetryInterceptor({ backoffMs: 1, isRetryable: () => true });
 
   const response = await interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -60,7 +62,7 @@ test('it retries a thrown transport error and returns the following success', as
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -70,14 +72,13 @@ test('it retries a thrown transport error and returns the following success', as
 
 test('it does not retry a 4xx response', async () => {
   const next = mock((): Promise<StandardLazyResponse> =>
-    Promise.resolve({ body: () => Promise.resolve(undefined), headers: {}, status: 404 }),
+    Promise.resolve({ resolveBody: () => Promise.resolve(undefined), headers: {}, status: 404 }),
   );
 
   const interceptor = makeRetryInterceptor({ isRetryable: () => true });
 
   const response = await interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -85,7 +86,7 @@ test('it does not retry a 4xx response', async () => {
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -95,14 +96,13 @@ test('it does not retry a 4xx response', async () => {
 
 test('it does not retry a 5xx response for a non-retryable path', async () => {
   const next = mock((): Promise<StandardLazyResponse> =>
-    Promise.resolve({ body: () => Promise.resolve(undefined), headers: {}, status: 503 }),
+    Promise.resolve({ resolveBody: () => Promise.resolve(undefined), headers: {}, status: 503 }),
   );
 
   const interceptor = makeRetryInterceptor({ isRetryable: () => false });
 
   const response = await interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -110,7 +110,7 @@ test('it does not retry a 5xx response for a non-retryable path', async () => {
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -120,7 +120,7 @@ test('it does not retry a 5xx response for a non-retryable path', async () => {
 
 test('it exhausts its retry budget and returns the last 5xx response', async () => {
   const next = mock((): Promise<StandardLazyResponse> =>
-    Promise.resolve({ body: () => Promise.resolve(undefined), headers: {}, status: 503 }),
+    Promise.resolve({ resolveBody: () => Promise.resolve(undefined), headers: {}, status: 503 }),
   );
 
   const interceptor = makeRetryInterceptor({
@@ -131,7 +131,6 @@ test('it exhausts its retry budget and returns the last 5xx response', async () 
 
   const response = await interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -139,7 +138,7 @@ test('it exhausts its retry budget and returns the last 5xx response', async () 
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -160,7 +159,6 @@ test('it exhausts its retry budget and rethrows the last transport error', async
 
   const pending = interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -168,7 +166,7 @@ test('it exhausts its retry budget and rethrows the last transport error', async
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -190,7 +188,6 @@ test('it rethrows immediately without retrying once the caller has aborted', asy
 
   const pending = interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -198,7 +195,7 @@ test('it rethrows immediately without retrying once the caller has aborted', asy
       headers: {},
       method: 'GET',
       signal: controller.signal,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -215,14 +212,17 @@ test('it stops retrying when the caller aborts during the backoff wait', async (
       controller.abort();
     }, 0);
 
-    return Promise.resolve({ body: () => Promise.resolve(undefined), headers: {}, status: 503 });
+    return Promise.resolve({
+      resolveBody: () => Promise.resolve(undefined),
+      headers: {},
+      status: 503,
+    });
   });
 
   const interceptor = makeRetryInterceptor({ backoffMs: 100, isRetryable: () => true });
 
   const pending = interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -230,7 +230,7 @@ test('it stops retrying when the caller aborts during the backoff wait', async (
       headers: {},
       method: 'GET',
       signal: controller.signal,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
@@ -246,7 +246,7 @@ test('it invokes onRetry once per retry', async () => {
     callCount += 1;
 
     return Promise.resolve({
-      body: () => Promise.resolve(undefined),
+      resolveBody: () => Promise.resolve(undefined),
       headers: {},
       status: callCount <= 2 ? 503 : 200,
     });
@@ -257,7 +257,6 @@ test('it invokes onRetry once per retry', async () => {
 
   const response = await interceptor({
     context: {},
-    input: undefined,
     next,
     path: ['activity', 'getLatestActivityProgress'],
     request: {
@@ -265,7 +264,7 @@ test('it invokes onRetry once per retry', async () => {
       headers: {},
       method: 'GET',
       signal: undefined,
-      url: new URL('http://test.local/rpc'),
+      url: '/rpc',
     },
   });
 
