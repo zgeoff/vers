@@ -55,3 +55,24 @@ test('it shows no failure when an earlier copy fails after the latest one succee
 
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+test('it removes the failure when the player copies again', async () => {
+  const user = userEvent.setup();
+  const first = Promise.withResolvers<void>();
+
+  spyOn(navigator.clipboard, 'writeText').mockImplementation(
+    makeAnswerQueue([first.promise, Promise.resolve()]),
+  );
+
+  const rendered = render(<SingleLineCode>otpauth://totp/heron</SingleLineCode>);
+  const copyIcon = rendered.container.querySelector('svg')!;
+
+  await user.click(copyIcon);
+
+  first.reject(new Error('permission denied'));
+
+  await screen.findByRole('alert');
+  await user.click(copyIcon);
+
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
