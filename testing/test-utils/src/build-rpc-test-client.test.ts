@@ -36,7 +36,7 @@ test('it sends the token as a bearer authorization header', async () => {
   const ctx = setupTest();
   const client = buildRPCTestClient<typeof ctx.contract>(ctx.app, { token: 'test-token' });
 
-  const result = await client.echoAuthorization({});
+  const result = await client.echoAuthorization();
 
   expect(result.authorization).toBe('Bearer test-token');
 });
@@ -49,7 +49,7 @@ test('it lets an explicit header override the token-derived authorization header
     token: 'test-token',
   });
 
-  const result = await client.echoAuthorization({});
+  const result = await client.echoAuthorization();
 
   expect(result.authorization).toBe('Bearer explicit-header');
 });
@@ -58,7 +58,7 @@ test('it sends no authorization header when no token is given', async () => {
   const ctx = setupTest();
   const client = buildRPCTestClient<typeof ctx.contract>(ctx.app);
 
-  const result = await client.echoAuthorization({});
+  const result = await client.echoAuthorization();
 
   expect(result.authorization).toBeNull();
 });

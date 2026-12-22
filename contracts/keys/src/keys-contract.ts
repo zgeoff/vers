@@ -1,3 +1,4 @@
+import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors } from '@vers/contract-base';
 import * as z from 'zod';
 import { PopulationSchema } from './population-schema';
@@ -12,7 +13,7 @@ const ScopeSecretNotFoundErrorDataSchema = z.object({
 
 export const keysContract = {
   deriveAvatarKey: authedRoute
-    .route({ method: 'POST', path: '/avatar-keys', summary: 'Derive an avatar roll key' })
+    .meta(openapi({ method: 'POST', path: '/avatar-keys', summary: 'Derive an avatar roll key' }))
     .input(
       z.object({
         avatarID: z.string().min(1),
@@ -30,7 +31,9 @@ export const keysContract = {
       }),
     ),
   deriveScopeSecret: authedRoute
-    .route({ method: 'POST', path: '/scope-secrets', summary: 'Derive an avatar scope secret' })
+    .meta(
+      openapi({ method: 'POST', path: '/scope-secrets', summary: 'Derive an avatar scope secret' }),
+    )
     .input(
       z.object({
         avatarID: z.string().min(1),

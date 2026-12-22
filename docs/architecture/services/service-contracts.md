@@ -19,12 +19,13 @@ depend on the contract, neither on each other.
 | Package                    | Folder                         | Depended on by                                                      |
 | -------------------------- | ------------------------------ | ------------------------------------------------------------------- |
 | `@vers/contract-<service>` | `contracts/<service>`          | that service, its callers, and any contract that reuses its schemas |
-| `@vers/contract-base`      | `contracts/base`               | contract packages and the service runtime's tests                   |
+| `@vers/contract-base`      | `contracts/base`               | contract packages, the service runtime, and every client            |
 | `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/contract-base`
-holds the standard error set and the base route builders every contract shares. The service runtime
-(`@vers/service-runtime`) holds the Elysia app every service composes.
+holds the standard error set, the base route builders every contract shares, the HTTP status of each
+error code, and the RPC link every HTTP client uses. The service runtime (`@vers/service-runtime`)
+holds the Elysia app every service composes.
 
 Why one contract package per service rather than a single `@vers/contracts` with subpath exports:
 
@@ -48,7 +49,7 @@ source.
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@orpc/contract": "…", "zod": "…" }
+  "dependencies": { "@orpc/openapi": "…", "@vers/contract-base": "workspace:*", "zod": "…" }
 }
 ```
 
@@ -59,7 +60,13 @@ Each procedure is a declaration chain of route, schemas, and errors:
 
 ```ts
 getCurrentUser: authedRoute
-  .route({ method: 'GET', path: '/users/me', summary: 'Get the currently authenticated user' })
+  .meta(
+    openapi({
+      method: 'GET',
+      path: '/users/me',
+      summary: 'Get the currently authenticated user',
+    }),
+  )
   .input(z.object({}))
   .output(UserDataSchema),
 ```
@@ -112,7 +119,7 @@ stop.
 Type each client with a single annotation against the contract:
 
 ```ts
-export const userClient: ContractRouterClient<typeof userContract, ServiceLinkContext> =
+export const userClient: RouterContractClient<typeof userContract, ServiceLinkContext> =
   createORPCClient(buildServiceLink('user', userContract));
 ```
 
@@ -189,14 +196,15 @@ Two layers cover a contract, per the repo's mock-free testing rules:
   via `app.handle(request)`, with no network and no mocks. The app rejects malformed input with
   `BAD_REQUEST` and rejects sampled anonymous calls that require a session with
   `UNAUTHORIZED { reason: 'missing-session' }`, and one case generates an OpenAPI document from the
-  contract.
+  contract. The generator takes `ERROR_STATUS_MAP`, because oRPC documents a code outside its own
+  set as a 400 without it.
 - **Behavioural** (hand-written, per service): what the service actually does, with test data
   declared inline.
 
 ## Known gotchas
 
 - Any package consuming a contract-typed client needs `@orpc/contract` as a **direct** dependency
-  (for `ContractRouterClient`). Under strict dependency isolation the failure mode is a type-error
+  (for `RouterContractClient`). Under strict dependency isolation the failure mode is a type-error
   cascade, not a missing-module error.
 - Elysia mounts for oRPC handlers need `{ parse: 'none' }`, or Elysia's body parser consumes the
   request before oRPC can read it.
@@ -206,3 +214,6 @@ Two layers cover a contract, per the repo's mock-free testing rules:
   `UNAUTHORIZED`.
 - `RPCLink` has no default type parameter: annotate `RPCLink<Record<never, never>>` or let inference
   run end-to-end.
+- A middleware set on one procedure runs after oRPC validates that procedure's input. Set a check
+  that must come before validation on the implementer instead, as `createQAAccount` does with its
+  scope check.

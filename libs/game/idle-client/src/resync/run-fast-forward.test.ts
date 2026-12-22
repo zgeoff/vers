@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
 import type { ActivityData, CatchUpContinuation } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
+import { buildRPCLink } from '@vers/contract-base';
 import { ActivityFailureAction, runAttempt } from '@vers/idle-core';
 import {
   createMockActivityInput,
@@ -26,8 +26,7 @@ interface TrackedAdvanceCall {
 }
 
 function setupTest() {
-  const link = new RPCLink({ url: `${resolveServiceURL('activity')}/rpc` });
-
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
   const calls: Array<TrackedAdvanceCall> = [];
 
@@ -316,8 +315,7 @@ test('it bails to displaced and reports zero tallies when a batch is rejected', 
     }),
   );
 
-  const link = new RPCLink({ url: `${resolveServiceURL('activity')}/rpc` });
-
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
 
   const report = await runFastForward({
@@ -361,8 +359,7 @@ test('it propagates a transport failure rather than reporting it as displaced', 
 
   network.use(mockActivityService.advanceActivity.handler(() => HttpResponse.error()));
 
-  const link = new RPCLink({ url: `${resolveServiceURL('activity')}/rpc` });
-
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
 
   const run = runFastForward({

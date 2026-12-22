@@ -24,6 +24,7 @@
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
+    "@vers/contract-base": "workspace:*",
     "@zgeoff/testing": "catalog:",
     "happy-dom": "catalog:",
     "jose": "catalog:",

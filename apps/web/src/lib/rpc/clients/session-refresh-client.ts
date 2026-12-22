@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import { sessionContract } from '@vers/contract-session';
 import { makeIsRetryable, makeTracingInterceptor } from '@vers/service-utils/orpc';
 import { createEdgeServiceToken } from '../create-edge-service-token';
@@ -14,13 +14,14 @@ const boundedFetch = makeBoundedFetch({
 
 // a bare link on purpose: a token derived from the cookie would run the very refresh this client
 // performs, recursing without bound
-export const sessionRefreshClient: ContractRouterClient<typeof sessionContract> = createORPCClient(
-  new RPCLink({
-    clientInterceptors: [makeTracingInterceptor()],
+export const sessionRefreshClient: RouterContractClient<typeof sessionContract> = createORPCClient(
+  buildRPCLink({
+    transportInterceptors: [makeTracingInterceptor()],
     fetch: boundedFetch,
     headers: async () => ({
       authorization: `Bearer ${await createEdgeServiceToken({ actingUserID: null, audience: 'session' })}`,
     }),
-    url: `${SERVICE_URLS.session}/rpc`,
+    origin: SERVICE_URLS.session,
+    url: '/rpc',
   }),
 );

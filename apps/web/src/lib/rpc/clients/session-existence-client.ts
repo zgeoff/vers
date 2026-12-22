@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import { sessionContract } from '@vers/contract-session';
 import { makeIsRetryable, makeTracingInterceptor } from '@vers/service-utils/orpc';
 import { createEdgeServiceToken } from '../create-edge-service-token';
@@ -19,12 +19,12 @@ const boundedFetch = makeBoundedFetch({
 // a bare link on purpose: the isomorphic session client's server link derives an omitted acting
 // user from the same routine this check runs inside, so calling through it would recurse without
 // bound
-export const sessionExistenceClient: ContractRouterClient<
+export const sessionExistenceClient: RouterContractClient<
   typeof sessionContract,
   SessionExistenceClientContext
 > = createORPCClient(
-  new RPCLink<SessionExistenceClientContext>({
-    clientInterceptors: [makeTracingInterceptor()],
+  buildRPCLink<SessionExistenceClientContext>({
+    transportInterceptors: [makeTracingInterceptor()],
     fetch: boundedFetch,
     headers: async (options) => ({
       authorization: `Bearer ${await createEdgeServiceToken({
@@ -32,6 +32,7 @@ export const sessionExistenceClient: ContractRouterClient<
         audience: 'session',
       })}`,
     }),
-    url: `${SERVICE_URLS.session}/rpc`,
+    origin: SERVICE_URLS.session,
+    url: '/rpc',
   }),
 );

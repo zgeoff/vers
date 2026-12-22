@@ -1,17 +1,18 @@
-import type { AnyContractRouter } from '@orpc/contract';
-import { getContractRouter, isContractProcedure } from '@orpc/contract';
+import type { RouterContract } from '@orpc/contract';
+import { ProcedureContract, getRouterContract } from '@orpc/contract';
+import { getOpenAPIMeta } from '@orpc/openapi';
 
 export function makeIsRetryable(
-  contract: AnyContractRouter,
+  contract: RouterContract,
 ): (path: ReadonlyArray<string>) => boolean {
   return (path) => {
-    const procedure = getContractRouter(contract, path);
+    const procedure = getRouterContract(contract, path);
 
-    if (procedure === undefined || !isContractProcedure(procedure)) {
+    if (!(procedure instanceof ProcedureContract)) {
       return false;
     }
 
-    const method = procedure['~orpc'].route.method;
+    const method = getOpenAPIMeta(procedure)?.method;
 
     return method === 'GET' || method === 'HEAD';
   };

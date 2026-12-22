@@ -2,6 +2,7 @@ import type { AnyRouter } from '@orpc/server';
 import { ORPCError, onError } from '@orpc/server';
 import type { FetchHandler } from '@orpc/server/fetch';
 import { RPCHandler } from '@orpc/server/fetch';
+import { ERROR_STATUS_MAP, readErrorStatus } from '@vers/contract-base';
 import type { ServiceKeySet, TokenIssuer } from '@vers/service-auth';
 import { parseServiceJWKS, verifyServiceToken } from '@vers/service-auth';
 import { findSpanTraceContext, withRootSpan, withTraceContext } from '@vers/service-utils';
@@ -139,10 +140,10 @@ export async function createService<
         // A declared contract error or any other 4xx is the caller's outcome, already encoded by
         // the wire layer: logged so Axiom can group a refusal by its cause, never reported. Only a
         // declared error's data is logged, since only a contract keeps that shape free of secrets.
-        if (thrown instanceof ORPCError && (thrown.defined || thrown.status < 500)) {
+        if (thrown instanceof ORPCError && (thrown.defined || readErrorStatus(thrown) < 500)) {
           logger.warn('request refused', {
             code: thrown.code,
-            status: thrown.status,
+            status: readErrorStatus(thrown),
             ...(thrown.defined && { data: thrown.data }),
           });
 
@@ -154,6 +155,7 @@ export async function createService<
         reportUnexpectedError(thrown);
       }),
     ],
+    errorStatuses: ERROR_STATUS_MAP,
   });
 
   registerORPCHandler(app, '/rpc', handler, {

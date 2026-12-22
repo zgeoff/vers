@@ -1,12 +1,14 @@
 import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
 import { activityContract } from './activity-contract';
 import { AdvanceCheckpointInvalidReasonSchema } from './advance-checkpoint-invalid-reason-schema';
 import { CheckpointInvalidReasonSchema } from './checkpoint-invalid-reason-schema';
 import { MAX_CATCH_UP_BATCH_CHECKPOINTS } from './max-catch-up-batch-checkpoints';
 import { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';
+import { requireZodSchema } from './test-utils/require-zod-schema';
 
 test('it declares UNAUTHORIZED and FORBIDDEN on every owner-scoped procedure', () => {
   expect(activityContract.getCurrentActivity['~orpc'].errorMap).toContainAllKeys([
@@ -15,11 +17,11 @@ test('it declares UNAUTHORIZED and FORBIDDEN on every owner-scoped procedure', (
   ]);
 });
 
-test('it declares a bespoke CHECKPOINT_INVALID with an explicit status on trackActivityProgress', () => {
+test('it declares a bespoke CHECKPOINT_INVALID with its own status on trackActivityProgress', () => {
   const errorMap = activityContract.trackActivityProgress['~orpc'].errorMap;
 
   expect(errorMap).toContainKey('CHECKPOINT_INVALID');
-  expect(errorMap.CHECKPOINT_INVALID?.status).toBe(422);
+  expect(ERROR_STATUS_MAP.CHECKPOINT_INVALID).toBe(422);
 });
 
 test('it accepts a start-hash mismatch as an advanceActivity checkpoint-invalid reason', () => {
@@ -40,19 +42,19 @@ test('it carries every batch reason into the advanceActivity checkpoint-invalid 
   );
 });
 
-test('it declares the single-writer errors with explicit statuses on trackActivityProgress', () => {
+test('it declares the single-writer errors with their own statuses on trackActivityProgress', () => {
   const errorMap = activityContract.trackActivityProgress['~orpc'].errorMap;
 
   expect(errorMap).toContainKeys(['ACTIVITY_TERMINAL', 'SESSION_EVICTED']);
-  expect(errorMap.ACTIVITY_TERMINAL?.status).toBe(409);
-  expect(errorMap.SESSION_EVICTED?.status).toBe(403);
+  expect(ERROR_STATUS_MAP.ACTIVITY_TERMINAL).toBe(409);
+  expect(ERROR_STATUS_MAP.SESSION_EVICTED).toBe(403);
 });
 
-test('it declares a bespoke ACTIVITY_CAPPED with an explicit status on trackActivityProgress', () => {
+test('it declares a bespoke ACTIVITY_CAPPED with its own status on trackActivityProgress', () => {
   const errorMap = activityContract.trackActivityProgress['~orpc'].errorMap;
 
   expect(errorMap).toContainKey('ACTIVITY_CAPPED');
-  expect(errorMap.ACTIVITY_CAPPED?.status).toBe(409);
+  expect(ERROR_STATUS_MAP.ACTIVITY_CAPPED).toBe(409);
 });
 
 test('it declares the start gates alongside its own continuation errors on advanceActivity', () => {
@@ -74,14 +76,12 @@ test('it declares the start gates alongside its own continuation errors on advan
   ]);
 });
 
-test('it declares an explicit status on every start-related advanceActivity error', () => {
-  const errorMap = activityContract.advanceActivity['~orpc'].errorMap;
-
-  expect(errorMap.AVATAR_NOT_ACTIVE?.status).toBe(409);
-  expect(errorMap.NODE_NOT_REVEALED?.status).toBe(409);
-  expect(errorMap.NODE_UNKNOWN?.status).toBe(404);
-  expect(errorMap.SIM_VERSION_EXPIRED?.status).toBe(410);
-  expect(errorMap.SIM_VERSION_UNKNOWN?.status).toBe(409);
+test('it maps a status to every start-related advanceActivity error', () => {
+  expect(ERROR_STATUS_MAP.AVATAR_NOT_ACTIVE).toBe(409);
+  expect(ERROR_STATUS_MAP.NODE_NOT_REVEALED).toBe(409);
+  expect(ERROR_STATUS_MAP.NODE_UNKNOWN).toBe(404);
+  expect(ERROR_STATUS_MAP.SIM_VERSION_EXPIRED).toBe(410);
+  expect(ERROR_STATUS_MAP.SIM_VERSION_UNKNOWN).toBe(409);
 });
 
 test('it accepts a stale-chain-head CONFLICT on advanceActivity that carries the server anchor', () => {
@@ -157,9 +157,10 @@ test('it accepts an advanceActivity request carrying an activity-start submissio
     },
   };
 
-  expect(activityContract.advanceActivity['~orpc'].inputSchema?.safeParse(input).success).toBe(
-    true,
-  );
+  expect(
+    requireZodSchema(activityContract.advanceActivity['~orpc'].inputSchemas).safeParse(input)
+      .success,
+  ).toBe(true);
 });
 
 test('it accepts an activity-start-only advanceActivity request with no continuations', () => {
@@ -183,9 +184,10 @@ test('it accepts an activity-start-only advanceActivity request with no continua
     },
   };
 
-  expect(activityContract.advanceActivity['~orpc'].inputSchema?.safeParse(input).success).toBe(
-    true,
-  );
+  expect(
+    requireZodSchema(activityContract.advanceActivity['~orpc'].inputSchemas).safeParse(input)
+      .success,
+  ).toBe(true);
 });
 
 test('it rejects an advanceActivity request whose checkpoints exceed the cap across continuations', () => {
@@ -225,7 +227,9 @@ test('it rejects an advanceActivity request whose checkpoints exceed the cap acr
     expectedHead: 0,
   };
 
-  const result = activityContract.advanceActivity['~orpc'].inputSchema?.safeParse(input);
+  const result = requireZodSchema(activityContract.advanceActivity['~orpc'].inputSchemas).safeParse(
+    input,
+  );
 
   expect(result?.success).toBe(false);
   expect(result?.error?.issues).toPartiallyContain({ path: [] });
@@ -259,9 +263,10 @@ test('it accepts an advanceActivity request at the aggregate checkpoint cap', ()
     expectedHead: 0,
   };
 
-  expect(activityContract.advanceActivity['~orpc'].inputSchema?.safeParse(input).success).toBe(
-    true,
-  );
+  expect(
+    requireZodSchema(activityContract.advanceActivity['~orpc'].inputSchemas).safeParse(input)
+      .success,
+  ).toBe(true);
 });
 
 test('it rejects a trackActivityProgress batch past the checkpoint cap on the checkpoints path', () => {
@@ -285,7 +290,9 @@ test('it rejects a trackActivityProgress batch past the checkpoint cap on the ch
     expectedHead: 0,
   };
 
-  const result = activityContract.trackActivityProgress['~orpc'].inputSchema?.safeParse(input);
+  const result = requireZodSchema(
+    activityContract.trackActivityProgress['~orpc'].inputSchemas,
+  ).safeParse(input);
 
   expect(result?.success).toBe(false);
   expect(result?.error?.issues).toPartiallyContain({ path: ['checkpoints'] });
@@ -313,7 +320,8 @@ test('it accepts a trackActivityProgress batch at the checkpoint cap', () => {
   };
 
   expect(
-    activityContract.trackActivityProgress['~orpc'].inputSchema?.safeParse(input).success,
+    requireZodSchema(activityContract.trackActivityProgress['~orpc'].inputSchemas).safeParse(input)
+      .success,
   ).toBe(true);
 });
 
@@ -331,9 +339,10 @@ test('#getRevealedNodes accepts a viewport exactly at the cell cap', () => {
     viewport: { maxCX: REVEAL_VIEWPORT_CELL_CAP - 1, maxCY: 0, minCX: 0, minCY: 0 },
   };
 
-  expect(activityContract.getRevealedNodes['~orpc'].inputSchema?.safeParse(input).success).toBe(
-    true,
-  );
+  expect(
+    requireZodSchema(activityContract.getRevealedNodes['~orpc'].inputSchemas).safeParse(input)
+      .success,
+  ).toBe(true);
 });
 
 test('#getRevealedNodes rejects a viewport whose area exceeds the cell cap', () => {
@@ -342,7 +351,9 @@ test('#getRevealedNodes rejects a viewport whose area exceeds the cell cap', () 
     viewport: { maxCX: REVEAL_VIEWPORT_CELL_CAP, maxCY: 0, minCX: 0, minCY: 0 },
   };
 
-  const result = activityContract.getRevealedNodes['~orpc'].inputSchema?.safeParse(input);
+  const result = requireZodSchema(
+    activityContract.getRevealedNodes['~orpc'].inputSchemas,
+  ).safeParse(input);
 
   expect(result?.error?.issues.map((issue) => issue.message)).toStrictEqual([
     `viewport area may not exceed ${REVEAL_VIEWPORT_CELL_CAP} cells`,
@@ -355,7 +366,9 @@ test('#getRevealedNodes rejects an inverted viewport', () => {
     viewport: { maxCX: 0, maxCY: 0, minCX: 5, minCY: 0 },
   };
 
-  const result = activityContract.getRevealedNodes['~orpc'].inputSchema?.safeParse(input);
+  const result = requireZodSchema(
+    activityContract.getRevealedNodes['~orpc'].inputSchemas,
+  ).safeParse(input);
 
   expect(result?.error?.issues.map((issue) => issue.message)).toStrictEqual([
     'viewport bounds are inverted',
@@ -368,7 +381,9 @@ test('#getRevealedNodes rejects a viewport axis past the packable coordinate ran
     viewport: { maxCX: WORLD_COORD_MAX + 1, maxCY: 0, minCX: WORLD_COORD_MAX, minCY: 0 },
   };
 
-  const result = activityContract.getRevealedNodes['~orpc'].inputSchema?.safeParse(input);
+  const result = requireZodSchema(
+    activityContract.getRevealedNodes['~orpc'].inputSchemas,
+  ).safeParse(input);
 
   expect(result?.error?.issues).toPartiallyContain({ path: ['viewport', 'maxCX'] });
 });
@@ -379,7 +394,9 @@ test('#getRevealedNodes rejects a viewport axis below the packable coordinate ra
     viewport: { maxCX: 0, maxCY: 0, minCX: 0, minCY: WORLD_COORD_MIN - 1 },
   };
 
-  const result = activityContract.getRevealedNodes['~orpc'].inputSchema?.safeParse(input);
+  const result = requireZodSchema(
+    activityContract.getRevealedNodes['~orpc'].inputSchemas,
+  ).safeParse(input);
 
   expect(result?.error?.issues).toPartiallyContain({ path: ['viewport', 'minCY'] });
 });
@@ -395,9 +412,10 @@ test('#getRevealedNodes accepts a viewport at the edge of the packable coordinat
     },
   };
 
-  expect(activityContract.getRevealedNodes['~orpc'].inputSchema?.safeParse(input).success).toBe(
-    true,
-  );
+  expect(
+    requireZodSchema(activityContract.getRevealedNodes['~orpc'].inputSchemas).safeParse(input)
+      .success,
+  ).toBe(true);
 });
 
 test('it declares AVATAR_NOT_ACTIVE, NODE_UNKNOWN, and NOT_FOUND on revealNodes', () => {
@@ -410,11 +428,11 @@ test('it declares AVATAR_NOT_ACTIVE, NODE_UNKNOWN, and NOT_FOUND on revealNodes'
   ]);
 });
 
-test('it declares a bespoke NODE_UNKNOWN with an explicit status on revealNodes', () => {
+test('it declares a bespoke NODE_UNKNOWN with its own status on revealNodes', () => {
   const errorMap = activityContract.revealNodes['~orpc'].errorMap;
 
   expect(errorMap).toContainKey('NODE_UNKNOWN');
-  expect(errorMap.NODE_UNKNOWN?.status).toBe(404);
+  expect(ERROR_STATUS_MAP.NODE_UNKNOWN).toBe(404);
 });
 
 test('#revealNodes round-trips a valid stamps-and-nodes output through its output schema', () => {
@@ -433,7 +451,9 @@ test('#revealNodes round-trips a valid stamps-and-nodes output through its outpu
     secretVersion: 1,
   };
 
-  expect(activityContract.revealNodes['~orpc'].outputSchema?.parse(output)).toStrictEqual(output);
+  expect(
+    requireZodSchema(activityContract.revealNodes['~orpc'].outputSchemas).parse(output),
+  ).toStrictEqual(output);
 });
 
 test('#revealNodes rejects an output whose node is missing its genesis seed', () => {
@@ -450,29 +470,33 @@ test('#revealNodes rejects an output whose node is missing its genesis seed', ()
     secretVersion: 1,
   };
 
-  const result = activityContract.revealNodes['~orpc'].outputSchema?.safeParse(output);
+  const result = requireZodSchema(activityContract.revealNodes['~orpc'].outputSchemas).safeParse(
+    output,
+  );
 
   expect(result?.error?.issues).toPartiallyContain({ path: ['nodes', 0, 'genesisSeed'] });
 });
 
 test('it generates a valid OpenAPI document from the activity contract', async () => {
   const generator = new OpenAPIGenerator({
-    schemaConverters: [new ZodToJsonSchemaConverter()],
+    converters: [new ZodToJsonSchemaConverter()],
   });
 
   const document = await generator.generate(activityContract, {
-    info: { title: 'contract-activity', version: '0.0.0' },
+    base: { info: { title: 'contract-activity', version: '0.0.0' } },
+    errorStatuses: ERROR_STATUS_MAP,
   });
 
   const pathCount = Object.keys(document.paths!).length;
 
   expect(document.openapi).toBeDefined();
   expect(pathCount).toBeGreaterThan(0);
+  expect(document.paths?.['/qa/accounts']?.post?.responses?.['422']).toBeDefined();
 });
 
 test('it declares CONFLICT, FORBIDDEN and a bespoke 422 QA_ACCOUNT_NAME_INVALID on createQAAccount', () => {
   const errorMap = activityContract.createQAAccount['~orpc'].errorMap;
 
   expect(errorMap).toContainAllKeys(['CONFLICT', 'FORBIDDEN', 'QA_ACCOUNT_NAME_INVALID']);
-  expect(errorMap.QA_ACCOUNT_NAME_INVALID.status).toBe(422);
+  expect(ERROR_STATUS_MAP.QA_ACCOUNT_NAME_INVALID).toBe(422);
 });

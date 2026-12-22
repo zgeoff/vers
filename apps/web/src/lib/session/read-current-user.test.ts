@@ -73,7 +73,7 @@ test('it rejects when the service fails in a way that is not a declared unauthor
       .catch((error: unknown) => (error instanceof Error ? error.message : null)),
   );
 
-  expect(outcome.value).toBe('Internal server error');
+  expect(outcome.value).toBe('Internal Server Error');
 });
 
 test('it rejects when the service declares a contract error other than unauthorized', async () => {

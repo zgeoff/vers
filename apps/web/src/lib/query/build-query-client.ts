@@ -2,6 +2,7 @@ import { ORPCError } from '@orpc/client';
 import * as Sentry from '@sentry/react';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { isNotFound, isRedirect } from '@tanstack/react-router';
+import { readErrorStatus } from '@vers/contract-base';
 import { LAST_KNOWN_QUERY_KEY_PREFIX } from '../offline/last-known-query-key-prefix';
 import { NetworkFailureError } from '../offline/network-failure-error';
 
@@ -30,7 +31,7 @@ function shouldRetryError(failureCount: number, error: Error): boolean {
     return false;
   }
 
-  return !(error instanceof ORPCError && error.status < 500);
+  return !(error instanceof ORPCError && readErrorStatus(error) < 500);
 }
 
 function reportUnexpectedError(error: Error): void {

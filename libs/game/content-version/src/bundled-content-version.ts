@@ -1,1 +1,1 @@
-export const BUNDLED_CONTENT_VERSION = '2';
+export const BUNDLED_CONTENT_VERSION = '3';

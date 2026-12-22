@@ -1,14 +1,12 @@
-import type { CommonORPCErrorCode } from '@orpc/client';
 import type { ErrorMap } from '@orpc/contract';
+import type { ERROR_STATUS_MAP } from './error-status-map';
 
-type StatusedErrorMap<T extends ErrorMap> = {
-  [K in keyof T]: K extends CommonORPCErrorCode
-    ? T[K] & { status?: never }
-    : T[K] & { status: number };
+type MappedErrorMap<T extends ErrorMap> = {
+  [K in keyof T]: K extends keyof typeof ERROR_STATUS_MAP ? T[K] & { status?: never } : never;
 };
 
 export function defineErrors<const T extends ErrorMap>(
-  errors: Readonly<T & NoInfer<StatusedErrorMap<T>>>,
+  errors: Readonly<T & NoInfer<MappedErrorMap<T>>>,
 ): T {
   return errors;
 }

@@ -1,6 +1,6 @@
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
+import { buildRPCLink } from '@vers/contract-base';
 import type { replayContract } from '@vers/contract-replay';
 import { createServiceToken, parseServicePrivateKey } from '@vers/service-auth';
 import type { Logger } from '@vers/service-runtime/logging';
@@ -20,14 +20,14 @@ interface MakeSendReplayWakeOptions {
 }
 
 export function makeSendReplayWake(options: MakeSendReplayWakeOptions): () => void {
-  let clientPromise: Promise<ContractRouterClient<typeof replayContract>> | undefined;
+  let clientPromise: Promise<RouterContractClient<typeof replayContract>> | undefined;
 
   const sendWakeRequest = async (signal: AbortSignal): Promise<unknown> => {
     clientPromise ??= createReplayClient();
 
     // A build failure clears the cache so the next wake retries it fresh; a wake-call failure below
     // leaves an already-resolved handle untouched, since only this await sits inside the catch.
-    let client: ContractRouterClient<typeof replayContract>;
+    let client: RouterContractClient<typeof replayContract>;
 
     try {
       client = await clientPromise;
@@ -50,16 +50,17 @@ export function makeSendReplayWake(options: MakeSendReplayWakeOptions): () => vo
   }).sendReplayWake;
 }
 
-async function createReplayClient(): Promise<ContractRouterClient<typeof replayContract>> {
+async function createReplayClient(): Promise<RouterContractClient<typeof replayContract>> {
   const privateKey = await parseServicePrivateKey(readRequiredEnv('SERVICE_AUTH_PRIVATE_KEY'));
 
   return createORPCClient(
-    new RPCLink({
-      clientInterceptors: [makeTracingInterceptor()],
+    buildRPCLink({
+      transportInterceptors: [makeTracingInterceptor()],
       headers: async () => ({
         authorization: `Bearer ${await createServiceToken({ audience: 'replay', issuer: 'service-activity', privateKey })}`,
       }),
-      url: `${readRequiredEnv('REPLAY_SERVICE_URL')}/rpc`,
+      origin: readRequiredEnv('REPLAY_SERVICE_URL'),
+      url: '/rpc',
     }),
   );
 }

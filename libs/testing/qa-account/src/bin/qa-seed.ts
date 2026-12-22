@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { createORPCClient, safe } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import type { activityContract } from '@vers/contract-activity';
 import { CreateQAAccountInputSchema } from '@vers/contract-activity';
+import { buildRPCLink } from '@vers/contract-base';
 import { runCommandLine } from '@vers/scripts';
 import { define } from 'gunshi';
 import * as z from 'zod';
@@ -16,7 +16,7 @@ import { parseQAUser } from '../parse-qa-user';
 import { QA_SEED_ARGS } from '../qa-seed-args';
 import { requireEnvVar } from '../require-env-var';
 
-type QASeedClient = ContractRouterClient<Pick<typeof activityContract, 'createQAAccount'>>;
+type QASeedClient = RouterContractClient<Pick<typeof activityContract, 'createQAAccount'>>;
 
 const PASSWORD_ENTROPY_BYTES = 20;
 
@@ -63,9 +63,10 @@ const entry = define({
     const token = requireEnvVar('QA_SEED_TOKEN', 'the web app seeds only for its QA token holder');
 
     const client: QASeedClient = createORPCClient(
-      new RPCLink({
+      buildRPCLink({
         headers: { authorization: `Bearer ${token}` },
-        url: new URL('/api/qa', options.origin).href,
+        origin: new URL(options.origin).origin,
+        url: '/api/qa',
       }),
     );
 

@@ -1,4 +1,4 @@
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import type { WorkerContract } from '../worker/worker-contract';
 
-export type WorkerClient = ContractRouterClient<WorkerContract>;
+export type WorkerClient = RouterContractClient<WorkerContract>;

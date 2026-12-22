@@ -11,11 +11,11 @@
     "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@orpc/openapi": "catalog:",
     "@vers/contract-base": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@orpc/openapi": "catalog:",
     "@orpc/zod": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

@@ -1,7 +1,8 @@
+import { DynamicLink, createORPCClient } from '@orpc/client';
+import { RPCLink } from '@orpc/client/message-port';
 import { ignoreRejection } from '@zgeoff/std';
 import { setWriterContention } from '../state/set-writer-contention';
 import { createBroadcastPort } from './create-broadcast-port';
-import { createWorkerClient } from './create-worker-client';
 import type { WorkerClient } from './types';
 
 interface CreateWebLocksClientOptions {
@@ -16,14 +17,19 @@ export function createWebLocksClient(
   createWorker();
 
   // a writer from another build refuses this tab's frames; the tab reports the contention rather
-  // than leaving every call pending
-  const client = createWorkerClient(
-    createBroadcastPort({
-      onRefused: () => {
-        setWriterContention(true);
-      },
-    }),
-  );
+  // than leaving every call pending. A refused link rejects every later call, so the next writer
+  // is reached over a fresh one
+  const port = createBroadcastPort({
+    onRefused: () => {
+      link = new RPCLink({ port });
+
+      setWriterContention(true);
+    },
+  });
+
+  let link = new RPCLink({ port });
+
+  const client: WorkerClient = createORPCClient(new DynamicLink(() => link));
 
   // oRPC's `RPCLink` has no close-notify of its own, so `pagehide` is the one teardown signal
   // every environment delivers

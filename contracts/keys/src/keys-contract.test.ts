@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
 import { keysContract } from './keys-contract';
 
 test('it declares UNAUTHORIZED, FORBIDDEN, and NOT_FOUND on deriveAvatarKey', () => {
@@ -21,11 +21,11 @@ test('it declares UNAUTHORIZED, FORBIDDEN, and NOT_FOUND on deriveScopeSecret', 
 
 test('it generates a valid OpenAPI document from the keys contract', async () => {
   const generator = new OpenAPIGenerator({
-    schemaConverters: [new ZodToJsonSchemaConverter()],
+    converters: [new ZodToJsonSchemaConverter()],
   });
 
   const document = await generator.generate(keysContract, {
-    info: { title: 'contract-keys', version: '0.0.0' },
+    base: { info: { title: 'contract-keys', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

@@ -1,13 +1,14 @@
 import type {
-  AnyContractRouter,
-  ContractProcedure,
   ErrorMap,
   InferSchemaInput,
   InferSchemaOutput,
+  ProcedureContract,
+  RouterContract,
 } from '@orpc/contract';
 import type { AnyRouter, ORPCErrorConstructorMap } from '@orpc/server';
-import { implement, isProcedure } from '@orpc/server';
+import { Procedure, implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/fetch';
+import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import { buildPathProxy } from '@zgeoff/std';
 import type { HttpHandler, HttpResponseResolver } from 'msw';
 import { http } from 'msw';
@@ -48,29 +49,24 @@ export interface MockProcedureProxy<
 }
 
 type MockServiceProxyNode<TNode, TContext extends Record<string, unknown>> =
-  TNode extends ContractProcedure<
-    infer TInputSchema,
-    infer TOutputSchema,
-    infer TErrorMap,
-    infer _TMeta
-  >
+  TNode extends ProcedureContract<infer TInputSchema, infer TOutputSchema, infer TErrorMap>
     ? MockProcedureProxy<
         InferSchemaOutput<TInputSchema>,
         InferSchemaInput<TOutputSchema>,
         TContext,
         TErrorMap
       >
-    : TNode extends AnyContractRouter
+    : TNode extends RouterContract
       ? { [K in keyof TNode]: MockServiceProxyNode<TNode[K], TContext> }
       : never;
 
 export type MockServiceProxy<
-  TContract extends AnyContractRouter,
+  TContract extends RouterContract,
   TContext extends Record<string, unknown>,
 > = MockServiceProxyNode<TContract, TContext>;
 
 export interface MockServiceOptions<
-  TContract extends AnyContractRouter,
+  TContract extends RouterContract,
   TContext extends Record<string, unknown>,
 > {
   baseUrl: string;
@@ -82,7 +78,7 @@ export interface MockServiceOptions<
 
 interface UntypedMockServiceOptions {
   baseUrl: string;
-  contract: AnyContractRouter;
+  contract: RouterContract;
   resolveContext: (request: Request) => Promise<Record<string, unknown>> | Record<string, unknown>;
 }
 
@@ -91,7 +87,7 @@ interface MockLeaf {
 }
 
 export function buildContractMock<
-  TContract extends AnyContractRouter,
+  TContract extends RouterContract,
   TContext extends Record<string, unknown>,
 >(
   options: Readonly<MockServiceOptions<TContract, TContext>>,
@@ -150,7 +146,7 @@ function makeProcedureResolver(
 
     const router = buildNestedRouter(path, leaf);
 
-    const rpcHandler = new RPCHandler(router);
+    const rpcHandler = new RPCHandler(router, { errorStatuses: ERROR_STATUS_MAP });
 
     const handled = await rpcHandler.handle(info.request, {
       context,
@@ -166,7 +162,7 @@ function makeProcedureResolver(
 }
 
 interface BuildMockProcedureOptions {
-  readonly contract: AnyContractRouter;
+  readonly contract: RouterContract;
   readonly path: ReadonlyArray<string>;
   readonly request: Request;
   readonly mock: unknown;
@@ -195,7 +191,10 @@ function buildMockProcedure(options: BuildMockProcedureOptions): AnyRouter {
     makeMockProcedureHandler(options.request, options.mock, options.onRawResponse),
   ]);
 
-  invariant(isProcedure(procedure), `buildContractMock: ${path.join('.')} built no procedure`);
+  invariant(
+    procedure instanceof Procedure,
+    `buildContractMock: ${path.join('.')} built no procedure`,
+  );
 
   return procedure;
 }

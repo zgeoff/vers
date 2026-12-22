@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
 import { verificationContract } from './verification-contract';
 
 test('it declares verifyCode returning VerificationData with typed errors, not a nullable', () => {
   const verifyCodeDef = verificationContract.verifyCode['~orpc'];
 
-  expect(verifyCodeDef.outputSchema).toBeDefined();
+  expect(verifyCodeDef.outputSchemas).toBeDefined();
 
   expect(verifyCodeDef.errorMap).toContainAllKeys([
     'INVALID_CODE',
@@ -21,11 +21,11 @@ test('it declares no errors on getVerification', () => {
 
 test('it generates a valid OpenAPI document from the verification contract', async () => {
   const generator = new OpenAPIGenerator({
-    schemaConverters: [new ZodToJsonSchemaConverter()],
+    converters: [new ZodToJsonSchemaConverter()],
   });
 
   const document = await generator.generate(verificationContract, {
-    info: { title: 'contract-verification', version: '0.0.0' },
+    base: { info: { title: 'contract-verification', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

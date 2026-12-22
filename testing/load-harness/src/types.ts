@@ -1,4 +1,4 @@
-import type { ContractRouterClient } from '@orpc/contract';
+import type { RouterContractClient } from '@orpc/contract';
 import type {
   BuildSnapshot,
   CheckpointBatchEntry,
@@ -29,7 +29,7 @@ export interface LoadStack {
   readonly versions: LoadEngineVersions;
 }
 
-export type PlayerClient = ContractRouterClient<typeof activityContract>;
+export type PlayerClient = RouterContractClient<typeof activityContract>;
 
 export interface LoadPlayerAccount {
   readonly avatarID: string;

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@faker-js/faker": "catalog:",
+    "@orpc/openapi": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
     "@vers/contract-activity": "workspace:*",
     "@vers/contract-base": "workspace:*",
@@ -20,7 +21,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@orpc/openapi": "catalog:",
     "@orpc/zod": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

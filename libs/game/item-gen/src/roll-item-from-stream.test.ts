@@ -5,7 +5,7 @@ import { ITEM_INTERPRETERS } from './item-interpreters';
 import { rollItemFromStream } from './roll-item-from-stream';
 import type { LootTables } from './types';
 
-test.each(['1', '2'])(
+test.each(['1', '2', '3'])(
   'it rolls content version %s tables in the frozen draw order those versions shipped with',
   (contentVersion) => {
     const tables: LootTables = {

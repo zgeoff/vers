@@ -1,3 +1,4 @@
+import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
 import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
 import * as z from 'zod';
@@ -115,11 +116,13 @@ const QAAccountNameInvalidDataSchema = z.object({ reason: QAAccountNameInvalidRe
 
 export const activityContract = {
   advanceActivity: authedRoute
-    .route({
-      method: 'POST',
-      path: '/activities/{activityID}/advance',
-      summary: 'Bulk mint-and-append offline catch-up continuations onto an activity chain',
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/activities/{activityID}/advance',
+        summary: 'Bulk mint-and-append offline catch-up continuations onto an activity chain',
+      }),
+    )
     .input(
       z
         .object({
@@ -161,27 +164,22 @@ export const activityContract = {
         ACTIVITY_CAPPED: {
           data: AdvanceBailDataSchema,
           message: "A continuation's tail exceeds the avatar's accrued offline-progress budget",
-          status: 409,
         },
         ACTIVITY_TERMINAL: {
           data: AdvanceTerminalDataSchema,
           message: 'A continuation targets an activity that already reached a terminal status',
-          status: 409,
         },
         AVATAR_NOT_ACTIVE: {
           data: AvatarNotActiveDataSchema,
           message: "An activity start admission's avatar is not the account's active one",
-          status: 409,
         },
         CHAIN_QUARANTINED: {
           data: AdvanceBailDataSchema,
           message: 'The chain is quarantined pending replay adjudication',
-          status: 409,
         },
         CHECKPOINT_INVALID: {
           data: AdvanceCheckpointInvalidDataSchema,
           message: "A continuation's checkpoint tail failed structural or cross-check validation",
-          status: 422,
         },
         CONFLICT: {
           data: ConflictDataSchema,
@@ -190,38 +188,35 @@ export const activityContract = {
         NODE_NOT_REVEALED: {
           data: z.object({}),
           message: "An activity start's scope has no revealed chain to anchor against",
-          status: 409,
         },
         NODE_UNKNOWN: {
           data: z.object({}),
           message: "An activity start admission's scope node is not registered on the world map",
-          status: 404,
         },
         NOT_FOUND: { data: z.object({}), message: 'No activity with that id' },
         SESSION_EVICTED: {
           data: AdvanceBailDataSchema,
           message: "The submitting session is no longer the activity's writer",
-          status: 403,
         },
         SIM_VERSION_EXPIRED: {
           data: SimVersionProblemDataSchema,
           message: "An activity start admission's stamped sim version is past retention",
-          status: 410,
         },
         SIM_VERSION_UNKNOWN: {
           data: SimVersionProblemDataSchema,
           message: "An activity start admission's stamped sim version is not registered",
-          status: 409,
         },
       }),
     ),
 
   createQAAccount: publicRoute
-    .route({
-      method: 'POST',
-      path: '/qa/accounts',
-      summary: 'Create a QA account at a level, with verified runs simulated on the server',
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/qa/accounts',
+        summary: 'Create a QA account at a level, with verified runs simulated on the server',
+      }),
+    )
     .input(CreateQAAccountInputSchema)
     .output(QAAccountSchema)
     .errors(
@@ -237,17 +232,18 @@ export const activityContract = {
         QA_ACCOUNT_NAME_INVALID: {
           data: QAAccountNameInvalidDataSchema,
           message: 'The name yields no valid QA account',
-          status: 422,
         },
       }),
     ),
 
   getActivityRewards: authedRoute
-    .route({
-      method: 'GET',
-      path: '/activities/{activityID}/rewards',
-      summary: "Get an activity's revealed reward-slot contents",
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/activities/{activityID}/rewards',
+        summary: "Get an activity's revealed reward-slot contents",
+      }),
+    )
     .input(z.object({ activityID: z.string(), afterChainIndex: z.int().min(0).optional() }))
     .output(z.object({ items: z.array(RevealedRewardSchema), verifiedHead: z.int() }))
     .errors(
@@ -257,20 +253,24 @@ export const activityContract = {
     ),
 
   getAvatarProgression: authedRoute
-    .route({
-      method: 'GET',
-      path: '/avatars/{avatarID}/progression',
-      summary: "Get an avatar's settled xp/level plus pending unsettled xp deltas",
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/avatars/{avatarID}/progression',
+        summary: "Get an avatar's settled xp/level plus pending unsettled xp deltas",
+      }),
+    )
     .input(z.object({ avatarID: z.string() }))
     .output(AvatarProgressionSchema.nullable()),
 
   getContentDocument: authedRoute
-    .route({
-      method: 'GET',
-      path: '/content/{contentVersion}',
-      summary: "Get a published content version's document",
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/content/{contentVersion}',
+        summary: "Get a published content version's document",
+      }),
+    )
     .input(z.object({ contentVersion: z.string() }))
     .output(ContentDocumentSchema)
     .errors(
@@ -280,20 +280,24 @@ export const activityContract = {
     ),
 
   getCurrentActivity: authedRoute
-    .route({
-      method: 'GET',
-      path: '/avatars/{avatarID}/activity',
-      summary: 'Get the active activity for an avatar owned by the caller',
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/avatars/{avatarID}/activity',
+        summary: 'Get the active activity for an avatar owned by the caller',
+      }),
+    )
     .input(z.object({ avatarID: z.string() }))
     .output(ActivityDataSchema.nullable()),
 
   getLatestActivityProgress: authedRoute
-    .route({
-      method: 'GET',
-      path: '/avatars/{avatarID}/activity/progress',
-      summary: "Get an avatar's latest activity and its resume progress",
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/avatars/{avatarID}/activity/progress',
+        summary: "Get an avatar's latest activity and its resume progress",
+      }),
+    )
     .input(z.object({ avatarID: z.string() }))
     .output(
       z.object({
@@ -317,11 +321,13 @@ export const activityContract = {
     ),
 
   getRevealedNodes: authedRoute
-    .route({
-      method: 'GET',
-      path: '/avatars/{avatarID}/revealed-nodes',
-      summary: "Get the disclosed content for an avatar's revealed world-map cells in a viewport",
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/avatars/{avatarID}/revealed-nodes',
+        summary: "Get the disclosed content for an avatar's revealed world-map cells in a viewport",
+      }),
+    )
     .input(
       z
         .object({ avatarID: z.string(), viewport: ViewportSchema })
@@ -353,11 +359,13 @@ export const activityContract = {
     ),
 
   resumeActivity: authedRoute
-    .route({
-      method: 'POST',
-      path: '/activities/{activityID}/resume',
-      summary: "Take over as an active activity's writer session",
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/activities/{activityID}/resume',
+        summary: "Take over as an active activity's writer session",
+      }),
+    )
     .input(z.object({ activityID: z.string() }))
     .output(ActivityDataSchema)
     .errors(
@@ -367,11 +375,13 @@ export const activityContract = {
     ),
 
   revealNodes: authedRoute
-    .route({
-      method: 'POST',
-      path: '/avatars/{avatarID}/revealed-nodes',
-      summary: "Mint genesis chains for an avatar's newly revealed world-map nodes",
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/avatars/{avatarID}/revealed-nodes',
+        summary: "Mint genesis chains for an avatar's newly revealed world-map nodes",
+      }),
+    )
     .input(
       z.object({
         avatarID: z.string(),
@@ -384,23 +394,23 @@ export const activityContract = {
         AVATAR_NOT_ACTIVE: {
           data: AvatarNotActiveDataSchema,
           message: "The account's active avatar is not the one revealing",
-          status: 409,
         },
         NODE_UNKNOWN: {
           data: z.object({}),
           message: 'The scope node is not registered on the world map',
-          status: 404,
         },
         NOT_FOUND: { data: z.object({}), message: 'Avatar not found' },
       }),
     ),
 
   stopActivity: authedRoute
-    .route({
-      method: 'POST',
-      path: '/activities/stop',
-      summary: 'Stop the active activity for an avatar owned by the caller',
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/activities/stop',
+        summary: 'Stop the active activity for an avatar owned by the caller',
+      }),
+    )
     .input(
       z.object({
         activityID: z.string().optional(),
@@ -414,17 +424,18 @@ export const activityContract = {
         SESSION_EVICTED: {
           data: z.object({}),
           message: "The stopping session is no longer the activity's writer",
-          status: 403,
         },
       }),
     ),
 
   trackActivityProgress: authedRoute
-    .route({
-      method: 'POST',
-      path: '/activities/{activityID}/checkpoints',
-      summary: "Append a checkpoint batch to an activity's stream",
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/activities/{activityID}/checkpoints',
+        summary: "Append a checkpoint batch to an activity's stream",
+      }),
+    )
     .input(
       z.object({
         activityID: z.string(),
@@ -438,17 +449,14 @@ export const activityContract = {
         ACTIVITY_CAPPED: {
           data: CappedDataSchema,
           message: "Checkpoint batch exceeds the avatar's accrued offline-progress budget",
-          status: 409,
         },
         ACTIVITY_TERMINAL: {
           data: TerminalStatusDataSchema,
           message: 'The activity has reached a terminal status and accepts no further appends',
-          status: 409,
         },
         CHECKPOINT_INVALID: {
           data: CheckpointInvalidDataSchema,
           message: 'Checkpoint batch failed structural validation',
-          status: 422,
         },
         CONFLICT: {
           data: ConflictDataSchema,
@@ -458,17 +466,18 @@ export const activityContract = {
         SESSION_EVICTED: {
           data: z.object({}),
           message: "The submitting session is no longer the activity's writer",
-          status: 403,
         },
       }),
     ),
 
   updateFailureAction: authedRoute
-    .route({
-      method: 'PUT',
-      path: '/avatars/{avatarID}/activity/failure-action',
-      summary: "Persist an avatar's failure-action preference",
-    })
+    .meta(
+      openapi({
+        method: 'PUT',
+        path: '/avatars/{avatarID}/activity/failure-action',
+        summary: "Persist an avatar's failure-action preference",
+      }),
+    )
     .input(z.object({ avatarID: z.string(), failureAction: ActivityFailureActionSchema }))
     .output(z.object({ failureAction: ActivityFailureActionSchema }))
     .errors(

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
-import { RPCLink } from '@orpc/client/fetch';
+import { buildRPCLink } from '@vers/contract-base';
 import { resolveServiceURL } from '@vers/mock-services';
 import { mockActivityService } from '@vers/mock-services/activity';
 import { waitFor } from '@zgeoff/testing';
@@ -28,8 +28,8 @@ function setupTest(
   }> = {},
 ) {
   const clock = new SimulatedClock();
-  const link = new RPCLink({ url: `${resolveServiceURL('activity')}/rpc` });
 
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
   const onAcked = config.onAcked ?? mock<(activityID: string, appendedHead: number) => void>();
   const onInvalid = mock<(activityID: string, reason: string, traceID?: string) => void>();

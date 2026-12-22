@@ -1,3 +1,4 @@
+import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
 import * as z from 'zod';
 import { PendingTransactionDataSchema } from './pending-transaction-data-schema';
@@ -12,7 +13,7 @@ const TransactionMismatchDataSchema = z.object({
 
 export const sessionContract = {
   createSession: publicRoute
-    .route({ method: 'POST', path: '/sessions', summary: 'Create a session' })
+    .meta(openapi({ method: 'POST', path: '/sessions', summary: 'Create a session' }))
     .input(
       z.object({
         expiresAt: z.coerce.date().optional(),
@@ -24,31 +25,37 @@ export const sessionContract = {
     .output(SessionDataSchema),
 
   deleteSession: authedRoute
-    .route({ method: 'DELETE', path: '/sessions/me', summary: "Delete the caller's session" })
+    .meta(
+      openapi({ method: 'DELETE', path: '/sessions/me', summary: "Delete the caller's session" }),
+    )
     .input(z.object({ id: z.string() }))
     .output(z.object({})),
 
   getSession: authedRoute
-    .route({ method: 'GET', path: '/sessions/me', summary: "Get one of the caller's sessions" })
+    .meta(
+      openapi({ method: 'GET', path: '/sessions/me', summary: "Get one of the caller's sessions" }),
+    )
     .input(z.object({ id: z.string() }))
     .output(SessionDataSchema.nullable()),
 
   getSessions: authedRoute
-    .route({ method: 'GET', path: '/sessions', summary: "List the caller's sessions" })
+    .meta(openapi({ method: 'GET', path: '/sessions', summary: "List the caller's sessions" }))
     .input(z.object({}))
     .output(z.array(SessionDataSchema)),
 
   getSigningKeys: publicRoute
-    .route({
-      method: 'GET',
-      path: '/sessions/signing-keys',
-      summary: 'List the public keys session tokens verify against',
-    })
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/sessions/signing-keys',
+        summary: 'List the public keys session tokens verify against',
+      }),
+    )
     .input(z.object({}))
     .output(SigningKeySetSchema),
 
   refreshTokens: publicRoute
-    .route({ method: 'POST', path: '/sessions/refresh', summary: 'Rotate session tokens' })
+    .meta(openapi({ method: 'POST', path: '/sessions/refresh', summary: 'Rotate session tokens' }))
     .input(z.object({ id: z.string(), refreshToken: z.string() }))
     .output(SessionTokensSchema)
     .errors(
@@ -57,23 +64,23 @@ export const sessionContract = {
         REFRESH_TOKEN_REUSED: {
           data: z.object({}),
           message: 'Refresh token has already been used',
-          status: 401,
         },
         SESSION_EXPIRED: {
           data: z.object({}),
           message: 'Session has expired',
-          status: 401,
         },
       }),
     ),
 
   stepUp: {
     consumeGrant: publicRoute
-      .route({
-        method: 'POST',
-        path: '/sessions/step-up/grants/consume',
-        summary: 'Redeem a step-up grant once for the action, target, and session it names',
-      })
+      .meta(
+        openapi({
+          method: 'POST',
+          path: '/sessions/step-up/grants/consume',
+          summary: 'Redeem a step-up grant once for the action, target, and session it names',
+        }),
+      )
       .input(
         z.object({
           action: SecureActionSchema,
@@ -85,11 +92,13 @@ export const sessionContract = {
       .output(z.object({ consumed: z.boolean() })),
 
     consumePendingTransaction: publicRoute
-      .route({
-        method: 'POST',
-        path: '/sessions/step-up/pending-transactions/{id}/consume',
-        summary: 'Atomically consume a pending step-up transaction and issue its grant',
-      })
+      .meta(
+        openapi({
+          method: 'POST',
+          path: '/sessions/step-up/pending-transactions/{id}/consume',
+          summary: 'Atomically consume a pending step-up transaction and issue its grant',
+        }),
+      )
       .input(
         z.object({
           action: SecureActionSchema,
@@ -106,17 +115,18 @@ export const sessionContract = {
           TRANSACTION_MISMATCH: {
             data: TransactionMismatchDataSchema,
             message: 'Pending transaction does not match the consuming request',
-            status: 422,
           },
         }),
       ),
 
     createPendingTransaction: publicRoute
-      .route({
-        method: 'POST',
-        path: '/sessions/step-up/pending-transactions',
-        summary: 'Create a pending step-up transaction',
-      })
+      .meta(
+        openapi({
+          method: 'POST',
+          path: '/sessions/step-up/pending-transactions',
+          summary: 'Create a pending step-up transaction',
+        }),
+      )
       .input(
         z.object({
           action: SecureActionSchema,
@@ -137,20 +147,24 @@ export const sessionContract = {
       ),
 
     getPendingTransaction: publicRoute
-      .route({
-        method: 'GET',
-        path: '/sessions/step-up/pending-transactions/{id}',
-        summary: 'Get a pending step-up transaction',
-      })
+      .meta(
+        openapi({
+          method: 'GET',
+          path: '/sessions/step-up/pending-transactions/{id}',
+          summary: 'Get a pending step-up transaction',
+        }),
+      )
       .input(z.object({ id: z.string() }))
       .output(PendingTransactionDataSchema.nullable()),
 
     recordFailedAttempt: publicRoute
-      .route({
-        method: 'POST',
-        path: '/sessions/step-up/pending-transactions/{id}/attempts',
-        summary: 'Record a failed step-up verification attempt',
-      })
+      .meta(
+        openapi({
+          method: 'POST',
+          path: '/sessions/step-up/pending-transactions/{id}/attempts',
+          summary: 'Record a failed step-up verification attempt',
+        }),
+      )
       .input(z.object({ id: z.string() }))
       .output(z.object({ attemptsRemaining: z.int() }))
       .errors(
@@ -160,11 +174,13 @@ export const sessionContract = {
       ),
 
     reserveAttempt: publicRoute
-      .route({
-        method: 'POST',
-        path: '/sessions/step-up/pending-transactions/{id}/reserve-attempt',
-        summary: 'Atomically reserve one verification attempt before its code is checked',
-      })
+      .meta(
+        openapi({
+          method: 'POST',
+          path: '/sessions/step-up/pending-transactions/{id}/reserve-attempt',
+          summary: 'Atomically reserve one verification attempt before its code is checked',
+        }),
+      )
       .input(z.object({ id: z.string() }))
       .output(z.object({ attemptsRemaining: z.int() }))
       .errors(
@@ -178,11 +194,13 @@ export const sessionContract = {
   },
 
   verifySession: publicRoute
-    .route({
-      method: 'POST',
-      path: '/sessions/verify',
-      summary: 'Complete a 2FA-gated login, signing the user out of every other session',
-    })
+    .meta(
+      openapi({
+        method: 'POST',
+        path: '/sessions/verify',
+        summary: 'Complete a 2FA-gated login, signing the user out of every other session',
+      }),
+    )
     .input(z.object({ id: z.string() }))
     .output(SessionTokensSchema)
     .errors(

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
 import { userContract } from './user-contract';
 
 test('it declares the CONFLICT error with a field discriminator on createUser', () => {
@@ -13,11 +13,11 @@ test('it declares no errors on verifyPassword', () => {
 
 test('it generates a valid OpenAPI document from the user contract', async () => {
   const generator = new OpenAPIGenerator({
-    schemaConverters: [new ZodToJsonSchemaConverter()],
+    converters: [new ZodToJsonSchemaConverter()],
   });
 
   const document = await generator.generate(userContract, {
-    info: { title: 'contract-user', version: '0.0.0' },
+    base: { info: { title: 'contract-user', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

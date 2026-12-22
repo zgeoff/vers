@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
-import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4';
+import { ZodToJsonSchemaConverter } from '@orpc/zod';
 import { avatarContract } from './avatar-contract';
 
 test('it declares UNAUTHORIZED and FORBIDDEN on every owner-scoped procedure', () => {
@@ -16,11 +16,11 @@ test('it declares CONFLICT on createAvatar', () => {
 
 test('it generates a valid OpenAPI document from the avatar contract', async () => {
   const generator = new OpenAPIGenerator({
-    schemaConverters: [new ZodToJsonSchemaConverter()],
+    converters: [new ZodToJsonSchemaConverter()],
   });
 
   const document = await generator.generate(avatarContract, {
-    info: { title: 'contract-avatar', version: '0.0.0' },
+    base: { info: { title: 'contract-avatar', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

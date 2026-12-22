@@ -106,8 +106,6 @@ test('it shows no refusal and keeps the start when the network fails on the rese
           avatarID: row.avatarID,
           reason: 'stale-chain-head',
         },
-        defined: true,
-        status: 409,
       });
     },
     () => HttpResponse.error(),

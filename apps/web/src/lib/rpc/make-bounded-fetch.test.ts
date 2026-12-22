@@ -20,11 +20,10 @@ test('it aborts a hung mutation at the single-attempt bound and reports SERVICE_
   const boundedFetch = makeBoundedFetch({ clock, isRetryable: () => false, service: 'avatar' });
 
   const pending = boundedFetch(
-    new Request('http://bounded.test/rpc/proc', { method: 'POST' }),
-    {},
+    'http://bounded.test/rpc/proc',
+    { method: 'POST' },
     { context: {} },
     ['proc'],
-    undefined,
   );
 
   await waitFor(() => {
@@ -60,11 +59,10 @@ test('it resends a retryable call with its body intact after the first attempt i
   const boundedFetch = makeBoundedFetch({ clock, isRetryable: () => true, service: 'avatar' });
 
   const pending = boundedFetch(
-    new Request('http://bounded.test/rpc/proc', { body: '{"json":{}}', method: 'POST' }),
-    {},
+    'http://bounded.test/rpc/proc',
+    { body: '{"json":{}}', method: 'POST' },
     { context: {} },
     ['proc'],
-    undefined,
   );
 
   await waitFor(() => {
@@ -99,11 +97,10 @@ test("it rethrows a caller's own abort instead of converting it to SERVICE_UNAVA
   });
 
   const pending = boundedFetch(
-    new Request('http://bounded.test/rpc/proc', { method: 'POST', signal: controller.signal }),
-    {},
+    'http://bounded.test/rpc/proc',
+    { method: 'POST', signal: controller.signal },
     { context: {} },
     ['proc'],
-    undefined,
   );
 
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
