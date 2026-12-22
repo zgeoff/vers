@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test';
+import { buildContractMock } from '@vers/client-test-utils/orpc';
+import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
+import { SERVICE_URLS } from '../../lib/rpc/service-urls';
+import { network } from '../../mocks/network';
 import { buildFormData } from '../../test-utils/build-form-data';
 import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
@@ -50,6 +54,28 @@ test('it reports a form error for a code that fails verification', async () => {
   invariant(!(outcome.value instanceof Response), 'expected a submission result');
 
   expect(outcome.value.error).toStrictEqual({ '': ['Invalid or expired code'] });
+});
+
+test('it throws when the code check fails to run, rather than reporting the code as wrong', () => {
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  network.use(
+    mockVerification.verifyCode.handler(() => {
+      throw new Error('the verification service is unreachable');
+    }),
+  );
+
+  const promise = withRequestContext({}, () =>
+    verifyOTPHandler(
+      buildFormData({ code: '123456', target: 'wren@vers.test', type: 'change-email' }),
+    ),
+  );
+
+  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
 
 test('it records the verified email and redirects to onboarding', async () => {
