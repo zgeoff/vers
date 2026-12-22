@@ -44,8 +44,9 @@ WORKDIR /app/services/${SERVICE}
 # each entrypoint a service has becomes the binary its fly.toml and scheduled machines run:
 # serve.ts the server, drain.ts the scheduled replay drain, serve-provider.ts the per-version
 # replay provider, and sweep.ts the scheduled email sweep. musl matches the alpine runtime below.
-# --development keeps the message on each failed invariant: a production build drops it. The server
-# still runs in production mode, which it reads from NODE_ENV at run time.
+# --development keeps the message on each failed invariant: a production build drops it. It also
+# replaces each `process.env.NODE_ENV` with "development", so code that needs the run's own value
+# reads `globalThis.process.env.NODE_ENV`.
 RUN mkdir /tmp/bin && \
   for entry in serve:server drain:drain serve-provider:provider sweep:sweep; do \
     source="src/${entry%%:*}.ts"; \
