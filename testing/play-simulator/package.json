@@ -1,0 +1,42 @@
+{
+  "name": "@vers/play-simulator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "chaos": "bun test --timeout 3600000 ./src/run-chaos-seeds.ts",
+    "test": "bun test --randomize",
+    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@orpc/server": "catalog:",
+    "@vers/contract-activity": "workspace:*",
+    "@vers/db": "workspace:*",
+    "@vers/game-utils": "workspace:*",
+    "@vers/idle-client": "workspace:*",
+    "@vers/idle-core": "workspace:*",
+    "@vers/mock-services": "workspace:*",
+    "@vers/service-activity": "workspace:*",
+    "@vers/service-replay": "workspace:*",
+    "@vers/service-test-utils": "workspace:*",
+    "@vers/service-utils": "workspace:*",
+    "@vers/sim-registry": "workspace:*",
+    "@vers/test-utils": "workspace:*",
+    "@vers/worldmap-core": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "jose": "catalog:",
+    "kysely": "catalog:",
+    "postgres": "catalog:",
+    "pure-rand": "catalog:",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "typescript": "catalog:"
+  }
+}

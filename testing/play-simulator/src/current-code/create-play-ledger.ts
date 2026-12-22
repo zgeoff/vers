@@ -1,0 +1,151 @@
+import type { CheckpointBatchEntry } from '@vers/contract-activity';
+import { ActivityCheckpointType, isTerminalCheckpointType } from '@vers/idle-core';
+import { z } from 'zod';
+import type { DeviceName, PlayRecord } from '../types';
+
+const EarnedPayloadSchema = z.object({
+  rewards: z.object({ xp: z.number() }),
+  rewardSlots: z.array(z.unknown()),
+  type: z.string(),
+});
+
+type PlayStep = Pick<CheckpointBatchEntry, 'hash' | 'payload' | 'version'>;
+
+export interface PlayLedger {
+  readonly readRecord: (
+    readStoredSteps: (keys: ReadonlyArray<string>) => Promise<ReadonlySet<string>>,
+  ) => Promise<PlayRecord>;
+  readonly recordContinued: (fightID: string, nextFightID: string) => void;
+  readonly recordDelivered: (fightID: string, steps: ReadonlyArray<PlayStep>) => void;
+  readonly recordFight: (fightID: string, place: string) => void;
+  readonly recordGivenUp: (device: DeviceName) => void;
+  readonly recordSaved: (device: DeviceName, fightID: string, step: PlayStep) => void;
+  readonly recordUnclear: (fightID: string, steps: ReadonlyArray<PlayStep>) => void;
+}
+
+// two fights that start from the same position share their hashes, so a step is known by both
+export function buildStepKey(fightID: string, hash: string): string {
+  return `${fightID}/${hash}`;
+}
+
+interface LedgerStep {
+  readonly fightID: string;
+  readonly items: number;
+  readonly type: string;
+  readonly version: number;
+  readonly xp: number;
+}
+
+// What the devices saved and what the game took, seen from the two edges of the client: the storage
+// it writes to and the requests it sends. It never reads how the game judged a fight.
+export function createPlayLedger(): PlayLedger {
+  const steps = new Map<string, LedgerStep>();
+  const places = new Map<string, string>();
+  const savedBy = new Map<string, DeviceName>();
+  const delivered = new Set<string>();
+  const unclear = new Set<string>();
+
+  const recordStep = (fightID: string, step: PlayStep): string => {
+    const key = buildStepKey(fightID, step.hash);
+
+    if (steps.has(key)) {
+      return key;
+    }
+
+    const payload = EarnedPayloadSchema.parse(step.payload);
+
+    steps.set(key, {
+      fightID,
+      items: payload.rewardSlots.length,
+      type: payload.type,
+      version: step.version,
+      xp: payload.rewards.xp,
+    });
+
+    return key;
+  };
+
+  return {
+    readRecord: async (readStoredSteps) => {
+      const stored = await readStoredSteps([...unclear].filter((key) => !delivered.has(key)));
+
+      const taken = [...steps].filter(([key]) => delivered.has(key) || stored.has(key));
+      const missing = [...savedBy.keys()].filter((key) => !delivered.has(key) && !stored.has(key));
+
+      return {
+        ...buildEarnings(
+          taken.map(([, step]) => step),
+          places,
+        ),
+        missingFights: [...new Set(missing.map((key) => steps.get(key)?.fightID ?? key))],
+      };
+    },
+    recordContinued: (fightID, nextFightID) => {
+      const place = places.get(fightID);
+
+      if (place !== undefined) {
+        places.set(nextFightID, place);
+      }
+    },
+    recordDelivered: (fightID, deliveredSteps) => {
+      for (const step of deliveredSteps) {
+        delivered.add(recordStep(fightID, step));
+      }
+    },
+    recordFight: (fightID, place) => {
+      places.set(fightID, place);
+    },
+    recordGivenUp: (device) => {
+      for (const [key, owner] of savedBy) {
+        if (owner === device && !delivered.has(key)) {
+          savedBy.delete(key);
+        }
+      }
+    },
+    recordSaved: (device, fightID, step) => {
+      savedBy.set(recordStep(fightID, step), device);
+    },
+    recordUnclear: (fightID, unclearSteps) => {
+      for (const step of unclearSteps) {
+        unclear.add(recordStep(fightID, step));
+      }
+    },
+  };
+}
+
+const COMPLETED_TYPE: string = ActivityCheckpointType.Completed;
+
+function buildEarnings(
+  taken: ReadonlyArray<LedgerStep>,
+  places: ReadonlyMap<string, string>,
+): Omit<PlayRecord, 'missingFights'> {
+  const clears = new Set<string>();
+
+  const fights = Map.groupBy(taken, (step) => step.fightID);
+  let xp = 0;
+
+  // the map keeps the order the fights were first seen in, which is the order they were played: a
+  // loss stops at zero XP, so the order decides the total
+  for (const [fightID, fight] of fights) {
+    const last = fight.toSorted((left, right) => left.version - right.version).at(-1);
+
+    // the step that ends a fight carries the fight's whole total, and every other step its own gain
+    const total =
+      last !== undefined && isTerminalCheckpointType(last.type)
+        ? last.xp
+        : fight.reduce((sum, step) => sum + step.xp, 0);
+
+    xp = Math.max(0, xp + total);
+
+    if (last?.type === COMPLETED_TYPE) {
+      clears.add(places.get(fightID) ?? 'unknown');
+    }
+  }
+
+  return {
+    deliveredClears: [...clears].toSorted(),
+    deliveredFights: fights.size,
+    deliveredItems: taken.reduce((sum, step) => sum + step.items, 0),
+    deliveredXP: xp,
+  };
+}

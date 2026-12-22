@@ -62,6 +62,9 @@
     "testing/service-test-utils": {
       "entry": ["src/bun/fixtures/*.fixture.ts"]
     },
+    "testing/play-simulator": {
+      "entry": ["src/run-chaos-seeds.ts", "src/mocks/network.ts"]
+    },
     "testing/load-harness": {
       "entry": ["src/bin/*.ts"]
     },
