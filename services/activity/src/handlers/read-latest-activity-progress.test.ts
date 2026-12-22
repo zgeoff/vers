@@ -357,3 +357,36 @@ test('it returns the simulated time the avatar has accrued since its meter last 
 
   expect(progress.simBudgetMs).toBeWithin(65_000, 75_000);
 });
+
+test('it returns no more simulated time than the service accepts at once', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
+
+  const avatar = await createAvatarRow(ctx.db, {
+    simBudgetMs: 50_000,
+    simMeteredAt: new Date(Date.now() - 60_000),
+    userId: viewer.user.id,
+  });
+
+  await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
+  await createActivityRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
+
+  const wakeLifetime = new AbortController();
+
+  onTestFinished(() => {
+    wakeLifetime.abort();
+  });
+
+  const service = await createActivityService({
+    db: ctx.db,
+    simTimeCapMs: 20_000,
+    wakeSignal: wakeLifetime.signal,
+  });
+
+  const client = buildRPCTestClient<ActivityContract>(service.app, { token: viewer.token });
+
+  const progress = await client.getLatestActivityProgress({ avatarID: avatar.id });
+
+  expect(progress.simBudgetMs).toBe(20_000);
+});

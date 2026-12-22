@@ -80,13 +80,9 @@ export async function resolveActivityStartRow(
       ),
     );
   } catch (error: unknown) {
-    if (!isUniqueViolation(error)) {
-      throw error;
-    }
-
-    // The mint's insert lost to another row already minted at this client id — resolved here,
-    // outside any transaction, since the one that just rolled back cannot run another statement
-    // once a constraint violation has poisoned it.
+    // The mint's insert lost to another row already minted at this client id, or that row played on
+    // and moved the anchor first. Resolved here, outside any transaction, since a constraint
+    // violation poisons the one that just rolled back.
     const recovered = await resolveActivityStartAdmissionCollision(
       deps.db,
       activityStart,
@@ -94,6 +90,10 @@ export async function resolveActivityStartRow(
     );
 
     if (recovered.kind === 'refused') {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+
       const outcome: BailOutcome = {
         activityID: opts.input.activityID,
         appendedHead: 0,
