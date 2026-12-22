@@ -78,10 +78,19 @@ export async function runStartFlow(
   await context.writeMintedActivityStart(row);
 
   if (isSuperseded(context, token)) {
+    await context.getOutbox().removeMintedActivityStart(row);
+
     return { kind: 'failed' };
   }
 
-  return setLiveStartedRow(context, token, row, signals);
+  try {
+    return await setLiveStartedRow(context, token, row, signals);
+  } catch (error) {
+    // the fight never ran, so no later start may name it as the one before
+    await context.getOutbox().removeMintedActivityStart(row);
+
+    throw error;
+  }
 }
 
 function isSuperseded(context: WorkerContext, token: string): boolean {

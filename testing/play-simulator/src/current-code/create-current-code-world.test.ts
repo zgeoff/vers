@@ -213,3 +213,84 @@ test('it plays out the time away in a fight that started with no connection', as
   expect(player.heldFights).toStrictEqual([]);
   expect(player.xp).toBeGreaterThan(1000);
 });
+
+test('it pays for fights played after an offline fight that was lost', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.dropConnection('laptop');
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(3000);
+  await world.closeTab('laptop');
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.passTime(360_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it pays for fights played after one that was stopped before its first save', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.passTime(360_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.deliveredFights).toBe(2);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it pays for a fight played after two start taps that failed with no connection', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.startFight('laptop', 0);
+  await world.restoreConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.passTime(360_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.missingFights).toStrictEqual([]);
+  expect(play.deliveredFights).toBe(2);
+  expect(player.xp).toBe(play.deliveredXP);
+});

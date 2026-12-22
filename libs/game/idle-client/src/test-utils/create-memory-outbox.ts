@@ -116,6 +116,16 @@ export function createMemoryOutbox(): Outbox {
     removeMintedActivityStart: (row) => {
       starts.delete(row.id);
 
+      for (const start of starts.values()) {
+        if (start.predecessorActivityID === row.id) {
+          starts.set(start.id, { ...start, predecessorActivityID: row.predecessorActivityID });
+        }
+      }
+
+      if (lastStarted.get(row.avatarID)?.lastActivityID !== row.id) {
+        return Promise.resolve();
+      }
+
       if (row.predecessorActivityID === null) {
         lastStarted.delete(row.avatarID);
       } else {

@@ -8,10 +8,13 @@ import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
 import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
+import { readActivityStart } from '../submission/read-activity-start';
+import { readLastStartedActivity } from '../submission/read-last-started-activity';
 import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeActivityStart } from '../submission/write-activity-start';
+import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
 import { writeQueuedCheckpoint } from '../submission/write-queued-checkpoint';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
@@ -344,4 +347,33 @@ test('it releases a stop another writer superseded, leaving the row active', asy
   invariant(row !== undefined, 'expected the targeted row to survive');
 
   expect(row.status).toBe('active');
+});
+
+test('it removes the start of a fight stopped before its first checkpoint, so the next start names the fight before it', async () => {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
+  const context = createStubWorkerContext({ client, submitter: createStubSubmitter() });
+
+  const start = createMockActivityData({
+    avatarID: viewer.avatar.id,
+    id: 'act_never_played',
+    predecessorActivityID: 'act_played',
+    startKey: 'start_never_played',
+  });
+
+  await writeMintedActivityStart(start);
+  await writePendingStopIntent({ activityID: start.id, avatarID: viewer.avatar.id });
+
+  const outcome = await flushPendingStop(context);
+  const remaining = await readActivityStart(start.id);
+  const lastStarted = await readLastStartedActivity(viewer.avatar.id);
+
+  expect(outcome).toBe('delivered');
+  expect(remaining).toBeUndefined();
+
+  expect(lastStarted).toStrictEqual({
+    avatarID: viewer.avatar.id,
+    lastActivityID: 'act_played',
+  });
 });

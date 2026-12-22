@@ -33,6 +33,13 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
     return 'undelivered';
   }
 
+  // a fight stopped before its first checkpoint has nothing to settle, so its start is never sent
+  const start = await context.getOutbox().readActivityStart(intent.activityID);
+
+  if (start !== undefined && remaining.length === 0) {
+    await context.getOutbox().removeMintedActivityStart(start);
+  }
+
   const [error] = await safe(
     context.getClient().stopActivity({
       activityID: intent.activityID,

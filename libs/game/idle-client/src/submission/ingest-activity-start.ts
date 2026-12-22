@@ -77,9 +77,17 @@ export async function ingestActivityStart(
   // projected into a submission, so drop it rather than let the projection throw and abort a
   // multi-row drain
   if (row.startKey === null) {
-    await outbox.removeActivityStart(activityID);
+    await outbox.removeMintedActivityStart(row);
 
     return { outcome: 'rejected' };
+  }
+
+  // the server admits this start with a predecessor it has never seen, then holds the avatar's pay
+  // until that one arrives, so the earlier start goes first
+  const isPredecessorWaiting = await probePredecessorPending(outbox, row.predecessorActivityID);
+
+  if (isPredecessorWaiting) {
+    return { outcome: 'deferred' };
   }
 
   const activityStart = buildOfflineActivityStartSubmission(row);
@@ -109,10 +117,10 @@ export async function ingestActivityStart(
 
   if (error.code === 'CHECKPOINT_INVALID') {
     if (CHECKPOINT_INVALID_DISPOSITIONS[error.data.reason] === 'progress-check') {
-      return resolveRefusedSnapshot(client, outbox, row, refusal);
+      return resolveRefusedSnapshot(client, row, refusal);
     }
 
-    await outbox.removeActivityStart(activityID);
+    await outbox.removeMintedActivityStart(row);
 
     return { outcome: 'rejected', refusal };
   }
@@ -129,7 +137,7 @@ export async function ingestActivityStart(
 
   // only a reload delivers an engine the service would accept, so the row goes with the notice
   if (error.code === 'SIM_VERSION_EXPIRED') {
-    await outbox.removeActivityStart(activityID);
+    await outbox.removeMintedActivityStart(row);
 
     return { notice: { kind: 'sim-version-expired' }, outcome: 'rejected', refusal };
   }
@@ -143,12 +151,19 @@ export async function ingestActivityStart(
   }
 
   if (REJECTED_CODES.has(error.code)) {
-    await outbox.removeActivityStart(activityID);
+    await outbox.removeMintedActivityStart(row);
 
     return { outcome: 'rejected', refusal };
   }
 
   return { outcome: 'deferred', refusal };
+}
+
+async function probePredecessorPending(
+  outbox: Outbox,
+  predecessorID: null | string,
+): Promise<boolean> {
+  return predecessorID !== null && (await outbox.readActivityStart(predecessorID)) !== undefined;
 }
 
 function buildStartRefusal(error: Readonly<{ code: string; data: unknown }>): StartRefusal {
@@ -164,18 +179,9 @@ function buildStartRefusal(error: Readonly<{ code: string; data: unknown }>): St
 
 async function resolveRefusedSnapshot(
   client: IngestClient,
-  outbox: Outbox,
   row: Readonly<ActivityData>,
   refusal: StartRefusal,
 ): Promise<IngestActivityStartResult> {
-  // the server folds without a predecessor this device has not delivered yet; the drain delivers
-  // it first, and this row's resend follows
-  const predecessorPending = await probePredecessorPending(outbox, row.predecessorActivityID);
-
-  if (predecessorPending) {
-    return { outcome: 'deferred', refusal };
-  }
-
   const progress = await readLatestProgress(client, row.avatarID);
 
   if (
@@ -191,13 +197,6 @@ async function resolveRefusedSnapshot(
   // the caller removes the row once its drop has cleared everything chained on it; removing it
   // here would leave a drop that fails part way with no root for the next reconnect to retry from
   return { outcome: 'rejected', refusal, refusedSnapshot: { latest: progress.latest, row } };
-}
-
-async function probePredecessorPending(
-  outbox: Outbox,
-  predecessorID: null | string,
-): Promise<boolean> {
-  return predecessorID !== null && (await outbox.readActivityStart(predecessorID)) !== undefined;
 }
 
 async function readLatestProgress(

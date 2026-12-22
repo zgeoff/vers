@@ -53,3 +53,27 @@ test("it never removes another avatar's start row or last-started record", async
   expect(starts).toStrictEqual([kept]);
   expect(lastStarted).toStrictEqual({ avatarID: 'avatar_kept', lastActivityID: 'act_other' });
 });
+
+test('it hands the starts after the removed one its predecessor and keeps the newer last-started record', async () => {
+  const removed = createMockActivityData({
+    avatarID: 'avatar_chained',
+    id: 'act_removed_middle',
+    predecessorActivityID: 'act_before',
+  });
+
+  const next = createMockActivityData({
+    avatarID: 'avatar_chained',
+    id: 'act_after',
+    predecessorActivityID: removed.id,
+  });
+
+  await writeMintedActivityStart(removed);
+  await writeMintedActivityStart(next);
+  await removeMintedActivityStart(removed);
+
+  const starts = await readAllActivityStarts();
+  const lastStarted = await readLastStartedActivity('avatar_chained');
+
+  expect(starts).toStrictEqual([{ ...next, predecessorActivityID: 'act_before' }]);
+  expect(lastStarted).toStrictEqual({ avatarID: 'avatar_chained', lastActivityID: 'act_after' });
+});

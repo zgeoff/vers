@@ -461,7 +461,7 @@ test('it defers a build-snapshot-mismatch while the named predecessor is still a
   expect(stored).toStrictEqual(row);
 });
 
-test('it defers a build-snapshot-mismatch while the named predecessor still waits in this device’s store', async () => {
+test('it defers a start without sending it while the predecessor it names still waits on this device', async () => {
   const ctx = setupTest();
   const track = mock<() => void>();
 
@@ -477,19 +477,10 @@ test('it defers a build-snapshot-mismatch while the named predecessor still wait
   });
 
   network.use(
-    mockActivityService.advanceActivity.handler((opts) => {
-      throw opts.errors.CHECKPOINT_INVALID({
-        data: {
-          activityID: row.id,
-          appendedHead: 0,
-          avatarID: row.avatarID,
-          reason: 'build-snapshot-mismatch',
-        },
-      });
-    }),
-    mockActivityService.getLatestActivityProgress.handler((opts) => {
+    mockActivityService.advanceActivity.handler(() => {
       track();
-      throw opts.errors.NOT_FOUND({ data: {} });
+
+      return { activity: row, appendedHead: 0 };
     }),
   );
 
@@ -498,11 +489,7 @@ test('it defers a build-snapshot-mismatch while the named predecessor still wait
 
   const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
-  expect(outcome).toStrictEqual({
-    outcome: 'deferred',
-    refusal: { code: 'CHECKPOINT_INVALID', reason: 'build-snapshot-mismatch' },
-  });
-
+  expect(outcome).toStrictEqual({ outcome: 'deferred' });
   expect(track).not.toHaveBeenCalled();
 
   const stored = await readActivityStart(row.id);
