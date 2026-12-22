@@ -51,7 +51,7 @@ To see a failed create, use the `local` target, the only one `set-network` runs 
 ```wringer
 bun verify action set-network --network offline
 bun verify browser click --role button --name "Create Avatar"
-bun verify browser snapshot
+bun verify browser snapshot --until-text "Something went wrong"
 bun verify action set-network --network online
 ```
 

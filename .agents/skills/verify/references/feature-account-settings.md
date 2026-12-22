@@ -56,7 +56,7 @@ and fill in the form. Then cut the network, and send the form:
 ```wringer
 bun verify action set-network --network offline
 bun verify browser click --role button --name "Change email"
-bun verify browser snapshot
+bun verify browser snapshot --until-text "Something went wrong"
 bun verify action set-network --network online
 ```
 
