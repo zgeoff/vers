@@ -214,7 +214,6 @@ test('it logs at error and rethrows when the handler throws', async () => {
   );
 
   await expect(pending).rejects.toBe(thrown);
-  await expect(pending).toReject();
 
   expect(lines).toHaveLength(1);
 
@@ -258,7 +257,6 @@ test('it logs at info and rethrows when the client dropped the request', async (
   );
 
   await expect(pending).rejects.toBe(thrown);
-  await expect(pending).toReject();
 
   expect(lines).toStrictEqual([
     {

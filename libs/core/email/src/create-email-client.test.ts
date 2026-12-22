@@ -119,7 +119,6 @@ test('it marks the span failed when resend reports an error', async () => {
   });
 
   await expect(pending).rejects.toThrowWithMessage(Error, /failed to send email/u);
-  await expect(pending).toReject();
 
   const [span] = ctx.exporter.getFinishedSpans();
 

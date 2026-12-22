@@ -9,7 +9,6 @@ test('it rejects with the abort reason once the signal aborts', async () => {
   controller.abort(new Error('caller went away'));
 
   await expect(pending).rejects.toThrowWithMessage(Error, 'caller went away');
-  await expect(pending).toReject();
 });
 
 test('it rejects at once for a signal that has already aborted', async () => {
@@ -20,7 +19,6 @@ test('it rejects at once for a signal that has already aborted', async () => {
   const pending = makeHungAttempt()(controller.signal);
 
   await expect(pending).rejects.toThrowWithMessage(Error, 'caller already gone');
-  await expect(pending).toReject();
 });
 
 test('it stays pending while the signal is live', () => {

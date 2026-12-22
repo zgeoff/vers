@@ -115,7 +115,6 @@ test('it marks the span failed and rethrows when the handler throws', async () =
   });
 
   await expect(pending).rejects.toThrowWithMessage(Error, 'handler exploded');
-  await expect(pending).toReject();
 
   const [span] = ctx.exporter.getFinishedSpans();
 

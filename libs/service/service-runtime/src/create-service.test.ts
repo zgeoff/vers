@@ -832,7 +832,6 @@ test('it logs a refused /rpc call at warn with the code, the status, and the dat
   const pending = client.getThing({ id: 'thing-1' });
 
   await expect(pending).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
-  await expect(pending).toReject();
 
   expect(logs.records).toPartiallyContain({
     level: 'warning',
@@ -909,7 +908,6 @@ test('it logs a failed /rpc call at error severity', async () => {
   const pending = client.throwPlainError({});
 
   await expect(pending).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
-  await expect(pending).toReject();
 
   expect(logs.records).toPartiallyContain({
     level: 'error',

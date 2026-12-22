@@ -92,7 +92,6 @@ test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when th
   clock.increment(24_000);
 
   await expect(pending).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
-  await expect(pending).toReject();
 
   expect(callCount).toBe(1);
 });
