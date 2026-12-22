@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "chaos": "bun test --timeout 3600000 ./src/run-chaos-seeds.ts",
+    "chaos": "bun test ./src/run-chaos-seeds.ts",
     "test": "bun test --randomize",
     "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
   },

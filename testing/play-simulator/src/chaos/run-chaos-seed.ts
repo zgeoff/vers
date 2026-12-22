@@ -5,9 +5,12 @@ import { runSteps } from './run-steps';
 
 interface RunChaosSeedOptions {
   readonly createWorld: () => Promise<PlayWorld>;
-  readonly isShrinking: boolean;
   readonly seed: number;
+
   readonly steps: ReadonlyArray<Step>;
+
+  // the real time from the start of the seed after which the shortest steps so far are reported
+  readonly timeBudgetMs: number;
 }
 
 // Answers nothing when every rule held, or the report of what broke.
@@ -24,25 +27,31 @@ export async function runChaosSeed(
     }
   };
 
-  const violations = await runInNewWorld(options.steps);
+  const deadlineMs = Date.now() + options.timeBudgetMs;
+
+  let violations = await runInNewWorld(options.steps);
 
   if (violations.length === 0) {
     return undefined;
   }
 
-  const steps = options.isShrinking
-    ? await runShrink(options.steps, async (candidate) => {
-        const found = await runInNewWorld(candidate);
+  const steps = await runShrink(options.steps, async (candidate) => {
+    if (Date.now() > deadlineMs) {
+      return false;
+    }
 
-        return found.length > 0;
-      })
-    : options.steps;
+    const found = await runInNewWorld(candidate);
 
-  const shortened = options.isShrinking ? await runInNewWorld(steps) : violations;
+    if (found.length > 0) {
+      violations = found;
+    }
+
+    return found.length > 0;
+  });
 
   return [
     `seed ${options.seed} broke a rule:`,
-    ...shortened.map((violation) => `  - ${violation}`),
+    ...violations.map((violation) => `  - ${violation}`),
     `${steps.length} of its ${options.steps.length} steps are enough:`,
     ...steps.map((step, index) => `  ${index + 1}. ${formatStep(step)}`),
     `steps: ${JSON.stringify(steps)}`,

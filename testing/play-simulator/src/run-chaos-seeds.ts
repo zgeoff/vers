@@ -10,33 +10,23 @@ const args = z
   .object({
     CHAOS_COUNT: z.coerce.number().int().min(1).default(20),
     CHAOS_FROM: z.coerce.number().int().min(1).default(1),
-    CHAOS_SHRINK: z.stringbool().default(true),
   })
   .parse(process.env);
 
-test('it keeps every rule for each seed in the range', async () => {
+const seeds = Array.from({ length: args.CHAOS_COUNT }, (_, index) => args.CHAOS_FROM + index);
+
+test.each(seeds)('it keeps every rule under seed %d', async (seed) => {
   const databaseURL = await createDatabaseFromTemplate();
   const server = await createSimulatedServer(databaseURL);
 
   onTestFinished(() => server.stop());
 
-  const failures: Array<string> = [];
+  const failure = await runChaosSeed({
+    createWorld: () => createCurrentCodeWorld(server, seed),
+    seed,
+    steps: buildChaosSteps(seed),
+    timeBudgetMs: 2500,
+  });
 
-  for (let seed = args.CHAOS_FROM; seed < args.CHAOS_FROM + args.CHAOS_COUNT; seed += 1) {
-    const failure = await runChaosSeed({
-      createWorld: () => createCurrentCodeWorld(server, seed),
-      isShrinking: args.CHAOS_SHRINK,
-      seed,
-      steps: buildChaosSteps(seed),
-    });
-
-    if (failure !== undefined) {
-      failures.push(failure);
-      process.stdout.write(`${failure}\n`);
-    }
-  }
-
-  process.stdout.write(`${args.CHAOS_COUNT} seeds, ${failures.length} failed\n`);
-
-  expect(failures).toStrictEqual([]);
+  expect(failure).toBeUndefined();
 });
