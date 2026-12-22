@@ -1,9 +1,17 @@
 import { expect, mock, test } from 'bun:test';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { makeAnswerQueue } from '@zgeoff/testing/mocks';
+import type { ComponentProps } from 'react';
+import type { FormActionInput } from '../../lib/forms/types';
 import { renderWithRouter } from '../../test-utils/render-with-router';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { DisableTwoFactorAuthForm } from './disable-two-factor-auth-form';
+import type { DisableTwoFactorAuthResult } from './types';
+
+type VerifyStepUpAction = NonNullable<
+  ComponentProps<typeof DisableTwoFactorAuthForm>['verifyStepUpAction']
+>;
 
 test('it renders the disable-2FA button', async () => {
   await withRequestContext({}, async () => {
@@ -35,17 +43,19 @@ test('it shows a failure message and allows another try when the submission fail
 test('it returns to the form with a failure message when the resubmission after step-up fails to send', async () => {
   const user = userEvent.setup();
 
-  const action = mock()
-    .mockResolvedValueOnce({
-      status: 'step-up-required',
-      target: 'user-1',
-      transactionID: 'transaction-1',
-    })
-    .mockRejectedValueOnce(new Error('Service Unavailable'));
+  const answer = makeAnswerQueue<() => Promise<DisableTwoFactorAuthResult | undefined>>([
+    () =>
+      Promise.resolve({
+        status: 'step-up-required',
+        target: 'user-1',
+        transactionID: 'transaction-1',
+      }),
+    () => Promise.reject(new Error('Service Unavailable')),
+  ]);
 
   const rendered = renderWithRouter(
     <DisableTwoFactorAuthForm
-      action={action}
+      action={() => answer()()}
       verifyStepUpAction={() => Promise.resolve({ status: 'verified', token: 'token-1' })}
     />,
   );
@@ -62,7 +72,6 @@ test('it returns to the form with a failure message when the resubmission after 
 
   expect(alert).toHaveTextContent('Something went wrong. Please try again.');
   expect(rendered.getByRole('button', { name: 'Disable 2FA' })).not.toBeDisabled();
-  expect(action).toHaveBeenCalledTimes(2);
 });
 
 test('it returns to the form with a message when the step-up transaction is gone', async () => {
@@ -93,4 +102,59 @@ test('it returns to the form with a message when the step-up transaction is gone
 
   expect(alert).toHaveTextContent('Your verification expired. Please start again.');
   expect(rendered.getByRole('button', { name: 'Disable 2FA' })).not.toBeDisabled();
+});
+
+test('it asks for a new code and sends again when the player retries a failed resubmission', async () => {
+  const user = userEvent.setup();
+
+  const answer = makeAnswerQueue<() => Promise<DisableTwoFactorAuthResult | undefined>>([
+    () =>
+      Promise.resolve({
+        status: 'step-up-required',
+        target: 'user-1',
+        transactionID: 'transaction-1',
+      }),
+    () => Promise.reject(new Error('Service Unavailable')),
+    () =>
+      Promise.resolve({
+        status: 'step-up-required',
+        target: 'user-1',
+        transactionID: 'transaction-2',
+      }),
+    () => Promise.resolve(undefined),
+  ]);
+
+  const action = mock((_input: FormActionInput) => answer()());
+
+  const verifyStepUpAction = mock<VerifyStepUpAction>((input) =>
+    Promise.resolve({ status: 'verified', token: `token for ${input.data.transactionID}` }),
+  );
+
+  const rendered = renderWithRouter(
+    <DisableTwoFactorAuthForm action={action} verifyStepUpAction={verifyStepUpAction} />,
+  );
+
+  const submitButton = await rendered.findByRole('button', { name: 'Disable 2FA' });
+
+  await user.click(submitButton);
+
+  const verifyButton = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(verifyButton);
+  await rendered.findByRole('alert');
+  await user.click(rendered.getByRole('button', { name: 'Disable 2FA' }));
+
+  const secondVerifyButton = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(secondVerifyButton);
+  await rendered.findByRole('button', { name: 'Disable 2FA' });
+
+  expect(action.mock.calls.map(([input]) => input.data.get('stepUpToken'))).toStrictEqual([
+    null,
+    'token for transaction-1',
+    null,
+    'token for transaction-2',
+  ]);
+
+  expect(rendered.queryByRole('alert')).not.toBeInTheDocument();
 });
