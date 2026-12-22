@@ -48,7 +48,7 @@ async function setupTest() {
 test('it returns 0 against an idle queue', async () => {
   await using ctx = await setupTest();
 
-  expect(drainReplayQueue(ctx.deps, 'poke')).resolves.toBe(0);
+  await expect(drainReplayQueue(ctx.deps, 'poke')).resolves.toBe(0);
 });
 
 test('it drains a seeded backlog to empty and returns the count', async () => {
@@ -91,7 +91,7 @@ test('it drains a seeded backlog to empty and returns the count', async () => {
     verifiedHead: second.activity.appendedHead,
   });
 
-  expect(drainReplayQueue(ctx.deps, 'poke')).resolves.toBe(0);
+  await expect(drainReplayQueue(ctx.deps, 'poke')).resolves.toBe(0);
 });
 
 test('it settles an append that a writer older than the replay flag left unflagged', async () => {

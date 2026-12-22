@@ -43,7 +43,7 @@ test("it reads the avatar's activities, chains, XP, first clears and item coordi
     scopeType: 'world_map_node',
   });
 
-  expect(readSettlementSnapshot(ctx.db, chain.avatarId)).resolves.toStrictEqual({
+  await expect(readSettlementSnapshot(ctx.db, chain.avatarId)).resolves.toStrictEqual({
     activities: [
       {
         appendedHead: 6,

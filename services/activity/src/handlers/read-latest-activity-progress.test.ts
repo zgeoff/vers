@@ -187,7 +187,7 @@ test('it rejects when no activity exists at all with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getLatestActivityProgress({ avatarID: avatar.id })).rejects.toMatchObject({
+  await expect(client.getLatestActivityProgress({ avatarID: avatar.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -209,7 +209,7 @@ test('it rejects a foreign avatar with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getLatestActivityProgress({ avatarID: avatar.id })).rejects.toMatchObject({
+  await expect(client.getLatestActivityProgress({ avatarID: avatar.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -221,7 +221,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getLatestActivityProgress({ avatarID: 'avatar_1' })).rejects.toMatchObject({
+  await expect(client.getLatestActivityProgress({ avatarID: 'avatar_1' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

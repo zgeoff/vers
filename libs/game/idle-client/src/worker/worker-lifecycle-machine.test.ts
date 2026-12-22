@@ -1853,7 +1853,8 @@ test("it attaches a second tab's start to the writer's live run without a mint",
   });
 
   expect(status).toStrictEqual({ activityID: live.id, kind: 'attached' });
-  expect(readAllActivityStarts()).resolves.toStrictEqual([]);
+
+  await expect(readAllActivityStarts()).resolves.toStrictEqual([]);
 
   expect(context.getBroadcasts()).toStrictEqual([
     {
@@ -2490,7 +2491,8 @@ test("it drops a start refused because its predecessor is no longer active and m
   expect(status.activity.buildSnapshot).toStrictEqual({ level: buildLevelFromXP(409), xp: 409 });
   expect(status.activity.predecessorActivityID).toBe(delivered.id);
   expect(remaining.map((row) => row.id)).toStrictEqual([status.activity.id]);
-  expect(readQueuedCheckpoints(refused.id)).resolves.toStrictEqual([]);
+
+  await expect(readQueuedCheckpoints(refused.id)).resolves.toStrictEqual([]);
 
   expect(context.getBroadcasts()).toStrictEqual([
     {

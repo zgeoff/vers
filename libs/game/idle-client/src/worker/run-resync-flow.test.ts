@@ -418,7 +418,7 @@ test('it keeps a recorded run that is still an undelivered start ahead of the fe
 
   expect(context.getLatestRun()).toBe(recorded);
 
-  expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
     avatarID: viewer.avatar.id,
     lastActivityID: pending.id,
   });
@@ -463,7 +463,7 @@ test('it records the final mint of an aborted offline gap as the next fold sourc
     tail: null,
   });
 
-  expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
     avatarID: viewer.avatar.id,
     lastActivityID: finalMint.id,
   });
@@ -492,7 +492,7 @@ test('it records a live-attached row as the predecessor on a worker with empty s
   expect(context.getActivity()?.id).toBe(activity.id);
   expect(context.getLatestRun()).toMatchObject({ activityID: activity.id, deltaXP: 0 });
 
-  expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
     avatarID: viewer.avatar.id,
     lastActivityID: activity.id,
   });

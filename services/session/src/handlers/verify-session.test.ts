@@ -83,7 +83,7 @@ test('it throws NOT_FOUND for a session that does not exist', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(client.verifySession({ id: 'does-not-exist' })).rejects.toMatchObject({
+  await expect(client.verifySession({ id: 'does-not-exist' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -97,7 +97,7 @@ test('it throws NOT_FOUND for a session that is already verified', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(client.verifySession({ id: session.id })).rejects.toMatchObject({
+  await expect(client.verifySession({ id: session.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -196,7 +196,7 @@ test('it evicts nothing when the session was already verified', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(client.verifySession({ id: session.id })).rejects.toMatchObject({
+  await expect(client.verifySession({ id: session.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 

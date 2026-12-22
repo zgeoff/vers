@@ -74,7 +74,7 @@ test('it rejects a password that fails the password policy', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.resetPassword({
       id: created.user.id,
       password: 'short',
@@ -90,7 +90,7 @@ test('it throws NOT_FOUND when the user does not exist', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.resetPassword({
       id: 'nonexistent-id',
       password: 'newpassword123',
@@ -107,7 +107,7 @@ test('it rejects a wrong token with INVALID_RESET_TOKEN', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.resetPassword({
       id: created.user.id,
       password: 'newpassword123',
@@ -124,7 +124,7 @@ test('it rejects a request when no reset token has been requested', async () => 
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.resetPassword({
       id: created.user.id,
       password: 'newpassword123',
@@ -145,7 +145,7 @@ test('it rejects an expired reset token with RESET_TOKEN_EXPIRED', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.resetPassword({
       id: created.user.id,
       password: 'newpassword123',

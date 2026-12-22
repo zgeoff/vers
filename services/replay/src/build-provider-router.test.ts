@@ -38,7 +38,7 @@ test('it rejects a stamp that does not match the baked engine hash with SIM_VERS
 
   const input = createMockReplaySegmentInput({ simVersion: 'some-other-engine-hash' });
 
-  expect(client.replaySegment(input)).rejects.toMatchObject({
+  await expect(client.replaySegment(input)).rejects.toMatchObject({
     code: 'SIM_VERSION_MISMATCH',
     data: { providerSimVersion: 'test-engine-hash' },
   });

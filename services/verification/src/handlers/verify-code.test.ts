@@ -54,7 +54,7 @@ test('it rejects an invalid code with INVALID_CODE', async () => {
 
   await seedVerification(ctx, { target: 'invalid@example.com', type: 'onboarding' });
 
-  expect(
+  await expect(
     client.verifyCode({ code: 'wrong-code', target: 'invalid@example.com', type: 'onboarding' }),
   ).rejects.toMatchObject({ code: 'INVALID_CODE' });
 });
@@ -72,7 +72,7 @@ test('it rejects an expired code with CODE_EXPIRED and deletes it', async () => 
     type: 'onboarding',
   });
 
-  expect(
+  await expect(
     client.verifyCode({ code: 'wrong-code', target: 'expired@example.com', type: 'onboarding' }),
   ).rejects.toMatchObject({ code: 'CODE_EXPIRED' });
 
@@ -136,7 +136,7 @@ test('it rejects an immediately replayed 2fa code with CODE_ALREADY_USED', async
 
   await client.verifyCode({ code: created.otp, target: '+15551234569', type: '2fa' });
 
-  expect(
+  await expect(
     client.verifyCode({ code: created.otp, target: '+15551234569', type: '2fa' }),
   ).rejects.toMatchObject({ code: 'CODE_ALREADY_USED' });
 });
@@ -246,7 +246,7 @@ test('it rejects an onboarding code entered after ten minutes with CODE_EXPIRED'
     token: laterViewer.token,
   });
 
-  expect(
+  await expect(
     laterClient.verifyCode({
       code: created.otp,
       target: 'late-reader@example.com',
@@ -276,7 +276,7 @@ test('it rejects a 2fa code entered five minutes after it was created with INVAL
     token: laterViewer.token,
   });
 
-  expect(
+  await expect(
     laterClient.verifyCode({ code: created.otp, target: '+15551234572', type: '2fa' }),
   ).rejects.toMatchObject({ code: 'INVALID_CODE' });
 });

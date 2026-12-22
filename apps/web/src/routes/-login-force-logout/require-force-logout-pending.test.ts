@@ -19,16 +19,16 @@ test('it resolves when a pending force-logout is present', async () => {
   expect(outcome.value).toBeUndefined();
 });
 
-test('it redirects to login when there is no pending force-logout', () => {
+test('it redirects to login when there is no pending force-logout', async () => {
   const promise = withRequestContext({}, () => requireForceLogoutPending());
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
 });
 
-test('it redirects home for an already signed-in caller', () => {
+test('it redirects home for an already signed-in caller', async () => {
   const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
     requireForceLogoutPending(),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });

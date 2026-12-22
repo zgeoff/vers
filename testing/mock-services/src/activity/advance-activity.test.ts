@@ -69,7 +69,7 @@ test('it refuses a start off the node’s appended anchor as a stale chain head,
     { context: { actingUserID: viewer.user.id } },
   );
 
-  expect(refused).rejects.toMatchObject({
+  await expect(refused).rejects.toMatchObject({
     code: 'CONFLICT',
     data: { anchor: appended.anchor, reason: 'stale-chain-head' },
   });
@@ -105,7 +105,7 @@ test('it refuses a start whose build differs from the avatar’s optimistic buil
     { context: { actingUserID: viewer.user.id } },
   );
 
-  expect(refused).rejects.toMatchObject({
+  await expect(refused).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
     data: { reason: 'build-snapshot-mismatch' },
   });

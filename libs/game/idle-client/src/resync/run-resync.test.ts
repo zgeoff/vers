@@ -384,7 +384,7 @@ test('it refuses to plan while stranded checkpoints cannot be delivered', async 
     }),
   );
 
-  expect(
+  await expect(
     runResync({
       avatarID: viewer.avatar.id,
       loadSimulationInput: (started) =>

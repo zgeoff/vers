@@ -130,7 +130,7 @@ test('it generates and returns a password when the request carries none', async 
     .where('id', '=', account.user.id)
     .executeTakeFirstOrThrow();
 
-  expect(Bun.password.verify(account.password, user.passwordHash ?? '')).resolves.toBeTrue();
+  await expect(Bun.password.verify(account.password, user.passwordHash ?? '')).resolves.toBeTrue();
 });
 
 test('it refuses an address that already has an account with CONFLICT', async () => {
@@ -138,7 +138,7 @@ test('it refuses an address that already has an account with CONFLICT', async ()
 
   await ctx.client.createQAAccount({ level: 1, runs: 0, twoFactor: false, user: 'qa-egret' });
 
-  expect(
+  await expect(
     ctx.client.createQAAccount({ level: 1, runs: 0, twoFactor: false, user: 'qa-egret' }),
   ).rejects.toMatchObject({ code: 'CONFLICT', data: { field: 'email' } });
 });
@@ -148,7 +148,7 @@ test('it refuses a name whose username another account holds with CONFLICT on th
 
   await ctx.client.createQAAccount({ level: 1, runs: 0, twoFactor: false, user: 'qa-007' });
 
-  expect(
+  await expect(
     ctx.client.createQAAccount({ level: 1, runs: 0, twoFactor: false, user: 'qa.007' }),
   ).rejects.toMatchObject({ code: 'CONFLICT', data: { field: 'username' } });
 });
@@ -156,7 +156,7 @@ test('it refuses a name whose username another account holds with CONFLICT on th
 test('it refuses an address outside the QA domain with QA_ACCOUNT_NAME_INVALID', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     ctx.client.createQAAccount({
       level: 1,
       runs: 0,
@@ -182,7 +182,7 @@ test('it answers INTERNAL_SERVER_ERROR when the keys service refuses the activit
     }),
   );
 
-  expect(
+  await expect(
     ctx.client.createQAAccount({ level: 2, runs: 1, twoFactor: false, user: 'qa-bittern' }),
   ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR', status: 500 });
 });
@@ -190,7 +190,7 @@ test('it answers INTERNAL_SERVER_ERROR when the keys service refuses the activit
 test('it refuses a service token without the QA seeding scope with FORBIDDEN', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     ctx.unscopedClient.createQAAccount({ level: 1, runs: 0, twoFactor: false, user: 'qa-plover' }),
   ).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
 });
@@ -198,7 +198,7 @@ test('it refuses a service token without the QA seeding scope with FORBIDDEN', a
 test('it refuses a service token without the QA seeding scope with FORBIDDEN before it validates the input', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     ctx.unscopedClient.createQAAccount({ level: 6, runs: 0, twoFactor: false, user: 'qa-plover' }),
   ).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
 });
@@ -206,7 +206,7 @@ test('it refuses a service token without the QA seeding scope with FORBIDDEN bef
 test('it refuses a level above 1 with no runs with BAD_REQUEST', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     ctx.client.createQAAccount({ level: 6, runs: 0, twoFactor: false, user: 'qa-crane' }),
   ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 });

@@ -6,7 +6,7 @@ test('it throws with the reason when nsenter cannot reach the namespace', async 
 
   await child.exited;
 
-  expect(runInNamespace(child.pid, ['ip', 'link', 'show'])).rejects.toThrow(
+  await expect(runInNamespace(child.pid, ['ip', 'link', 'show'])).rejects.toThrow(
     /^ip link show failed in the namespace: nsenter: /u,
   );
 });

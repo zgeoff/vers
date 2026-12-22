@@ -4,8 +4,8 @@ import { CONTENT_DOCUMENT_STORE_NAME } from '../submission/constants';
 import { resolveCheckpointQueueDB } from '../submission/resolve-checkpoint-queue-db';
 import { readCachedContentDocument } from './read-cached-content-document';
 
-test('it returns undefined for a version never cached', () => {
-  expect(readCachedContentDocument('never-cached')).resolves.toBeUndefined();
+test('it returns undefined for a version never cached', async () => {
+  await expect(readCachedContentDocument('never-cached')).resolves.toBeUndefined();
 });
 
 test('it deletes and returns undefined for a stored value that fails the contract schema', async () => {

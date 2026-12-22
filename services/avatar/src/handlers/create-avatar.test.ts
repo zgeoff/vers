@@ -61,7 +61,7 @@ test('it rejects a second avatar with a duplicate name with CONFLICT', async () 
 
   await client.createAvatar({ name: 'Duplicatus' });
 
-  expect(client.createAvatar({ name: 'Duplicatus' })).rejects.toMatchObject({
+  await expect(client.createAvatar({ name: 'Duplicatus' })).rejects.toMatchObject({
     code: 'CONFLICT',
   });
 });
@@ -110,7 +110,7 @@ test('it rejects a create past the per-mode cap with LIMIT_REACHED', async () =>
     await client.createAvatar({ name: `TradeAvatar${String.fromCodePoint(65 + index)}` });
   }
 
-  expect(client.createAvatar({ name: 'OneTooMany' })).rejects.toMatchObject({
+  await expect(client.createAvatar({ name: 'OneTooMany' })).rejects.toMatchObject({
     code: 'LIMIT_REACHED',
     data: { cap: AVATAR_MODE_CAP, mode: 'trade' },
   });
@@ -139,7 +139,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.createAvatar({ name: 'Anonymous' })).rejects.toMatchObject({
+  await expect(client.createAvatar({ name: 'Anonymous' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

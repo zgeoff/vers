@@ -7,12 +7,12 @@ import { buildFormData } from '../../test-utils/build-form-data';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runLogin } from './run-login';
 
-test('it redirects home for an already signed-in caller', () => {
+test('it redirects home for an already signed-in caller', async () => {
   const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
     runLogin(buildFormData({ email: 'x@vers.test', password: 'password123' })),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
@@ -81,7 +81,7 @@ test('it redirects to verify-otp and stores the pending session for a 2FA-enable
     // the outer cookie reads must observe the rejected call's session side effects settled
     await promise.catch(() => {});
 
-    expect(promise).rejects.toMatchObject({
+    await expect(promise).rejects.toMatchObject({
       options: {
         href: `/verify-otp?${new URLSearchParams({ target: user.id, type: '2fa' }).toString()}`,
       },
@@ -112,7 +112,7 @@ test('it redirects to force-logout and stores the pending session when another s
     // the outer cookie read must observe the rejected call's session side effects settled
     await promise.catch(() => {});
 
-    expect(promise).rejects.toMatchObject({ options: { href: '/login/force-logout' } });
+    await expect(promise).rejects.toMatchObject({ options: { href: '/login/force-logout' } });
   });
 
   expect(outcome.cookies['en_verification']).toStrictEqual({
@@ -142,7 +142,7 @@ test('it stashes the redirect target alongside the pending force-logout session'
     // the outer cookie read must observe the rejected call's session side effects settled
     await promise.catch(() => {});
 
-    expect(promise).rejects.toMatchObject({ options: { href: '/login/force-logout' } });
+    await expect(promise).rejects.toMatchObject({ options: { href: '/login/force-logout' } });
   });
 
   expect(outcome.cookies['en_verification']).toContainEntry([
@@ -166,7 +166,7 @@ test('it signs a first-time caller in directly and clears their redirect target'
     // the outer cookie read must observe the rejected call's session side effects settled
     await promise.catch(() => {});
 
-    expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
+    await expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
   });
 
   expect(outcome.cookies['en_session']).toContainKeys(['accessToken', 'refreshToken', 'sessionID']);
@@ -183,6 +183,6 @@ test('it lands a caller with no redirect target on the avatar roster', async () 
     // nothing follows, but the callback must still settle the promise it constructs
     await promise.catch(() => {});
 
-    expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+    await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
   });
 });

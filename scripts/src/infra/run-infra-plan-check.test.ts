@@ -185,7 +185,8 @@ test("it fails with the preview's errors and writes no outcome when the preview 
   const summary = await readFile(ctx.summaryPath, 'utf8');
 
   expect(result.exitCode).toBe(1);
-  expect(Bun.file(ctx.outputPath).exists()).resolves.toBeFalse();
+
+  await expect(Bun.file(ctx.outputPath).exists()).resolves.toBeFalse();
 
   expect(summary).toBe(
     [
@@ -221,5 +222,5 @@ test('it fails and writes no outcome when the preview prints no plan', async () 
     output: '## Apply plan (prod)\n\n```text\nthe preview printed no plan\n```\n',
   });
 
-  expect(Bun.file(ctx.outputPath).exists()).resolves.toBeFalse();
+  await expect(Bun.file(ctx.outputPath).exists()).resolves.toBeFalse();
 });

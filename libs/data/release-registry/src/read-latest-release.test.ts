@@ -24,7 +24,7 @@ test('it picks the newest row for the app by deployedAt', async () => {
     deployedAt: new Date('2026-02-01T00:00:00Z'),
   });
 
-  expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toStrictEqual(newer);
+  await expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toStrictEqual(newer);
 });
 
 test('it ignores other apps rows even when they deployed most recently', async () => {
@@ -40,7 +40,7 @@ test('it ignores other apps rows even when they deployed most recently', async (
     deployedAt: new Date('2026-02-01T00:00:00Z'),
   });
 
-  expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toStrictEqual(own);
+  await expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toStrictEqual(own);
 });
 
 test('it breaks a deployedAt tie toward the later insert', async () => {
@@ -52,11 +52,11 @@ test('it breaks a deployedAt tie toward the later insert', async () => {
 
   const later = await seedRelease(ctx, { app: 'vers-app-web', deployedAt: at });
 
-  expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toStrictEqual(later);
+  await expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toStrictEqual(later);
 });
 
 test('it returns undefined when the app has never recorded a release', async () => {
   await using ctx = await setupTest();
 
-  expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toBeUndefined();
+  await expect(readLatestRelease(ctx.db, 'vers-app-web')).resolves.toBeUndefined();
 });

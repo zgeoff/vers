@@ -268,7 +268,7 @@ test('it rethrows a body read failure for a caller that is still connected', asy
 
   const promise = withRequestContext({}, () => sendRPCRequest(request, 'avatar'));
 
-  expect(promise).rejects.toBeInstanceOf(TypeError);
+  await expect(promise).rejects.toBeInstanceOf(TypeError);
 });
 
 test('it resends a hung GET-declared procedure at escalating bounds and forwards the answer that lands', async () => {

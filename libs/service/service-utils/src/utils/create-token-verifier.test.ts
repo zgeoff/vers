@@ -35,7 +35,7 @@ test('it rejects a missing token', async () => {
     spkiKey: keyPair.publicKeyPEM,
   });
 
-  expect(verifyToken('')).rejects.toThrow('Invalid Compact JWS');
+  await expect(verifyToken('')).rejects.toThrow('Invalid Compact JWS');
 });
 
 test('it rejects an invalid token', async () => {
@@ -47,5 +47,5 @@ test('it rejects an invalid token', async () => {
     spkiKey: keyPair.publicKeyPEM,
   });
 
-  expect(verifyToken('abc123')).rejects.toThrow('Invalid Compact JWS');
+  await expect(verifyToken('abc123')).rejects.toThrow('Invalid Compact JWS');
 });

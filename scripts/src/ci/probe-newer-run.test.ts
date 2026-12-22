@@ -77,14 +77,14 @@ test('it lists the runs of the branch with the step token', async () => {
   });
 });
 
-test('it rejects a GitHub API answer that is not a success', () => {
+test('it rejects a GitHub API answer that is not a success', async () => {
   network.use(
     http.get('https://api.github.test/repos/acme/kiln/actions/runs/9001', () =>
       HttpResponse.json({ message: 'Not Found' }, { status: 404 }),
     ),
   );
 
-  expect(
+  await expect(
     probeNewerRun({
       apiURL: 'https://api.github.test',
       repository: 'acme/kiln',
@@ -94,14 +94,14 @@ test('it rejects a GitHub API answer that is not a success', () => {
   ).rejects.toThrowWithMessage(Error, /answered 404/u);
 });
 
-test('it rejects a run without its workflow, number and branch', () => {
+test('it rejects a run without its workflow, number and branch', async () => {
   network.use(
     http.get('https://api.github.test/repos/acme/kiln/actions/runs/9001', () =>
       HttpResponse.json({ workflow_id: 77 }),
     ),
   );
 
-  expect(
+  await expect(
     probeNewerRun({
       apiURL: 'https://api.github.test',
       repository: 'acme/kiln',
@@ -111,7 +111,7 @@ test('it rejects a run without its workflow, number and branch', () => {
   ).rejects.toThrowWithMessage(Error, /without its workflow, number and branch/u);
 });
 
-test('it rejects a run list without workflow_runs', () => {
+test('it rejects a run list without workflow_runs', async () => {
   network.use(
     http.get('https://api.github.test/repos/acme/kiln/actions/runs/9001', () =>
       HttpResponse.json({ workflow_id: 77, run_number: 310, head_branch: 'main' }),
@@ -121,7 +121,7 @@ test('it rejects a run list without workflow_runs', () => {
     ),
   );
 
-  expect(
+  await expect(
     probeNewerRun({
       apiURL: 'https://api.github.test',
       repository: 'acme/kiln',

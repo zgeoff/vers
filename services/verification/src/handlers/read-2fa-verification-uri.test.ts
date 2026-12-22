@@ -33,7 +33,9 @@ test('it throws NOT_FOUND when no 2fa setup verification exists for the target',
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  expect(client.get2FAVerificationURI({ target: 'missing@example.com' })).rejects.toMatchObject({
+  await expect(
+    client.get2FAVerificationURI({ target: 'missing@example.com' }),
+  ).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

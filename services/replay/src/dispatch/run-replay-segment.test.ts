@@ -679,5 +679,5 @@ test('it lets a SIM_VERSION_MISMATCH from a resolved provider throw as a misrout
     job,
   );
 
-  expect(outcome).rejects.toMatchObject({ code: 'SIM_VERSION_MISMATCH' });
+  await expect(outcome).rejects.toMatchObject({ code: 'SIM_VERSION_MISMATCH' });
 });

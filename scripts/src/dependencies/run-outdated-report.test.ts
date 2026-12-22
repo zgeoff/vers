@@ -86,7 +86,7 @@ test('it rejects a bun outdated run that fails', async () => {
     script: "#!/bin/sh\necho 'error: lockfile not found' >&2\nexit 1",
   });
 
-  expect(
+  await expect(
     runOutdatedReport({ cwd: ctx.directory, summaryPath: join(ctx.directory, 'summary.md') }),
   ).rejects.toThrow();
 });

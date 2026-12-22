@@ -356,7 +356,7 @@ test('it bails to displaced and reports zero tallies when a batch is rejected', 
   });
 });
 
-test('it propagates a transport failure rather than reporting it as displaced', () => {
+test('it propagates a transport failure rather than reporting it as displaced', async () => {
   const progress = createMockLatestActivityProgress();
 
   network.use(mockActivityService.advanceActivity.handler(() => HttpResponse.error()));
@@ -391,7 +391,7 @@ test('it propagates a transport failure rather than reporting it as displaced', 
     progress,
   });
 
-  expect(run).rejects.toThrow();
+  await expect(run).rejects.toThrow();
 });
 
 test('it resolves with no fast-forward at all when the confirmed row already reconstructs through its own terminal', async () => {

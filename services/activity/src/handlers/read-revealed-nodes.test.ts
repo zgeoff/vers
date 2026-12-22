@@ -352,7 +352,7 @@ test('it rejects a foreign avatar with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: otherViewer.token });
 
-  expect(
+  await expect(
     client.getRevealedNodes({
       avatarID: avatar.id,
       viewport: { maxCX: 0, maxCY: 0, minCX: 0, minCY: 0 },
@@ -367,7 +367,7 @@ test('it rejects a missing avatar with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.getRevealedNodes({
       avatarID: 'avatar_never_created',
       viewport: { maxCX: 0, maxCY: 0, minCX: 0, minCY: 0 },
@@ -382,7 +382,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.getRevealedNodes({
       avatarID: 'avatar_1',
       viewport: { maxCX: 0, maxCY: 0, minCX: 0, minCY: 0 },

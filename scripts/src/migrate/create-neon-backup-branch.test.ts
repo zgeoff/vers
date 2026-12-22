@@ -53,7 +53,7 @@ test('it returns the id and name Neon gives the backup branch', async () => {
 test('it rejects a project with no main branch', async () => {
   await neonBranchCollection.create({ name: 'dev', projectID: 'quiet-river-1234' });
 
-  expect(
+  await expect(
     createNeonBackupBranch({
       apiKey: 'neon-test-key',
       expiresAt: new Date('2026-11-07T09:30:15Z'),
@@ -68,7 +68,7 @@ test('it rejects a project with no main branch', async () => {
 test('it rejects an API key that Neon refuses', async () => {
   await neonBranchCollection.create({ name: 'main', projectID: 'quiet-river-1234' });
 
-  expect(
+  await expect(
     createNeonBackupBranch({
       apiKey: '',
       expiresAt: new Date('2026-11-07T09:30:15Z'),
@@ -120,7 +120,7 @@ test('it rejects a branch operation that fails', async () => {
     ),
   );
 
-  expect(
+  await expect(
     createNeonBackupBranch({
       apiKey: 'neon-test-key',
       expiresAt: new Date('2026-11-07T09:30:15Z'),
@@ -143,7 +143,7 @@ test('it rejects a branch operation still running at the deadline', async () => 
     ),
   );
 
-  expect(
+  await expect(
     createNeonBackupBranch({
       apiKey: 'neon-test-key',
       expiresAt: new Date('2026-11-07T09:30:15Z'),

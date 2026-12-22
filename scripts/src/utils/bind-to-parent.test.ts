@@ -95,7 +95,7 @@ test('it waits for the child to exit before the parent exits', async () => {
 
   await parent.exited;
 
-  expect(readFile(donePath, 'utf8')).resolves.toBe('done\n');
+  await expect(readFile(donePath, 'utf8')).resolves.toBe('done\n');
 });
 
 test('it kills a child that ignores its signal once the grace runs out', async () => {

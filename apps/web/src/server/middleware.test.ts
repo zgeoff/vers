@@ -52,7 +52,8 @@ test('it lets a middleware short-circuit the chain without calling next', async 
   const response = await handler(new Request('https://example.test/'));
 
   expect(response.status).toBe(418);
-  expect(response.text()).resolves.toBe('short-circuited');
+
+  await expect(response.text()).resolves.toBe('short-circuited');
 });
 
 test('it falls through to the terminal handler when no middleware is given', async () => {
@@ -60,5 +61,5 @@ test('it falls through to the terminal handler when no middleware is given', asy
 
   const response = await handler(new Request('https://example.test/'));
 
-  expect(response.json()).resolves.toStrictEqual({ ok: true });
+  await expect(response.json()).resolves.toStrictEqual({ ok: true });
 });

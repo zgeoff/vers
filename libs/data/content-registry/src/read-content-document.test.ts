@@ -22,13 +22,15 @@ test('it returns a published document round-trip', async () => {
 
   await createContentVersion(ctx.db, document);
 
-  expect(readContentDocument(ctx.db, document.contentVersion)).resolves.toStrictEqual(document);
+  await expect(readContentDocument(ctx.db, document.contentVersion)).resolves.toStrictEqual(
+    document,
+  );
 });
 
 test('it returns undefined for an unknown version', async () => {
   await using ctx = await setupTest();
 
-  expect(readContentDocument(ctx.db, 'unknown')).resolves.toBeUndefined();
+  await expect(readContentDocument(ctx.db, 'unknown')).resolves.toBeUndefined();
 });
 
 test('it rejects loudly on a malformed stored document', async () => {
@@ -39,5 +41,5 @@ test('it rejects loudly on a malformed stored document', async () => {
     .values({ contentVersion: 'bad', document: toJSON({ nonsense: true }) })
     .execute();
 
-  expect(readContentDocument(ctx.db, 'bad')).rejects.toThrow();
+  await expect(readContentDocument(ctx.db, 'bad')).rejects.toThrow();
 });

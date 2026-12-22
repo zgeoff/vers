@@ -31,10 +31,10 @@ test('it is a no-op for a database that does not exist', async () => {
   await expect(removeTestDatabase(`${baseURI}/test_missing_${createId()}`)).toResolve();
 });
 
-test('it rejects a database name that is not a safe identifier', () => {
+test('it rejects a database name that is not a safe identifier', async () => {
   const baseURI = resolveTestDBTarget().baseURI;
 
-  expect(removeTestDatabase(`${baseURI}/postgres;DROP`)).rejects.toThrow(
+  await expect(removeTestDatabase(`${baseURI}/postgres;DROP`)).rejects.toThrow(
     'invalid database identifier',
   );
 });

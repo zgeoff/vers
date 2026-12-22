@@ -387,7 +387,7 @@ test('it prints the usage of a command for --help', async () => {
   expect(ctx.output.log).toHaveBeenCalledExactlyOnceWith(expect.toInclude('seconds to wait'));
 });
 
-test('it rethrows an error the command throws', () => {
+test('it rethrows an error the command throws', async () => {
   const ctx = setupTest();
 
   const entry = define({
@@ -397,7 +397,7 @@ test('it rethrows an error the command throws', () => {
     },
   });
 
-  expect(runCommandLine([], entry, { output: ctx.output })).rejects.toThrowWithMessage(
+  await expect(runCommandLine([], entry, { output: ctx.output })).rejects.toThrowWithMessage(
     Error,
     'the database is down',
   );

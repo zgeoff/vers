@@ -62,13 +62,13 @@ test('it ends docker compose when the process that ran it gets SIGTERM', async (
   });
 });
 
-test('it rejects when docker compose exits with a failure', () => {
+test('it rejects when docker compose exits with a failure', async () => {
   const stubDirectory = createTempDir('stubs').path;
 
   updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
   createStubBin(stubDirectory, 'docker', { script: '#!/bin/sh\nexit 1' });
 
-  expect(runDockerCompose(['ps', '--all'])).rejects.toThrowWithMessage(
+  await expect(runDockerCompose(['ps', '--all'])).rejects.toThrowWithMessage(
     Error,
     'docker compose ps --all exited with code 1',
   );

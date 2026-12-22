@@ -28,7 +28,7 @@ test('it clones a database from an already-migrated template', async () => {
   await admin.end();
 });
 
-test('it rejects a template or database name that is not a safe identifier', () => {
+test('it rejects a template or database name that is not a safe identifier', async () => {
   const baseURI = resolveTestDBTarget().baseURI;
 
   const unsafeTemplate = createClonedDatabase({
@@ -37,7 +37,7 @@ test('it rejects a template or database name that is not a safe identifier', () 
     templateDB: 'test_template; DROP DATABASE postgres;',
   });
 
-  expect(unsafeTemplate).rejects.toThrow('invalid database identifier');
+  await expect(unsafeTemplate).rejects.toThrow('invalid database identifier');
 
   const unsafeDBName = createClonedDatabase({
     baseURI,
@@ -45,5 +45,5 @@ test('it rejects a template or database name that is not a safe identifier', () 
     templateDB: 'test_template',
   });
 
-  expect(unsafeDBName).rejects.toThrow('invalid database identifier');
+  await expect(unsafeDBName).rejects.toThrow('invalid database identifier');
 });

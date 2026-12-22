@@ -26,7 +26,7 @@ test('it picks the newest active row by deployedAt', async () => {
     status: 'active',
   });
 
-  expect(readCurrentSimVersion(ctx.db)).resolves.toStrictEqual(newer);
+  await expect(readCurrentSimVersion(ctx.db)).resolves.toStrictEqual(newer);
 });
 
 test('it ignores pruned rows even when they deployed most recently', async () => {
@@ -44,7 +44,7 @@ test('it ignores pruned rows even when they deployed most recently', async () =>
     status: 'pruned',
   });
 
-  expect(readCurrentSimVersion(ctx.db)).resolves.toStrictEqual(active);
+  await expect(readCurrentSimVersion(ctx.db)).resolves.toStrictEqual(active);
 });
 
 test('it breaks a deployedAt tie toward the greater engineHash', async () => {
@@ -60,7 +60,7 @@ test('it breaks a deployedAt tie toward the greater engineHash', async () => {
     status: 'active',
   });
 
-  expect(readCurrentSimVersion(ctx.db)).resolves.toStrictEqual(winner);
+  await expect(readCurrentSimVersion(ctx.db)).resolves.toStrictEqual(winner);
 });
 
 test('it returns undefined when no version is active', async () => {
@@ -68,5 +68,5 @@ test('it returns undefined when no version is active', async () => {
 
   await seedSimVersion(ctx, { engineHash: 'hash_pruned', status: 'pruned' });
 
-  expect(readCurrentSimVersion(ctx.db)).resolves.toBeUndefined();
+  await expect(readCurrentSimVersion(ctx.db)).resolves.toBeUndefined();
 });

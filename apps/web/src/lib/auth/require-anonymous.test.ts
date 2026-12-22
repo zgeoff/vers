@@ -8,10 +8,10 @@ test('it resolves without redirecting for a signed-out caller', async () => {
   expect(outcome.value).toBeUndefined();
 });
 
-test('it redirects home for an already signed-in caller', () => {
+test('it redirects home for an already signed-in caller', async () => {
   const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
     requireAnonymous(),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });

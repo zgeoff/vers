@@ -29,7 +29,7 @@ test('it starts a change-email verification and redirects to verify-otp for a ca
   // the db reads below must observe the rejected call's verification/email side effects settled
   await promise.catch(() => {});
 
-  expect(promise).rejects.toMatchObject({
+  await expect(promise).rejects.toMatchObject({
     options: { href: '/verify-otp?target=new%40vers.test&type=change-email' },
   });
 
@@ -83,7 +83,7 @@ test('it applies the change once a valid step-up token is attached', async () =>
       buildFormData({ email: 'token-new@vers.test', stepUpToken: grant.token }),
     );
 
-    expect(promise).rejects.toMatchObject({
+    await expect(promise).rejects.toMatchObject({
       options: { href: '/verify-otp?target=token-new%40vers.test&type=change-email' },
     });
   });

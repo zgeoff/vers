@@ -16,11 +16,11 @@ test('it finds a sim version row by engine hash', async () => {
 
   const row = await seedSimVersion(ctx, { engineHash: 'hash_1' });
 
-  expect(readSimVersion(ctx.db, 'hash_1')).resolves.toStrictEqual(row);
+  await expect(readSimVersion(ctx.db, 'hash_1')).resolves.toStrictEqual(row);
 });
 
 test('it returns undefined for an engine hash with no registered row', async () => {
   await using ctx = await setupTest();
 
-  expect(readSimVersion(ctx.db, 'hash_missing')).resolves.toBeUndefined();
+  await expect(readSimVersion(ctx.db, 'hash_missing')).resolves.toBeUndefined();
 });

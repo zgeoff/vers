@@ -290,7 +290,7 @@ test('it rejects an unregistered node id with NODE_UNKNOWN, minting nothing', as
   // ordering before the DB assertion runs against the settled promise.
   await rejected.catch(() => {});
 
-  expect(rejected).rejects.toMatchObject({ code: 'NODE_UNKNOWN' });
+  await expect(rejected).rejects.toMatchObject({ code: 'NODE_UNKNOWN' });
 
   const rows = await ctx.db
     .selectFrom('activityChains')
@@ -310,9 +310,11 @@ test('it rejects a foreign avatar with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.revealNodes({ avatarID: avatar.id, nodeIDs: ['0_0'] })).rejects.toMatchObject({
-    code: 'NOT_FOUND',
-  });
+  await expect(client.revealNodes({ avatarID: avatar.id, nodeIDs: ['0_0'] })).rejects.toMatchObject(
+    {
+      code: 'NOT_FOUND',
+    },
+  );
 });
 
 test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
@@ -322,7 +324,9 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.revealNodes({ avatarID: 'avatar_1', nodeIDs: ['0_0'] })).rejects.toMatchObject({
+  await expect(
+    client.revealNodes({ avatarID: 'avatar_1', nodeIDs: ['0_0'] }),
+  ).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });
@@ -339,7 +343,9 @@ test("it rejects revealing for an avatar that is not the account's active one, n
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.revealNodes({ avatarID: otherAvatar.id, nodeIDs: ['0_0'] })).rejects.toMatchObject({
+  await expect(
+    client.revealNodes({ avatarID: otherAvatar.id, nodeIDs: ['0_0'] }),
+  ).rejects.toMatchObject({
     code: 'AVATAR_NOT_ACTIVE',
     data: { activeAvatarID: activeAvatar.id, activeAvatarName: activeAvatar.name },
   });
@@ -356,10 +362,12 @@ test("it rejects revealing an empty batch for an avatar that is not the account'
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.revealNodes({ avatarID: otherAvatar.id, nodeIDs: [] })).rejects.toMatchObject({
-    code: 'AVATAR_NOT_ACTIVE',
-    data: { activeAvatarID: activeAvatar.id, activeAvatarName: activeAvatar.name },
-  });
+  await expect(client.revealNodes({ avatarID: otherAvatar.id, nodeIDs: [] })).rejects.toMatchObject(
+    {
+      code: 'AVATAR_NOT_ACTIVE',
+      data: { activeAvatarID: activeAvatar.id, activeAvatarName: activeAvatar.name },
+    },
+  );
 });
 
 test("it refuses a node outside the avatar's revealed region", async () => {

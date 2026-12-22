@@ -10,7 +10,7 @@ import { buildFormData } from '../../test-utils/build-form-data';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { resetPasswordHandler } from './reset-password-handler';
 
-test('it redirects home for an already signed-in caller', () => {
+test('it redirects home for an already signed-in caller', async () => {
   const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
     resetPasswordHandler(
       buildFormData({
@@ -22,7 +22,7 @@ test('it redirects home for an already signed-in caller', () => {
     ),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
@@ -130,7 +130,7 @@ test('it resets the password, signs the caller out everywhere, and redirects to 
   // the db reads below must observe the rejected call's password-reset side effects settled
   await promise.catch(() => {});
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
 
   const updated = db.userCollection.findFirst((query) => query.where({ id: user.id }));
 
@@ -184,7 +184,7 @@ test('it throws when the reset fails to run, rather than reporting the link as i
 
   await promise.catch(() => {});
 
-  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
 
 test('it throws the same error for an unknown email when the reset fails to run', async () => {
@@ -213,5 +213,5 @@ test('it throws the same error for an unknown email when the reset fails to run'
 
   await promise.catch(() => {});
 
-  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });

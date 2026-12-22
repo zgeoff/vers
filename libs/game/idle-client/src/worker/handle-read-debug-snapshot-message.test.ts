@@ -52,6 +52,6 @@ test('it leaves both durable stores unchanged', async () => {
   await writeQueuedCheckpoint('act_pending', createMockCheckpointBatchEntry({ version: 1 }));
   await handleReadDebugSnapshotMessage(context);
 
-  expect(readAllActivityStarts()).resolves.toHaveLength(1);
-  expect(readAllQueuedCheckpoints()).resolves.toHaveLength(1);
+  await expect(readAllActivityStarts()).resolves.toHaveLength(1);
+  await expect(readAllQueuedCheckpoints()).resolves.toHaveLength(1);
 });

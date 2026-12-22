@@ -23,7 +23,7 @@ test('it passes through a request already forwarded over https', async () => {
     Promise.resolve(new Response('account page')),
   );
 
-  expect(response.text()).resolves.toBe('account page');
+  await expect(response.text()).resolves.toBe('account page');
 });
 
 test('it passes through a request with no forwarded-proto header', async () => {
@@ -31,5 +31,5 @@ test('it passes through a request with no forwarded-proto header', async () => {
     Promise.resolve(new Response('account page')),
   );
 
-  expect(response.text()).resolves.toBe('account page');
+  await expect(response.text()).resolves.toBe('account page');
 });

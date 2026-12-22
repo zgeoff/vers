@@ -52,7 +52,7 @@ test('it lists both the old and the new path of a renamed file', async () => {
   await ctx.git(['mv', 'services/api/handler.ts', 'libs/handler.ts']);
   await ctx.git(['commit', '-q', '-m', 'move handler']);
 
-  expect(readChangedPathsSince(baseSHA, { cwd: ctx.originDir })).resolves.toStrictEqual([
+  await expect(readChangedPathsSince(baseSHA, { cwd: ctx.originDir })).resolves.toStrictEqual([
     'libs/handler.ts',
     'services/api/handler.ts',
   ]);
@@ -96,7 +96,7 @@ test('it lists the changes in a blobless clone that cannot fetch file contents',
 
   await ctx.git(['-C', cloneDir, 'remote', 'set-url', 'origin', path.join(ctx.root, 'gone')]);
 
-  expect(readChangedPathsSince(baseSHA, { cwd: cloneDir })).resolves.toStrictEqual([
+  await expect(readChangedPathsSince(baseSHA, { cwd: cloneDir })).resolves.toStrictEqual([
     'handler.ts',
     'route.ts',
   ]);
@@ -117,7 +117,7 @@ test('it lists the changes up to the head it is given in place of HEAD', async (
   await ctx.git(['branch', 'released']);
   await ctx.git(['checkout', '-q', baseSHA]);
 
-  expect(
+  await expect(
     readChangedPathsSince(baseSHA, { cwd: ctx.originDir, head: 'released' }),
   ).resolves.toStrictEqual(['route.ts']);
 });

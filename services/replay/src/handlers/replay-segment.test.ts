@@ -473,7 +473,7 @@ test('it rejects a simVersion that does not match this provider’s baked engine
 
   const input = createMockReplaySegmentInput({ simVersion: 'some-other-engine-hash' });
 
-  expect(ctx.client.replaySegment(input)).rejects.toMatchObject({
+  await expect(ctx.client.replaySegment(input)).rejects.toMatchObject({
     code: 'SIM_VERSION_MISMATCH',
     data: { providerSimVersion: 'test-engine-hash' },
   });

@@ -393,7 +393,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getAvatarProgression({ avatarID: 'avatar_1' })).rejects.toMatchObject({
+  await expect(client.getAvatarProgression({ avatarID: 'avatar_1' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

@@ -74,7 +74,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(client.deleteSession({ id: 'x' })).rejects.toMatchObject({
+  await expect(client.deleteSession({ id: 'x' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

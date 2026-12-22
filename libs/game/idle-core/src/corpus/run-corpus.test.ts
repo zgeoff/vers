@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { CORPUS_CASES } from './corpus-cases';
 import { runCorpus } from './run-corpus';
 
-test('it produces a frozen digest for every corpus case', () => {
-  expect(runCorpus()).resolves.toMatchInlineSnapshot(`
+test('it produces a frozen digest for every corpus case', async () => {
+  await expect(runCorpus()).resolves.toMatchInlineSnapshot(`
     [
       {
         "digest": "f413fb841ddd3d4783a14ccce6f421712b4a44aca3d7b36ffcbc1dd62e9661ff",

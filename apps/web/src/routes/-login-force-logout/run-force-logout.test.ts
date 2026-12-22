@@ -22,19 +22,19 @@ test('it clears the pending session and redirects home on cancel', async () => {
       // the outer cookie read must observe the rejected call's cookie-clear step settled
       await promise.catch(() => {});
 
-      expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+      await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
     },
   );
 
   expect(outcome.cookies['en_verification']).toStrictEqual({});
 });
 
-test('it redirects home without acting when there is no pending session to confirm', () => {
+test('it redirects home without acting when there is no pending session to confirm', async () => {
   const promise = withRequestContext({}, () =>
     runForceLogout(buildFormData({ intent: 'confirm' })),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });
 
 test('it signs out every other live session and completes sign-in on confirm', async () => {
@@ -61,7 +61,7 @@ test('it signs out every other live session and completes sign-in on confirm', a
       // the outer cookie/db reads must observe the rejected call's side effects settled
       await promise.catch(() => {});
 
-      expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+      await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
     },
   );
 
@@ -97,5 +97,5 @@ test('it honors a stashed redirect target on confirm', async () => {
     () => runForceLogout(buildFormData({ intent: 'confirm' })),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
 });

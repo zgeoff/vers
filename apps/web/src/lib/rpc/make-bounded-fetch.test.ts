@@ -33,8 +33,7 @@ test('it aborts a hung mutation at the single-attempt bound and reports SERVICE_
 
   clock.increment(24_000);
 
-  expect(pending).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
-
+  await expect(pending).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
   await expect(pending).toReject();
 
   expect(resolver).toHaveBeenCalledOnce();
@@ -108,7 +107,6 @@ test("it rethrows a caller's own abort instead of converting it to SERVICE_UNAVA
     undefined,
   );
 
-  expect(pending).rejects.toMatchObject({ name: 'AbortError' });
-
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
   await expect(pending).toReject();
 });

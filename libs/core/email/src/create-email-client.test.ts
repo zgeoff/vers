@@ -71,12 +71,12 @@ test('it omits the idempotency key header when none is given', async () => {
   expect(sentEmails.get('test@example.com')).toMatchObject({ idempotencyKey: null });
 });
 
-test('it throws when resend reports an error', () => {
+test('it throws when resend reports an error', async () => {
   network.use(http.post(RESEND_ENDPOINT_URL, () => HttpResponse.error()));
 
   const client = createEmailClient({ apiKey: 'test-api-key' });
 
-  expect(
+  await expect(
     client.sendEmail({
       html: '<p>Test content</p>',
       plainText: 'Test content',
@@ -118,8 +118,7 @@ test('it marks the span failed when resend reports an error', async () => {
     to: 'test@example.com',
   });
 
-  expect(pending).rejects.toThrowWithMessage(Error, /failed to send email/u);
-
+  await expect(pending).rejects.toThrowWithMessage(Error, /failed to send email/u);
   await expect(pending).toReject();
 
   const [span] = ctx.exporter.getFinishedSpans();

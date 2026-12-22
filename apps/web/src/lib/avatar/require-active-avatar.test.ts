@@ -11,7 +11,7 @@ test('it redirects to the create sheet when the caller has no avatar', async () 
 
   const promise = withRequestContext({ cookies: signedIn.cookies }, () => requireActiveAvatar());
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/avatars/create' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/avatars/create' } });
 });
 
 test('it redirects to the roster when avatars exist but none is active', async () => {
@@ -21,7 +21,7 @@ test('it redirects to the roster when avatars exist but none is active', async (
 
   const promise = withRequestContext({ cookies: signedIn.cookies }, () => requireActiveAvatar());
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/avatars' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/avatars' } });
 });
 
 test('it does not redirect when the caller has an active avatar', async () => {
@@ -51,7 +51,9 @@ test('it signs the caller out and redirects to login when another device took th
       // the cookie read below must observe the rejected call's clear-session step settled
       await promise.catch(() => {});
 
-      expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2Fexplore' } });
+      await expect(promise).rejects.toMatchObject({
+        options: { href: '/login?redirect=%2Fexplore' },
+      });
 
       return readAuthSession();
     },

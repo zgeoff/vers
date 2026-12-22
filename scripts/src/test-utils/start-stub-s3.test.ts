@@ -72,10 +72,12 @@ test('it reports a removed object as missing', async () => {
   expect(exists).toBeFalse();
 });
 
-test('it rejects a read of an object that was never written', () => {
+test('it rejects a read of an object that was never written', async () => {
   const ctx = setupTest();
 
-  expect(ctx.client.file('checkpoints/avatar_a/act_missing.jsonl.gz').bytes()).rejects.toThrow();
+  await expect(
+    ctx.client.file('checkpoints/avatar_a/act_missing.jsonl.gz').bytes(),
+  ).rejects.toThrow();
 });
 
 test('it lists the objects under a prefix with their write time', async () => {

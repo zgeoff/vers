@@ -83,7 +83,7 @@ test('it throws NOT_FOUND when the user does not exist', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.createPasswordResetToken({ id: 'nonexistent-id' })).rejects.toMatchObject({
+  await expect(client.createPasswordResetToken({ id: 'nonexistent-id' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -96,7 +96,7 @@ test('it throws PASSWORD_NOT_SET for a user without a password', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.createPasswordResetToken({ id: created.user.id })).rejects.toMatchObject({
+  await expect(client.createPasswordResetToken({ id: created.user.id })).rejects.toMatchObject({
     code: 'PASSWORD_NOT_SET',
   });
 });

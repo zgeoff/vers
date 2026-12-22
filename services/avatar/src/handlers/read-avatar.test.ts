@@ -62,7 +62,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getAvatar({ id: 'x' })).rejects.toMatchObject({
+  await expect(client.getAvatar({ id: 'x' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

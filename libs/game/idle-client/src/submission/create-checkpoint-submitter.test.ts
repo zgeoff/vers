@@ -156,7 +156,7 @@ test('it still registers the activity and queues every checkpoint when the saved
   await ctx.submitter.submit('throwing-saved-observer', createMockProgressCheckpoint());
   await ctx.submitter.submit('throwing-saved-observer', createMockProgressCheckpoint());
 
-  expect(readQueuedCheckpoints('throwing-saved-observer')).resolves.toSatisfy(
+  await expect(readQueuedCheckpoints('throwing-saved-observer')).resolves.toSatisfy(
     (rows: ReadonlyArray<{ readonly version: number }>) =>
       rows.map((row) => row.version).join(',') === '1,2',
   );
@@ -202,7 +202,7 @@ test('it classifies a refused journal write, reports it, and keeps the cursor wh
 
   const rejected = ctx.submitter.submit('quota-activity', createMockProgressCheckpoint());
 
-  expect(rejected).rejects.toBeInstanceOf(JournalWriteError);
+  await expect(rejected).rejects.toBeInstanceOf(JournalWriteError);
 
   await rejected.catch(() => {});
 

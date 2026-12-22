@@ -20,8 +20,11 @@ test('it publishes a document and moves the current pointer to it', async () => 
 
   await createContentVersion(ctx.db, document);
 
-  expect(readContentDocument(ctx.db, document.contentVersion)).resolves.toStrictEqual(document);
-  expect(readCurrentContentVersion(ctx.db)).resolves.toBe(document.contentVersion);
+  await expect(readContentDocument(ctx.db, document.contentVersion)).resolves.toStrictEqual(
+    document,
+  );
+
+  await expect(readCurrentContentVersion(ctx.db)).resolves.toBe(document.contentVersion);
 });
 
 test('it rejects a duplicate contentVersion and leaves the pointer untouched', async () => {
@@ -33,6 +36,6 @@ test('it rejects a duplicate contentVersion and leaves the pointer untouched', a
   await createContentVersion(ctx.db, first);
   await createContentVersion(ctx.db, second);
 
-  expect(createContentVersion(ctx.db, first)).rejects.toThrow();
-  expect(readCurrentContentVersion(ctx.db)).resolves.toBe('31001');
+  await expect(createContentVersion(ctx.db, first)).rejects.toThrow();
+  await expect(readCurrentContentVersion(ctx.db)).resolves.toBe('31001');
 });

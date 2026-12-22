@@ -43,7 +43,7 @@ test('it reports a commit HEAD descends from as an ancestor', async () => {
 
   await ctx.git(['commit', '-q', '--allow-empty', '-m', 'b']);
 
-  expect(readCommitRelation(ancestorSHA, { cwd: ctx.cwd })).resolves.toBe('ancestor');
+  await expect(readCommitRelation(ancestorSHA, { cwd: ctx.cwd })).resolves.toBe('ancestor');
 });
 
 test('it reports a commit that descends from HEAD as a descendant', async () => {
@@ -56,7 +56,7 @@ test('it reports a commit that descends from HEAD as a descendant', async () => 
 
   await ctx.git(['checkout', '-q', 'HEAD~1']);
 
-  expect(readCommitRelation(descendantSHA, { cwd: ctx.cwd })).resolves.toBe('descendant');
+  await expect(readCommitRelation(descendantSHA, { cwd: ctx.cwd })).resolves.toBe('descendant');
 });
 
 test('it reports HEAD itself as the same commit', async () => {
@@ -66,7 +66,7 @@ test('it reports HEAD itself as the same commit', async () => {
 
   const headSHA = await ctx.git(['rev-parse', 'HEAD']);
 
-  expect(readCommitRelation(headSHA, { cwd: ctx.cwd })).resolves.toBe('same');
+  await expect(readCommitRelation(headSHA, { cwd: ctx.cwd })).resolves.toBe('same');
 });
 
 test('it reports a commit on another branch as diverged', async () => {
@@ -80,7 +80,7 @@ test('it reports a commit on another branch as diverged', async () => {
   await ctx.git(['checkout', '-q', '-b', 'topic', 'HEAD~1']);
   await ctx.git(['commit', '-q', '--allow-empty', '-m', 'c']);
 
-  expect(readCommitRelation(mainSHA, { cwd: ctx.cwd })).resolves.toBe('diverged');
+  await expect(readCommitRelation(mainSHA, { cwd: ctx.cwd })).resolves.toBe('diverged');
 });
 
 test('it reports a commit the repository does not hold as missing', async () => {
@@ -88,7 +88,7 @@ test('it reports a commit the repository does not hold as missing', async () => 
 
   await ctx.git(['commit', '-q', '--allow-empty', '-m', 'a']);
 
-  expect(
+  await expect(
     readCommitRelation('0123456789abcdef0123456789abcdef01234567', { cwd: ctx.cwd }),
   ).resolves.toBe('missing');
 });
@@ -104,5 +104,7 @@ test('it relates the base to the head it is given in place of HEAD', async () =>
   await ctx.git(['branch', 'released']);
   await ctx.git(['checkout', '-q', baseSHA]);
 
-  expect(readCommitRelation(baseSHA, { cwd: ctx.cwd, head: 'released' })).resolves.toBe('ancestor');
+  await expect(readCommitRelation(baseSHA, { cwd: ctx.cwd, head: 'released' })).resolves.toBe(
+    'ancestor',
+  );
 });

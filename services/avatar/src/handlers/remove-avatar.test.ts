@@ -46,7 +46,7 @@ test('it returns NOT_FOUND deleting an avatar the caller does not own', async ()
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.deleteAvatar({ id: foreign.id })).rejects.toMatchObject({
+  await expect(client.deleteAvatar({ id: foreign.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -58,7 +58,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.deleteAvatar({ id: 'x' })).rejects.toMatchObject({
+  await expect(client.deleteAvatar({ id: 'x' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

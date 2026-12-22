@@ -56,7 +56,7 @@ test('it throws with the end of the log when the browser exits before it answers
     port: ctx.port,
   });
 
-  expect(creating).rejects.toThrow(
+  await expect(creating).rejects.toThrow(
     `the browser exited with code 3; the end of ${ctx.paths.logFile}:\nSocket path too long`,
   );
 });

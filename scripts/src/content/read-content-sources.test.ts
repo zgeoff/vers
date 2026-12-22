@@ -80,5 +80,5 @@ test('it fails when a content package is missing, rather than digesting the othe
   await mkdir(join(ctx.repoRoot, 'libs/game/worldmap-content/src'), { recursive: true });
   await writeFile(join(ctx.repoRoot, 'libs/game/item-gen/src/roll.ts'), 'drawRarity();\n');
 
-  expect(readContentSources(ctx.repoRoot)).rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(readContentSources(ctx.repoRoot)).rejects.toMatchObject({ code: 'ENOENT' });
 });

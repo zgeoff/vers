@@ -20,7 +20,7 @@ test('it does not retry a 4xx service error', async () => {
     retryDelay: 0,
   });
 
-  expect(result).rejects.toMatchObject({ code: 'CONFLICT' });
+  await expect(result).rejects.toMatchObject({ code: 'CONFLICT' });
 
   await Promise.allSettled([result]);
 
@@ -40,7 +40,7 @@ test('it retries a 5xx service error twice before failing', async () => {
     retryDelay: 0,
   });
 
-  expect(result).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(result).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
   await Promise.allSettled([result]);
 
@@ -60,7 +60,7 @@ test('it retries a network-style failure twice before failing', async () => {
     retryDelay: 0,
   });
 
-  expect(result).rejects.toThrowWithMessage(TypeError, 'fetch failed');
+  await expect(result).rejects.toThrowWithMessage(TypeError, 'fetch failed');
 
   await Promise.allSettled([result]);
 

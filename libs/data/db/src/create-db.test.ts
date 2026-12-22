@@ -292,8 +292,7 @@ test('it rejects a query still in flight on the old pool when a resume is detect
 
   await sleeping.catch(() => {});
 
-  expect(sleeping).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
-
+  await expect(sleeping).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
   await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
 });
 
@@ -317,7 +316,8 @@ test('it serves the first query after a wall-clock jump from a fresh connection 
   const [afterRow] = z.tuple([z.object({ pid: z.number() })]).parse(after.rows);
 
   expect(afterRow.pid).not.toBe(beforeRow.pid);
-  expect(inMemoryMetrics.readCounterValue('vers.db.pool_resets')).resolves.toBe(1);
+
+  await expect(inMemoryMetrics.readCounterValue('vers.db.pool_resets')).resolves.toBe(1);
 });
 
 test('it rejects a query whose reply never arrives within the deadline and serves the next query from a fresh pool', async () => {
@@ -339,7 +339,8 @@ test('it rejects a query whose reply never arrives within the deadline and serve
   await stalled.catch(() => {});
 
   expect(performance.now() - startedAt).toBeLessThan(1000);
-  expect(stalled).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
+
+  await expect(stalled).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
 
   const after = await sql`select pg_backend_pid() as pid`.execute(handle.db);
 
@@ -348,9 +349,9 @@ test('it rejects a query whose reply never arrives within the deadline and serve
 
   expect(afterRow.pid).not.toBe(beforeRow.pid);
 
-  expect(inMemoryMetrics.readCounterDataPoints('vers.db.pool_resets')).resolves.toStrictEqual([
-    { attributes: { reason: 'query_stall' }, value: 1 },
-  ]);
+  await expect(inMemoryMetrics.readCounterDataPoints('vers.db.pool_resets')).resolves.toStrictEqual(
+    [{ attributes: { reason: 'query_stall' }, value: 1 }],
+  );
 });
 
 test('it leaves a query that answers within the deadline untouched', async () => {
@@ -359,8 +360,7 @@ test('it leaves a query that answers within the deadline untouched', async () =>
   await using handle = await createTestDB({ queryDeadlineMs: 200 });
 
   await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
-
-  expect(inMemoryMetrics.readCounterDataPoints('vers.db.pool_resets')).resolves.toBeEmpty();
+  await expect(inMemoryMetrics.readCounterDataPoints('vers.db.pool_resets')).resolves.toBeEmpty();
 });
 
 test('it rejects a streamed query whose next chunk never arrives within the deadline', async () => {
@@ -380,8 +380,8 @@ test('it rejects a streamed query whose next chunk never arrives within the dead
   await streamed.catch(() => {});
 
   expect(performance.now() - startedAt).toBeLessThan(1000);
-  expect(streamed).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
 
+  await expect(streamed).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
   await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
 });
 

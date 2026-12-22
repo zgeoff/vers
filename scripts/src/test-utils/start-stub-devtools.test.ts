@@ -152,7 +152,7 @@ test('it refuses a method that the target lists as refused', async () => {
     session.close();
   });
 
-  expect(session.send('Runtime.runIfWaitingForDebugger')).rejects.toThrow(
+  await expect(session.send('Runtime.runIfWaitingForDebugger')).rejects.toThrow(
     'Runtime.runIfWaitingForDebugger: the target refused Runtime.runIfWaitingForDebugger',
   );
 });
@@ -168,5 +168,7 @@ test('it refuses a method it does not model', async () => {
     session.close();
   });
 
-  expect(session.send('Page.reload')).rejects.toThrow("Page.reload: 'Page.reload' wasn't found");
+  await expect(session.send('Page.reload')).rejects.toThrow(
+    "Page.reload: 'Page.reload' wasn't found",
+  );
 });

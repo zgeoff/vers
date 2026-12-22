@@ -86,7 +86,7 @@ test('it stops serving, stops its job queue and exits 0 on SIGTERM', async () =>
     expect(exit).toHaveBeenCalledExactlyOnceWith(0);
   });
 
-  expect(
+  await expect(
     emailService.resources.queue.send('send-change-email-notification', {
       to: 'late@example.com',
     }),

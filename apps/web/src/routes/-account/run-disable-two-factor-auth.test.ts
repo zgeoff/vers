@@ -48,7 +48,7 @@ test('it removes the 2FA verification and redirects to settings once a valid tok
     // step settled
     await promise.catch(() => {});
 
-    expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+    await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
   });
 
   expect(

@@ -49,7 +49,7 @@ test('it refuses to run while another process holds the lock', async () => {
 
   const run = mock(() => Promise.resolve('ran'));
 
-  expect(withCommandLock(ctx.lockFile, 300, run)).rejects.toThrow(
+  await expect(withCommandLock(ctx.lockFile, 300, run)).rejects.toThrow(
     `another command still holds ${ctx.lockFile} after 300 ms`,
   );
 

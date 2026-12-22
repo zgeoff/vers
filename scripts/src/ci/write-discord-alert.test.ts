@@ -199,14 +199,14 @@ test('it sends nothing when the webhook secret is empty', async () => {
   expect(outcome).toBe('no-webhook');
 });
 
-test('it rejects a webhook answer that is not a success', () => {
+test('it rejects a webhook answer that is not a success', async () => {
   network.use(
     http.post('https://discord.test/api/webhooks/7/token', () =>
       HttpResponse.json({ message: 'Unknown Webhook' }, { status: 404 }),
     ),
   );
 
-  expect(
+  await expect(
     writeDiscordAlert({
       WEBHOOK_URL: 'https://discord.test/api/webhooks/7/token',
       RUN_URL: 'https://github.com/acme/kiln/actions/runs/42',
@@ -216,8 +216,8 @@ test('it rejects a webhook answer that is not a success', () => {
   ).rejects.toThrowWithMessage(Error, /answered 404/u);
 });
 
-test('it rejects a step that sets no alert title', () => {
-  expect(
+test('it rejects a step that sets no alert title', async () => {
+  await expect(
     writeDiscordAlert({
       WEBHOOK_URL: 'https://discord.test/api/webhooks/7/token',
       RUN_URL: 'https://github.com/acme/kiln/actions/runs/42',

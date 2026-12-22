@@ -14,10 +14,10 @@ function setupTest() {
   return { procedure };
 }
 
-test('it rejects with NOT_FOUND when the flag is off', () => {
+test('it rejects with NOT_FOUND when the flag is off', async () => {
   const ctx = setupTest();
 
-  expect(call(ctx.procedure, {})).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  await expect(call(ctx.procedure, {})).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
 
 test('it runs the handler when the flag is on', async () => {

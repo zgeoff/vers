@@ -46,10 +46,10 @@ test('it fetches and persists a document on a cache miss', async () => {
   expect(nowCached).toStrictEqual(document);
 });
 
-test('it propagates NOT_FOUND for an unpublished version', () => {
+test('it propagates NOT_FOUND for an unpublished version', async () => {
   const ctx = setupTest();
 
-  expect(loadContentDocument(ctx.client, 'not-a-real-version')).rejects.toMatchObject({
+  await expect(loadContentDocument(ctx.client, 'not-a-real-version')).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

@@ -102,5 +102,5 @@ test('it reports nothing when every expired version is free of unverified work',
     status: 'active',
   });
 
-  expect(readRetentionRefusals(ctx.db)).resolves.toBeEmpty();
+  await expect(readRetentionRefusals(ctx.db)).resolves.toBeEmpty();
 });

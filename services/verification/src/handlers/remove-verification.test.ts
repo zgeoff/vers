@@ -40,7 +40,7 @@ test('it throws NOT_FOUND when the verification does not exist', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  expect(client.deleteVerification({ id: 'does-not-exist' })).rejects.toMatchObject({
+  await expect(client.deleteVerification({ id: 'does-not-exist' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

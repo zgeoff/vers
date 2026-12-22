@@ -56,7 +56,9 @@ test('it keeps the handle queryable after a caught unique violation', async () =
 
   await createTestUser(handle.db, { email: 'schema-conflict@test.com' });
 
-  expect(createTestUser(handle.db, { email: 'schema-conflict@test.com' })).rejects.toMatchObject({
+  await expect(
+    createTestUser(handle.db, { email: 'schema-conflict@test.com' }),
+  ).rejects.toMatchObject({
     code: '23505',
   });
 
@@ -124,7 +126,7 @@ test('it drops the clone schema once disposed', async () => {
 test('it rejects a write that violates a cloned foreign key', async () => {
   await using handle = await createSchemaTestDB();
 
-  expect(
+  await expect(
     createAvatarRow(handle.db, {
       id: 'av_schema_fk_test',
       name: 'FK Test',

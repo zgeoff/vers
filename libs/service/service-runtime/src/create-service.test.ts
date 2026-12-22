@@ -72,12 +72,12 @@ function setupTest() {
   return { contract, releaseHold: holdGate.resolve, router };
 }
 
-test('it throws at boot when SERVICE_AUTH_JWKS is missing', () => {
+test('it throws at boot when SERVICE_AUTH_JWKS is missing', async () => {
   updateEnv('SERVICE_AUTH_JWKS', undefined);
 
   const ctx = setupTest();
 
-  expect(
+  await expect(
     createService({
       resources: () => ({}),
       allowedIssuers: ['app-web'],
@@ -256,7 +256,7 @@ test('it serves a router built by an async createRouter', async () => {
     headers: { authorization: `Bearer ${token}` },
   });
 
-  expect(client.getThing({ id: 'thing-1' })).resolves.toStrictEqual({
+  await expect(client.getThing({ id: 'thing-1' })).resolves.toStrictEqual({
     id: 'thing-1',
   });
 });
@@ -286,7 +286,7 @@ test('it rejects an /rpc call with no Authorization header with a plain 401', as
   expect(response.status).toBe(401);
   expect(response.headers.get('x-trace-id')).toBe('4bf92f3577b34da6a3ce929d0e0e4736');
 
-  expect(response.json()).resolves.toStrictEqual({
+  await expect(response.json()).resolves.toStrictEqual({
     error: 'invalid-service-token',
   });
 });
@@ -315,7 +315,7 @@ test('it rejects an /rpc call with a garbage token with a plain 401', async () =
 
   expect(response.status).toBe(401);
 
-  expect(response.json()).resolves.toStrictEqual({
+  await expect(response.json()).resolves.toStrictEqual({
     error: 'invalid-service-token',
   });
 });
@@ -350,7 +350,7 @@ test('it rejects an /rpc call with an expired token with a plain 401', async () 
 
   expect(response.status).toBe(401);
 
-  expect(response.json()).resolves.toStrictEqual({
+  await expect(response.json()).resolves.toStrictEqual({
     error: 'invalid-service-token',
   });
 });
@@ -384,7 +384,7 @@ test('it rejects an /rpc call with a wrong-audience token with a plain 401', asy
 
   expect(response.status).toBe(401);
 
-  expect(response.json()).resolves.toStrictEqual({
+  await expect(response.json()).resolves.toStrictEqual({
     error: 'invalid-service-token',
   });
 });
@@ -414,7 +414,7 @@ test('it returns data from an authed procedure given a valid token naming an act
     headers: { authorization: `Bearer ${token}` },
   });
 
-  expect(client.getThing({ id: 'thing-1' })).resolves.toStrictEqual({
+  await expect(client.getThing({ id: 'thing-1' })).resolves.toStrictEqual({
     id: 'thing-1',
   });
 });
@@ -443,7 +443,7 @@ test('it throws a contract-shaped UNAUTHORIZED for an authed procedure given a v
     headers: { authorization: `Bearer ${token}` },
   });
 
-  expect(client.getThing({ id: 'thing-1' })).rejects.toMatchObject({
+  await expect(client.getThing({ id: 'thing-1' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });
@@ -468,7 +468,7 @@ test('it serves /health without any token', async () => {
 
   expect(response.status).toBe(200);
 
-  expect(response.json()).resolves.toStrictEqual({
+  await expect(response.json()).resolves.toStrictEqual({
     service: 'test-service',
     status: 'ok',
   });
@@ -610,7 +610,7 @@ test('it masks an unexpected handler error as a bare INTERNAL_SERVER_ERROR', asy
     headers: { authorization: `Bearer ${token}` },
   });
 
-  expect(client.throwPlainError({})).rejects.toMatchObject({
+  await expect(client.throwPlainError({})).rejects.toMatchObject({
     code: 'INTERNAL_SERVER_ERROR',
     message: 'Internal server error',
     status: 500,
@@ -657,7 +657,7 @@ test('it reports an unexpected handler error to the error backend exactly once',
     headers: { authorization: `Bearer ${token}` },
   });
 
-  expect(client.throwPlainError({})).rejects.toMatchObject({
+  await expect(client.throwPlainError({})).rejects.toMatchObject({
     code: 'INTERNAL_SERVER_ERROR',
   });
 
@@ -831,8 +831,7 @@ test('it logs a refused /rpc call at warn with the code, the status, and the dat
 
   const pending = client.getThing({ id: 'thing-1' });
 
-  expect(pending).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
-
+  await expect(pending).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   await expect(pending).toReject();
 
   expect(logs.records).toPartiallyContain({
@@ -909,8 +908,7 @@ test('it logs a failed /rpc call at error severity', async () => {
 
   const pending = client.throwPlainError({});
 
-  expect(pending).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
-
+  await expect(pending).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
   await expect(pending).toReject();
 
   expect(logs.records).toPartiallyContain({
@@ -1223,7 +1221,7 @@ test('it serves a call from a permitted issuer', async () => {
     headers: { authorization: `Bearer ${token}` },
   });
 
-  expect(client.ping()).resolves.toStrictEqual({ pong: true });
+  await expect(client.ping()).resolves.toStrictEqual({ pong: true });
 });
 
 test('it rejects a call from an issuer the service does not accept with 403', async () => {
@@ -1266,7 +1264,9 @@ test('it rejects a call from an issuer the service does not accept with 403', as
   );
 
   expect(response.status).toBe(403);
-  expect(response.json()).resolves.toStrictEqual({ error: 'issuer-not-permitted' });
+
+  await expect(response.json()).resolves.toStrictEqual({ error: 'issuer-not-permitted' });
+
   expect(handlerRan).toBeFalse();
 });
 
@@ -1451,7 +1451,8 @@ test.each(['SIGINT', 'SIGTERM'] as const)(
     });
 
     expect(stopped).toStrictEqual(['pool']);
-    expect(fetch(`http://127.0.0.1:${port}/health`)).rejects.toThrow();
+
+    await expect(fetch(`http://127.0.0.1:${port}/health`)).rejects.toThrow();
   },
 );
 

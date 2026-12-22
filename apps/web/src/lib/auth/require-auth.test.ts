@@ -19,21 +19,21 @@ test('it returns the session tokens for a signed-in caller', async () => {
   });
 });
 
-test('it redirects to login with the current page as the return target for a signed-out caller', () => {
+test('it redirects to login with the current page as the return target for a signed-out caller', async () => {
   const promise = withRequestContext({ url: 'http://localhost/account?tab=security' }, () =>
     requireAuth(),
   );
 
-  expect(promise).rejects.toMatchObject({
+  await expect(promise).rejects.toMatchObject({
     options: { href: '/login?redirect=%2Faccount%3Ftab%3Dsecurity' },
   });
 });
 
-test('it redirects to login for a session missing its refresh token', () => {
+test('it redirects to login for a session missing its refresh token', async () => {
   const promise = withRequestContext(
     { cookies: { en_session: { accessToken: 'access-1', sessionID: 'session-1' } } },
     () => requireAuth(),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2F' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2F' } });
 });

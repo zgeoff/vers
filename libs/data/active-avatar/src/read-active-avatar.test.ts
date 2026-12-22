@@ -15,7 +15,7 @@ test("it returns the id and name of the user's active avatar", async () => {
 
   await createActiveAvatarRow(testDB.db, { avatarId: avatar.id, userId: user.user.id });
 
-  expect(readActiveAvatar(testDB.db, user.user.id)).resolves.toStrictEqual({
+  await expect(readActiveAvatar(testDB.db, user.user.id)).resolves.toStrictEqual({
     id: avatar.id,
     name: 'Chosen',
   });
@@ -26,5 +26,5 @@ test('it returns undefined when the user holds no selection', async () => {
 
   const user = await createTestUser(testDB.db);
 
-  expect(readActiveAvatar(testDB.db, user.user.id)).resolves.toBeUndefined();
+  await expect(readActiveAvatar(testDB.db, user.user.id)).resolves.toBeUndefined();
 });

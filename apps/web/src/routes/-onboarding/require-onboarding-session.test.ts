@@ -14,23 +14,23 @@ test('it returns the pending onboarding email', async () => {
   expect(outcome.value).toStrictEqual({ email: 'pending@vers.test' });
 });
 
-test('it redirects to signup with no reason when the session is missing', () => {
+test('it redirects to signup with no reason when the session is missing', async () => {
   const promise = withRequestContext({}, () => requireOnboardingSession());
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/signup' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/signup' } });
 });
 
-test('it redirects to signup with the given reason when the session is missing', () => {
+test('it redirects to signup with the given reason when the session is missing', async () => {
   const promise = withRequestContext({}, () =>
     requireOnboardingSession({ missingSessionReason: 'verification-lapsed' }),
   );
 
-  expect(promise).rejects.toMatchObject({
+  await expect(promise).rejects.toMatchObject({
     options: { href: '/signup?reason=verification-lapsed' },
   });
 });
 
-test('it redirects home for a signed-in caller before reading the onboarding session', () => {
+test('it redirects home for a signed-in caller before reading the onboarding session', async () => {
   const promise = withRequestContext(
     {
       cookies: {
@@ -41,5 +41,5 @@ test('it redirects home for a signed-in caller before reading the onboarding ses
     () => requireOnboardingSession(),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });

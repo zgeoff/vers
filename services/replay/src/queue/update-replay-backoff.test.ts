@@ -87,7 +87,7 @@ test('it skips the backoff when another worker already verified past the guarded
 test('it reports a missing activity as undefined', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     updateReplayBackoff(ctx.db, { activityID: 'act_missing', verifiedHead: 0 }),
   ).resolves.toBeUndefined();
 });

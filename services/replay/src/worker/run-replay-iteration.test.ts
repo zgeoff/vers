@@ -991,7 +991,7 @@ test('it backs off an activity without counting an attempt or parking it when th
     verifiedHead: 0,
   });
 
-  expect(runReplayIteration(deps, cache)).resolves.toStrictEqual({ kind: 'idle' });
+  await expect(runReplayIteration(deps, cache)).resolves.toStrictEqual({ kind: 'idle' });
 });
 
 test('it backs off an activity when the keys service is unreachable on its first pass, and verifies it once the keys service recovers', async () => {

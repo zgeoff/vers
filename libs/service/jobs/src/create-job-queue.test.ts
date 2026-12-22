@@ -129,7 +129,7 @@ test('it rejects a send whose payload fails the schema', async () => {
 
   const sent: unknown = Reflect.apply(queue.send, queue, ['email', { to: 42 }]);
 
-  expect(sent).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(sent).rejects.toMatchObject({ name: 'ZodError' });
 });
 
 test('it refuses a payload that its schema rejects at compile time', () => {
@@ -573,7 +573,7 @@ test('it reports created for a sent job before any drain touches it', async () =
 
   const jobID = await queue.send('email', { to: 'a@example.com' });
 
-  expect(queue.readJobState('email', jobID)).resolves.toBe('created');
+  await expect(queue.readJobState('email', jobID)).resolves.toBe('created');
 });
 
 test('it reports completed for a job a drain finished', async () => {
@@ -594,7 +594,7 @@ test('it reports completed for a job a drain finished', async () => {
 
   await queue.drain();
 
-  expect(queue.readJobState('email', jobID)).resolves.toBe('completed');
+  await expect(queue.readJobState('email', jobID)).resolves.toBe('completed');
 });
 
 test('it reports retry for a job sitting out its retry delay', async () => {
@@ -617,7 +617,7 @@ test('it reports retry for a job sitting out its retry delay', async () => {
 
   await queue.drain();
 
-  expect(queue.readJobState('email', jobID)).resolves.toBe('retry');
+  await expect(queue.readJobState('email', jobID)).resolves.toBe('retry');
 });
 
 test('it reports undefined for a job id no queue holds', async () => {
@@ -634,7 +634,7 @@ test('it reports undefined for a job id no queue holds', async () => {
 
   onTestFinished(() => queue.stop());
 
-  expect(
+  await expect(
     queue.readJobState('email', '00000000-0000-0000-0000-000000000000'),
   ).resolves.toBeUndefined();
 });
