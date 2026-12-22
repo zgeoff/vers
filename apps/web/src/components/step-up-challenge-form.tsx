@@ -2,7 +2,7 @@ import { useServerFn } from '@tanstack/react-start';
 import type { SecureAction } from '@vers/contract-session';
 import { OTPField, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
-import { NEW_CODE_HINT, USED_CODE_ERROR } from '../lib/auth/constants';
+import { NEW_CODE_HINT, STEP_UP_GONE_ERROR, USED_CODE_ERROR } from '../lib/auth/constants';
 import type { VerifyStepUpInput, VerifyStepUpResult } from '../lib/auth/types';
 import { verifyStepUp } from '../lib/auth/verify-step-up';
 import { useFormSend } from '../lib/forms/use-form-send';
@@ -13,7 +13,7 @@ interface VerifyStepUpCall {
 
 interface StepUpChallengeFormProps {
   readonly action: SecureAction;
-  readonly onTransactionGone: () => void;
+  readonly onTransactionGone: (message: string) => void;
   readonly onVerified: (token: string) => void;
   readonly target: string;
   readonly transactionID: string;
@@ -49,30 +49,27 @@ export function StepUpChallengeForm(props: StepUpChallengeFormProps) {
           return;
         }
 
-        if (result.status === 'invalid-code') {
-          const message =
-            result.attemptsRemaining > 0
-              ? `Invalid code. ${result.attemptsRemaining} attempt(s) remaining.`
-              : 'Invalid code. Please start over.';
-
-          formSend.setFormError(message);
-
-          return;
-        }
-
-        if (result.status === 'code-already-used') {
-          const message =
-            result.attemptsRemaining > 0
-              ? `${USED_CODE_ERROR} ${NEW_CODE_HINT} ${result.attemptsRemaining} attempt(s) remaining.`
-              : `${USED_CODE_ERROR} Please start over.`;
-
-          formSend.setFormError(message);
-
-          return;
-        }
-
         if (result.status === 'transaction-gone') {
-          props.onTransactionGone();
+          props.onTransactionGone(STEP_UP_GONE_ERROR);
+
+          return;
+        }
+
+        if (result.status === 'invalid-code' || result.status === 'code-already-used') {
+          const isUsed = result.status === 'code-already-used';
+
+          // the last attempt deletes the transaction, so no later code can pass this challenge
+          if (result.attemptsRemaining === 0) {
+            const reason = isUsed ? USED_CODE_ERROR : 'Invalid code.';
+
+            props.onTransactionGone(`${reason} Please start again.`);
+
+            return;
+          }
+
+          const reason = isUsed ? `${USED_CODE_ERROR} ${NEW_CODE_HINT}` : 'Invalid code.';
+
+          formSend.setFormError(`${reason} ${result.attemptsRemaining} attempt(s) remaining.`);
 
           return;
         }

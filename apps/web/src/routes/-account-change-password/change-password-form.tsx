@@ -4,7 +4,6 @@ import { css } from '@vers/styled-system/css';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { StepUpChallengeForm } from '../../components/step-up-challenge-form';
-import { STEP_UP_GONE_ERROR } from '../../lib/auth/constants';
 import type { FormActionInput } from '../../lib/forms/types';
 import { useFormSend } from '../../lib/forms/use-form-send';
 import { changePassword } from './change-password';
@@ -72,11 +71,11 @@ export function ChangePasswordForm(props: ChangePasswordFormProps) {
         target={stepUpChallenge.target}
         transactionID={stepUpChallenge.transactionID}
         verifyAction={props.verifyStepUpAction}
-        onTransactionGone={() => {
+        onTransactionGone={(message) => {
           setStepUpChallenge(null);
           setPendingFormData(null);
 
-          formSend.setFormError(STEP_UP_GONE_ERROR);
+          formSend.setFormError(message);
         }}
         onVerified={(token) => {
           const resubmission = new FormData();

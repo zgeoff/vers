@@ -3,7 +3,6 @@ import { StatusButton, Text } from '@vers/design-system';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import { StepUpChallengeForm } from '../../components/step-up-challenge-form';
-import { STEP_UP_GONE_ERROR } from '../../lib/auth/constants';
 import type { FormActionInput } from '../../lib/forms/types';
 import { useFormSend } from '../../lib/forms/use-form-send';
 import { disableTwoFactorAuth } from './disable-two-factor-auth';
@@ -59,10 +58,10 @@ export function DisableTwoFactorAuthForm(props: DisableTwoFactorAuthFormProps) {
         target={stepUpChallenge.target}
         transactionID={stepUpChallenge.transactionID}
         verifyAction={props.verifyStepUpAction}
-        onTransactionGone={() => {
+        onTransactionGone={(message) => {
           setStepUpChallenge(null);
 
-          formSend.setFormError(STEP_UP_GONE_ERROR);
+          formSend.setFormError(message);
         }}
         onVerified={(token) => {
           setStepUpChallenge(null);

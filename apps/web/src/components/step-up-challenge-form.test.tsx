@@ -75,25 +75,30 @@ test('it asks for a new code and shows the attempts left when the code was alrea
   expect(message).toBeInTheDocument();
 });
 
-test('it tells the player to start over when a used code spends the last attempt', async () => {
-  const user = userEvent.setup();
+test.each([
+  { message: 'That code was already used. Please start again.', status: 'code-already-used' },
+  { message: 'Invalid code. Please start again.', status: 'invalid-code' },
+] as const)(
+  'it ends the challenge when the last attempt goes on a code with status $status',
+  async (row) => {
+    const user = userEvent.setup();
+    const onTransactionGone = mock((_message: string) => {});
 
-  const rendered = renderWithRouter(
-    <StepUpChallengeForm
-      action="ChangeEmail"
-      target="user-1"
-      transactionID="transaction-1"
-      verifyAction={() => Promise.resolve({ attemptsRemaining: 0, status: 'code-already-used' })}
-      onTransactionGone={() => {}}
-      onVerified={() => {}}
-    />,
-  );
+    const rendered = renderWithRouter(
+      <StepUpChallengeForm
+        action="ChangeEmail"
+        target="user-1"
+        transactionID="transaction-1"
+        verifyAction={() => Promise.resolve({ attemptsRemaining: 0, status: row.status })}
+        onTransactionGone={onTransactionGone}
+        onVerified={() => {}}
+      />,
+    );
 
-  const button = await rendered.findByRole('button', { name: 'Verify' });
+    const button = await rendered.findByRole('button', { name: 'Verify' });
 
-  await user.click(button);
+    await user.click(button);
 
-  const message = await rendered.findByText('That code was already used. Please start over.');
-
-  expect(message).toBeInTheDocument();
-});
+    expect(onTransactionGone).toHaveBeenCalledExactlyOnceWith(row.message);
+  },
+);

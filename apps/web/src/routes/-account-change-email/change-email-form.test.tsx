@@ -160,3 +160,33 @@ test('it asks for a new code and sends again when the player retries a failed re
 
   expect(rendered.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+test('it returns to the form with a message when a code spends the last step-up attempt', async () => {
+  const user = userEvent.setup();
+
+  const rendered = renderWithRouter(
+    <ChangeEmailForm
+      action={() =>
+        Promise.resolve({
+          status: 'step-up-required',
+          target: 'user-1',
+          transactionID: 'transaction-1',
+        })
+      }
+      verifyStepUpAction={() => Promise.resolve({ attemptsRemaining: 0, status: 'invalid-code' })}
+    />,
+  );
+
+  const submitButton = await rendered.findByRole('button', { name: 'Change email' });
+
+  await user.click(submitButton);
+
+  const verifyButton = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(verifyButton);
+
+  const alert = await rendered.findByRole('alert');
+
+  expect(alert).toHaveTextContent('Invalid code. Please start again.');
+  expect(rendered.getByRole('button', { name: 'Change email' })).not.toBeDisabled();
+});
