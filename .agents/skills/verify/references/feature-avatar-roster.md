@@ -10,12 +10,8 @@ as the same avatar. The avatar screen shows the active avatar's level and XP.
   the active one `Active`. A click on another card makes that avatar active.
 - Create avatar: `/avatars/create` takes a name and an economy mode, Trade or Self-Found. "Create
   Avatar" adds the avatar, makes it active, and opens `/explore`.
-- Failed create: when "Create Avatar" can't reach the server, the form shows "Something went wrong.
-  Please try again." above the button, and you can send it again. Check this on the `local` target,
-  the only one `set-network` runs on. Fill in the form, run
-  `bun verify action set-network --network offline` so that the send fails, then click "Create
-  Avatar". Afterwards, run `bun verify action set-network --network online` so that the retry and
-  later commands reach the server, and click "Create Avatar" again.
+- Failed create: when "Create Avatar" can't reach the server, the form shows an error above the
+  button, and you can send it again.
 - Active avatar: the game's navigation shows a `Switch avatar (<name>)` link for the active avatar.
 - Avatar screen: `/avatar` shows the active avatar's name, level and XP on its Sheet tab. Its other
   panels and the Passive Tree tab are placeholders.
@@ -48,6 +44,18 @@ account's avatars before and after:
 ```wringer
 bun verify db query "select a.name, a.mode, a.level, a.xp, aa.avatar_id is not null as active from avatars a join users u on u.id = a.user_id left join active_avatars aa on aa.avatar_id = a.id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at"
 ```
+
+To see a failed create, use the `local` target, the only one `set-network` runs on. Open
+`/avatars/create` and fill in the form. Then cut the network, and send the form:
+
+```wringer
+bun verify action set-network --network offline
+bun verify browser click --role button --name "Create Avatar"
+bun verify browser snapshot
+bun verify action set-network --network online
+```
+
+The snapshot shows the error. With the network back, click "Create Avatar" again to add the avatar.
 
 ## Gotchas
 
