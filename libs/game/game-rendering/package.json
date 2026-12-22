@@ -14,6 +14,7 @@
   "dependencies": {
     "@react-spring/rafz": "catalog:",
     "@react-three/fiber": "catalog:",
+    "@zgeoff/std": "catalog:",
     "react": "catalog:",
     "three": "catalog:",
     "tiny-invariant": "catalog:",

@@ -20,6 +20,7 @@
     "@vers/game-rendering": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/worldmap-core": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "camera-controls": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

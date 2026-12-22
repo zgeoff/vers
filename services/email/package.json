@@ -20,6 +20,7 @@
     "@vers/service-runtime": "workspace:*",
     "@vers/service-utils": "workspace:*",
     "@vers/trace": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

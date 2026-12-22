@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:",
+    "@zgeoff/std": "catalog:",
     "kysely": "catalog:",
     "kysely-postgres-js": "catalog:",
     "postgres": "catalog:",
