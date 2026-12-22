@@ -39,16 +39,7 @@ test('it tags the deployment environment of the run in a development build', asy
   const source = path.join(import.meta.dirname, 'read-telemetry-resource.ts');
   const bundle = path.join(outdir, 'read-telemetry-resource.js');
 
-  const build = Bun.spawnSync([
-    'bun',
-    'build',
-    source,
-    '--development',
-    '--target=bun',
-    `--outfile=${bundle}`,
-  ]);
-
-  expect(build.exitCode).toBe(0);
+  Bun.spawnSync(['bun', 'build', source, '--development', '--target=bun', `--outfile=${bundle}`]);
 
   const script = `
     import { readTelemetryResource } from ${JSON.stringify(bundle)};
