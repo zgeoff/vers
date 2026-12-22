@@ -147,7 +147,7 @@ test('it tells the player to wait when the action rejects with a 429', async () 
 
   renderWithRouter(
     <ctx.ReferenceForm
-      action={() => Promise.reject(new Response('Too Many Requests', { status: 429 }))}
+      action={mock().mockRejectedValue(new Response('Too Many Requests', { status: 429 }))}
     />,
   );
 

@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { limitAccountForm } from '../../server/limit-account-form';
+import { limitAccountForm } from '../../lib/auth/limit-account-form';
 import { resetPasswordHandler } from './reset-password-handler';
 
 export const resetPassword = createServerFn({ method: 'POST' })

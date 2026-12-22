@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 test('it limits every server function that changes state, except the ordinary game functions', async () => {
   const limited = /^\(\{ method: 'POST' \}\)\s*\.middleware\(\[limitAccountForm\]\)/u;
-  const readOnly = /^\(\{ method: 'GET' \}\)/u;
-  const sourceRoot = join(import.meta.dir, '..');
+  const readOnly = "({ method: 'GET' })";
+  const sourceRoot = join(import.meta.dir, '..', '..');
   const unlimited: Array<string> = [];
 
   for await (const path of new Bun.Glob('**/*.{ts,tsx}').scan({ cwd: sourceRoot })) {
@@ -15,7 +15,7 @@ test('it limits every server function that changes state, except the ordinary ga
 
     const hasUnlimitedUse = uses
       .slice(1)
-      .some((following) => !limited.test(following) && !readOnly.test(following));
+      .some((following) => !limited.test(following) && !following.startsWith(readOnly));
 
     if (hasUnlimitedUse && !/\.test\.tsx?$/u.test(path)) {
       unlimited.push(path);

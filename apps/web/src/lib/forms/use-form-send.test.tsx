@@ -34,7 +34,7 @@ test('it tells the player to wait when the call rejects with a 429', async () =>
 
   await act(() =>
     hook.result.current.send(
-      () => Promise.reject(new Response('Too Many Requests', { status: 429 })),
+      mock().mockRejectedValue(new Response('Too Many Requests', { status: 429 })),
       () => {},
     ),
   );

@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { limitAccountForm } from '../../server/limit-account-form';
+import { limitAccountForm } from '../../lib/auth/limit-account-form';
 import { runChangeEmail } from './run-change-email';
 
 export const changeEmail = createServerFn({ method: 'POST' })

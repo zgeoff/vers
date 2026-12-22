@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { limitAccountForm } from '../../server/limit-account-form';
+import { limitAccountForm } from './limit-account-form';
 import { requireAuth } from './require-auth';
 import { VerifyStepUpInputSchema, verifyStepUpHandler } from './verify-step-up-handler';
 

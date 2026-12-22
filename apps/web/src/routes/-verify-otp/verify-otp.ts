@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { limitAccountForm } from '../../server/limit-account-form';
+import { limitAccountForm } from '../../lib/auth/limit-account-form';
 import { verifyOTPHandler } from './verify-otp-handler';
 
 export const verifyOTP = createServerFn({ method: 'POST' })
