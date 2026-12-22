@@ -1,21 +1,24 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
 import { network } from '../../mocks/network';
+import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { SERVICE_URLS } from '../rpc/service-urls';
 import { verifyStepUpHandler } from './verify-step-up-handler';
 
 test('it records a failed attempt and reports the remaining count for an incorrect code', async () => {
-  const target = createId();
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
   const transactionID = createId();
 
   await db.verificationCollection.create({ target, type: '2fa' });
   await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
 
-  const outcome = await withRequestContext({}, () =>
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyStepUpHandler({ action: 'ChangeEmail', code: '000000', target, transactionID }),
   );
 
@@ -23,7 +26,9 @@ test('it records a failed attempt and reports the remaining count for an incorre
 });
 
 test('it abandons the pending transaction once attempts run out', async () => {
-  const target = createId();
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
   const transactionID = createId();
 
   await db.verificationCollection.create({ target, type: '2fa' });
@@ -34,7 +39,7 @@ test('it abandons the pending transaction once attempts run out', async () => {
     id: transactionID,
   });
 
-  const outcome = await withRequestContext({}, () =>
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyStepUpHandler({ action: 'ChangeEmail', code: '000000', target, transactionID }),
   );
 
@@ -46,7 +51,9 @@ test('it abandons the pending transaction once attempts run out', async () => {
 });
 
 test('it consumes the pending transaction and returns a grant for its action, target, and session', async () => {
-  const target = createId();
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
   const transactionID = createId();
 
   await db.verificationCollection.create({ target, type: '2fa' });
@@ -55,13 +62,13 @@ test('it consumes the pending transaction and returns a grant for its action, ta
     action: 'ChangePassword',
     id: transactionID,
     ipAddress: '127.0.0.1',
-    sessionID: 'session-1',
+    sessionID: signedIn.sessionID,
     target,
   });
 
   const outcome = await withRequestContext(
     {
-      cookies: { en_session: { accessToken: 'session-1', sessionID: 'session-1' } },
+      cookies: signedIn.cookies,
       ip: '127.0.0.1',
     },
     () => verifyStepUpHandler({ action: 'ChangePassword', code: '123456', target, transactionID }),
@@ -75,7 +82,7 @@ test('it consumes the pending transaction and returns a grant for its action, ta
 
   expect(db.stepUpGrantCollection.findFirst((query) => query.where({ token }))).toMatchObject({
     action: 'ChangePassword',
-    sessionID: 'session-1',
+    sessionID: signedIn.sessionID,
     target,
   });
 
@@ -85,7 +92,9 @@ test('it consumes the pending transaction and returns a grant for its action, ta
 });
 
 test('it reports the transaction gone for a correct code once it has expired', async () => {
-  const target = createId();
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
   const transactionID = createId();
 
   await db.verificationCollection.create({ target, type: '2fa' });
@@ -94,9 +103,12 @@ test('it reports the transaction gone for a correct code once it has expired', a
     action: 'ChangeEmail',
     expiresAt: new Date(Date.now() - 1000),
     id: transactionID,
+    ipAddress: '127.0.0.1',
+    sessionID: signedIn.sessionID,
+    target,
   });
 
-  const outcome = await withRequestContext({ ip: '127.0.0.1' }, () =>
+  const outcome = await withRequestContext({ cookies: signedIn.cookies, ip: '127.0.0.1' }, () =>
     verifyStepUpHandler({ action: 'ChangeEmail', code: '123456', target, transactionID }),
   );
 
@@ -104,11 +116,13 @@ test('it reports the transaction gone for a correct code once it has expired', a
 });
 
 test('it reports the transaction gone for a wrong code once it no longer exists', async () => {
-  const target = createId();
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
 
   await db.verificationCollection.create({ target, type: '2fa' });
 
-  const outcome = await withRequestContext({}, () =>
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyStepUpHandler({ action: 'ChangeEmail', code: '000000', target, transactionID: 'gone' }),
   );
 
@@ -116,7 +130,9 @@ test('it reports the transaction gone for a wrong code once it no longer exists'
 });
 
 test('it reports the transaction gone when the request no longer matches it', async () => {
-  const target = createId();
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
   const transactionID = createId();
 
   await db.verificationCollection.create({ target, type: '2fa' });
@@ -125,10 +141,11 @@ test('it reports the transaction gone when the request no longer matches it', as
     action: 'ChangeEmail',
     id: transactionID,
     ipAddress: '10.0.0.1',
+    sessionID: signedIn.sessionID,
     target,
   });
 
-  const outcome = await withRequestContext({ ip: '127.0.0.1' }, () =>
+  const outcome = await withRequestContext({ cookies: signedIn.cookies, ip: '127.0.0.1' }, () =>
     verifyStepUpHandler({ action: 'ChangeEmail', code: '123456', target, transactionID }),
   );
 
@@ -136,6 +153,8 @@ test('it reports the transaction gone when the request no longer matches it', as
 });
 
 test('it throws without counting an attempt when the code check fails to run', async () => {
+  const signedIn = await createSignedInUser();
+
   const transactionID = createId();
 
   await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
@@ -152,11 +171,11 @@ test('it throws without counting an attempt when the code check fails to run', a
     }),
   );
 
-  const promise = withRequestContext({}, () =>
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyStepUpHandler({
       action: 'ChangeEmail',
       code: '123456',
-      target: 'user-1',
+      target: signedIn.userID,
       transactionID,
     }),
   );
@@ -171,6 +190,8 @@ test('it throws without counting an attempt when the code check fails to run', a
 });
 
 test('it reports a used code apart from a wrong one, with the remaining count', async () => {
+  const signedIn = await createSignedInUser();
+
   const transactionID = createId();
 
   await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
@@ -187,14 +208,86 @@ test('it reports a used code apart from a wrong one, with the remaining count', 
     }),
   );
 
-  const outcome = await withRequestContext({}, () =>
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyStepUpHandler({
       action: 'ChangeEmail',
       code: '123456',
-      target: 'user-1',
+      target: signedIn.userID,
       transactionID,
     }),
   );
 
   expect(outcome.value).toStrictEqual({ attemptsRemaining: 4, status: 'code-already-used' });
+});
+
+test("it answers a target other than the caller's own as a wrong code", async () => {
+  const signedIn = await createSignedInUser();
+  const other = await db.userCollection.create({});
+
+  const transactionID = createId();
+
+  await db.verificationCollection.create({ target: other.id, type: '2fa' });
+
+  await db.pendingTransactionCollection.create({
+    action: 'ChangeEmail',
+    id: transactionID,
+    ipAddress: '127.0.0.1',
+    sessionID: signedIn.sessionID,
+    target: signedIn.userID,
+  });
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies, ip: '127.0.0.1' }, () =>
+    verifyStepUpHandler({
+      action: 'ChangeEmail',
+      code: '123456',
+      target: other.id,
+      transactionID,
+    }),
+  );
+
+  expect(outcome.value).toStrictEqual({ attemptsRemaining: 4, status: 'invalid-code' });
+});
+
+test("it checks no code for a target other than the caller's own", async () => {
+  const signedIn = await createSignedInUser();
+  const other = await db.userCollection.create({});
+
+  const transactionID = createId();
+
+  await db.verificationCollection.create({ target: other.id, type: '2fa' });
+
+  await db.pendingTransactionCollection.create({
+    action: 'ChangeEmail',
+    id: transactionID,
+    ipAddress: '127.0.0.1',
+    sessionID: signedIn.sessionID,
+    target: signedIn.userID,
+  });
+
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  const onVerifyCode = mock(() => {});
+
+  network.use(
+    mockVerification.verifyCode.handler((opts) => {
+      onVerifyCode();
+      throw opts.errors.CODE_ALREADY_USED({ data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies, ip: '127.0.0.1' }, () =>
+    verifyStepUpHandler({
+      action: 'ChangeEmail',
+      code: '123456',
+      target: other.id,
+      transactionID,
+    }),
+  );
+
+  expect(outcome.value).toStrictEqual({ attemptsRemaining: 4, status: 'invalid-code' });
+  expect(onVerifyCode).not.toHaveBeenCalled();
 });

@@ -15,6 +15,13 @@ export const VerifyStepUpInputSchema = z.object({
 });
 
 export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<VerifyStepUpResult> {
+  const authSession = await readAuthSession();
+
+  // a check counts as the code's use, so it runs only for the signed-in player's own target
+  if (input.target !== authSession.userID) {
+    return runFailedAttempt(input.transactionID, 'invalid-code');
+  }
+
   const [codeError] = await safe(
     verificationClient.verifyCode({ code: input.code, target: input.target, type: '2fa' }),
   );
@@ -24,25 +31,10 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
       throw codeError;
     }
 
-    const [attemptError, failedAttempt] = await safe(
-      sessionClient.stepUp.recordFailedAttempt({ id: input.transactionID }),
-    );
+    const status = codeError.code === 'CODE_ALREADY_USED' ? 'code-already-used' : 'invalid-code';
 
-    if (attemptError) {
-      if (isDefinedError(attemptError) && attemptError.code === 'NOT_FOUND') {
-        return { status: 'transaction-gone' };
-      }
-
-      throw attemptError;
-    }
-
-    return {
-      attemptsRemaining: failedAttempt.attemptsRemaining,
-      status: codeError.code === 'CODE_ALREADY_USED' ? 'code-already-used' : 'invalid-code',
-    };
+    return runFailedAttempt(input.transactionID, status);
   }
-
-  const authSession = await readAuthSession();
 
   const sessionID = authSession.sessionID ?? null;
 
@@ -69,4 +61,23 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
   }
 
   return { status: 'verified', token: grant.token };
+}
+
+async function runFailedAttempt(
+  transactionID: string,
+  status: 'code-already-used' | 'invalid-code',
+): Promise<VerifyStepUpResult> {
+  const [error, failedAttempt] = await safe(
+    sessionClient.stepUp.recordFailedAttempt({ id: transactionID }),
+  );
+
+  if (error) {
+    if (isDefinedError(error) && error.code === 'NOT_FOUND') {
+      return { status: 'transaction-gone' };
+    }
+
+    throw error;
+  }
+
+  return { attemptsRemaining: failedAttempt.attemptsRemaining, status };
 }

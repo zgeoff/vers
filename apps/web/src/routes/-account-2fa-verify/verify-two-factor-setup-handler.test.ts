@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
@@ -102,4 +102,55 @@ test('it tells the player to wait for a new code when the code was already used'
     formError: 'That code was already used. Wait for your authenticator app to show a new one.',
     status: 'invalid-fields',
   });
+});
+
+test("it leaves 2FA setup pending for a target other than the caller's own", async () => {
+  const signedIn = await createSignedInUser();
+  const other = await db.userCollection.create({});
+
+  await db.verificationCollection.create({ target: other.id, type: '2fa-setup' });
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
+    verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: other.id })),
+  );
+
+  expect(outcome.value).toStrictEqual({
+    formError: 'Invalid or expired code',
+    status: 'invalid-fields',
+  });
+
+  expect(
+    db.verificationCollection.findFirst((query) => query.where({ target: other.id })),
+  ).toMatchObject({ type: '2fa-setup' });
+});
+
+test("it checks no code for a target other than the caller's own", async () => {
+  const signedIn = await createSignedInUser();
+  const other = await db.userCollection.create({});
+
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  const onVerifyCode = mock(() => {});
+
+  network.use(
+    mockVerification.verifyCode.handler((opts) => {
+      onVerifyCode();
+      throw opts.errors.CODE_ALREADY_USED({ data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
+    verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: other.id })),
+  );
+
+  expect(outcome.value).toStrictEqual({
+    formError: 'Invalid or expired code',
+    status: 'invalid-fields',
+  });
+
+  expect(onVerifyCode).not.toHaveBeenCalled();
 });
