@@ -21,6 +21,7 @@ import { drainActivityStarts } from './drain-activity-starts';
 import { findLiveRun } from './find-live-run';
 import { flushPendingStop } from './flush-pending-stop';
 import { isAbortError } from './is-abort-error';
+import { pickFetchedBaseline } from './pick-fetched-baseline';
 import { pickKeepActivityIDs } from './pick-keep-activity-ids';
 import { registerSimulationListeners } from './register-simulation-listeners';
 import { reportWorkerFault } from './report-worker-fault';
@@ -86,6 +87,11 @@ export async function runResyncFlow(
       reportWorkerFault('resync', error);
       emitResyncStatus(context, buildResyncFailure(context, avatarID));
     }
+  }
+
+  // a shutdown closes the tabs' channel, and a send on it throws
+  if (signals.cancel.aborted && !signals.stop.aborted) {
+    return;
   }
 
   // a tab reads the worker's live run as the avatar's run only once a resync has settled, since
@@ -558,33 +564,6 @@ async function updateLatestRunRecords(
       .getOutbox()
       .writeLastStartedActivity({ avatarID: activity.avatarID, lastActivityID: activity.id });
   }
-}
-
-interface FetchedBaseline {
-  readonly activity: ActivityData;
-  readonly xp: number;
-}
-
-function pickFetchedBaseline(result: Readonly<ResyncResult>): FetchedBaseline | null {
-  const report = result.report;
-
-  if (report !== undefined) {
-    if (report.reason === 'displaced' || report.reason === 'avatar-switched') {
-      return null;
-    }
-
-    // a gap that minted continuations leaves the final mint as the latest row, and its snapshot
-    // is the server's fold at that mint with nothing appended past it
-    if (report.attempts > 0) {
-      return { activity: report.activity, xp: report.activity.buildSnapshot.xp };
-    }
-  }
-
-  if (result.progress === null) {
-    return null;
-  }
-
-  return { activity: result.progress.activity, xp: result.progress.optimisticBuild.xp };
 }
 
 async function probeRecordAhead(

@@ -22,9 +22,10 @@ export const getLatestActivityProgress = os.getLatestActivityProgress.handler((o
     query.where({ avatarID: opts.input.avatarID }),
   );
 
-  const [latest] = activities.toSorted(
-    (left, right) => right.startedAt.getTime() - left.startedAt.getTime(),
-  );
+  // two activities can start in one millisecond here, and the later one is still the latest
+  const [latest] = activities
+    .toReversed()
+    .toSorted((left, right) => right.startedAt.getTime() - left.startedAt.getTime());
 
   if (latest === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });

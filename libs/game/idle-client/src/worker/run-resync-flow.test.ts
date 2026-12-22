@@ -551,3 +551,28 @@ test('it reports the catch-up as unreconstructed when the rebuilt stream diverge
   expect(statuses).toStrictEqual([{ avatarID: viewer.avatar.id, kind: 'unreconstructed' }]);
   expect(context.hasReconstructed(viewer.avatar.id)).toBe(false);
 });
+
+test('it reports nothing settled once the worker has shut down', async () => {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
+  const context = createStubWorkerContext({ client });
+
+  const shutdown = new AbortController();
+
+  const signals: FlowSignals = { cancel: shutdown.signal, stop: context.getStopSignal() };
+
+  await runResyncFlow(
+    {
+      ...context,
+      registerReconstruction: () => {
+        shutdown.abort();
+      },
+    },
+    viewer.avatar.id,
+    false,
+    signals,
+  );
+
+  expect(context.getBroadcasts()).toStrictEqual([]);
+});
