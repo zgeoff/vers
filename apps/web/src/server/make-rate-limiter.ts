@@ -26,6 +26,7 @@ interface RateLimitClock {
 interface MakeRateLimiterOptions {
   readonly clock?: RateLimitClock;
   readonly maxMultiple: number;
+  readonly tier?: 'strict';
 }
 
 export function makeRateLimiter(options: MakeRateLimiterOptions): Middleware {
@@ -42,7 +43,7 @@ export function makeRateLimiter(options: MakeRateLimiterOptions): Middleware {
   };
 
   return async (request, next) => {
-    const tier = pickRateLimitTier(request);
+    const tier = options.tier ?? pickRateLimitTier(request);
     const bucket = buckets[tier];
 
     const key =

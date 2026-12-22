@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
-import { VerificationTypeSchema } from '@vers/contract-verification';
 import { AuthLayout } from '../components/auth-layout';
 import { getHoneypotValidFrom } from '../lib/auth/get-honeypot-valid-from';
 import { VerifyOTPForm } from './-verify-otp/verify-otp-form';
 import { VerifyOTPSearchSchema } from './-verify-otp/verify-otp-search-schema';
+import { VerifyOTPTypeSchema } from './-verify-otp/verify-otp-type-schema';
 
 export const Route = createFileRoute('/verify-otp')({
   component: VerifyOTPPage,
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/verify-otp')({
   loader: async (opts) => {
     const search = VerifyOTPSearchSchema.parse(opts.location.search);
 
-    if (!VerificationTypeSchema.safeParse(search.type).success) {
+    if (!VerifyOTPTypeSchema.safeParse(search.type).success) {
       throw redirect({ href: '/' });
     }
 
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/verify-otp')({
 function VerifyOTPPage() {
   const loaderData = Route.useLoaderData();
   const search = Route.useSearch();
-  const type = VerificationTypeSchema.parse(search.type);
+  const type = VerifyOTPTypeSchema.parse(search.type);
 
   return (
     <AuthLayout>

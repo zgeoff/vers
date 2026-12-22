@@ -339,3 +339,39 @@ test('it keeps the IP-keyed default budget for a page request from a session who
 
   expect(response.status).toBe(200);
 });
+
+test('it holds every path to the strict budget when given the strict tier', async () => {
+  const rateLimit = makeRateLimiter({ maxMultiple: 1, tier: 'strict' });
+  const statuses: Array<number> = [];
+
+  for (let index = 0; index < 11; index += 1) {
+    const request = new Request(`https://example.test/_serverFn/form-${index}`, {
+      headers: { 'fly-client-ip': '203.0.113.16' },
+      method: 'POST',
+    });
+
+    const response = await rateLimit(request, () => Promise.resolve(new Response('ok')));
+
+    statuses.push(response.status);
+  }
+
+  expect(statuses).toStrictEqual([...Array.from({ length: 10 }, () => 200), 429]);
+});
+
+test('it admits a busy player who makes 300 server function calls in a minute', async () => {
+  const rateLimit = makeRateLimiter({ maxMultiple: 1 });
+  const statuses: Array<number> = [];
+
+  for (let index = 0; index < 300; index += 1) {
+    const request = new Request('https://example.test/_serverFn/avatar-select', {
+      headers: { 'fly-client-ip': '203.0.113.15' },
+      method: 'POST',
+    });
+
+    const response = await rateLimit(request, () => Promise.resolve(new Response('ok')));
+
+    statuses.push(response.status);
+  }
+
+  expect(statuses).toSatisfyAll((status) => status === 200);
+});

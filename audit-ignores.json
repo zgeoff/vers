@@ -18,10 +18,5 @@
     "package": "koa",
     "reason": "The fix is koa 3.3.1, but @ladle/react@5.1.1 accepts only ^2.15.4.",
     "expires": "2027-01-21"
-  },
-  "GHSA-wp8c-jm64-5g84": {
-    "package": "parse5",
-    "reason": "The fix is parse5 8.1.1, but hast-util-raw@9.1.0 accepts only ^7.0.0.",
-    "expires": "2027-01-21"
   }
 }

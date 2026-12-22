@@ -1,7 +1,8 @@
 import { useServerFn } from '@tanstack/react-start';
 import { Heading, OTPField, SingleLineCode, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
-import { useState } from 'react';
+import type { FormActionInput } from '../../lib/forms/types';
+import { useFormSend } from '../../lib/forms/use-form-send';
 import type { TwoFactorSetupData } from './load-two-factor-setup';
 import type { VerifyTwoFactorSetupResult } from './types';
 import { verifyTwoFactorSetup } from './verify-two-factor-setup';
@@ -16,28 +17,28 @@ const sectionStyles = css({
 const formStyles = css({ display: 'flex', flexDirection: 'column', gap: '4', width: '96' });
 const qrCodeStyles = css({ height: '48', width: '48' });
 
-export function TwoFactorSetupForm(props: TwoFactorSetupData) {
+type TwoFactorSetupFormProps = TwoFactorSetupData & {
+  readonly action?: (input: FormActionInput) => Promise<VerifyTwoFactorSetupResult | undefined>;
+};
+
+export function TwoFactorSetupForm(props: TwoFactorSetupFormProps) {
   const verifyTwoFactorSetupFn = useServerFn(verifyTwoFactorSetup);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const verifyAction = props.action ?? verifyTwoFactorSetupFn;
+  const formSend = useFormSend();
 
   const handleSubmit = async (form: HTMLFormElement) => {
-    setIsPending(true);
-    setFormError(null);
+    const formData = new FormData(form);
 
-    try {
+    await formSend.send<VerifyTwoFactorSetupResult | undefined>(
       // a successful verify ends in a redirect that useServerFn already navigated to, resolving
       // this call with no value — there's no further UI to show
-      const result: VerifyTwoFactorSetupResult | undefined = await verifyTwoFactorSetupFn({
-        data: new FormData(form),
-      });
-
-      if (result !== undefined) {
-        setFormError(result.formError);
-      }
-    } finally {
-      setIsPending(false);
-    }
+      () => verifyAction({ data: formData }),
+      (result) => {
+        if (result !== undefined) {
+          formSend.setFormError(result.formError);
+        }
+      },
+    );
   };
 
   return (
@@ -68,7 +69,7 @@ export function TwoFactorSetupForm(props: TwoFactorSetupData) {
       >
         <Text>Enter the code from your authenticator app to finish enabling 2FA.</Text>
         <OTPField
-          errors={formError === null ? [] : [formError]}
+          errors={formSend.formError === null ? [] : [formSend.formError]}
           inputProps={{
             autoComplete: 'one-time-code',
             autoFocus: true,
@@ -79,8 +80,8 @@ export function TwoFactorSetupForm(props: TwoFactorSetupData) {
         />
         <input name="target" type="hidden" value={props.target} />
         <StatusButton
-          disabled={isPending}
-          status={isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
+          disabled={formSend.isPending}
+          status={formSend.isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
           type="submit"
           variant="primary"
           fullWidth

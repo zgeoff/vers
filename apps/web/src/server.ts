@@ -9,6 +9,7 @@ import { makeRequestLogger } from './server/make-request-logger';
 import { makeSecureHeaders } from './server/make-secure-headers';
 import { makeUmamiProxy } from './server/make-umami-proxy';
 import { withMiddleware } from './server/middleware';
+import { RATE_LIMIT_MAX_MULTIPLE } from './server/rate-limit-max-multiple';
 import { recoverFailedRequest } from './server/recover-failed-request';
 import { redirectToHTTPS } from './server/redirect-to-https';
 import { rejectNonHTMLAccept } from './server/reject-non-html-accept';
@@ -26,10 +27,6 @@ if (env.OTEL_EXPORTER_OTLP_ENDPOINT !== undefined) {
   startTraceExport({ serviceName: 'app-web' });
   startMetricsExport({ serviceName: 'app-web' });
 }
-
-// playwright and local dev exercise auth routes far faster than a real user ever would; only
-// production traffic gets the full strict budget
-const RATE_LIMIT_MAX_MULTIPLE = env.isProduction ? 1 : 10_000;
 
 // the browser posts error envelopes to the host of the DSN baked into the client bundle, so the
 // CSP allows that origin — the same variable must be present at build and at runtime

@@ -2,7 +2,10 @@ import { useServerFn } from '@tanstack/react-start';
 import { Field, Heading, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { useState } from 'react';
+import type { ComponentProps } from 'react';
 import { StepUpChallengeForm } from '../../components/step-up-challenge-form';
+import type { FormActionInput } from '../../lib/forms/types';
+import { useFormSend } from '../../lib/forms/use-form-send';
 import { changePassword } from './change-password';
 import type { ChangePasswordResult } from './types';
 
@@ -18,45 +21,47 @@ type ChangePasswordFieldErrors = Extract<
 
 const formStyles = css({ display: 'flex', flexDirection: 'column', gap: '4', width: '96' });
 
-export function ChangePasswordForm() {
+interface ChangePasswordFormProps {
+  readonly action?: (input: FormActionInput) => Promise<ChangePasswordResult | undefined>;
+  readonly verifyStepUpAction?: ComponentProps<typeof StepUpChallengeForm>['verifyAction'];
+}
+
+export function ChangePasswordForm(props: ChangePasswordFormProps) {
   const changePasswordFn = useServerFn(changePassword);
   const [fieldErrors, setFieldErrors] = useState<ChangePasswordFieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const changePasswordAction = props.action ?? changePasswordFn;
+  const formSend = useFormSend();
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
   const [stepUpChallenge, setStepUpChallenge] = useState<StepUpChallenge | null>(null);
 
   const handleSubmit = async (formData: FormData) => {
-    setIsPending(true);
     setFieldErrors({});
-    setFormError(null);
 
-    try {
+    await formSend.send<ChangePasswordResult | undefined>(
       // a cleared step-up gate followed by a successful change ends in a redirect that
       // useServerFn already navigated to, resolving this call with no value
-      const result: ChangePasswordResult | undefined = await changePasswordFn({ data: formData });
+      () => changePasswordAction({ data: formData }),
+      (result) => {
+        if (result === undefined) {
+          return;
+        }
 
-      if (result === undefined) {
-        return;
-      }
+        if (result.status === 'invalid-fields') {
+          setFieldErrors(result.fieldErrors);
 
-      if (result.status === 'invalid-fields') {
-        setFieldErrors(result.fieldErrors);
+          return;
+        }
 
-        return;
-      }
+        if (result.status === 'invalid-credentials') {
+          formSend.setFormError(result.formError);
 
-      if (result.status === 'invalid-credentials') {
-        setFormError(result.formError);
+          return;
+        }
 
-        return;
-      }
-
-      setPendingFormData(formData);
-      setStepUpChallenge({ target: result.target, transactionID: result.transactionID });
-    } finally {
-      setIsPending(false);
-    }
+        setPendingFormData(formData);
+        setStepUpChallenge({ target: result.target, transactionID: result.transactionID });
+      },
+    );
   };
 
   if (stepUpChallenge !== null && pendingFormData !== null) {
@@ -65,6 +70,13 @@ export function ChangePasswordForm() {
         action="ChangePassword"
         target={stepUpChallenge.target}
         transactionID={stepUpChallenge.transactionID}
+        verifyAction={props.verifyStepUpAction}
+        onTransactionGone={(message) => {
+          setStepUpChallenge(null);
+          setPendingFormData(null);
+
+          formSend.setFormError(message);
+        }}
         onVerified={(token) => {
           const resubmission = new FormData();
 
@@ -129,10 +141,10 @@ export function ChangePasswordForm() {
           }}
           labelProps={{ children: 'Confirm new password', htmlFor: 'confirmPassword' }}
         />
-        {formError !== null && <Text role="alert">{formError}</Text>}
+        {formSend.formError !== null && <Text role="alert">{formSend.formError}</Text>}
         <StatusButton
-          disabled={isPending}
-          status={isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
+          disabled={formSend.isPending}
+          status={formSend.isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
           type="submit"
           variant="primary"
           fullWidth

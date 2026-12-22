@@ -1,10 +1,13 @@
 import { isDefinedError, safe } from '@orpc/client';
 import { redirect } from '@tanstack/react-router';
+import { NEW_CODE_HINT, USED_CODE_ERROR } from '../../lib/auth/constants';
+import { readAuthSession } from '../../lib/auth/read-auth-session';
 import { requireAuth } from '../../lib/auth/require-auth';
 import { verificationClient } from '../../lib/rpc/clients/verification-client';
-import { logger } from '../../server/logger';
 import type { VerifyTwoFactorSetupResult } from './types';
 import { VerifyTwoFactorSetupFormSchema } from './verify-two-factor-setup-form-schema';
+
+const INVALID_CODE_ERROR = 'Invalid or expired code';
 
 export async function verifyTwoFactorSetupHandler(
   formData: FormData,
@@ -20,6 +23,13 @@ export async function verifyTwoFactorSetupHandler(
     return { formError: 'Invalid code', status: 'invalid-fields' };
   }
 
+  const authSession = await readAuthSession();
+
+  // a check counts as the code's use, so it runs only for the signed-in player's own target
+  if (submission.data.target !== authSession.userID) {
+    return { formError: INVALID_CODE_ERROR, status: 'invalid-fields' };
+  }
+
   const [error, verification] = await safe(
     verificationClient.verifyCode({
       code: submission.data.code,
@@ -30,10 +40,16 @@ export async function verifyTwoFactorSetupHandler(
 
   if (error) {
     if (!isDefinedError(error)) {
-      logger.error('two-factor setup verification failed', { error });
+      throw error;
     }
 
-    return { formError: 'Invalid or expired code', status: 'invalid-fields' };
+    return {
+      formError:
+        error.code === 'CODE_ALREADY_USED'
+          ? `${USED_CODE_ERROR} ${NEW_CODE_HINT}`
+          : INVALID_CODE_ERROR,
+      status: 'invalid-fields',
+    };
   }
 
   await verificationClient.updateVerification({ id: verification.id, type: '2fa' });

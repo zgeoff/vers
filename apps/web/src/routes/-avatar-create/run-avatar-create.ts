@@ -3,7 +3,6 @@ import { redirect } from '@tanstack/react-router';
 import type { z } from 'zod';
 import { requireAuth } from '../../lib/auth/require-auth';
 import { avatarClient } from '../../lib/rpc/clients/avatar-client';
-import { logger } from '../../server/logger';
 import { AvatarCreateFormSchema } from './avatar-create-form-schema';
 import type { AvatarCreateResult } from './types';
 
@@ -33,16 +32,14 @@ export async function runAvatarCreate(formData: FormData): Promise<AvatarCreateR
       };
     }
 
-    // only the declared errors are normal flow; any other failure — transport, or a defined
-    // error the conflict message would misreport — is logged
-    if (!isDefinedError(error) || error.code !== 'CONFLICT') {
-      logger.error('avatar creation failed', { error });
+    if (isDefinedError(error) && error.code === 'CONFLICT') {
+      return {
+        fieldErrors: { name: 'An avatar with that name already exists' },
+        status: 'invalid-fields',
+      };
     }
 
-    return {
-      fieldErrors: { name: 'An avatar with that name already exists' },
-      status: 'invalid-fields',
-    };
+    throw error;
   }
 
   throw redirect({ href: '/explore' });

@@ -1,49 +1,54 @@
 import { useServerFn } from '@tanstack/react-start';
 import { StatusButton, Text } from '@vers/design-system';
 import { useState } from 'react';
+import type { ComponentProps } from 'react';
 import { StepUpChallengeForm } from '../../components/step-up-challenge-form';
+import type { FormActionInput } from '../../lib/forms/types';
+import { useFormSend } from '../../lib/forms/use-form-send';
 import { disableTwoFactorAuth } from './disable-two-factor-auth';
+import type { DisableTwoFactorAuthResult } from './types';
 
 interface StepUpChallenge {
   readonly target: string;
   readonly transactionID: string;
 }
 
-export function DisableTwoFactorAuthForm() {
+interface DisableTwoFactorAuthFormProps {
+  readonly action?: (input: FormActionInput) => Promise<DisableTwoFactorAuthResult | undefined>;
+  readonly verifyStepUpAction?: ComponentProps<typeof StepUpChallengeForm>['verifyAction'];
+}
+
+export function DisableTwoFactorAuthForm(props: DisableTwoFactorAuthFormProps) {
   const disableTwoFactorAuthFn = useServerFn(disableTwoFactorAuth);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const disableTwoFactorAuthAction = props.action ?? disableTwoFactorAuthFn;
+  const formSend = useFormSend();
   const [stepUpChallenge, setStepUpChallenge] = useState<StepUpChallenge | null>(null);
 
   const handleSubmit = async (stepUpToken?: string) => {
-    setIsPending(true);
-    setFormError(null);
-
     const formData = new FormData();
 
     if (stepUpToken !== undefined) {
       formData.set('stepUpToken', stepUpToken);
     }
 
-    try {
+    await formSend.send<DisableTwoFactorAuthResult | undefined>(
       // a cleared step-up gate followed by a successful disable ends in a redirect that
       // useServerFn already navigated to, resolving this call with no value
-      const result = await disableTwoFactorAuthFn({ data: formData });
+      () => disableTwoFactorAuthAction({ data: formData }),
+      (result) => {
+        if (result === undefined) {
+          return;
+        }
 
-      if (result === undefined) {
-        return;
-      }
+        if (result.status === 'error') {
+          formSend.setFormError(result.formError);
 
-      if (result.status === 'error') {
-        setFormError(result.formError);
+          return;
+        }
 
-        return;
-      }
-
-      setStepUpChallenge({ target: result.target, transactionID: result.transactionID });
-    } finally {
-      setIsPending(false);
-    }
+        setStepUpChallenge({ target: result.target, transactionID: result.transactionID });
+      },
+    );
   };
 
   if (stepUpChallenge !== null) {
@@ -52,6 +57,12 @@ export function DisableTwoFactorAuthForm() {
         action="TwoFactorAuthDisable"
         target={stepUpChallenge.target}
         transactionID={stepUpChallenge.transactionID}
+        verifyAction={props.verifyStepUpAction}
+        onTransactionGone={(message) => {
+          setStepUpChallenge(null);
+
+          formSend.setFormError(message);
+        }}
         onVerified={(token) => {
           setStepUpChallenge(null);
           void handleSubmit(token);
@@ -63,14 +74,14 @@ export function DisableTwoFactorAuthForm() {
   return (
     <>
       <StatusButton
-        disabled={isPending}
+        disabled={formSend.isPending}
         onClick={() => void handleSubmit()}
-        status={isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
+        status={formSend.isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
         type="button"
       >
         Disable 2FA
       </StatusButton>
-      {formError !== null && <Text role="alert">{formError}</Text>}
+      {formSend.formError !== null && <Text role="alert">{formSend.formError}</Text>}
     </>
   );
 }

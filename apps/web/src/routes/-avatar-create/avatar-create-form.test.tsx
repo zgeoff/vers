@@ -67,3 +67,20 @@ test('it creates a Self-Found avatar when that option is selected', async () => 
     });
   });
 });
+
+test('it shows a failure message and allows another try when the create fails to send', async () => {
+  const user = userEvent.setup();
+
+  const rendered = renderWithRouter(
+    <AvatarCreateForm action={() => Promise.reject(new Error('Service Unavailable'))} />,
+  );
+
+  const button = await rendered.findByRole('button', { name: 'Create Avatar' });
+
+  await user.click(button);
+
+  const alert = await rendered.findByRole('alert');
+
+  expect(alert).toHaveTextContent('Something went wrong. Please try again.');
+  expect(rendered.getByRole('button', { name: 'Create Avatar' })).not.toBeDisabled();
+});

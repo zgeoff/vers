@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
+import { buildContractMock } from '@vers/client-test-utils/orpc';
+import { userContract } from '@vers/contract-user';
 import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
+import { SERVICE_URLS } from '../../lib/rpc/service-urls';
+import { network } from '../../mocks/network';
 import { buildFormData } from '../../test-utils/build-form-data';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { resetPasswordHandler } from './reset-password-handler';
@@ -150,4 +154,64 @@ test('it resets the password, signs the caller out everywhere, and redirects to 
     email: 'reset-password-success@vers.test',
     to: 'reset-password-success@vers.test',
   });
+});
+
+test('it throws when the reset fails to run, rather than reporting the link as invalid', async () => {
+  await db.userCollection.create({ email: 'reset-password-outage@vers.test' });
+
+  const mockUser = buildContractMock({
+    baseUrl: SERVICE_URLS.user,
+    contract: userContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  network.use(
+    mockUser.resetPassword.handler(() => {
+      throw new Error('the user service is unreachable');
+    }),
+  );
+
+  const promise = withRequestContext({}, () =>
+    resetPasswordHandler(
+      buildFormData({
+        confirmPassword: 'new-password123',
+        email: 'reset-password-outage@vers.test',
+        password: 'new-password123',
+        resetToken: 'a-reset-token',
+      }),
+    ),
+  );
+
+  await promise.catch(() => {});
+
+  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+});
+
+test('it throws the same error for an unknown email when the reset fails to run', async () => {
+  const mockUser = buildContractMock({
+    baseUrl: SERVICE_URLS.user,
+    contract: userContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  network.use(
+    mockUser.resetPassword.handler(() => {
+      throw new Error('the user service is unreachable');
+    }),
+  );
+
+  const promise = withRequestContext({}, () =>
+    resetPasswordHandler(
+      buildFormData({
+        confirmPassword: 'new-password123',
+        email: 'reset-password-unknown@vers.test',
+        password: 'new-password123',
+        resetToken: 'a-reset-token',
+      }),
+    ),
+  );
+
+  await promise.catch(() => {});
+
+  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
