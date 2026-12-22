@@ -15,6 +15,9 @@ email address or its password there.
   driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` link, and asks for an
   authenticator code. Can't be driven: no command makes an authenticator code.
+- Failed send: when a change can't reach the server, the form says so and takes another try. To
+  drive it, run `bun verify action set-network --network offline` before the click, and set
+  `--network online` after.
 - Settings tabs: Game, Audio and Interface. Placeholders, with nothing to drive.
 
 ## How a user reaches it
