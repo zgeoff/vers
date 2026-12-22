@@ -74,9 +74,8 @@ would refuse under any order, such as a chain that was never revealed. It tells 
 refusal's error code and the reason the refusal carries. Two refusals need more than the code and
 the reason:
 
-- A build-snapshot mismatch. The device keeps the start if its predecessor is pending locally, or
-  asks the server for the avatar's latest activity and keeps the start if that activity is the
-  still-active predecessor or the progress read fails.
+- A build-snapshot mismatch. The device asks the server for the avatar's latest activity, and keeps
+  the start if that activity is the still-active predecessor or the progress read fails.
 - A stale anchor. The refusal carries the chain's appended anchor. The device keeps the start only
   while its own undelivered work could still move that anchor onto the start's position: an earlier
   start on the same chain, a queued checkpoint, or a stop it has not delivered. Otherwise, the

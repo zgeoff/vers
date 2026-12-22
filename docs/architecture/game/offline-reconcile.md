@@ -53,6 +53,12 @@ the node the avatar was last on. A zero-length gap does nothing. The simulation 
 worker reads the server's confirmed position before it fast-forwards anything, so a fast-forward
 runs only once the server is reachable.
 
+The gap starts at the device's record of its last play, when that record names the server's
+confirmed position, and otherwise at the server's last append. The server stamps an append with its
+arrival, long after play that waited on the device. The gap never exceeds the simulated time the
+server would accept, which the progress read returns, so a jump of the device's clock can't cap an
+honest run.
+
 The server refuses a new start built before already-appended idle attempts when either input is
 stale:
 
@@ -85,11 +91,12 @@ stops simulating the activity it held.
 ## Keeping the outbox intact
 
 The worker commits each activity start together with the avatar's record of its last-started
-activity, and each checkpoint together with the cached anchor of its node, so a browser that closes
-mid-write keeps both or neither. When the player starts an activity, the tab asks the browser to
-persist the origin's storage, because only a window can make that request. A grant stops the browser
-from evicting the outbox under storage pressure, but it never stops the player from clearing site
-data, so the outbox is safe only once the server has received it.
+activity and the record of the last play. It commits each checkpoint together with that record of
+the last play and its node's cached anchor. A browser that closes mid-write keeps all of a commit or
+none of it. When the player starts an activity, the tab asks the browser to persist the origin's
+storage, because only a window can make that request. A grant stops the browser from evicting the
+outbox under storage pressure, but it never stops the player from clearing site data, so the outbox
+is safe only once the server has received it.
 
 When the browser fails to write a checkpoint to the outbox, or the worker cannot read the outbox
 back, the outbox holds no dependable record of the activity. On either failure the worker stops the
@@ -183,7 +190,12 @@ The worker checks the outbox as well, because the record can miss a start that t
 holds. When a pending start's predecessor is the recorded activity, the worker stamps that pending
 start as the new start's predecessor. A delivery that arrives out of order, or that a reload
 separated from its predecessor, delays a successor until its named predecessor lands, unless the
-worker drops the predecessor and its successors. It never points the server at the wrong activity.
+worker drops the predecessor. The worker never sends a start while the outbox holds the start of its
+predecessor, because the server admits a start whose predecessor it has never seen, and the verifier
+would then wait for that predecessor without end.
+
+When the worker drops a start that never ran, such as one stopped before its first checkpoint, it
+gives the starts after it the dropped start's own predecessor.
 
 The verifier skips a settled or rejected predecessor with no proven checkpoint, such as one that
 appended nothing, because it learns nothing from that predecessor about the activities before it.
@@ -210,14 +222,17 @@ takeover is a flow as well, so it waits for the flow in flight, and no activity 
 in-flight flow writes for an avatar covered by the discard survives.
 
 A resync is the flow that a reconnect or a reopen runs when no activity is live: it reads the
-server's confirmed state and decides what to fast-forward. The worker refuses a new start until the
-avatar's first successful reconstruction since the worker booted.
+server's confirmed state, sends the checkpoints and the starts still in the outbox, and decides what
+to fast-forward. The worker refuses a new start until the avatar's first successful reconstruction
+since the worker booted.
 
 Stopping does not queue behind the active flow: it halts the local simulation at once and needs no
 network. The worker then flushes the checkpoints of each earlier activity that the stopped activity
 followed offline, oldest first, then the stopped activity's own checkpoints, and sends an idempotent
 stop request, retried at every reconnect until the server accepts it or says it no longer applies.
-Until that request lands, the worker holds back its next resync, so a fast-forward never revives an
+The worker holds every stop the server has not accepted, and sends an avatar's stops oldest first,
+because the server admits an avatar's next activity only once the one before it has closed. Until
+they land, the worker holds back that avatar's next resync, so a fast-forward never revives an
 activity the player stopped.
 
 A server refusal and a rate-limit answer from the web app, which proxies the worker's calls to the
