@@ -7,16 +7,16 @@ email address or its password there.
 
 - Account tab: `/settings` shows the username, the name, the email, and whether 2FA is on, with the
   links "Change email", "Change password" and "Enable 2FA", and the "Log out" button.
-- Change email: `/account/change-email` takes a new address, and emails a code to it. The code
-  confirms the change, and the Account tab then shows the new address.
-- Change password: `/account/change-password` takes the current password and the new one twice. The
-  new password logs in, and the old one fails.
+- Change email: `/account/change-email` takes a new address, and emails a code to it. Enter the code
+  to confirm the change, and the Account tab then shows the new address.
+- Change password: `/account/change-password` takes the current password and the new one twice. You
+  can then log in with the new password, and the old one fails.
 - Step-up: on an account with 2FA, each change first asks for an authenticator code. Can't be
   driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` link with a copy icon, and
   asks for an authenticator code. When the browser refuses the copy, a message under the link asks
-  the player to copy it by hand. Can't be driven: no command makes an authenticator code, or clicks
-  the copy icon, which has no role or name.
+  the player to copy it by hand. Can't be driven: no command makes an authenticator code, and none
+  clicks the copy icon, which has no role or name.
 - Failed send: when "Change email" or "Change password" can't reach the server, the form shows an
   error above the submit button, and you can send it again.
 - Settings tabs: Game, Audio and Interface are placeholders, with nothing to drive.
