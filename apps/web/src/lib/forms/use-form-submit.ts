@@ -2,7 +2,7 @@ import { parse } from '@conform-to/react';
 import type { SubmissionResult } from '@conform-to/react';
 import type { SyntheticEvent } from 'react';
 import { useState } from 'react';
-import { GENERIC_SUBMIT_ERROR } from './constants';
+import { pickSubmitError } from './pick-submit-error';
 import type { FormAction, FormSubmission, FormSubmitContext } from './types';
 
 export function useFormSubmit(
@@ -21,10 +21,10 @@ export function useFormSubmit(
 
       try {
         result = await action({ data: formData });
-      } catch {
+      } catch (error) {
         // the server-function middleware has already reported the fault; the browser's only job
         // is to tell the player the submission failed
-        setDispatchedResult(buildGenericErrorResult(formData));
+        setDispatchedResult(buildFailureResult(formData, error));
 
         return;
       }
@@ -39,7 +39,7 @@ export function useFormSubmit(
         return;
       }
 
-      const nextResult = result instanceof Response ? buildGenericErrorResult(formData) : result;
+      const nextResult = result instanceof Response ? buildFailureResult(formData, result) : result;
 
       setDispatchedResult(nextResult);
     } finally {
@@ -58,6 +58,8 @@ export function useFormSubmit(
 // A result Conform re-applies mid-session must carry the submitted values as `initialValue`, or
 // its update path reads the absence as a reset and drops the error. A raw `Response` or a thrown
 // error has none, so rebuild one through `parse` over the same `FormData`.
-function buildGenericErrorResult(formData: FormData): SubmissionResult {
-  return parse(formData, { resolve: () => ({ error: { '': [GENERIC_SUBMIT_ERROR] } }) }).reply();
+function buildFailureResult(formData: FormData, failure: unknown): SubmissionResult {
+  const message = pickSubmitError(failure);
+
+  return parse(formData, { resolve: () => ({ error: { '': [message] } }) }).reply();
 }

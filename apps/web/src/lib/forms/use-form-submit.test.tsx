@@ -141,6 +141,27 @@ test('it shows the generic error message when the action rejects', async () => {
   expect(alert).toHaveTextContent('Something went wrong. Please try again.');
 });
 
+test('it tells the player to wait when the action rejects with a 429', async () => {
+  const ctx = setupTest();
+  const user = userEvent.setup();
+
+  renderWithRouter(
+    <ctx.ReferenceForm
+      action={() => Promise.reject(new Response('Too Many Requests', { status: 429 }))}
+    />,
+  );
+
+  const emailInput = await screen.findByPlaceholderText('Email');
+
+  await user.type(emailInput, 'player@vers.test');
+  await user.type(screen.getByPlaceholderText('Password'), 'password123');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+  const alert = await screen.findByRole('alert');
+
+  expect(alert).toHaveTextContent('Too many tries. Please wait a minute, then try again.');
+});
+
 test('it re-enables the submit button after the action rejects', async () => {
   const ctx = setupTest();
   const user = userEvent.setup();

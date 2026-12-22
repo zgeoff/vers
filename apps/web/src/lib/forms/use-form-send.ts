@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GENERIC_SUBMIT_ERROR } from './constants';
+import { pickSubmitError } from './pick-submit-error';
 
 export function useFormSend() {
   const [formError, setFormError] = useState<string | null>(null);
@@ -17,8 +17,8 @@ export function useFormSend() {
 
       try {
         result = await call();
-      } catch {
-        setFormError(GENERIC_SUBMIT_ERROR);
+      } catch (error) {
+        setFormError(pickSubmitError(error));
 
         return;
       }

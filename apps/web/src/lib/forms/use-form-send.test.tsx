@@ -29,6 +29,21 @@ test('it reports the failure and no result when the call rejects', async () => {
   });
 });
 
+test('it tells the player to wait when the call rejects with a 429', async () => {
+  const hook = renderHook(() => useFormSend());
+
+  await act(() =>
+    hook.result.current.send(
+      () => Promise.reject(new Response('Too Many Requests', { status: 429 })),
+      () => {},
+    ),
+  );
+
+  expect(hook.result.current.formError).toBe(
+    'Too many tries. Please wait a minute, then try again.',
+  );
+});
+
 test('it clears an earlier failure when the next call is sent', async () => {
   const hook = renderHook(() => useFormSend());
 

@@ -1,7 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
+import { limitAccountForm } from '../../server/limit-account-form';
 import { runChangePassword } from './run-change-password';
 
 export const changePassword = createServerFn({ method: 'POST' })
+  .middleware([limitAccountForm])
   .validator((formData: unknown) => {
     if (!(formData instanceof FormData)) {
       throw new TypeError('changePassword expects a FormData submission');
