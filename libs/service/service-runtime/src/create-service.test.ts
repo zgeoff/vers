@@ -1496,6 +1496,41 @@ test('it reports a resource that fails to stop on SIGTERM and exits 1', async ()
   expect(reported).toHaveLength(1);
 });
 
+test('it exits 1 on SIGTERM when the final error report flush fails', async () => {
+  const keyPair = await resolveTestServiceKeyPair();
+
+  updateEnv('SERVICE_AUTH_JWKS', keyPair.jwksJSON);
+  updateEnv('SENTRY_DSN', undefined);
+
+  const ctx = setupTest();
+  const previousHandle = sentryHandle.current;
+  const exit = mock((_code: number) => {});
+
+  onTestFinished(() => {
+    setSentryHandleForTesting(previousHandle);
+  });
+
+  setSentryHandleForTesting({
+    captureException: () => {},
+    flush: () => Promise.reject(new Error('flush transport is gone')),
+  });
+
+  const service = await createService({
+    allowedIssuers: ['app-web'],
+    createRouter: () => ctx.router,
+    envShape: {},
+    name: 'test-ledger',
+    resources: () => ({}),
+  });
+
+  service.serve({ exit, port: 0 });
+  process.emit('SIGTERM');
+
+  await waitFor(() => {
+    expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+  });
+});
+
 test('it runs the boot work against its resources once it serves', async () => {
   const keyPair = await resolveTestServiceKeyPair();
 
