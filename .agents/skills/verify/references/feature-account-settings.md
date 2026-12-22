@@ -14,8 +14,9 @@ email address or its password there.
 - Step-up: on an account with 2FA, each change first asks for an authenticator code. Can't be
   driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` URI with a copy icon, and
-  asks for an authenticator code. Can't be driven: no command makes an authenticator code, and none
-  clicks the copy icon, which has no role or name.
+  asks for an authenticator code. When the browser refuses the clipboard, a message under the URI
+  asks you to copy it yourself, and it goes when you copy again. Can't be driven: no command makes
+  an authenticator code, clicks the copy icon, which has no role or name, or refuses the clipboard.
 - Failed send: when "Change email" or "Change password" can't reach the server, the form shows an
   error above the submit button, and you can send it again.
 - Settings tabs: Game, Audio and Interface are placeholders, with nothing to drive.
