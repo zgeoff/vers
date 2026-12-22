@@ -27,10 +27,13 @@ test('it keeps the previous last-started record when the start row write is inte
     onInstall: () => {},
   };
 
-  const failure = await writeMintedActivityStart(unclonable).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  let failure: unknown = null;
+
+  try {
+    await writeMintedActivityStart(unclonable);
+  } catch (error: unknown) {
+    failure = error;
+  }
 
   const starts = await readAllActivityStarts();
   const lastStarted = await readLastStartedActivity('avatar_interrupted');
