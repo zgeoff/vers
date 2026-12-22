@@ -2210,10 +2210,9 @@ test("it raises the node's cached anchor to the last queued checkpoint on regist
   ]);
 });
 
-test("it rejects a registration whose anchor repair fails, and repairs the anchor on the activity's next registration", async () => {
+test('it rejects a registration whose anchor repair fails, leaving the anchor where it was', async () => {
   const nextAnchorWrite = makeAnswerQueue<typeof writeNodeAnchor>([
     () => Promise.reject(new DOMException('quota', 'QuotaExceededError')),
-    writeNodeAnchor,
   ]);
 
   const ctx = setupTest({
@@ -2258,12 +2257,53 @@ test("it rejects a registration whose anchor repair fails, and repairs the ancho
 
   const afterRefusal = await readNodeSeed(seed.avatarID, seed.nodeID);
 
+  expect(refused).toMatchObject({ name: 'QuotaExceededError' });
+  expect(afterRefusal?.anchor).toStrictEqual({ chainIndex: 2, nextSeed: 'seed-start' });
+});
+
+test("it repairs the anchor on an activity's next registration after its anchor repair failed", async () => {
+  const nextAnchorWrite = makeAnswerQueue<typeof writeNodeAnchor>([
+    () => Promise.reject(new DOMException('quota', 'QuotaExceededError')),
+    writeNodeAnchor,
+  ]);
+
+  const ctx = setupTest({
+    journal: {
+      readQueuedCheckpoints,
+      writeNodeAnchor: (avatarID, nodeID, anchor) => nextAnchorWrite()(avatarID, nodeID, anchor),
+      writeQueuedCheckpoint,
+    },
+  });
+
+  network.use(mockActivityService.trackActivityProgress.handler(() => HttpResponse.error()));
+
+  const seed = createMockNodeSeed({
+    avatarID: 'avatar-repair-retried',
+    anchor: { chainIndex: 2, nextSeed: 'seed-start' },
+    nodeID: '4_2',
+  });
+
+  const registration = {
+    activityID: 'repair-retried-activity',
+    appendedHead: 0,
+    avatarID: seed.avatarID,
+    lastHash: 'start_hash',
+    scopeID: seed.nodeID,
+    startChainIndex: 2,
+  };
+
+  await writeNodeSeeds(seed.avatarID, [seed]);
+
+  await writeQueuedCheckpoint(
+    'repair-retried-activity',
+    createMockCheckpointBatchEntry({ payload: { nextSeed: 'seed-queued' }, version: 1 }),
+  );
+
+  await ctx.submitter.registerActivity(registration).catch(() => {});
   await ctx.submitter.registerActivity(registration);
 
   const repaired = await readNodeSeed(seed.avatarID, seed.nodeID);
 
-  expect(refused).toMatchObject({ name: 'QuotaExceededError' });
-  expect(afterRefusal?.anchor).toStrictEqual({ chainIndex: 2, nextSeed: 'seed-start' });
   expect(repaired?.anchor).toStrictEqual({ chainIndex: 3, nextSeed: 'seed-queued' });
 });
 
