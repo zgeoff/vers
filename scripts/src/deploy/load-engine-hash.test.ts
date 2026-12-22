@@ -11,7 +11,7 @@ function setupTest() {
   // has already imported, and the test preload imports pg and faker before any test runs
   const loadEngineHashInSubprocess = async (
     entrypoint?: string,
-    env: Record<string, string> = {},
+    options: { cwd?: string; env?: Record<string, string> } = {},
   ): Promise<string> => {
     const script = `
       import { loadEngineHash } from ${JSON.stringify(loadEngineHashPath)};
@@ -19,7 +19,8 @@ function setupTest() {
     `;
 
     const child = Bun.spawn(['bun', '-e', script], {
-      env: { ...process.env, ...env },
+      cwd: options.cwd ?? process.cwd(),
+      env: { ...process.env, ...options.env },
       stderr: 'pipe',
       stdout: 'pipe',
     });
@@ -55,10 +56,28 @@ test('it produces the same hash across two consecutive builds', async () => {
 test('it produces the same hash under every NODE_ENV', async () => {
   const ctx = setupTest();
 
-  const development = await ctx.loadEngineHashInSubprocess(undefined, { NODE_ENV: 'development' });
-  const production = await ctx.loadEngineHashInSubprocess(undefined, { NODE_ENV: 'production' });
+  const development = await ctx.loadEngineHashInSubprocess(undefined, {
+    env: { NODE_ENV: 'development' },
+  });
+
+  const production = await ctx.loadEngineHashInSubprocess(undefined, {
+    env: { NODE_ENV: 'production' },
+  });
 
   expect(production).toBe(development);
+});
+
+test('it produces the same hash from every working directory', async () => {
+  const ctx = setupTest();
+  const repoRoot = path.resolve(import.meta.dirname, '../../..');
+
+  const fromRoot = await ctx.loadEngineHashInSubprocess(undefined, { cwd: repoRoot });
+
+  const fromScripts = await ctx.loadEngineHashInSubprocess(undefined, {
+    cwd: path.join(repoRoot, 'scripts'),
+  });
+
+  expect(fromScripts).toBe(fromRoot);
 });
 
 test('it excludes test utilities and faker from the bundle', async () => {

@@ -13,9 +13,11 @@ const DEFAULT_ENTRYPOINT = path.resolve(
 export async function loadEngineHash(entrypoint: string = DEFAULT_ENTRYPOINT): Promise<string> {
   requirePinnedBunVersion();
 
+  // the bundle's source comments hold paths relative to the working directory: minifying whitespace
+  // drops them, so every directory gives the same hash
   const result = await Bun.build({
     entrypoints: [entrypoint],
-    minify: false,
+    minify: { whitespace: true },
     sourcemap: 'none',
     target: 'bun',
   });
