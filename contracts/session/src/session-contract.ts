@@ -158,6 +158,23 @@ export const sessionContract = {
           NOT_FOUND: { data: z.object({}), message: 'Pending transaction not found' },
         }),
       ),
+
+    reserveAttempt: publicRoute
+      .route({
+        method: 'POST',
+        path: '/sessions/step-up/pending-transactions/{id}/reserve-attempt',
+        summary: 'Atomically reserve one verification attempt before its code is checked',
+      })
+      .input(z.object({ id: z.string() }))
+      .output(z.object({ attemptsRemaining: z.int() }))
+      .errors(
+        defineErrors({
+          NOT_FOUND: {
+            data: z.object({}),
+            message: 'Pending transaction not found, or no attempts left',
+          },
+        }),
+      ),
   },
 
   verifySession: publicRoute
