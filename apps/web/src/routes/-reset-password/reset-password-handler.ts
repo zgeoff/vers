@@ -1,13 +1,13 @@
 import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { isDefinedError, safe } from '@orpc/client';
+import { createId } from '@paralleldrive/cuid2';
 import { redirect } from '@tanstack/react-router';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
 import { emailClient } from '../../lib/rpc/clients/email-client';
 import { userClient } from '../../lib/rpc/clients/user-client';
-import { logger } from '../../server/logger';
 import { ResetPasswordFormSchema } from './reset-password-form-schema';
 
 const INVALID_LINK_ERROR = 'This reset link is invalid or has expired.';
@@ -35,13 +35,11 @@ export async function resetPasswordHandler(
 
   const user = await userClient.getUser({ email: submission.value.email });
 
-  if (user === null) {
-    return submission.reply({ formErrors: [INVALID_LINK_ERROR] });
-  }
-
+  // an unknown email makes the call too, under an id no account holds, so that a failed call
+  // answers the same whether or not the account exists
   const [error] = await safe(
     userClient.resetPassword({
-      id: user.id,
+      id: user?.id ?? createId(),
       password: submission.value.password,
       resetToken: submission.value.resetToken,
     }),
@@ -49,7 +47,7 @@ export async function resetPasswordHandler(
 
   if (error) {
     if (!isDefinedError(error)) {
-      logger.error('password reset failed', { error });
+      throw error;
     }
 
     return submission.reply({ formErrors: [INVALID_LINK_ERROR] });
