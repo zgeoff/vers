@@ -1409,6 +1409,7 @@ test("it conflicts an activity start whose startChainIndex/seed is behind the ch
       activityStart,
     }),
   ).rejects.toMatchObject({
+    cause: { response: { status: 409 } },
     code: 'CONFLICT',
     data: {
       activityID,
@@ -1417,7 +1418,6 @@ test("it conflicts an activity start whose startChainIndex/seed is behind the ch
       avatarID: avatar.id,
       reason: 'stale-chain-head',
     },
-    status: 409,
   });
 });
 

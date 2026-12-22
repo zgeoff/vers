@@ -27,9 +27,15 @@ function requireRPCAnswer(response: StandardLazyResponse): StandardLazyResponse 
 
   const contentType = response.headers['content-type'];
 
-  if (response.status < 300 && contentType !== undefined && !String(contentType).includes('json')) {
+  if (response.status < 300 && contentType !== undefined && !isJSONContentType(contentType)) {
     throw new Error(`unexpected content type ${String(contentType)} in a successful response`);
   }
 
   return response;
+}
+
+function isJSONContentType(contentType: ReadonlyArray<string> | string): boolean {
+  const [mediaType = ''] = String(contentType).split(';');
+
+  return mediaType.trim().toLowerCase() === 'application/json';
 }

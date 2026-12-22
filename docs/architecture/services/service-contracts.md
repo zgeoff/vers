@@ -196,7 +196,8 @@ Two layers cover a contract, per the repo's mock-free testing rules:
   via `app.handle(request)`, with no network and no mocks. The app rejects malformed input with
   `BAD_REQUEST` and rejects sampled anonymous calls that require a session with
   `UNAUTHORIZED { reason: 'missing-session' }`, and one case generates an OpenAPI document from the
-  contract.
+  contract. The generator takes `ERROR_STATUS_MAP`, because oRPC documents a code outside its own
+  set as a 400 without it.
 - **Behavioural** (hand-written, per service): what the service actually does, with test data
   declared inline.
 

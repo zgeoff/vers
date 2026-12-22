@@ -99,16 +99,21 @@ test('it rejects the opaque answer a browser gives for a redirect', async () => 
   await expect(client.ping()).rejects.toMatchObject({ code: 'MALFORMED_ORPC_ERROR_RESPONSE' });
 });
 
-test('it rejects a success that carries a page instead of an oRPC answer', async () => {
-  const ctx = setupTest();
+test.each(['text/html', 'text/plain; profile=json'])(
+  'it rejects a success that carries %s instead of an oRPC answer',
+  async (contentType) => {
+    const ctx = setupTest();
 
-  const client = ctx.startClient(
-    () =>
-      new Response('<h1>Sign in to the network</h1>', { headers: { 'content-type': 'text/html' } }),
-  );
+    const client = ctx.startClient(
+      () =>
+        new Response('<h1>Sign in to the network</h1>', {
+          headers: { 'content-type': contentType },
+        }),
+    );
 
-  await expect(client.readNote({ id: 'note_1' })).rejects.toThrowWithMessage(
-    Error,
-    /content type/u,
-  );
-});
+    await expect(client.readNote({ id: 'note_1' })).rejects.toThrowWithMessage(
+      Error,
+      /content type/u,
+    );
+  },
+);
