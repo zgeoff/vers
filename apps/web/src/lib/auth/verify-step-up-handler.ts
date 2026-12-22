@@ -2,10 +2,10 @@ import { isDefinedError, safe } from '@orpc/client';
 import { getRequestIP } from '@tanstack/react-start/server';
 import { SecureActionSchema } from '@vers/contract-session';
 import * as z from 'zod';
-import { logger } from '../../server/logger';
 import { sessionClient } from '../rpc/clients/session-client';
 import { verificationClient } from '../rpc/clients/verification-client';
 import { readAuthSession } from './read-auth-session';
+import type { VerifyStepUpInput, VerifyStepUpResult } from './types';
 
 export const VerifyStepUpInputSchema = z.object({
   action: SecureActionSchema,
@@ -14,12 +14,6 @@ export const VerifyStepUpInputSchema = z.object({
   transactionID: z.string().min(1),
 });
 
-type VerifyStepUpInput = z.infer<typeof VerifyStepUpInputSchema>;
-
-type VerifyStepUpResult =
-  | { readonly attemptsRemaining: number; readonly status: 'invalid-code' }
-  | { readonly status: 'verified'; readonly token: string };
-
 export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<VerifyStepUpResult> {
   const [codeError] = await safe(
     verificationClient.verifyCode({ code: input.code, target: input.target, type: '2fa' }),
@@ -27,12 +21,20 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
 
   if (codeError) {
     if (!isDefinedError(codeError)) {
-      logger.error('step-up code check failed', { error: codeError });
+      throw codeError;
     }
 
-    const failedAttempt = await sessionClient.stepUp.recordFailedAttempt({
-      id: input.transactionID,
-    });
+    const [attemptError, failedAttempt] = await safe(
+      sessionClient.stepUp.recordFailedAttempt({ id: input.transactionID }),
+    );
+
+    if (attemptError) {
+      if (isDefinedError(attemptError) && attemptError.code === 'NOT_FOUND') {
+        return { status: 'transaction-gone' };
+      }
+
+      throw attemptError;
+    }
 
     return { attemptsRemaining: failedAttempt.attemptsRemaining, status: 'invalid-code' };
   }
@@ -41,13 +43,27 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
 
   const sessionID = authSession.sessionID ?? null;
 
-  const grant = await sessionClient.stepUp.consumePendingTransaction({
-    action: input.action,
-    id: input.transactionID,
-    ipAddress: getRequestIP() ?? '0.0.0.0',
-    sessionID,
-    target: input.target,
-  });
+  const [consumeError, grant] = await safe(
+    sessionClient.stepUp.consumePendingTransaction({
+      action: input.action,
+      id: input.transactionID,
+      ipAddress: getRequestIP() ?? '0.0.0.0',
+      sessionID,
+      target: input.target,
+    }),
+  );
+
+  if (consumeError) {
+    // a mismatch burns the transaction, so no later code can use it either
+    if (
+      isDefinedError(consumeError) &&
+      (consumeError.code === 'NOT_FOUND' || consumeError.code === 'TRANSACTION_MISMATCH')
+    ) {
+      return { status: 'transaction-gone' };
+    }
+
+    throw consumeError;
+  }
 
   return { status: 'verified', token: grant.token };
 }

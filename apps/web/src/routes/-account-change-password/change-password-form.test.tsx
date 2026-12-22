@@ -67,3 +67,33 @@ test('it returns to the form with a failure message when the resubmission after 
   expect(rendered.getByRole('button', { name: 'Change password' })).not.toBeDisabled();
   expect(action).toHaveBeenCalledTimes(2);
 });
+
+test('it returns to the form with a message when the step-up transaction is gone', async () => {
+  const user = userEvent.setup();
+
+  const rendered = renderWithRouter(
+    <ChangePasswordForm
+      action={() =>
+        Promise.resolve({
+          status: 'step-up-required',
+          target: 'user-1',
+          transactionID: 'transaction-1',
+        })
+      }
+      verifyStepUpAction={() => Promise.resolve({ status: 'transaction-gone' })}
+    />,
+  );
+
+  const submitButton = await rendered.findByRole('button', { name: 'Change password' });
+
+  await user.click(submitButton);
+
+  const verifyButton = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(verifyButton);
+
+  const alert = await rendered.findByRole('alert');
+
+  expect(alert).toHaveTextContent('Your verification expired. Please start again.');
+  expect(rendered.getByRole('button', { name: 'Change password' })).not.toBeDisabled();
+});

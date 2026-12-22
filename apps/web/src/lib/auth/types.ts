@@ -1,4 +1,6 @@
+import type { z } from 'zod';
 import type { VERIFY_SESSION_KEYS } from './verify-session-keys';
+import type { VerifyStepUpInputSchema } from './verify-step-up-handler';
 
 export interface AuthSessionData {
   readonly accessToken?: string;
@@ -15,3 +17,10 @@ export type VerifySessionKey = {
 }[keyof VerifySessionKeyMap];
 
 export type VerifySessionData = Partial<Record<VerifySessionKey, string | undefined>>;
+
+export type VerifyStepUpInput = z.infer<typeof VerifyStepUpInputSchema>;
+
+export type VerifyStepUpResult =
+  | { readonly attemptsRemaining: number; readonly status: 'invalid-code' }
+  | { readonly status: 'transaction-gone' }
+  | { readonly status: 'verified'; readonly token: string };

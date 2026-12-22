@@ -12,6 +12,7 @@ test('it renders the code entry field and submit button', async () => {
         action="ChangeEmail"
         target="user-1"
         transactionID="transaction-1"
+        onTransactionGone={() => {}}
         onVerified={() => {}}
       />,
     );
@@ -33,6 +34,7 @@ test('it shows a failure message and allows another try when the code check fail
       target="user-1"
       transactionID="transaction-1"
       verifyAction={() => Promise.reject(new Error('Service Unavailable'))}
+      onTransactionGone={() => {}}
       onVerified={onVerified}
     />,
   );

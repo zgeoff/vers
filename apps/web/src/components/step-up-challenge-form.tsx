@@ -2,29 +2,23 @@ import { useServerFn } from '@tanstack/react-start';
 import type { SecureAction } from '@vers/contract-session';
 import { OTPField, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import type { VerifyStepUpInput, VerifyStepUpResult } from '../lib/auth/types';
 import { verifyStepUp } from '../lib/auth/verify-step-up';
 import { useFormSend } from '../lib/forms/use-form-send';
 
-interface VerifyStepUpInput {
-  readonly data: {
-    readonly action: SecureAction;
-    readonly code: string;
-    readonly target: string;
-    readonly transactionID: string;
-  };
+interface VerifyStepUpCall {
+  readonly data: VerifyStepUpInput;
 }
-
-type VerifyStepUpOutcome =
-  | { readonly attemptsRemaining: number; readonly status: 'invalid-code' }
-  | { readonly status: 'verified'; readonly token: string }
-  | undefined;
 
 interface StepUpChallengeFormProps {
   readonly action: SecureAction;
+  readonly onTransactionGone: () => void;
   readonly onVerified: (token: string) => void;
   readonly target: string;
   readonly transactionID: string;
-  readonly verifyAction?: ((input: VerifyStepUpInput) => Promise<VerifyStepUpOutcome>) | undefined;
+  readonly verifyAction?:
+    | ((input: VerifyStepUpCall) => Promise<VerifyStepUpResult | undefined>)
+    | undefined;
 }
 
 const formStyles = css({ display: 'flex', flexDirection: 'column', gap: '4' });
@@ -39,7 +33,7 @@ export function StepUpChallengeForm(props: StepUpChallengeFormProps) {
 
     const code = typeof rawCode === 'string' ? rawCode : '';
 
-    await formSend.send<VerifyStepUpOutcome>(
+    await formSend.send<VerifyStepUpResult | undefined>(
       () =>
         verifyAction({
           data: {
@@ -61,6 +55,12 @@ export function StepUpChallengeForm(props: StepUpChallengeFormProps) {
               : 'Invalid code. Please start over.';
 
           formSend.setFormError(message);
+
+          return;
+        }
+
+        if (result.status === 'transaction-gone') {
+          props.onTransactionGone();
 
           return;
         }
