@@ -2,6 +2,7 @@ import type { CheckpointBatchEntry } from '@vers/contract-activity';
 import { ActivityCheckpointType, isTerminalCheckpointType } from '@vers/idle-core';
 import { z } from 'zod';
 import type { DeviceName, PlayRecord } from '../types';
+import { buildStepKey } from './build-step-key';
 
 const EarnedPayloadSchema = z.object({
   time: z.number(),
@@ -24,11 +25,6 @@ export interface PlayLedger {
   readonly recordUnclear: (fightID: string, steps: ReadonlyArray<PlayStep>) => void;
 }
 
-// two fights that start from the same position share their hashes, so a step is known by both
-export function buildStepKey(fightID: string, hash: string): string {
-  return `${fightID}/${hash}`;
-}
-
 interface LedgerStep {
   readonly fightID: string;
   readonly items: number;
@@ -37,6 +33,8 @@ interface LedgerStep {
   readonly version: number;
   readonly xp: number;
 }
+
+const FAILED_TYPE: string = ActivityCheckpointType.Failed;
 
 // What the devices saved and what the game took, seen from the two edges of the client: the storage
 // it writes to and the requests it sends. It never reads how the game judged a fight.
@@ -75,15 +73,18 @@ export function createPlayLedger(): PlayLedger {
       const taken = [...steps].filter(([key]) => delivered.has(key) || stored.has(key));
       const missing = [...savedBy.keys()].filter((key) => !delivered.has(key) && !stored.has(key));
 
+      const kept = [
+        ...taken.map(([, step]) => step),
+        ...missing.flatMap((key) => steps.get(key) ?? []),
+      ];
+
       return {
         ...buildEarnings(
           taken.map(([, step]) => step),
           places,
         ),
-        keptPlayMs: getPlayMs([
-          ...taken.map(([, step]) => step),
-          ...missing.flatMap((key) => steps.get(key) ?? []),
-        ]),
+        keptPlayMs: getPlayMs(kept),
+        lostFights: kept.filter((step) => step.type === FAILED_TYPE).length,
         missingFights: [...new Set(missing.map((key) => steps.get(key)?.fightID ?? key))],
       };
     },
@@ -125,7 +126,7 @@ const COMPLETED_TYPE: string = ActivityCheckpointType.Completed;
 function buildEarnings(
   taken: ReadonlyArray<LedgerStep>,
   places: ReadonlyMap<string, string>,
-): Omit<PlayRecord, 'keptPlayMs' | 'missingFights'> {
+): Omit<PlayRecord, 'keptPlayMs' | 'lostFights' | 'missingFights'> {
   const clears = new Set<string>();
 
   const fights = Map.groupBy(taken, (step) => step.fightID);

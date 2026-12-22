@@ -139,3 +139,19 @@ test('it earns for the time away what the same time open would', async () => {
 
   expect(violations).toStrictEqual([]);
 });
+
+test('it earns for the time away when the tab died between a fight and the next one', async () => {
+  const ctx = await setupTest();
+
+  const violations = await runSteps(ctx.world, [
+    { device: 'laptop', isOn: true, kind: 'choose-auto-retry' },
+    { device: 'laptop', kind: 'start-fight', place: 0 },
+
+    // the 26th save is the one that ends the first fight
+    { device: 'laptop', kind: 'crash-tab', saves: 26 },
+    { durationMs: 480_000, kind: 'pass-time' },
+    { device: 'laptop', kind: 'open-tab' },
+  ]);
+
+  expect(violations).toStrictEqual([]);
+});

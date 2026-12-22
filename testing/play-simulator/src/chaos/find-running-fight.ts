@@ -5,6 +5,12 @@ export function findRunningFight(moment: Readonly<PlayMoment>): RunningFight | u
   const view = moment.devices[device];
 
   return view.isSignedIn && view.fightingAt !== null
-    ? { atMs: moment.atMs, device, keptPlayMs: moment.keptPlayMs, reopenings: 0 }
+    ? {
+        atMs: moment.atMs,
+        device,
+        keptPlayMs: moment.keptPlayMs,
+        lostFights: moment.lostFights,
+        reopenings: 0,
+      }
     : undefined;
 }

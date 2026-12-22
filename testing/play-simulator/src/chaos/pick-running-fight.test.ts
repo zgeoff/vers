@@ -16,9 +16,16 @@ function setupTest() {
     atMs,
     devices: { laptop: { ...signedOut, isOpen, isSignedIn: true }, phone: signedOut },
     keptPlayMs: 0,
+    lostFights: 0,
   });
 
-  const running: RunningFight = { atMs: 0, device: 'laptop', keptPlayMs: 0, reopenings: 0 };
+  const running: RunningFight = {
+    atMs: 0,
+    device: 'laptop',
+    keptPlayMs: 0,
+    lostFights: 0,
+    reopenings: 0,
+  };
 
   return { buildMoment, running };
 }

@@ -381,3 +381,23 @@ test('it accepts the fight after one whose start was taken while the reply was l
 
   expect(player.rejectedFights).toStrictEqual([]);
 });
+
+test('it starts no fight at a reopen after a loss that ended the play', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, the player loses the second fight at the first place
+  const world = await createCurrentCodeWorld(ctx.server, 482);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(108_000);
+  await world.chooseAutoRetry('laptop', true);
+  await world.closeTab('laptop');
+  await world.passTime(600_000);
+  await world.openTab('laptop');
+  await world.passTime(5000);
+
+  const laptop = await world.readDevice('laptop');
+
+  expect(laptop.fightingAt).toBeNull();
+});

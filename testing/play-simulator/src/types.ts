@@ -72,6 +72,9 @@ export interface PlayRecord {
   // how long the fights ran for, over the play the game has and the play still waiting on a device
   readonly keptPlayMs: number;
 
+  // the fights that the player lost, over that same play
+  readonly lostFights: number;
+
   // fights that a device saved and the game never got in full, though the player never gave them up
   // by signing out, signing in elsewhere or clearing the device
   readonly missingFights: ReadonlyArray<string>;

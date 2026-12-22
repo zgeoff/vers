@@ -1,11 +1,15 @@
 import type { DeviceName, DeviceView, PlayWorld, Step } from '../types';
 import { collectAwayViolations } from './collect-away-violations';
+import { collectRestAwayViolations } from './collect-rest-away-violations';
 import { collectViolations } from './collect-violations';
 import { findRunningFight } from './find-running-fight';
 import { isRetryOnAfter } from './is-retry-on-after';
 import { pickRunningFight } from './pick-running-fight';
 import { runStep } from './run-step';
 import type { PlayMoment, RunningFight } from './types';
+
+// time that the last tab stays open before the player stops the fight
+const LAST_TAB_MS = 1000;
 
 export async function runSteps(
   world: PlayWorld,
@@ -23,7 +27,15 @@ export async function runSteps(
 
   const violations = [
     ...watched.violations,
-    ...collectAwayViolationsAtRest(watched, rest.viewBeforeStop, play.keptPlayMs),
+    ...(watched.running === undefined
+      ? []
+      : collectRestAwayViolations(watched.running, {
+          atMs: watched.atMs + LAST_TAB_MS,
+          isFighting: rest.viewBeforeStop.fightingAt !== null,
+          isRetryOn: watched.isRetryOn,
+          keptPlayMs: play.keptPlayMs,
+          lostFights: play.lostFights,
+        })),
     ...atRest,
   ];
 
@@ -106,11 +118,13 @@ async function readMoment(world: PlayWorld, atMs: number): Promise<PlayMoment> {
   const phone = await world.readDevice('phone');
   const play = await world.readPlay();
 
-  return { atMs, devices: { laptop, phone }, keptPlayMs: play.keptPlayMs };
+  return {
+    atMs,
+    devices: { laptop, phone },
+    keptPlayMs: play.keptPlayMs,
+    lostFights: play.lostFights,
+  };
 }
-
-// time that the last tab stays open before the player stops the fight
-const LAST_TAB_MS = 1000;
 
 // longer than the longest wait between two tries at sending play
 const DELIVERY_WAIT_MS = 6 * 60_000;
@@ -149,22 +163,4 @@ async function readViolations(
     play: await world.readPlay(),
     player: await world.readPlayer(),
   });
-}
-
-// a fight that a loss may have ended is owed nothing unless the last tab shows it running
-function collectAwayViolationsAtRest(
-  watched: Readonly<WatchedPlay>,
-  viewBeforeStop: Readonly<DeviceView>,
-  keptPlayMs: number,
-): ReadonlyArray<string> {
-  const running = watched.running;
-
-  if (running === undefined || (viewBeforeStop.fightingAt === null && !watched.isRetryOn)) {
-    return [];
-  }
-
-  return collectAwayViolations(
-    { ...running, reopenings: running.reopenings + 1 },
-    { atMs: watched.atMs + LAST_TAB_MS, keptPlayMs },
-  );
 }

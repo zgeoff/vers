@@ -17,6 +17,7 @@ test('it finds nothing wrong when the player has what was delivered', () => {
       deliveredItems: 1,
       deliveredXP: 90,
       keptPlayMs: 60_000,
+      lostFights: 0,
       missingFights: [],
     },
     player: {
@@ -48,6 +49,7 @@ test('it names each rule that the player state breaks', () => {
       deliveredItems: 2,
       deliveredXP: 90,
       keptPlayMs: 60_000,
+      lostFights: 0,
       missingFights: ['fight-a'],
     },
     player: {
