@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
+import { buildContractMock } from '@vers/client-test-utils/orpc';
+import { avatarContract } from '@vers/contract-avatar';
 import * as db from '@vers/mock-services/db';
+import { SERVICE_URLS } from '../../lib/rpc/service-urls';
+import { network } from '../../mocks/network';
 import { buildFormData } from '../../test-utils/build-form-data';
 import { createSignedInUser } from '../../test-utils/create-signed-in-user';
 import { withRequestContext } from '../../test-utils/with-request-context';
@@ -69,4 +73,26 @@ test('it creates a Self-Found avatar when that mode is requested', async () => {
   );
 
   expect(created).toMatchObject({ mode: 'self_found' });
+});
+
+test('it throws when the avatar service fails, rather than reporting the name as taken', async () => {
+  const signedIn = await createSignedInUser();
+
+  const mockAvatar = buildContractMock({
+    baseUrl: SERVICE_URLS.avatar,
+    contract: avatarContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  network.use(
+    mockAvatar.createAvatar.handler(() => {
+      throw new Error('the avatar service is unreachable');
+    }),
+  );
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
+    runAvatarCreate(buildFormData({ name: 'Karnak' })),
+  );
+
+  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });

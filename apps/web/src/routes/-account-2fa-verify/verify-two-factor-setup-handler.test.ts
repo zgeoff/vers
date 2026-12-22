@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
-import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { SERVICE_URLS } from '../../lib/rpc/service-urls';
 import { network } from '../../mocks/network';
 import { buildFormData } from '../../test-utils/build-form-data';
@@ -58,10 +57,8 @@ test('it flips the verification to 2fa and redirects to settings for a correct c
   ).toMatchObject({ type: '2fa' });
 });
 
-test('it logs an unexpected code-check failure while reporting the generic form error', async () => {
+test('it throws when the code check fails, rather than reporting the code as wrong', async () => {
   const signedIn = await createSignedInUser();
-
-  const logs = createInMemoryLogs({ lowestLevel: 'error' });
 
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.verification,
@@ -75,20 +72,9 @@ test('it logs an unexpected code-check failure while reporting the generic form 
     }),
   );
 
-  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: signedIn.userID })),
   );
 
-  expect(outcome.value).toStrictEqual({
-    formError: 'Invalid or expired code',
-    status: 'invalid-fields',
-  });
-
-  expect(logs.records).toMatchObject([
-    {
-      level: 'error',
-      properties: { error: expect.any(Error) },
-      rawMessage: 'two-factor setup verification failed',
-    },
-  ]);
+  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
