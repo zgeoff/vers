@@ -50,7 +50,7 @@ const ENGINE_FAILURE_ACTIONS: Record<
 
 function toEngineActivityInput(activity: ReplaySegmentInput['activity']): EngineActivityInput {
   return {
-    ...activity,
+    difficulty: activity.difficulty,
     encounter: {
       waves: activity.encounter.waves.map((wave) =>
         wave.map((enemy) => ({
@@ -64,6 +64,9 @@ function toEngineActivityInput(activity: ReplaySegmentInput['activity']): Engine
       ),
     },
     failureAction: ENGINE_FAILURE_ACTIONS[activity.failureAction],
+    id: activity.id,
+    name: activity.name,
+    seed: activity.seed,
     type: ActivityType.WorldMapEncounter,
   };
 }

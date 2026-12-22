@@ -26,8 +26,8 @@ export function createStyleContext<TSlot extends string, TVariants extends objec
       const slotClassName = slot === undefined ? undefined : slotStyles[slot];
 
       const className =
-        'className' in restProps && typeof restProps['className'] === 'string'
-          ? cx(slotClassName, restProps['className'])
+        'className' in restProps && typeof restProps.className === 'string'
+          ? cx(slotClassName, restProps.className)
           : slotClassName;
 
       return (
