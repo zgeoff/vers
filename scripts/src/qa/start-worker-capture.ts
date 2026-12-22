@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { pickCaptureTargets } from './pick-capture-targets';
 import { readDevToolsTargets } from './read-devtools-targets';
 import { subscribeToWorkerTraffic } from './subscribe-to-worker-traffic';
@@ -55,17 +56,18 @@ export function startWorkerCapture(config: CaptureConfig): () => void {
 
       for (const target of picked) {
         attached.add(target.id);
-        void runAttach(target);
+
+        ignoreRejection(runAttach(target), 'runAttach prints its own failure');
       }
     } catch (error) {
       config.print(`poll failed: ${toMessage(error)}`);
     }
   };
 
-  void runPoll();
+  ignoreRejection(runPoll(), 'runPoll prints its own failure');
 
   const timer = setInterval(() => {
-    void runPoll();
+    ignoreRejection(runPoll(), 'runPoll prints its own failure');
   }, POLL_INTERVAL_MS);
 
   return () => {

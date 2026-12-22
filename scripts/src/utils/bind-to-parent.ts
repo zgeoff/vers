@@ -1,4 +1,5 @@
 import { constants } from 'node:os';
+import { createBackgroundWork, ignoreRejection } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
 
 interface BindToParentOptions {
@@ -13,6 +14,13 @@ const DEFAULT_GRACE_MS = 5000;
 
 const childEndings = new Set<Promise<void>>();
 
+const exiting = createBackgroundWork({
+  onError: (error) => {
+    console.error(error);
+    process.exit(1);
+  },
+});
+
 export function bindToParent(child: BoundChild, options?: BindToParentOptions): void {
   const killSignal = options?.killSignal ?? 'SIGTERM';
   const graceMs = options?.graceMs ?? DEFAULT_GRACE_MS;
@@ -23,7 +31,7 @@ export function bindToParent(child: BoundChild, options?: BindToParentOptions): 
     // a listener on a signal turns off the runtime's default exit, so the last listener to run
     // ends the process, once every bound child is gone, with the code that default exit gives
     if (process.listenerCount(signal) === 0) {
-      void exitAfterChildren(signal);
+      exiting.run('exit after the children', () => exitAfterChildren(signal));
     }
   };
 
@@ -38,7 +46,11 @@ export function bindToParent(child: BoundChild, options?: BindToParentOptions): 
   }
 
   process.once('exit', handleExit);
-  void unbindOnExit(child, handleSignal, handleExit);
+
+  ignoreRejection(
+    unbindOnExit(child, handleSignal, handleExit),
+    'exited only resolves, and a listener left behind signals a process that is gone',
+  );
 }
 
 async function endChild(child: BoundChild, killSignal: NodeJS.Signals, graceMs: number) {
