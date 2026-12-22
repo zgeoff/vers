@@ -3,12 +3,20 @@ import { collectViolations } from './collect-violations';
 
 test('it finds nothing wrong when the player has what was delivered', () => {
   const violations = collectViolations({
-    device: { fightingAt: null, isSignedIn: true, knownXP: 0, notices: [], undeliveredFights: 0 },
+    device: {
+      fightingAt: null,
+      isOpen: true,
+      isSignedIn: true,
+      knownXP: 0,
+      notices: [],
+      undeliveredFights: 0,
+    },
     play: {
       deliveredClears: ['0_0'],
       deliveredFights: 1,
       deliveredItems: 1,
       deliveredXP: 90,
+      keptPlayMs: 60_000,
       missingFights: [],
     },
     player: {
@@ -28,6 +36,7 @@ test('it names each rule that the player state breaks', () => {
   const violations = collectViolations({
     device: {
       fightingAt: '0_0',
+      isOpen: true,
       isSignedIn: true,
       knownXP: 0,
       notices: ['play-refused'],
@@ -38,6 +47,7 @@ test('it names each rule that the player state breaks', () => {
       deliveredFights: 2,
       deliveredItems: 2,
       deliveredXP: 90,
+      keptPlayMs: 60_000,
       missingFights: ['fight-a'],
     },
     player: {

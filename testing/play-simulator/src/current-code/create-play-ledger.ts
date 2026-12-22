@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { DeviceName, PlayRecord } from '../types';
 
 const EarnedPayloadSchema = z.object({
+  time: z.number(),
   rewards: z.object({ xp: z.number() }),
   rewardSlots: z.array(z.unknown()),
   type: z.string(),
@@ -31,6 +32,7 @@ export function buildStepKey(fightID: string, hash: string): string {
 interface LedgerStep {
   readonly fightID: string;
   readonly items: number;
+  readonly timeMs: number;
   readonly type: string;
   readonly version: number;
   readonly xp: number;
@@ -57,6 +59,7 @@ export function createPlayLedger(): PlayLedger {
     steps.set(key, {
       fightID,
       items: payload.rewardSlots.length,
+      timeMs: payload.time,
       type: payload.type,
       version: step.version,
       xp: payload.rewards.xp,
@@ -77,6 +80,10 @@ export function createPlayLedger(): PlayLedger {
           taken.map(([, step]) => step),
           places,
         ),
+        keptPlayMs: getPlayMs([
+          ...taken.map(([, step]) => step),
+          ...missing.flatMap((key) => steps.get(key) ?? []),
+        ]),
         missingFights: [...new Set(missing.map((key) => steps.get(key)?.fightID ?? key))],
       };
     },
@@ -118,7 +125,7 @@ const COMPLETED_TYPE: string = ActivityCheckpointType.Completed;
 function buildEarnings(
   taken: ReadonlyArray<LedgerStep>,
   places: ReadonlyMap<string, string>,
-): Omit<PlayRecord, 'missingFights'> {
+): Omit<PlayRecord, 'keptPlayMs' | 'missingFights'> {
   const clears = new Set<string>();
 
   const fights = Map.groupBy(taken, (step) => step.fightID);
@@ -148,4 +155,14 @@ function buildEarnings(
     deliveredItems: taken.reduce((sum, step) => sum + step.items, 0),
     deliveredXP: xp,
   };
+}
+
+// each step carries the time its fight had run for, so the latest one covers the fight
+function getPlayMs(kept: ReadonlyArray<LedgerStep>): number {
+  const fights = Map.groupBy(kept, (step) => step.fightID);
+
+  return [...fights.values()].reduce(
+    (sum, fight) => sum + Math.max(...fight.map((step) => step.timeMs)),
+    0,
+  );
 }

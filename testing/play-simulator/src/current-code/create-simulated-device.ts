@@ -347,6 +347,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
       return {
         fightingAt: fight?.scopeID ?? null,
+        isOpen: tab !== null,
         isSignedIn: isSignedIn(),
         knownXP,
         notices: [...notices].toSorted(),

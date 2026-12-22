@@ -1,6 +1,11 @@
-import type { DeviceName, PlayWorld, Step } from '../types';
+import type { DeviceName, DeviceView, PlayWorld, Step } from '../types';
+import { collectAwayViolations } from './collect-away-violations';
 import { collectViolations } from './collect-violations';
+import { findRunningFight } from './find-running-fight';
+import { isRetryOnAfter } from './is-retry-on-after';
+import { pickRunningFight } from './pick-running-fight';
 import { runStep } from './run-step';
+import type { PlayMoment, RunningFight } from './types';
 
 export async function runSteps(
   world: PlayWorld,
@@ -8,12 +13,19 @@ export async function runSteps(
 ): Promise<ReadonlyArray<string>> {
   await world.signIn('laptop');
 
-  for (const step of steps) {
-    await runStep(world, step);
-  }
+  const watched = await runWatchedSteps(world, steps);
+  const rest = await bringToRest(world);
 
-  const device = await bringToRest(world);
-  const violations = await readViolations(world, device);
+  const device = rest.device;
+
+  const atRest = await readViolations(world, device);
+  const play = await world.readPlay();
+
+  const violations = [
+    ...watched.violations,
+    ...collectAwayViolationsAtRest(watched, rest.viewBeforeStop, play.keptPlayMs),
+    ...atRest,
+  ];
 
   if (violations.length > 0) {
     return violations;
@@ -50,10 +62,65 @@ export async function runSteps(
   ];
 }
 
+interface WatchedPlay {
+  readonly atMs: number;
+  readonly isRetryOn: boolean;
+  readonly running: RunningFight | undefined;
+  readonly violations: ReadonlyArray<string>;
+}
+
+async function runWatchedSteps(world: PlayWorld, steps: ReadonlyArray<Step>): Promise<WatchedPlay> {
+  const violations: Array<string> = [];
+  let atMs = 0;
+  let isRetryOn = false;
+  let running: RunningFight | undefined;
+
+  let before = await readMoment(world, atMs);
+
+  for (const step of steps) {
+    await runStep(world, step);
+
+    atMs += step.kind === 'pass-time' ? step.durationMs : 0;
+
+    const after = await readMoment(world, atMs);
+
+    const seen = findRunningFight(after);
+
+    running = pickRunningFight(running, step, before, after);
+
+    if (running !== undefined && seen !== undefined) {
+      violations.push(...collectAwayViolations(running, after));
+
+      running = seen;
+    }
+
+    isRetryOn = isRetryOnAfter(isRetryOn, step, before);
+    before = after;
+  }
+
+  return { atMs, isRetryOn, running, violations };
+}
+
+async function readMoment(world: PlayWorld, atMs: number): Promise<PlayMoment> {
+  const laptop = await world.readDevice('laptop');
+  const phone = await world.readDevice('phone');
+  const play = await world.readPlay();
+
+  return { atMs, devices: { laptop, phone }, keptPlayMs: play.keptPlayMs };
+}
+
+// time that the last tab stays open before the player stops the fight
+const LAST_TAB_MS = 1000;
+
 // longer than the longest wait between two tries at sending play
 const DELIVERY_WAIT_MS = 6 * 60_000;
 
-async function bringToRest(world: PlayWorld): Promise<DeviceName> {
+interface Rest {
+  readonly device: DeviceName;
+  readonly viewBeforeStop: DeviceView;
+}
+
+async function bringToRest(world: PlayWorld): Promise<Rest> {
   const phone = await world.readDevice('phone');
 
   const device = phone.isSignedIn ? 'phone' : 'laptop';
@@ -62,12 +129,15 @@ async function bringToRest(world: PlayWorld): Promise<DeviceName> {
   await world.restoreConnection('phone');
   await world.signIn(device);
   await world.openTab(device);
-  await world.passTime(1000);
+  await world.passTime(LAST_TAB_MS);
+
+  const viewBeforeStop = await world.readDevice(device);
+
   await world.stopFight(device);
   await world.passTime(DELIVERY_WAIT_MS);
   await world.settle();
 
-  return device;
+  return { device, viewBeforeStop };
 }
 
 async function readViolations(
@@ -79,4 +149,22 @@ async function readViolations(
     play: await world.readPlay(),
     player: await world.readPlayer(),
   });
+}
+
+// a fight that a loss may have ended is owed nothing unless the last tab shows it running
+function collectAwayViolationsAtRest(
+  watched: Readonly<WatchedPlay>,
+  viewBeforeStop: Readonly<DeviceView>,
+  keptPlayMs: number,
+): ReadonlyArray<string> {
+  const running = watched.running;
+
+  if (running === undefined || (viewBeforeStop.fightingAt === null && !watched.isRetryOn)) {
+    return [];
+  }
+
+  return collectAwayViolations(
+    { ...running, reopenings: running.reopenings + 1 },
+    { atMs: watched.atMs + LAST_TAB_MS, keptPlayMs },
+  );
 }

@@ -39,6 +39,7 @@ export interface PlayWorld {
 
 export interface DeviceView {
   readonly fightingAt: null | string;
+  readonly isOpen: boolean;
   readonly isSignedIn: boolean;
 
   // the XP the device believed the player had as its latest fight started
@@ -67,6 +68,9 @@ export interface PlayRecord {
   readonly deliveredFights: number;
   readonly deliveredItems: number;
   readonly deliveredXP: number;
+
+  // how long the fights ran for, over the play the game has and the play still waiting on a device
+  readonly keptPlayMs: number;
 
   // fights that a device saved and the game never got in full, though the player never gave them up
   // by signing out, signing in elsewhere or clearing the device

@@ -120,3 +120,22 @@ test('it keeps offline fights that the browser closed on before they were sent',
 
   expect(violations).toStrictEqual([]);
 });
+
+test('it earns for the time away what the same time open would', async () => {
+  const ctx = await setupTest();
+
+  const violations = await runSteps(ctx.world, [
+    { device: 'laptop', isOn: true, kind: 'choose-auto-retry' },
+    { device: 'laptop', kind: 'start-fight', place: 0 },
+    { durationMs: 18_000, kind: 'pass-time' },
+    { device: 'laptop', kind: 'drop-connection' },
+    { durationMs: 20_000, kind: 'pass-time' },
+    { device: 'laptop', kind: 'close-tab' },
+    { durationMs: 600_000, kind: 'pass-time' },
+    { device: 'laptop', kind: 'restore-connection' },
+    { device: 'laptop', kind: 'open-tab' },
+    { durationMs: 30_000, kind: 'pass-time' },
+  ]);
+
+  expect(violations).toStrictEqual([]);
+});
