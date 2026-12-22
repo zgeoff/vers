@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
+import { createMockActivityData } from '@vers/contract-activity/test-utils';
 import { createMockCheckpointBatchEntry } from '../test-utils/factories/create-mock-checkpoint-batch-entry';
+import { readActivityStart } from './read-activity-start';
 import { readQueuedCheckpoints } from './read-queued-checkpoints';
 import { removeConfirmedCheckpoints } from './remove-confirmed-checkpoints';
+import { writeActivityStart } from './write-activity-start';
 import { writeQueuedCheckpoint } from './write-queued-checkpoint';
 
 test('it deletes queued checkpoints at or below the confirmed head', async () => {
@@ -41,4 +44,27 @@ test('it leaves other activities queues untouched', async () => {
   const otherStored = await readQueuedCheckpoints(otherActivityID);
 
   expect(otherStored.map((entry) => entry.version)).toStrictEqual([1]);
+});
+
+test('it deletes a waiting start once the server holds a checkpoint of it', async () => {
+  const start = createMockActivityData({ id: 'act_confirmed_start' });
+
+  await writeActivityStart(start);
+  await writeQueuedCheckpoint(start.id, createMockCheckpointBatchEntry({ version: 1 }));
+  await removeConfirmedCheckpoints(start.id, 1);
+
+  const waiting = await readActivityStart(start.id);
+
+  expect(waiting).toBeUndefined();
+});
+
+test('it keeps a waiting start that the server holds no checkpoint of', async () => {
+  const start = createMockActivityData({ id: 'act_unconfirmed_start' });
+
+  await writeActivityStart(start);
+  await removeConfirmedCheckpoints(start.id, 0);
+
+  const waiting = await readActivityStart(start.id);
+
+  expect(waiting).toStrictEqual(start);
 });

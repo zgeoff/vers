@@ -69,8 +69,15 @@ export async function runStartFlow(
     }
 
     // the stopped run kept playing through the mint's reads, and the server folds every
-    // checkpoint it appended into the next build, so the build is read again once it has halted
-    row = { ...minted, buildSnapshot: buildOptimisticBuildSnapshot(context, minted.avatarID) };
+    // checkpoint it appended into the next build, so the build is read again once it has halted,
+    // and so is the predecessor, because a run stopped before its first checkpoint is dropped
+    const predecessorActivityID = await context.getOutbox().readNextPredecessorID(minted.avatarID);
+
+    row = {
+      ...minted,
+      buildSnapshot: buildOptimisticBuildSnapshot(context, minted.avatarID),
+      predecessorActivityID,
+    };
   }
 
   // written before install: a crash here still leaves a recoverable activity start for a later

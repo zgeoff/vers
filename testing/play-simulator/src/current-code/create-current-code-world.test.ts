@@ -326,3 +326,58 @@ test('it pays for two fights that were both stopped with no connection', async (
   expect(play.deliveredFights).toBe(3);
   expect(player.xp).toBe(play.deliveredXP);
 });
+
+test('it pays for a fight started in place of one that had saved nothing', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, the player loses the second fight at the first place
+  const world = await createCurrentCodeWorld(ctx.server, 482);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(108_000);
+  await world.settle();
+  await world.startFight('laptop', 0);
+  await world.startFight('laptop', 1);
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.passTime(1000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(30_000);
+  await world.stopFight('laptop');
+  await world.passTime(360_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it accepts the fight after one whose start was taken while the reply was lost', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, a fight that follows a win is seconds old at the end of the wait
+  const world = await createCurrentCodeWorld(ctx.server, 109);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 1);
+  await world.passTime(102_000);
+  await world.settleOne();
+  await world.startFight('laptop', 0);
+  await world.passTime(66_000);
+  await world.dropConnection('laptop');
+  await world.loseNextReply('laptop');
+  await world.startFight('laptop', 3);
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.passTime(1000);
+  await world.stopFight('laptop');
+  await world.passTime(360_000);
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(player.rejectedFights).toStrictEqual([]);
+});

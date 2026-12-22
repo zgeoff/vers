@@ -100,6 +100,12 @@ export function createMemoryOutbox(): Outbox {
       return Promise.resolve();
     },
     removeConfirmedCheckpoints: (activityID, appendedHead) => {
+      if (appendedHead === 0) {
+        return Promise.resolve();
+      }
+
+      starts.delete(activityID);
+
       checkpoints = checkpoints.filter(
         (row) => row.activityID !== activityID || row.version > appendedHead,
       );
