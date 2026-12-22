@@ -93,13 +93,13 @@ stops simulating the activity it held.
 The worker commits each activity start together with the avatar's record of its last-started
 activity and the record of the last play. It commits each checkpoint together with that record of
 the last play and its node's cached anchor. A browser that closes mid-write keeps all of a commit or
-none of it. A browser can also close between the commit that ends a fight and the one that starts
-the next. The record of the last play says how the fight ended, so a reopen starts the next fight
-from that moment, unless the player stopped or a loss ended the play. When the player starts an
-activity, the tab asks the browser to persist the origin's storage, because only a window can make
-that request. A grant stops the browser from evicting the outbox under storage pressure, but it
-never stops the player from clearing site data, so the outbox is safe only once the server has
-received it.
+none of it. A browser can also close between the commit that ends an activity and the one that
+starts the next. The record of the last play says how the activity ended, so a reopen starts the
+next activity from that moment, unless the player stopped or a loss ended the play. When the player
+starts an activity, the tab asks the browser to persist the origin's storage, because only a window
+can make that request. A grant stops the browser from evicting the outbox under storage pressure,
+but it never stops the player from clearing site data, so the outbox is safe only once the server
+has received it.
 
 When the browser fails to write a checkpoint to the outbox, or the worker cannot read the outbox
 back, the outbox holds no dependable record of the activity. On either failure the worker stops the
@@ -193,9 +193,10 @@ The worker checks the outbox as well, because the record can miss a start that t
 holds. When a pending start's predecessor is the recorded activity, the worker stamps that pending
 start as the new start's predecessor. A delivery that arrives out of order, or that a reload
 separated from its predecessor, delays a successor until its named predecessor lands, unless the
-worker drops the predecessor. The worker never sends a start while the outbox holds the start of its
-predecessor, because the server admits a start whose predecessor it has never seen, and the verifier
-would then wait for that predecessor without end.
+worker drops the predecessor. It never points the server at the wrong activity. The worker never
+sends a start while the outbox holds the start of its predecessor, because the server admits a start
+whose predecessor it has never seen, and the verifier would then wait for that predecessor without
+end.
 
 When the worker drops a start that never ran, such as one stopped before its first checkpoint, it
 gives the starts after it the dropped start's own predecessor.
