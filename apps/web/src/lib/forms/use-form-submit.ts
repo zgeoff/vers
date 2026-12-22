@@ -1,9 +1,16 @@
 import { parse } from '@conform-to/react';
 import type { SubmissionResult } from '@conform-to/react';
+import { createBackgroundWork } from '@zgeoff/std';
 import type { SyntheticEvent } from 'react';
 import { useState } from 'react';
 import { pickSubmitError } from './pick-submit-error';
 import type { FormAction, FormSubmission, FormSubmitContext } from './types';
+
+const background = createBackgroundWork({
+  onError: (error) => {
+    reportError(error);
+  },
+});
 
 export function useFormSubmit(
   action: FormAction,
@@ -49,7 +56,7 @@ export function useFormSubmit(
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>, context: FormSubmitContext): void => {
     event.preventDefault();
-    void send(context.formData);
+    background.run('submit a form', () => send(context.formData));
   };
 
   return { isPending, lastResult: dispatchedResult ?? lastResult, onSubmit };

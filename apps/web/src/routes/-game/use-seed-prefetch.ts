@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { MAX_REVEAL_BATCH_NODES } from '@vers/contract-activity';
 import type { WorkerClient } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useRef } from 'react';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 import { sendIdleCacheNodeSeeds } from '../../lib/idle/send-idle-cache-node-seeds';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
 import { orpc } from '../../lib/rpc/orpc';
@@ -47,7 +47,7 @@ export function useSeedPrefetch(revealedNodeIDs: ReadonlySet<string>): void {
     const delta = [...revealedNodeIDs].filter((nodeID) => !session.nodeIDs.has(nodeID));
 
     if (delta.length > 0) {
-      runIgnoringRejection(
+      ignoreRejection(
         runSeedReveal({
           client,
           avatarID,
@@ -55,6 +55,7 @@ export function useSeedPrefetch(revealedNodeIDs: ReadonlySet<string>): void {
           sessionNodeIDs: session.nodeIDs,
           signal: controllerRef.current.signal,
         }),
+        'a failed batch goes back to the nodes that the next reveal asks for',
       );
     }
   }, [avatarID, client, revealedNodeIDs]);

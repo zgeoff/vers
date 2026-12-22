@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { z } from 'zod';
 import type { CDPClient, CDPEvent, SendOptions } from './types';
 
@@ -128,13 +129,15 @@ export async function createCDPClient(socketURL: string): Promise<CDPClient> {
         reject(new Error(`no ${method} event within ${timeoutMS}ms`));
       }, timeoutMS);
 
-      void (async () => {
+      const rejectOnClose = async (): Promise<void> => {
         await closed;
 
         clearTimeout(timer);
         unsubscribe();
         reject(new Error(`${method}: the socket closed before the event`));
-      })();
+      };
+
+      ignoreRejection(rejectOnClose(), 'reject gives the caller the failure');
     });
 
   return {

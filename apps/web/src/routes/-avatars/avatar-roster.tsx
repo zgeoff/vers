@@ -5,6 +5,7 @@ import type { AvatarData } from '@vers/contract-avatar';
 import { AVATAR_MODE_CAP } from '@vers/contract-avatar';
 import { Heading, Text } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
+import { ignoreRejection } from '@zgeoff/std';
 import { useState } from 'react';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
@@ -111,7 +112,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
       if (result === undefined) {
         // the selection changed server-side; the cached roster still names the previous avatar
         // until it refetches
-        void queryClient.invalidateQueries({
+        queryClient.invalidateQueries({
           queryKey: buildActiveAvatarQueryOptions().queryKey,
         });
 
@@ -155,7 +156,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
               disabled={isPending}
               type="button"
               onClick={() => {
-                void handleSelect(avatar.id);
+                ignoreRejection(handleSelect(avatar.id), 'the handler shows a failed selection');
               }}
             >
               <span className={cardName}>{avatar.name}</span>

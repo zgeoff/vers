@@ -8,6 +8,7 @@ import { findSpanTraceContext, withRootSpan, withTraceContext } from '@vers/serv
 import type { MetricsExport } from '@vers/service-utils/otel';
 import type { TraceContext } from '@vers/trace';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
+import { createBackgroundWork } from '@zgeoff/std';
 import { Elysia } from 'elysia';
 import * as z from 'zod';
 import { baseEnvSchema } from './base-env-schema';
@@ -171,8 +172,16 @@ export async function createService<
   let bootWork: Promise<void> = Promise.resolve();
   let exit: (code: number) => void = exitProcess;
 
+  const shutdown = createBackgroundWork({
+    onError: (error) => {
+      logger.error('shutdown failed before the exit', { error });
+
+      exit(1);
+    },
+  });
+
   const handleShutdownSignal = (): void => {
-    void runShutdown({ exit, logger, stop });
+    shutdown.run('shut the service down', () => runShutdown({ exit, logger, stop }));
   };
 
   const stop = (): Promise<void> => {

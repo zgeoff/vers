@@ -17,6 +17,7 @@
     "@react-hookz/web": "catalog:",
     "@vers/panda-preset": "workspace:*",
     "@vers/styled-system": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "react": "catalog:",
     "react-icons": "catalog:"
   },

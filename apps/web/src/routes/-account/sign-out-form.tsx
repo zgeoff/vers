@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Dialog, StatusButton, Text } from '@vers/design-system';
 import type { UndeliveredWork, WorkerClient } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 import { sendIdleReadUndeliveredWork } from '../../lib/idle/send-idle-read-undelivered-work';
@@ -104,7 +105,9 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
     <>
       <StatusButton
         disabled={isPending}
-        onClick={() => void handleLogoutClick()}
+        onClick={() => {
+          ignoreRejection(handleLogoutClick(), 'the handler shows a failed log out');
+        }}
         status={pickButtonStatus(isPending, signOutFailed)}
         type="button"
       >
@@ -140,7 +143,12 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
           {signOutFailed && <SignOutFailedAlert />}
           <StatusButton
             disabled={isPending}
-            onClick={() => void handleConfirmClick(warning.avatarIDs)}
+            onClick={() => {
+              ignoreRejection(
+                handleConfirmClick(warning.avatarIDs),
+                'the handler shows a failed discard or log out',
+              );
+            }}
             status={pickButtonStatus(isPending, discardFailed || signOutFailed)}
             type="button"
           >

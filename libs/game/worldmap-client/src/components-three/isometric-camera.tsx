@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { JITTER, WORLD_COORD_MAX, WORLD_COORD_MIN, toHexPosition } from '@vers/worldmap-core';
+import { ignoreRejection } from '@zgeoff/std';
 import CameraControlsImpl from 'camera-controls';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PerspectiveCamera as PerspectiveCameraImpl } from 'three';
@@ -125,14 +126,26 @@ export function IsometricCamera() {
     controls.touches.three = CameraControlsImpl.ACTION.NONE;
 
     controls.setBoundary(WORLD_BOUNDARY);
-    void controls.rotateTo(AZIMUTH_ANGLE, POLAR_ANGLE, false);
-    void controls.dollyTo(INITIAL_DISTANCE, false);
+
+    ignoreRejection(
+      controls.rotateTo(AZIMUTH_ANGLE, POLAR_ANGLE, false),
+      'a camera move never rejects, and nothing waits for its end',
+    );
+
+    ignoreRejection(
+      controls.dollyTo(INITIAL_DISTANCE, false),
+      'a camera move never rejects, and nothing waits for its end',
+    );
+
     controlsRef.current = controls;
 
     const selectedObject3D = selectedNodeRef.current.object3D;
 
     if (selectedObject3D) {
-      void controls.moveTo(selectedObject3D.position.x, 0, -selectedObject3D.position.y, true);
+      ignoreRejection(
+        controls.moveTo(selectedObject3D.position.x, 0, -selectedObject3D.position.y, true),
+        'a camera move never rejects, and nothing waits for its end',
+      );
     }
 
     return () => {
@@ -156,7 +169,10 @@ export function IsometricCamera() {
       return;
     }
 
-    void controls.moveTo(object3D.position.x, 0, -object3D.position.y, true);
+    ignoreRejection(
+      controls.moveTo(object3D.position.x, 0, -object3D.position.y, true),
+      'a camera move never rejects, and nothing waits for its end',
+    );
   }, [selectedNode]);
 
   useFrame((state, delta) => {
@@ -196,14 +212,17 @@ export function IsometricCamera() {
 
       // the restore rights the camera itself, and the rebuild replaces the controls instance,
       // whose internal damping velocities the same corruption may have poisoned
-      void controls.setLookAt(
-        lastGoodPose.position.x,
-        lastGoodPose.position.y,
-        lastGoodPose.position.z,
-        lastGoodPose.target.x,
-        lastGoodPose.target.y,
-        lastGoodPose.target.z,
-        false,
+      ignoreRejection(
+        controls.setLookAt(
+          lastGoodPose.position.x,
+          lastGoodPose.position.y,
+          lastGoodPose.position.z,
+          lastGoodPose.target.x,
+          lastGoodPose.target.y,
+          lastGoodPose.target.z,
+          false,
+        ),
+        'a camera move never rejects, and nothing waits for its end',
       );
 
       setControlsGeneration((generation) => generation + 1);

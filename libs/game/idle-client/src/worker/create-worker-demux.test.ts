@@ -2,6 +2,7 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import { onMessagePortClose } from '@orpc/client/message-port';
 import { ActivityFailureAction } from '@vers/idle-core';
 import { createAuthedServiceClient, createViewer } from '@vers/mock-services';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import type { ActivityServiceClient } from '../submission/types';
 import { buildProtocolStamp } from '../transport/build-protocol-stamp';
@@ -98,7 +99,10 @@ test('it evicts an idle tab and re-upgrades a re-appearing tab id', async () => 
 
   const second = createWorkerClient(createBroadcastPort({ tabID: 'tab-x' }));
 
-  void second.initialize({});
+  ignoreRejection(
+    second.initialize({}),
+    'the test reads the upgrade, and the sweep can end the call first',
+  );
 
   await waitFor(() => {
     expect(upgrade).toHaveBeenCalledTimes(2);

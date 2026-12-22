@@ -5,6 +5,7 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { Brand, Heading, OTPField, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useRef } from 'react';
 import { HoneypotInputs } from '../../lib/auth/honeypot-inputs';
 import type { FormAction } from '../../lib/forms/types';
@@ -84,7 +85,10 @@ export function VerifyOTPForm(props: VerifyOTPFormProps) {
       await router.navigate({ to: '/settings' });
     };
 
-    void runAccountNavigation();
+    ignoreRejection(
+      runAccountNavigation(),
+      'the router keeps a failed load in its route state and shows the error screen',
+    );
   }, [props.type, router, submission.lastResult]);
 
   useEffect(() => {

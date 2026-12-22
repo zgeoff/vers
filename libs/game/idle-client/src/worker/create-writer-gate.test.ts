@@ -1,4 +1,5 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeWebLocks } from '../test-utils/create-fake-web-locks';
 import { WORKER_TO_CLIENT_CHANNEL, WRITER_LOCK_NAME } from '../transport/constants';
@@ -49,7 +50,11 @@ test('it holds connections while another worker owns the writer lock, and hands 
   const handleConnect = mock<(event: MessageEvent) => void>();
   const createRuntime = mock(() => ({ handleConnect }));
 
-  void ctx.fake.locks.request(WRITER_LOCK_NAME, { mode: 'exclusive' }, () => new Promise(() => {}));
+  ignoreRejection(
+    ctx.fake.locks.request(WRITER_LOCK_NAME, { mode: 'exclusive' }, () => new Promise(() => {})),
+    'the callback holds the lock, so the request never settles',
+  );
+
   const gate = createWriterGate({ createRuntime, locks: ctx.fake.locks });
 
   onTestFinished(gate.stop);
@@ -98,7 +103,10 @@ test('it rejects a connect event that carries no port', () => {
 test('it restates the pending writer when another waiting writer is elected first', async () => {
   const ctx = setupTest();
 
-  void ctx.fake.locks.request(WRITER_LOCK_NAME, { mode: 'exclusive' }, () => new Promise(() => {}));
+  ignoreRejection(
+    ctx.fake.locks.request(WRITER_LOCK_NAME, { mode: 'exclusive' }, () => new Promise(() => {})),
+    'the callback holds the lock, so the request never settles',
+  );
 
   const earlier = createWriterGate({
     createRuntime: () => ({ handleConnect: () => {} }),

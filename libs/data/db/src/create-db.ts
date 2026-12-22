@@ -1,4 +1,5 @@
 import { SpanKind, SpanStatusCode, context, trace } from '@opentelemetry/api';
+import { ignoreRejection } from '@zgeoff/std';
 import {
   CamelCasePlugin,
   Kysely,
@@ -180,7 +181,10 @@ function createResettableDriver(config: CreateDBConfig): Driver {
         // a generation already replaced by a resume or an earlier stall has had its sockets
         // destroyed, which rejected this query too
         if (generation === current) {
-          void resetPool('query_stall');
+          ignoreRejection(
+            resetPool('query_stall'),
+            'the new pool serves every query, so a failure to close the old one loses nothing',
+          );
         }
       });
 
@@ -210,7 +214,10 @@ function createResettableDriver(config: CreateDBConfig): Driver {
       detector = startResumeDetector({
         ...config.resumeDetection,
         onResume: () => {
-          void resetPool('resume');
+          ignoreRejection(
+            resetPool('resume'),
+            'the new pool serves every query, so a failure to close the old one loses nothing',
+          );
         },
       });
     },

@@ -1,4 +1,5 @@
 import type { SimulationDriver } from '@vers/idle-core';
+import { ignoreRejection } from '@zgeoff/std';
 import { LRUCache } from 'lru-cache';
 
 export const REPLAY_CACHE_CAP = 512;
@@ -37,7 +38,7 @@ export function createReplayCache(
   const entries = new LRUCache<string, CachedReplayStream>({
     dispose: (entry, _activityID, reason) => {
       if (reason !== 'set') {
-        void stopDriver(entry.driver);
+        ignoreRejection(stopDriver(entry.driver), 'stopDriver hands its failure to onStopError');
       }
     },
     max: cap,
@@ -49,7 +50,7 @@ export function createReplayCache(
     entries.set(activityID, entry);
 
     if (replaced !== undefined && replaced.driver !== entry.driver) {
-      void stopDriver(replaced.driver);
+      ignoreRejection(stopDriver(replaced.driver), 'stopDriver hands its failure to onStopError');
     }
   };
 

@@ -10,6 +10,7 @@ import { createAuthedServiceClient, createViewer } from '@vers/mock-services';
 import { mockActivityService, readAppendedAnchor } from '@vers/mock-services/activity';
 import * as db from '@vers/mock-services/db';
 import { buildSessionSupersededResponse } from '@vers/service-utils/orpc';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { http } from 'msw';
 import invariant from 'tiny-invariant';
@@ -226,8 +227,10 @@ test("it reports stopping during a stop's durable delivery, then returns to idle
   context.setSimulation(createSimulation());
   context.setActivity(activity);
 
-  // not awaited: the durable delivery this drives never settles, by design of the hung handler
-  void handleStopActivityMessage(context, { activityID: activity.id, avatarID: activity.avatarID });
+  ignoreRejection(
+    handleStopActivityMessage(context, { activityID: activity.id, avatarID: activity.avatarID }),
+    'the hung handler keeps the delivery from settling',
+  );
 
   await waitFor(() => {
     expect(context.getLifecycle().getSnapshot().value).toBe('stopping');

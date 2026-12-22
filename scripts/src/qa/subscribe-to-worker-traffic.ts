@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { z } from 'zod';
 import { buildTargetSocketURL } from './build-target-socket-url';
@@ -105,13 +106,15 @@ export async function subscribeToWorkerTraffic(
   };
 
   client.subscribe((event) => {
-    void (async () => {
+    const capture = async (): Promise<void> => {
       try {
         await printEvent(event);
       } catch (error) {
         config.print(`capture ${target.id}: ${toMessage(error)}`);
       }
-    })();
+    };
+
+    ignoreRejection(capture(), 'the catch prints the failure');
   });
 
   subscribeToTargetRestarts(client, (message) => {
@@ -129,11 +132,13 @@ export async function subscribeToWorkerTraffic(
 
   config.print(formatCaptureEvent({ kind: 'attached', targetID: target.id }));
 
-  void (async () => {
+  const printDetached = async (): Promise<void> => {
     await client.closed;
 
     config.print(formatCaptureEvent({ kind: 'detached', targetID: target.id }));
-  })();
+  };
+
+  ignoreRejection(printDetached(), 'closed only resolves, and a lost line changes nothing');
 
   return client;
 }

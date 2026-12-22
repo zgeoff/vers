@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import type { CDPClient } from './types';
 
 // Chrome keeps a shared worker's target while a session stays attached, and starts the worker that
@@ -7,19 +8,19 @@ export function subscribeToTargetRestarts(
   client: CDPClient,
   onResumeFailure: (message: string) => void,
 ): void {
-  client.subscribe((event) => {
-    if (event.method !== 'Inspector.targetReloadedAfterCrash') {
-      return;
+  const resume = async (): Promise<void> => {
+    try {
+      await client.send('Runtime.runIfWaitingForDebugger');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+
+      onResumeFailure(message);
     }
+  };
 
-    void (async () => {
-      try {
-        await client.send('Runtime.runIfWaitingForDebugger');
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-
-        onResumeFailure(message);
-      }
-    })();
+  client.subscribe((event) => {
+    if (event.method === 'Inspector.targetReloadedAfterCrash') {
+      ignoreRejection(resume(), 'onResumeFailure has the failure');
+    }
   });
 }

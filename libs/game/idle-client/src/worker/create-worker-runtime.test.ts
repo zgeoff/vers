@@ -9,6 +9,7 @@ import { createAuthedServiceClient, createViewer, resolveServiceURL } from '@ver
 import { mockActivityService } from '@vers/mock-services/activity';
 import * as db from '@vers/mock-services/db';
 import { buildSessionSupersededResponse } from '@vers/service-utils/orpc';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { http } from 'msw';
 import invariant from 'tiny-invariant';
@@ -576,8 +577,10 @@ test('it cancels an in-flight resync read on stop() without stopping the row bac
 
   await testClient.initialize({});
 
-  // not awaited: its resync read hangs until the runtime's stop aborts it
-  void testClient.reportOnline({ avatarID: viewer.avatar.id, claim: false });
+  ignoreRejection(
+    testClient.reportOnline({ avatarID: viewer.avatar.id, claim: false }),
+    'the resync read hangs until the stop aborts it',
+  );
 
   await readStarted;
 

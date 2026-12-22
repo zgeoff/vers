@@ -1,3 +1,5 @@
+import { ignoreRejection } from '@zgeoff/std';
+
 interface QueuedRequest {
   readonly callback: () => Promise<void>;
   readonly name: string;
@@ -39,7 +41,7 @@ export function createFakeWebLocks(): FakeWebLocks {
       outcome = Promise.resolve();
     }
 
-    void (async () => {
+    const releaseWhenSettled = async (): Promise<void> => {
       try {
         await outcome;
       } catch {
@@ -53,7 +55,12 @@ export function createFakeWebLocks(): FakeWebLocks {
       }
 
       request.settle();
-    })();
+    };
+
+    ignoreRejection(
+      releaseWhenSettled(),
+      'a rejected callback still releases the lock, as the real API does',
+    );
   };
 
   const advanceQueue = (name: string) => {

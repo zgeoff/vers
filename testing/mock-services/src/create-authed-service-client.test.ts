@@ -36,10 +36,7 @@ test("it mints a client whose calls carry the user's bearer token to the service
     port: 0,
   });
 
-  onTestFinished(() => {
-    void server.stop();
-  });
-
+  onTestFinished(() => server.stop());
   updateEnv('ACTIVITY_SERVICE_URL', `http://localhost:${server.port}`);
 
   const client = await createAuthedServiceClient<ContractRouterClient<typeof contract>>(

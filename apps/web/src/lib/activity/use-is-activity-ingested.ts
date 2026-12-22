@@ -1,4 +1,5 @@
 import { readActivityStart, useLastIngestedActivityID } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 
 interface IngestedActivity {
@@ -40,7 +41,7 @@ export function useIsActivityIngested(activityID: string | undefined): boolean {
     };
 
     if (activityID !== undefined) {
-      void derive(activityID);
+      ignoreRejection(derive(activityID), 'derive treats a failed read as an ingested activity');
     }
 
     return () => {

@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { WRITER_LOCK_NAME } from '../transport/constants';
 import { reportWorkerFault } from './report-worker-fault';
 
@@ -19,7 +20,7 @@ interface StartWriterElectionOptions {
 }
 
 export function startWriterElection(options: StartWriterElectionOptions): void {
-  void (async () => {
+  const requestLock = async (): Promise<void> => {
     try {
       await options.locks.request(WRITER_LOCK_NAME, { mode: 'exclusive' }, () => {
         options.onElected();
@@ -34,5 +35,7 @@ export function startWriterElection(options: StartWriterElectionOptions): void {
       // no retry can recover a browser that refuses the lock request outright
       reportWorkerFault('writer-election', error);
     }
-  })();
+  };
+
+  ignoreRejection(requestLock(), 'reportWorkerFault has the failure');
 }

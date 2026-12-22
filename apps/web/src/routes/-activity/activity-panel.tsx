@@ -1,15 +1,14 @@
-import { safe } from '@orpc/client';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Spinner } from '@vers/design-system';
 import { EngagementView, useHasSettledResync, useRunOutcome } from '@vers/idle-client';
 import { css } from '@vers/styled-system/css';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 import { ScreenLayout } from '../../components/screen-layout';
 import { buildCurrentActivityQueryOptions } from '../../lib/activity/build-current-activity-query-options';
 import { useActivityRewards } from '../../lib/activity/use-activity-rewards';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 import { sendIdleStartActivity } from '../../lib/idle/send-idle-start-activity';
 import { sendIdleStopActivity } from '../../lib/idle/send-idle-stop-activity';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
@@ -59,7 +58,7 @@ export function ActivityPanel() {
 
   useEffect(() => {
     if (hasNoRun) {
-      void navigate({ to: '/explore' });
+      navigate({ to: '/explore' });
     }
   }, [hasNoRun, navigate]);
 
@@ -84,19 +83,23 @@ export function ActivityPanel() {
           const client = idleWorkerHandle.client;
 
           if (client === undefined) {
-            void safe(activityClient.stopActivity({ activityID, avatarID }));
+            ignoreRejection(
+              activityClient.stopActivity({ activityID, avatarID }),
+              'a failed stop must not strand the player on the dead engagement screen',
+            );
           } else {
-            runIgnoringRejection(
+            ignoreRejection(
               sendIdleStopActivity(
                 client,
                 avatarID,
                 activityID,
                 idleWorkerHandle.writerAbortSignal,
               ),
+              'the worker keeps a stop it received and sends it again at each reconnect',
             );
           }
 
-          void navigate({ to: '/explore' });
+          navigate({ to: '/explore' });
         };
 
   // the ended run names its own node, so a retry never depends on the server row the stop closed
@@ -109,19 +112,22 @@ export function ActivityPanel() {
       : () => {
           setIsRetryPending(true);
 
-          void (async () => {
+          const runRetry = async (): Promise<void> => {
             try {
               await sendIdleStartActivity(
                 client,
                 { avatarID: runOutcome.avatarID, ...endedScope },
                 idleWorkerHandle.writerAbortSignal,
               );
-            } catch {
-              // an aborted or refused start leaves the outcome up, and the button re-arms below
             } finally {
               setIsRetryPending(false);
             }
-          })();
+          };
+
+          ignoreRejection(
+            runRetry(),
+            'an aborted or refused start leaves the outcome up, and the button re-arms',
+          );
         };
 
   return (
@@ -135,7 +141,7 @@ export function ActivityPanel() {
         <RunOutcomePanel
           isRetryPending={isRetryPending}
           onBackToMap={() => {
-            void navigate({ to: '/explore' });
+            navigate({ to: '/explore' });
           }}
           {...(retry !== undefined && { onRetry: retry })}
           outcome={runOutcome}

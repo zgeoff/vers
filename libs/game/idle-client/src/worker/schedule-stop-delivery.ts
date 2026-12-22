@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import type { Deferred } from './build-deferred';
 import { submitStopIntent } from './submit-stop-intent';
 import type { StopActivityInput, WorkerContext, WorkerLifecycleEvent } from './types';
@@ -14,7 +15,7 @@ export function scheduleStopDelivery(
   input: Readonly<StopActivityInput>,
   deferred: Deferred<void>,
 ): void {
-  void (async () => {
+  const deliverStop = async (): Promise<void> => {
     try {
       await runStopDelivery(runtime, input);
 
@@ -24,7 +25,9 @@ export function scheduleStopDelivery(
     } finally {
       self.send({ type: 'STOP_DELIVERY_DONE' });
     }
-  })();
+  };
+
+  ignoreRejection(deliverStop(), 'the deferred carries the failure to the caller');
 }
 
 async function runStopDelivery(

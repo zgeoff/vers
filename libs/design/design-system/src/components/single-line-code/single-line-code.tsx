@@ -1,4 +1,5 @@
 import { css, cx } from '@vers/styled-system/css';
+import { ignoreRejection } from '@zgeoff/std';
 import * as React from 'react';
 import { Icon } from '../icon/icon';
 
@@ -41,7 +42,10 @@ export function SingleLineCode(props: React.HTMLAttributes<HTMLElement>) {
   const codeRef = React.useRef<HTMLElement>(null);
 
   const handleCopyToClipboard = () => {
-    void navigator.clipboard.writeText(codeRef.current?.textContent ?? '');
+    ignoreRejection(
+      navigator.clipboard.writeText(codeRef.current?.textContent ?? ''),
+      'the code stays on the page, so the player can select it and copy it by hand',
+    );
   };
 
   return (

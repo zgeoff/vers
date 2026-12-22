@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import type { IDBPDatabase } from 'idb';
 import { openDB } from 'idb';
 import { reportWorkerFault } from '../worker/report-worker-fault';
@@ -38,7 +39,11 @@ function createJournalConnection(): JournalConnection {
       },
       blocking: () => {
         resetMemo();
-        void stopConnection(opened);
+
+        ignoreRejection(
+          stopConnection(opened),
+          'a connection left open keeps the upgrade blocked, and the context that upgrades reports it',
+        );
       },
       terminated: resetMemo,
 
@@ -46,7 +51,10 @@ function createJournalConnection(): JournalConnection {
     },
   );
 
-  void resetMemoOnFailure(opened, resetMemo);
+  ignoreRejection(
+    resetMemoOnFailure(opened, resetMemo),
+    'each caller awaits the connection itself, so it gets the failure',
+  );
 
   return opened;
 }

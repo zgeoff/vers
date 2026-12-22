@@ -1,5 +1,6 @@
 // first so it runs before any imported module builds a schema
 import '@vers/utils/disable-zod-jit';
+import { ignoreRejection } from '@zgeoff/std';
 import { createWorkerRuntime } from './create-worker-runtime';
 import { createWriterGate } from './create-writer-gate';
 import { startErrorReporting } from './start-error-reporting';
@@ -12,7 +13,10 @@ const dsn: string | undefined = import.meta.env['VITE_SENTRY_DSN'];
 
 const gate = createWriterGate({
   createRuntime: () => {
-    void startErrorReporting(dsn, { environment: import.meta.env.MODE });
+    ignoreRejection(
+      startErrorReporting(dsn, { environment: import.meta.env.MODE }),
+      'startErrorReporting logs its own failure, and the game runs without reports',
+    );
 
     return createWorkerRuntime();
   },

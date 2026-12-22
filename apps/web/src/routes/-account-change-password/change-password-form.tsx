@@ -34,10 +34,10 @@ export function ChangePasswordForm(props: ChangePasswordFormProps) {
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
   const [stepUpChallenge, setStepUpChallenge] = useState<StepUpChallenge | null>(null);
 
-  const handleSubmit = async (formData: FormData) => {
+  const handleSubmit = (formData: FormData) => {
     setFieldErrors({});
 
-    await formSend.send<ChangePasswordResult | undefined>(
+    formSend.send<ChangePasswordResult | undefined>(
       // a cleared step-up gate followed by a successful change ends in a redirect that
       // useServerFn already navigated to, resolving this call with no value
       () => changePasswordAction({ data: formData }),
@@ -88,7 +88,7 @@ export function ChangePasswordForm(props: ChangePasswordFormProps) {
 
           setStepUpChallenge(null);
           setPendingFormData(null);
-          void handleSubmit(resubmission);
+          handleSubmit(resubmission);
         }}
       />
     );
@@ -104,7 +104,8 @@ export function ChangePasswordForm(props: ChangePasswordFormProps) {
         className={formStyles}
         onSubmit={(event) => {
           event.preventDefault();
-          void handleSubmit(new FormData(event.currentTarget));
+
+          handleSubmit(new FormData(event.currentTarget));
         }}
       >
         <Field

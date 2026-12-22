@@ -1,18 +1,21 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { implement } from '@orpc/server';
 import { emailContract } from '@vers/contract-email';
 import type { EmailJobOutput } from '@vers/contract-email';
 import type { JobQueue } from '@vers/jobs';
 import type { ServiceContext } from '@vers/service-runtime';
 import { reportUnexpectedError } from '@vers/service-runtime';
-import type { BackgroundDrains } from './create-background-drains';
+import type { BackgroundWork } from '@zgeoff/std';
+import { toSettledResult } from '@zgeoff/std';
 import type { EmailJobPayloads } from './create-email-job-queue';
 import { runRetryDrains } from './run-retry-drains';
 
 interface BuildEmailRouterDeps {
-  readonly drains: BackgroundDrains;
+  readonly background: BackgroundWork;
   readonly logger: ServiceContext['logger'];
   readonly now?: () => number;
   readonly queue: JobQueue<EmailJobPayloads>;
+  readonly stopSignal: AbortSignal;
   readonly wait?: (delayMs: number) => Promise<void>;
 }
 
@@ -50,19 +53,19 @@ function makeSendHandler<TName extends keyof EmailJobPayloads>(
   return async (opts: SendHandlerOpts<TName>): Promise<EmailJobOutput> => {
     const jobID = await deps.queue.send(name, opts.input);
 
-    if (deps.drains.signal.aborted) {
+    if (deps.stopSignal.aborted) {
       return { jobID };
     }
 
-    void (async () => {
+    deps.background.run(`drain ${name} for job ${jobID}`, async () => {
       try {
-        await deps.drains.track(deps.queue.drain(name));
+        await deps.queue.drain(name);
       } catch (error) {
         deps.logger.error('email job drain failed', { error, jobID, queue: name });
 
         reportUnexpectedError(error);
       }
-    })();
+    });
 
     return { jobID };
   };
@@ -77,31 +80,35 @@ function makeDeadlineSendHandler<TName extends DeadlineJobName>(
   return async (opts: SendHandlerOpts<TName>): Promise<EmailJobOutput> => {
     const jobID = await deps.queue.send(name, opts.input);
 
-    if (deps.drains.signal.aborted) {
+    if (deps.stopSignal.aborted) {
       return { jobID };
     }
 
-    void (async () => {
+    deps.background.run(`drain ${name} for job ${jobID}`, async (signal) => {
       try {
-        await deps.drains.track(deps.queue.drain(name));
+        await deps.queue.drain(name);
 
         // Watch this job whatever this drain reported: a concurrent request's drain can claim
         // and fail it while this one fails none.
         await runRetryDrains({
-          drain: () => deps.drains.track(deps.queue.drain(name)),
-          readState: () => deps.drains.track(deps.queue.readJobState(name, jobID)),
+          drain: () => deps.queue.drain(name),
+          readState: () => deps.queue.readJobState(name, jobID),
           now: deps.now ?? Date.now,
-          signal: deps.drains.signal,
+          signal,
           usefulUntil: opts.input.usefulUntil,
-          wait: deps.wait ?? Bun.sleep,
+          wait: deps.wait ?? ((delayMs) => waitUntilStop(delayMs, signal)),
         });
       } catch (error) {
         deps.logger.error('email job drain failed', { error, jobID, queue: name });
 
         reportUnexpectedError(error);
       }
-    })();
+    });
 
     return { jobID };
   };
+}
+
+async function waitUntilStop(delayMs: number, signal: AbortSignal): Promise<void> {
+  await toSettledResult(sleep(delayMs, undefined, { signal }));
 }

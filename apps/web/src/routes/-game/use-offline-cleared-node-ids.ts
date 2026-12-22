@@ -3,6 +3,7 @@ import {
   useLastCompletedActivityID,
   useResyncStatus,
 } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 
 const EMPTY_NODE_ID_SET: ReadonlySet<string> = new Set();
@@ -47,7 +48,7 @@ export function useOfflineClearedNodeIDs(avatarID: string | undefined): Readonly
     };
 
     if (avatarID !== undefined) {
-      void derive(avatarID);
+      ignoreRejection(derive(avatarID), 'derive keeps the last set when a read fails');
     }
 
     return () => {

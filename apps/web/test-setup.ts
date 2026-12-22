@@ -39,14 +39,17 @@ expect.extend(jestDOMMatchers);
 // the zustand reset wrapper (worldmap selection, idle sync state) is installed by the
 // `reset-zustand-stores.ts` preload, ahead of this file's own imports below
 registerMockDBReset();
-registerRequestContextMock();
-registerIdleWorkerHandleMock();
+
+await registerRequestContextMock();
+await registerIdleWorkerHandleMock();
+
 registerIdleCheckpointDBReset();
-registerGameCanvasMock();
-registerAvatarViewerMock();
-registerWorldmapSceneMock();
-registerRespiteSceneMock();
-registerWorldMapNodeCodexSlotMock();
+
+await registerGameCanvasMock();
+await registerAvatarViewerMock();
+await registerWorldmapSceneMock();
+await registerRespiteSceneMock();
+await registerWorldMapNodeCodexSlotMock();
 
 // imported dynamically, after `GlobalRegistrator.register()`: `@testing-library/react` reads
 // `document` at import time to decide whether to install auto-cleanup, and a static import would

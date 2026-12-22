@@ -4,6 +4,7 @@ import type { ActivityData } from '@vers/contract-activity';
 import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import type { Simulation } from '@vers/idle-core';
 import { ActivityFailureAction, SIMULATION_TIMESTEP_MS, createSimulation } from '@vers/idle-core';
+import { ignoreRejection } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type { ActorRefFromLogic } from 'xstate';
 import { createActor } from 'xstate';
@@ -282,13 +283,15 @@ export function createWorkerRuntime(options: CreateWorkerRuntimeOptions = {}): W
     // run beside the flush that reported the end, never awaited by it: the successor's flush
     // waits on its own activity's queue, never on this one
     onActivityEnded: (activityID) => {
-      void (async () => {
+      const deliverStarts = async (): Promise<void> => {
         try {
           await deliverSuccessorStarts(context, activityID);
         } catch (error) {
           reportWorkerFault('checkpoint-flush', error);
         }
-      })();
+      };
+
+      ignoreRejection(deliverStarts(), 'reportWorkerFault has the failure');
     },
     onCapped: () => {
       getLifecycle().send({ type: 'SUBMITTER_CAPPED' });
@@ -437,18 +440,20 @@ export function createWorkerRuntime(options: CreateWorkerRuntimeOptions = {}): W
 
   // a crash still stops the loop — the fault is reported, and restarting a simulation that throws
   // deterministically would only flood the error backend with the same crash every tick
-  const scheduleTick = () => {
-    void (async () => {
-      try {
-        await runTickLoop();
-      } catch (error) {
-        if (error instanceof JournalWriteError) {
-          return;
-        }
-
-        reportWorkerFault('tick-loop', error);
+  const runTick = async (): Promise<void> => {
+    try {
+      await runTickLoop();
+    } catch (error) {
+      if (error instanceof JournalWriteError) {
+        return;
       }
-    })();
+
+      reportWorkerFault('tick-loop', error);
+    }
+  };
+
+  const scheduleTick = () => {
+    ignoreRejection(runTick(), 'reportWorkerFault has the failure');
   };
 
   // The platform's own reconnect trigger where online events reach workers; Chromium never

@@ -28,6 +28,7 @@
     "@vers/styled-system": "workspace:*",
     "@vers/trace": "workspace:*",
     "@vers/utils": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "idb": "catalog:",
     "react": "catalog:",
     "tiny-invariant": "catalog:",

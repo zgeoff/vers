@@ -14,10 +14,10 @@ const actualCreate = actualZustand.create;
 
 const storeResetFns = new Set<() => void>();
 
-export function registerZustandReset(): () => void {
+export async function registerZustandReset(): Promise<() => void> {
   // Swaps the live `zustand` namespace binding retroactively, so every already-imported consumer
   // picks up the tracked `create`.
-  void mock.module('zustand', () => ({ ...actualZustand, create }));
+  await mock.module('zustand', () => ({ ...actualZustand, create }));
 
   // run the returned reset only after every rendered React tree is unmounted: a reset under a live
   // tree re-renders it against the fresh stores, and that render's effects write the outgoing

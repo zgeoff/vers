@@ -1,5 +1,6 @@
 import type { ActivityCheckpoint } from '@vers/idle-core';
 import { ActivityCheckpointType } from '@vers/idle-core';
+import { ignoreRejection } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type { ActorOptions, ActorRefFromLogic, AnyActorLogic } from 'xstate';
 import { createActor, waitFor } from 'xstate';
@@ -134,7 +135,10 @@ export function createCheckpointSubmitter(
     options.scheduleFlush ??
     ((flush) => {
       setTimeout(() => {
-        void flush();
+        ignoreRejection(
+          flush(),
+          'the activity machine reports a failed flush, and this wait rejects only once it stops',
+        );
       }, PROGRESS_FLUSH_INTERVAL_MS);
     });
 

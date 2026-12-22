@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeWebLocks } from './create-fake-web-locks';
 
@@ -6,11 +7,14 @@ test('it grants a free lock synchronously', () => {
   const fake = createFakeWebLocks();
   let granted = false;
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => {
-    granted = true;
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => {
+      granted = true;
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
   expect(granted).toBeTrue();
 });
@@ -19,13 +23,19 @@ test('it queues a second requester behind a live holder', () => {
   const fake = createFakeWebLocks();
   let secondGranted = false;
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => new Promise<void>(() => {}));
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => new Promise<void>(() => {})),
+    'the callback holds the lock, so the request never settles',
+  );
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => {
-    secondGranted = true;
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => {
+      secondGranted = true;
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
   expect(secondGranted).toBeFalse();
 });
@@ -36,11 +46,14 @@ test('it releases the lock when the granted callback settles', async () => {
   const holderDone = fake.locks.request('lock', { mode: 'exclusive' }, () => holderControl.promise);
   let secondGranted = false;
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => {
-    secondGranted = true;
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => {
+      secondGranted = true;
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
   holderControl.resolve();
 
@@ -55,23 +68,32 @@ test('it grants queued waiters first-in-first-out on a forced release', () => {
   const fake = createFakeWebLocks();
   const granted: Array<string> = [];
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => {
-    granted.push('first');
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => {
+      granted.push('first');
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => {
-    granted.push('second');
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => {
+      granted.push('second');
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
-  void fake.locks.request('lock', { mode: 'exclusive' }, () => {
-    granted.push('third');
+  ignoreRejection(
+    fake.locks.request('lock', { mode: 'exclusive' }, () => {
+      granted.push('third');
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
   fake.advanceLockQueue('lock');
 
@@ -86,17 +108,23 @@ test('it scopes queues by lock name', () => {
   const fake = createFakeWebLocks();
   const granted: Array<string> = [];
 
-  void fake.locks.request('lock-a', { mode: 'exclusive' }, () => {
-    granted.push('a');
+  ignoreRejection(
+    fake.locks.request('lock-a', { mode: 'exclusive' }, () => {
+      granted.push('a');
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
-  void fake.locks.request('lock-b', { mode: 'exclusive' }, () => {
-    granted.push('b');
+  ignoreRejection(
+    fake.locks.request('lock-b', { mode: 'exclusive' }, () => {
+      granted.push('b');
 
-    return new Promise<void>(() => {});
-  });
+      return new Promise<void>(() => {});
+    }),
+    'the callback holds the lock, so the request never settles',
+  );
 
   expect(granted).toStrictEqual(['a', 'b']);
 });

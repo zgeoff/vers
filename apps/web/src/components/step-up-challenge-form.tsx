@@ -29,12 +29,12 @@ export function StepUpChallengeForm(props: StepUpChallengeFormProps) {
   const verifyAction = props.verifyAction ?? verifyStepUpFn;
   const formSend = useFormSend();
 
-  const handleSubmit = async (form: HTMLFormElement) => {
+  const handleSubmit = (form: HTMLFormElement) => {
     const rawCode = new FormData(form).get('code');
 
     const code = typeof rawCode === 'string' ? rawCode : '';
 
-    await formSend.send<VerifyStepUpResult | undefined>(
+    formSend.send<VerifyStepUpResult | undefined>(
       () =>
         verifyAction({
           data: {
@@ -84,7 +84,8 @@ export function StepUpChallengeForm(props: StepUpChallengeFormProps) {
       className={formStyles}
       onSubmit={(event) => {
         event.preventDefault();
-        void handleSubmit(event.currentTarget);
+
+        handleSubmit(event.currentTarget);
       }}
     >
       <Text>Enter the six digit code from your authenticator app to continue.</Text>

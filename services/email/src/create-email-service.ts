@@ -3,9 +3,9 @@ import { JOB_QUEUE_STOP_TIMEOUT_MS } from '@vers/jobs';
 import type { JobQueue } from '@vers/jobs';
 import { createService, reportUnexpectedError } from '@vers/service-runtime';
 import type { Service } from '@vers/service-runtime';
+import type { BackgroundWork } from '@zgeoff/std';
+import { createBackgroundWork } from '@zgeoff/std';
 import { buildEmailRouter } from './build-router';
-import { createBackgroundDrains } from './create-background-drains';
-import type { BackgroundDrains } from './create-background-drains';
 import { createEmailJobQueue } from './create-email-job-queue';
 import type { EmailJobPayloads } from './create-email-job-queue';
 import { envShape } from './env-shape';
@@ -15,8 +15,9 @@ interface CreateEmailServiceConfig {
 }
 
 interface EmailResources {
-  readonly drains: BackgroundDrains;
+  readonly background: BackgroundWork;
   readonly queue: JobQueue<EmailJobPayloads>;
+  readonly stopSignal: AbortSignal;
 }
 
 export type EmailService = Service<typeof envShape, EmailResources>;
@@ -26,15 +27,24 @@ export function createEmailService(config: CreateEmailServiceConfig = {}): Promi
     allowedIssuers: ['app-web'],
     createRouter: (runtime, resources) =>
       buildEmailRouter({
-        drains: resources.drains,
+        background: resources.background,
         logger: runtime.logger,
         queue: resources.queue,
+        stopSignal: resources.stopSignal,
       }),
     envShape,
     name: 'service-email',
     onBoot: (resources) => resources.queue.drain(),
     resources: async (runtime, scope) => {
-      const drains = createBackgroundDrains();
+      const stopping = new AbortController();
+
+      const background = createBackgroundWork({
+        onError: (error, label) => {
+          runtime.logger.error('email background work failed', { error, label });
+
+          reportUnexpectedError(error);
+        },
+      });
 
       const queue = createEmailJobQueue({
         connectionString: config.queueConnectionString ?? runtime.env.DATABASE_URL,
@@ -58,15 +68,26 @@ export function createEmailService(config: CreateEmailServiceConfig = {}): Promi
       });
 
       scope.adopt(queue, async (started) => {
-        await drains.stop(JOB_QUEUE_STOP_TIMEOUT_MS);
-        await started.stop();
+        stopping.abort();
+
+        try {
+          const stopped = await background.stop(JOB_QUEUE_STOP_TIMEOUT_MS);
+
+          if (stopped.unfinished.length > 0) {
+            runtime.logger.warn('stopping the email job queue with drains in flight', {
+              unfinished: stopped.unfinished,
+            });
+          }
+        } finally {
+          await started.stop();
+        }
       });
 
       await queue.start();
 
       runtime.logger.info('email job queue started');
 
-      return { drains, queue };
+      return { background, queue, stopSignal: stopping.signal };
     },
   });
 }

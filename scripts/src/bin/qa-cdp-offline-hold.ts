@@ -1,4 +1,5 @@
 import { appendFile } from 'node:fs/promises';
+import { ignoreRejection } from '@zgeoff/std';
 import { define } from 'gunshi';
 import { ENDPOINT_ARG } from '../qa/endpoint-arg';
 import { readSaveConfirmation } from '../qa/read-save-confirmation';
@@ -41,14 +42,10 @@ const entry = define({
       // the parent closes this process's stderr once the hold is saved, so a failure goes to the
       // log that offline off prints
       subscribeToTargetRestarts(target, (message) => {
-        void (async () => {
-          try {
-            await appendFile(ctx.values.log, `hold ${targetID}: ${message}\n`);
-          } catch {
-            // with stderr closed and the log unwritable, the hold has no channel left, and it
-            // keeps the cut rather than end on a lost message
-          }
-        })();
+        ignoreRejection(
+          appendFile(ctx.values.log, `hold ${targetID}: ${message}\n`),
+          'with no log to write, the hold keeps the cut rather than end on a lost message',
+        );
       });
 
       await target.send('Network.enable');

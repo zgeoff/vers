@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { setWriterContention } from '../state/set-writer-contention';
 import { createBroadcastPort } from './create-broadcast-port';
 import { createWorkerClient } from './create-worker-client';
@@ -27,7 +28,7 @@ export function createWebLocksClient(
   // oRPC's `RPCLink` has no close-notify of its own, so `pagehide` is the one teardown signal
   // every environment delivers
   window.addEventListener('pagehide', () => {
-    void client.disconnect({});
+    ignoreRejection(client.disconnect({}), 'the page is closing, so nothing is left to act on it');
   });
 
   return client;

@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import type { WebGPURenderer } from 'three/webgpu';
 
 declare global {
@@ -19,7 +20,10 @@ export function registerRendererDiagnostics(renderer: WebGPURenderer): void {
 
   // three's types omit the backend's device, and a WebGL backend or a browser without WebGPU has
   // no GPUDevice at all
-  void waitForDeviceLoss(Reflect.get(renderer.backend, 'device'));
+  ignoreRejection(
+    waitForDeviceLoss(Reflect.get(renderer.backend, 'device')),
+    'a lost device resolves the wait, and the wait logs it',
+  );
 }
 
 async function waitForDeviceLoss(device: unknown): Promise<void> {
