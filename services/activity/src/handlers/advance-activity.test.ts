@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { resetSync } from '@logtape/logtape';
 import { createId } from '@paralleldrive/cuid2';
 import { createContentVersion } from '@vers/content-registry';
@@ -2264,4 +2264,71 @@ test('it admits a start minted from the progress read on a device holding no rec
     buildSnapshot: { level: buildLevelFromXP(140), xp: 140 },
     predecessorActivityId: first.id,
   });
+});
+
+test('it answers a delivery with the row a second delivery of the same start minted between its reads', async () => {
+  await using ctx = await setupTest();
+
+  const current = await seedSimVersion(ctx);
+  const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
+  const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
+  const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
+
+  const derived = ctx.deriveActivityStart({
+    avatarID: avatar.id,
+    avatarSeed: avatar.seed,
+    contentVersion: '2',
+    document: createMockContentDocument({ contentVersion: '2' }),
+    scopeID: '0_0',
+    seed: chain.appendedNextSeed,
+    simVersion: current.engineHash,
+  });
+
+  const request = {
+    activityID: `act_${createId()}`,
+    activityStart: createMockOfflineActivityStartSubmission({
+      avatarID: avatar.id,
+      buildSnapshot: { level: buildLevelFromXP(0), xp: 0 },
+      contentVersion: '2',
+      scopeID: '0_0',
+      scopeType: 'world_map_node',
+      seed: chain.appendedNextSeed,
+      simVersion: current.engineHash,
+      startChainIndex: 0,
+      startHash: derived.startHash,
+    }),
+    continuations: [],
+    expectedHead: 0,
+  };
+
+  const second = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
+  const deliverSecond = mock(() => second.advanceActivity(request));
+
+  const wakeLifetime = new AbortController();
+
+  onTestFinished(() => {
+    wakeLifetime.abort();
+  });
+
+  const service = await createActivityService({
+    wakeSignal: wakeLifetime.signal,
+    db: ctx.db.withPlugin({
+      transformQuery: (args) => args.node,
+      transformResult: async (args) => {
+        // the first read of the row finds nothing, and the second delivery lands before the next
+        if (deliverSecond.mock.calls.length === 0) {
+          await deliverSecond();
+        }
+
+        return args.result;
+      },
+    }),
+  });
+
+  const first = buildRPCTestClient<ActivityContract>(service.app, { token: viewer.token });
+
+  const answer = await first.advanceActivity(request);
+
+  expect(deliverSecond).toHaveBeenCalledOnce();
+  expect(answer.activity.id).toBe(request.activityID);
 });

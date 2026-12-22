@@ -47,13 +47,15 @@ export async function resolveActivityStartRow(
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  // The owner-scoped `initial` read misses a row at this id owned by another user; a row present
-  // here is exactly that, so it stays NOT_FOUND rather than reaching the mint and surfacing as the
-  // unique-violation CONFLICT — which would tell a caller the foreign id exists.
+  // A row another user owns stays NOT_FOUND rather than reaching the mint and surfacing as the
+  // unique-violation CONFLICT, which would tell a caller the foreign id exists. The caller's own row
+  // can land after the read above, when one start is delivered twice, and converges below.
   const foreign = await deps.db
     .selectFrom('activities')
-    .select('id')
-    .where('id', '=', opts.input.activityID)
+    .innerJoin('avatars', 'avatars.id', 'activities.avatarId')
+    .select('activities.id')
+    .where('activities.id', '=', opts.input.activityID)
+    .where('avatars.userId', '!=', actingUserID)
     .executeTakeFirst();
 
   if (foreign !== undefined) {
