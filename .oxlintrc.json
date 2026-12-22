@@ -101,6 +101,37 @@
       { "exemptNames": ["getCookie", "getRequestHeader", "getRequestIP"] }
     ],
 
+    "zgeoff/no-void": "error",
+
+    // library calls that keep their own errors, written bare
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "ignoreVoid": false,
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "@tanstack/router-core",
+            "name": ["NavigateFn", "UseNavigateResult", "InvalidateFn"]
+          },
+          {
+            "from": "package",
+            "package": "@tanstack/query-core",
+            "name": [
+              "invalidateQueries",
+              "resetQueries",
+              "refetchQueries",
+              "cancelQueries",
+              "prefetchQuery",
+              "refetch",
+              "fetchNextPage",
+              "fetchPreviousPage"
+            ]
+          }
+        ]
+      }
+    ],
+
     // packages that have yet to fold their loose modules into feature folders
     // and to rename `lib/` to `utils/`; each entry leaves the list as its
     // package passes
