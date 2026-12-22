@@ -37,10 +37,7 @@ export async function loadActivityStart(
 
   const buildSnapshot = buildOptimisticBuildSnapshot(context, input.avatarID);
 
-  const predecessorActivityID =
-    input.predecessorActivityID === undefined
-      ? await context.getOutbox().readNextPredecessorID(input.avatarID)
-      : input.predecessorActivityID;
+  const predecessorActivityID = await resolvePredecessorID(context, input);
 
   const startHash = buildStartHash({
     contentVersion: nodeSeed.contentVersion,
@@ -81,4 +78,15 @@ export async function loadActivityStart(
     verifiedAt: null,
     verifiedHead: 0,
   };
+}
+
+function resolvePredecessorID(
+  context: WorkerContext,
+  input: Readonly<LoadActivityStartInput>,
+): Promise<null | string> {
+  if (input.predecessorActivityID !== undefined) {
+    return Promise.resolve(input.predecessorActivityID);
+  }
+
+  return context.getOutbox().readNextPredecessorID(input.avatarID);
 }
