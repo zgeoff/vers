@@ -74,3 +74,26 @@ test('it asks for a new code and shows the attempts left when the code was alrea
 
   expect(message).toBeInTheDocument();
 });
+
+test('it tells the player to start over when a used code spends the last attempt', async () => {
+  const user = userEvent.setup();
+
+  const rendered = renderWithRouter(
+    <StepUpChallengeForm
+      action="ChangeEmail"
+      target="user-1"
+      transactionID="transaction-1"
+      verifyAction={() => Promise.resolve({ attemptsRemaining: 0, status: 'code-already-used' })}
+      onTransactionGone={() => {}}
+      onVerified={() => {}}
+    />,
+  );
+
+  const button = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(button);
+
+  const message = await rendered.findByText('That code was already used. Please start over.');
+
+  expect(message).toBeInTheDocument();
+});

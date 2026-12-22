@@ -1,6 +1,6 @@
 import { isDefinedError, safe } from '@orpc/client';
 import { redirect } from '@tanstack/react-router';
-import { USED_CODE_ERROR } from '../../lib/auth/constants';
+import { NEW_CODE_HINT, USED_CODE_ERROR } from '../../lib/auth/constants';
 import { requireAuth } from '../../lib/auth/require-auth';
 import { verificationClient } from '../../lib/rpc/clients/verification-client';
 import type { VerifyTwoFactorSetupResult } from './types';
@@ -34,7 +34,10 @@ export async function verifyTwoFactorSetupHandler(
     }
 
     return {
-      formError: error.code === 'CODE_ALREADY_USED' ? USED_CODE_ERROR : 'Invalid or expired code',
+      formError:
+        error.code === 'CODE_ALREADY_USED'
+          ? `${USED_CODE_ERROR} ${NEW_CODE_HINT}`
+          : 'Invalid or expired code',
       status: 'invalid-fields',
     };
   }

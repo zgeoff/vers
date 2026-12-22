@@ -2,7 +2,7 @@ import { useServerFn } from '@tanstack/react-start';
 import type { SecureAction } from '@vers/contract-session';
 import { OTPField, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
-import { USED_CODE_ERROR } from '../lib/auth/constants';
+import { NEW_CODE_HINT, USED_CODE_ERROR } from '../lib/auth/constants';
 import type { VerifyStepUpInput, VerifyStepUpResult } from '../lib/auth/types';
 import { verifyStepUp } from '../lib/auth/verify-step-up';
 import { useFormSend } from '../lib/forms/use-form-send';
@@ -49,13 +49,22 @@ export function StepUpChallengeForm(props: StepUpChallengeFormProps) {
           return;
         }
 
-        if (result.status === 'invalid-code' || result.status === 'code-already-used') {
-          const reason = result.status === 'code-already-used' ? USED_CODE_ERROR : 'Invalid code.';
-
+        if (result.status === 'invalid-code') {
           const message =
             result.attemptsRemaining > 0
-              ? `${reason} ${result.attemptsRemaining} attempt(s) remaining.`
-              : `${reason} Please start over.`;
+              ? `Invalid code. ${result.attemptsRemaining} attempt(s) remaining.`
+              : 'Invalid code. Please start over.';
+
+          formSend.setFormError(message);
+
+          return;
+        }
+
+        if (result.status === 'code-already-used') {
+          const message =
+            result.attemptsRemaining > 0
+              ? `${USED_CODE_ERROR} ${NEW_CODE_HINT} ${result.attemptsRemaining} attempt(s) remaining.`
+              : `${USED_CODE_ERROR} Please start over.`;
 
           formSend.setFormError(message);
 
