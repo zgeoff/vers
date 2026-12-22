@@ -1,13 +1,16 @@
 import { createORPCClient } from '@orpc/client';
+import { createId } from '@paralleldrive/cuid2';
 import type { ActivityData } from '@vers/contract-activity';
 import { buildRPCLink } from '@vers/contract-base';
 import type { Simulation } from '@vers/idle-core';
 import { ActivityFailureAction, createSimulation } from '@vers/idle-core';
 import { resolveServiceURL } from '@vers/mock-services';
+import { systemClock } from '@zgeoff/std';
 import type { ActorRefFromLogic } from 'xstate';
 import { createActor } from 'xstate';
 import { createActivityServiceClient } from '../submission/create-activity-service-client';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
 import type { RewardSlotLedgerEntry } from '../types';
@@ -59,6 +62,7 @@ export function createStubWorkerContext(
   const shutdownController = options.shutdownController ?? new AbortController();
   let connectivityOnline = true;
   const broadcasts: Array<WorkerMessage> = [];
+  const outbox = createIndexedDBOutbox();
   const debugRecorder = createDebugRecorder();
   let tickingStopped = false;
 
@@ -83,7 +87,10 @@ export function createStubWorkerContext(
     getBroadcasts: () => broadcasts,
     getBundledEngineHash: () => options.bundledEngineHash,
     getCancelSignal: () => getLifecycle().getSnapshot().context.cancelSignal,
+    createID: createId,
     getClient: () => client,
+    getClock: () => systemClock,
+    getOutbox: () => outbox,
     getConnectivityOnline: () => connectivityOnline,
     getDebugRecorder: () => debugRecorder,
     getFailureAction: () => failureAction,

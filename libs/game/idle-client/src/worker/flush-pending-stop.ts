@@ -1,9 +1,5 @@
 import { isDefinedError, safe } from '@orpc/client';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
-import { readActivityStart } from '../submission/read-activity-start';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
-import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
-import { removePendingStopIntent } from '../submission/remove-pending-stop-intent';
 import type { WorkerContext } from './types';
 
 export type PendingStopFlushOutcome = 'delivered' | 'none' | 'undelivered';
@@ -11,7 +7,7 @@ export type PendingStopFlushOutcome = 'delivered' | 'none' | 'undelivered';
 const REFUSED_FLUSH_STATES: ReadonlySet<string> = new Set(['evicted', 'invalid']);
 
 export async function flushPendingStop(context: WorkerContext): Promise<PendingStopFlushOutcome> {
-  const intent = await readPendingStopIntent();
+  const intent = await context.getOutbox().readPendingStopIntent();
 
   if (intent === undefined) {
     return 'none';
@@ -21,13 +17,13 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
 
   // the server admits a start only on the anchor its predecessor's last checkpoint leaves, so a run
   // the stopped one chained on offline lands first, or the stopped run's start defers behind it
-  for (const activityID of await readStartChain(intent.activityID)) {
-    await flushQueue(submitter, activityID, intent.avatarID);
+  for (const activityID of await readStartChain(context, intent.activityID)) {
+    await flushQueue(context, submitter, activityID, intent.avatarID);
   }
 
   // a stop request seals the row, so a checkpoint still waiting on the network would never land
   // after it; a stream the server refused never delivers, and the stop goes ahead without it
-  const remaining = await readQueuedCheckpoints(intent.activityID, 1);
+  const remaining = await context.getOutbox().readQueuedCheckpoints(intent.activityID, 1);
 
   const flushState = submitter
     .collectActivityStates()
@@ -51,16 +47,16 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
     return 'undelivered';
   }
 
-  await removePendingStopIntent(intent.activityID);
+  await context.getOutbox().removePendingStopIntent(intent.activityID);
 
   return 'delivered';
 }
 
 // oldest first, back to the first activity the server already admitted, which holds no start row
-async function readStartChain(activityID: string): Promise<Array<string>> {
+async function readStartChain(context: WorkerContext, activityID: string): Promise<Array<string>> {
   const chain = [activityID];
 
-  let start = await readActivityStart(activityID);
+  let start = await context.getOutbox().readActivityStart(activityID);
 
   while (
     start?.predecessorActivityID !== undefined &&
@@ -69,13 +65,14 @@ async function readStartChain(activityID: string): Promise<Array<string>> {
   ) {
     chain.unshift(start.predecessorActivityID);
 
-    start = await readActivityStart(start.predecessorActivityID);
+    start = await context.getOutbox().readActivityStart(start.predecessorActivityID);
   }
 
   return chain;
 }
 
 async function flushQueue(
+  context: WorkerContext,
   submitter: CheckpointSubmitter,
   activityID: string,
   avatarID: string,
@@ -84,7 +81,7 @@ async function flushQueue(
     .collectActivityStates()
     .some((state) => state.activityID === activityID);
 
-  const queued = await readQueuedCheckpoints(activityID);
+  const queued = await context.getOutbox().readQueuedCheckpoints(activityID);
 
   const first = queued.at(0);
 

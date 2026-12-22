@@ -4,12 +4,8 @@ import { buildOfflineActivityStartSubmission } from '@vers/contract-activity';
 import type { LatestActivityProgress } from '../resync/types';
 import { isRateLimitedError } from './is-rate-limited-error';
 import { isStaleChainHeadFinal } from './is-stale-chain-head-final';
+import type { Outbox } from './outbox';
 import { pickRefusedSnapshotDisposition } from './pick-refused-snapshot-disposition';
-import { readActivityStart } from './read-activity-start';
-import { readAllActivityStarts } from './read-all-activity-starts';
-import { readAllQueuedCheckpoints } from './read-all-queued-checkpoints';
-import { readPendingStopIntent } from './read-pending-stop-intent';
-import { removeActivityStart } from './remove-activity-start';
 import type { ActivityServiceClient, NodeSeedAnchor } from './types';
 
 export type IngestActivityStartOutcome =
@@ -68,9 +64,10 @@ const CHECKPOINT_INVALID_DISPOSITIONS: Readonly<
 
 export async function ingestActivityStart(
   client: IngestClient,
+  outbox: Outbox,
   activityID: string,
 ): Promise<IngestActivityStartResult> {
-  const row = await readActivityStart(activityID);
+  const row = await outbox.readActivityStart(activityID);
 
   if (row === undefined) {
     return { outcome: 'absent' };
@@ -80,7 +77,7 @@ export async function ingestActivityStart(
   // projected into a submission, so drop it rather than let the projection throw and abort a
   // multi-row drain
   if (row.startKey === null) {
-    await removeActivityStart(activityID);
+    await outbox.removeActivityStart(activityID);
 
     return { outcome: 'rejected' };
   }
@@ -92,7 +89,7 @@ export async function ingestActivityStart(
   );
 
   if (error === null) {
-    await removeActivityStart(activityID);
+    await outbox.removeActivityStart(activityID);
 
     return { outcome: 'ingested' };
   }
@@ -112,10 +109,10 @@ export async function ingestActivityStart(
 
   if (error.code === 'CHECKPOINT_INVALID') {
     if (CHECKPOINT_INVALID_DISPOSITIONS[error.data.reason] === 'progress-check') {
-      return resolveRefusedSnapshot(client, row, refusal);
+      return resolveRefusedSnapshot(client, outbox, row, refusal);
     }
 
-    await removeActivityStart(activityID);
+    await outbox.removeActivityStart(activityID);
 
     return { outcome: 'rejected', refusal };
   }
@@ -132,7 +129,7 @@ export async function ingestActivityStart(
 
   // only a reload delivers an engine the service would accept, so the row goes with the notice
   if (error.code === 'SIM_VERSION_EXPIRED') {
-    await removeActivityStart(activityID);
+    await outbox.removeActivityStart(activityID);
 
     return { notice: { kind: 'sim-version-expired' }, outcome: 'rejected', refusal };
   }
@@ -142,11 +139,11 @@ export async function ingestActivityStart(
     error.data.reason === 'stale-chain-head' &&
     error.data.anchor !== undefined
   ) {
-    return resolveStaleChainHead(client, row, error.data.anchor, refusal);
+    return resolveStaleChainHead(client, outbox, { anchor: error.data.anchor, refusal, row });
   }
 
   if (REJECTED_CODES.has(error.code)) {
-    await removeActivityStart(activityID);
+    await outbox.removeActivityStart(activityID);
 
     return { outcome: 'rejected', refusal };
   }
@@ -167,12 +164,13 @@ function buildStartRefusal(error: Readonly<{ code: string; data: unknown }>): St
 
 async function resolveRefusedSnapshot(
   client: IngestClient,
+  outbox: Outbox,
   row: Readonly<ActivityData>,
   refusal: StartRefusal,
 ): Promise<IngestActivityStartResult> {
   // the server folds without a predecessor this device has not delivered yet; the drain delivers
   // it first, and this row's resend follows
-  const predecessorPending = await probePredecessorPending(row.predecessorActivityID);
+  const predecessorPending = await probePredecessorPending(outbox, row.predecessorActivityID);
 
   if (predecessorPending) {
     return { outcome: 'deferred', refusal };
@@ -195,8 +193,11 @@ async function resolveRefusedSnapshot(
   return { outcome: 'rejected', refusal, refusedSnapshot: { latest: progress.latest, row } };
 }
 
-async function probePredecessorPending(predecessorID: null | string): Promise<boolean> {
-  return predecessorID !== null && (await readActivityStart(predecessorID)) !== undefined;
+async function probePredecessorPending(
+  outbox: Outbox,
+  predecessorID: null | string,
+): Promise<boolean> {
+  return predecessorID !== null && (await outbox.readActivityStart(predecessorID)) !== undefined;
 }
 
 async function readLatestProgress(
@@ -212,16 +213,25 @@ async function readLatestProgress(
   return isDefinedError(error) && error.code === 'NOT_FOUND' ? { latest: null } : undefined;
 }
 
+interface StaleStart {
+  readonly anchor: NodeSeedAnchor;
+  readonly refusal: StartRefusal;
+  readonly row: ActivityData;
+}
+
 async function resolveStaleChainHead(
   client: IngestClient,
-  row: Readonly<ActivityData>,
-  anchor: Readonly<NodeSeedAnchor>,
-  refusal: StartRefusal,
+  outbox: Outbox,
+  refused: Readonly<StaleStart>,
 ): Promise<IngestActivityStartResult> {
+  const row = refused.row;
+  const anchor = refused.anchor;
+  const refusal = refused.refusal;
+
   const [starts, checkpoints, stopIntent] = await Promise.all([
-    readAllActivityStarts(),
-    readAllQueuedCheckpoints(),
-    readPendingStopIntent(),
+    outbox.readAllActivityStarts(),
+    outbox.readAllQueuedCheckpoints(),
+    outbox.readPendingStopIntent(),
   ]);
 
   if (!isStaleChainHeadFinal({ anchor, checkpoints, row, starts, stopIntent })) {
@@ -241,7 +251,7 @@ async function resolveStaleChainHead(
   );
 
   if (error === null) {
-    await removeActivityStart(row.id);
+    await outbox.removeActivityStart(row.id);
 
     return { outcome: 'ingested' };
   }

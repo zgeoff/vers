@@ -7,6 +7,7 @@ import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
@@ -71,7 +72,12 @@ test('it delivers the queue a worker before a reload left for the stopped row be
 
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
-  const submitter = createCheckpointSubmitter({ client, onInvalid: () => {} });
+  const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
+    client,
+    onInvalid: () => {},
+  });
+
   const context = createStubWorkerContext({ client, submitter });
 
   await writeQueuedCheckpoint(
@@ -114,6 +120,7 @@ test('it delivers the run that ended offline before the stopped run it chained o
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     ingestActivityStart: (activityID) => ingestAndBroadcastActivityStart(context, activityID),
     onInvalid: () => {},
@@ -195,7 +202,12 @@ test('it keeps the row open, the intent, and the queue when the queue a reload l
 
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
-  const submitter = createCheckpointSubmitter({ client, onInvalid: () => {} });
+  const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
+    client,
+    onInvalid: () => {},
+  });
+
   const context = createStubWorkerContext({ client, submitter });
   const queued = createMockCheckpointBatchEntry({ prevHash: activity.lastHash, version: 1 });
 

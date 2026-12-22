@@ -10,6 +10,7 @@ import { makeAnswerQueue } from '@zgeoff/testing/mocks';
 import { HttpResponse } from 'msw';
 import { network } from '../mocks/network';
 import { createMockCheckpointBatchEntry } from '../test-utils/factories/create-mock-checkpoint-batch-entry';
+import { createIndexedDBOutbox } from './create-indexeddb-outbox';
 import { ingestActivityStart } from './ingest-activity-start';
 import { readActivityStart } from './read-activity-start';
 import type { ActivityServiceClient } from './types';
@@ -33,7 +34,7 @@ test('it ingests a pending activityStart and removes its durable row', async () 
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('ingested');
 
@@ -45,7 +46,11 @@ test('it ingests a pending activityStart and removes its durable row', async () 
 test('it reports absent for an activity id this device holds no pending activityStart for', async () => {
   const ctx = setupTest();
 
-  const outcome = await ingestActivityStart(ctx.client, 'act_ingest_absent');
+  const outcome = await ingestActivityStart(
+    ctx.client,
+    createIndexedDBOutbox(),
+    'act_ingest_absent',
+  );
 
   expect(outcome.outcome).toBe('absent');
 });
@@ -58,7 +63,7 @@ test('it reports the activityStart undelivered and keeps it on a transport failu
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('undelivered');
 
@@ -79,7 +84,7 @@ test('it defers and keeps the activityStart when the web app rate-limits the cal
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({ outcome: 'deferred' });
 
@@ -102,7 +107,7 @@ test('it defers and keeps the activityStart when the avatar reads temporarily in
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('deferred');
 
@@ -126,7 +131,7 @@ test('it rejects and removes a row with no start key without reaching the server
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('rejected');
   expect(track).not.toHaveBeenCalled();
@@ -148,7 +153,7 @@ test('it rejects and removes the activityStart once the server refuses it with N
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('rejected');
 
@@ -171,7 +176,7 @@ test('it defers an order-sensitive CONFLICT, keeping the activityStart for a lat
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('deferred');
 
@@ -219,7 +224,7 @@ test("it rejects a stale-chain-head start whose server anchor a rejection rewoun
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(client, row.id);
+  const outcome = await ingestActivityStart(client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toMatchObject({
     outcome: 'rejected',
@@ -264,7 +269,7 @@ test("it ingests a stale-chain-head start on the resend once an earlier delivery
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({ outcome: 'ingested' });
 
@@ -303,7 +308,7 @@ test("it defers a stale-chain-head start while an admitted activity's checkpoint
     createMockCheckpointBatchEntry({ version: 1 }),
   );
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'deferred',
@@ -339,7 +344,7 @@ test('it defers a stale-chain-head refusal that carries no anchor, as an older s
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'deferred',
@@ -377,7 +382,7 @@ test('it keeps a final stale-chain-head start for the backoff when the progress 
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'deferred',
@@ -408,7 +413,7 @@ test('it rejects and removes the activityStart on a permanent start-hash-mismatc
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('rejected');
 
@@ -444,7 +449,7 @@ test('it defers a build-snapshot-mismatch while the named predecessor is still a
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(client, row.id);
+  const outcome = await ingestActivityStart(client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'deferred',
@@ -491,7 +496,7 @@ test('it defers a build-snapshot-mismatch while the named predecessor still wait
   await writeActivityStart(predecessor);
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'deferred',
@@ -536,7 +541,7 @@ test('it rejects a build-snapshot-mismatch once the named predecessor has stoppe
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(client, row.id);
+  const outcome = await ingestActivityStart(client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toMatchObject({
     outcome: 'rejected',
@@ -587,7 +592,7 @@ test('it rejects a build-snapshot-mismatch when the server’s active row is not
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(client, row.id);
+  const outcome = await ingestActivityStart(client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('rejected');
 
@@ -624,7 +629,7 @@ test('it rejects a build-snapshot-mismatch on a start that names no predecessor,
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(client, row.id);
+  const outcome = await ingestActivityStart(client, createIndexedDBOutbox(), row.id);
 
   expect(outcome.outcome).toBe('rejected');
 
@@ -659,7 +664,7 @@ test('it rejects a build-snapshot-mismatch with no server row to fold from when 
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(client, row.id);
+  const outcome = await ingestActivityStart(client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'rejected',
@@ -693,7 +698,7 @@ test('it keeps a build-snapshot-mismatch for the backoff when the progress read 
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     outcome: 'deferred',
@@ -723,7 +728,7 @@ test('it defers an activityStart the account switched away from, carrying the sw
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     notice: { activeAvatarName: 'Zetha', kind: 'avatar-switched' },
@@ -748,7 +753,7 @@ test('it drops an activityStart this build can no longer replay, carrying the re
 
   await writeActivityStart(row);
 
-  const outcome = await ingestActivityStart(ctx.client, row.id);
+  const outcome = await ingestActivityStart(ctx.client, createIndexedDBOutbox(), row.id);
 
   expect(outcome).toStrictEqual({
     notice: { kind: 'sim-version-expired' },

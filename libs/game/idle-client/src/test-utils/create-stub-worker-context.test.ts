@@ -42,7 +42,7 @@ test('it writes a start row and its last-started record to the outbox by default
 
 test('it discards the outbox when its proxy client meets the superseded marker', async () => {
   network.use(
-    http.post(`${globalThis.location.origin}/api/rpc/activity/getCurrentActivity`, () =>
+    http.post(`${globalThis.location.origin}/api/rpc/activity/getLatestActivityProgress`, () =>
       buildSessionSupersededResponse(),
     ),
   );
@@ -51,7 +51,7 @@ test('it discards the outbox when its proxy client meets the superseded marker',
 
   const context = createStubWorkerContext({ activityProxy: true });
 
-  await expect(context.getClient().getCurrentActivity({ avatarID: 'avatar-1' })).toReject();
+  await expect(context.getClient().getLatestActivityProgress({ avatarID: 'avatar-1' })).toReject();
 
   await waitFor(async () => {
     const remaining = await readAllActivityStarts();

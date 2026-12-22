@@ -10,14 +10,8 @@ export const runEvictionActor = fromPromise<
   runFlowBody('eviction', async () => {
     // the eviction event can land synchronously inside the submitter's flush callback, before the
     // settlement that records the eviction; a macrotask lets that settlement land first
-    await waitForMacrotask();
+    await args.input.context.getClock().sleep(0);
 
     applyEviction(args.input.context, args.input.request.activityID);
   }),
 );
-
-function waitForMacrotask(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}

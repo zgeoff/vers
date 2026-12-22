@@ -16,6 +16,7 @@ export async function handleSetActivityMessage(
 
   const document = await loadContentDocument(
     context.getClient(),
+    context.getOutbox(),
     message.activity.contentVersion,
     cancel,
   );

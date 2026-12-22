@@ -1,4 +1,3 @@
-import { readAllActivityStarts } from '../submission/read-all-activity-starts';
 import { drainActivityStarts } from './drain-activity-starts';
 import { flushPendingStop } from './flush-pending-stop';
 import { reportWorkerFault } from './report-worker-fault';
@@ -10,7 +9,7 @@ export async function runReconnectRecovery(
   signalAvatarID?: string,
   claim = false,
 ): Promise<void> {
-  const pendingAvatarID = await readPendingStartAvatarID();
+  const pendingAvatarID = await readPendingStartAvatarID(context);
 
   const avatarID = signalAvatarID ?? pendingAvatarID ?? context.getResyncAvatarID() ?? undefined;
 
@@ -37,8 +36,8 @@ export async function runReconnectRecovery(
   }
 }
 
-async function readPendingStartAvatarID(): Promise<string | undefined> {
-  const rows = await readAllActivityStarts();
+async function readPendingStartAvatarID(context: WorkerContext): Promise<string | undefined> {
+  const rows = await context.getOutbox().readAllActivityStarts();
 
   return rows[0]?.avatarID;
 }

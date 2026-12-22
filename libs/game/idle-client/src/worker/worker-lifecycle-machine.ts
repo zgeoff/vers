@@ -212,7 +212,7 @@ export const workerLifecycleMachine = setup({
     START: [
       {
         actions: assign((args) => {
-          const token = crypto.randomUUID();
+          const token = args.context.runtime.createID();
 
           return {
             pending: [...args.context.pending, buildStartRequest(args.event, token)],
@@ -223,7 +223,7 @@ export const workerLifecycleMachine = setup({
       },
       {
         actions: assign((args) => {
-          const token = crypto.randomUUID();
+          const token = args.context.runtime.createID();
 
           return { currentRequest: buildStartRequest(args.event, token), startToken: token };
         }),
@@ -254,7 +254,7 @@ export const workerLifecycleMachine = setup({
     },
     SUBMITTER_ACKED: {
       actions: (args) => {
-        args.context.runtime.setLastAckAt(Date.now());
+        args.context.runtime.setLastAckAt(args.context.runtime.getClock().now());
       },
     },
     SUBMITTER_CAPPED: {

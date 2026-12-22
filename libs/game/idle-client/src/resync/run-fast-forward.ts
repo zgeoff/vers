@@ -9,6 +9,8 @@ import type { FastForwardProgress, FastForwardReport, LatestActivityProgress } f
 interface RunFastForwardOptions {
   readonly budgetMs: number;
 
+  readonly createID: () => string;
+
   readonly loadSimulationInput: (
     source: Readonly<SimulationInputSource>,
   ) => Promise<{ activity: ActivityInput; avatar: AvatarData }>;
@@ -26,6 +28,7 @@ export async function runFastForward(
 ): Promise<FastForwardReport> {
   const plan = await planOfflineContinuations({
     budgetMs: options.budgetMs,
+    createID: options.createID,
     loadSimulationInput: options.loadSimulationInput,
     progress: options.progress,
   });

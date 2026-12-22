@@ -1,4 +1,3 @@
-import { createId } from '@paralleldrive/cuid2';
 import type { CatchUpContinuation, CheckpointBatchEntry } from '@vers/contract-activity';
 import { buildStartHash } from '@vers/contract-activity';
 import type {
@@ -26,6 +25,8 @@ interface PlannedContinuation {
 
 interface PlanOfflineContinuationsOptions {
   readonly budgetMs: number;
+
+  readonly createID: () => string;
 
   readonly loadSimulationInput: (
     source: Readonly<SimulationInputSource>,
@@ -118,7 +119,7 @@ export async function planOfflineContinuations(
 
     remainingMs -= tailTimeMs;
 
-    const nextID = `act_${createId()}`;
+    const nextID = `act_${options.createID()}`;
     const nextStartKey = `continue_${cursor.id}`;
 
     localSources.push({

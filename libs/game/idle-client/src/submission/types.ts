@@ -9,9 +9,7 @@ import type {
 } from '@vers/contract-activity';
 import type { ActivityFailureAction } from '@vers/idle-core';
 import type { DBSchema } from 'idb';
-import type { readQueuedCheckpoints } from './read-queued-checkpoints';
-import type { writeNodeAnchor } from './write-node-anchor';
-import type { writeQueuedCheckpoint } from './write-queued-checkpoint';
+import type { Outbox } from './outbox';
 
 export interface QueuedCheckpoint extends CheckpointBatchEntry {
   readonly activityID: string;
@@ -60,6 +58,8 @@ export interface StartStampsPreference {
 
 export type { NodeSeed } from '@vers/contract-activity';
 
+export type CachedNodeSeed = Omit<NodeSeed, 'avatarID' | 'nodeID'>;
+
 export interface CheckpointQueueSchema extends DBSchema {
   'content-documents': {
     key: string;
@@ -101,6 +101,17 @@ export type ActivityServiceClient = RouterContractClient<
   ActivityCallContext
 >;
 
+export type GameAPI = Pick<
+  ActivityServiceClient,
+  | 'advanceActivity'
+  | 'getContentDocument'
+  | 'getLatestActivityProgress'
+  | 'resumeActivity'
+  | 'stopActivity'
+  | 'trackActivityProgress'
+  | 'updateFailureAction'
+>;
+
 export interface RetryTimings {
   readonly maxTimeout: number;
   readonly minTimeout: number;
@@ -127,8 +138,7 @@ export interface ActivitySubmissionContext {
 
 // the journal calls the outbox depends on, injectable so a test can make the browser's storage
 // refuse a write or a read, which fake-indexeddb never does on its own
-export interface CheckpointJournal {
-  readonly readQueuedCheckpoints: typeof readQueuedCheckpoints;
-  readonly writeNodeAnchor: typeof writeNodeAnchor;
-  readonly writeQueuedCheckpoint: typeof writeQueuedCheckpoint;
-}
+export type CheckpointJournal = Pick<
+  Outbox,
+  'readQueuedCheckpoints' | 'writeNodeAnchor' | 'writeQueuedCheckpoint'
+>;

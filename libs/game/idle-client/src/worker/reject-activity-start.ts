@@ -1,14 +1,6 @@
 import type { ActivityData } from '@vers/contract-activity';
 import type { LatestActivityProgress } from '../resync/types';
-import { readAllActivityStarts } from '../submission/read-all-activity-starts';
-import { readLastStartedActivity } from '../submission/read-last-started-activity';
-import { removeActivityStart } from '../submission/remove-activity-start';
-import { removeLastStartedActivity } from '../submission/remove-last-started-activity';
-import { removeQueuedCheckpoints } from '../submission/remove-queued-checkpoints';
 import type { NodeSeedAnchor } from '../submission/types';
-import { writeLastStartedActivity } from '../submission/write-last-started-activity';
-import { writeRewoundNodeAnchor } from '../submission/write-rewound-node-anchor';
-import { writeServerNodeAnchor } from '../submission/write-server-node-anchor';
 import { WorkerMessageType } from '../types';
 import { handleSimulationUpdate } from './handle-simulation-update';
 import { resetSimulation } from './reset-simulation';
@@ -31,7 +23,7 @@ export async function rejectActivityStart(
   // same wrong snapshot; aborting it before the snapshot below keeps the drop complete
   context.advanceStopScope();
 
-  const starts = await readAllActivityStarts();
+  const starts = await context.getOutbox().readAllActivityStarts();
 
   const pending = starts.filter((candidate) => candidate.avatarID === row.avatarID);
   const dropped = collectChainedStartIDs(pending, row.id);
@@ -67,26 +59,26 @@ export async function rejectActivityStart(
   // written once the held run has halted: a tick of the refused run still advances the cached
   // anchor past the server's, so a reset before the halt is overwritten
   for (const rewound of collectDroppedStartAnchors([row, ...pending], dropped)) {
-    await writeRewoundNodeAnchor(row.avatarID, rewound.nodeID, rewound.anchor);
+    await context.getOutbox().writeRewoundNodeAnchor(row.avatarID, rewound.nodeID, rewound.anchor);
   }
 
   if (input.anchor !== undefined) {
-    await writeServerNodeAnchor(row.avatarID, row.scopeID, input.anchor);
+    await context.getOutbox().writeServerNodeAnchor(row.avatarID, row.scopeID, input.anchor);
   }
 
   // removed only once their anchors are rewound: a drop that stops before this point still finds
   // every dropped start, and its anchor, on the retry
   for (const activityID of dropped) {
     if (activityID !== row.id) {
-      await removeQueuedCheckpoints(activityID);
-      await removeActivityStart(activityID);
+      await context.getOutbox().removeQueuedCheckpoints(activityID);
+      await context.getOutbox().removeActivityStart(activityID);
     }
   }
 
   // the root row goes last, after its own queue: a drop that fails before this point leaves it in
   // the store, and the next reconnect re-ingests it, is refused again, and repeats the whole drop
-  await removeQueuedCheckpoints(row.id);
-  await removeActivityStart(row.id);
+  await context.getOutbox().removeQueuedCheckpoints(row.id);
+  await context.getOutbox().removeActivityStart(row.id);
 
   context
     .getDebugRecorder()
@@ -160,7 +152,7 @@ async function resetLatestRunRecords(
   const latest = input.latest;
   const held = context.getLatestRun();
 
-  const lastStarted = await readLastStartedActivity(avatarID);
+  const lastStarted = await context.getOutbox().readLastStartedActivity(avatarID);
 
   // a server holding no activity for the avatar, as after an account reset, has no row behind a
   // record that names anything but a start still waiting in this device's outbox
@@ -188,12 +180,14 @@ async function resetLatestRunRecords(
   }
 
   if (latest === null) {
-    await removeLastStartedActivity(avatarID);
+    await context.getOutbox().removeLastStartedActivity(avatarID);
 
     return;
   }
 
-  await writeLastStartedActivity({ avatarID, lastActivityID: latest.activity.id });
+  await context
+    .getOutbox()
+    .writeLastStartedActivity({ avatarID, lastActivityID: latest.activity.id });
 }
 
 interface DroppedStartAnchor {

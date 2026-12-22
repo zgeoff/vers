@@ -15,13 +15,7 @@ import { loadContentDocument } from '../content/load-content-document';
 import { runReconstruction } from '../resync/run-reconstruction';
 import { runResync } from '../resync/run-resync';
 import type { FastForwardReport, ResyncPlan, ResyncResult } from '../resync/types';
-import { readActivityStart } from '../submission/read-activity-start';
-import { readFailureActionCache } from '../submission/read-failure-action-cache';
-import { readLastStartedActivity } from '../submission/read-last-started-activity';
-import { sweepStaleCheckpoints } from '../submission/sweep-stale-checkpoints';
 import type { ActivitySubmissionContext } from '../submission/types';
-import { writeFailureActionCache } from '../submission/write-failure-action-cache';
-import { writeLastStartedActivity } from '../submission/write-last-started-activity';
 import { WorkerMessageType } from '../types';
 import { findLiveRun } from './find-live-run';
 import { flushPendingStop } from './flush-pending-stop';
@@ -128,6 +122,7 @@ async function runResyncPass(
     loadSimulationInput: async (source) => {
       const document = await loadContentDocument(
         context.getClient(),
+        context.getOutbox(),
         source.contentVersion,
         signals.cancel,
       );
@@ -151,7 +146,7 @@ async function runResyncPass(
       // a dirty value is flushed only when it was set for this avatar; otherwise the server's value
       // wins and the cache is rewritten clean, so a leftover from another avatar never reaches the
       // wrong row
-      const cached = await readFailureActionCache();
+      const cached = await context.getOutbox().readFailureActionCache();
 
       if (context.isFailureActionDirty() && cached?.avatarID === avatarID) {
         await flushFailureAction(context, avatarID, signals.cancel);
@@ -166,11 +161,13 @@ async function runResyncPass(
       );
     },
     signal: signals.cancel,
+    createID: context.createID,
+    outbox: context.getOutbox(),
     submitter: context.getSubmitter(),
   });
 
   try {
-    await sweepStaleCheckpoints(pickKeepActivityIDs(context, result));
+    await context.getOutbox().sweepStaleCheckpoints(pickKeepActivityIDs(context, result));
   } catch (error) {
     // a stranded row costs nothing but disk until the next sweep
     reportWorkerFault('resync', error);
@@ -200,7 +197,7 @@ async function flushFailureAction(
 
   context.setFailureActionDirty(false);
 
-  await writeFailureActionCache({ avatarID, dirty: false, failureAction });
+  await context.getOutbox().writeFailureActionCache({ avatarID, dirty: false, failureAction });
 }
 
 async function updateFailureActionFromServer(
@@ -213,7 +210,7 @@ async function updateFailureActionFromServer(
   context.setFailureAction(failureAction);
   context.setFailureActionDirty(false);
 
-  await writeFailureActionCache({ avatarID, dirty: false, failureAction });
+  await context.getOutbox().writeFailureActionCache({ avatarID, dirty: false, failureAction });
 
   if (changed) {
     emitFailureActionStatus(context, failureAction);
@@ -393,6 +390,7 @@ async function applyHeadAttach(options: ApplyHeadAttachOptions): Promise<boolean
 
   const document = await loadContentDocument(
     context.getClient(),
+    context.getOutbox(),
     activity.contentVersion,
     signals.cancel,
   );
@@ -540,7 +538,10 @@ async function updateLatestRunRecords(
   const held = context.getLatestRun();
   const heldID = held !== null && held.avatarID === activity.avatarID ? held.activityID : undefined;
 
-  if (context.getActivity()?.id !== activity.id && !(await probeRecordAhead(heldID, activity.id))) {
+  if (
+    context.getActivity()?.id !== activity.id &&
+    !(await probeRecordAhead(context, heldID, activity.id))
+  ) {
     context.setLatestRun({
       activityID: activity.id,
       avatarID: activity.avatarID,
@@ -550,10 +551,12 @@ async function updateLatestRunRecords(
     });
   }
 
-  const lastStarted = await readLastStartedActivity(activity.avatarID);
+  const lastStarted = await context.getOutbox().readLastStartedActivity(activity.avatarID);
 
-  if (!(await probeRecordAhead(lastStarted?.lastActivityID, activity.id))) {
-    await writeLastStartedActivity({ avatarID: activity.avatarID, lastActivityID: activity.id });
+  if (!(await probeRecordAhead(context, lastStarted?.lastActivityID, activity.id))) {
+    await context
+      .getOutbox()
+      .writeLastStartedActivity({ avatarID: activity.avatarID, lastActivityID: activity.id });
   }
 }
 
@@ -585,6 +588,7 @@ function pickFetchedBaseline(result: Readonly<ResyncResult>): FetchedBaseline | 
 }
 
 async function probeRecordAhead(
+  context: WorkerContext,
   recordedID: string | undefined,
   fetchedID: string,
 ): Promise<boolean> {
@@ -598,5 +602,5 @@ async function probeRecordAhead(
 
   // a start still in the durable store was minted here and has not reached the server, so it
   // succeeds the fetched row rather than preceding it
-  return (await readActivityStart(recordedID)) !== undefined;
+  return (await context.getOutbox().readActivityStart(recordedID)) !== undefined;
 }

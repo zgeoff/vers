@@ -1,9 +1,11 @@
 import type { ActivityData } from '@vers/contract-activity';
 import type { ActivityCheckpoint, ActivityFailureAction, Simulation } from '@vers/idle-core';
+import type { Clock } from '@zgeoff/std';
 import type { ActorRefFromLogic } from 'xstate';
 import type { checkpointSubmitterMachine } from '../submission/checkpoint-submitter-machine';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
-import type { ActivityServiceClient } from '../submission/types';
+import type { Outbox } from '../submission/outbox';
+import type { GameAPI } from '../submission/types';
 import type { RewardSlotLedgerEntry, RewardSlotLedgerSnapshot } from '../types';
 import type { Deferred } from './build-deferred';
 import type { DebugRecorder } from './create-debug-recorder';
@@ -48,7 +50,11 @@ export interface WorkerContext {
 
   readonly getBundledEngineHash: () => string | undefined;
 
-  readonly getClient: () => ActivityServiceClient;
+  readonly createID: () => string;
+
+  readonly getClient: () => GameAPI;
+
+  readonly getClock: () => Clock;
 
   readonly getConnectivityOnline: () => boolean;
 
@@ -66,6 +72,8 @@ export interface WorkerContext {
   readonly getSimulationSpeed: () => number;
 
   readonly getLatestRun: () => LatestRun | null;
+
+  readonly getOutbox: () => Outbox;
 
   readonly getLifecycle: () => ActorRefFromLogic<typeof workerLifecycleMachine>;
 

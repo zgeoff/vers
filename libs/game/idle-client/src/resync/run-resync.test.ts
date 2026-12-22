@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test';
+import { createId } from '@paralleldrive/cuid2';
 import { ActivityFailureAction } from '@vers/idle-core';
 import {
   createMockActivityInput,
@@ -11,6 +12,7 @@ import * as db from '@vers/mock-services/db';
 import { waitFor } from '@zgeoff/testing';
 import { network } from '../mocks/network';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeQueuedCheckpoint } from '../submission/write-queued-checkpoint';
@@ -27,7 +29,12 @@ async function setupTest(config: Readonly<SetupTestConfig>) {
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', config.userID);
 
   const onInvalid = mock<(activityID: string, reason: string) => void>();
-  const submitter = createCheckpointSubmitter({ client, onInvalid });
+
+  const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
+    client,
+    onInvalid,
+  });
 
   return { client, submitter };
 }
@@ -37,6 +44,8 @@ test('it resolves to none for an avatar with no activity history', async () => {
   const ctx = await setupTest({ userID: viewer.user.id });
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -72,6 +81,8 @@ test('it rejects the progress fetch when the given signal is already aborted', a
 
   await expect(
     runResync({
+      createID: createId,
+      outbox: createIndexedDBOutbox(),
       avatarID: viewer.avatar.id,
       loadSimulationInput: (started) =>
         Promise.resolve({
@@ -109,6 +120,8 @@ test('it rebases from the stop index without simulating when the activity is cap
   });
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -159,6 +172,8 @@ test('it attaches live when the gap is negligible, leaving the submitter untouch
   });
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -205,6 +220,8 @@ test('it fast-forwards a real offline gap and reports the outcome', async () => 
   });
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -265,6 +282,8 @@ test('it awaits onProgressFetched with the settled progress before planning a fa
   });
 
   const resync = runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -327,6 +346,8 @@ test('it delivers checkpoints a previous worker left queued and plans against th
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -386,6 +407,8 @@ test('it refuses to plan while stranded checkpoints cannot be delivered', async 
 
   await expect(
     runResync({
+      createID: createId,
+      outbox: createIndexedDBOutbox(),
       avatarID: viewer.avatar.id,
       loadSimulationInput: (started) =>
         Promise.resolve({
@@ -423,6 +446,8 @@ test('it downgrades a fast-forward to attach-live when the activity is already s
   });
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -468,6 +493,8 @@ test('it leaves a live activity queue untouched instead of draining it', async (
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -531,6 +558,8 @@ test('it resolves active-elsewhere without claiming when another session holds t
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -591,6 +620,8 @@ test('it takes over the writer before planning when claiming a run another sessi
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -641,6 +672,8 @@ test('it skips the claim when this session already holds the writer', async () =
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -703,6 +736,8 @@ test('it refetches after a claim that reveals appends the fetch missed', async (
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -767,6 +802,8 @@ test('it plans the terminal outcome without claiming when the run ends before th
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -834,6 +871,8 @@ test('it drains a stale fork before claiming, so the fork lands as an eviction, 
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -894,6 +933,8 @@ test('it reports a lost writer for a live run another session took, then resolve
   const onWriterLost = mock<(activityID: string) => void>();
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({
@@ -957,6 +998,8 @@ test('it yields to a third session that claims over this one before the refetch'
   );
 
   const result = await runResync({
+    createID: createId,
+    outbox: createIndexedDBOutbox(),
     avatarID: viewer.avatar.id,
     loadSimulationInput: (started) =>
       Promise.resolve({

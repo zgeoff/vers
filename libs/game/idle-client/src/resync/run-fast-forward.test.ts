@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
+import { createId } from '@paralleldrive/cuid2';
 import type { ActivityData, CatchUpContinuation } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
 import { buildRPCLink } from '@vers/contract-base';
@@ -72,6 +73,7 @@ test('it discards a partial attempt and submits nothing when the budget is too s
   const progress = createMockLatestActivityProgress();
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 3000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -128,6 +130,7 @@ test('it consumes exactly the budget when a reconstructed tail lands on it preci
   const tailTimeMs = (probe.checkpoints.at(-1)?.time ?? 0) - (probe.checkpoints[0]?.time ?? 0);
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: tailTimeMs,
     loadSimulationInput: () => Promise.resolve(structuredClone(template)),
     client: ctx.client,
@@ -151,6 +154,7 @@ test('it stops after the first failed attempt under the abort policy', async () 
   const progress = createMockLatestActivityProgress();
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 60_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -185,6 +189,7 @@ test('it plans multiple continuations locally and ships them in one bulk request
   const progress = createMockLatestActivityProgress();
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 30_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -219,6 +224,7 @@ test('it resumes a mid-stream activity submitting only the tail past the appende
   });
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 60_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -245,6 +251,7 @@ test('it reports the final row the server minted, for a caller to attach directl
   const progress = createMockLatestActivityProgress();
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 30_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -269,6 +276,7 @@ test('it splits a large plan into bounded batches, awaiting each in order', asyn
   const progress = createMockLatestActivityProgress();
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 60_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -319,6 +327,7 @@ test('it bails to displaced and reports zero tallies when a batch is rejected', 
   const client: ActivityServiceClient = createORPCClient(link);
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 60_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -363,6 +372,7 @@ test('it propagates a transport failure rather than reporting it as displaced', 
   const client: ActivityServiceClient = createORPCClient(link);
 
   const run = runFastForward({
+    createID: createId,
     budgetMs: 60_000,
     loadSimulationInput: (source) =>
       Promise.resolve({
@@ -420,6 +430,7 @@ test('it resolves with no fast-forward at all when the confirmed row already rec
   });
 
   const report = await runFastForward({
+    createID: createId,
     budgetMs: 60_000,
     loadSimulationInput: () => Promise.resolve(structuredClone(template)),
     client: ctx.client,

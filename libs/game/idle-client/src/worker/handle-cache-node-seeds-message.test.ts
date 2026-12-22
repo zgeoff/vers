@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readNodeSeed } from '../submission/read-node-seed';
 import { readStartStamps } from '../submission/read-start-stamps';
+import { createStubWorkerContext } from '../test-utils/create-stub-worker-context';
 import { createMockNodeSeed } from '../test-utils/factories/create-mock-node-seed';
 import { handleCacheNodeSeedsMessage } from './handle-cache-node-seeds-message';
 
@@ -9,7 +10,7 @@ test('it routes the relayed batch into the durable cache under the message avata
   const first = createMockNodeSeed();
   const second = createMockNodeSeed();
 
-  await handleCacheNodeSeedsMessage({
+  await handleCacheNodeSeedsMessage(createStubWorkerContext(), {
     avatarID,
     seeds: [first, second],
     stamps: { keyVersion: 1, secretRef: 'worldmap', secretVersion: 1 },
@@ -34,7 +35,7 @@ test('it routes the relayed batch into the durable cache under the message avata
 });
 
 test('it caches the relayed crypto stamps alongside the seed batch', async () => {
-  await handleCacheNodeSeedsMessage({
+  await handleCacheNodeSeedsMessage(createStubWorkerContext(), {
     avatarID: 'avatar-handler-stamps',
     seeds: [],
     stamps: { keyVersion: 2, secretRef: 'worldmap', secretVersion: 3 },

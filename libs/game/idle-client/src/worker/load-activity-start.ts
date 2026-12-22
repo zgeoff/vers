@@ -1,9 +1,5 @@
-import { createId } from '@paralleldrive/cuid2';
 import type { ActivityData } from '@vers/contract-activity';
 import { buildStartHash } from '@vers/contract-activity';
-import { readNextPredecessorID } from '../submission/read-next-predecessor-id';
-import { readNodeSeed } from '../submission/read-node-seed';
-import { readStartStamps } from '../submission/read-start-stamps';
 import { buildOptimisticBuildSnapshot } from './build-optimistic-build-snapshot';
 import type { WorkerContext } from './types';
 
@@ -21,13 +17,13 @@ export async function loadActivityStart(
   context: WorkerContext,
   input: Readonly<LoadActivityStartInput>,
 ): Promise<ActivityData | null> {
-  const nodeSeed = await readNodeSeed(input.avatarID, input.scopeID);
+  const nodeSeed = await context.getOutbox().readNodeSeed(input.avatarID, input.scopeID);
 
   if (nodeSeed === undefined) {
     return null;
   }
 
-  const stamps = await readStartStamps();
+  const stamps = await context.getOutbox().readStartStamps();
 
   if (stamps === undefined) {
     return null;
@@ -41,7 +37,7 @@ export async function loadActivityStart(
 
   const buildSnapshot = buildOptimisticBuildSnapshot(context, input.avatarID);
 
-  const trackedPredecessorID = await readNextPredecessorID(input.avatarID);
+  const trackedPredecessorID = await context.getOutbox().readNextPredecessorID(input.avatarID);
 
   const predecessorActivityID = input.predecessorActivityID ?? trackedPredecessorID;
 
@@ -53,7 +49,7 @@ export async function loadActivityStart(
     simVersion,
   });
 
-  const now = new Date();
+  const now = new Date(context.getClock().now());
 
   return {
     appendedAt: null,
@@ -63,7 +59,7 @@ export async function loadActivityStart(
     contentVersion: nodeSeed.contentVersion,
     createdAt: now,
     encounterNode: nodeSeed.encounterNode,
-    id: `act_${createId()}`,
+    id: `act_${context.createID()}`,
     keyVersion: stamps.keyVersion,
     lastHash: startHash,
     playedAt: now,

@@ -2,7 +2,7 @@ import { isDefinedError, safe } from '@orpc/client';
 import type { ActivityData } from '@vers/contract-activity';
 import type { ActivityInput, AvatarData, SimulationInputSource } from '@vers/idle-core';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
-import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
+import type { Outbox } from '../submission/outbox';
 import type { ActivityServiceClient } from '../submission/types';
 import { planResync } from './plan-resync';
 import { runFastForward } from './run-fast-forward';
@@ -16,6 +16,10 @@ interface RunResyncOptions {
   ) => Promise<{ activity: ActivityInput; avatar: AvatarData }>;
 
   readonly capMs?: number;
+
+  readonly createID: () => string;
+
+  readonly outbox: Outbox;
 
   readonly claimWriter?: boolean;
 
@@ -57,7 +61,10 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
     isLive = false;
   }
 
-  const drained = isLive ? false : await drainQueuedCheckpoints(options.submitter, first);
+  const drained = isLive
+    ? false
+    : await drainQueuedCheckpoints(options.outbox, options.submitter, first);
+
   let progress = drained ? await readLatestProgress(options) : first;
 
   if (progress === null) {
@@ -113,6 +120,7 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
 
   const report = await runFastForward({
     budgetMs: plan.budgetMs,
+    createID: options.createID,
     loadSimulationInput: options.loadSimulationInput,
     client: options.client,
     progress,
@@ -143,10 +151,11 @@ async function readLatestProgress(
 }
 
 async function drainQueuedCheckpoints(
+  outbox: Outbox,
   submitter: CheckpointSubmitter,
   progress: Readonly<LatestActivityProgress>,
 ): Promise<boolean> {
-  const pending = await readQueuedCheckpoints(progress.activity.id);
+  const pending = await outbox.readQueuedCheckpoints(progress.activity.id);
 
   if (pending.length === 0) {
     return false;
@@ -161,7 +170,7 @@ async function drainQueuedCheckpoints(
     startChainIndex: progress.activity.startChainIndex,
   });
 
-  const remaining = await readQueuedCheckpoints(progress.activity.id);
+  const remaining = await outbox.readQueuedCheckpoints(progress.activity.id);
 
   if (remaining.length > 0) {
     throw new Error('queued checkpoints could not be delivered before planning a resync');

@@ -1,5 +1,3 @@
-import { readAllActivityStarts } from '../submission/read-all-activity-starts';
-import { readAllQueuedCheckpoints } from '../submission/read-all-queued-checkpoints';
 import { buildDebugSnapshot } from './build-debug-snapshot';
 import type { WorkerDebugSnapshot } from './debug-snapshot-schema';
 import { findLiveRun } from './find-live-run';
@@ -9,14 +7,14 @@ export async function handleReadDebugSnapshotMessage(
   context: WorkerContext,
 ): Promise<WorkerDebugSnapshot> {
   const [starts, checkpoints] = await Promise.all([
-    readAllActivityStarts(),
-    readAllQueuedCheckpoints(),
+    context.getOutbox().readAllActivityStarts(),
+    context.getOutbox().readAllQueuedCheckpoints(),
   ]);
 
   const debug = context.getDebugRecorder();
 
   return buildDebugSnapshot({
-    capturedAt: Date.now(),
+    capturedAt: context.getClock().now(),
     checkpoints,
     connectivityOnline: context.getConnectivityOnline(),
     events: debug.getEvents(),

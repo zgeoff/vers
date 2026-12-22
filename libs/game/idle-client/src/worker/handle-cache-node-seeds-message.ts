@@ -1,6 +1,5 @@
 import type { RevealedNodeSeed, StartStampsPreference } from '../submission/types';
-import { writeNodeSeeds } from '../submission/write-node-seeds';
-import { writeStartStamps } from '../submission/write-start-stamps';
+import type { WorkerContext } from './types';
 
 interface CacheNodeSeedsInput {
   readonly avatarID: string;
@@ -9,7 +8,11 @@ interface CacheNodeSeedsInput {
 }
 
 export async function handleCacheNodeSeedsMessage(
+  context: WorkerContext,
   input: Readonly<CacheNodeSeedsInput>,
 ): Promise<void> {
-  await Promise.all([writeNodeSeeds(input.avatarID, input.seeds), writeStartStamps(input.stamps)]);
+  await Promise.all([
+    context.getOutbox().writeNodeSeeds(input.avatarID, input.seeds),
+    context.getOutbox().writeStartStamps(input.stamps),
+  ]);
 }

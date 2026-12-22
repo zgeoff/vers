@@ -22,7 +22,7 @@ export function createWorkerRouter(context: WorkerContext, ready: Readonly<Promi
   return {
     cacheNodeSeeds: os.cacheNodeSeeds.handler(async (opts) => {
       await ready;
-      await handleCacheNodeSeedsMessage(opts.input);
+      await handleCacheNodeSeedsMessage(context, opts.input);
 
       return ACK;
     }),
@@ -30,7 +30,7 @@ export function createWorkerRouter(context: WorkerContext, ready: Readonly<Promi
     disconnect: os.disconnect.handler(async (opts) => {
       await ready;
 
-      handleDisconnectMessage(opts.context);
+      handleDisconnectMessage(context, opts.context);
 
       return ACK;
     }),
@@ -50,7 +50,7 @@ export function createWorkerRouter(context: WorkerContext, ready: Readonly<Promi
     readUndeliveredWork: os.readUndeliveredWork.handler(async (opts) => {
       await ready;
 
-      return handleReadUndeliveredWorkMessage(opts.input);
+      return handleReadUndeliveredWorkMessage(context, opts.input);
     }),
 
     removeUndeliveredWork: os.removeUndeliveredWork.handler(async (opts) => {

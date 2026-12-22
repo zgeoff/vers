@@ -19,6 +19,7 @@ import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readFailureActionCache } from '../submission/read-failure-action-cache';
 import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
@@ -49,6 +50,7 @@ async function setupTest(config: Readonly<SetupTestConfig>) {
   let capturedFlush: (() => Promise<void>) | undefined;
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     onInvalid: mock<(activityID: string, reason: string) => void>(),
     scheduleFlush: (flush) => {

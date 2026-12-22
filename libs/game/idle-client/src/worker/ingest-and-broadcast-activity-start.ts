@@ -11,7 +11,7 @@ export async function ingestAndBroadcastActivityStart(
   context: WorkerContext,
   activityID: string,
 ): Promise<IngestActivityStartOutcome> {
-  const result = await ingestActivityStart(context.getClient(), activityID);
+  const result = await ingestActivityStart(context.getClient(), context.getOutbox(), activityID);
 
   context.getDebugRecorder().recordStartAttempt(activityID, result.outcome, result.refusal ?? null);
 

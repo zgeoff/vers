@@ -1,4 +1,3 @@
-import { readAllActivityStarts } from '../submission/read-all-activity-starts';
 import type { WorkerContext } from './types';
 
 // a deferred start waits on a backoff of up to minutes, and its predecessor's end is when it can
@@ -8,7 +7,7 @@ export async function deliverSuccessorStarts(
   context: WorkerContext,
   endedActivityID: string,
 ): Promise<void> {
-  const starts = await readAllActivityStarts();
+  const starts = await context.getOutbox().readAllActivityStarts();
 
   const submitter = context.getSubmitter();
 

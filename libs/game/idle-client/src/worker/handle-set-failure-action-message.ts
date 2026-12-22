@@ -1,6 +1,5 @@
 import { safe } from '@orpc/client';
 import type { ActivityFailureAction } from '@vers/idle-core';
-import { writeFailureActionCache } from '../submission/write-failure-action-cache';
 import { WorkerMessageType } from '../types';
 import type { WorkerContext } from './types';
 import type { WorkerMessage } from './worker-to-client-message-schema';
@@ -31,7 +30,7 @@ export async function handleSetFailureActionMessage(
 
   context.broadcast(statusMessage);
 
-  await writeFailureActionCache({
+  await context.getOutbox().writeFailureActionCache({
     avatarID: input.avatarID,
     dirty: true,
     failureAction: input.failureAction,
@@ -70,7 +69,9 @@ async function flushFailureAction(context: WorkerContext, avatarID: string): Pro
     if (current === pushed) {
       context.setFailureActionDirty(false);
 
-      await writeFailureActionCache({ avatarID, dirty: false, failureAction: pushed });
+      await context
+        .getOutbox()
+        .writeFailureActionCache({ avatarID, dirty: false, failureAction: pushed });
 
       confirmed = true;
     } else {

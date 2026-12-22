@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./headless": "./src/headless/index.ts",
+    "./memory-outbox": "./src/test-utils/create-memory-outbox.ts",
     "./test-utils": "./src/test-utils/index.ts"
   },
   "scripts": {
