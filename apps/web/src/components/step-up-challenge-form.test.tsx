@@ -1,5 +1,6 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test-utils/render-with-router';
 import { withRequestContext } from '../test-utils/with-request-context';
 import { StepUpChallengeForm } from './step-up-challenge-form';
@@ -20,4 +21,29 @@ test('it renders the code entry field and submit button', async () => {
     expect(otpInput).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verify' })).toBeInTheDocument();
   });
+});
+
+test('it shows a failure message and allows another try when the code check fails to send', async () => {
+  const user = userEvent.setup();
+  const onVerified = mock(() => {});
+
+  const rendered = renderWithRouter(
+    <StepUpChallengeForm
+      action="ChangeEmail"
+      target="user-1"
+      transactionID="transaction-1"
+      verifyAction={() => Promise.reject(new Error('Service Unavailable'))}
+      onVerified={onVerified}
+    />,
+  );
+
+  const button = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(button);
+
+  const message = await rendered.findByText('Something went wrong. Please try again.');
+
+  expect(message).toBeInTheDocument();
+  expect(rendered.getByRole('button', { name: 'Verify' })).not.toBeDisabled();
+  expect(onVerified).not.toHaveBeenCalled();
 });

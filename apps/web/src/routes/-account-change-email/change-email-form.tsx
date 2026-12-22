@@ -2,7 +2,10 @@ import { useServerFn } from '@tanstack/react-start';
 import { Field, Heading, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { useState } from 'react';
+import type { ComponentProps } from 'react';
 import { StepUpChallengeForm } from '../../components/step-up-challenge-form';
+import type { FormActionInput } from '../../lib/forms/types';
+import { useFormSend } from '../../lib/forms/use-form-send';
 import { changeEmail } from './change-email';
 import type { ChangeEmailResult } from './types';
 
@@ -13,37 +16,41 @@ interface StepUpChallenge {
 
 const formStyles = css({ display: 'flex', flexDirection: 'column', gap: '4', width: '96' });
 
-export function ChangeEmailForm() {
+interface ChangeEmailFormProps {
+  readonly action?: (input: FormActionInput) => Promise<ChangeEmailResult | undefined>;
+  readonly verifyStepUpAction?: ComponentProps<typeof StepUpChallengeForm>['verifyAction'];
+}
+
+export function ChangeEmailForm(props: ChangeEmailFormProps) {
   const changeEmailFn = useServerFn(changeEmail);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<'email', string>>>({});
-  const [isPending, setIsPending] = useState(false);
+  const changeEmailAction = props.action ?? changeEmailFn;
+  const formSend = useFormSend();
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
   const [stepUpChallenge, setStepUpChallenge] = useState<StepUpChallenge | null>(null);
 
   const handleSubmit = async (formData: FormData) => {
-    setIsPending(true);
     setFieldErrors({});
 
-    try {
+    await formSend.send<ChangeEmailResult | undefined>(
       // a cleared step-up gate ends in a redirect to verify-otp that useServerFn already
       // navigated to, resolving this call with no value
-      const result: ChangeEmailResult | undefined = await changeEmailFn({ data: formData });
+      () => changeEmailAction({ data: formData }),
+      (result) => {
+        if (result === undefined) {
+          return;
+        }
 
-      if (result === undefined) {
-        return;
-      }
+        if (result.status === 'invalid-fields') {
+          setFieldErrors(result.fieldErrors);
 
-      if (result.status === 'invalid-fields') {
-        setFieldErrors(result.fieldErrors);
+          return;
+        }
 
-        return;
-      }
-
-      setPendingFormData(formData);
-      setStepUpChallenge({ target: result.target, transactionID: result.transactionID });
-    } finally {
-      setIsPending(false);
-    }
+        setPendingFormData(formData);
+        setStepUpChallenge({ target: result.target, transactionID: result.transactionID });
+      },
+    );
   };
 
   if (stepUpChallenge !== null && pendingFormData !== null) {
@@ -52,6 +59,7 @@ export function ChangeEmailForm() {
         action="ChangeEmail"
         target={stepUpChallenge.target}
         transactionID={stepUpChallenge.transactionID}
+        verifyAction={props.verifyStepUpAction}
         onVerified={(token) => {
           const resubmission = new FormData();
 
@@ -95,9 +103,10 @@ export function ChangeEmailForm() {
           }}
           labelProps={{ children: 'New email address', htmlFor: 'email' }}
         />
+        {formSend.formError !== null && <Text role="alert">{formSend.formError}</Text>}
         <StatusButton
-          disabled={isPending}
-          status={isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
+          disabled={formSend.isPending}
+          status={formSend.isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
           type="submit"
           variant="primary"
           fullWidth
