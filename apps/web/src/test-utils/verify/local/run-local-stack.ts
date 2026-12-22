@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { toSettledResult } from '@zgeoff/std';
+import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
 import {
   buildServiceEnv,
@@ -304,8 +304,10 @@ function startChild(children: Set<Subprocess>, spec: StackChild): void {
     stderr: 'pipe',
   });
 
-  void copyOutput(spec.name, child.stdout);
-  void copyOutput(spec.name, child.stderr);
+  for (const output of [child.stdout, child.stderr]) {
+    ignoreRejection(copyOutput(spec.name, output), 'a lost log line never stops the stack');
+  }
+
   children.add(child);
 }
 

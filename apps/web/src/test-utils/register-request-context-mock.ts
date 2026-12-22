@@ -3,12 +3,12 @@ import * as reactStartServer from '@tanstack/react-start/server';
 import type { RequestContextState, StubCookieOptions } from './request-context-holder';
 import { requestContextHolder } from './request-context-holder';
 
-export function registerRequestContextMock(): void {
+export async function registerRequestContextMock(): Promise<void> {
   afterEach(() => {
     requestContextHolder.current = null;
   });
 
-  void mock.module('@tanstack/react-start/server', () => ({
+  await mock.module('@tanstack/react-start/server', () => ({
     ...reactStartServer,
 
     deleteCookie(name: string, options?: StubCookieOptions): void {
