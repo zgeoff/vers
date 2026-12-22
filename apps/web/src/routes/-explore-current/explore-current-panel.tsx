@@ -11,11 +11,11 @@ import {
 } from '@vers/idle-client';
 import { ActivityFailureAction } from '@vers/idle-core';
 import { useSelectedNode } from '@vers/worldmap-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { RunOutcomePanel } from '../-activity/run-outcome-panel';
 import { WorldMapNodeCodexSlot } from '../../components/world-map-node-codex-slot';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 import { sendIdleInitialize } from '../../lib/idle/send-idle-initialize';
 import { sendIdleSetFailureAction } from '../../lib/idle/send-idle-set-failure-action';
 import { sendIdleStartActivity } from '../../lib/idle/send-idle-start-activity';
@@ -99,7 +99,7 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
     const signal = idleWorkerHandle.writerAbortSignal;
 
     if (!idleWorkerHandle.initialized) {
-      runIgnoringRejection(sendIdleInitialize(client, signal));
+      ignoreRejection(sendIdleInitialize(client, signal), 'the game mount sends the call again');
 
       return;
     }
@@ -119,22 +119,22 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
     setAttemptScopeID(scopeID);
     setReport(undefined);
 
-    void (async () => {
-      try {
-        const status = await sendIdleStartActivity(
-          client,
-          { avatarID, scopeID, scopeType: 'world_map_node' },
-          signal,
-        );
+    const runStart = async (): Promise<void> => {
+      const status = await sendIdleStartActivity(
+        client,
+        { avatarID, scopeID, scopeType: 'world_map_node' },
+        signal,
+      );
 
-        if (!signal.aborted) {
-          setReport({ scopeID, status });
-        }
-      } catch {
-        // an aborted call rejects — the writer-generation re-arm effect already resets the
-        // attempt, so there is nothing left to report here
+      if (!signal.aborted) {
+        setReport({ scopeID, status });
       }
-    })();
+    };
+
+    ignoreRejection(
+      runStart(),
+      'an aborted call rejects, and the writer-generation effect resets the attempt',
+    );
   }, [
     idleWorkerHandle.client,
     idleWorkerHandle.initialized,
@@ -241,7 +241,7 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
     }
 
     setEngagedRun(liveRun);
-    void navigate({ to: '/activity' });
+    navigate({ to: '/activity' });
   }, [
     isActivityReady,
     idleWorkerHandle.liveRun,
@@ -273,7 +273,7 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
     return (
       <RunOutcomePanel
         onBackToMap={() => {
-          void navigate({ to: '/explore' });
+          navigate({ to: '/explore' });
         }}
         onRetry={() => {
           setAttemptScopeID(undefined);
@@ -303,13 +303,14 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
               ? ActivityFailureAction.Abort
               : ActivityFailureAction.Retry;
 
-            runIgnoringRejection(
+            ignoreRejection(
               sendIdleSetFailureAction(
                 idleWorkerHandle.client,
                 avatarID,
                 nextFailureAction,
                 idleWorkerHandle.writerAbortSignal,
               ),
+              'the checkbox shows the setting the worker holds, so a lost change is visible',
             );
           },
         }}

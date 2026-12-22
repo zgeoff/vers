@@ -1,4 +1,5 @@
 import type { StartStatus, WorkerClient } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { syncStoragePersistence } from './sync-storage-persistence';
 
 interface SendIdleStartActivityInput {
@@ -14,7 +15,7 @@ export function sendIdleStartActivity(
 ): Promise<StartStatus> {
   // the player's start is the moment the browser weighs a persistence request by; the answer
   // never gates the start
-  void syncStoragePersistence();
+  ignoreRejection(syncStoragePersistence(), 'a refused request is recorded as unavailable');
 
   return client.startActivity(
     { avatarID: input.avatarID, scopeID: input.scopeID, scopeType: input.scopeType },

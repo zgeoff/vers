@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react';
+import { ignoreRejection } from '@zgeoff/std';
 import { QA_RECORD_KEYS } from './qa-record-keys';
 import { readQARecords } from './read-qa-records';
 import { readRefusalCaptures } from './read-refusal-captures';
@@ -132,7 +133,8 @@ export function createQARecordStore(storage: Readonly<QARecordStorage>): QARecor
       }, []),
     trackCapture: (capture) => {
       inFlight.add(capture);
-      void removeWhenSettled(capture);
+
+      ignoreRejection(removeWhenSettled(capture), 'each capture records its own failure');
     },
   };
 }

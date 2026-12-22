@@ -1,10 +1,10 @@
 import { Button, Dialog, Text } from '@vers/design-system';
 import { setResyncStatus, useResyncStatus, useWriterDisplacedActivityID } from '@vers/idle-client';
 import type { ResyncStatus } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { AvatarSwitchedNotice } from '../../components/avatar-switched-notice';
 import { GameUpdatedNotice } from '../../components/game-updated-notice';
 import { getLoginPathWithRedirect } from '../../lib/auth/get-login-path-with-redirect';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 import { sendIdleReportOnline } from '../../lib/idle/send-idle-report-online';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
 
@@ -108,13 +108,14 @@ function ResyncOutcome(props: Readonly<ResyncOutcomeProps>) {
         <Button
           onClick={() => {
             if (idleWorkerHandle.client !== undefined) {
-              runIgnoringRejection(
+              ignoreRejection(
                 sendIdleReportOnline(
                   idleWorkerHandle.client,
                   resyncStatus.avatarID,
                   true,
                   idleWorkerHandle.writerAbortSignal,
                 ),
+                'the worker broadcasts a failed catch-up, which opens this notice again',
               );
             }
 

@@ -26,10 +26,10 @@ export function TwoFactorSetupForm(props: TwoFactorSetupFormProps) {
   const verifyAction = props.action ?? verifyTwoFactorSetupFn;
   const formSend = useFormSend();
 
-  const handleSubmit = async (form: HTMLFormElement) => {
+  const handleSubmit = (form: HTMLFormElement) => {
     const formData = new FormData(form);
 
-    await formSend.send<VerifyTwoFactorSetupResult | undefined>(
+    formSend.send<VerifyTwoFactorSetupResult | undefined>(
       // a successful verify ends in a redirect that useServerFn already navigated to, resolving
       // this call with no value — there's no further UI to show
       () => verifyAction({ data: formData }),
@@ -64,7 +64,8 @@ export function TwoFactorSetupForm(props: TwoFactorSetupFormProps) {
         className={formStyles}
         onSubmit={(event) => {
           event.preventDefault();
-          void handleSubmit(event.currentTarget);
+
+          handleSubmit(event.currentTarget);
         }}
       >
         <Text>Enter the code from your authenticator app to finish enabling 2FA.</Text>

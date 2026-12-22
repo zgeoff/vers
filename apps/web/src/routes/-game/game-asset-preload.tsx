@@ -1,6 +1,6 @@
 import { Route, useRouter } from '@tanstack/react-router';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect } from 'react';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 
 // the build splits each route into a chunk that loads on the first visit, and the browser loads a
 // font face only when text first needs it, so a screen or a weight the player has not seen yet
@@ -17,7 +17,10 @@ export function GameAssetPreload() {
       const routeID: unknown = route instanceof Route ? route.id : undefined;
 
       if (route instanceof Route && typeof routeID === 'string' && routeID.startsWith('/_game/')) {
-        runIgnoringRejection(Promise.resolve(router.loadRouteChunk(route)));
+        ignoreRejection(
+          Promise.resolve(router.loadRouteChunk(route)),
+          'a visit to the route loads a missing chunk again',
+        );
       }
     }
 
@@ -30,7 +33,10 @@ export function GameAssetPreload() {
     });
 
     for (const fontShorthand of fontShorthands) {
-      runIgnoringRejection(document.fonts.load(fontShorthand));
+      ignoreRejection(
+        document.fonts.load(fontShorthand),
+        'the browser loads a missing face when text first needs it',
+      );
     }
   }, [router]);
 

@@ -58,12 +58,12 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
   const formSend = useFormSend();
   const [mode, setMode] = useState<AvatarMode>('trade');
 
-  const handleSubmit = async (form: HTMLFormElement) => {
+  const handleSubmit = (form: HTMLFormElement) => {
     const formData = new FormData(form);
 
     setFieldErrors({});
 
-    await formSend.send<AvatarCreateResult | undefined>(
+    formSend.send<AvatarCreateResult | undefined>(
       // a successful create ends in a redirect that useServerFn already navigated to, resolving
       // this call with no value
       () => avatarCreateAction({ data: formData }),
@@ -73,7 +73,7 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
 
           // the create auto-selected the newcomer server-side; the cached roster still names the
           // previous avatar until it refetches
-          void queryClient.invalidateQueries({
+          queryClient.invalidateQueries({
             queryKey: buildActiveAvatarQueryOptions().queryKey,
           });
 
@@ -92,7 +92,8 @@ export function AvatarCreateForm(props: AvatarCreateFormProps) {
         className={formStyles}
         onSubmit={(event) => {
           event.preventDefault();
-          void handleSubmit(event.currentTarget);
+
+          handleSubmit(event.currentTarget);
         }}
       >
         <Field

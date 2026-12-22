@@ -9,7 +9,7 @@ export function AmbientSheet(props: Readonly<{ children: ReactNode }>) {
 
   const handleOpenChange = (open: boolean) => {
     if (!open) {
-      void router.navigate({ to: SHEET_HOME });
+      router.navigate({ to: SHEET_HOME });
     }
   };
 

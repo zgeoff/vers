@@ -3,7 +3,6 @@ import { useRouter } from '@tanstack/react-router';
 import { Button, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { RootErrorScreen } from '../../components/root-error-screen';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 import { NetworkFailureError } from '../../lib/offline/network-failure-error';
 
 export function GameErrorScreen(props: ErrorComponentProps) {
@@ -14,7 +13,7 @@ export function GameErrorScreen(props: ErrorComponentProps) {
   }
 
   const handleRetryClick = () => {
-    runIgnoringRejection(router.invalidate());
+    router.invalidate();
   };
 
   return (

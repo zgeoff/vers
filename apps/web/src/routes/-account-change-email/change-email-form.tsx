@@ -29,10 +29,10 @@ export function ChangeEmailForm(props: ChangeEmailFormProps) {
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
   const [stepUpChallenge, setStepUpChallenge] = useState<StepUpChallenge | null>(null);
 
-  const handleSubmit = async (formData: FormData) => {
+  const handleSubmit = (formData: FormData) => {
     setFieldErrors({});
 
-    await formSend.send<ChangeEmailResult | undefined>(
+    formSend.send<ChangeEmailResult | undefined>(
       // a cleared step-up gate ends in a redirect to verify-otp that useServerFn already
       // navigated to, resolving this call with no value
       () => changeEmailAction({ data: formData }),
@@ -77,7 +77,7 @@ export function ChangeEmailForm(props: ChangeEmailFormProps) {
 
           setStepUpChallenge(null);
           setPendingFormData(null);
-          void handleSubmit(resubmission);
+          handleSubmit(resubmission);
         }}
       />
     );
@@ -94,7 +94,8 @@ export function ChangeEmailForm(props: ChangeEmailFormProps) {
         className={formStyles}
         onSubmit={(event) => {
           event.preventDefault();
-          void handleSubmit(new FormData(event.currentTarget));
+
+          handleSubmit(new FormData(event.currentTarget));
         }}
       >
         <Field

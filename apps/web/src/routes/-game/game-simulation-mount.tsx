@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useResyncStatus, useWriterGeneration } from '@vers/idle-client';
+import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useRef } from 'react';
 import { buildAvatarProgressionQueryOptions } from '../../lib/activity/build-avatar-progression-query-options';
 import { buildCurrentActivityQueryOptions } from '../../lib/activity/build-current-activity-query-options';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
-import { runIgnoringRejection } from '../../lib/idle/run-ignoring-rejection';
 import { sendIdleInitialize } from '../../lib/idle/send-idle-initialize';
 import { sendIdleReportOnline } from '../../lib/idle/send-idle-report-online';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
@@ -40,12 +40,12 @@ export function GameSimulationMount() {
 
     const timer = needsHandshake
       ? setInterval(() => {
-          runIgnoringRejection(sendIdleInitialize(client, signal));
+          ignoreRejection(sendIdleInitialize(client, signal), 'the next tick sends the call again');
         }, INITIALIZE_RETRY_MS)
       : undefined;
 
     if (needsHandshake) {
-      runIgnoringRejection(sendIdleInitialize(client, signal));
+      ignoreRejection(sendIdleInitialize(client, signal), 'the timer sends the call again');
     }
 
     return () => {
@@ -80,13 +80,14 @@ export function GameSimulationMount() {
 
     lastReportedGeneration.current = writerGeneration;
 
-    runIgnoringRejection(
+    ignoreRejection(
       sendIdleReportOnline(
         idleWorkerHandle.client,
         avatarID,
         claim,
         idleWorkerHandle.writerAbortSignal,
       ),
+      'a writer change aborts the call, and the new writer gets a report of its own',
     );
   }, [
     idleWorkerHandle.client,
@@ -135,7 +136,10 @@ export function GameSimulationMount() {
     const handleOnline = () => {
       // an automatic reconnect never claims the writer — the run may be live on another device
       if (client !== undefined && avatarID !== undefined) {
-        runIgnoringRejection(sendIdleReportOnline(client, avatarID, false, signal));
+        ignoreRejection(
+          sendIdleReportOnline(client, avatarID, false, signal),
+          'the worker also recovers on the first answer to its own retries',
+        );
       }
     };
 
@@ -156,14 +160,15 @@ export function GameSimulationMount() {
     }
 
     lastWorkerActivityID.current = workerActivityID;
-    void queryClient.invalidateQueries({ queryKey: buildActiveAvatarQueryOptions().queryKey });
+
+    queryClient.invalidateQueries({ queryKey: buildActiveAvatarQueryOptions().queryKey });
 
     if (avatarID !== undefined) {
-      void queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: buildCurrentActivityQueryOptions(avatarID).queryKey,
       });
 
-      void queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: buildAvatarProgressionQueryOptions(avatarID).queryKey,
       });
     }
@@ -176,14 +181,14 @@ export function GameSimulationMount() {
       return;
     }
 
-    void queryClient.invalidateQueries({ queryKey: buildActiveAvatarQueryOptions().queryKey });
+    queryClient.invalidateQueries({ queryKey: buildActiveAvatarQueryOptions().queryKey });
 
     if (avatarID !== undefined) {
-      void queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: buildCurrentActivityQueryOptions(avatarID).queryKey,
       });
 
-      void queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: buildAvatarProgressionQueryOptions(avatarID).queryKey,
       });
     }

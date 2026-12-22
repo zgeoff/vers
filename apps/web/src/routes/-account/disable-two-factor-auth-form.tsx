@@ -24,14 +24,14 @@ export function DisableTwoFactorAuthForm(props: DisableTwoFactorAuthFormProps) {
   const formSend = useFormSend();
   const [stepUpChallenge, setStepUpChallenge] = useState<StepUpChallenge | null>(null);
 
-  const handleSubmit = async (stepUpToken?: string) => {
+  const handleSubmit = (stepUpToken?: string) => {
     const formData = new FormData();
 
     if (stepUpToken !== undefined) {
       formData.set('stepUpToken', stepUpToken);
     }
 
-    await formSend.send<DisableTwoFactorAuthResult | undefined>(
+    formSend.send<DisableTwoFactorAuthResult | undefined>(
       // a cleared step-up gate followed by a successful disable ends in a redirect that
       // useServerFn already navigated to, resolving this call with no value
       () => disableTwoFactorAuthAction({ data: formData }),
@@ -65,7 +65,7 @@ export function DisableTwoFactorAuthForm(props: DisableTwoFactorAuthFormProps) {
         }}
         onVerified={(token) => {
           setStepUpChallenge(null);
-          void handleSubmit(token);
+          handleSubmit(token);
         }}
       />
     );
@@ -75,7 +75,9 @@ export function DisableTwoFactorAuthForm(props: DisableTwoFactorAuthFormProps) {
     <>
       <StatusButton
         disabled={formSend.isPending}
-        onClick={() => void handleSubmit()}
+        onClick={() => {
+          handleSubmit();
+        }}
         status={formSend.isPending ? StatusButton.Status.Pending : StatusButton.Status.Idle}
         type="button"
       >

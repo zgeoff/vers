@@ -644,7 +644,7 @@ test('it does not bounce back to the engagement screen once a remount finds the 
     // returning mid-run remounts the panel, which re-fires its start call and finds the same
     // activity attached. Observed through the rendered outcome, not navigate's own promise: that
     // promise settles only once the router goes idle, which a superseding transition can starve.
-    void rendered.router.navigate({ to: '/' });
+    rendered.router.navigate({ to: '/' });
 
     await waitFor(() => {
       expect(startActivity.mock.calls.length).toBeGreaterThan(1);
@@ -847,7 +847,7 @@ test('it does not bounce back to the engagement screen once a remount finds a co
       writerAbortSignal: new AbortController().signal,
     });
 
-    void rendered.router.navigate({ to: '/' });
+    rendered.router.navigate({ to: '/' });
 
     await waitFor(() => {
       expect(startActivity.mock.calls.length).toBeGreaterThan(1);
