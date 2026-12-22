@@ -60,9 +60,11 @@ export async function runResyncFlow(
 
     // An undelivered stop gates the whole resync: until the server row reads closed, the progress
     // fetch would find it active and plan a catch-up for a run the player already ended.
-    const stopFlush = await flushPendingStop(context);
+    await flushPendingStop(context);
 
-    if (stopFlush === 'undelivered') {
+    const heldStops = await context.getOutbox().readPendingStopIntents();
+
+    if (heldStops.some((stop) => stop.avatarID === avatarID)) {
       emitResyncStatus(context, buildResyncFailure(context, avatarID));
     } else {
       const reconstructed = await runResyncPass(context, avatarID, claim, signals);
@@ -421,8 +423,7 @@ async function applyHeadAttach(options: ApplyHeadAttachOptions): Promise<boolean
     return false;
   }
 
-  // a stop before the next checkpoint leaves the server's anchor here, except on a started
-  // checkpoint, which never moves it
+  // a stop before the next checkpoint leaves the server's anchor here
   if (reconstruction.lastCheckpoint.type !== ActivityCheckpointType.Started) {
     await context.getOutbox().writeNodeAnchor(activity.avatarID, activity.scopeID, {
       chainIndex: activity.startChainIndex + submission.appendedHead,

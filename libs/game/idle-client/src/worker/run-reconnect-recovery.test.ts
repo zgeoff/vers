@@ -4,7 +4,7 @@ import { ActivityFailureAction } from '@vers/idle-core';
 import { createAuthedServiceClient, createViewer } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeActivityStart } from '../submission/write-activity-start';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
@@ -142,7 +142,7 @@ test('it delivers a stop raised offline even when no resync follows', async () =
 
   expect(stopped.status).toBe('stopped');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });

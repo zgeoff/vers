@@ -5,7 +5,7 @@ import { createMockNodeSeed } from '../test-utils/factories/create-mock-node-see
 import { readAllActivityStarts } from './read-all-activity-starts';
 import { readLastStartedActivity } from './read-last-started-activity';
 import { readNodeSeed } from './read-node-seed';
-import { readPendingStopIntent } from './read-pending-stop-intent';
+import { readPendingStopIntents } from './read-pending-stop-intents';
 import { readQueuedCheckpoints } from './read-queued-checkpoints';
 import { removeOfflineWork } from './remove-offline-work';
 import { writeActivityStart } from './write-activity-start';
@@ -40,9 +40,9 @@ test('it discards the undelivered stop intent', async () => {
   await writePendingStopIntent({ activityID: 'act-stopped', avatarID: 'avatar-1' });
   await removeOfflineWork();
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it discards the last-started activity a later start would stamp as its predecessor', async () => {

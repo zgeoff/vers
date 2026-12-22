@@ -26,7 +26,7 @@ export interface Outbox {
   ) => Promise<LastStartedActivityPreference | undefined>;
   readonly readNextPredecessorID: (avatarID: string) => Promise<null | string>;
   readonly readNodeSeed: (avatarID: string, nodeID: string) => Promise<CachedNodeSeed | undefined>;
-  readonly readPendingStopIntent: () => Promise<PendingStopIntent | undefined>;
+  readonly readPendingStopIntents: () => Promise<ReadonlyArray<PendingStopIntent>>;
   readonly readQueuedCheckpoints: (
     activityID: string,
     limit?: number,

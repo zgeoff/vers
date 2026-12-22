@@ -294,3 +294,32 @@ test('it pays for a fight played after two start taps that failed with no connec
   expect(play.deliveredFights).toBe(2);
   expect(player.xp).toBe(play.deliveredXP);
 });
+
+test('it pays for two fights that were both stopped with no connection', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.dropConnection('laptop');
+  await world.passTime(5000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+  await world.restoreConnection('laptop');
+  await world.passTime(30_000);
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+  await world.passTime(360_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.missingFights).toStrictEqual([]);
+  expect(play.deliveredFights).toBe(3);
+  expect(player.xp).toBe(play.deliveredXP);
+});

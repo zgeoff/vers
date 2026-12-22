@@ -23,7 +23,7 @@ import { createCheckpointSubmitter } from '../submission/create-checkpoint-submi
 import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readFailureActionCache } from '../submission/read-failure-action-cache';
 import { readNodeSeed } from '../submission/read-node-seed';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeFailureActionCache } from '../submission/write-failure-action-cache';
@@ -959,12 +959,14 @@ test('it fails the resync as unreconstructed while a raised stop is undelivered 
 
   expect(ctx.context.getSimulation().activity).toBeNull();
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: 'activity_stopped',
-    avatarID: viewer.avatar.id,
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: 'activity_stopped',
+      avatarID: viewer.avatar.id,
+    },
+  ]);
 });
 
 test('it delivers the held stop before planning, leaving the stopped run cleared', async () => {
@@ -981,9 +983,9 @@ test('it delivers the held stop before planning, leaving the stopped run cleared
 
   expect(stopped.status).toBe('stopped');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
   expect(ctx.context.getSimulation().activity).toBeNull();
 });
 

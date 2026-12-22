@@ -26,6 +26,10 @@ export interface PendingStopIntent {
   readonly avatarID: string;
 }
 
+export interface PendingStopIntentsPreference {
+  readonly stops: ReadonlyArray<PendingStopIntent>;
+}
+
 export interface LastStartedActivityPreference {
   readonly avatarID: string;
   readonly lastActivityID: string;
@@ -67,6 +71,14 @@ export type { NodeSeed } from '@vers/contract-activity';
 
 export type CachedNodeSeed = Omit<NodeSeed, 'avatarID' | 'nodeID'>;
 
+export type PreferenceRecord =
+  | FailureActionPreference
+  | LastPlayedPreference
+  | LastStartedActivityPreference
+  | PendingStopIntent
+  | PendingStopIntentsPreference
+  | StartStampsPreference;
+
 export interface CheckpointQueueSchema extends DBSchema {
   'content-documents': {
     key: string;
@@ -91,12 +103,7 @@ export interface CheckpointQueueSchema extends DBSchema {
   };
   preferences: {
     key: string;
-    value:
-      | FailureActionPreference
-      | LastPlayedPreference
-      | LastStartedActivityPreference
-      | PendingStopIntent
-      | StartStampsPreference;
+    value: PreferenceRecord;
   };
 }
 

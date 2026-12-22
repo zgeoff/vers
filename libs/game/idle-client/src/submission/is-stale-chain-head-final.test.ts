@@ -12,7 +12,7 @@ test("it treats a refusal as final when the server's anchor sits behind the star
       checkpoints: [],
       row,
       starts: [row],
-      stopIntent: undefined,
+      stopIntents: [],
     }),
   ).toBeTrue();
 });
@@ -28,7 +28,7 @@ test("it keeps a refusal open while an admitted activity's checkpoints wait in t
       ],
       row,
       starts: [row],
-      stopIntent: undefined,
+      stopIntents: [],
     }),
   ).toBeFalse();
 });
@@ -46,7 +46,7 @@ test("it keeps a refusal open while a stop for another of the avatar's activitie
       checkpoints: [],
       row,
       starts: [row],
-      stopIntent: { activityID: 'act_stopped_offline', avatarID: 'avatar_stopping' },
+      stopIntents: [{ activityID: 'act_stopped_offline', avatarID: 'avatar_stopping' }],
     }),
   ).toBeFalse();
 });
@@ -80,7 +80,7 @@ test('it keeps a refusal open while an earlier pending start on the same node wa
       checkpoints: [],
       row,
       starts: [earlier, between, row],
-      stopIntent: undefined,
+      stopIntents: [],
     }),
   ).toBeFalse();
 });
@@ -118,7 +118,7 @@ test("it treats a refusal as final when the only other work is the start's own, 
       ],
       row,
       starts: [otherNode, row, later],
-      stopIntent: { activityID: row.id, avatarID: 'avatar_alone' },
+      stopIntents: [{ activityID: row.id, avatarID: 'avatar_alone' }],
     }),
   ).toBeTrue();
 });
@@ -136,7 +136,7 @@ test("it ignores another avatar's waiting stop", () => {
       checkpoints: [],
       row,
       starts: [row],
-      stopIntent: { activityID: 'act_theirs', avatarID: 'avatar_theirs' },
+      stopIntents: [{ activityID: 'act_theirs', avatarID: 'avatar_theirs' }],
     }),
   ).toBeTrue();
 });
@@ -157,7 +157,7 @@ test.each([
         ],
         row,
         starts: [row],
-        stopIntent: { activityID: 'act_admitted', avatarID: row.avatarID },
+        stopIntents: [{ activityID: 'act_admitted', avatarID: row.avatarID }],
       }),
     ).toBeTrue();
   },

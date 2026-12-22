@@ -22,7 +22,7 @@ export function createMemoryOutbox(): Outbox {
   let checkpoints: ReadonlyArray<QueuedCheckpoint> = [];
   let failureAction: FailureActionPreference | undefined;
   let lastPlayed: LastPlayedPreference | undefined;
-  let stopIntent: PendingStopIntent | undefined;
+  let stopIntents: ReadonlyArray<PendingStopIntent> = [];
   let stamps: StartStampsPreference | undefined;
 
   const setAnchor = (
@@ -59,7 +59,7 @@ export function createMemoryOutbox(): Outbox {
         ),
       ),
     readNodeSeed: (avatarID, nodeID) => Promise.resolve(nodes.get(buildNodeKey(avatarID, nodeID))),
-    readPendingStopIntent: () => Promise.resolve(stopIntent),
+    readPendingStopIntents: () => Promise.resolve(stopIntents),
     readQueuedCheckpoints: (activityID, limit) =>
       Promise.resolve(checkpoints.filter((row) => row.activityID === activityID).slice(0, limit)),
     readStartStamps: () => Promise.resolve(stamps),
@@ -95,9 +95,7 @@ export function createMemoryOutbox(): Outbox {
         failureAction = undefined;
       }
 
-      if (stopIntent !== undefined && avatarIDs.includes(stopIntent.avatarID)) {
-        stopIntent = undefined;
-      }
+      stopIntents = stopIntents.filter((stop) => !avatarIDs.includes(stop.avatarID));
 
       return Promise.resolve();
     },
@@ -146,15 +144,13 @@ export function createMemoryOutbox(): Outbox {
 
       failureAction = undefined;
       lastPlayed = undefined;
-      stopIntent = undefined;
+      stopIntents = [];
       stamps = undefined;
 
       return Promise.resolve();
     },
     removePendingStopIntent: (activityID) => {
-      if (stopIntent?.activityID === activityID) {
-        stopIntent = undefined;
-      }
+      stopIntents = stopIntents.filter((stop) => stop.activityID !== activityID);
 
       return Promise.resolve();
     },
@@ -217,7 +213,9 @@ export function createMemoryOutbox(): Outbox {
       return Promise.resolve();
     },
     writePendingStopIntent: (intent) => {
-      stopIntent = intent;
+      if (!stopIntents.some((stop) => stop.activityID === intent.activityID)) {
+        stopIntents = [...stopIntents, intent];
+      }
 
       return Promise.resolve();
     },

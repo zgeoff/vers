@@ -1,18 +1,41 @@
 import { isDefinedError, safe } from '@orpc/client';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import type { PendingStopIntent } from '../submission/types';
 import type { WorkerContext } from './types';
 
 export type PendingStopFlushOutcome = 'delivered' | 'none' | 'undelivered';
 
-const REFUSED_FLUSH_STATES: ReadonlySet<string> = new Set(['evicted', 'invalid']);
-
 export async function flushPendingStop(context: WorkerContext): Promise<PendingStopFlushOutcome> {
-  const intent = await context.getOutbox().readPendingStopIntent();
+  const intents = await context.getOutbox().readPendingStopIntents();
 
-  if (intent === undefined) {
+  if (intents.length === 0) {
     return 'none';
   }
 
+  const blockedAvatarIDs = new Set<string>();
+
+  // oldest first: the server admits an avatar's next fight only once the one before it has closed
+  for (const intent of intents) {
+    if (blockedAvatarIDs.has(intent.avatarID)) {
+      continue;
+    }
+
+    const isDelivered = await deliverStop(context, intent);
+
+    if (!isDelivered) {
+      blockedAvatarIDs.add(intent.avatarID);
+    }
+  }
+
+  return blockedAvatarIDs.size === 0 ? 'delivered' : 'undelivered';
+}
+
+const REFUSED_FLUSH_STATES: ReadonlySet<string> = new Set(['evicted', 'invalid']);
+
+async function deliverStop(
+  context: WorkerContext,
+  intent: Readonly<PendingStopIntent>,
+): Promise<boolean> {
   const submitter = context.getSubmitter();
 
   // the server admits a start only on the anchor its predecessor's last checkpoint leaves, so a run
@@ -30,7 +53,7 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
     .find((state) => state.activityID === intent.activityID)?.state;
 
   if (remaining.length > 0 && flushState !== undefined && !REFUSED_FLUSH_STATES.has(flushState)) {
-    return 'undelivered';
+    return false;
   }
 
   // a fight stopped before its first checkpoint has nothing to settle, so its start is never sent
@@ -51,12 +74,12 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
     isDefinedError(error) && (error.code === 'NOT_FOUND' || error.code === 'SESSION_EVICTED');
 
   if (error !== null && !superseded) {
-    return 'undelivered';
+    return false;
   }
 
   await context.getOutbox().removePendingStopIntent(intent.activityID);
 
-  return 'delivered';
+  return true;
 }
 
 // oldest first, back to the first activity the server already admitted, which holds no start row

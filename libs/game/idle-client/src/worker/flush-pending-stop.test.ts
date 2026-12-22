@@ -10,7 +10,7 @@ import { createCheckpointSubmitter } from '../submission/create-checkpoint-submi
 import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readActivityStart } from '../submission/read-activity-start';
 import { readLastStartedActivity } from '../submission/read-last-started-activity';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeActivityStart } from '../submission/write-activity-start';
@@ -59,9 +59,9 @@ test('it flushes the queue, stops the row, and releases the intent', async () =>
 
   expect(row.status).toBe('stopped');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it delivers the queue a worker before a reload left for the stopped row before it stops the row', async () => {
@@ -221,12 +221,12 @@ test('it keeps the row open, the intent, and the queue when the queue a reload l
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
   const remaining = await readQueuedCheckpoints(activity.id);
 
   expect(outcome).toBe('undelivered');
   expect(row?.status).toBe('active');
-  expect(intent).toStrictEqual({ activityID: activity.id, avatarID: viewer.avatar.id });
+  expect(intents).toStrictEqual([{ activityID: activity.id, avatarID: viewer.avatar.id }]);
   expect(remaining).toStrictEqual([{ ...queued, activityID: activity.id }]);
 });
 
@@ -242,9 +242,9 @@ test('it treats a missing row as delivered and releases the intent', async () =>
 
   expect(outcome).toBe('delivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it never touches a row other than the targeted one', async () => {
@@ -288,12 +288,14 @@ test('it keeps the intent held on a transport failure', async () => {
 
   expect(outcome).toBe('undelivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: 'activity_1',
-    avatarID: 'avatar_1',
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: 'activity_1',
+      avatarID: 'avatar_1',
+    },
+  ]);
 });
 
 test('it keeps the intent held when the session is not recognized', async () => {
@@ -305,12 +307,14 @@ test('it keeps the intent held when the session is not recognized', async () => 
 
   expect(outcome).toBe('undelivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: 'activity_1',
-    avatarID: 'avatar_1',
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: 'activity_1',
+      avatarID: 'avatar_1',
+    },
+  ]);
 });
 
 test('it releases a stop another writer superseded, leaving the row active', async () => {
@@ -338,9 +342,9 @@ test('it releases a stop another writer superseded, leaving the row active', asy
 
   expect(outcome).toBe('delivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
@@ -376,4 +380,32 @@ test('it removes the start of a fight stopped before its first checkpoint, so th
     avatarID: viewer.avatar.id,
     lastActivityID: 'act_played',
   });
+});
+
+test('it delivers the stops of one avatar while another avatar holds one that cannot be delivered', async () => {
+  const viewer = await createViewer();
+
+  const activity = await db.activityCollection.create({
+    avatarID: viewer.avatar.id,
+    status: 'active',
+  });
+
+  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
+
+  network.use(
+    mockActivityService.stopActivity.handler((opts) =>
+      opts.input.avatarID === viewer.avatar.id
+        ? createMockActivityData({ id: activity.id })
+        : HttpResponse.error(),
+    ),
+  );
+
+  await writePendingStopIntent({ activityID: 'activity_stuck', avatarID: 'avatar_stuck' });
+  await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
+
+  const outcome = await flushPendingStop(context);
+  const intents = await readPendingStopIntents();
+
+  expect(outcome).toBe('undelivered');
+  expect(intents).toStrictEqual([{ activityID: 'activity_stuck', avatarID: 'avatar_stuck' }]);
 });

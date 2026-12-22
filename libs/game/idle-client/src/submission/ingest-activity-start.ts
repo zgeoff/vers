@@ -227,13 +227,13 @@ async function resolveStaleChainHead(
   const anchor = refused.anchor;
   const refusal = refused.refusal;
 
-  const [starts, checkpoints, stopIntent] = await Promise.all([
+  const [starts, checkpoints, stopIntents] = await Promise.all([
     outbox.readAllActivityStarts(),
     outbox.readAllQueuedCheckpoints(),
-    outbox.readPendingStopIntent(),
+    outbox.readPendingStopIntents(),
   ]);
 
-  if (!isStaleChainHeadFinal({ anchor, checkpoints, row, starts, stopIntent })) {
+  if (!isStaleChainHeadFinal({ anchor, checkpoints, row, starts, stopIntents })) {
     return { outcome: 'deferred', refusal };
   }
 

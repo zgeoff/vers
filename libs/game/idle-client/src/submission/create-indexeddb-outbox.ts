@@ -9,7 +9,7 @@ import { readLastPlayed } from './read-last-played';
 import { readLastStartedActivity } from './read-last-started-activity';
 import { readNextPredecessorID } from './read-next-predecessor-id';
 import { readNodeSeed } from './read-node-seed';
-import { readPendingStopIntent } from './read-pending-stop-intent';
+import { readPendingStopIntents } from './read-pending-stop-intents';
 import { readQueuedCheckpoints } from './read-queued-checkpoints';
 import { readStartStamps } from './read-start-stamps';
 import { removeActivityStart } from './remove-activity-start';
@@ -43,7 +43,7 @@ export function createIndexedDBOutbox(): Outbox {
     readLastStartedActivity,
     readNextPredecessorID,
     readNodeSeed,
-    readPendingStopIntent,
+    readPendingStopIntents,
     readQueuedCheckpoints,
     readStartStamps,
     removeActivityStart,

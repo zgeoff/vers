@@ -7,7 +7,7 @@ import { readAllActivityStarts } from './read-all-activity-starts';
 import { readFailureActionCache } from './read-failure-action-cache';
 import { readLastStartedActivity } from './read-last-started-activity';
 import { readNodeSeed } from './read-node-seed';
-import { readPendingStopIntent } from './read-pending-stop-intent';
+import { readPendingStopIntents } from './read-pending-stop-intents';
 import { readQueuedCheckpoints } from './read-queued-checkpoints';
 import { readStartStamps } from './read-start-stamps';
 import { removeAvatarOfflineWork } from './remove-avatar-offline-work';
@@ -70,18 +70,18 @@ test('it discards the stop intent of a named avatar', async () => {
   await writePendingStopIntent({ activityID: 'act-stopped', avatarID: 'avatar-owned' });
   await removeAvatarOfflineWork(['avatar-owned']);
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it keeps the stop intent of another avatar', async () => {
   await writePendingStopIntent({ activityID: 'act-stopped', avatarID: 'avatar-foreign' });
   await removeAvatarOfflineWork(['avatar-owned']);
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({ activityID: 'act-stopped', avatarID: 'avatar-foreign' });
+  expect(intents).toStrictEqual([{ activityID: 'act-stopped', avatarID: 'avatar-foreign' }]);
 });
 
 test('it discards the cached failure action of a named avatar', async () => {
