@@ -53,9 +53,11 @@ test('it returns to the form with a failure message when the resubmission after 
     () => Promise.reject(new Error('Service Unavailable')),
   ]);
 
+  const action = mock(() => answer()());
+
   const rendered = renderWithRouter(
     <DisableTwoFactorAuthForm
-      action={() => answer()()}
+      action={action}
       verifyStepUpAction={() => Promise.resolve({ status: 'verified', token: 'token-1' })}
     />,
   );
@@ -72,6 +74,7 @@ test('it returns to the form with a failure message when the resubmission after 
 
   expect(alert).toHaveTextContent('Something went wrong. Please try again.');
   expect(rendered.getByRole('button', { name: 'Disable 2FA' })).not.toBeDisabled();
+  expect(action).toHaveBeenCalledTimes(2);
 });
 
 test('it returns to the form with a message when the step-up transaction is gone', async () => {
