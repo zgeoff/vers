@@ -10,7 +10,7 @@ export function createStubActivityProxy(actingUserID: string): HttpHandler {
 
   // answers at the path the worker's own service client posts to, resolving the session to the
   // given user the way app-web's proxy resolves its cookie
-  return http.all(`${self.location.origin}${PROXY_PREFIX}/*`, async (info) => {
+  return http.all(`${globalThis.location.origin}${PROXY_PREFIX}/*`, async (info) => {
     const handled = await rpcHandler.handle(info.request, {
       context: { actingUserID },
       prefix: PROXY_PREFIX,

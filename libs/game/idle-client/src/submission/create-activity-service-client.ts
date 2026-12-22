@@ -53,7 +53,7 @@ export function createActivityServiceClient(
       options.context?.traceparent === undefined
         ? {}
         : { traceparent: options.context.traceparent },
-    url: `${self.location.origin}/api/rpc/activity`,
+    url: `${globalThis.location.origin}/api/rpc/activity`,
   });
 
   return createORPCClient(link);

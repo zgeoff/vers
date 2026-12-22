@@ -461,8 +461,8 @@ export function createWorkerRuntime(options: CreateWorkerRuntimeOptions = {}): W
     getLifecycle().send({ type: 'OFFLINE' });
   };
 
-  self.addEventListener('online', handleOnline);
-  self.addEventListener('offline', handleOffline);
+  globalThis.addEventListener('online', handleOnline);
+  globalThis.addEventListener('offline', handleOffline);
 
   const stop = () => {
     stopped = true;
@@ -471,8 +471,8 @@ export function createWorkerRuntime(options: CreateWorkerRuntimeOptions = {}): W
     // turn and fail through its own entry check on the aborted cancel signal; stopping the actor
     // would strand that caller awaiting a deferred nothing settles
     shutdownController.abort();
-    self.removeEventListener('online', handleOnline);
-    self.removeEventListener('offline', handleOffline);
+    globalThis.removeEventListener('online', handleOnline);
+    globalThis.removeEventListener('offline', handleOffline);
     broadcastChannel.close();
   };
 
