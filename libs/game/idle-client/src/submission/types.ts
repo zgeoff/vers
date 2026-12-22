@@ -26,7 +26,7 @@ export interface PendingStopIntent {
   readonly avatarID: string;
 }
 
-export interface PendingStopIntentsPreference {
+interface PendingStopIntentsPreference {
   readonly stops: ReadonlyArray<PendingStopIntent>;
 }
 
