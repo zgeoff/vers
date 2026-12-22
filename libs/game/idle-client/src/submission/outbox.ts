@@ -2,6 +2,7 @@ import type { ActivityData, CheckpointBatchEntry, ContentDocument } from '@vers/
 import type {
   CachedNodeSeed,
   FailureActionPreference,
+  LastPlayedPreference,
   LastStartedActivityPreference,
   NodeAnchorAdvance,
   NodeSeedAnchor,
@@ -19,6 +20,7 @@ export interface Outbox {
     contentVersion: string,
   ) => Promise<ContentDocument | undefined>;
   readonly readFailureActionCache: () => Promise<FailureActionPreference | undefined>;
+  readonly readLastPlayed: () => Promise<LastPlayedPreference | undefined>;
   readonly readLastStartedActivity: (
     avatarID: string,
   ) => Promise<LastStartedActivityPreference | undefined>;
@@ -63,6 +65,7 @@ export interface Outbox {
     activityID: string,
     entry: Readonly<CheckpointBatchEntry>,
     advance?: Readonly<NodeAnchorAdvance>,
+    playedAtMs?: number,
   ) => Promise<void>;
   readonly writeRewoundNodeAnchor: (
     avatarID: string,

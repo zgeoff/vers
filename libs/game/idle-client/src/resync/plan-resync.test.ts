@@ -122,3 +122,27 @@ test('it honours an injected cap', () => {
 
   expect(plan).toMatchObject({ budgetMs: 60_000, kind: 'fast-forward' });
 });
+
+test('it measures the gap from the last play on this device over the time the server heard of it', () => {
+  const serverTime = new Date('2026-07-14T12:00:00Z');
+
+  const activity = createMockActivityData({ appendedAt: serverTime });
+
+  const plan = planResync({
+    awayMs: 600_000,
+    mayWrite: true,
+    progress: createMockLatestActivityProgress({ activity, serverTime }),
+  });
+
+  expect(plan).toMatchObject({ budgetMs: 600_000, kind: 'fast-forward' });
+});
+
+test('it never budgets past the time the server would accept', () => {
+  const plan = planResync({
+    awayMs: 7_200_000,
+    mayWrite: true,
+    progress: createMockLatestActivityProgress({ simBudgetMs: 900_000 }),
+  });
+
+  expect(plan).toMatchObject({ budgetMs: 900_000, kind: 'fast-forward' });
+});

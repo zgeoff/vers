@@ -5,6 +5,7 @@ import { readActivityStart } from './read-activity-start';
 import { readAllActivityStarts } from './read-all-activity-starts';
 import { readAllQueuedCheckpoints } from './read-all-queued-checkpoints';
 import { readFailureActionCache } from './read-failure-action-cache';
+import { readLastPlayed } from './read-last-played';
 import { readLastStartedActivity } from './read-last-started-activity';
 import { readNextPredecessorID } from './read-next-predecessor-id';
 import { readNodeSeed } from './read-node-seed';
@@ -38,6 +39,7 @@ export function createIndexedDBOutbox(): Outbox {
     readAllQueuedCheckpoints,
     readCachedContentDocument,
     readFailureActionCache,
+    readLastPlayed,
     readLastStartedActivity,
     readNextPredecessorID,
     readNodeSeed,

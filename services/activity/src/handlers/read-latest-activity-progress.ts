@@ -10,6 +10,7 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import { loadOptimisticBuild } from '../load-optimistic-build';
+import { pickSimTimeCreditRate } from '../pick-sim-time-credit-rate';
 import type { EmptyErrorPayload, MissingSessionPayload } from '../types';
 import { toActivityData } from './to-activity-data';
 import { toCheckpointData } from './to-checkpoint-data';
@@ -34,6 +35,7 @@ interface ReadLatestActivityProgressResult {
   readonly isWriter: boolean;
   readonly optimisticBuild: BuildSnapshot;
   readonly serverTime: Date;
+  readonly simBudgetMs: number;
   readonly verifiedHead: number;
 }
 
@@ -49,7 +51,12 @@ export async function readLatestActivityProgress(
     .selectFrom('activities')
     .innerJoin('avatars', 'avatars.id', 'activities.avatarId')
     .selectAll('activities')
-    .select('avatars.failureAction')
+    .select([
+      'avatars.failureAction',
+      'avatars.isQa',
+      'avatars.simBudgetMs',
+      'avatars.simMeteredAt',
+    ])
 
     // Cast to the row's timestamp column type so the driver parses the clock and the activity's
     // timestamps identically regardless of session timezone — clients subtract the two.
@@ -77,6 +84,12 @@ export async function readLatestActivityProgress(
   // record of the previous run mints from the server's own fold
   const optimistic = await loadOptimisticBuild(db, opts.input.avatarID);
 
+  const serverTime = z.date().parse(row.serverTime);
+
+  const accruedMs =
+    Number(row.simBudgetMs) +
+    (serverTime.getTime() - row.simMeteredAt.getTime()) * pickSimTimeCreditRate(row);
+
   return {
     activity: toActivityData(row),
     anchor: anchor === undefined ? null : toCheckpointData(anchor),
@@ -84,7 +97,8 @@ export async function readLatestActivityProgress(
     failureAction: row.failureAction,
     isWriter: row.writerSessionId === null || row.writerSessionId === opts.context.actingSessionID,
     optimisticBuild: { level: buildLevelFromXP(optimistic.totalXP), xp: optimistic.totalXP },
-    serverTime: z.date().parse(row.serverTime),
+    serverTime,
+    simBudgetMs: Math.max(0, Math.floor(accruedMs)),
     verifiedHead: row.verifiedHead,
   };
 }

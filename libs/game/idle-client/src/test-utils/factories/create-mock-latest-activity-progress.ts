@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
 import { buildLevelFromXP } from '@vers/idle-core';
 import type { LatestActivityProgress } from '../../resync/types';
@@ -16,6 +17,7 @@ export function createMockLatestActivityProgress(
     isWriter: true,
     optimisticBuild: { level: buildLevelFromXP(xp), xp },
     serverTime: faker.date.recent(),
+    simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
     verifiedHead: 0,
     ...overrides,
   };

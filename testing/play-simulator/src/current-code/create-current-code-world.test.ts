@@ -169,3 +169,47 @@ test('it saves the first fight on a second device that stopped the one it took o
 
   expect(play.missingFights).toStrictEqual([]);
 });
+
+test('it plays out the time away when the last checkpoints were unsent at close', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.closeTab('laptop');
+  await world.passTime(600_000);
+  await world.openTab('laptop');
+  await world.passTime(5000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  // a second device that catches up on the same ten minutes earns 2275
+  expect(player.xp).toBeGreaterThan(1000);
+});
+
+test('it plays out the time away in a fight that started with no connection', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.closeTab('laptop');
+  await world.passTime(600_000);
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.passTime(5000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(player.heldFights).toStrictEqual([]);
+  expect(player.xp).toBeGreaterThan(1000);
+});

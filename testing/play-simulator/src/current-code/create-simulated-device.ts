@@ -415,8 +415,8 @@ function createObservedOutbox(options: SimulatedDeviceOptions): Outbox {
 
       await outbox.writeMintedActivityStart(row);
     },
-    writeQueuedCheckpoint: async (activityID, entry, advance) => {
-      await outbox.writeQueuedCheckpoint(activityID, entry, advance);
+    writeQueuedCheckpoint: async (activityID, entry, advance, playedAtMs) => {
+      await outbox.writeQueuedCheckpoint(activityID, entry, advance, playedAtMs);
 
       options.ledger.recordSaved(options.name, activityID, entry);
     },

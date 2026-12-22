@@ -282,6 +282,9 @@ export function createPlayClient(options: CreatePlayClientOptions): PlayClient {
     client,
     outbox,
     timers: clock,
+
+    // play still owed to the loop has not happened yet, so it is not part of what was played
+    getPlayedAtMs: () => clock.now() - accumulator / simulationSpeed,
     createTrace: options.createTrace,
     ingestActivityStart: (activityID) => ingestAndBroadcastActivityStart(context, activityID),
     ...(options.journal === undefined ? {} : { journal: options.journal }),

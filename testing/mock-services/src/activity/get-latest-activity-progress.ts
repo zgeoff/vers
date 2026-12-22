@@ -1,3 +1,4 @@
+import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import * as db from '../db';
 import { os } from './os';
 import { readOptimisticBuild } from './read-optimistic-build';
@@ -47,6 +48,9 @@ export const getLatestActivityProgress = os.getLatestActivityProgress.handler((o
 
     optimisticBuild: readOptimisticBuild({ avatarID: avatar.id, settledXP: avatar.xp }),
     serverTime: new Date(),
+
+    // the mock backend meters no simulated time, so a catch-up may use the whole cap
+    simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
     verifiedHead: latest.verifiedHead,
   };
 });

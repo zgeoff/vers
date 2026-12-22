@@ -4,6 +4,7 @@ import type { Outbox } from '../submission/outbox';
 import { pickChainTipID } from '../submission/pick-chain-tip-id';
 import type {
   FailureActionPreference,
+  LastPlayedPreference,
   LastStartedActivityPreference,
   NodeSeed,
   NodeSeedAnchor,
@@ -20,6 +21,7 @@ export function createMemoryOutbox(): Outbox {
 
   let checkpoints: ReadonlyArray<QueuedCheckpoint> = [];
   let failureAction: FailureActionPreference | undefined;
+  let lastPlayed: LastPlayedPreference | undefined;
   let stopIntent: PendingStopIntent | undefined;
   let stamps: StartStampsPreference | undefined;
 
@@ -47,6 +49,7 @@ export function createMemoryOutbox(): Outbox {
     readAllQueuedCheckpoints: () => Promise.resolve([...checkpoints]),
     readCachedContentDocument: (contentVersion) => Promise.resolve(documents.get(contentVersion)),
     readFailureActionCache: () => Promise.resolve(failureAction),
+    readLastPlayed: () => Promise.resolve(lastPlayed),
     readLastStartedActivity: (avatarID) => Promise.resolve(lastStarted.get(avatarID)),
     readNextPredecessorID: (avatarID) =>
       Promise.resolve(
@@ -132,6 +135,7 @@ export function createMemoryOutbox(): Outbox {
       nodes.clear();
 
       failureAction = undefined;
+      lastPlayed = undefined;
       stopIntent = undefined;
       stamps = undefined;
 
@@ -177,6 +181,8 @@ export function createMemoryOutbox(): Outbox {
       starts.set(row.id, row);
       lastStarted.set(row.avatarID, { avatarID: row.avatarID, lastActivityID: row.id });
 
+      lastPlayed = { activityID: row.id, playedAtMs: row.createdAt.getTime(), version: 0 };
+
       return Promise.resolve();
     },
     writeNodeAnchor: (avatarID, nodeID, anchor) => {
@@ -205,12 +211,16 @@ export function createMemoryOutbox(): Outbox {
 
       return Promise.resolve();
     },
-    writeQueuedCheckpoint: (activityID, entry, advance) => {
+    writeQueuedCheckpoint: (activityID, entry, advance, playedAtMs) => {
       const others = checkpoints.filter(
         (row) => row.activityID !== activityID || row.version !== entry.version,
       );
 
       checkpoints = [...others, { ...entry, activityID }];
+
+      if (playedAtMs !== undefined) {
+        lastPlayed = { activityID, playedAtMs, version: entry.version };
+      }
 
       if (advance !== undefined) {
         setAnchor(

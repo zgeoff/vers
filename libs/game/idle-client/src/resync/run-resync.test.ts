@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
+import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { ActivityFailureAction } from '@vers/idle-core';
 import {
   createMockActivityInput,
@@ -548,6 +549,7 @@ test('it resolves active-elsewhere without claiming when another session holds t
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
     mockActivityService.resumeActivity.handler((opts) => {
@@ -610,6 +612,7 @@ test('it takes over the writer before planning when claiming a run another sessi
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
     mockActivityService.resumeActivity.handler((opts) => {
@@ -729,6 +732,7 @@ test('it refetches after a claim that reveals appends the fetch missed', async (
         isWriter: fetches > 1,
         optimisticBuild: { level: 1, xp: 0 },
         serverTime: new Date(),
+        simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
         verifiedHead: 0,
       };
     }),
@@ -793,6 +797,7 @@ test('it plans the terminal outcome without claiming when the run ends before th
         isWriter: false,
         optimisticBuild: { level: 1, xp: 0 },
         serverTime: new Date(),
+        simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
         verifiedHead: 0,
       };
     }),
@@ -857,6 +862,7 @@ test('it drains a stale fork before claiming, so the fork lands as an eviction, 
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
     mockActivityService.trackActivityProgress.handler((opts) => {
@@ -926,6 +932,7 @@ test('it reports a lost writer for a live run another session took, then resolve
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
   );
@@ -991,6 +998,7 @@ test('it yields to a third session that claims over this one before the refetch'
         isWriter: false,
         optimisticBuild: { level: 1, xp: 0 },
         serverTime: new Date(),
+        simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
         verifiedHead: 0,
       };
     }),

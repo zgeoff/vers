@@ -1,5 +1,6 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import type { ErrorEvent } from '@sentry/browser';
+import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
 import { createMockEncounterContent } from '@vers/game-utils/test-utils';
 import type { ActivityCheckpoint } from '@vers/idle-core';
@@ -1003,6 +1004,7 @@ test('it abandons the install when a stop lands mid-resync', async () => {
         isWriter: true,
         optimisticBuild: { level: 1, xp: 0 },
         serverTime: new Date(),
+        simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
         verifiedHead: 0,
       };
     }),
@@ -1088,6 +1090,7 @@ test('it broadcasts the displacement and clears a live sim the writer was taken 
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
   );
@@ -1153,6 +1156,7 @@ test('it holds a claiming request behind an in-flight resync and claims once it 
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
     mockActivityService.resumeActivity.handler((opts) => {

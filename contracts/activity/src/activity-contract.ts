@@ -311,6 +311,9 @@ export const activityContract = {
         optimisticBuild: BuildSnapshotSchema,
 
         serverTime: z.date(),
+
+        // the simulated time the server would accept from this avatar now
+        simBudgetMs: z.int(),
         verifiedHead: z.int(),
       }),
     )

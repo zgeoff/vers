@@ -165,6 +165,7 @@ async function runResyncPass(
     },
     signal: signals.cancel,
     createID: context.createID,
+    now: context.getClock().now,
     outbox: context.getOutbox(),
     submitter: context.getSubmitter(),
   });

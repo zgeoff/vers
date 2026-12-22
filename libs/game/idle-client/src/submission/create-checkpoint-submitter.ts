@@ -64,6 +64,9 @@ interface CreateCheckpointSubmitterOptions {
 
   readonly createTrace?: () => TraceContext;
 
+  // the moment that the play now being simulated stands for
+  readonly getPlayedAtMs?: () => number;
+
   readonly timers?: Pick<Clock, 'schedule'>;
 
   readonly onAcked?: (activityID: string, appendedHead: number) => void;
@@ -352,6 +355,7 @@ export function createCheckpointSubmitter(
         activityID,
         entry,
         buildNodeAnchorAdvance(cursor, entry.version, entry.payload),
+        (options.getPlayedAtMs ?? systemClock.now)(),
       );
     } catch (error) {
       const failure = new JournalWriteError(

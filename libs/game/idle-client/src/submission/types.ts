@@ -31,6 +31,13 @@ export interface LastStartedActivityPreference {
   readonly lastActivityID: string;
 }
 
+// the newest play this device holds a record of, which outlives its delivery
+export interface LastPlayedPreference {
+  readonly activityID: string;
+  readonly playedAtMs: number;
+  readonly version: number;
+}
+
 export interface NodeSeedAnchor {
   readonly chainIndex: number;
   readonly nextSeed: string;
@@ -86,6 +93,7 @@ export interface CheckpointQueueSchema extends DBSchema {
     key: string;
     value:
       | FailureActionPreference
+      | LastPlayedPreference
       | LastStartedActivityPreference
       | PendingStopIntent
       | StartStampsPreference;

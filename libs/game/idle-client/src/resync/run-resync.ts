@@ -1,9 +1,10 @@
 import { isDefinedError, safe } from '@orpc/client';
 import type { ActivityData } from '@vers/contract-activity';
 import type { ActivityInput, AvatarData, SimulationInputSource } from '@vers/idle-core';
+import { systemClock } from '@zgeoff/std';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
 import type { Outbox } from '../submission/outbox';
-import type { ActivityServiceClient } from '../submission/types';
+import type { ActivityServiceClient, LastPlayedPreference } from '../submission/types';
 import { planResync } from './plan-resync';
 import { runFastForward } from './run-fast-forward';
 import type { FastForwardProgress, LatestActivityProgress, ResyncResult } from './types';
@@ -32,6 +33,8 @@ interface RunResyncOptions {
   readonly deliverWaitingStarts?: () => Promise<boolean>;
 
   readonly isActivityLive?: (activityID: string) => boolean;
+
+  readonly now?: () => number;
 
   readonly onProgress?: (progress: FastForwardProgress) => void;
 
@@ -113,7 +116,10 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
 
   await options.onProgressFetched?.(progress);
 
+  const lastPlayed = await options.outbox.readLastPlayed();
+
   const plan = planResync({
+    awayMs: pickAwayMs(progress, lastPlayed, (options.now ?? systemClock.now)()),
     mayWrite,
     progress,
     ...(options.capMs !== undefined && { capMs: options.capMs }),
@@ -209,4 +215,16 @@ async function claimActivityWriter(
   }
 
   return activity;
+}
+
+// a record of any other head says nothing here: another device played past it, or this one never did
+function pickAwayMs(
+  progress: Readonly<LatestActivityProgress>,
+  lastPlayed: LastPlayedPreference | undefined,
+  nowMs: number,
+): number | undefined {
+  const isHead =
+    lastPlayed?.activityID === progress.activity.id && lastPlayed.version === progress.appendedHead;
+
+  return isHead ? nowMs - lastPlayed.playedAtMs : undefined;
 }
