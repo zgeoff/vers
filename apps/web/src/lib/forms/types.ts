@@ -1,7 +1,7 @@
 import type { SubmissionResult } from '@conform-to/react';
 import type { SyntheticEvent } from 'react';
 
-interface FormActionInput {
+export interface FormActionInput {
   readonly data: FormData;
 }
 

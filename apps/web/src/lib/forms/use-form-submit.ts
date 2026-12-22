@@ -2,6 +2,7 @@ import { parse } from '@conform-to/react';
 import type { SubmissionResult } from '@conform-to/react';
 import type { SyntheticEvent } from 'react';
 import { useState } from 'react';
+import { GENERIC_SUBMIT_ERROR } from './constants';
 import type { FormAction, FormSubmission, FormSubmitContext } from './types';
 
 export function useFormSubmit(
@@ -53,8 +54,6 @@ export function useFormSubmit(
 
   return { isPending, lastResult: dispatchedResult ?? lastResult, onSubmit };
 }
-
-const GENERIC_SUBMIT_ERROR = 'Something went wrong. Please try again.';
 
 // A result Conform re-applies mid-session must carry the submitted values as `initialValue`, or
 // its update path reads the absence as a reset and drops the error. A raw `Response` or a thrown
