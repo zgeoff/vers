@@ -1,5 +1,5 @@
 import { css, cx } from '@vers/styled-system/css';
-import { ignoreRejection } from '@zgeoff/std';
+import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import * as React from 'react';
 import { Icon } from '../icon/icon';
 import { Text } from '../text/text';
@@ -53,13 +53,16 @@ export function SingleLineCode(props: React.HTMLAttributes<HTMLElement>) {
 
     setCopyFailed(false);
 
-    try {
-      await navigator.clipboard.writeText(codeRef.current?.textContent ?? '');
-    } catch {
-      if (copy === latestCopy.current) {
-        setCopyFailed(true);
-      }
+    const write = await toSettledResult(writeCode());
+
+    if (write.status === 'rejected' && copy === latestCopy.current) {
+      setCopyFailed(true);
     }
+  };
+
+  // async, so a browser with no clipboard API rejects here too, where the failure is read
+  const writeCode = async () => {
+    await navigator.clipboard.writeText(codeRef.current?.textContent ?? '');
   };
 
   const handleCopyToClipboard = () => {
