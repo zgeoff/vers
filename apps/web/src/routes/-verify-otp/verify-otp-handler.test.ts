@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
@@ -56,7 +56,9 @@ test('it reports a form error for a code that fails verification', async () => {
   expect(outcome.value.error).toStrictEqual({ '': ['Invalid or expired code'] });
 });
 
-test('it throws when the code check fails to run, rather than reporting the code as wrong', () => {
+test('it throws when the code check fails to run, rather than reporting the code as wrong', async () => {
+  const signedIn = await createSignedInUser();
+
   const mockVerification = buildContractMock({
     baseUrl: SERVICE_URLS.verification,
     contract: verificationContract,
@@ -69,7 +71,7 @@ test('it throws when the code check fails to run, rather than reporting the code
     }),
   );
 
-  const promise = withRequestContext({}, () =>
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyOTPHandler(
       buildFormData({ code: '123456', target: 'wren@vers.test', type: 'change-email' }),
     ),
@@ -187,23 +189,61 @@ test('it rejects a 2FA login carrying a target other than the pending session ow
   expect(outcome.value.error).toStrictEqual({ '': ['Invalid or expired code'] });
 });
 
-test('it throws for a 2fa-setup verify, which this route does not support', async () => {
-  await db.verificationCollection.create({
-    code: '555555',
-    target: 'user_2fa_setup',
-    type: '2fa-setup',
+test('it answers a 2fa-setup submission as an invalid code and runs no code check', async () => {
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
   });
 
-  const promise = withRequestContext({}, () =>
+  const onVerifyCode = mock(() => {});
+
+  network.use(
+    mockVerification.verifyCode.handler((opts) => {
+      onVerifyCode();
+      throw opts.errors.INVALID_CODE({ data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext({}, () =>
     verifyOTPHandler(
       buildFormData({ code: '555555', target: 'user_2fa_setup', type: '2fa-setup' }),
     ),
   );
 
-  expect(promise).rejects.toThrowWithMessage(
-    Error,
-    'this verification type is not supported by the verify-otp route',
+  invariant(!(outcome.value instanceof Response), 'expected a submission result');
+
+  expect(outcome.value.error).toStrictEqual({ '': ['Invalid code'] });
+  expect(onVerifyCode).not.toHaveBeenCalled();
+});
+
+test('it sends a signed-out caller to login on a change-email submission and keeps the code', async () => {
+  await db.verificationCollection.create({
+    code: '888888',
+    target: 'verify-otp-signed-out@vers.test',
+    type: 'change-email',
+  });
+
+  const promise = withRequestContext({}, () =>
+    verifyOTPHandler(
+      buildFormData({
+        code: '888888',
+        target: 'verify-otp-signed-out@vers.test',
+        type: 'change-email',
+      }),
+    ),
   );
+
+  // the read below must observe the rejected call's effects settled
+  await promise.catch(() => {});
+
+  expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2F' } });
+
+  expect(
+    db.verificationCollection.findFirst((query) =>
+      query.where({ target: 'verify-otp-signed-out@vers.test' }),
+    ),
+  ).toMatchObject({ type: 'change-email' });
 });
 
 test('it applies a confirmed email change for the signed-in caller', async () => {

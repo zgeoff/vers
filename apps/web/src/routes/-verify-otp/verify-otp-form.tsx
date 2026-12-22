@@ -3,7 +3,6 @@ import type { SubmissionResult } from '@conform-to/react';
 import { getZodConstraint, parseWithZod } from '@conform-to/zod/v4';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import type { VerificationType } from '@vers/contract-verification';
 import { Brand, Heading, OTPField, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { useEffect, useRef } from 'react';
@@ -12,6 +11,7 @@ import type { FormAction } from '../../lib/forms/types';
 import { useFormSubmit } from '../../lib/forms/use-form-submit';
 import { verifyOTP } from './verify-otp';
 import { VerifyOTPFormSchema } from './verify-otp-form-schema';
+import type { VerifyOTPType } from './verify-otp-type-schema';
 
 interface VerifyOTPFormProps {
   readonly action?: FormAction;
@@ -20,29 +20,25 @@ interface VerifyOTPFormProps {
   readonly lastResult?: SubmissionResult;
   readonly redirectTo?: string | undefined;
   readonly target: string;
-  readonly type: VerificationType;
+  readonly type: VerifyOTPType;
 }
 
-const HEADING_BY_TYPE: Record<VerificationType, string> = {
+const HEADING_BY_TYPE: Record<VerifyOTPType, string> = {
   '2fa': 'Two-factor authentication',
-  '2fa-setup': 'Two-factor authentication',
   'change-email': 'Check your email',
   onboarding: 'Check your email',
 };
 
-const INSTRUCTION_BY_TYPE: Record<VerificationType, string> = {
+const INSTRUCTION_BY_TYPE: Record<VerifyOTPType, string> = {
   '2fa': 'To log in, please enter the six digit code from your authenticator app',
-  '2fa-setup':
-    'To enable two-factor authentication, please enter the six digit code from your authenticator app',
   'change-email':
     "To confirm your new email address, please enter the 6-character code we've sent to your email",
   onboarding:
     "To complete your account creation, please enter the 6-character code we've sent to your email",
 };
 
-const OTP_INPUT_MODE_BY_TYPE: Record<VerificationType, 'alphanumeric' | 'numeric'> = {
+const OTP_INPUT_MODE_BY_TYPE: Record<VerifyOTPType, 'alphanumeric' | 'numeric'> = {
   '2fa': 'numeric',
-  '2fa-setup': 'numeric',
   'change-email': 'alphanumeric',
   onboarding: 'alphanumeric',
 };
