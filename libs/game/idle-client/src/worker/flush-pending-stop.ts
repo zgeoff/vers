@@ -5,7 +5,10 @@ import type { WorkerContext } from './types';
 
 export type PendingStopFlushOutcome = 'delivered' | 'none' | 'undelivered';
 
-export async function flushPendingStop(context: WorkerContext): Promise<PendingStopFlushOutcome> {
+export async function flushPendingStop(
+  context: WorkerContext,
+  avatarID: string | undefined,
+): Promise<PendingStopFlushOutcome> {
   const intents = await context.getOutbox().readPendingStopIntents();
 
   if (intents.length === 0) {
@@ -20,7 +23,9 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
       continue;
     }
 
-    const isDelivered = await deliverStop(context, intent);
+    const isReachable = await probeReachable(context, intent.avatarID, avatarID);
+
+    const isDelivered = isReachable ? await deliverStop(context, intent) : false;
 
     if (!isDelivered) {
       blockedAvatarIDs.add(intent.avatarID);
@@ -28,6 +33,22 @@ export async function flushPendingStop(context: WorkerContext): Promise<PendingS
   }
 
   return blockedAvatarIDs.size === 0 ? 'delivered' : 'undelivered';
+}
+
+// the server answers a stop for another account's avatar as if the fight were gone, and that account
+// still needs its stop
+async function probeReachable(
+  context: WorkerContext,
+  avatarID: string,
+  playingAvatarID: string | undefined,
+): Promise<boolean> {
+  if (avatarID === playingAvatarID) {
+    return true;
+  }
+
+  const [error] = await safe(context.getClient().getLatestActivityProgress({ avatarID }));
+
+  return error === null;
 }
 
 const REFUSED_FLUSH_STATES: ReadonlySet<string> = new Set(['evicted', 'invalid']);

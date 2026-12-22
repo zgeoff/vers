@@ -27,7 +27,7 @@ test('it reports none when no stop is held', async () => {
   const submitter = createStubSubmitter();
   const context = createStubWorkerContext({ submitter });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, 'avatar_1');
 
   expect(outcome).toBe('none');
   expect(submitter.flushNow).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ test('it flushes the queue, stops the row, and releases the intent', async () =>
 
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
   expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(activity.id);
@@ -95,7 +95,7 @@ test('it delivers the queue a worker before a reload left for the stopped row be
 
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
@@ -182,7 +182,7 @@ test('it delivers the run that ended offline before the stopped run it chained o
 
   await writePendingStopIntent({ activityID: stopped.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   const endedRow = db.activityCollection.findFirst((query) => query.where({ id: ended.id }));
   const stoppedRow = db.activityCollection.findFirst((query) => query.where({ id: stopped.id }));
@@ -217,7 +217,7 @@ test('it keeps the row open, the intent, and the queue when the queue a reload l
   await writeQueuedCheckpoint(activity.id, queued);
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
@@ -238,7 +238,7 @@ test('it treats a missing row as delivered and releases the intent', async () =>
 
   await writePendingStopIntent({ activityID: 'activity_gone', avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
 
@@ -266,7 +266,7 @@ test('it never touches a row other than the targeted one', async () => {
 
   await writePendingStopIntent({ activityID: ended.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
 
@@ -284,7 +284,7 @@ test('it keeps the intent held on a transport failure', async () => {
 
   await writePendingStopIntent({ activityID: 'activity_1', avatarID: 'avatar_1' });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, 'avatar_1');
 
   expect(outcome).toBe('undelivered');
 
@@ -303,7 +303,7 @@ test('it keeps the intent held when the session is not recognized', async () => 
 
   await writePendingStopIntent({ activityID: 'activity_1', avatarID: 'avatar_1' });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, 'avatar_1');
 
   expect(outcome).toBe('undelivered');
 
@@ -338,7 +338,7 @@ test('it releases a stop another writer superseded, leaving the row active', asy
 
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
 
@@ -369,7 +369,7 @@ test('it removes the start of a fight stopped before its first checkpoint, so th
   await writeMintedActivityStart(start);
   await writePendingStopIntent({ activityID: start.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
   const remaining = await readActivityStart(start.id);
   const lastStarted = await readLastStartedActivity(viewer.avatar.id);
 
@@ -403,9 +403,27 @@ test('it delivers the stops of one avatar while another avatar holds one that ca
   await writePendingStopIntent({ activityID: 'activity_stuck', avatarID: 'avatar_stuck' });
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
   const intents = await readPendingStopIntents();
 
   expect(outcome).toBe('undelivered');
   expect(intents).toStrictEqual([{ activityID: 'activity_stuck', avatarID: 'avatar_stuck' }]);
+});
+
+test('it keeps the stop of an account that is signed out, and sends nothing for it', async () => {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
+  const submitter = createStubSubmitter();
+  const context = createStubWorkerContext({ client, submitter });
+  const intent = { activityID: 'activity_other', avatarID: 'avatar_other' };
+
+  await writePendingStopIntent(intent);
+
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
+
+  expect(outcome).toBe('undelivered');
+  expect(submitter.flushNow).not.toHaveBeenCalled();
+
+  await expect(readPendingStopIntents()).resolves.toStrictEqual([intent]);
 });

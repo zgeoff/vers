@@ -46,7 +46,7 @@ export function planResync(input: Readonly<PlanResyncInput>): ResyncPlan {
   const gapMs = input.awayMs ?? input.progress.serverTime.getTime() - anchorAt.getTime();
 
   // the device's clock can jump, and the server closes a fight that claims more time than it accrued
-  const budgetMs = Math.min(gapMs, capMs, input.progress.simBudgetMs);
+  const budgetMs = Math.min(gapMs, capMs, input.progress.simBudgetMs ?? capMs);
 
   if (budgetMs < PROGRESS_FLUSH_INTERVAL_MS) {
     return { context, kind: 'attach-live' };

@@ -122,6 +122,10 @@ export function createPlayClient(options: CreatePlayClientOptions): PlayClient {
   const resyncSettledAvatarIDs = new Set<string>();
 
   const broadcast = (message: WorkerMessage) => {
+    if (stopped) {
+      return;
+    }
+
     const event = buildDebugEventFromMessage(message);
 
     if (event !== null) {

@@ -22,11 +22,14 @@ import type { CheckpointSubmitter } from '../submission/create-checkpoint-submit
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
 import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readFailureActionCache } from '../submission/read-failure-action-cache';
+import { readLastStartedActivity } from '../submission/read-last-started-activity';
 import { readNodeSeed } from '../submission/read-node-seed';
 import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
+import { removeActivityStart } from '../submission/remove-activity-start';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeFailureActionCache } from '../submission/write-failure-action-cache';
+import { writeLastStartedActivity } from '../submission/write-last-started-activity';
 import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
 import { writeNodeSeeds } from '../submission/write-node-seeds';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
@@ -1309,10 +1312,9 @@ test('it resends only the checkpoints the server lacks after a reload', async ()
     }),
   );
 
-  for (const version of [1, 2, 3]) {
-    await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version }));
-  }
-
+  await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 1 }));
+  await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 2 }));
+  await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 3 }));
   await runResyncTurn(ctx.context, viewer.avatar.id, true);
 
   expect(sent).toStrictEqual([[3]]);
@@ -1389,4 +1391,64 @@ test('it moves the cached place on after a catch-up', async () => {
 
   expect(next.id).not.toBe(activity.id);
   expect(cached?.anchor).toStrictEqual({ chainIndex: next.startChainIndex, nextSeed: next.seed });
+});
+
+test('it moves the cached place to a fight the server continued without the device hearing', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const activity = await db.activityCollection.create({
+    appendedHead: 0,
+    avatarID: viewer.avatar.id,
+    startChainIndex: 12,
+    startedAt: new Date(),
+  });
+
+  await writeNodeSeeds(viewer.avatar.id, [
+    createMockNodeSeed({
+      anchor: { chainIndex: 2, nextSeed: 'seed_behind' },
+      nodeID: activity.scopeID,
+    }),
+  ]);
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  const cached = await readNodeSeed(viewer.avatar.id, activity.scopeID);
+
+  expect(ctx.context.getActivity()?.id).toBe(activity.id);
+  expect(cached?.anchor).toStrictEqual({ chainIndex: 12, nextSeed: activity.seed });
+});
+
+test('it forgets the last fight started when the server holds no fight for the avatar', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  await writeLastStartedActivity({ avatarID: viewer.avatar.id, lastActivityID: 'act_deleted' });
+  await runResyncTurn(ctx.context, viewer.avatar.id, false);
+
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toBeUndefined();
+});
+
+test('it keeps the last fight started when its start lands during a resync that found no fight', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const start = createMockActivityData({ avatarID: viewer.avatar.id, id: 'act_first' });
+
+  await writeMintedActivityStart(start);
+
+  network.use(
+    mockActivityService.getLatestActivityProgress.handler(async (opts) => {
+      await removeActivityStart('act_first');
+
+      throw opts.errors.NOT_FOUND({ data: {} });
+    }),
+  );
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, false);
+
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
+    avatarID: viewer.avatar.id,
+    lastActivityID: 'act_first',
+  });
 });

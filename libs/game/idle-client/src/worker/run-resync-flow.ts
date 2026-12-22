@@ -23,6 +23,7 @@ import { flushPendingStop } from './flush-pending-stop';
 import { isAbortError } from './is-abort-error';
 import { pickFetchedBaseline } from './pick-fetched-baseline';
 import { pickKeepActivityIDs } from './pick-keep-activity-ids';
+import { readDeliveredLastStartedID } from './read-delivered-last-started-id';
 import { registerSimulationListeners } from './register-simulation-listeners';
 import { reportWorkerFault } from './report-worker-fault';
 import { resetSimulation } from './reset-simulation';
@@ -30,6 +31,7 @@ import { submitStopIntent } from './submit-stop-intent';
 import type { FlowSignals, WorkerContext } from './types';
 import { updateWriterDisplacedStatus } from './update-writer-displaced-status';
 import type { ResyncStatus } from './worker-to-client-message-schema';
+import { writeOwedStart } from './write-owed-start';
 
 export async function runResyncFlow(
   context: WorkerContext,
@@ -61,7 +63,7 @@ export async function runResyncFlow(
 
     // An undelivered stop gates the whole resync: until the server row reads closed, the progress
     // fetch would find it active and plan a catch-up for a run the player already ended.
-    await flushPendingStop(context);
+    await flushPendingStop(context, avatarID);
 
     const heldStops = await context.getOutbox().readPendingStopIntents();
 
@@ -127,6 +129,9 @@ async function runResyncPass(
   claim: boolean,
   signals: Readonly<FlowSignals>,
 ): Promise<boolean> {
+  // read before the server's answer, so a start that lands during it is not taken for a deleted one
+  const deliveredID = await readDeliveredLastStartedID(context, avatarID);
+
   const result = await runResync({
     avatarID,
     loadSimulationInput: async (source) => {
@@ -176,6 +181,7 @@ async function runResyncPass(
     now: context.getClock().now,
     outbox: context.getOutbox(),
     submitter: context.getSubmitter(),
+    writeOwedStart: (progress) => writeOwedStart(context, progress),
   });
 
   try {
@@ -192,6 +198,10 @@ async function runResyncPass(
   }
 
   const reconstructed = await applyResyncResult(context, result, signals);
+
+  if (result.progress === null && deliveredID !== undefined) {
+    await context.getOutbox().removeLastStartedActivity(avatarID);
+  }
 
   await updateLatestRunRecords(context, result);
 
@@ -398,6 +408,12 @@ async function applyHeadAttach(options: ApplyHeadAttachOptions): Promise<boolean
   });
 
   if (submission.appendedHead === 0) {
+    // a catch-up whose answer was lost moved the place on the server alone
+    await context.getOutbox().writeNodeAnchor(activity.avatarID, activity.scopeID, {
+      chainIndex: activity.startChainIndex,
+      nextSeed: activity.seed,
+    });
+
     await context.getSubmitter().registerActivity(submission);
 
     const simulation = createSimulation();

@@ -93,10 +93,13 @@ stops simulating the activity it held.
 The worker commits each activity start together with the avatar's record of its last-started
 activity and the record of the last play. It commits each checkpoint together with that record of
 the last play and its node's cached anchor. A browser that closes mid-write keeps all of a commit or
-none of it. When the player starts an activity, the tab asks the browser to persist the origin's
-storage, because only a window can make that request. A grant stops the browser from evicting the
-outbox under storage pressure, but it never stops the player from clearing site data, so the outbox
-is safe only once the server has received it.
+none of it. A browser can also close between the commit that ends a fight and the one that starts
+the next. The record of the last play says how the fight ended, so a reopen starts the next fight
+from that moment, unless the player stopped or a loss ended the play. When the player starts an
+activity, the tab asks the browser to persist the origin's storage, because only a window can make
+that request. A grant stops the browser from evicting the outbox under storage pressure, but it
+never stops the player from clearing site data, so the outbox is safe only once the server has
+received it.
 
 When the browser fails to write a checkpoint to the outbox, or the worker cannot read the outbox
 back, the outbox holds no dependable record of the activity. On either failure the worker stops the

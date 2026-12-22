@@ -1,4 +1,5 @@
 import type { ActivityData, ContentDocument } from '@vers/contract-activity';
+import { buildLastPlayed } from '../submission/build-last-played';
 import { collectOwnedActivityIDs } from '../submission/collect-owned-activity-ids';
 import type { Outbox } from '../submission/outbox';
 import { pickChainTipID } from '../submission/pick-chain-tip-id';
@@ -44,7 +45,7 @@ export function createMemoryOutbox(): Outbox {
     // key order, as an object store returns it
     readAllActivityStarts: () =>
       Promise.resolve(
-        [...starts.values()].toSorted((left, right) => (left.id < right.id ? -1 : 1)),
+        [...starts.values()].toSorted((left, right) => compareKeys(left.id, right.id)),
       ),
     readAllQueuedCheckpoints: () => Promise.resolve([...checkpoints]),
     readCachedContentDocument: (contentVersion) => Promise.resolve(documents.get(contentVersion)),
@@ -109,6 +110,13 @@ export function createMemoryOutbox(): Outbox {
       checkpoints = checkpoints.filter(
         (row) => row.activityID !== activityID || row.version > appendedHead,
       );
+
+      return Promise.resolve();
+    },
+    removeLastPlayed: (activityID) => {
+      if (lastPlayed?.activityID === activityID) {
+        lastPlayed = undefined;
+      }
 
       return Promise.resolve();
     },
@@ -219,6 +227,10 @@ export function createMemoryOutbox(): Outbox {
       return Promise.resolve();
     },
     writePendingStopIntent: (intent) => {
+      if (lastPlayed?.activityID === intent.activityID) {
+        lastPlayed = undefined;
+      }
+
       if (!stopIntents.some((stop) => stop.activityID === intent.activityID)) {
         stopIntents = [...stopIntents, intent];
       }
@@ -230,10 +242,15 @@ export function createMemoryOutbox(): Outbox {
         (row) => row.activityID !== activityID || row.version !== entry.version,
       );
 
-      checkpoints = [...others, { ...entry, activityID }];
+      // key order, as an object store returns it
+      checkpoints = [...others, { ...entry, activityID }].toSorted((left, right) =>
+        left.activityID === right.activityID
+          ? left.version - right.version
+          : compareKeys(left.activityID, right.activityID),
+      );
 
       if (playedAtMs !== undefined) {
-        lastPlayed = { activityID, playedAtMs, version: entry.version };
+        lastPlayed = buildLastPlayed(activityID, entry, playedAtMs);
       }
 
       if (advance !== undefined) {
@@ -275,4 +292,8 @@ export function createMemoryOutbox(): Outbox {
 
 function buildNodeKey(avatarID: string, nodeID: string): string {
   return `${avatarID}/${nodeID}`;
+}
+
+function compareKeys(left: string, right: string): number {
+  return left < right ? -1 : 1;
 }

@@ -37,9 +37,10 @@ export async function loadActivityStart(
 
   const buildSnapshot = buildOptimisticBuildSnapshot(context, input.avatarID);
 
-  const trackedPredecessorID = await context.getOutbox().readNextPredecessorID(input.avatarID);
-
-  const predecessorActivityID = input.predecessorActivityID ?? trackedPredecessorID;
+  const predecessorActivityID =
+    input.predecessorActivityID === undefined
+      ? await context.getOutbox().readNextPredecessorID(input.avatarID)
+      : input.predecessorActivityID;
 
   const startHash = buildStartHash({
     contentVersion: nodeSeed.contentVersion,

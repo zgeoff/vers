@@ -8,5 +8,5 @@ export async function submitStopIntent(
 ): Promise<void> {
   await context.getOutbox().writePendingStopIntent({ activityID: row.id, avatarID: row.avatarID });
 
-  await flushPendingStop(context);
+  await flushPendingStop(context, row.avatarID);
 }

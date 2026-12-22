@@ -7,7 +7,7 @@ import type {
   NodeSeed,
   activityContract,
 } from '@vers/contract-activity';
-import type { ActivityFailureAction } from '@vers/idle-core';
+import type { ActivityCheckpointType, ActivityFailureAction } from '@vers/idle-core';
 import type { DBSchema } from 'idb';
 import type { Outbox } from './outbox';
 
@@ -38,6 +38,9 @@ export interface LastStartedActivityPreference {
 // the newest play this device holds a record of, which outlives its delivery
 export interface LastPlayedPreference {
   readonly activityID: string;
+
+  // how the fight ended, while no start and no decision to stop has followed it
+  readonly endedAs?: ActivityCheckpointType.Completed | ActivityCheckpointType.Failed;
   readonly playedAtMs: number;
   readonly version: number;
 }

@@ -29,7 +29,7 @@ export async function runReconnectRecovery(
 
   // A stop raised offline delivers here even when no resync will follow — the self-resync below
   // runs only while no run is live.
-  await flushPendingStop(context);
+  await flushPendingStop(context, avatarID);
 
   if (context.getActivity() === null && avatarID !== undefined) {
     await runResyncTurn(context, avatarID, claim);

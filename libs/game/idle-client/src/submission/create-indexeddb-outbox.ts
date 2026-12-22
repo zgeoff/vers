@@ -15,6 +15,7 @@ import { readStartStamps } from './read-start-stamps';
 import { removeActivityStart } from './remove-activity-start';
 import { removeAvatarOfflineWork } from './remove-avatar-offline-work';
 import { removeConfirmedCheckpoints } from './remove-confirmed-checkpoints';
+import { removeLastPlayed } from './remove-last-played';
 import { removeLastStartedActivity } from './remove-last-started-activity';
 import { removeMintedActivityStart } from './remove-minted-activity-start';
 import { removeOfflineWork } from './remove-offline-work';
@@ -49,6 +50,7 @@ export function createIndexedDBOutbox(): Outbox {
     removeActivityStart,
     removeAvatarOfflineWork,
     removeConfirmedCheckpoints,
+    removeLastPlayed,
     removeLastStartedActivity,
     removeMintedActivityStart,
     removeOfflineWork,

@@ -146,3 +146,15 @@ test('it never budgets past the time the server would accept', () => {
 
   expect(plan).toMatchObject({ budgetMs: 900_000, kind: 'fast-forward' });
 });
+
+test('it caps the time away at the offline limit when the server states no budget', () => {
+  const activity = createMockActivityData({ status: 'active' });
+
+  const plan = planResync({
+    awayMs: OFFLINE_PROGRESS_CAP_MS + 60_000,
+    mayWrite: true,
+    progress: { ...createMockLatestActivityProgress({ activity }), simBudgetMs: undefined },
+  });
+
+  expect(plan).toMatchObject({ budgetMs: OFFLINE_PROGRESS_CAP_MS, kind: 'fast-forward' });
+});

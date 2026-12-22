@@ -1,4 +1,5 @@
 import type { CheckpointBatchEntry } from '@vers/contract-activity';
+import { buildLastPlayed } from './build-last-played';
 import {
   CHECKPOINT_QUEUE_STORE_NAME,
   LAST_PLAYED_KEY,
@@ -43,7 +44,7 @@ export async function writeQueuedCheckpoint(
     writes.push(() =>
       tx
         .objectStore(PREFERENCES_STORE_NAME)
-        .put({ activityID, playedAtMs, version: entry.version }, LAST_PLAYED_KEY),
+        .put(buildLastPlayed(activityID, entry, playedAtMs), LAST_PLAYED_KEY),
     );
   }
 

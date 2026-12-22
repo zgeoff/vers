@@ -45,6 +45,9 @@ interface RunResyncOptions {
   readonly signal?: AbortSignal;
 
   readonly submitter: CheckpointSubmitter;
+
+  // saves the start of the fight that was due when the tab died, and answers whether there was one
+  readonly writeOwedStart?: (progress: LatestActivityProgress) => Promise<boolean>;
 }
 
 export async function runResync(options: Readonly<RunResyncOptions>): Promise<ResyncResult> {
@@ -116,6 +119,12 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
 
   await options.onProgressFetched?.(progress);
 
+  const isOwedStart = !isLive && (await options.writeOwedStart?.(progress)) === true;
+
+  if (isOwedStart && (await options.deliverWaitingStarts?.()) === true) {
+    return runResync(options);
+  }
+
   const lastPlayed = await options.outbox.readLastPlayed();
 
   const plan = planResync({
@@ -141,6 +150,8 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
     loadSimulationInput: options.loadSimulationInput,
     client: options.client,
     progress,
+    writeStop: (activityID) =>
+      options.outbox.writePendingStopIntent({ activityID, avatarID: options.avatarID }),
     ...(options.onProgress !== undefined && { onProgress: options.onProgress }),
   });
 

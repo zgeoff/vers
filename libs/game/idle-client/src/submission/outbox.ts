@@ -35,6 +35,7 @@ export interface Outbox {
   readonly removeActivityStart: (activityID: string) => Promise<void>;
   readonly removeAvatarOfflineWork: (avatarIDs: ReadonlyArray<string>) => Promise<void>;
   readonly removeConfirmedCheckpoints: (activityID: string, appendedHead: number) => Promise<void>;
+  readonly removeLastPlayed: (activityID: string) => Promise<void>;
   readonly removeLastStartedActivity: (avatarID: string) => Promise<void>;
   readonly removeMintedActivityStart: (row: Readonly<ActivityData>) => Promise<void>;
   readonly removeOfflineWork: () => Promise<void>;

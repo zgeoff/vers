@@ -65,6 +65,7 @@ function setupTest() {
     }),
     calls,
     client,
+    writeStop: () => Promise.resolve(),
   };
 }
 
@@ -86,6 +87,7 @@ test('it discards a partial attempt and submits nothing when the budget is too s
         avatar: createMockAvatarData(),
       }),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -134,6 +136,7 @@ test('it consumes exactly the budget when a reconstructed tail lands on it preci
     budgetMs: tailTimeMs,
     loadSimulationInput: () => Promise.resolve(structuredClone(template)),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -169,6 +172,7 @@ test('it stops after the first failed attempt under the abort policy', async () 
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     onProgress,
     progress,
   });
@@ -202,6 +206,7 @@ test('it plans multiple continuations locally and ships them in one bulk request
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -237,6 +242,7 @@ test('it resumes a mid-stream activity submitting only the tail past the appende
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -264,6 +270,7 @@ test('it reports the final row the server minted, for a caller to attach directl
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -289,6 +296,7 @@ test('it splits a large plan into bounded batches, awaiting each in order', asyn
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
 
     // small enough that a multi-attempt plan must split across more than one request
     maxCheckpointsPerBatch: 3,
@@ -350,6 +358,7 @@ test('it bails to displaced and reports zero tallies when a batch is rejected', 
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -395,6 +404,7 @@ test('it propagates a transport failure rather than reporting it as displaced', 
         avatar: createMockAvatarData({ life: 1 }),
       }),
     client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -434,6 +444,7 @@ test('it resolves with no fast-forward at all when the confirmed row already rec
     budgetMs: 60_000,
     loadSimulationInput: () => Promise.resolve(structuredClone(template)),
     client: ctx.client,
+    writeStop: () => Promise.resolve(),
     progress,
   });
 
@@ -447,4 +458,35 @@ test('it resolves with no fast-forward at all when the confirmed row already rec
   });
 
   expect(ctx.calls).toStrictEqual([]);
+});
+
+test('it names the fight to stop before a loss that ends the play is sent', async () => {
+  const ctx = setupTest();
+  const writeStop = mock<(activityID: string) => Promise<void>>(() => Promise.resolve());
+  const send = mock(() => HttpResponse.error());
+
+  network.use(mockActivityService.advanceActivity.handler(send));
+
+  const catchUp = runFastForward({
+    createID: () => 'next',
+    budgetMs: 60_000,
+    loadSimulationInput: (source) =>
+      Promise.resolve({
+        activity: createMockActivityInput({
+          encounter: ctx.buildWaveTemplate(),
+          failureAction: ActivityFailureAction.Abort,
+          id: source.id,
+          seed: source.seed,
+        }),
+        avatar: createMockAvatarData({ life: 1 }),
+      }),
+    client: ctx.client,
+    progress: createMockLatestActivityProgress(),
+    writeStop,
+  });
+
+  await expect(catchUp).toReject();
+
+  expect(writeStop).toHaveBeenCalledExactlyOnceWith('act_next');
+  expect(writeStop).toHaveBeenCalledBefore(send);
 });
