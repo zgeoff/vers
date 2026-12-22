@@ -110,3 +110,62 @@ test('it delivers an offline fight that followed one ending offline', async () =
 
   expect(play.missingFights).toStrictEqual([]);
 });
+
+test('it saves the first fight on a second device that caught up', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.closeTab('laptop');
+  await world.passTime(600_000);
+  await world.signIn('phone');
+  await world.passTime(5000);
+  await world.startFight('phone', 0);
+  await world.passTime(30_000);
+  await world.stopFight('phone');
+  await world.settle();
+
+  const play = await world.readPlay();
+
+  expect(play.missingFights).toStrictEqual([]);
+});
+
+test('it keeps fighting on a second device that took over a fight', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.closeTab('laptop');
+  await world.passTime(30_000);
+  await world.signIn('phone');
+  await world.passTime(600_000);
+
+  const phone = await world.readDevice('phone');
+
+  expect(phone.fightingAt).not.toBeNull();
+});
+
+test('it saves the first fight on a second device that stopped the one it took over', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.closeTab('laptop');
+  await world.signIn('phone');
+  await world.stopFight('phone');
+  await world.startFight('phone', 0);
+  await world.passTime(30_000);
+  await world.stopFight('phone');
+  await world.settle();
+
+  const play = await world.readPlay();
+
+  expect(play.missingFights).toStrictEqual([]);
+});

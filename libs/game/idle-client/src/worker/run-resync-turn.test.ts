@@ -21,16 +21,19 @@ import type { CheckpointSubmitter } from '../submission/create-checkpoint-submit
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
 import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readFailureActionCache } from '../submission/read-failure-action-cache';
+import { readNodeSeed } from '../submission/read-node-seed';
 import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeFailureActionCache } from '../submission/write-failure-action-cache';
 import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
+import { writeNodeSeeds } from '../submission/write-node-seeds';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
 import { writeQueuedCheckpoint } from '../submission/write-queued-checkpoint';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
 import { createStubWorkerContext } from '../test-utils/create-stub-worker-context';
 import { createMockCheckpointBatchEntry } from '../test-utils/factories/create-mock-checkpoint-batch-entry';
+import { createMockNodeSeed } from '../test-utils/factories/create-mock-node-seed';
 import { createMockStartedCheckpoint } from '../test-utils/factories/create-mock-started-checkpoint';
 import { WorkerMessageType } from '../types';
 import { runResyncTurn } from './run-resync-turn';
@@ -1347,4 +1350,37 @@ test('it keeps the checkpoints of a fight whose start is still waiting', async (
   const kept = await readQueuedCheckpoints(waiting.id);
 
   expect(kept).toHaveLength(1);
+});
+
+test('it moves the cached place on after a catch-up', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  // this seed's fight ends after 60 s, so a 63 s gap finishes it and starts the next one
+  const activity = await db.activityCollection.create({
+    appendedHead: 0,
+    avatarID: viewer.avatar.id,
+    seed: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa6072',
+    startedAt: new Date(Date.now() - 63_000),
+  });
+
+  await writeNodeSeeds(viewer.avatar.id, [
+    createMockNodeSeed({
+      anchor: { chainIndex: activity.startChainIndex, nextSeed: activity.seed },
+      nodeID: activity.scopeID,
+    }),
+  ]);
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  const next = db.activityCollection.findFirst((query) =>
+    query.where({ avatarID: viewer.avatar.id, status: 'active' }),
+  );
+
+  const cached = await readNodeSeed(viewer.avatar.id, activity.scopeID);
+
+  invariant(next !== undefined, 'the catch-up leaves its last fight active');
+
+  expect(next.id).not.toBe(activity.id);
+  expect(cached?.anchor).toStrictEqual({ chainIndex: next.startChainIndex, nextSeed: next.seed });
 });

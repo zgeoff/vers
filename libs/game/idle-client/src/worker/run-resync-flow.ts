@@ -310,6 +310,13 @@ async function applyFastForward(
     return true;
   }
 
+  // the catch-up spent the node's positions on the server alone, so a start minted from the cached
+  // place would be refused as stale
+  await context.getOutbox().writeNodeAnchor(report.activity.avatarID, report.activity.scopeID, {
+    chainIndex: report.activity.startChainIndex,
+    nextSeed: report.activity.seed,
+  });
+
   let reconstructed = true;
 
   if (report.finalRowTerminal) {
@@ -324,7 +331,9 @@ async function applyFastForward(
       submission: {
         activityID: report.activity.id,
         appendedHead: report.appendedHead,
+        avatarID: report.activity.avatarID,
         lastHash: report.activity.lastHash,
+        scopeID: report.activity.scopeID,
         startChainIndex: report.activity.startChainIndex,
       },
       signals,
@@ -409,6 +418,15 @@ async function applyHeadAttach(options: ApplyHeadAttachOptions): Promise<boolean
     emitDivergence(context, activity.id);
 
     return false;
+  }
+
+  // a stop before the next checkpoint leaves the server's anchor here, except on a started
+  // checkpoint, which never moves it
+  if (reconstruction.lastCheckpoint.type !== ActivityCheckpointType.Started) {
+    await context.getOutbox().writeNodeAnchor(activity.avatarID, activity.scopeID, {
+      chainIndex: activity.startChainIndex + submission.appendedHead,
+      nextSeed: reconstruction.lastCheckpoint.nextSeed,
+    });
   }
 
   if (options.skipTerminalHead && isTerminalCheckpoint(reconstruction.lastCheckpoint)) {
