@@ -15,6 +15,7 @@ interface BuildEmailRouterDeps {
   readonly logger: ServiceContext['logger'];
   readonly now?: () => number;
   readonly queue: JobQueue<EmailJobPayloads>;
+  readonly stopSignal: AbortSignal;
   readonly wait?: (delayMs: number) => Promise<void>;
 }
 
@@ -52,6 +53,10 @@ function makeSendHandler<TName extends keyof EmailJobPayloads>(
   return async (opts: SendHandlerOpts<TName>): Promise<EmailJobOutput> => {
     const jobID = await deps.queue.send(name, opts.input);
 
+    if (deps.stopSignal.aborted) {
+      return { jobID };
+    }
+
     deps.background.run(`drain ${name} for job ${jobID}`, async () => {
       try {
         await deps.queue.drain(name);
@@ -74,6 +79,10 @@ function makeDeadlineSendHandler<TName extends DeadlineJobName>(
 ) {
   return async (opts: SendHandlerOpts<TName>): Promise<EmailJobOutput> => {
     const jobID = await deps.queue.send(name, opts.input);
+
+    if (deps.stopSignal.aborted) {
+      return { jobID };
+    }
 
     deps.background.run(`drain ${name} for job ${jobID}`, async (signal) => {
       try {

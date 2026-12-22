@@ -1,4 +1,4 @@
-import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
+import { expect, expectTypeOf, mock, onTestFinished, spyOn, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
 import { call } from '@orpc/server';
 import type { ErrorEvent } from '@sentry/bun';
@@ -272,6 +272,46 @@ test('it delivers a send whose queue stops at once, with no failure report', asy
   expect(recorded).toBeEmpty();
 });
 
+test('it reports nothing when a send ends after the service has stopped', async () => {
+  const recorded: Array<Readonly<ErrorEvent>> = [];
+  const previousHandle = setSentryHandleForTesting(undefined);
+
+  onTestFinished(() => {
+    setSentryHandleForTesting(previousHandle);
+  });
+
+  await startErrorReporting('https://testpublickey@o0.ingest.sentry.io/1', {
+    beforeSend: (event) => {
+      recorded.push(event);
+
+      return null;
+    },
+    disableDefaultIntegrations: true,
+  });
+
+  await using ctx = await setupTest();
+
+  const sending = Promise.withResolvers<string>();
+  const send = spyOn(ctx.queue, 'send').mockReturnValue(sending.promise);
+
+  const calling = ctx.client.sendPasswordChanged({
+    email: 'player@example.com',
+    to: 'player@example.com',
+  });
+
+  await waitFor(() => {
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  await ctx.stop();
+
+  sending.resolve('job-1');
+
+  await expect(calling).resolves.toStrictEqual({ jobID: 'job-1' });
+
+  expect(recorded).toBeEmpty();
+});
+
 test('it reports a fire-and-forget drain failure carrying the active trace id', async () => {
   const recorded: Array<Readonly<ErrorEvent>> = [];
   const previousHandle = setSentryHandleForTesting(undefined);
@@ -303,6 +343,7 @@ test('it reports a fire-and-forget drain failure carrying the active trace id', 
     background: createBackgroundWork({ onError: () => {} }),
     logger,
     queue: stubQueue,
+    stopSignal: new AbortController().signal,
   });
 
   const trace = createTraceContext();
@@ -360,6 +401,7 @@ test('it re-drains a deadline job every few seconds until its job reaches a term
     logger,
     now: () => elapsedMs,
     queue: stubQueue,
+    stopSignal: new AbortController().signal,
     wait: (delayMs) => {
       recordedDelays.push(delayMs);
 
@@ -423,6 +465,7 @@ test('it re-drains a deadline job that another request drain failed, though its 
     logger,
     now: () => elapsedMs,
     queue: stubQueue,
+    stopSignal: new AbortController().signal,
     wait: (delayMs) => {
       elapsedMs += delayMs;
 
@@ -473,7 +516,12 @@ test('it holds a stop of the background work until the drain in flight settles',
     stop: () => Promise.resolve(),
   };
 
-  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+  const router = buildEmailRouter({
+    background,
+    logger,
+    queue: stubQueue,
+    stopSignal: new AbortController().signal,
+  });
 
   await call(
     router.sendPasswordChanged,
@@ -516,7 +564,12 @@ test('it names the job of a hung drain once the stop times out', async () => {
     stop: () => Promise.resolve(),
   };
 
-  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+  const router = buildEmailRouter({
+    background,
+    logger,
+    queue: stubQueue,
+    stopSignal: new AbortController().signal,
+  });
 
   await call(
     router.sendPasswordChanged,
@@ -555,7 +608,12 @@ test('it ends the wait for a retry as soon as the background work stops', async 
     stop: () => Promise.resolve(),
   };
 
-  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+  const router = buildEmailRouter({
+    background,
+    logger,
+    queue: stubQueue,
+    stopSignal: new AbortController().signal,
+  });
 
   await call(
     router.sendWelcome,
@@ -595,7 +653,12 @@ test('it stops cleanly after a drain failed', async () => {
     stop: () => Promise.resolve(),
   };
 
-  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+  const router = buildEmailRouter({
+    background,
+    logger,
+    queue: stubQueue,
+    stopSignal: new AbortController().signal,
+  });
 
   await call(
     router.sendPasswordChanged,
@@ -617,9 +680,14 @@ test('it stops cleanly after a drain failed', async () => {
   expect(stopped).toStrictEqual({ unfinished: [] });
 });
 
-test('it answers with the job id and starts no drain once the background work has stopped', async () => {
+test('it answers with the job id, and reports nothing, when a send ends after the stop', async () => {
   let drainCalls = 0;
-  const background = createBackgroundWork({ onError: () => {} });
+  const sending = Promise.withResolvers<string>();
+  const onError = mock();
+  const background = createBackgroundWork({ onError });
+
+  const stopping = new AbortController();
+
   const logger = getLogger(['test-email-router']);
 
   const stubQueue: JobQueue<EmailJobPayloads> = {
@@ -628,17 +696,20 @@ test('it answers with the job id and starts no drain once the background work ha
 
       return Promise.resolve({ completed: 1, failed: 0 });
     },
-    readJobState: () => Promise.resolve('retry'),
-    send: () => Promise.resolve('job-1'),
+    readJobState: () => Promise.resolve('completed'),
+    send: () => sending.promise,
     start: () => Promise.resolve(),
     stop: () => Promise.resolve(),
   };
 
-  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+  const router = buildEmailRouter({
+    background,
+    logger,
+    queue: stubQueue,
+    stopSignal: stopping.signal,
+  });
 
-  await background.stop(30_000);
-
-  const sent = await call(
+  const calling = call(
     router.sendPasswordChanged,
     { email: 'player@example.com', to: 'player@example.com' },
     {
@@ -653,6 +724,77 @@ test('it answers with the job id and starts no drain once the background work ha
     },
   );
 
+  stopping.abort();
+
+  await background.stop(30_000);
+
+  sending.resolve('job-1');
+
+  const sent = await calling;
+
   expect(sent).toStrictEqual({ jobID: 'job-1' });
   expect(drainCalls).toBe(0);
+  expect(onError).not.toHaveBeenCalled();
+});
+
+test('it answers with the job id, and reports nothing, when a deadline send ends after the stop', async () => {
+  let drainCalls = 0;
+  const sending = Promise.withResolvers<string>();
+  const onError = mock();
+  const background = createBackgroundWork({ onError });
+
+  const stopping = new AbortController();
+
+  const logger = getLogger(['test-email-router']);
+
+  const stubQueue: JobQueue<EmailJobPayloads> = {
+    drain: () => {
+      drainCalls += 1;
+
+      return Promise.resolve({ completed: 1, failed: 0 });
+    },
+    readJobState: () => Promise.resolve('completed'),
+    send: () => sending.promise,
+    start: () => Promise.resolve(),
+    stop: () => Promise.resolve(),
+  };
+
+  const router = buildEmailRouter({
+    background,
+    logger,
+    queue: stubQueue,
+    stopSignal: stopping.signal,
+  });
+
+  const calling = call(
+    router.sendWelcome,
+    {
+      to: 'player@example.com',
+      usefulUntil: new Date(Date.now() + 60_000),
+      verificationCode: '123456',
+      verificationURL: 'https://versidle.com/verify',
+    },
+    {
+      context: {
+        actingSessionID: null,
+        actingUserID: null,
+        issuer: 'app-web',
+        logger,
+        scope: null,
+        traceID: createTraceContext().traceID,
+      },
+    },
+  );
+
+  stopping.abort();
+
+  await background.stop(30_000);
+
+  sending.resolve('job-1');
+
+  const sent = await calling;
+
+  expect(sent).toStrictEqual({ jobID: 'job-1' });
+  expect(drainCalls).toBe(0);
+  expect(onError).not.toHaveBeenCalled();
 });

@@ -17,6 +17,7 @@ interface CreateEmailServiceConfig {
 interface EmailResources {
   readonly background: BackgroundWork;
   readonly queue: JobQueue<EmailJobPayloads>;
+  readonly stopSignal: AbortSignal;
 }
 
 export type EmailService = Service<typeof envShape, EmailResources>;
@@ -29,11 +30,14 @@ export function createEmailService(config: CreateEmailServiceConfig = {}): Promi
         background: resources.background,
         logger: runtime.logger,
         queue: resources.queue,
+        stopSignal: resources.stopSignal,
       }),
     envShape,
     name: 'service-email',
     onBoot: (resources) => resources.queue.drain(),
     resources: async (runtime, scope) => {
+      const stopping = new AbortController();
+
       const background = createBackgroundWork({
         onError: (error, label) => {
           runtime.logger.error('email background work failed', { error, label });
@@ -64,6 +68,8 @@ export function createEmailService(config: CreateEmailServiceConfig = {}): Promi
       });
 
       scope.adopt(queue, async (started) => {
+        stopping.abort();
+
         try {
           const stopped = await background.stop(JOB_QUEUE_STOP_TIMEOUT_MS);
 
@@ -81,7 +87,7 @@ export function createEmailService(config: CreateEmailServiceConfig = {}): Promi
 
       runtime.logger.info('email job queue started');
 
-      return { background, queue };
+      return { background, queue, stopSignal: stopping.signal };
     },
   });
 }
