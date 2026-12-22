@@ -2248,10 +2248,13 @@ test("it rejects a registration whose anchor repair fails, and repairs the ancho
     createMockCheckpointBatchEntry({ payload: { nextSeed: 'seed-queued' }, version: 1 }),
   );
 
-  const refused = await ctx.submitter.registerActivity(registration).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  let refused: unknown = null;
+
+  try {
+    await ctx.submitter.registerActivity(registration);
+  } catch (error: unknown) {
+    refused = error;
+  }
 
   const afterRefusal = await readNodeSeed(seed.avatarID, seed.nodeID);
 
