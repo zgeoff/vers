@@ -46,10 +46,7 @@ export async function start(
     return process.exit(2);
   }
 
-  const agentHooksImport = await dependencies.importAgentHooks().then(
-    (agentHooks) => ({ kind: 'loaded', agentHooks }) as const,
-    (error: unknown) => ({ kind: 'failed', error }) as const,
-  );
+  const agentHooksImport = await loadAgentHooks(dependencies);
 
   const step = pickRecoveryStep(agentHooksImport, args.afterInstall);
 
@@ -66,6 +63,20 @@ export async function start(
   );
 
   return exitWithFallbackVerdict(dependencies);
+}
+
+type AgentHooksImport<Module> =
+  | { readonly kind: 'loaded'; readonly agentHooks: Module }
+  | { readonly kind: 'failed'; readonly error: unknown };
+
+async function loadAgentHooks(
+  dependencies: InstallDependencies,
+): Promise<AgentHooksImport<AgentHooksModule>> {
+  try {
+    return { kind: 'loaded', agentHooks: await dependencies.importAgentHooks() };
+  } catch (error) {
+    return { kind: 'failed', error };
+  }
 }
 
 const AFTER_INSTALL_OPTION = 'after-install';
@@ -99,10 +110,6 @@ export function parseHookArgs(args: readonly string[]): HookArgs {
     return { kind: 'error', message: `The agent hook cannot read its arguments: ${String(error)}` };
   }
 }
-
-type AgentHooksImport<Module> =
-  | { readonly kind: 'loaded'; readonly agentHooks: Module }
-  | { readonly kind: 'failed'; readonly error: unknown };
 
 type RecoveryStep<Module> =
   | { readonly kind: 'run-hook'; readonly agentHooks: Module }
