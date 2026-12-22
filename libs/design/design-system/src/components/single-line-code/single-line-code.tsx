@@ -43,15 +43,22 @@ const copyFailure = css({ color: 'text.danger', fontSize: 'sm' });
 export function SingleLineCode(props: React.HTMLAttributes<HTMLElement>) {
   const { className, ...rest } = props;
   const codeRef = React.useRef<HTMLElement>(null);
+  const latestCopy = React.useRef(0);
   const [copyFailed, setCopyFailed] = React.useState(false);
 
   const copyCode = async () => {
+    latestCopy.current += 1;
+
+    const copy = latestCopy.current;
+
     setCopyFailed(false);
 
     try {
       await navigator.clipboard.writeText(codeRef.current?.textContent ?? '');
     } catch {
-      setCopyFailed(true);
+      if (copy === latestCopy.current) {
+        setCopyFailed(true);
+      }
     }
   };
 
