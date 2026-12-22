@@ -15,6 +15,7 @@ import { readSessions } from './handlers/read-sessions';
 import { recordFailedAttempt } from './handlers/record-failed-attempt';
 import { refreshTokens } from './handlers/refresh-tokens';
 import { removeSession } from './handlers/remove-session';
+import { reserveAttempt } from './handlers/reserve-attempt';
 import { verifySession } from './handlers/verify-session';
 
 interface CreateSessionRouterDeps {
@@ -59,6 +60,9 @@ export function createSessionRouter(deps: Readonly<CreateSessionRouterDeps>) {
       ),
       recordFailedAttempt: os.stepUp.recordFailedAttempt.handler((opts) =>
         recordFailedAttempt(deps.db, opts),
+      ),
+      reserveAttempt: os.stepUp.reserveAttempt.handler((opts) =>
+        reserveAttempt(deps.db, { now: () => new Date() }, opts),
       ),
     },
     verifySession: os.verifySession.handler((opts) =>
