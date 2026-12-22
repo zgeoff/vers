@@ -72,21 +72,20 @@ test('it waits for the child to exit before the parent exits', async () => {
 
   const readyPath = join(ctx.directory, 'ready');
   const boundPath = join(ctx.directory, 'bound');
-  const donePath = join(ctx.directory, 'done');
-  const exitPath = join(ctx.directory, 'done-at-exit');
+  const exitCodePath = join(ctx.directory, 'exit-code');
 
   // the loop is bounded, because a child that outlives a failed test holds the test runner's stderr
   // open, and turbo waits on that pipe until the job times out
-  const childScript = `trap 'sleep 0.3; echo done > "${donePath}"; exit 0' TERM\necho ready > "${readyPath}"\nfor _ in $(seq 200); do sleep 0.05; done`;
+  const childScript = `trap 'sleep 0.3; exit 7' TERM\necho ready > "${readyPath}"\nfor _ in $(seq 200); do sleep 0.05; done`;
 
   const parent = Bun.spawn([
     'bun',
     '-e',
-    `import { copyFileSync } from 'node:fs';
+    `import { writeFileSync } from 'node:fs';
     import { bindToParent } from ${JSON.stringify(join(import.meta.dir, 'bind-to-parent.ts'))};
     const child = Bun.spawn(['sh', '-c', ${JSON.stringify(childScript)}]);
     bindToParent(child, { graceMs: 3000 });
-    process.once('exit', () => copyFileSync(${JSON.stringify(donePath)}, ${JSON.stringify(exitPath)}));
+    process.once('exit', () => writeFileSync(${JSON.stringify(exitCodePath)}, String(child.exitCode)));
     await Bun.write(${JSON.stringify(boundPath)}, 'bound');
     await child.exited;`,
   ]);
@@ -105,8 +104,8 @@ test('it waits for the child to exit before the parent exits', async () => {
 
   await parent.exited;
 
-  // the parent copies the child's marker as it exits, so a marker that lands later can't pass
-  await expect(readFile(exitPath, 'utf8')).resolves.toBe('done\n');
+  // the parent records the child's exit code as it exits, and reads null while the child still runs
+  await expect(readFile(exitCodePath, 'utf8')).resolves.toBe('7');
 });
 
 test('it kills a child that ignores its signal once the grace runs out', async () => {
