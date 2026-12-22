@@ -111,8 +111,8 @@ calls in one helper. A helper hides the values the test acts on.
 - Stub the request context only through
   [`withRequestContext`](../../../apps/web/src/test-utils/with-request-context.ts), which the
   preload installs. Run the render and the assertions inside its callback. To read the
-  `{ cookies, value }` result, await the call. To assert a rejection, pass the unawaited call to
-  `expect(…).rejects`.
+  `{ cookies, value }` result, await the call. To assert a rejection, write
+  `await expect(withRequestContext(…)).rejects`, with the matcher.
 
   ```tsx
   const signedIn = await createSignedInUser();
