@@ -25,7 +25,7 @@ test('it records a failed attempt and reports the remaining count for an incorre
   expect(outcome.value).toStrictEqual({ attemptsRemaining: 4, status: 'invalid-code' });
 });
 
-test('it abandons the pending transaction once attempts run out', async () => {
+test('it checks no further code once attempts run out', async () => {
   const signedIn = await createSignedInUser();
 
   const target = signedIn.userID;
@@ -39,15 +39,40 @@ test('it abandons the pending transaction once attempts run out', async () => {
     id: transactionID,
   });
 
-  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
+  const last = await withRequestContext({ cookies: signedIn.cookies }, () =>
     verifyStepUpHandler({ action: 'ChangeEmail', code: '000000', target, transactionID }),
   );
 
-  expect(outcome.value).toStrictEqual({ attemptsRemaining: 0, status: 'invalid-code' });
+  const next = await withRequestContext({ cookies: signedIn.cookies }, () =>
+    verifyStepUpHandler({ action: 'ChangeEmail', code: '123456', target, transactionID }),
+  );
 
-  expect(
-    db.pendingTransactionCollection.findFirst((query) => query.where({ id: transactionID })),
-  ).toBeUndefined();
+  expect(last.value).toStrictEqual({ attemptsRemaining: 0, status: 'invalid-code' });
+  expect(next.value).toStrictEqual({ status: 'transaction-gone' });
+});
+
+test('it verifies a correct code on the last attempt', async () => {
+  const signedIn = await createSignedInUser();
+
+  const target = signedIn.userID;
+  const transactionID = createId();
+
+  await db.verificationCollection.create({ target, type: '2fa' });
+
+  await db.pendingTransactionCollection.create({
+    action: 'ChangeEmail',
+    attempts: 4,
+    id: transactionID,
+    ipAddress: '127.0.0.1',
+    sessionID: signedIn.sessionID,
+    target,
+  });
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies, ip: '127.0.0.1' }, () =>
+    verifyStepUpHandler({ action: 'ChangeEmail', code: '123456', target, transactionID }),
+  );
+
+  expect(outcome.value).toStrictEqual({ status: 'verified', token: expect.toBeString() });
 });
 
 test('it consumes the pending transaction and returns a grant for its action, target, and session', async () => {
@@ -152,7 +177,7 @@ test('it reports the transaction gone when the request no longer matches it', as
   expect(outcome.value).toStrictEqual({ status: 'transaction-gone' });
 });
 
-test('it throws without counting an attempt when the code check fails to run', async () => {
+test('it throws and counts the attempt when the code check fails to run', async () => {
   const signedIn = await createSignedInUser();
 
   const transactionID = createId();
@@ -186,7 +211,7 @@ test('it throws without counting an attempt when the code check fails to run', a
 
   expect(
     db.pendingTransactionCollection.findFirst((query) => query.where({ id: transactionID })),
-  ).toMatchObject({ attempts: 0 });
+  ).toMatchObject({ attempts: 1 });
 });
 
 test('it reports a used code apart from a wrong one, with the remaining count', async () => {
@@ -290,4 +315,51 @@ test("it checks no code for a target other than the caller's own", async () => {
 
   expect(outcome.value).toStrictEqual({ attemptsRemaining: 4, status: 'invalid-code' });
   expect(onVerifyCode).not.toHaveBeenCalled();
+});
+
+test('it checks at most five codes for ten submissions sent at once', async () => {
+  const signedIn = await createSignedInUser();
+
+  const transactionID = createId();
+
+  await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
+
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  const onVerifyCode = mock(() => {});
+
+  network.use(
+    mockVerification.verifyCode.handler((opts) => {
+      onVerifyCode();
+      throw opts.errors.INVALID_CODE({ data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
+    Promise.all(
+      Array.from({ length: 10 }, (_, index) =>
+        verifyStepUpHandler({
+          action: 'ChangeEmail',
+          code: `00000${index}`,
+          target: signedIn.userID,
+          transactionID,
+        }),
+      ),
+    ),
+  );
+
+  expect(onVerifyCode).toHaveBeenCalledTimes(5);
+
+  expect(outcome.value).toIncludeSameMembers([
+    { attemptsRemaining: 4, status: 'invalid-code' },
+    { attemptsRemaining: 3, status: 'invalid-code' },
+    { attemptsRemaining: 2, status: 'invalid-code' },
+    { attemptsRemaining: 1, status: 'invalid-code' },
+    { attemptsRemaining: 0, status: 'invalid-code' },
+    ...Array.from({ length: 5 }, () => ({ status: 'transaction-gone' })),
+  ]);
 });

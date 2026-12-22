@@ -73,17 +73,19 @@ flowchart TD
   T -->|yes| R
   T -->|no| P[the edge asks the session service for a pending transaction]
   P --> Q[challenge for a code]
-  Q --> C{"code valid?"}
+  Q --> F{"attempt reserved on<br>the pending transaction?"}
+  F -->|yes| C{"code valid?"}
+  F -->|none left| X[abandoned]
   C -->|yes| K["consume the pending transaction,<br>issue a step-up grant"] -->|resubmission| M
-  C -->|no| F[count a failed attempt against the transaction]
-  F -->|under the limit| Q
-  F -->|at the limit| X[abandoned]
+  C -->|no| Q
 ```
 
 A sensitive mutation runs behind a fresh code check when its target has live 2FA verification.
 
 One handler verifies the challenge for every gated mutation, and a valid code consumes the pending
-transaction atomically.
+transaction atomically. It reserves one of the pending transaction's five attempts before it checks
+a code, and checks nothing once none are left. The session service reserves in a single update, so
+submissions sent at once share the same five.
 
 A pending transaction lives in postgres with its action, target, IP, and owning session. Postgres
 cascade-deletes it with the session. The session service ignores an expired row at consume time and

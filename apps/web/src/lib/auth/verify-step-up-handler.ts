@@ -2,6 +2,7 @@ import { isDefinedError, safe } from '@orpc/client';
 import { getRequestIP } from '@tanstack/react-start/server';
 import { SecureActionSchema } from '@vers/contract-session';
 import * as z from 'zod';
+import { recordStepUpFailure } from '../metrics/record-step-up-failure';
 import { sessionClient } from '../rpc/clients/session-client';
 import { verificationClient } from '../rpc/clients/verification-client';
 import { readAuthSession } from './read-auth-session';
@@ -15,11 +16,27 @@ export const VerifyStepUpInputSchema = z.object({
 });
 
 export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<VerifyStepUpResult> {
+  const [reserveError, reserved] = await safe(
+    sessionClient.stepUp.reserveAttempt({ id: input.transactionID }),
+  );
+
+  if (reserveError) {
+    if (isDefinedError(reserveError) && reserveError.code === 'NOT_FOUND') {
+      return { status: 'transaction-gone' };
+    }
+
+    throw reserveError;
+  }
+
+  const attemptsRemaining = reserved.attemptsRemaining;
+
   const authSession = await readAuthSession();
 
   // a check counts as the code's use, so it runs only for the signed-in player's own target
   if (input.target !== authSession.userID) {
-    return runFailedAttempt(input.transactionID, 'invalid-code');
+    recordStepUpFailure();
+
+    return { attemptsRemaining, status: 'invalid-code' };
   }
 
   const [codeError] = await safe(
@@ -31,9 +48,11 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
       throw codeError;
     }
 
+    recordStepUpFailure();
+
     const status = codeError.code === 'CODE_ALREADY_USED' ? 'code-already-used' : 'invalid-code';
 
-    return runFailedAttempt(input.transactionID, status);
+    return { attemptsRemaining, status };
   }
 
   const sessionID = authSession.sessionID ?? null;
@@ -61,23 +80,4 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
   }
 
   return { status: 'verified', token: grant.token };
-}
-
-async function runFailedAttempt(
-  transactionID: string,
-  status: 'code-already-used' | 'invalid-code',
-): Promise<VerifyStepUpResult> {
-  const [error, failedAttempt] = await safe(
-    sessionClient.stepUp.recordFailedAttempt({ id: transactionID }),
-  );
-
-  if (error) {
-    if (isDefinedError(error) && error.code === 'NOT_FOUND') {
-      return { status: 'transaction-gone' };
-    }
-
-    throw error;
-  }
-
-  return { attemptsRemaining: failedAttempt.attemptsRemaining, status };
 }
