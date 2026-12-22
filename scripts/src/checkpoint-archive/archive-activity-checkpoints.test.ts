@@ -192,14 +192,13 @@ test('it keeps every row and leaves the head unstamped when the read-back differ
     ])
     .execute();
 
-  const failure = await archiveActivityCheckpoints(
-    ctx,
-    { activityID: 'act_corrupt', appendedHead: 2, avatarID: avatar.id },
-    new Date('2026-01-03T00:00:00.000Z'),
-  ).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  await expect(
+    archiveActivityCheckpoints(
+      ctx,
+      { activityID: 'act_corrupt', appendedHead: 2, avatarID: avatar.id },
+      new Date('2026-01-03T00:00:00.000Z'),
+    ),
+  ).rejects.toBeInstanceOf(Error);
 
   const remaining = await ctx.db
     .selectFrom('activityCheckpoints')
@@ -214,7 +213,6 @@ test('it keeps every row and leaves the head unstamped when the read-back differ
     .where('id', '=', 'act_corrupt')
     .executeTakeFirstOrThrow();
 
-  expect(failure).toBeInstanceOf(Error);
   expect(remaining).toStrictEqual([{ version: 1 }, { version: 2 }]);
   expect(head).toStrictEqual({ archivedAt: null });
 });

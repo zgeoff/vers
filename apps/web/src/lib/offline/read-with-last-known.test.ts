@@ -101,14 +101,11 @@ test('it rethrows a redirect even when a value is known', async () => {
 
   await readWithLastKnown(ctx.queryClient, 'auth', ctx.readFlags);
 
-  const outcome = await readWithLastKnown(ctx.queryClient, 'auth', () => {
+  const reading = readWithLastKnown(ctx.queryClient, 'auth', () => {
     throw redirect({ href: '/login' });
-  }).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  });
 
-  expect(isRedirect(outcome)).toBe(true);
+  await expect(reading).rejects.toSatisfy(isRedirect);
 });
 
 test('it rethrows a server fault even when a value is known', async () => {

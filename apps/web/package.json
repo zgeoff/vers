@@ -111,6 +111,7 @@
     "@wringer/gunshi": "catalog:",
     "@wringer/http": "catalog:",
     "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
     "fake-indexeddb": "catalog:",

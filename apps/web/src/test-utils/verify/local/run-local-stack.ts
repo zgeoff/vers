@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
 import {
   buildServiceEnv,
@@ -325,12 +326,9 @@ const healthPollMs = 250;
 
 async function waitForHealthy(url: string, signal: AbortSignal): Promise<void> {
   while (!signal.aborted) {
-    const healthy = await fetch(url, { signal }).then(
-      (response) => response.ok,
-      () => false,
-    );
+    const response = await toSettledResult(fetch(url, { signal }));
 
-    if (healthy) {
+    if (response.status === 'fulfilled' && response.value.ok) {
       return;
     }
 

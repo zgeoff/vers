@@ -76,7 +76,7 @@ test('it applies no migration when the backup fails', async () => {
     ),
   );
 
-  const failure = await runMigrationsWithBackup({
+  const migrating = runMigrationsWithBackup({
     backup: {
       apiKey: 'neon-test-key',
       expiresAt: new Date('2026-11-07T09:30:15Z'),
@@ -87,14 +87,12 @@ test('it applies no migration when the backup fails', async () => {
     },
     databaseURL: ctx.databaseURL,
     onBackupCreated: () => {},
-  }).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  });
+
+  await expect(migrating).rejects.toMatchObject({ name: 'NeonRequestError', status: 422 });
 
   const pending = await readPendingMigrations({ databaseURL: ctx.databaseURL });
 
-  expect(failure).toMatchObject({ name: 'NeonRequestError', status: 422 });
   expect(pending).toStrictEqual(ctx.migrationNames);
 });
 

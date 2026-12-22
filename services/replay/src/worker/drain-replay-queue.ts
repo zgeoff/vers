@@ -1,5 +1,6 @@
 import { reportUnexpectedError } from '@vers/service-runtime';
 import { runDrainLoop, withRootSpan } from '@vers/service-utils';
+import { toSettledResult } from '@zgeoff/std';
 import { sql } from 'kysely';
 import { recordBacklogClaimed } from '../metrics/record-backlog-claimed';
 import { recordDrainDuration } from '../metrics/record-drain-duration';
@@ -30,32 +31,30 @@ async function runDrain(deps: Readonly<ReplayWorkerDeps>): Promise<number> {
 
   // a writer that skips the flag, such as an activity service older than the flag or an append
   // racing a settlement, still sends a wake, so the drain it starts finds that chain here
-  const isRepaired = await withRootSpan('replay.flag_repair', () =>
-    deps.db
-      .transaction()
-      .execute(async (trx) => {
+  const isRepaired = await withRootSpan('replay.flag_repair', async () => {
+    const repaired = await toSettledResult(
+      deps.db.transaction().execute(async (trx) => {
         // the planner prices the pass above jit_above_cost, and compiling it took 160 ms of a
         // 225 ms pass at 800 avatars on Postgres 16
         await sql`set local jit = off`.execute(trx);
 
         return updateReplayPendingChains(trx, undefined);
-      })
-      .then(
-        (repaired) => {
-          recordReplayFlagRepair('flagged', repaired.flagged);
-          recordReplayFlagRepair('cleared', repaired.cleared);
+      }),
+    );
 
-          return true;
-        },
-        (error: unknown) => {
-          deps.logger.error('replay flag repair failed', { error });
+    if (repaired.status === 'rejected') {
+      deps.logger.error('replay flag repair failed', { error: repaired.reason });
 
-          reportUnexpectedError(error);
+      reportUnexpectedError(repaired.reason);
 
-          return false;
-        },
-      ),
-  );
+      return false;
+    }
+
+    recordReplayFlagRepair('flagged', repaired.value.flagged);
+    recordReplayFlagRepair('cleared', repaired.value.cleared);
+
+    return true;
+  });
 
   // a failed repair ends the drain as a failed claim does, and the next wake runs both again
   const claimed = isRepaired ? await runClaimLoop(deps) : [];

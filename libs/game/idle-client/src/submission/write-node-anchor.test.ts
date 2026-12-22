@@ -88,14 +88,12 @@ test('it rejects, and keeps the cached anchor, when the storage refuses the writ
 
   await writeNodeSeeds(avatarID, [seed]);
 
-  const failure = await writeNodeAnchor(avatarID, seed.nodeID, unclonable).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  await expect(writeNodeAnchor(avatarID, seed.nodeID, unclonable)).rejects.toMatchObject({
+    name: 'DataCloneError',
+  });
 
   const cached = await readNodeSeed(avatarID, seed.nodeID);
 
-  expect(failure).toMatchObject({ name: 'DataCloneError' });
   expect(cached?.anchor).toStrictEqual({ chainIndex: 2, nextSeed: 'seed-at-two' });
 });
 

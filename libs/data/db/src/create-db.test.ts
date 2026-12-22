@@ -133,26 +133,13 @@ test('it ends the pool after two connection attempts that the server refused', a
     resumeDetection: false,
   });
 
-  const first = await db
-    .selectFrom('users')
-    .selectAll()
-    .execute()
-    .then(
-      () => null,
-      (error: unknown) => error,
-    );
+  await expect(db.selectFrom('users').selectAll().execute()).rejects.toMatchObject({
+    code: 'ECONNREFUSED',
+  });
 
-  const second = await db
-    .selectFrom('users')
-    .selectAll()
-    .execute()
-    .then(
-      () => null,
-      (error: unknown) => error,
-    );
-
-  expect(first).toMatchObject({ code: 'ECONNREFUSED' });
-  expect(second).toMatchObject({ code: 'ECONNREFUSED' });
+  await expect(db.selectFrom('users').selectAll().execute()).rejects.toMatchObject({
+    code: 'ECONNREFUSED',
+  });
 
   await expect(db.destroy()).toResolve();
 });
@@ -388,12 +375,7 @@ test('it rejects a streamed query whose next chunk never arrives within the dead
   proxy.stopForwarding();
 
   const startedAt = performance.now();
-
-  const streamed = (async () => {
-    for await (const row of handle.db.selectFrom('users').selectAll().stream(1)) {
-      void row;
-    }
-  })();
+  const streamed = Array.fromAsync(handle.db.selectFrom('users').selectAll().stream(1));
 
   await streamed.catch(() => {});
 

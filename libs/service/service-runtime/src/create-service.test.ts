@@ -1381,12 +1381,8 @@ test('it disposes the resources it acquired when the router fails to build', asy
     }),
   });
 
-  const failure = await booting.then(
-    () => null,
-    (error: unknown) => error,
-  );
+  await expect(booting).rejects.toStrictEqual(new Error('ledger schema is missing'));
 
-  expect(failure).toStrictEqual(new Error('ledger schema is missing'));
   expect(stopped).toStrictEqual(['pool']);
 });
 
@@ -1407,14 +1403,9 @@ test('it keeps the boot failure beside the disposal failure when both fail', asy
     }),
   });
 
-  const failure = await booting.then(
-    () => null,
-    (error: unknown) => error,
-  );
+  await expect(booting).rejects.toBeInstanceOf(AggregateError);
 
-  expect(failure).toBeInstanceOf(AggregateError);
-
-  expect(failure).toMatchObject({
+  await expect(booting).rejects.toMatchObject({
     errors: [
       new Error('ledger schema is missing'),
       { errors: [new Error('pool close timed out')] },

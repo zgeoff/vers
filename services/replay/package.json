@@ -33,6 +33,7 @@
     "@vers/trace": "workspace:*",
     "@vers/worldmap-content": "workspace:*",
     "@vers/worldmap-core": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "jose": "catalog:",
     "kysely": "catalog:",
     "lru-cache": "catalog:",

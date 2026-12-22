@@ -240,18 +240,15 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  const failure = await client.stepUp
-    .consumePendingTransaction({
+  await expect(
+    client.stepUp.consumePendingTransaction({
       action: 'ChangePassword',
       id: transaction.id,
       ipAddress: '127.0.0.1',
       sessionID: null,
       target: 'kept@example.com',
-    })
-    .then(
-      () => null,
-      (error: unknown) => error,
-    );
+    }),
+  ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
   const kept = await ctx.db
     .selectFrom('pendingTransactions')
@@ -259,7 +256,6 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
     .where('id', '=', transaction.id)
     .executeTakeFirst();
 
-  expect(failure).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
   expect(kept).toStrictEqual({ id: transaction.id });
 });
 
