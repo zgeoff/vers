@@ -26,12 +26,12 @@ import type { LatestRun, WorkerContext } from './types';
 import { workerLifecycleMachine } from './worker-lifecycle-machine';
 import type { WorkerMessage } from './worker-to-client-message-schema';
 
-export interface GameAPIHooks {
+interface GameAPIHooks {
   readonly onExchangeFailed: (detail: string) => void;
   readonly onSessionSuperseded: () => void;
 }
 
-export interface TabChannel {
+interface TabChannel {
   readonly broadcast: (message: WorkerMessage & { readonly workerID?: string }) => void;
 }
 
