@@ -10,9 +10,12 @@ as the same avatar. The avatar screen shows the active avatar's level and XP.
   the active one `Active`. A click on another card makes that avatar active.
 - Create avatar: `/avatars/create` takes a name and an economy mode, Trade or Self-Found. "Create
   Avatar" adds the avatar, makes it active, and opens `/explore`.
-- Failed create: when "Create Avatar" can't reach the server, the form says so and takes another
-  try. To drive it, run `bun verify action set-network --network offline` before the click, and set
-  `--network online` after.
+- Failed create: when "Create Avatar" can't reach the server, the form shows "Something went wrong.
+  Please try again." above the button, and you can send it again. Check this on the `local` target,
+  the only one `set-network` runs on. Fill in the form, run
+  `bun verify action set-network --network offline` so that the send fails, then click "Create
+  Avatar". Afterwards, run `bun verify action set-network --network online` so that the retry and
+  later commands reach the server, and click "Create Avatar" again.
 - Active avatar: the game's navigation shows a `Switch avatar (<name>)` link for the active avatar.
 - Avatar screen: `/avatar` shows the active avatar's name, level and XP on its Sheet tab. Its other
   panels and the Passive Tree tab are placeholders.

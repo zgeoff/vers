@@ -15,10 +15,13 @@ email address or its password there.
   driven: no command makes an authenticator code, so drive the changes on an account without 2FA.
 - Enable 2FA: `/account/2fa/verify` shows a QR code and an `otpauth://` link, and asks for an
   authenticator code. Can't be driven: no command makes an authenticator code.
-- Failed send: when a change can't reach the server, the form says so and takes another try. To
-  drive it, run `bun verify action set-network --network offline` before the click, and set
-  `--network online` after.
-- Settings tabs: Game, Audio and Interface. Placeholders, with nothing to drive.
+- Failed send: when "Change email" or "Change password" can't reach the server, the form shows
+  "Something went wrong. Please try again." above the submit button, and you can send it again.
+  Check this on the `local` target, the only one `set-network` runs on. Fill in the form, run
+  `bun verify action set-network --network offline` so that the send fails, then click the submit
+  button. Afterwards, run `bun verify action set-network --network online` so that the retry and
+  later commands reach the server, and send the form again.
+- Settings tabs: Game, Audio and Interface are placeholders, with nothing to drive.
 
 ## How a user reaches it
 
@@ -49,7 +52,7 @@ bun verify db query "select id, email, updated_at from users where username = 'w
 ```
 
 Then log out and log in, as the [sign-in map](feature-sign-in.md) says, with the new email or
-password.
+password. After a password change, check that the old password fails.
 
 ## Gotchas
 
