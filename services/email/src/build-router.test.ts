@@ -10,10 +10,10 @@ import { createAnonymousViewer, createDatabaseFromTemplate } from '@vers/service
 import { withTraceContext } from '@vers/service-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createTraceContext } from '@vers/trace';
+import { createBackgroundWork } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { HttpResponse, http } from 'msw';
 import { buildEmailRouter } from './build-router';
-import { createBackgroundDrains } from './create-background-drains';
 import type { EmailJobPayloads } from './create-email-job-queue';
 import { createEmailService } from './create-email-service';
 
@@ -299,7 +299,12 @@ test('it reports a fire-and-forget drain failure carrying the active trace id', 
     stop: () => Promise.resolve(),
   };
 
-  const router = buildEmailRouter({ drains: createBackgroundDrains(), logger, queue: stubQueue });
+  const router = buildEmailRouter({
+    background: createBackgroundWork({ onError: () => {} }),
+    logger,
+    queue: stubQueue,
+  });
+
   const trace = createTraceContext();
 
   await withTraceContext(trace, () =>
@@ -351,7 +356,7 @@ test('it re-drains a deadline job every few seconds until its job reaches a term
   };
 
   const router = buildEmailRouter({
-    drains: createBackgroundDrains(),
+    background: createBackgroundWork({ onError: () => {} }),
     logger,
     now: () => elapsedMs,
     queue: stubQueue,
@@ -414,7 +419,7 @@ test('it re-drains a deadline job that another request drain failed, though its 
   };
 
   const router = buildEmailRouter({
-    drains: createBackgroundDrains(),
+    background: createBackgroundWork({ onError: () => {} }),
     logger,
     now: () => elapsedMs,
     queue: stubQueue,
@@ -452,4 +457,202 @@ test('it re-drains a deadline job that another request drain failed, though its 
   await waitFor(() => {
     expect(drainCalls).toBe(2);
   });
+});
+
+test('it holds a stop of the background work until the drain in flight settles', async () => {
+  const drain = Promise.withResolvers<{ completed: number; failed: number }>();
+  let drainSettled = false;
+  const background = createBackgroundWork({ onError: () => {} });
+  const logger = getLogger(['test-email-router']);
+
+  const stubQueue: JobQueue<EmailJobPayloads> = {
+    drain: () => drain.promise,
+    readJobState: () => Promise.resolve('retry'),
+    send: () => Promise.resolve('job-1'),
+    start: () => Promise.resolve(),
+    stop: () => Promise.resolve(),
+  };
+
+  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+
+  await call(
+    router.sendPasswordChanged,
+    { email: 'player@example.com', to: 'player@example.com' },
+    {
+      context: {
+        actingSessionID: null,
+        actingUserID: null,
+        issuer: 'app-web',
+        logger,
+        scope: null,
+        traceID: createTraceContext().traceID,
+      },
+    },
+  );
+
+  const stopping = background.stop(30_000);
+
+  setImmediate(() => {
+    drainSettled = true;
+
+    drain.resolve({ completed: 1, failed: 0 });
+  });
+
+  const stopped = await stopping;
+
+  expect(stopped).toStrictEqual({ unfinished: [] });
+  expect(drainSettled).toBeTrue();
+});
+
+test('it names the job of a hung drain once the stop times out', async () => {
+  const background = createBackgroundWork({ onError: () => {} });
+  const logger = getLogger(['test-email-router']);
+
+  const stubQueue: JobQueue<EmailJobPayloads> = {
+    drain: () => new Promise(() => {}),
+    readJobState: () => Promise.resolve('retry'),
+    send: () => Promise.resolve('job-1'),
+    start: () => Promise.resolve(),
+    stop: () => Promise.resolve(),
+  };
+
+  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+
+  await call(
+    router.sendPasswordChanged,
+    { email: 'player@example.com', to: 'player@example.com' },
+    {
+      context: {
+        actingSessionID: null,
+        actingUserID: null,
+        issuer: 'app-web',
+        logger,
+        scope: null,
+        traceID: createTraceContext().traceID,
+      },
+    },
+  );
+
+  const stopped = await background.stop(10);
+
+  expect(stopped).toStrictEqual({ unfinished: ['drain send-password-changed for job job-1'] });
+});
+
+test('it ends the wait for a retry as soon as the background work stops', async () => {
+  let drainCalls = 0;
+  const background = createBackgroundWork({ onError: () => {} });
+  const logger = getLogger(['test-email-router']);
+
+  const stubQueue: JobQueue<EmailJobPayloads> = {
+    drain: () => {
+      drainCalls += 1;
+
+      return Promise.resolve({ completed: 0, failed: 1 });
+    },
+    readJobState: () => Promise.resolve('retry'),
+    send: () => Promise.resolve('job-1'),
+    start: () => Promise.resolve(),
+    stop: () => Promise.resolve(),
+  };
+
+  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+
+  await call(
+    router.sendWelcome,
+    {
+      to: 'player@example.com',
+      usefulUntil: new Date(Date.now() + 60_000),
+      verificationCode: '123456',
+      verificationURL: 'https://versidle.com/verify',
+    },
+    {
+      context: {
+        actingSessionID: null,
+        actingUserID: null,
+        issuer: 'app-web',
+        logger,
+        scope: null,
+        traceID: createTraceContext().traceID,
+      },
+    },
+  );
+
+  const stopped = await background.stop(30_000);
+
+  expect(stopped).toStrictEqual({ unfinished: [] });
+  expect(drainCalls).toBe(1);
+});
+
+test('it stops cleanly after a drain failed', async () => {
+  const background = createBackgroundWork({ onError: () => {} });
+  const logger = getLogger(['test-email-router']);
+
+  const stubQueue: JobQueue<EmailJobPayloads> = {
+    drain: () => Promise.reject(new Error('drain failed')),
+    readJobState: () => Promise.resolve('retry'),
+    send: () => Promise.resolve('job-1'),
+    start: () => Promise.resolve(),
+    stop: () => Promise.resolve(),
+  };
+
+  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+
+  await call(
+    router.sendPasswordChanged,
+    { email: 'player@example.com', to: 'player@example.com' },
+    {
+      context: {
+        actingSessionID: null,
+        actingUserID: null,
+        issuer: 'app-web',
+        logger,
+        scope: null,
+        traceID: createTraceContext().traceID,
+      },
+    },
+  );
+
+  const stopped = await background.stop(30_000);
+
+  expect(stopped).toStrictEqual({ unfinished: [] });
+});
+
+test('it answers with the job id and starts no drain once the background work has stopped', async () => {
+  let drainCalls = 0;
+  const background = createBackgroundWork({ onError: () => {} });
+  const logger = getLogger(['test-email-router']);
+
+  const stubQueue: JobQueue<EmailJobPayloads> = {
+    drain: () => {
+      drainCalls += 1;
+
+      return Promise.resolve({ completed: 1, failed: 0 });
+    },
+    readJobState: () => Promise.resolve('retry'),
+    send: () => Promise.resolve('job-1'),
+    start: () => Promise.resolve(),
+    stop: () => Promise.resolve(),
+  };
+
+  const router = buildEmailRouter({ background, logger, queue: stubQueue });
+
+  await background.stop(30_000);
+
+  const sent = await call(
+    router.sendPasswordChanged,
+    { email: 'player@example.com', to: 'player@example.com' },
+    {
+      context: {
+        actingSessionID: null,
+        actingUserID: null,
+        issuer: 'app-web',
+        logger,
+        scope: null,
+        traceID: createTraceContext().traceID,
+      },
+    },
+  );
+
+  expect(sent).toStrictEqual({ jobID: 'job-1' });
+  expect(drainCalls).toBe(0);
 });
