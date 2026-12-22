@@ -58,3 +58,57 @@ test.each([
     defined: false,
   });
 });
+
+test('it answers a caller interceptor with the redirect itself, so a retry never resends it', async () => {
+  const statuses: Array<number> = [];
+  const contract = { ping: oc.output(z.object({ pong: z.boolean() })) };
+
+  const link = buildRPCLink({
+    fetch: () => Promise.resolve(new Response(null, { status: 302 })),
+    origin: 'http://link.test',
+    transportInterceptors: [
+      async (call) => {
+        const response = await call.next();
+
+        statuses.push(response.status);
+
+        return response;
+      },
+    ],
+    url: '/rpc',
+  });
+
+  const client: RouterContractClient<typeof contract> = createORPCClient(link);
+
+  await expect(client.ping()).rejects.toThrowWithMessage(Error, /redirect/u);
+
+  expect(statuses).toStrictEqual([302]);
+});
+
+test('it rejects the opaque answer a browser gives for a redirect', async () => {
+  const contract = { ping: oc.output(z.object({ pong: z.boolean() })) };
+
+  const link = buildRPCLink({
+    fetch: () => Promise.resolve(Response.error()),
+    origin: 'http://link.test',
+    url: '/rpc',
+  });
+
+  const client: RouterContractClient<typeof contract> = createORPCClient(link);
+
+  await expect(client.ping()).rejects.toMatchObject({ code: 'MALFORMED_ORPC_ERROR_RESPONSE' });
+});
+
+test('it rejects a success that carries a page instead of an oRPC answer', async () => {
+  const ctx = setupTest();
+
+  const client = ctx.startClient(
+    () =>
+      new Response('<h1>Sign in to the network</h1>', { headers: { 'content-type': 'text/html' } }),
+  );
+
+  await expect(client.readNote({ id: 'note_1' })).rejects.toThrowWithMessage(
+    Error,
+    /content type/u,
+  );
+});

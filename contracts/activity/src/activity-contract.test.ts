@@ -484,12 +484,14 @@ test('it generates a valid OpenAPI document from the activity contract', async (
 
   const document = await generator.generate(activityContract, {
     base: { info: { title: 'contract-activity', version: '0.0.0' } },
+    errorStatuses: ERROR_STATUS_MAP,
   });
 
   const pathCount = Object.keys(document.paths!).length;
 
   expect(document.openapi).toBeDefined();
   expect(pathCount).toBeGreaterThan(0);
+  expect(document.paths?.['/qa/accounts']?.post?.responses?.['422']).toBeDefined();
 });
 
 test('it declares CONFLICT, FORBIDDEN and a bespoke 422 QA_ACCOUNT_NAME_INVALID on createQAAccount', () => {

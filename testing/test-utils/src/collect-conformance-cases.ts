@@ -59,15 +59,15 @@ export function collectConformanceCases(
 }
 
 interface ContractProcedureEntry {
+  readonly definition: AnyProcedureContract['~orpc'];
   readonly dotPath: string;
-  readonly procedure: AnyProcedureContract;
 }
 
 function collectContractProcedures(contract: RouterContract): Array<ContractProcedureEntry> {
   const entries: Array<ContractProcedureEntry> = [];
 
   walkProcedureContractsSync(contract, (procedure, path) => {
-    entries.push({ dotPath: path.join('.'), procedure });
+    entries.push({ definition: procedure['~orpc'], dotPath: path.join('.') });
   });
 
   return entries;
@@ -78,7 +78,7 @@ function buildMalformedInputCase(
   rpcPrefix: string,
   anonymousHeaders: ConformanceHeaders,
 ): ConformanceCase | undefined {
-  const inputSchema = entry.procedure['~orpc'].inputSchemas?.[0];
+  const inputSchema = entry.definition.inputSchemas?.[0];
 
   if (!inputSchema) {
     return undefined;
@@ -174,7 +174,7 @@ function buildAnonymousRejectionCase(
   rpcPrefix: string,
   options: CollectConformanceCasesOptions,
 ): ConformanceCase | undefined {
-  const declaresUnauthorized = 'UNAUTHORIZED' in entry.procedure['~orpc'].errorMap;
+  const declaresUnauthorized = 'UNAUTHORIZED' in entry.definition.errorMap;
   const sample = options.authedSamples?.[entry.dotPath];
 
   if (!declaresUnauthorized || sample === undefined) {

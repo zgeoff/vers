@@ -618,6 +618,7 @@ test('it masks an unexpected handler error as a bare INTERNAL_SERVER_ERROR', asy
   });
 
   await expect(client.throwPlainError()).rejects.toMatchObject({
+    cause: { response: { status: 500 } },
     code: 'INTERNAL_SERVER_ERROR',
     message: 'Internal Server Error',
   });
