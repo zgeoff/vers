@@ -18,8 +18,6 @@ export function useFormSend() {
       try {
         result = await call();
       } catch {
-        // the server-function middleware has already reported the fault; the browser's only job
-        // is to tell the player the submission failed
         setFormError(GENERIC_SUBMIT_ERROR);
 
         return;
