@@ -94,7 +94,7 @@ async function runWatchedSteps(world: PlayWorld, steps: ReadonlyArray<Step>): Pr
       running = seen;
     }
 
-    isRetryOn = isRetryOnAfter(isRetryOn, step, before);
+    isRetryOn = isRetryOnAfter(isRetryOn, step, before, after);
     before = after;
   }
 

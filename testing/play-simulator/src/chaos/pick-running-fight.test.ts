@@ -61,3 +61,16 @@ test('it lets go of a fight that the player stops in an open tab', () => {
 
   expect(running).toBeUndefined();
 });
+
+test('it keeps following a fight when the player signs in on the device they already use', () => {
+  const ctx = setupTest();
+
+  const running = pickRunningFight(
+    ctx.running,
+    { device: 'laptop', kind: 'sign-in' },
+    ctx.buildMoment(1000, false),
+    ctx.buildMoment(1000, false),
+  );
+
+  expect(running).toStrictEqual(ctx.running);
+});

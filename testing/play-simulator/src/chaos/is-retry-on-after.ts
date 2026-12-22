@@ -1,4 +1,5 @@
 import type { Step } from '../types';
+import { hasSessionChanged } from './has-session-changed';
 import type { PlayMoment } from './types';
 
 // a device takes its choice from the account at a sign-in, so what it holds then is unknown here
@@ -6,8 +7,9 @@ export function isRetryOnAfter(
   wasRetryOn: boolean,
   step: Readonly<Step>,
   before: Readonly<PlayMoment>,
+  after: Readonly<PlayMoment>,
 ): boolean {
-  if (step.kind === 'sign-in' || step.kind === 'sign-out') {
+  if (hasSessionChanged(before, after)) {
     return false;
   }
 

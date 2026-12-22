@@ -1,5 +1,6 @@
 import type { Step } from '../types';
 import { findRunningFight } from './find-running-fight';
+import { hasSessionChanged } from './has-session-changed';
 import type { PlayMoment, RunningFight } from './types';
 
 export function pickRunningFight(
@@ -8,7 +9,7 @@ export function pickRunningFight(
   before: Readonly<PlayMoment>,
   after: Readonly<PlayMoment>,
 ): RunningFight | undefined {
-  if (running === undefined || isEndedByPlayer(running, step, before)) {
+  if (running === undefined || isEndedByPlayer(running, step, before, after)) {
     return findRunningFight(after);
   }
 
@@ -22,8 +23,9 @@ function isEndedByPlayer(
   running: Readonly<RunningFight>,
   step: Readonly<Step>,
   before: Readonly<PlayMoment>,
+  after: Readonly<PlayMoment>,
 ): boolean {
-  if (step.kind === 'sign-in' || step.kind === 'sign-out') {
+  if (hasSessionChanged(before, after)) {
     return true;
   }
 
