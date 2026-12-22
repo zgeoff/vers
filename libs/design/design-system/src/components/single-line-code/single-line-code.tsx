@@ -1,6 +1,8 @@
 import { css, cx } from '@vers/styled-system/css';
+import { ignoreRejection } from '@zgeoff/std';
 import * as React from 'react';
 import { Icon } from '../icon/icon';
+import { Text } from '../text/text';
 
 const container = css({
   alignItems: 'center',
@@ -36,20 +38,40 @@ const copyButton = css({
   top: '[0px]',
 });
 
+const copyFailure = css({ color: 'text.danger', fontSize: 'sm' });
+
 export function SingleLineCode(props: React.HTMLAttributes<HTMLElement>) {
   const { className, ...rest } = props;
   const codeRef = React.useRef<HTMLElement>(null);
+  const [copyFailed, setCopyFailed] = React.useState(false);
+
+  const copyCode = async () => {
+    setCopyFailed(false);
+
+    try {
+      await navigator.clipboard.writeText(codeRef.current?.textContent ?? '');
+    } catch {
+      setCopyFailed(true);
+    }
+  };
 
   const handleCopyToClipboard = () => {
-    void navigator.clipboard.writeText(codeRef.current?.textContent ?? '');
+    ignoreRejection(copyCode(), 'copyCode shows a failed copy');
   };
 
   return (
-    <div className={cx(container, className)}>
-      <pre className={pre}>
-        <code ref={codeRef} className={code} {...rest} />
-      </pre>
-      <Icon.Clipboard className={copyButton} onClick={handleCopyToClipboard} />
-    </div>
+    <>
+      <div className={cx(container, className)}>
+        <pre className={pre}>
+          <code ref={codeRef} className={code} {...rest} />
+        </pre>
+        <Icon.Clipboard className={copyButton} onClick={handleCopyToClipboard} />
+      </div>
+      {copyFailed && (
+        <Text className={copyFailure} role="alert">
+          Couldn’t copy the code. Select it and copy it yourself.
+        </Text>
+      )}
+    </>
   );
 }
