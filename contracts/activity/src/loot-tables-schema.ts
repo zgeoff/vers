@@ -9,7 +9,7 @@ const RarityDefSchema = z
   })
   .readonly()
   .refine((rarity) => rarity.affixCountMin <= rarity.affixCountMax, {
-    message: 'affixCountMin must not exceed affixCountMax',
+    error: 'affixCountMin must not exceed affixCountMax',
     path: ['affixCountMax'],
   });
 
@@ -30,7 +30,7 @@ const AffixDefSchema = z
   })
   .readonly()
   .refine((affix) => affix.valueMin <= affix.valueMax, {
-    message: 'valueMin must not exceed valueMax',
+    error: 'valueMin must not exceed valueMax',
     path: ['valueMax'],
   });
 

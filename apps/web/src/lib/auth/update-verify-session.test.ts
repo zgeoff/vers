@@ -74,7 +74,11 @@ test('it seals the verification cookie so it no longer opens after 10 minutes', 
   const sealed = outcome.setCookies.get('en_verification');
 
   invariant(sealed);
-  onTestFinished(() => setSystemTime());
+
+  onTestFinished(() => {
+    setSystemTime();
+  });
+
   setSystemTime(new Date(Date.now() + 11 * 60 * 1000));
 
   await expect(unsealData(sealed.value, { password: readSessionSecret() })).resolves.toStrictEqual(

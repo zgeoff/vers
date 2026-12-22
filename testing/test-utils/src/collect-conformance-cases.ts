@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { ORPCError } from '@orpc/client';
 import type {
-  AnyContractProcedure,
   AnyContractRouter,
   AnySchema,
   ContractProcedureDef,
@@ -60,9 +59,13 @@ export function collectConformanceCases(
   return cases;
 }
 
+interface TypedContractProcedure {
+  readonly '~orpc': ContractProcedureDef<AnySchema, AnySchema, ErrorMap, Meta>;
+}
+
 interface ContractProcedureEntry {
   readonly dotPath: string;
-  readonly procedure: AnyContractProcedure;
+  readonly procedure: TypedContractProcedure;
 }
 
 function collectContractProcedures(contract: AnyContractRouter): Array<ContractProcedureEntry> {
@@ -83,8 +86,7 @@ function buildMalformedInputCase(
   rpcPrefix: string,
   anonymousHeaders: ConformanceHeaders,
 ): ConformanceCase | undefined {
-  const procedureDef = getProcedureDef(entry.procedure);
-  const inputSchema = procedureDef.inputSchema;
+  const inputSchema = entry.procedure['~orpc'].inputSchema;
 
   if (!inputSchema) {
     return undefined;
@@ -107,13 +109,6 @@ function buildMalformedInputCase(
     },
     title: `it rejects malformed input on ${entry.dotPath}`,
   };
-}
-
-function getProcedureDef(
-  procedure: AnyContractProcedure,
-): ContractProcedureDef<AnySchema, AnySchema, ErrorMap, Meta> {
-  // oxlint-disable-next-line typescript/no-unsafe-return -- AnyContractProcedure type-erases its schema/error-map generics to `any`; this is the one place that narrows `~orpc` back to its real shape so every caller gets typed fields
-  return procedure['~orpc'];
 }
 
 const PROBE_VALUES: ReadonlyArray<unknown> = [12_345, null, 'invalid', []];
@@ -187,7 +182,7 @@ function buildAnonymousRejectionCase(
   rpcPrefix: string,
   options: CollectConformanceCasesOptions,
 ): ConformanceCase | undefined {
-  const declaresUnauthorized = 'UNAUTHORIZED' in getProcedureDef(entry.procedure).errorMap;
+  const declaresUnauthorized = 'UNAUTHORIZED' in entry.procedure['~orpc'].errorMap;
   const sample = options.authedSamples?.[entry.dotPath];
 
   if (!declaresUnauthorized || sample === undefined) {
