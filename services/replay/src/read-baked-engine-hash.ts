@@ -7,7 +7,7 @@ declare global {
 }
 
 export function readBakedEngineHash(): string | undefined {
-  // Bun's `--define` replaces only the dot-access form of `process.env.SIM_ENGINE_HASH`; bracket
-  // access reads the real environment, so this expression stays exactly as written
+  // Bun's `--define` replaces this expression with the baked value; a computed key reads the real
+  // environment
   return process.env.SIM_ENGINE_HASH;
 }
