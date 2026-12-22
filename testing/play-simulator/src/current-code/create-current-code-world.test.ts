@@ -69,3 +69,22 @@ test('it pays what the fight gave when the device claims more XP', async () => {
 
   expect(player.xp).toBe(102);
 });
+
+test('it starts a fight after a lost reply and a closed tab', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+  await world.loseNextReply('laptop');
+  await world.passTime(10_000);
+  await world.closeTab('laptop');
+  await world.openTab('laptop');
+  await world.passTime(5000);
+  await world.startFight('laptop', 0);
+
+  const laptop = await world.readDevice('laptop');
+
+  expect(laptop.fightingAt).not.toBeNull();
+});

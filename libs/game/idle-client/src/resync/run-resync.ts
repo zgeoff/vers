@@ -155,6 +155,10 @@ async function drainQueuedCheckpoints(
   submitter: CheckpointSubmitter,
   progress: Readonly<LatestActivityProgress>,
 ): Promise<boolean> {
+  // a reply that a closed tab never heard leaves rows queued that the server already holds, and it
+  // refuses a batch that starts with them
+  await outbox.removeConfirmedCheckpoints(progress.activity.id, progress.appendedHead);
+
   const pending = await outbox.readQueuedCheckpoints(progress.activity.id);
 
   if (pending.length === 0) {

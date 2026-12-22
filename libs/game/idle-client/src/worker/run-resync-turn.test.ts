@@ -1278,3 +1278,32 @@ test('it clears a moot displacement once the fetched run is no longer active', a
   expect(ctx.context.getWriterDisplacedActivityID()).toBeNull();
   expect(ctx.context.getSubmitter().isEvicted(activity.id)).toBeFalse();
 });
+
+test('it resends only the checkpoints the server lacks after a reload', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const activity = await db.activityCollection.create({
+    appendedHead: 2,
+    avatarID: viewer.avatar.id,
+    startedAt: new Date(),
+  });
+
+  const sent: Array<ReadonlyArray<number>> = [];
+
+  network.use(
+    mockActivityService.trackActivityProgress.handler((opts) => {
+      sent.push(opts.input.checkpoints.map((checkpoint) => checkpoint.version));
+
+      return { appendedHead: 3 };
+    }),
+  );
+
+  for (const version of [1, 2, 3]) {
+    await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version }));
+  }
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  expect(sent).toStrictEqual([[3]]);
+});
