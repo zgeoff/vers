@@ -197,6 +197,9 @@ test('it plays out the time away in a fight that started with no connection', as
 
   await world.signIn('laptop');
   await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
   await world.dropConnection('laptop');
   await world.startFight('laptop', 0);
   await world.passTime(22_000);

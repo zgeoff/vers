@@ -13,8 +13,18 @@ export async function applySimulatedNow(databaseURL: string): Promise<void> {
     await connection.unsafe(`
       create table public.simulated_clock (at timestamptz not null);
       insert into public.simulated_clock values (pg_catalog.now());
-      create function public.now() returns timestamptz language sql stable
-        as 'select at from public.simulated_clock';
+      create sequence public.simulated_tick;
+      create function public.now() returns timestamptz language plpgsql stable as $$
+        declare
+          tick text := nullif(current_setting('simulated.tick', true), '');
+        begin
+          if tick is null then
+            tick := nextval('public.simulated_tick')::text;
+            perform set_config('simulated.tick', tick, true);
+          end if;
+          return (select at from public.simulated_clock) + tick::bigint * interval '1 microsecond';
+        end;
+      $$;
     `);
 
     const rows = await connection`

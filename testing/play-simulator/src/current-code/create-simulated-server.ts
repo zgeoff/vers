@@ -47,19 +47,18 @@ export async function createSimulatedServer(databaseURL: string): Promise<Simula
   const replayService = await createReplayService({ db });
 
   let databaseNowMs: null | number = null;
-  let requestsAtNow = 0;
   let running = 0;
   let tail: Promise<unknown> = Promise.resolve();
 
   const updateDatabaseNow = async (nowMs: number): Promise<void> => {
-    requestsAtNow = databaseNowMs === nowMs ? requestsAtNow + 1 : 0;
+    if (databaseNowMs === nowMs) {
+      return;
+    }
+
     databaseNowMs = nowMs;
 
-    // two rows never share a creation time in production, and reads that pick the latest rely on it
-    await sql`
-      update simulated_clock
-      set at = to_timestamp(${nowMs}::float8 / 1000) + ${requestsAtNow}::int * interval '1 microsecond'
-    `.execute(db);
+    await sql`update simulated_clock set at = to_timestamp(${nowMs}::float8 / 1000)`.execute(db);
+    await sql`select setval('simulated_tick', 1)`.execute(db);
   };
 
   // one request at a time, in the order they were sent, so a seed always meets the same database
