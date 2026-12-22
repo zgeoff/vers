@@ -212,6 +212,8 @@ Two layers cover a contract, per the repo's mock-free testing rules:
   `code` and `data`. When an error state must survive SSR, fold it into a result union with oRPC's
   `safe()` inside a server function. The required-session check throws `redirect()` on a defined
   `UNAUTHORIZED`.
+- `RPCLink` has no default type parameter: annotate `RPCLink<Record<never, never>>` or let inference
+  run end-to-end.
 - A middleware set on one procedure runs after oRPC validates that procedure's input. Set a check
   that must come before validation on the implementer instead, as `createQAAccount` does with its
   scope check.
