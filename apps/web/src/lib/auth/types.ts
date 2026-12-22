@@ -21,6 +21,7 @@ export type VerifySessionData = Partial<Record<VerifySessionKey, string | undefi
 export type VerifyStepUpInput = z.infer<typeof VerifyStepUpInputSchema>;
 
 export type VerifyStepUpResult =
+  | { readonly attemptsRemaining: number; readonly status: 'code-already-used' }
   | { readonly attemptsRemaining: number; readonly status: 'invalid-code' }
   | { readonly status: 'transaction-gone' }
   | { readonly status: 'verified'; readonly token: string };

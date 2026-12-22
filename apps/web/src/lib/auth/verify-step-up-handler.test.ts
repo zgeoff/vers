@@ -169,3 +169,32 @@ test('it throws without counting an attempt when the code check fails to run', a
     db.pendingTransactionCollection.findFirst((query) => query.where({ id: transactionID })),
   ).toMatchObject({ attempts: 0 });
 });
+
+test('it reports a used code apart from a wrong one, with the remaining count', async () => {
+  const transactionID = createId();
+
+  await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
+
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  network.use(
+    mockVerification.verifyCode.handler((opts) => {
+      throw opts.errors.CODE_ALREADY_USED({ data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext({}, () =>
+    verifyStepUpHandler({
+      action: 'ChangeEmail',
+      code: '123456',
+      target: 'user-1',
+      transactionID,
+    }),
+  );
+
+  expect(outcome.value).toStrictEqual({ attemptsRemaining: 4, status: 'code-already-used' });
+});

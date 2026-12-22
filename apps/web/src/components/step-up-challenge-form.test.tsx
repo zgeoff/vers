@@ -49,3 +49,28 @@ test('it shows a failure message and allows another try when the code check fail
   expect(rendered.getByRole('button', { name: 'Verify' })).not.toBeDisabled();
   expect(onVerified).not.toHaveBeenCalled();
 });
+
+test('it asks for a new code and shows the attempts left when the code was already used', async () => {
+  const user = userEvent.setup();
+
+  const rendered = renderWithRouter(
+    <StepUpChallengeForm
+      action="ChangeEmail"
+      target="user-1"
+      transactionID="transaction-1"
+      verifyAction={() => Promise.resolve({ attemptsRemaining: 4, status: 'code-already-used' })}
+      onTransactionGone={() => {}}
+      onVerified={() => {}}
+    />,
+  );
+
+  const button = await rendered.findByRole('button', { name: 'Verify' });
+
+  await user.click(button);
+
+  const message = await rendered.findByText(
+    'That code was already used. Wait for your authenticator app to show a new one. 4 attempt(s) remaining.',
+  );
+
+  expect(message).toBeInTheDocument();
+});

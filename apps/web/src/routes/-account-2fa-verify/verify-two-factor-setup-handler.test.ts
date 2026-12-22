@@ -78,3 +78,28 @@ test('it throws when the code check fails, rather than reporting the code as wro
 
   expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
+
+test('it tells the player to wait for a new code when the code was already used', async () => {
+  const signedIn = await createSignedInUser();
+
+  const mockVerification = buildContractMock({
+    baseUrl: SERVICE_URLS.verification,
+    contract: verificationContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  network.use(
+    mockVerification.verifyCode.handler((opts) => {
+      throw opts.errors.CODE_ALREADY_USED({ data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext({ cookies: signedIn.cookies }, () =>
+    verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: signedIn.userID })),
+  );
+
+  expect(outcome.value).toStrictEqual({
+    formError: 'That code was already used. Wait for your authenticator app to show a new one.',
+    status: 'invalid-fields',
+  });
+});

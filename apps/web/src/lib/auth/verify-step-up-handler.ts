@@ -36,7 +36,10 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
       throw attemptError;
     }
 
-    return { attemptsRemaining: failedAttempt.attemptsRemaining, status: 'invalid-code' };
+    return {
+      attemptsRemaining: failedAttempt.attemptsRemaining,
+      status: codeError.code === 'CODE_ALREADY_USED' ? 'code-already-used' : 'invalid-code',
+    };
   }
 
   const authSession = await readAuthSession();
