@@ -48,7 +48,7 @@ test('it throws CONFLICT when the id is already in use', async () => {
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
   // a rejected insert aborts the shared transaction handle — this must be the test's last query
-  expect(
+  await expect(
     client.stepUp.createPendingTransaction({
       action: 'TwoFactorAuth',
       id: 'taken',

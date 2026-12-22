@@ -53,7 +53,7 @@ test('it starts one machine of the app it names', async () => {
   expect(args).toBe('machine start 1781e2db --app kiln-errors\n');
 });
 
-test('it rejects a start that flyctl refuses', () => {
+test('it rejects a start that flyctl refuses', async () => {
   const stubDirectory = createTempDir('stubs').path;
 
   updateEnv('PATH', `${stubDirectory}:${process.env['PATH'] ?? ''}`);
@@ -62,7 +62,7 @@ test('it rejects a start that flyctl refuses', () => {
     script: "#!/bin/sh\necho 'machine not found' >&2\nexit 1",
   });
 
-  expect(createFlyMachineFleet('kiln-errors').start('1781e2db')).rejects.toThrowWithMessage(
+  await expect(createFlyMachineFleet('kiln-errors').start('1781e2db')).rejects.toThrowWithMessage(
     Error,
     /machine not found/u,
   );

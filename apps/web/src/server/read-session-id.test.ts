@@ -14,25 +14,25 @@ test('it reads the session id out of a sealed session cookie', async () => {
     headers: { cookie: `en_session=${sealed}` },
   });
 
-  expect(
+  await expect(
     readSessionID(request, readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS)),
   ).resolves.toBe('sess-1');
 });
 
-test('it misses when the request carries no session cookie', () => {
+test('it misses when the request carries no session cookie', async () => {
   const request = new Request('https://example.test/api/rpc/user/getCurrentUser');
 
-  expect(
+  await expect(
     readSessionID(request, readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS)),
   ).resolves.toBeNull();
 });
 
-test('it misses when the session cookie is not sealed with the session secret', () => {
+test('it misses when the session cookie is not sealed with the session secret', async () => {
   const request = new Request('https://example.test/api/rpc/user/getCurrentUser', {
     headers: { cookie: 'en_session=forged-value' },
   });
 
-  expect(
+  await expect(
     readSessionID(request, readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS)),
   ).resolves.toBeNull();
 });
@@ -62,7 +62,7 @@ test('it misses when a sealed cookie carries no signed-in session', async () => 
     headers: { cookie: `en_session=${sealed}` },
   });
 
-  expect(
+  await expect(
     readSessionID(request, readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS)),
   ).resolves.toBeNull();
 });

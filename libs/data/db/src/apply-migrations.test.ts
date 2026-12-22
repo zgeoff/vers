@@ -360,7 +360,7 @@ test('it refuses to update a content_versions row', async () => {
 
   const db = createDB({ databaseURL: ctx.databaseURL });
 
-  expect(
+  await expect(
     db
       .updateTable('contentVersions')
       .set({ document: { nonsense: true } })
@@ -378,7 +378,7 @@ test('it refuses to delete a content_versions row', async () => {
 
   const db = createDB({ databaseURL: ctx.databaseURL });
 
-  expect(
+  await expect(
     db.deleteFrom('contentVersions').where('contentVersion', '=', '1').execute(),
   ).rejects.toThrowWithMessage(Error, /immutable/u);
 

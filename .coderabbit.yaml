@@ -39,10 +39,9 @@ reviews:
         (domain labels, canonical encodings, expected draw values). Never
         suggest replacing such a literal with an import of the constant it
         verifies — if the constant changes, the test must fail.
-        expect(...).rejects/.resolves assertion chains are deliberately not
-        awaited: Bun's matcher types declare them synchronous, per the AGENTS.md
-        testing rules. Only toResolve()/toReject() return promises and are
-        awaited. Never flag an unawaited .rejects/.resolves chain.
+        Await every async matcher: .rejects, .resolves, toResolve(), toReject()
+        and toThrow() on an async function each return a promise. Flag an
+        unawaited one, because the test can end before it checks anything.
         bun test loads jest-extended matchers through the
         @zgeoff/bun-test-extended preload, so tests use matchers beyond Bun's
         built-in expect API; an unknown matcher name is caught by typecheck.

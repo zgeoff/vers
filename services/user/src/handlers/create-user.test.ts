@@ -60,7 +60,7 @@ test('it throws CONFLICT with field email when a user with that email already ex
     username: 'first_user',
   });
 
-  expect(
+  await expect(
     client.createUser({
       email: 'duplicate@test.com',
       name: 'Another User',
@@ -87,7 +87,7 @@ test('it throws CONFLICT with field username when a user with that username alre
     username: 'duplicate_user',
   });
 
-  expect(
+  await expect(
     client.createUser({
       email: 'user2@test.com',
       name: 'Another User',

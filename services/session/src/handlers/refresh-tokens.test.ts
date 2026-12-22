@@ -150,9 +150,7 @@ test('it revokes the session when the previous token arrives after the window', 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
   const request = client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
+  await expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
 
   const row = await ctx.db
     .selectFrom('sessions')
@@ -180,9 +178,7 @@ test('it revokes the session when the previous token arrives and no window was e
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
   const request = client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
+  await expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
 
   const row = await ctx.db
     .selectFrom('sessions')
@@ -242,7 +238,7 @@ test('it deletes the session and throws SESSION_EXPIRED for an expired session',
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.refreshTokens({ id: session.id, refreshToken: 'expired-token' }),
   ).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
 
@@ -262,7 +258,7 @@ test('it throws NOT_FOUND for a session that does not exist', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.refreshTokens({ id: 'does-not-exist', refreshToken: 'anything' }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
@@ -281,7 +277,7 @@ test('it throws NOT_FOUND when the presented refresh token does not match', asyn
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.refreshTokens({ id: session.id, refreshToken: 'wrong-token' }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });

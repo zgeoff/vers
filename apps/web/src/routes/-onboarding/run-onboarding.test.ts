@@ -11,7 +11,7 @@ import { buildFormData } from '../../test-utils/build-form-data';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runOnboarding } from './run-onboarding';
 
-test('it redirects to signup with the lapse reason when there is no pending onboarding session', () => {
+test('it redirects to signup with the lapse reason when there is no pending onboarding session', async () => {
   const promise = withRequestContext({}, () =>
     runOnboarding(
       buildFormData({
@@ -24,7 +24,7 @@ test('it redirects to signup with the lapse reason when there is no pending onbo
     ),
   );
 
-  expect(promise).rejects.toMatchObject({
+  await expect(promise).rejects.toMatchObject({
     options: { href: '/signup?reason=verification-lapsed' },
   });
 });
@@ -162,10 +162,7 @@ test('it creates the account, signs the caller in, and clears the onboarding ses
         }),
       );
 
-      // the outer cookie/db reads must observe the rejected call's account-creation settled
-      await promise.catch(() => {});
-
-      expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+      await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
     },
   );
 
@@ -199,10 +196,7 @@ test('it signs in an already-created account when the retry carries its password
         }),
       );
 
-      // the outer cookie/db reads must observe the rejected call's sign-in settled
-      await promise.catch(() => {});
-
-      expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
+      await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
     },
   );
 

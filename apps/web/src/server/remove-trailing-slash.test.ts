@@ -24,7 +24,7 @@ test('it leaves the root path alone', async () => {
     Promise.resolve(new Response('root')),
   );
 
-  expect(response.text()).resolves.toBe('root');
+  await expect(response.text()).resolves.toBe('root');
 });
 
 test('it passes through a path with no trailing slash', async () => {
@@ -32,5 +32,5 @@ test('it passes through a path with no trailing slash', async () => {
     Promise.resolve(new Response('login page')),
   );
 
-  expect(response.text()).resolves.toBe('login page');
+  await expect(response.text()).resolves.toBe('login page');
 });

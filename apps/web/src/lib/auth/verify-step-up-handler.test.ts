@@ -205,9 +205,7 @@ test('it throws and counts the attempt when the code check fails to run', async 
     }),
   );
 
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
   expect(
     db.pendingTransactionCollection.findFirst((query) => query.where({ id: transactionID })),

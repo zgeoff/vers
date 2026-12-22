@@ -19,11 +19,11 @@ test('it returns no steps when the queue starts idle', async () => {
   expect(runStep).toHaveBeenCalledOnce();
 });
 
-test('it rejects with the error a step throws', () => {
+test('it rejects with the error a step throws', async () => {
   const nextStep = makeAnswerQueue<() => Promise<string | null>>([
     () => Promise.resolve('first'),
     () => Promise.reject(new Error('claim failed')),
   ]);
 
-  expect(runDrainLoop(() => nextStep()())).rejects.toThrowWithMessage(Error, 'claim failed');
+  await expect(runDrainLoop(() => nextStep()())).rejects.toThrowWithMessage(Error, 'claim failed');
 });

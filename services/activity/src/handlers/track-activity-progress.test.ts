@@ -284,7 +284,7 @@ test('it rejects a stale expectedHead with CONFLICT carrying the current head', 
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: staleBatch,
@@ -350,7 +350,7 @@ test('it rejects a non-contiguous batch with CHECKPOINT_INVALID', async () => {
 
   const batch = createMockCheckpointBatch({ startPrevHash: started.startHash, startVersion: 2 });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -381,7 +381,7 @@ test('it writes the refusal line for a batch it refuses as CHECKPOINT_INVALID', 
 
   const batch = createMockCheckpointBatch({ startPrevHash: started.startHash, startVersion: 2 });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'CHECKPOINT_INVALID' });
 
@@ -426,7 +426,7 @@ test('it writes the refusal line for a stale expectedHead it refuses as CONFLICT
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: staleBatch,
@@ -464,7 +464,7 @@ test('it rejects a broken chain link with CHECKPOINT_INVALID', async () => {
 
   const tampered = [batch[0]!, { ...batch[1]!, prevHash: 'not-the-real-prev-hash' }];
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: tampered,
@@ -491,7 +491,7 @@ test('it rejects a hash that does not match its payload with CHECKPOINT_INVALID'
   const batch = createMockCheckpointBatch({ startPrevHash: started.startHash, startVersion: 1 });
   const tampered = [{ ...batch[0]!, hash: 'not-the-real-hash' }];
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: tampered,
@@ -556,7 +556,7 @@ test('it rejects a batch whose reward slots do not parse with CHECKPOINT_INVALID
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -590,7 +590,7 @@ test('it rejects a batch whose reward slot ordinals are not contiguous from 0 wi
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -619,7 +619,7 @@ test('it rejects a batch whose xp reward is fractional with CHECKPOINT_INVALID',
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -648,7 +648,7 @@ test('it rejects a batch whose xp reward is not a number with CHECKPOINT_INVALID
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -677,7 +677,7 @@ test('it rejects a batch whose xp reward exceeds what the database column holds 
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -764,7 +764,7 @@ test('it rejects appending to a stopped activity with ACTIVITY_TERMINAL', async 
 
   const batch = createMockCheckpointBatch({ startPrevHash: started.startHash, startVersion: 1 });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_TERMINAL', data: { status: 'stopped' } });
 });
@@ -776,7 +776,7 @@ test('it rejects a missing activity id with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: 'act_missing', checkpoints: [], expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
@@ -798,7 +798,7 @@ test('it rejects a foreign activity id with NOT_FOUND', async () => {
 
   const otherClient = buildRPCTestClient<ActivityContract>(ctx.app, { token: other.token });
 
-  expect(
+  await expect(
     otherClient.trackActivityProgress({
       activityID: started.id,
       checkpoints: [],
@@ -814,7 +814,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: 'act_1', checkpoints: [], expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'UNAUTHORIZED', data: { reason: 'missing-session' } });
 });
@@ -1255,7 +1255,7 @@ test('it rejects a chainIndex that is not startChainIndex plus version with CHEC
   const batch = createMockCheckpointBatch({ startPrevHash: started.startHash, startVersion: 1 });
   const tampered = [{ ...batch[0]!, payload: { ...batch[0]!.payload, chainIndex: 99 } }];
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: tampered,
@@ -1294,7 +1294,7 @@ test('it rejects a batch that continues past a run-ending checkpoint with CHECKP
     startVersion: 3,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: [...throughCompletion, ...afterCompletion],
@@ -1413,7 +1413,7 @@ test('it rejects a non-matching batch against a settled activity as terminal', a
     { ...batch[0]!, payload: { ...batch[0]!.payload, time: batch[0]!.payload.time + 1 } },
   ];
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: tampered,
@@ -1491,7 +1491,7 @@ test('it rejects an append from a displaced writer session with SESSION_EVICTED'
 
   const batch = createMockCheckpointBatch({ startPrevHash: started.startHash, startVersion: 1 });
 
-  expect(
+  await expect(
     clientA.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'SESSION_EVICTED' });
 
@@ -1552,7 +1552,7 @@ test('it lets the first appending session claim an unstamped stream', async () =
     startVersion: 2,
   });
 
-  expect(
+  await expect(
     clientB.trackActivityProgress({
       activityID: started.id,
       checkpoints: nextBatch,
@@ -1587,7 +1587,7 @@ test('it caps an append whose simulated time exceeds the accrued budget', async 
     timeStepMs: 3_600_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED', data: { appendedHead: 0 } });
 
@@ -1726,7 +1726,7 @@ test("it credits every other avatar's offline budget at wall-clock rate", async 
     timeStepMs: 36_000_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED', data: { appendedHead: 0 } });
 });
@@ -1758,7 +1758,7 @@ test('it never credits a QA avatar past the configured cap', async () => {
     timeStepMs: 100_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: overCap, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED', data: { appendedHead: 0 } });
 });
@@ -1789,7 +1789,7 @@ test('it never accrues budget past the configured cap', async () => {
     timeStepMs: 100_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: overCap, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED', data: { appendedHead: 0 } });
 });
@@ -1891,7 +1891,7 @@ test('it meters simulated time across consecutive activities on one avatar', asy
     timeStepMs: 20_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: secondStarted.id,
       checkpoints: overRemainder,
@@ -1970,11 +1970,11 @@ test('it answers a resubmission after a cap with the terminal status and stop in
     timeStepMs: 3_600_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED' });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({
     code: 'ACTIVITY_TERMINAL',
@@ -2008,7 +2008,7 @@ test('it consumes no budget and leaves the meter anchor untouched on a cap trip'
     timeStepMs: 3_600_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED' });
 
@@ -2056,7 +2056,7 @@ test('it leaves the anchor unchanged when a cap trips before anything appended',
     timeStepMs: 3_600_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({ activityID: started.id, checkpoints: batch, expectedHead: 0 }),
   ).rejects.toMatchObject({ code: 'ACTIVITY_CAPPED' });
 
@@ -2109,7 +2109,7 @@ test('it advances the chain anchor to the pre-batch tail on a cap trip', async (
     timeStepMs: 3_600_000,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: overCap,
@@ -2154,7 +2154,7 @@ test('it rejects a batch whose time regresses within the batch with CHECKPOINT_I
 
   const tampered = [batch[0]!, { ...batch[1]!, payload: { ...batch[1]!.payload, time: 1 } }];
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: tampered,
@@ -2196,7 +2196,7 @@ test('it rejects a batch whose time regresses below the already accounted time w
     timeStepMs: 400,
   });
 
-  expect(
+  await expect(
     client.trackActivityProgress({
       activityID: started.id,
       checkpoints: regressing,

@@ -65,7 +65,7 @@ test('it fails with a plain error that names the code and status of a keys refus
     secretVersion: 9,
   });
 
-  expect(reading).rejects.toThrowWithMessage(Error, 'the keys service failed: NOT_FOUND 404');
+  await expect(reading).rejects.toThrowWithMessage(Error, 'the keys service failed: NOT_FOUND 404');
 });
 
 test('it asks the keys service for the roll key of the trade population at the given version', async () => {

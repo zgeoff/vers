@@ -30,7 +30,7 @@ test('it stops the hold when its state file cannot be saved', async () => {
 
   await symlink(join(ctx.directory, 'missing', 'PAGE1.json'), `${stateFile}.tmp`);
 
-  expect(createOfflineHold(ctx.devtools.endpoint, 'PAGE1', paths)).rejects.toThrow(
+  await expect(createOfflineHold(ctx.devtools.endpoint, 'PAGE1', paths)).rejects.toThrow(
     `ENOENT: no such file or directory, open '${stateFile}.tmp'`,
   );
 

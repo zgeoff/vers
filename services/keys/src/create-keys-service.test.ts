@@ -33,7 +33,7 @@ test('it stops serving and exits 0 on SIGTERM', async () => {
     expect(exit).toHaveBeenCalledExactlyOnceWith(0);
   });
 
-  expect(fetch(`http://127.0.0.1:${port}/health`)).rejects.toThrow();
+  await expect(fetch(`http://127.0.0.1:${port}/health`)).rejects.toThrow();
 });
 
 test('it derives the same key twice for identical input', async () => {
@@ -139,7 +139,7 @@ test('it rejects an unknown key version with NOT_FOUND naming the version and po
 
   const client = buildRPCTestClient<KeysContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.deriveAvatarKey({ avatarID: 'avatar-1', keyVersion: 99, population: 'trade' }),
   ).rejects.toMatchObject({
     code: 'NOT_FOUND',
@@ -208,7 +208,7 @@ test('it rejects an unknown scope secret version with NOT_FOUND naming the ref a
 
   const client = buildRPCTestClient<KeysContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.deriveScopeSecret({ avatarID: 'avatar-1', secretRef: 'worldmap', secretVersion: 99 }),
   ).rejects.toMatchObject({
     code: 'NOT_FOUND',

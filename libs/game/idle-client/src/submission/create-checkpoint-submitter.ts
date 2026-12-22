@@ -286,7 +286,9 @@ export function createCheckpointSubmitter(
     const existing = registrations.get(context.activityID);
 
     if (existing !== undefined) {
-      return existing;
+      await existing;
+
+      return;
     }
 
     const seeding = createActivityRegistration(context);

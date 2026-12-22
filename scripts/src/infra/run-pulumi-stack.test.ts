@@ -67,7 +67,7 @@ test("it returns pulumi's exit code when the command fails", async () => {
 test('it rejects an env without the state bucket', async () => {
   const ctx = await setupTest();
 
-  expect(
+  await expect(
     runPulumiStack({
       args: ['preview'],
       cwd: ctx.directory,

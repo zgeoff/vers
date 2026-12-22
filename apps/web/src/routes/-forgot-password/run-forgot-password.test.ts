@@ -6,12 +6,12 @@ import { buildFormData } from '../../test-utils/build-form-data';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runForgotPassword } from './run-forgot-password';
 
-test('it redirects home for an already signed-in caller', () => {
+test('it redirects home for an already signed-in caller', async () => {
   const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
     runForgotPassword(buildFormData({ email: 'x@vers.test' })),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
@@ -43,10 +43,7 @@ test('it mints a reset token for a matching account and redirects', async () => 
     runForgotPassword(buildFormData({ email: 'forgot-password-existing@vers.test' })),
   );
 
-  // the db reads below must observe the rejected call's token/email side effects settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ options: { href: '/reset-password-started' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/reset-password-started' } });
 
   const updated = db.userCollection.findFirst((query) => query.where({ id: user.id }));
 
@@ -70,10 +67,7 @@ test('it redirects the same way for an email with no matching account', async ()
     runForgotPassword(buildFormData({ email: 'forgot-password-unknown@vers.test' })),
   );
 
-  // the db read below must observe the rejected call's email-suppression settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ options: { href: '/reset-password-started' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/reset-password-started' } });
 
   expect(
     db.sentEmailCollection.findFirst((query) =>

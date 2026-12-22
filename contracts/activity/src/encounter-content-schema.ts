@@ -37,11 +37,11 @@ const EncounterTuningSchema = z
   })
   .readonly()
   .refine((tuning) => tuning.waveCountMin <= tuning.waveCountMax, {
-    message: 'waveCountMin must not exceed waveCountMax',
+    error: 'waveCountMin must not exceed waveCountMax',
     path: ['waveCountMax'],
   })
   .refine((tuning) => tuning.waveSizeMin <= tuning.waveSizeMax, {
-    message: 'waveSizeMin must not exceed waveSizeMax',
+    error: 'waveSizeMin must not exceed waveSizeMax',
     path: ['waveSizeMax'],
   });
 

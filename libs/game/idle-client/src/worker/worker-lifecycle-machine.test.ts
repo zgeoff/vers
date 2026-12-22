@@ -1853,7 +1853,8 @@ test("it attaches a second tab's start to the writer's live run without a mint",
   });
 
   expect(status).toStrictEqual({ activityID: live.id, kind: 'attached' });
-  expect(readAllActivityStarts()).resolves.toStrictEqual([]);
+
+  await expect(readAllActivityStarts()).resolves.toStrictEqual([]);
 
   expect(context.getBroadcasts()).toStrictEqual([
     {
@@ -2109,7 +2110,9 @@ test('it discards the outbox on a takeover from another device and mints from th
   await writeLastStartedActivity({ avatarID: viewer.avatar.id, lastActivityID: undelivered.id });
 
   network.use(
-    http.all(`${self.location.origin}/api/rpc/activity/*`, () => buildSessionSupersededResponse()),
+    http.all(`${globalThis.location.origin}/api/rpc/activity/*`, () =>
+      buildSessionSupersededResponse(),
+    ),
   );
 
   await handleReportOnlineMessage(context, { avatarID: viewer.avatar.id, claim: false });
@@ -2226,7 +2229,9 @@ test('it delivers no start that a continuation held at its write mints, once a t
   await held.reached;
 
   network.use(
-    http.all(`${self.location.origin}/api/rpc/activity/*`, () => buildSessionSupersededResponse()),
+    http.all(`${globalThis.location.origin}/api/rpc/activity/*`, () =>
+      buildSessionSupersededResponse(),
+    ),
   );
 
   await expect(context.getClient().getCurrentActivity({ avatarID: viewer.avatar.id })).toReject();
@@ -2287,7 +2292,7 @@ test('it queues one takeover discard behind the flow in flight however many call
 
 test('it discards again when a later takeover marks the worker after an earlier discard ran', async () => {
   network.use(
-    http.post(`${self.location.origin}/api/rpc/activity/stopActivity`, () =>
+    http.post(`${globalThis.location.origin}/api/rpc/activity/stopActivity`, () =>
       buildSessionSupersededResponse(),
     ),
   );
@@ -2486,7 +2491,8 @@ test("it drops a start refused because its predecessor is no longer active and m
   expect(status.activity.buildSnapshot).toStrictEqual({ level: buildLevelFromXP(409), xp: 409 });
   expect(status.activity.predecessorActivityID).toBe(delivered.id);
   expect(remaining.map((row) => row.id)).toStrictEqual([status.activity.id]);
-  expect(readQueuedCheckpoints(refused.id)).resolves.toStrictEqual([]);
+
+  await expect(readQueuedCheckpoints(refused.id)).resolves.toStrictEqual([]);
 
   expect(context.getBroadcasts()).toStrictEqual([
     {

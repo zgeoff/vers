@@ -67,7 +67,7 @@ test('it throws NOT_FOUND for a transaction that does not exist', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(client.stepUp.recordFailedAttempt({ id: 'does-not-exist' })).rejects.toMatchObject({
+  await expect(client.stepUp.recordFailedAttempt({ id: 'does-not-exist' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -83,7 +83,7 @@ test('it throws NOT_FOUND for an expired transaction', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(client.stepUp.recordFailedAttempt({ id: transaction.id })).rejects.toMatchObject({
+  await expect(client.stepUp.recordFailedAttempt({ id: transaction.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

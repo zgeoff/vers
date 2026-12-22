@@ -97,7 +97,7 @@ test('it stamps a content version whose document the registry can load', async (
 
   invariant(node !== undefined, 'a reveal of one node returns one entry');
 
-  expect(readContentDocument(db.db, node.contentVersion)).resolves.toBeDefined();
+  await expect(readContentDocument(db.db, node.contentVersion)).resolves.toBeDefined();
 });
 
 test('it uses an injected key version when given', async () => {

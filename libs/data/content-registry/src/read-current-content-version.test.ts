@@ -18,7 +18,7 @@ async function setupTest(): Promise<{ db: Kysely<DB> } & AsyncDisposable> {
 test('it returns undefined before the registry has ever been seeded', async () => {
   await using ctx = await setupTest();
 
-  expect(readCurrentContentVersion(ctx.db)).resolves.toBeUndefined();
+  await expect(readCurrentContentVersion(ctx.db)).resolves.toBeUndefined();
 });
 
 test('it follows the pointer after a new version publishes', async () => {
@@ -28,5 +28,5 @@ test('it follows the pointer after a new version publishes', async () => {
 
   await createContentVersion(ctx.db, document);
 
-  expect(readCurrentContentVersion(ctx.db)).resolves.toBe(document.contentVersion);
+  await expect(readCurrentContentVersion(ctx.db)).resolves.toBe(document.contentVersion);
 });

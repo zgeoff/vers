@@ -138,7 +138,7 @@ test('it throws NOT_FOUND when consuming the same pending transaction twice', as
     target: transaction.target,
   });
 
-  expect(
+  await expect(
     client.stepUp.consumePendingTransaction({
       action: 'TwoFactorAuth',
       id: transaction.id,
@@ -161,7 +161,7 @@ test('it throws TRANSACTION_MISMATCH and still burns the transaction when a fiel
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.stepUp.consumePendingTransaction({
       action: 'TwoFactorAuth',
       id: transaction.id,
@@ -213,7 +213,7 @@ test.each([
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.stepUp.consumePendingTransaction({ ...presented, id: transaction.id }),
   ).rejects.toMatchObject({ code: 'TRANSACTION_MISMATCH', data: { field } });
 
@@ -240,18 +240,15 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  const failure = await client.stepUp
-    .consumePendingTransaction({
+  await expect(
+    client.stepUp.consumePendingTransaction({
       action: 'ChangePassword',
       id: transaction.id,
       ipAddress: '127.0.0.1',
       sessionID: null,
       target: 'kept@example.com',
-    })
-    .then(
-      () => null,
-      (error: unknown) => error,
-    );
+    }),
+  ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
   const kept = await ctx.db
     .selectFrom('pendingTransactions')
@@ -259,7 +256,6 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
     .where('id', '=', transaction.id)
     .executeTakeFirst();
 
-  expect(failure).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
   expect(kept).toStrictEqual({ id: transaction.id });
 });
 
@@ -270,7 +266,7 @@ test('it throws NOT_FOUND for a transaction that does not exist', async () => {
 
   const client = buildRPCTestClient<SessionContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.stepUp.consumePendingTransaction({
       action: 'TwoFactorAuth',
       id: 'does-not-exist',

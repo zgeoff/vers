@@ -511,7 +511,7 @@ async function stopService(input: StopServiceInput): Promise<void> {
 
     await input.bootWork;
   } catch (error) {
-    return disposeAfterFailure(
+    await disposeAfterFailure(
       input.scope,
       error,
       'service stop failed, and its resources failed to stop',

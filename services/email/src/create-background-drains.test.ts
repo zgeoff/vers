@@ -39,7 +39,6 @@ test('it hands back the rejection of tracked work and still stops', async () => 
   const drains = createBackgroundDrains();
   const failing = drains.track(Promise.reject(new Error('drain failed')));
 
-  expect(failing).rejects.toThrow('drain failed');
-
+  await expect(failing).rejects.toThrow('drain failed');
   await expect(drains.stop(30_000)).toResolve();
 });

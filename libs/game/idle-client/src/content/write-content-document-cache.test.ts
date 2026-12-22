@@ -8,5 +8,5 @@ test('it persists a document readable back by its own contentVersion', async () 
 
   await writeContentDocumentCache(document);
 
-  expect(readCachedContentDocument(document.contentVersion)).resolves.toStrictEqual(document);
+  await expect(readCachedContentDocument(document.contentVersion)).resolves.toStrictEqual(document);
 });

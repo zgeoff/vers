@@ -64,11 +64,11 @@ test('it serializes concurrent provisioning of the same template name', async ()
   await admin.end();
 });
 
-test('it rejects a template name that is not a safe identifier', () => {
+test('it rejects a template name that is not a safe identifier', async () => {
   const promise = createTestTemplate({
     baseURI: resolveTestDBTarget().baseURI,
     templateDB: 'test_template; DROP DATABASE postgres;',
   });
 
-  expect(promise).rejects.toThrow('invalid database identifier');
+  await expect(promise).rejects.toThrow('invalid database identifier');
 });

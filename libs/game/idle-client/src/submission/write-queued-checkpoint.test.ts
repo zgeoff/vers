@@ -103,19 +103,17 @@ test('it queues no entry when the anchor write is interrupted', async () => {
   // entry's write is already queued in the same transaction
   const unclonable = { chainIndex: 5, nextSeed: 'seed_at_five', onReached: () => {} };
 
-  const failure = await writeQueuedCheckpoint(
-    'act_anchor_fault',
-    createMockCheckpointBatchEntry({ version: 1 }),
-    { anchor: unclonable, avatarID: seed.avatarID, nodeID: seed.nodeID },
-  ).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  await expect(
+    writeQueuedCheckpoint('act_anchor_fault', createMockCheckpointBatchEntry({ version: 1 }), {
+      anchor: unclonable,
+      avatarID: seed.avatarID,
+      nodeID: seed.nodeID,
+    }),
+  ).rejects.toMatchObject({ name: 'DataCloneError' });
 
   const stored = await readQueuedCheckpoints('act_anchor_fault');
   const cached = await readNodeSeed(seed.avatarID, seed.nodeID);
 
-  expect(failure).toMatchObject({ name: 'DataCloneError' });
   expect(stored).toStrictEqual([]);
   expect(cached?.anchor).toStrictEqual({ chainIndex: 4, nextSeed: 'seed_at_four' });
 });
@@ -131,19 +129,17 @@ test("it keeps the node's cached anchor when the entry write is interrupted", as
 
   const unclonable = { ...createMockCheckpointBatchEntry({ version: 1 }), onQueued: () => {} };
 
-  const failure = await writeQueuedCheckpoint('act_entry_fault', unclonable, {
-    anchor: { chainIndex: 5, nextSeed: 'seed_at_five' },
-    avatarID: seed.avatarID,
-    nodeID: seed.nodeID,
-  }).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  await expect(
+    writeQueuedCheckpoint('act_entry_fault', unclonable, {
+      anchor: { chainIndex: 5, nextSeed: 'seed_at_five' },
+      avatarID: seed.avatarID,
+      nodeID: seed.nodeID,
+    }),
+  ).rejects.toMatchObject({ name: 'DataCloneError' });
 
   const stored = await readQueuedCheckpoints('act_entry_fault');
   const cached = await readNodeSeed(seed.avatarID, seed.nodeID);
 
-  expect(failure).toMatchObject({ name: 'DataCloneError' });
   expect(stored).toStrictEqual([]);
   expect(cached?.anchor).toStrictEqual({ chainIndex: 4, nextSeed: 'seed_at_four' });
 });

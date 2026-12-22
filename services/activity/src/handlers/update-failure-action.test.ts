@@ -49,7 +49,7 @@ test('it rejects an avatar owned by a different user with NOT_FOUND', async () =
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: otherViewer.token });
 
-  expect(
+  await expect(
     client.updateFailureAction({ avatarID: avatar.id, failureAction: 'retry' }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
@@ -61,7 +61,7 @@ test('it rejects an unknown avatar with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.updateFailureAction({ avatarID: 'avatar_unknown', failureAction: 'retry' }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
@@ -73,7 +73,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.updateFailureAction({ avatarID: 'avatar_1', failureAction: 'retry' }),
   ).rejects.toMatchObject({
     code: 'UNAUTHORIZED',

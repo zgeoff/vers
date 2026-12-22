@@ -44,10 +44,7 @@ test('it creates the avatar and enters the game', async () => {
     runAvatarCreate(buildFormData({ name: 'Karnak' })),
   );
 
-  // the db read below must observe the rejected call's avatar-create step settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ options: { href: '/explore' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/explore' } });
 
   const created = db.avatarCollection.findFirst((query) =>
     query.where({ name: 'Karnak', userID: signedIn.userID }),
@@ -63,10 +60,7 @@ test('it creates a Self-Found avatar when that mode is requested', async () => {
     runAvatarCreate(buildFormData({ mode: 'self_found', name: 'Vagrant' })),
   );
 
-  // the db read below must observe the rejected call's avatar-create step settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ options: { href: '/explore' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/explore' } });
 
   const created = db.avatarCollection.findFirst((query) =>
     query.where({ name: 'Vagrant', userID: signedIn.userID }),
@@ -94,5 +88,5 @@ test('it throws when the avatar service fails, rather than reporting the name as
     runAvatarCreate(buildFormData({ name: 'Karnak' })),
   );
 
-  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });

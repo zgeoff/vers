@@ -35,14 +35,15 @@ test('it disposes every resource when one fails, then rejects with each failure'
 
   scope.adopt('queue', () => Promise.reject(new Error('queue stop timed out')));
 
-  const failure = await scope.dispose().then(
-    () => null,
-    (error: unknown) => error,
-  );
+  const disposing = scope.dispose();
+
+  await expect(disposing).rejects.toBeInstanceOf(AggregateError);
+
+  await expect(disposing).rejects.toMatchObject({
+    errors: [new Error('queue stop timed out')],
+  });
 
   expect(stopped).toStrictEqual(['pool']);
-  expect(failure).toBeInstanceOf(AggregateError);
-  expect(failure).toMatchObject({ errors: [new Error('queue stop timed out')] });
 });
 
 test('it disposes each resource once when disposed twice', async () => {

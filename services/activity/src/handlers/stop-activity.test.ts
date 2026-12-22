@@ -79,7 +79,9 @@ test('it rejects stopping when nothing is active for that avatar with NOT_FOUND'
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.stopActivity({ avatarID: avatar.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  await expect(client.stopActivity({ avatarID: avatar.id })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });
 
 test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
@@ -89,7 +91,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.stopActivity({ avatarID: 'avatar_1' })).rejects.toMatchObject({
+  await expect(client.stopActivity({ avatarID: 'avatar_1' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });
@@ -255,7 +257,7 @@ test('it rejects a duplicate stop with NOT_FOUND and advances the anchor exactly
     .where('scopeId', '=', '0_0')
     .executeTakeFirstOrThrow();
 
-  expect(client.stopActivity({ avatarID: avatar.id })).rejects.toMatchObject({
+  await expect(client.stopActivity({ avatarID: avatar.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 
@@ -365,7 +367,7 @@ test('it rejects a targeted stop for a row of another user with NOT_FOUND', asyn
 
   const intruderClient = buildRPCTestClient<ActivityContract>(ctx.app, { token: intruder.token });
 
-  expect(
+  await expect(
     intruderClient.stopActivity({ activityID: started.id, avatarID: ownerAvatar.id }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
@@ -405,7 +407,7 @@ test('it rejects a stop from a session another writer displaced with SESSION_EVI
 
   await clientB.resumeActivity({ activityID: started.id });
 
-  expect(
+  await expect(
     clientA.stopActivity({ activityID: started.id, avatarID: avatar.id }),
   ).rejects.toMatchObject({ code: 'SESSION_EVICTED' });
 

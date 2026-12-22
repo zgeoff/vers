@@ -95,7 +95,7 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateEmail({ email: 'updated@test.com' })).rejects.toMatchObject({
+  await expect(client.updateEmail({ email: 'updated@test.com' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -113,7 +113,7 @@ test('it throws CONFLICT with field email when the email is taken', async () => 
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateEmail({ email: 'taken@test.com' })).rejects.toMatchObject({
+  await expect(client.updateEmail({ email: 'taken@test.com' })).rejects.toMatchObject({
     code: 'CONFLICT',
     data: { field: 'email' },
   });
@@ -126,7 +126,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateEmail({ email: 'anonymous@test.com' })).rejects.toMatchObject({
+  await expect(client.updateEmail({ email: 'anonymous@test.com' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

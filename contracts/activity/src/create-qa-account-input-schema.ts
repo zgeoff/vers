@@ -17,7 +17,7 @@ export const CreateQAAccountInputSchema = z
   .refine((input) => input.level === 1 || input.runs > 0, {
     // with no activity row to resync from, the game client folds its first start from xp 0, and the
     // activity service refuses any start whose snapshot differs from the avatar's stored xp
-    message:
+    error:
       'a level above 1 needs at least 1 run: an avatar above level 1 with no run cannot start one',
     path: ['runs'],
   });

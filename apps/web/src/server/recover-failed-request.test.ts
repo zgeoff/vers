@@ -7,7 +7,8 @@ test('it answers a request whose handler rejects with an empty 500', async () =>
   );
 
   expect(response.status).toBe(500);
-  expect(response.text()).resolves.toBe('');
+
+  await expect(response.text()).resolves.toBe('');
 });
 
 test('it passes through the response of a handler that resolves', async () => {
@@ -15,5 +16,5 @@ test('it passes through the response of a handler that resolves', async () => {
     Promise.resolve(new Response('login page')),
   );
 
-  expect(response.text()).resolves.toBe('login page');
+  await expect(response.text()).resolves.toBe('login page');
 });

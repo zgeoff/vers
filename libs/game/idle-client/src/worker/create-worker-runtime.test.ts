@@ -688,7 +688,9 @@ test('it stays online when a flush meets the refusal for a session another devic
   await testClient.reportOnline({ avatarID: viewer.avatar.id, claim: false });
 
   network.use(
-    http.all(`${self.location.origin}/api/rpc/activity/*`, () => buildSessionSupersededResponse()),
+    http.all(`${globalThis.location.origin}/api/rpc/activity/*`, () =>
+      buildSessionSupersededResponse(),
+    ),
   );
 
   await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 1 }));
@@ -735,7 +737,9 @@ test('it halts the live run and broadcasts WriterDisplaced when a call meets the
   await testClient.reportOnline({ avatarID: viewer.avatar.id, claim: false });
 
   network.use(
-    http.all(`${self.location.origin}/api/rpc/activity/*`, () => buildSessionSupersededResponse()),
+    http.all(`${globalThis.location.origin}/api/rpc/activity/*`, () =>
+      buildSessionSupersededResponse(),
+    ),
   );
 
   await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 1 }));
@@ -782,7 +786,9 @@ test('it broadcasts a simulation with no live run to the open tabs when a takeov
   await testClient.reportOnline({ avatarID: viewer.avatar.id, claim: false });
 
   network.use(
-    http.all(`${self.location.origin}/api/rpc/activity/*`, () => buildSessionSupersededResponse()),
+    http.all(`${globalThis.location.origin}/api/rpc/activity/*`, () =>
+      buildSessionSupersededResponse(),
+    ),
   );
 
   await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 1 }));
@@ -812,7 +818,7 @@ test('it answers a debug snapshot that records a connectivity loss the platform 
   const ctx = setupTest();
   const client = ctx.createConnectedTestClient(runtime);
 
-  self.dispatchEvent(new Event('offline'));
+  globalThis.dispatchEvent(new Event('offline'));
 
   const snapshot = await client.readDebugSnapshot({});
 

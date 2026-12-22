@@ -91,7 +91,7 @@ test('it returns NOT_FOUND updating an avatar the caller does not own', async ()
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateAvatar({ id: foreign.id, name: 'Hijacked' })).rejects.toMatchObject({
+  await expect(client.updateAvatar({ id: foreign.id, name: 'Hijacked' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -103,7 +103,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateAvatar({ id: 'x', name: 'Anonymous' })).rejects.toMatchObject({
+  await expect(client.updateAvatar({ id: 'x', name: 'Anonymous' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

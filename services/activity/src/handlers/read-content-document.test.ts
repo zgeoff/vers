@@ -27,7 +27,7 @@ test('it returns a published document', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.getContentDocument({ contentVersion: document.contentVersion }),
   ).resolves.toStrictEqual(document);
 });
@@ -39,7 +39,7 @@ test('it rejects an unknown content version', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getContentDocument({ contentVersion: 'nope' })).rejects.toMatchObject({
+  await expect(client.getContentDocument({ contentVersion: 'nope' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

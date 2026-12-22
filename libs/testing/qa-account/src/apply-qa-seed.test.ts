@@ -78,7 +78,7 @@ test('it creates a verified account whose password checks and whose avatar start
     xp: 0,
   });
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('activeAvatars')
       .select('avatarId')
@@ -88,7 +88,7 @@ test('it creates a verified account whose password checks and whose avatar start
 
   expect(seeded.account).toMatchObject({ runs: [], twoFactor: null });
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('activityChains')
       .select('scopeId')
@@ -200,7 +200,7 @@ test("it seeds verified origin runs whose chain anchors sit on the last run's ta
 
   const payload = CheckpointPayloadSchema.parse(tail.payload);
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('activityChains')
       .select(['appendedChainIndex', 'appendedNextSeed', 'verifiedChainIndex', 'verifiedNextSeed'])
@@ -226,7 +226,7 @@ test("it seeds verified origin runs whose chain anchors sit on the last run's ta
     (run: QASeedResult['runs'][number]) => run.outcome === 'completed',
   );
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('avatarGrants')
       .select(['key', 'kind'])
@@ -320,7 +320,7 @@ test('it reports an address that already has an account and writes nothing more'
     kind: 'exists',
   });
 
-  expect(
+  await expect(
     ctx.db.selectFrom('users').select('id').where('email', '=', 'qa-dup@qa.versidle.com').execute(),
   ).resolves.toHaveLength(1);
 });
@@ -380,7 +380,7 @@ test.each([
 
   expect(second).toStrictEqual({ clash: row.clash, kind: 'exists' });
 
-  expect(
+  await expect(
     ctx.db.selectFrom('users').select('id').where('email', '=', row.second.email).execute(),
   ).resolves.toBeEmpty();
 });
@@ -414,7 +414,7 @@ test('it reports a clash for the losing one of two concurrent seeds of one addre
 test('it refuses runs when the registry has no active sim version', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     applyQASeed(ctx.deps, {
       entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
       keyVersion: 1,

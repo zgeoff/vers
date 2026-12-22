@@ -43,6 +43,24 @@ test('it covers the viewport with one transparent fog plane', async () => {
   await renderer.unmount();
 });
 
+test('it lays the plane over the viewport on the first render', async () => {
+  const ctx = setupTest();
+
+  setViewport({ maxCX: 2, maxCY: 2, minCX: -2, minCY: -2 });
+  setCompletedNodeProjections(new Set(), [{ coord: [0, 0], radius: 1 }]);
+
+  const renderer = await ReactThreeTestRenderer.create(<FogOfWar />);
+
+  const plane = renderer.scene.children[0]!.instance;
+
+  invariant(ctx.isMesh(plane), 'the sole child is the fog plane');
+  invariant(plane.geometry.boundingSphere, 'the plane has bounds once its corners are set');
+
+  expect(plane.geometry.boundingSphere.radius).toBePositive();
+
+  await renderer.unmount();
+});
+
 test('it keeps one mesh and one material across pans so the shader never recompiles', async () => {
   const ctx = setupTest();
 

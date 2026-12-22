@@ -78,7 +78,7 @@ test('it rethrows a failed sample from its stop', async () => {
     expect(readContainerStats).toHaveBeenCalledTimes(2);
   });
 
-  expect(sampler.stop()).rejects.toThrow('docker stats failed');
+  await expect(sampler.stop()).rejects.toThrow('docker stats failed');
 });
 
 test('it records the containers that match its prefix', async () => {

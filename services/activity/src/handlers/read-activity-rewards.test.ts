@@ -215,7 +215,7 @@ test('it rejects an activity owned by another caller with NOT_FOUND', async () =
 
   const otherClient = buildRPCTestClient<ActivityContract>(ctx.app, { token: otherViewer.token });
 
-  expect(otherClient.getActivityRewards({ activityID: started.id })).rejects.toMatchObject({
+  await expect(otherClient.getActivityRewards({ activityID: started.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -227,7 +227,7 @@ test('it rejects a missing activity with NOT_FOUND', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getActivityRewards({ activityID: 'not_an_activity' })).rejects.toMatchObject({
+  await expect(client.getActivityRewards({ activityID: 'not_an_activity' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -239,7 +239,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getActivityRewards({ activityID: 'activity_1' })).rejects.toMatchObject({
+  await expect(client.getActivityRewards({ activityID: 'activity_1' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

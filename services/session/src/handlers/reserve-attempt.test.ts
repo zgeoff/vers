@@ -71,7 +71,7 @@ test('it throws NOT_FOUND once no attempts remain', async () => {
 
   const transaction = await seedPendingTransaction(ctx, { attempts: 5 });
 
-  expect(ctx.client.stepUp.reserveAttempt({ id: transaction.id })).rejects.toMatchObject({
+  await expect(ctx.client.stepUp.reserveAttempt({ id: transaction.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -79,7 +79,7 @@ test('it throws NOT_FOUND once no attempts remain', async () => {
 test('it throws NOT_FOUND for a transaction that does not exist', async () => {
   await using ctx = await setupTest();
 
-  expect(ctx.client.stepUp.reserveAttempt({ id: 'does-not-exist' })).rejects.toMatchObject({
+  await expect(ctx.client.stepUp.reserveAttempt({ id: 'does-not-exist' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -91,7 +91,7 @@ test('it throws NOT_FOUND for an expired transaction', async () => {
     expiresAt: new Date(Date.now() - 1000),
   });
 
-  expect(ctx.client.stepUp.reserveAttempt({ id: transaction.id })).rejects.toMatchObject({
+  await expect(ctx.client.stepUp.reserveAttempt({ id: transaction.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

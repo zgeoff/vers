@@ -77,7 +77,7 @@ test('it keeps the old scheduled machine and fails when its replacement cannot b
     },
   ]);
 
-  expect(apply).rejects.toMatchObject({
+  await expect(apply).rejects.toMatchObject({
     stderr: 'Error: could not launch machine: failed to launch VM: insufficient resources\n',
   });
 
@@ -138,7 +138,7 @@ test('it fails an image roll that flyctl rejects for a reason other than host ca
     { delayMs: 0, retries: 2 },
   );
 
-  expect(apply).rejects.toMatchObject({
+  await expect(apply).rejects.toMatchObject({
     stderr: 'Error: failed to update machine: unauthorized\n',
   });
 

@@ -44,11 +44,7 @@ test('it removes the 2FA verification and redirects to settings once a valid tok
 
     const promise = runDisableTwoFactorAuth(buildFormData({ stepUpToken: grant.token }));
 
-    // the db read after this callback must observe the rejected call's verification-removal
-    // step settled
-    await promise.catch(() => {});
-
-    expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+    await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
   });
 
   expect(

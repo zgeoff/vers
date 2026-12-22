@@ -13,7 +13,8 @@ test('it answers a page request that accepts only JSON with 406', async () => {
   expect(response.status).toBe(406);
   expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
   expect(response.headers.get('vary')).toBe('accept');
-  expect(response.text()).resolves.toBe('Not Acceptable: this path serves text/html');
+
+  await expect(response.text()).resolves.toBe('Not Acceptable: this path serves text/html');
 });
 
 test('it answers a page request whose accept list names no HTML type with 406', async () => {
@@ -41,7 +42,8 @@ test.each([['/api/rpc/user/getCurrentUser'], ['/_serverFn/abc123'], ['/health']]
     );
 
     expect(next).toHaveBeenCalledOnce();
-    expect(response.text()).resolves.toBe('served');
+
+    await expect(response.text()).resolves.toBe('served');
   },
 );
 
@@ -56,7 +58,8 @@ test('it passes a request that accepts text/html through', async () => {
   );
 
   expect(next).toHaveBeenCalledOnce();
-  expect(response.text()).resolves.toBe('page');
+
+  await expect(response.text()).resolves.toBe('page');
 });
 
 test('it passes a request that accepts any type through', async () => {
@@ -68,7 +71,8 @@ test('it passes a request that accepts any type through', async () => {
   );
 
   expect(next).toHaveBeenCalledOnce();
-  expect(response.text()).resolves.toBe('page');
+
+  await expect(response.text()).resolves.toBe('page');
 });
 
 test('it passes a request with no accept header through', async () => {
@@ -77,7 +81,8 @@ test('it passes a request with no accept header through', async () => {
   const response = await rejectNonHTMLAccept(new Request('https://example.test/account'), next);
 
   expect(next).toHaveBeenCalledOnce();
-  expect(response.text()).resolves.toBe('page');
+
+  await expect(response.text()).resolves.toBe('page');
 });
 
 test('it passes a request with an empty accept header through', async () => {
@@ -89,5 +94,6 @@ test('it passes a request with an empty accept header through', async () => {
   );
 
   expect(next).toHaveBeenCalledOnce();
-  expect(response.text()).resolves.toBe('page');
+
+  await expect(response.text()).resolves.toBe('page');
 });

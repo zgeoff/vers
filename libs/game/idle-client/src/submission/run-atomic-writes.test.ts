@@ -41,20 +41,18 @@ test('it commits no write when a later write throws as it is issued', async () =
     onRead: () => {},
   };
 
-  const failure = await runAtomicWrites(tx, [
+  const writing = runAtomicWrites(tx, [
     () =>
       tx.store.put(
         { avatarID: 'avatar_issued', lastActivityID: 'act_issued' },
         'last-started-activity:avatar_issued',
       ),
     () => tx.store.put(unclonable, 'last-started-activity:avatar_refused'),
-  ]).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  ]);
+
+  await expect(writing).rejects.toMatchObject({ name: 'DataCloneError' });
 
   const issued = await readLastStartedActivity('avatar_issued');
 
-  expect(failure).toMatchObject({ name: 'DataCloneError' });
   expect(issued).toBeUndefined();
 });

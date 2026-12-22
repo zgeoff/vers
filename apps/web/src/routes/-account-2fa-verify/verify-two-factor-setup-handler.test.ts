@@ -47,10 +47,7 @@ test('it flips the verification to 2fa and redirects to settings for a correct c
     verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: signedIn.userID })),
   );
 
-  // the db read below must observe the rejected call's verification-flip step settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+  await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
 
   expect(
     db.verificationCollection.findFirst((query) => query.where({ target: signedIn.userID })),
@@ -76,7 +73,7 @@ test('it throws when the code check fails, rather than reporting the code as wro
     verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: signedIn.userID })),
   );
 
-  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
 
 test('it tells the player to wait for a new code when the code was already used', async () => {

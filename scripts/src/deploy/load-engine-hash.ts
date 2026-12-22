@@ -3,7 +3,7 @@ import path from 'node:path';
 
 // matches `ARG BUN_VERSION` in the service Dockerfile: a hash built under another Bun version
 // is not comparable across environments
-export const PINNED_BUN_VERSION = '1.4.5';
+export const PINNED_BUN_VERSION = '1.5.0';
 
 const DEFAULT_ENTRYPOINT = path.resolve(
   import.meta.dirname,
@@ -13,9 +13,11 @@ const DEFAULT_ENTRYPOINT = path.resolve(
 export async function loadEngineHash(entrypoint: string = DEFAULT_ENTRYPOINT): Promise<string> {
   requirePinnedBunVersion();
 
+  // the bundle's source comments hold paths relative to the working directory: minifying whitespace
+  // drops them, so every directory gives the same hash
   const result = await Bun.build({
     entrypoints: [entrypoint],
-    minify: false,
+    minify: { whitespace: true },
     sourcemap: 'none',
     target: 'bun',
   });

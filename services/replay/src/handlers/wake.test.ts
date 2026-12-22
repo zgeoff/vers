@@ -30,7 +30,7 @@ async function setupTest() {
 test('it returns drained: 0 against an idle queue', async () => {
   await using ctx = await setupTest();
 
-  expect(ctx.client.wake({})).resolves.toStrictEqual({ drained: 0 });
+  await expect(ctx.client.wake({})).resolves.toStrictEqual({ drained: 0 });
 });
 
 test('it drains a seeded backlog and reports how many chains it claimed', async () => {
@@ -41,5 +41,5 @@ test('it drains a seeded backlog and reports how many chains it claimed', async 
     seed: buildStateFromSeed(3_047_525_658),
   });
 
-  expect(ctx.client.wake({})).resolves.toStrictEqual({ drained: 1 });
+  await expect(ctx.client.wake({})).resolves.toStrictEqual({ drained: 1 });
 });

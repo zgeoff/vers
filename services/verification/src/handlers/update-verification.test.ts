@@ -61,7 +61,7 @@ test('it throws NOT_FOUND when no fields are provided and the verification does 
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateVerification({ id: 'does-not-exist' })).rejects.toMatchObject({
+  await expect(client.updateVerification({ id: 'does-not-exist' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -73,7 +73,9 @@ test('it throws NOT_FOUND when the verification does not exist', async () => {
 
   const client = buildRPCTestClient<VerificationContract>(ctx.app, { token: viewer.token });
 
-  expect(client.updateVerification({ id: 'does-not-exist', type: '2fa' })).rejects.toMatchObject({
+  await expect(
+    client.updateVerification({ id: 'does-not-exist', type: '2fa' }),
+  ).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

@@ -84,12 +84,12 @@ test('it keeps the last-known value past the idle time after which Query collect
   );
 });
 
-test('it rethrows the network failure when no value is known yet', () => {
+test('it rethrows the network failure when no value is known yet', async () => {
   const ctx = setupTest();
 
   network.use(http.get(ctx.flagsURL, () => HttpResponse.error()));
 
-  expect(readWithLastKnown(ctx.queryClient, 'flags', ctx.readFlags)).rejects.toBeInstanceOf(
+  await expect(readWithLastKnown(ctx.queryClient, 'flags', ctx.readFlags)).rejects.toBeInstanceOf(
     NetworkFailureError,
   );
 });
@@ -101,14 +101,11 @@ test('it rethrows a redirect even when a value is known', async () => {
 
   await readWithLastKnown(ctx.queryClient, 'auth', ctx.readFlags);
 
-  const outcome = await readWithLastKnown(ctx.queryClient, 'auth', () => {
+  const reading = readWithLastKnown(ctx.queryClient, 'auth', () => {
     throw redirect({ href: '/login' });
-  }).then(
-    () => null,
-    (error: unknown) => error,
-  );
+  });
 
-  expect(isRedirect(outcome)).toBe(true);
+  await expect(reading).rejects.toSatisfy(isRedirect);
 });
 
 test('it rethrows a server fault even when a value is known', async () => {
@@ -118,7 +115,7 @@ test('it rethrows a server fault even when a value is known', async () => {
 
   await readWithLastKnown(ctx.queryClient, 'auth', ctx.readFlags);
 
-  expect(
+  await expect(
     readWithLastKnown(ctx.queryClient, 'auth', () =>
       Promise.reject(new Error('session lookup failed')),
     ),

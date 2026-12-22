@@ -9,10 +9,7 @@ test('it clears the auth session cookie before redirecting home by default', asy
     async () => {
       const promise = runLogout();
 
-      // the cookie read below must observe the rejected call's clear-session step settled
-      await promise.catch(() => {});
-
-      expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+      await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 
       return readAuthSession();
     },
@@ -21,14 +18,14 @@ test('it clears the auth session cookie before redirecting home by default', asy
   expect(outcome.value).toStrictEqual({});
 });
 
-test('it redirects to a caller-supplied same-origin path', () => {
+test('it redirects to a caller-supplied same-origin path', async () => {
   const promise = withRequestContext({}, () => runLogout({ redirectTo: '/goodbye' }));
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/goodbye' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/goodbye' } });
 });
 
-test('it falls back to the home page for an unsafe redirect target', () => {
+test('it falls back to the home page for an unsafe redirect target', async () => {
   const promise = withRequestContext({}, () => runLogout({ redirectTo: '//evil.example' }));
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });

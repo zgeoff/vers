@@ -77,7 +77,7 @@ test('it throws when the code check fails to run, rather than reporting the code
     ),
   );
 
-  expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
 
 test('it records the verified email and redirects to onboarding', async () => {
@@ -96,10 +96,7 @@ test('it records the verified email and redirects to onboarding', async () => {
       }),
     );
 
-    // the outer cookie read must observe the rejected call's verification side effects settled
-    await promise.catch(() => {});
-
-    expect(promise).rejects.toMatchObject({ options: { href: '/onboarding' } });
+    await expect(promise).rejects.toMatchObject({ options: { href: '/onboarding' } });
   });
 
   expect(outcome.cookies['en_verification']).toStrictEqual({
@@ -124,7 +121,7 @@ test('it bounces back to login when a 2FA verify has no pending session', async 
     ),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
 });
 
 test('it completes a pending 2FA login and clears the redirect target', async () => {
@@ -153,10 +150,7 @@ test('it completes a pending 2FA login and clears the redirect target', async ()
         }),
       );
 
-      // the outer cookie reads must observe the rejected call's session side effects settled
-      await promise.catch(() => {});
-
-      expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
+      await expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
     },
   );
 
@@ -234,10 +228,7 @@ test('it sends a signed-out caller to login on a change-email submission and kee
     ),
   );
 
-  // the read below must observe the rejected call's effects settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2F' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2F' } });
 
   expect(
     db.verificationCollection.findFirst((query) =>

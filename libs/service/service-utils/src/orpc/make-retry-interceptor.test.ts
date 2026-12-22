@@ -172,9 +172,7 @@ test('it exhausts its retry budget and rethrows the last transport error', async
     },
   });
 
-  expect(pending).rejects.toThrowWithMessage(Error, 'transport down');
-
-  await expect(pending).toReject();
+  await expect(pending).rejects.toThrowWithMessage(Error, 'transport down');
 
   expect(next).toHaveBeenCalledTimes(3);
 });
@@ -204,9 +202,7 @@ test('it rethrows immediately without retrying once the caller has aborted', asy
     },
   });
 
-  expect(pending).rejects.toThrowWithMessage(Error, 'transport down');
-
-  await expect(pending).toReject();
+  await expect(pending).rejects.toThrowWithMessage(Error, 'transport down');
 
   expect(next).toHaveBeenCalledOnce();
 });

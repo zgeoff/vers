@@ -69,7 +69,7 @@ test('it rejects a ref the repository does not have', async () => {
   await ctx.git(['add', '.']);
   await ctx.git(['commit', '--quiet', '-m', 'start']);
 
-  expect(readRecordedDigestsAt('no-such-branch', ctx.repoRoot)).rejects.toThrow();
+  await expect(readRecordedDigestsAt('no-such-branch', ctx.repoRoot)).rejects.toThrow();
 });
 
 test('it rejects a record that is not a map of content versions to digests', async () => {
@@ -82,5 +82,7 @@ test('it rejects a record that is not a map of content versions to digests', asy
   await ctx.git(['add', '.']);
   await ctx.git(['commit', '--quiet', '-m', 'record a malformed digest']);
 
-  expect(readRecordedDigestsAt('main', ctx.repoRoot)).rejects.toMatchObject({ name: 'ZodError' });
+  await expect(readRecordedDigestsAt('main', ctx.repoRoot)).rejects.toMatchObject({
+    name: 'ZodError',
+  });
 });

@@ -118,9 +118,7 @@ test('it marks the span failed and rethrows when the transport call throws', asy
 
   const pending = interceptor(options);
 
-  expect(pending).rejects.toThrowWithMessage(Error, 'transport down');
-
-  await expect(pending).toReject();
+  await expect(pending).rejects.toThrowWithMessage(Error, 'transport down');
 
   const [span] = ctx.exporter.getFinishedSpans();
 

@@ -3,14 +3,14 @@ import { flushErrorReports } from './flush-error-reports';
 import { setSentryHandleForTesting } from './set-sentry-handle-for-testing';
 import { startErrorReporting } from './start-error-reporting';
 
-test('it resolves true without starting the SDK when reporting was never started', () => {
+test('it resolves true without starting the SDK when reporting was never started', async () => {
   const previousHandle = setSentryHandleForTesting(undefined);
 
   onTestFinished(() => {
     setSentryHandleForTesting(previousHandle);
   });
 
-  expect(flushErrorReports()).resolves.toBe(true);
+  await expect(flushErrorReports()).resolves.toBe(true);
 });
 
 test('it resolves true once every queued report is delivered', async () => {
@@ -25,5 +25,5 @@ test('it resolves true once every queued report is delivered', async () => {
     disableDefaultIntegrations: true,
   });
 
-  expect(flushErrorReports()).resolves.toBe(true);
+  await expect(flushErrorReports()).resolves.toBe(true);
 });

@@ -64,7 +64,7 @@ test('it clears the activity history and returns the avatar to level 1', async (
 
   expect(reset).toStrictEqual({ activities: 1, avatars: 1, removedAccount: false });
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('avatars')
       .select(['isQa', 'level', 'xp'])
@@ -72,11 +72,11 @@ test('it clears the activity history and returns the avatar to level 1', async (
       .executeTakeFirst(),
   ).resolves.toStrictEqual({ isQa: true, level: 1, xp: 0 });
 
-  expect(
+  await expect(
     ctx.db.selectFrom('activities').select('id').where('avatarId', '=', seeded.avatar.id).execute(),
   ).resolves.toBeEmpty();
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('activityChains')
       .select('scopeId')
@@ -84,7 +84,7 @@ test('it clears the activity history and returns the avatar to level 1', async (
       .execute(),
   ).resolves.toBeEmpty();
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('avatarGrants')
       .select('key')
@@ -92,7 +92,7 @@ test('it clears the activity history and returns the avatar to level 1', async (
       .execute(),
   ).resolves.toBeEmpty();
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('avatarItems')
       .select('baseId')
@@ -100,7 +100,7 @@ test('it clears the activity history and returns the avatar to level 1', async (
       .execute(),
   ).resolves.toBeEmpty();
 
-  expect(
+  await expect(
     ctx.db.selectFrom('users').select('id').where('id', '=', seeded.user.id).executeTakeFirst(),
   ).resolves.toStrictEqual({ id: seeded.user.id });
 });
@@ -142,15 +142,15 @@ test('it removes the whole account with its two-factor row when asked for all', 
 
   expect(reset).toStrictEqual({ activities: 0, avatars: 1, removedAccount: true });
 
-  expect(
+  await expect(
     ctx.db.selectFrom('users').select('id').where('id', '=', seeded.user.id).executeTakeFirst(),
   ).resolves.toBeUndefined();
 
-  expect(
+  await expect(
     ctx.db.selectFrom('avatars').select('id').where('id', '=', seeded.avatar.id).executeTakeFirst(),
   ).resolves.toBeUndefined();
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('verifications')
       .select('id')
@@ -205,7 +205,7 @@ test('it removes a step-up grant with no session that targets the account when a
     },
   });
 
-  expect(
+  await expect(
     ctx.db
       .selectFrom('stepUpGrants')
       .select('tokenHash')
@@ -217,7 +217,7 @@ test('it removes a step-up grant with no session that targets the account when a
 test('it reports a missing account instead of touching anything', async () => {
   await using ctx = await setupTest();
 
-  expect(
+  await expect(
     applyQAReset(ctx.db, {
       all: true,
       user: {

@@ -99,7 +99,7 @@ test('it reports NOT_FOUND for a stopped activity', async () => {
 
   await client.stopActivity({ avatarID: avatar.id });
 
-  expect(client.resumeActivity({ activityID: started.id })).rejects.toMatchObject({
+  await expect(client.resumeActivity({ activityID: started.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -130,7 +130,7 @@ test("it reports NOT_FOUND for another user's activity", async () => {
 
   const intruderClient = buildRPCTestClient<ActivityContract>(ctx.app, { token: intruder.token });
 
-  expect(intruderClient.resumeActivity({ activityID: started.id })).rejects.toMatchObject({
+  await expect(intruderClient.resumeActivity({ activityID: started.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -150,7 +150,7 @@ test('it rejects a session-less caller with UNAUTHORIZED', async () => {
     scopeId: '0_0',
   });
 
-  expect(client.resumeActivity({ activityID: started.id })).rejects.toMatchObject({
+  await expect(client.resumeActivity({ activityID: started.id })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
   });
 });

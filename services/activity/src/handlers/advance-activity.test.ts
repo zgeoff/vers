@@ -357,12 +357,7 @@ test('it rejects a continuation whose predicted buildSnapshot mismatches the ser
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
     data: {
       activityID: started.id,
@@ -409,7 +404,7 @@ test('it writes the refusal line for a continuation it bails as CHECKPOINT_INVAL
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID: started.id,
       continuations: [
@@ -539,7 +534,7 @@ test('it conflicts a mint whose client id already belongs to another avatar', as
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     clientB.advanceActivity({
       activityID: startedB.id,
       continuations: [
@@ -616,12 +611,7 @@ test('it conflicts a mint whose client id collides with an unrelated row for the
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CONFLICT',
     data: {
       activityID: started.id,
@@ -707,11 +697,7 @@ test('it conflicts a mint whose client id collides with a continuation of a diff
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CONFLICT',
     data: {
       activityID: started.id,
@@ -772,12 +758,7 @@ test('it caps a continuation whose tail exceeds the accrued offline budget', asy
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'ACTIVITY_CAPPED',
     data: { activityID: started.id, appendedHead: 0 },
   });
@@ -824,7 +805,7 @@ test('it evicts a session that is no longer the writer', async () => {
     startVersion: 1,
   });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID: started.id,
       continuations: [
@@ -890,12 +871,7 @@ test('it bails with CHAIN_QUARANTINED when the scope already carries a quarantin
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CHAIN_QUARANTINED',
     data: { activityID: started.id, appendedHead: 0 },
   });
@@ -963,12 +939,7 @@ test('it bails with CHECKPOINT_INVALID on a broken hash chain, leaving the head 
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
     data: {
       activityID: firstContinuationID,
@@ -1008,7 +979,7 @@ test('it rejects an activity owned by another caller with NOT_FOUND', async () =
 
   const otherClient = buildRPCTestClient<ActivityContract>(ctx.app, { token: other.token });
 
-  expect(
+  await expect(
     otherClient.advanceActivity({
       activityID: started.id,
       continuations: [createMockCatchUpContinuation()],
@@ -1024,7 +995,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID: 'activity_1',
       continuations: [createMockCatchUpContinuation()],
@@ -1430,7 +1401,7 @@ test("it conflicts an activity start whose startChainIndex/seed is behind the ch
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1485,7 +1456,7 @@ test('it writes the refusal line for an activity start it refuses on a stale cha
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID: `act_${createId()}`,
       continuations: [createMockCatchUpContinuation()],
@@ -1524,7 +1495,7 @@ test('it rejects an activity start whose buildSnapshot the server re-authors dif
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1561,7 +1532,7 @@ test('it rejects an activity start whose startHash does not match the server rec
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1590,7 +1561,7 @@ test('it rejects an activity start whose scope has no chain row with NODE_NOT_RE
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1619,7 +1590,7 @@ test('it rejects an activity start at an unresolvable scope with NODE_UNKNOWN, a
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1666,9 +1637,7 @@ test('it rejects an activity start submitted against a quarantined chain with CH
     activityStart,
   });
 
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CHAIN_QUARANTINED',
     data: { activityID, appendedHead: 0 },
   });
@@ -1759,7 +1728,7 @@ test("it rejects an activity-start admitted for an avatar that is not the accoun
   const activityStart = createMockOfflineActivityStartSubmission({ avatarID: otherAvatar.id });
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1797,7 +1766,7 @@ test('it rejects an activity start whose stamped sim version is past retention w
 
   const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
 
-  expect(
+  await expect(
     client.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1856,9 +1825,7 @@ test('it conflicts an activity-start admission while another run is already acti
     activityStart,
   });
 
-  await request.catch(() => {});
-
-  expect(request).rejects.toMatchObject({
+  await expect(request).rejects.toMatchObject({
     code: 'CONFLICT',
     data: { activityID, appendedHead: 0 },
   });
@@ -1883,7 +1850,7 @@ test("it rejects a caller minting an activity start on another caller's avatar w
     scopeType: 'world_map_node',
   });
 
-  expect(
+  await expect(
     otherClient.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],
@@ -1923,7 +1890,7 @@ test("it keeps an activity start at another user's activity id owner-scoped NOT_
 
   // the activity id belongs to owner, not to the acting caller: an owner-scoped miss stays
   // NOT_FOUND rather than reaching the mint and leaking the id's existence through CONFLICT
-  expect(
+  await expect(
     otherClient.advanceActivity({
       activityID: started.id,
       continuations: [createMockCatchUpContinuation()],
@@ -2122,7 +2089,7 @@ test("it refuses a kicked writer session's undelivered offline activityStart wit
 
   const activityID = `act_${createId()}`;
 
-  expect(
+  await expect(
     clientA.advanceActivity({
       activityID,
       continuations: [createMockCatchUpContinuation()],

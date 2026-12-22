@@ -542,9 +542,7 @@ test('it keeps the refused root when the drop fails part way, so the next reconn
 
   const rejection = rejectActivityStart(context, { latest: null, row: refused });
 
-  await rejection.catch(() => {});
-
-  expect(rejection).rejects.toThrowWithMessage(Error, 'channel closed');
+  await expect(rejection).rejects.toThrowWithMessage(Error, 'channel closed');
 
   const remaining = await readAllActivityStarts();
   const refusedQueue = await readQueuedCheckpoints(refused.id);

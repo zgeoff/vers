@@ -25,7 +25,7 @@ test('it refuses an address it already holds with CONFLICT', async () => {
     { context: { actingUserID: null } },
   );
 
-  expect(
+  await expect(
     call(
       createQAAccount,
       { level: 1, runs: 0, twoFactor: false, user: 'qa-egret' },

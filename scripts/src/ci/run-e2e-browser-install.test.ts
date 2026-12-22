@@ -136,5 +136,5 @@ test('it rejects a playwright install that fails', async () => {
     user: String(userInfo().uid),
   });
 
-  expect(install).rejects.toThrow();
+  await expect(install).rejects.toThrow();
 });

@@ -16,7 +16,7 @@ test('it answers the proxy path as the given user', async () => {
     onSessionSuperseded: () => {},
   });
 
-  expect(client.getCurrentActivity({ avatarID: viewer.avatar.id })).resolves.toMatchObject({
+  await expect(client.getCurrentActivity({ avatarID: viewer.avatar.id })).resolves.toMatchObject({
     id: activity.id,
   });
 });
@@ -34,5 +34,5 @@ test("it hides another user's avatar from the given user", async () => {
     onSessionSuperseded: () => {},
   });
 
-  expect(client.getCurrentActivity({ avatarID: other.avatar.id })).resolves.toBeNull();
+  await expect(client.getCurrentActivity({ avatarID: other.avatar.id })).resolves.toBeNull();
 });

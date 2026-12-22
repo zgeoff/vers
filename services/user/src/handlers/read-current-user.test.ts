@@ -40,7 +40,7 @@ test('it throws UNAUTHORIZED when the acting user no longer exists', async () =>
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getCurrentUser({})).rejects.toMatchObject({
+  await expect(client.getCurrentUser({})).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });
@@ -53,7 +53,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.getCurrentUser({})).rejects.toMatchObject({
+  await expect(client.getCurrentUser({})).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

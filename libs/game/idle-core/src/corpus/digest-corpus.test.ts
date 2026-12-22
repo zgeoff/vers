@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { digestCorpus } from './digest-corpus';
 
-test('it produces a frozen digest for a known canonical string', () => {
-  expect(digestCorpus('{"id":"digest-fixture"}')).resolves.toMatchInlineSnapshot(
+test('it produces a frozen digest for a known canonical string', async () => {
+  await expect(digestCorpus('{"id":"digest-fixture"}')).resolves.toMatchInlineSnapshot(
     `"544780ba0717cc730a453dd02e0d4258f51beb32d568628157e7fb76b2878002"`,
   );
 });

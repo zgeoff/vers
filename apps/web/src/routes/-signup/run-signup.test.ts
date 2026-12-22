@@ -6,12 +6,12 @@ import { buildFormData } from '../../test-utils/build-form-data';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { runSignup } from './run-signup';
 
-test('it redirects home for an already signed-in caller', () => {
+test('it redirects home for an already signed-in caller', async () => {
   const promise = withRequestContext({ cookies: { en_session: { sessionID: 'session-1' } } }, () =>
     runSignup(buildFormData({ email: 'x@vers.test' })),
   );
 
-  expect(promise).rejects.toMatchObject({ options: { href: '/' } });
+  await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 });
 
 test('it rejects a submission with a filled-in honeypot field', async () => {
@@ -43,10 +43,7 @@ test('it redirects to verify-otp without creating a verification for an email al
     runSignup(buildFormData({ email: 'signup-existing@vers.test' })),
   );
 
-  // the db reads below must observe the rejected call's verification/email side effects settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({
+  await expect(promise).rejects.toMatchObject({
     options: { href: '/verify-otp?target=signup-existing%40vers.test&type=onboarding' },
   });
 
@@ -80,10 +77,7 @@ test('it creates an onboarding verification and redirects to verify-otp', async 
     runSignup(buildFormData({ email: 'signup-new@vers.test' })),
   );
 
-  // the db reads below must observe the rejected call's verification/email side effects settled
-  await promise.catch(() => {});
-
-  expect(promise).rejects.toMatchObject({
+  await expect(promise).rejects.toMatchObject({
     options: { href: '/verify-otp?target=signup-new%40vers.test&type=onboarding' },
   });
 

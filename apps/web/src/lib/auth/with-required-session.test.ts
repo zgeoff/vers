@@ -46,10 +46,9 @@ test('it signs the caller out and redirects to login when the service rejects th
     async () => {
       const promise = withRequiredSession(() => avatarClient.getAvatars({}));
 
-      // the cookie read below must observe the rejected call's clear-session step settled
-      await promise.catch(() => {});
-
-      expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2Fexplore' } });
+      await expect(promise).rejects.toMatchObject({
+        options: { href: '/login?redirect=%2Fexplore' },
+      });
 
       return readAuthSession();
     },
@@ -97,9 +96,7 @@ test('it rethrows a service fault and keeps the caller signed in', async () => {
   const outcome = await withRequestContext({ cookies: signedIn.cookies }, async () => {
     const promise = withRequiredSession(() => avatarClient.getAvatars({}));
 
-    await promise.catch(() => {});
-
-    expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+    await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
     return readAuthSession();
   });
@@ -121,9 +118,7 @@ test('it rethrows a declared error other than unauthorized and keeps the caller 
   const outcome = await withRequestContext({ cookies: signedIn.cookies }, async () => {
     const promise = withRequiredSession(() => avatarClient.getAvatars({}));
 
-    await promise.catch(() => {});
-
-    expect(promise).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(promise).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
     return readAuthSession();
   });

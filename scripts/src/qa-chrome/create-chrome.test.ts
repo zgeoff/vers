@@ -56,7 +56,7 @@ test('it throws with the end of the log when the browser exits before it answers
     port: ctx.port,
   });
 
-  expect(creating).rejects.toThrow(
+  await expect(creating).rejects.toThrow(
     `the browser exited with code 3; the end of ${ctx.paths.logFile}:\nSocket path too long`,
   );
 });
@@ -66,21 +66,17 @@ test('it stops what the browser left running when the browser exits before it an
 
   const helperPIDFile = join(ctx.stateHome, 'helper.pid');
 
-  const outcome = await createChrome({
+  const creating = createChrome({
     command: ['sh', '-c', `sleep 30 & echo $! > '${helperPIDFile}'; exit 3`],
     isNetns: false,
     paths: ctx.paths,
     port: ctx.port,
-  }).then(
-    () => 'created',
-    () => 'refused',
-  );
+  });
+
+  await expect(creating).rejects.toThrow('the browser exited with code 3');
 
   const helperPIDText = await readFile(helperPIDFile, 'utf8');
   const helperStartTime = await readProcessStartTime(Number(helperPIDText));
 
-  expect({ helperStartTime, outcome }).toStrictEqual({
-    helperStartTime: undefined,
-    outcome: 'refused',
-  });
+  expect(helperStartTime).toBeUndefined();
 });

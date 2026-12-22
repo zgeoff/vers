@@ -45,7 +45,7 @@ test('it rejects selecting an avatar owned by another user with NOT_FOUND', asyn
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.selectAvatar({ id: foreign.id })).rejects.toMatchObject({
+  await expect(client.selectAvatar({ id: foreign.id })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -62,7 +62,7 @@ test('it rejects switching away from an avatar with a live activity with CONFLIC
 
   await createActivityRow(ctx.db, { avatarId: runner.id, status: 'active' });
 
-  expect(client.selectAvatar({ id: idle.id })).rejects.toMatchObject({
+  await expect(client.selectAvatar({ id: idle.id })).rejects.toMatchObject({
     code: 'CONFLICT',
     data: { owningAvatarID: runner.id, owningAvatarName: 'Runner' },
   });
@@ -110,7 +110,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<AvatarContract>(ctx.app, { token: viewer.token });
 
-  expect(client.selectAvatar({ id: 'anything' })).rejects.toMatchObject({
+  await expect(client.selectAvatar({ id: 'anything' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

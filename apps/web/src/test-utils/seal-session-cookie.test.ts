@@ -6,7 +6,7 @@ import { sealSessionCookie } from './seal-session-cookie';
 test('it seals a cookie the session secret unseals back to the same data', async () => {
   const sealed = await sealSessionCookie({ sessionID: 'sess-1', userID: 'user-1' });
 
-  expect(unsealData(sealed, { password: readSessionSecret() })).resolves.toStrictEqual({
+  await expect(unsealData(sealed, { password: readSessionSecret() })).resolves.toStrictEqual({
     sessionID: 'sess-1',
     userID: 'user-1',
   });

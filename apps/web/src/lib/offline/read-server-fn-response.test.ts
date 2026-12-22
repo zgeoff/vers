@@ -14,18 +14,18 @@ test('it passes the server response through, an error status included', async ()
   expect(response.status).toBe(500);
 });
 
-test('it marks a request that never reached the server as a network failure', () => {
+test('it marks a request that never reached the server as a network failure', async () => {
   network.use(http.get('http://app.test/_serverFn/flags', () => HttpResponse.error()));
 
-  expect(readServerFnResponse('http://app.test/_serverFn/flags')).rejects.toBeInstanceOf(
+  await expect(readServerFnResponse('http://app.test/_serverFn/flags')).rejects.toBeInstanceOf(
     NetworkFailureError,
   );
 });
 
-test('it keeps an aborted request an abort', () => {
+test('it keeps an aborted request an abort', async () => {
   network.use(http.get('http://app.test/_serverFn/flags', () => HttpResponse.json({})));
 
-  expect(
+  await expect(
     readServerFnResponse('http://app.test/_serverFn/flags', { signal: AbortSignal.abort() }),
   ).rejects.toMatchObject({ name: 'AbortError' });
 });

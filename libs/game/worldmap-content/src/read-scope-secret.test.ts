@@ -80,7 +80,7 @@ test('it rethrows a keys-defined NOT_FOUND as a plain Error naming the ref and v
     }),
   );
 
-  expect(
+  await expect(
     readScopeSecret(
       {
         issuer: 'service-activity',

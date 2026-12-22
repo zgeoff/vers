@@ -1,7 +1,7 @@
 import { sceneColors } from '@vers/design-system';
 import type { RevealDistanceField, Viewport } from '@vers/worldmap-core';
 import { buildRevealDistanceField, toHexPosition } from '@vers/worldmap-core';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -58,26 +58,10 @@ interface FogPlaneProps {
   readonly viewport: Viewport;
 }
 
-interface DensityBuffer {
-  bytes: Uint8Array;
-  cols: number;
-  rows: number;
-}
-
-interface FogPlaneResources {
-  applied: { field: RevealDistanceField; viewport: Viewport };
-  readonly density: DensityBuffer;
-  readonly geometry: BufferGeometry;
-  readonly material: MeshBasicNodeMaterial;
-  readonly textureNode: TextureNode;
-}
-
 function FogPlane(props: Readonly<FogPlaneProps>) {
-  const planeRef = useRef<FogPlaneResources | null>(null);
   // a fresh material per change would recompile its shader pipeline on every rebuild, and that
   // churn is enough to lose the GPU context mid-pan — the canvas goes irrecoverably blank
-  // oxlint-disable-next-line no-multi-assign -- react/refs refuses a ref read split from its lazy init
-  const plane = (planeRef.current ??= createFogPlaneResources(props.field, props.viewport));
+  const plane = useMemo(() => createFogPlaneResources(), []);
 
   useLayoutEffect(() => {
     updateFogPlane(plane, props.field, props.viewport);
@@ -97,18 +81,23 @@ function FogPlane(props: Readonly<FogPlaneProps>) {
 
 const SHROUD_COLOR = sceneColors.fogShroud;
 
-function createFogPlaneResources(
-  field: RevealDistanceField,
-  viewport: Readonly<Viewport>,
-): FogPlaneResources {
-  const density: DensityBuffer = {
-    bytes: new Uint8Array(field.values.length),
-    cols: field.cols,
-    rows: field.rows,
-  };
+interface DensityBuffer {
+  bytes: Uint8Array;
+  cols: number;
+  rows: number;
+}
 
-  updateDensityBytes(density.bytes, field);
+interface FogPlaneResources {
+  applied: { field: RevealDistanceField; viewport: Viewport } | null;
+  readonly density: DensityBuffer;
+  readonly geometry: BufferGeometry;
+  readonly material: MeshBasicNodeMaterial;
+  readonly textureNode: TextureNode;
+}
 
+// the layout effect fills the field and the corners in before the first frame draws
+function createFogPlaneResources(): FogPlaneResources {
+  const density: DensityBuffer = { bytes: new Uint8Array(1), cols: 1, rows: 1 };
   const textureNode = texture(buildDensityTexture(density));
 
   const material = new MeshBasicNodeMaterial({
@@ -120,18 +109,12 @@ function createFogPlaneResources(
   material.opacityNode = buildBillowedOpacity(textureNode.x);
 
   return {
-    applied: { field, viewport },
+    applied: null,
     density,
-    geometry: createFogPlaneGeometry(viewport),
+    geometry: createFogPlaneGeometry(),
     material,
     textureNode,
   };
-}
-
-function updateDensityBytes(bytes: Uint8Array, field: RevealDistanceField): void {
-  for (let index = 0; index < bytes.length; index++) {
-    bytes[index] = Math.round((field.values[index] ?? 0) * 255);
-  }
 }
 
 function buildDensityTexture(density: DensityBuffer): DataTexture {
@@ -175,42 +158,14 @@ function buildBillowedOpacity(density: TextureNode['x']) {
 
 // the position attribute is rewritten in place on every later viewport change: replacing an
 // attribute object strands its GPU buffer until the whole geometry is disposed
-function createFogPlaneGeometry(viewport: Readonly<Viewport>): BufferGeometry {
+function createFogPlaneGeometry(): BufferGeometry {
   const geometry = new BufferGeometry();
 
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(12), 3));
   geometry.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
 
-  updateFogPlaneGeometry(geometry, viewport);
-
   return geometry;
-}
-
-const FOG_ELEVATION = 0.2;
-
-function updateFogPlaneGeometry(geometry: BufferGeometry, viewport: Readonly<Viewport>): void {
-  const corners = [
-    toHexPosition(viewport.minCX - 0.5, viewport.minCY - 0.5),
-    toHexPosition(viewport.maxCX + 0.5, viewport.minCY - 0.5),
-    toHexPosition(viewport.minCX - 0.5, viewport.maxCY + 0.5),
-    toHexPosition(viewport.maxCX + 0.5, viewport.maxCY + 0.5),
-  ];
-
-  const position = geometry.getAttribute('position');
-
-  for (const [index, [x, y]] of corners.entries()) {
-    position.setXYZ(
-      index,
-      x * NODE_POSITION_SCALING_FACTOR,
-      y * NODE_POSITION_SCALING_FACTOR,
-      FOG_ELEVATION,
-    );
-  }
-
-  position.needsUpdate = true;
-
-  geometry.computeBoundingSphere();
 }
 
 function updateFogPlane(
@@ -218,7 +173,7 @@ function updateFogPlane(
   field: RevealDistanceField,
   viewport: Readonly<Viewport>,
 ): void {
-  if (plane.applied.field === field && plane.applied.viewport === viewport) {
+  if (plane.applied?.field === field && plane.applied.viewport === viewport) {
     return;
   }
 
@@ -247,4 +202,36 @@ function updateFogPlane(
   }
 
   updateFogPlaneGeometry(plane.geometry, viewport);
+}
+
+function updateDensityBytes(bytes: Uint8Array, field: RevealDistanceField): void {
+  for (let index = 0; index < bytes.length; index++) {
+    bytes[index] = Math.round((field.values[index] ?? 0) * 255);
+  }
+}
+
+const FOG_ELEVATION = 0.2;
+
+function updateFogPlaneGeometry(geometry: BufferGeometry, viewport: Readonly<Viewport>): void {
+  const corners = [
+    toHexPosition(viewport.minCX - 0.5, viewport.minCY - 0.5),
+    toHexPosition(viewport.maxCX + 0.5, viewport.minCY - 0.5),
+    toHexPosition(viewport.minCX - 0.5, viewport.maxCY + 0.5),
+    toHexPosition(viewport.maxCX + 0.5, viewport.maxCY + 0.5),
+  ];
+
+  const position = geometry.getAttribute('position');
+
+  for (const [index, [x, y]] of corners.entries()) {
+    position.setXYZ(
+      index,
+      x * NODE_POSITION_SCALING_FACTOR,
+      y * NODE_POSITION_SCALING_FACTOR,
+      FOG_ELEVATION,
+    );
+  }
+
+  position.needsUpdate = true;
+
+  geometry.computeBoundingSphere();
 }

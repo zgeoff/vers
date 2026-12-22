@@ -19,7 +19,7 @@ MC4CAQAwBQYDK2VwBCIEIBMom57erggdVdDCIdRWS+NKMykK+I5BUKpuHziAq+0W
 -----END PRIVATE KEY-----`;
 
 // a real origin, not the default `about:blank`: the worker's activity-service client resolves its
-// proxy URL from `self.location.origin`, which a blank document leaves unusable
+// proxy URL from `globalThis.location.origin`, which a blank document leaves unusable
 registerHappyDOM({ url: 'https://app.test/' });
 
 // dynamic import: the matchers load `@testing-library/dom`, whose `screen` binds to `document` at

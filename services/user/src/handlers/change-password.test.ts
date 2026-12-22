@@ -41,7 +41,7 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.changePassword({ password: 'newpassword123' })).rejects.toMatchObject({
+  await expect(client.changePassword({ password: 'newpassword123' })).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -53,7 +53,7 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<UserContract>(ctx.app, { token: viewer.token });
 
-  expect(client.changePassword({ password: 'newpassword123' })).rejects.toMatchObject({
+  await expect(client.changePassword({ password: 'newpassword123' })).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

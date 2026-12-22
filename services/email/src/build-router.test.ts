@@ -79,7 +79,7 @@ test('#sendWelcome it rejects invalid input', async () => {
     { to: 'not-an-email', verificationCode: '123456' },
   ]);
 
-  expect(sent).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+  await expect(sent).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 });
 
 test('#sendWelcome it refuses input without the expiry and the link at compile time', () => {

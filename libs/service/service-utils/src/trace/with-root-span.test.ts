@@ -30,9 +30,7 @@ test('it ends the span and marks it failed when the scope throws', async () => {
     throw new Error('scope failed');
   });
 
-  expect(pending).rejects.toThrowWithMessage(Error, 'scope failed');
-
-  await expect(pending).toReject();
+  await expect(pending).rejects.toThrowWithMessage(Error, 'scope failed');
 
   const [span] = ctx.exporter.getFinishedSpans();
 

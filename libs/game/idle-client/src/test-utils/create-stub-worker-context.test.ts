@@ -42,7 +42,7 @@ test('it writes a start row and its last-started record to the outbox by default
 
 test('it discards the outbox when its proxy client meets the superseded marker', async () => {
   network.use(
-    http.post(`${self.location.origin}/api/rpc/activity/getCurrentActivity`, () =>
+    http.post(`${globalThis.location.origin}/api/rpc/activity/getCurrentActivity`, () =>
       buildSessionSupersededResponse(),
     ),
   );
