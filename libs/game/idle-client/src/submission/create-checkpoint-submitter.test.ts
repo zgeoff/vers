@@ -204,8 +204,6 @@ test('it classifies a refused journal write, reports it, and keeps the cursor wh
 
   await expect(rejected).rejects.toBeInstanceOf(JournalWriteError);
 
-  await rejected.catch(() => {});
-
   expect(ctx.onJournalFailure).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ activityID: 'quota-activity', kind: 'quota', receivedVersion: 0 }),
   );

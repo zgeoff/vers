@@ -205,8 +205,6 @@ test('it throws and counts the attempt when the code check fails to run', async 
     }),
   );
 
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
   expect(

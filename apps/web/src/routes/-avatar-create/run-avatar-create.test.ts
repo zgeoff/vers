@@ -44,9 +44,6 @@ test('it creates the avatar and enters the game', async () => {
     runAvatarCreate(buildFormData({ name: 'Karnak' })),
   );
 
-  // the db read below must observe the rejected call's avatar-create step settled
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ options: { href: '/explore' } });
 
   const created = db.avatarCollection.findFirst((query) =>
@@ -62,9 +59,6 @@ test('it creates a Self-Found avatar when that mode is requested', async () => {
   const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
     runAvatarCreate(buildFormData({ mode: 'self_found', name: 'Vagrant' })),
   );
-
-  // the db read below must observe the rejected call's avatar-create step settled
-  await promise.catch(() => {});
 
   await expect(promise).rejects.toMatchObject({ options: { href: '/explore' } });
 

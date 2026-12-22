@@ -43,9 +43,6 @@ test('it mints a reset token for a matching account and redirects', async () => 
     runForgotPassword(buildFormData({ email: 'forgot-password-existing@vers.test' })),
   );
 
-  // the db reads below must observe the rejected call's token/email side effects settled
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ options: { href: '/reset-password-started' } });
 
   const updated = db.userCollection.findFirst((query) => query.where({ id: user.id }));
@@ -69,9 +66,6 @@ test('it redirects the same way for an email with no matching account', async ()
   const promise = withRequestContext({}, () =>
     runForgotPassword(buildFormData({ email: 'forgot-password-unknown@vers.test' })),
   );
-
-  // the db read below must observe the rejected call's email-suppression settled
-  await promise.catch(() => {});
 
   await expect(promise).rejects.toMatchObject({ options: { href: '/reset-password-started' } });
 

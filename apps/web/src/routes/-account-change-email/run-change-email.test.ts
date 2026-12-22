@@ -26,9 +26,6 @@ test('it starts a change-email verification and redirects to verify-otp for a ca
     runChangeEmail(buildFormData({ email: 'new@vers.test' })),
   );
 
-  // the db reads below must observe the rejected call's verification/email side effects settled
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({
     options: { href: '/verify-otp?target=new%40vers.test&type=change-email' },
   });

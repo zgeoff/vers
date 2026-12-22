@@ -285,11 +285,6 @@ test('it rejects an unregistered node id with NODE_UNKNOWN, minting nothing', as
     nodeIDs: ['0_0', 'not_a_real_node'],
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call fully settled — draining it here guarantees that
-  // ordering before the DB assertion runs against the settled promise.
-  await rejected.catch(() => {});
-
   await expect(rejected).rejects.toMatchObject({ code: 'NODE_UNKNOWN' });
 
   const rows = await ctx.db

@@ -48,9 +48,6 @@ test('it signs the caller out and redirects to login when another device took th
     async () => {
       const promise = requireActiveAvatar();
 
-      // the cookie read below must observe the rejected call's clear-session step settled
-      await promise.catch(() => {});
-
       await expect(promise).rejects.toMatchObject({
         options: { href: '/login?redirect=%2Fexplore' },
       });

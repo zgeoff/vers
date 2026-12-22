@@ -9,9 +9,6 @@ test('it clears the auth session cookie before redirecting home by default', asy
     async () => {
       const promise = runLogout();
 
-      // the cookie read below must observe the rejected call's clear-session step settled
-      await promise.catch(() => {});
-
       await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
 
       return readAuthSession();

@@ -290,8 +290,6 @@ test('it rejects a query still in flight on the old pool when a resume is detect
 
   clock += 600_000;
 
-  await sleeping.catch(() => {});
-
   await expect(sleeping).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
   await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
 });
@@ -336,11 +334,9 @@ test('it rejects a query whose reply never arrives within the deadline and serve
   const startedAt = performance.now();
   const stalled = sql`select 1`.execute(handle.db);
 
-  await stalled.catch(() => {});
+  await expect(stalled).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
 
   expect(performance.now() - startedAt).toBeLessThan(1000);
-
-  await expect(stalled).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
 
   const after = await sql`select pg_backend_pid() as pid`.execute(handle.db);
 
@@ -377,11 +373,10 @@ test('it rejects a streamed query whose next chunk never arrives within the dead
   const startedAt = performance.now();
   const streamed = Array.fromAsync(handle.db.selectFrom('users').selectAll().stream(1));
 
-  await streamed.catch(() => {});
+  await expect(streamed).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
 
   expect(performance.now() - startedAt).toBeLessThan(1000);
 
-  await expect(streamed).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
   await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
 });
 

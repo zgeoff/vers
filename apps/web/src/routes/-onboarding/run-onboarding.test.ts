@@ -162,9 +162,6 @@ test('it creates the account, signs the caller in, and clears the onboarding ses
         }),
       );
 
-      // the outer cookie/db reads must observe the rejected call's account-creation settled
-      await promise.catch(() => {});
-
       await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
     },
   );
@@ -198,9 +195,6 @@ test('it signs in an already-created account when the retry carries its password
           username: 'onboard_retry_user',
         }),
       );
-
-      // the outer cookie/db reads must observe the rejected call's sign-in settled
-      await promise.catch(() => {});
 
       await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
     },

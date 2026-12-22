@@ -78,9 +78,6 @@ test('it redirects to verify-otp and stores the pending session for a 2FA-enable
       buildFormData({ email: 'two-factor@vers.test', password: 'password123' }),
     );
 
-    // the outer cookie reads must observe the rejected call's session side effects settled
-    await promise.catch(() => {});
-
     await expect(promise).rejects.toMatchObject({
       options: {
         href: `/verify-otp?${new URLSearchParams({ target: user.id, type: '2fa' }).toString()}`,
@@ -109,9 +106,6 @@ test('it redirects to force-logout and stores the pending session when another s
       buildFormData({ email: 'force-logout@vers.test', password: 'password123' }),
     );
 
-    // the outer cookie read must observe the rejected call's session side effects settled
-    await promise.catch(() => {});
-
     await expect(promise).rejects.toMatchObject({ options: { href: '/login/force-logout' } });
   });
 
@@ -139,9 +133,6 @@ test('it stashes the redirect target alongside the pending force-logout session'
       }),
     );
 
-    // the outer cookie read must observe the rejected call's session side effects settled
-    await promise.catch(() => {});
-
     await expect(promise).rejects.toMatchObject({ options: { href: '/login/force-logout' } });
   });
 
@@ -163,9 +154,6 @@ test('it signs a first-time caller in directly and clears their redirect target'
       }),
     );
 
-    // the outer cookie read must observe the rejected call's session side effects settled
-    await promise.catch(() => {});
-
     await expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
   });
 
@@ -179,9 +167,6 @@ test('it lands a caller with no redirect target on the avatar roster', async () 
     const promise = runLogin(
       buildFormData({ email: 'default-landing@vers.test', password: 'password123' }),
     );
-
-    // nothing follows, but the callback must still settle the promise it constructs
-    await promise.catch(() => {});
 
     await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
   });

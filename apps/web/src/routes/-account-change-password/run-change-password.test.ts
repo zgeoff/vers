@@ -81,9 +81,6 @@ test('it changes the password and redirects to settings for a caller with no 2FA
     ),
   );
 
-  // the db read below must observe the rejected call's password-change step settled
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
 
   expect(

@@ -47,9 +47,6 @@ test('it flips the verification to 2fa and redirects to settings for a correct c
     verifyTwoFactorSetupHandler(buildFormData({ code: '123456', target: signedIn.userID })),
   );
 
-  // the db read below must observe the rejected call's verification-flip step settled
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
 
   expect(

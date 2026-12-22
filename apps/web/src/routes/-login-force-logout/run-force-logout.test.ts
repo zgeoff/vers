@@ -19,9 +19,6 @@ test('it clears the pending session and redirects home on cancel', async () => {
     async () => {
       const promise = runForceLogout(buildFormData({ intent: 'cancel' }));
 
-      // the outer cookie read must observe the rejected call's cookie-clear step settled
-      await promise.catch(() => {});
-
       await expect(promise).rejects.toMatchObject({ options: { href: '/' } });
     },
   );
@@ -57,9 +54,6 @@ test('it signs out every other live session and completes sign-in on confirm', a
     },
     async () => {
       const promise = runForceLogout(buildFormData({ intent: 'confirm' }));
-
-      // the outer cookie/db reads must observe the rejected call's side effects settled
-      await promise.catch(() => {});
 
       await expect(promise).rejects.toMatchObject({ options: { href: '/respite' } });
     },

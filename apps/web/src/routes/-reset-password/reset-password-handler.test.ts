@@ -127,9 +127,6 @@ test('it resets the password, signs the caller out everywhere, and redirects to 
     ),
   );
 
-  // the db reads below must observe the rejected call's password-reset side effects settled
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
 
   const updated = db.userCollection.findFirst((query) => query.where({ id: user.id }));
@@ -182,8 +179,6 @@ test('it throws when the reset fails to run, rather than reporting the link as i
     ),
   );
 
-  await promise.catch(() => {});
-
   await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });
 
@@ -210,8 +205,6 @@ test('it throws the same error for an unknown email when the reset fails to run'
       }),
     ),
   );
-
-  await promise.catch(() => {});
 
   await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 });

@@ -357,11 +357,6 @@ test('it rejects a continuation whose predicted buildSnapshot mismatches the ser
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
   await expect(request).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
     data: {
@@ -616,11 +611,6 @@ test('it conflicts a mint whose client id collides with an unrelated row for the
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
   await expect(request).rejects.toMatchObject({
     code: 'CONFLICT',
     data: {
@@ -707,10 +697,6 @@ test('it conflicts a mint whose client id collides with a continuation of a diff
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled
-  await request.catch(() => {});
-
   await expect(request).rejects.toMatchObject({
     code: 'CONFLICT',
     data: {
@@ -771,11 +757,6 @@ test('it caps a continuation whose tail exceeds the accrued offline budget', asy
     ],
     expectedHead: 0,
   });
-
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
 
   await expect(request).rejects.toMatchObject({
     code: 'ACTIVITY_CAPPED',
@@ -890,11 +871,6 @@ test('it bails with CHAIN_QUARANTINED when the scope already carries a quarantin
     expectedHead: 0,
   });
 
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
-
   await expect(request).rejects.toMatchObject({
     code: 'CHAIN_QUARANTINED',
     data: { activityID: started.id, appendedHead: 0 },
@@ -962,11 +938,6 @@ test('it bails with CHECKPOINT_INVALID on a broken hash chain, leaving the head 
     ],
     expectedHead: 0,
   });
-
-  // `.rejects` chains type as synchronous and are ordinarily left unawaited, but the trailing
-  // query below must observe the rejected call's transaction fully settled — draining it here
-  // guarantees that ordering before the shape assertion below runs against the settled promise.
-  await request.catch(() => {});
 
   await expect(request).rejects.toMatchObject({
     code: 'CHECKPOINT_INVALID',
@@ -1666,8 +1637,6 @@ test('it rejects an activity start submitted against a quarantined chain with CH
     activityStart,
   });
 
-  await request.catch(() => {});
-
   await expect(request).rejects.toMatchObject({
     code: 'CHAIN_QUARANTINED',
     data: { activityID, appendedHead: 0 },
@@ -1855,8 +1824,6 @@ test('it conflicts an activity-start admission while another run is already acti
     expectedHead: 0,
     activityStart,
   });
-
-  await request.catch(() => {});
 
   await expect(request).rejects.toMatchObject({
     code: 'CONFLICT',

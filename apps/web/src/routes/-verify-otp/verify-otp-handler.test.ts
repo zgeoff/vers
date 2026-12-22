@@ -96,9 +96,6 @@ test('it records the verified email and redirects to onboarding', async () => {
       }),
     );
 
-    // the outer cookie read must observe the rejected call's verification side effects settled
-    await promise.catch(() => {});
-
     await expect(promise).rejects.toMatchObject({ options: { href: '/onboarding' } });
   });
 
@@ -152,9 +149,6 @@ test('it completes a pending 2FA login and clears the redirect target', async ()
           type: '2fa',
         }),
       );
-
-      // the outer cookie reads must observe the rejected call's session side effects settled
-      await promise.catch(() => {});
 
       await expect(promise).rejects.toMatchObject({ options: { href: '/nexus' } });
     },
@@ -233,9 +227,6 @@ test('it sends a signed-out caller to login on a change-email submission and kee
       }),
     ),
   );
-
-  // the read below must observe the rejected call's effects settled
-  await promise.catch(() => {});
 
   await expect(promise).rejects.toMatchObject({ options: { href: '/login?redirect=%2F' } });
 
