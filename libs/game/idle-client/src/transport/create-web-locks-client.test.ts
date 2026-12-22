@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { ignoreRejection } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { useIdleStore } from '../state/use-idle-store';
 import { RPC_CLIENT_TO_WORKER_CHANNEL, RPC_WORKER_TO_CLIENT_CHANNEL } from './constants';
@@ -22,8 +23,10 @@ test('it envelopes an RPC call on the client-to-worker channel with a per-tab id
     },
   );
 
-  // no writer answers in this test — the call is left pending, only the outbound frame matters
-  void client.initialize({});
+  ignoreRejection(
+    client.initialize({}),
+    'no writer answers in this test, so the call never settles',
+  );
 
   await waitFor(() => {
     expect(received).toHaveLength(1);
@@ -47,7 +50,10 @@ test('it stamps every frame with the wire-contract protocol', async () => {
     received.push(event.data);
   });
 
-  void client.initialize({});
+  ignoreRejection(
+    client.initialize({}),
+    'no writer answers in this test, so the call never settles',
+  );
 
   await waitFor(() => {
     expect(received).toHaveLength(1);
@@ -92,8 +98,15 @@ test('it mints a distinct tab id for each client', async () => {
     received.push(event.data);
   });
 
-  void first.initialize({});
-  void second.initialize({});
+  ignoreRejection(
+    first.initialize({}),
+    'no writer answers in this test, so the call never settles',
+  );
+
+  ignoreRejection(
+    second.initialize({}),
+    'no writer answers in this test, so the call never settles',
+  );
 
   await waitFor(() => {
     expect(received).toHaveLength(2);

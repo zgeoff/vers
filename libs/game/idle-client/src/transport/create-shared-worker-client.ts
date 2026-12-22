@@ -1,3 +1,4 @@
+import { ignoreRejection } from '@zgeoff/std';
 import { createWorkerClient } from './create-worker-client';
 import type { WorkerClient } from './types';
 
@@ -15,7 +16,7 @@ export function createSharedWorkerClient(): WorkerClient {
   // oRPC's `RPCLink` has no close-notify of its own, so `pagehide` is the one teardown signal
   // every environment delivers
   window.addEventListener('pagehide', () => {
-    void client.disconnect({});
+    ignoreRejection(client.disconnect({}), 'the page is closing, so nothing is left to act on it');
   });
 
   return client;

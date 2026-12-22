@@ -31,7 +31,7 @@ expect.extend(jestDOMMatchers);
 // installs the zustand `create` wrapper before any store module below imports it; bun runs every
 // test file in one process with no isolation, so the idle store would otherwise leak state across
 // files
-const resetZustandStores = registerZustandReset();
+const resetZustandStores = await registerZustandReset();
 
 registerMockDBReset();
 

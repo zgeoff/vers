@@ -1,5 +1,6 @@
 // first so it runs before any imported module builds a schema
 import '@vers/utils/disable-zod-jit';
+import { ignoreRejection } from '@zgeoff/std';
 import { WORKER_TO_CLIENT_CHANNEL } from '../transport/constants';
 import { WorkerMessageType } from '../types';
 import { createWorkerDemux } from './create-worker-demux';
@@ -15,7 +16,11 @@ const dsn: string | undefined = import.meta.env['VITE_SENTRY_DSN'];
 startWriterElection({
   locks: navigator.locks,
   onElected: () => {
-    void startErrorReporting(dsn, { environment: import.meta.env.MODE });
+    ignoreRejection(
+      startErrorReporting(dsn, { environment: import.meta.env.MODE }),
+      'startErrorReporting logs its own failure, and the game runs without reports',
+    );
+
     const runtime = createWorkerRuntime();
 
     createWorkerDemux({ upgrade: runtime.upgrade });
