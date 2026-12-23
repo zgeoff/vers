@@ -1,6 +1,7 @@
 import { buildStateFromSeed } from '@vers/game-utils';
 import {
   createAvatarRow,
+  createMockAvatar,
   createServiceToken,
   createTestUser,
   resolveTestServiceKeyPair,
@@ -10,12 +11,16 @@ import { ignoreRejection } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import type { DeviceName, PlayWorld } from '../types';
 import { buildStepKey } from './build-step-key';
-import { AVATAR_ID } from './constants';
+import { createAccountPage } from './create-account-page';
+import { createMeddler } from './create-meddler';
 import { createPlayLedger } from './create-play-ledger';
 import { createSimulatedDevice } from './create-simulated-device';
 import type { DeviceSession, SimulatedDevice } from './create-simulated-device';
 import type { SimulatedServer } from './create-simulated-server';
 
+const MEDDLER_AVATAR_ID = 'avatar_meddler';
+const GUEST_AVATAR_ID = 'avatar_guest';
+const GUEST_SESSION_ID = 'guest';
 const START_MS = Date.UTC(2030, 0, 1);
 
 // one frame of the game loop covers at most this much time, so an answer or a retry lands between
@@ -28,7 +33,12 @@ const QUIET_TURNS = 5;
 export async function createCurrentCodeWorld(
   server: SimulatedServer,
   avatarSeed: number,
+
+  // two players can share one game, as long as their names differ
+  playerName = '',
 ): Promise<PlayWorld> {
+  const avatarID = `avatar_play_simulator${playerName}`;
+  const characterIDs = { main: avatarID, spare: `${avatarID}_spare` };
   const db = server.db;
   const clock = createFakeClock({ startMs: START_MS });
   const ledger = createPlayLedger();
@@ -42,7 +52,7 @@ export async function createCurrentCodeWorld(
 
   const userID = created.user.id;
 
-  await createAvatarRow(db, { id: AVATAR_ID, seed: avatarSeed, userId: userID });
+  await createAvatarRow(db, { id: avatarID, seed: avatarSeed, userId: userID });
 
   const trace: Array<string> = [];
   let currentSessionID: null | string = null;
@@ -50,10 +60,10 @@ export async function createCurrentCodeWorld(
   let idCount = 0;
   let unfinishedWork = 0;
 
-  const createToken = (sessionID: string): Promise<string> =>
+  const createToken = (sessionID: string, actingUserID = userID): Promise<string> =>
     createServiceToken({
       actingSessionID: sessionID,
-      actingUserID: userID,
+      actingUserID,
       audience: 'service-activity',
       expiresIn: '2h',
       privateKey: keyPair.privateKey,
@@ -65,16 +75,30 @@ export async function createCurrentCodeWorld(
     privateKey: keyPair.privateKey,
   });
 
+  const accountPage = createAccountPage({
+    characterIDs,
+    db,
+    sendToServer: (request) => server.sendAccountRequest(request, clock.now()),
+    token: await createServiceToken({
+      actingSessionID: 'account-page',
+      actingUserID: userID,
+      audience: 'service-avatar',
+      expiresIn: '2h',
+      privateKey: keyPair.privateKey,
+    }),
+    userID,
+  });
+
   // a reveal draws a random seed for each new node, so an untouched node gets one from the world's
   // own seed instead
-  const updateGenesis = async (nodeIDs: ReadonlyArray<string>): Promise<void> => {
+  const updateGenesis = async (ownerID: string, nodeIDs: ReadonlyArray<string>): Promise<void> => {
     for (const nodeID of nodeIDs) {
       const seed = buildStateFromSeed(Bun.hash.xxHash32(`${avatarSeed}/${nodeID}`));
 
       await db
         .updateTable('activityChains')
         .set({ appendedNextSeed: seed, genesisSeed: seed, verifiedNextSeed: seed })
-        .where('avatarId', '=', AVATAR_ID)
+        .where('avatarId', '=', ownerID)
         .where('scopeId', '=', nodeID)
         .where((eb) =>
           eb.not(
@@ -82,7 +106,7 @@ export async function createCurrentCodeWorld(
               eb
                 .selectFrom('activities')
                 .select('id')
-                .where('avatarId', '=', AVATAR_ID)
+                .where('avatarId', '=', ownerID)
                 .where('scopeId', '=', nodeID),
             ),
           ),
@@ -101,25 +125,35 @@ export async function createCurrentCodeWorld(
     }
   };
 
+  // a device can claim that more time has passed for it than for the game
+  const deviceClocks = {
+    laptop: createFakeClock({ startMs: START_MS }),
+    phone: createFakeClock({ startMs: START_MS }),
+  };
+
   const createDevice = (name: DeviceName): SimulatedDevice =>
     createSimulatedDevice({
+      avatarID,
       avatarSeed,
-      clock,
+      clock: deviceClocks[name],
       createID: () => {
         idCount += 1;
 
-        return `${name}${idCount}`;
+        return `${playerName}${name}${idCount}`;
       },
-      isCurrentSession: (session) => session.id === currentSessionID,
+      isCurrentSession: (session) =>
+        session.id === currentSessionID || session.id === GUEST_SESSION_ID,
       ledger,
       name,
+      offlineLimitMs: server.offlineLimitMs,
+      readTabEngine: server.readTabEngine,
       runRequest: runTracked,
-      sendToServer: (request) => server.sendRequest(request, clock.now()),
+      sendToServer: (request) => server.sendRequest(request, clock.now(), `${playerName}/${name}`),
       signedOutToken,
       trace: (line) => {
         trace.push(line);
       },
-      updateGenesis: (nodeIDs) => runTracked(() => updateGenesis(nodeIDs)),
+      updateGenesis: (ownerID, nodeIDs) => runTracked(() => updateGenesis(ownerID, nodeIDs)),
     });
 
   const devices = { laptop: createDevice('laptop'), phone: createDevice('phone') };
@@ -131,33 +165,69 @@ export async function createCurrentCodeWorld(
         setImmediate(resolve);
       });
 
-      const hadWork = await server.waitUntilIdle();
+      const idle = await server.waitUntilIdle();
 
-      if (hadWork || unfinishedWork > 0) {
+      if (idle.hadWork || unfinishedWork > idle.stuckRequests) {
         quietTurns = -1;
       }
     }
   };
 
+  const lateFailures: Array<unknown> = [];
+
   // what the player asks for can wait on time that has yet to pass, so the world goes on once
   // nothing more can happen at this moment, whether or not the request has finished
-  const runAction = async (action: () => Promise<void> | void): Promise<void> => {
+  const runUntilQuiet = async (
+    action: () => Promise<void> | void,
+    onLateFailure: (error: unknown) => void,
+  ): Promise<ReadonlyArray<unknown>> => {
     const failures: Array<unknown> = [];
+    let isQuiet = false;
 
     const runCaught = async (): Promise<void> => {
       try {
         await action();
       } catch (error) {
-        failures.push(error);
+        if (isQuiet) {
+          onLateFailure(error);
+        } else {
+          failures.push(error);
+        }
       }
     };
 
-    ignoreRejection(runCaught(), 'the trace gets the failure');
+    ignoreRejection(runCaught(), 'the caller gets the failure');
 
     await waitUntilQuiet();
 
-    if (failures.length > 0) {
-      trace.push(`action failed: ${String(failures[0])}`);
+    isQuiet = true;
+
+    return failures;
+  };
+
+  const recordFailure = (error: unknown): void => {
+    trace.push(`action failed: ${String(error)}`);
+  };
+
+  // a player can ask for something that fails, and the trace says so
+  const runAction = async (action: () => Promise<void> | void): Promise<void> => {
+    const failures = await runUntilQuiet(action, recordFailure);
+
+    for (const failure of failures) {
+      recordFailure(failure);
+    }
+  };
+
+  // what a test sets up has to happen, or the test would judge a situation that never came about
+  const runSetup = async (action: () => Promise<void> | void): Promise<void> => {
+    const failures = await runUntilQuiet(action, (error) => {
+      lateFailures.push(error);
+    });
+
+    const [failure] = [...lateFailures.splice(0), ...failures];
+
+    if (failure !== undefined) {
+      throw new Error('the setup failed, for the reason in the cause', { cause: failure });
     }
   };
 
@@ -199,29 +269,107 @@ export async function createCurrentCodeWorld(
     }
   };
 
-  const readStoredSteps = async (keys: ReadonlyArray<string>): Promise<ReadonlySet<string>> => {
-    if (keys.length === 0) {
-      return new Set();
+  let guestDevice: DeviceName | null = null;
+  let guestUserID: null | string = null;
+
+  // the player's own play stays on the device, unsent, while someone else uses it
+  const signInGuest = async (name: DeviceName): Promise<void> => {
+    if (guestUserID === null) {
+      const guest = await createTestUser(db, { password: null });
+
+      await createAvatarRow(db, { id: GUEST_AVATAR_ID, seed: avatarSeed, userId: guest.user.id });
+
+      guestUserID = guest.user.id;
     }
 
+    const token = await createToken(GUEST_SESSION_ID, guestUserID);
+
+    guestDevice = name;
+
+    devices[name].setSession({ id: GUEST_SESSION_ID, token });
+    devices[name].setAvatarID(GUEST_AVATAR_ID);
+
+    await runAction(() => devices[name].openTab());
+  };
+
+  let meddlerUserID: null | string = null;
+
+  const resolveMeddler = async () => {
+    if (meddlerUserID === null) {
+      const other = await createTestUser(db, { password: null });
+
+      await createAvatarRow(db, { id: MEDDLER_AVATAR_ID, userId: other.user.id });
+
+      meddlerUserID = other.user.id;
+    }
+
+    const token = await createServiceToken({
+      actingSessionID: 'meddler',
+      actingUserID: meddlerUserID,
+      audience: 'service-activity',
+      expiresIn: '2h',
+      privateKey: keyPair.privateKey,
+    });
+
+    return createMeddler({
+      avatarID: MEDDLER_AVATAR_ID,
+      sendToServer: (request) => server.sendRequest(request, clock.now(), 'meddler'),
+      token,
+    });
+  };
+
+  const readStoredSteps = async () => {
     const rows = await db
       .selectFrom('activityCheckpoints')
       .innerJoin('activities', 'activities.id', 'activityCheckpoints.activityId')
-      .select(['activityCheckpoints.activityId', 'activityCheckpoints.hash'])
-      .where('activities.avatarId', '=', AVATAR_ID)
+      .select([
+        'activityCheckpoints.activityId',
+        'activityCheckpoints.hash',
+        'activityCheckpoints.payload',
+      ])
+      .where('activities.avatarId', 'in', [avatarID, characterIDs.spare, GUEST_AVATAR_ID])
       .execute();
 
-    const stored = new Set(rows.map((row) => buildStepKey(row.activityId, row.hash)));
-
-    return new Set(keys.filter((key) => stored.has(key)));
+    return rows.map((row) => ({
+      key: buildStepKey(row.activityId, row.hash),
+      payload: row.payload,
+    }));
   };
 
   return {
+    collectUnspent: () => [
+      ...lateFailures.map(String),
+      ...names.flatMap((name) => devices[name].collectUnspent()),
+      ...(server.isStallUnspent() ? ['stall-next-request'] : []),
+    ],
     breakStorage: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].breakStorage();
       }),
+    cheat: (name, trick) =>
+      runSetup(() => {
+        devices[name].cheat(trick);
+      }),
     chooseAutoRetry: (name, isOn) => runAction(() => devices[name].chooseAutoRetry(isOn)),
+    chooseCharacter: async (name, character) => {
+      if (character === 'spare') {
+        await db
+          .insertInto('avatars')
+          .values(createMockAvatar({ id: characterIDs.spare, seed: avatarSeed, userId: userID }))
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
+
+      const answer = await accountPage.selectCharacter(character);
+
+      if (answer.kind === 'chosen') {
+        devices[name].setAvatarID(characterIDs[character]);
+      }
+
+      return answer;
+    },
+    removeCharacter: (character) => runSetup(() => accountPage.removeCharacter(character)),
+    resetAccount: () => runSetup(() => runTracked(accountPage.resetAccount)),
     clearStorage: (name) =>
       runAction(() => {
         ledger.recordGivenUp(name);
@@ -231,30 +379,65 @@ export async function createCurrentCodeWorld(
       runAction(() => {
         devices[name].closeTab();
       }),
+    breakService: () => runSetup(server.breakService),
+    changePastRules: () => runSetup(() => server.changePastRules(clock.now())),
+    endOldRules: () => runSetup(() => server.endOldRules(clock.now())),
+    replaceSecrets: () => runSetup(() => server.replaceSecrets(clock.now())),
+    shipUpdate: (part) => runSetup(() => server.shipUpdate(clock.now(), part)),
+    cleanUp: () => runSetup(() => server.cleanUp(clock.now())),
     crashTabAfterSaves: (name, saves) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].crashTabAfterSaves(saves);
       }),
-    dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
-    inflateNextDelivery: (name) =>
-      runAction(() => {
-        devices[name].inflateNextDelivery();
+    dismissNotices: (name) =>
+      runSetup(() => {
+        devices[name].dismissNotices();
       }),
+    dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
+    failNextCheck: (steps) => runSetup(() => server.failNextCheck(steps, clock.now())),
+    finishStalled: () => runSetup(server.finishStalled),
+    holdNextFight: () => runSetup(() => server.holdNext(clock.now())),
+    lookBeyondMap: (name) => devices[name].lookBeyondMap(),
     loseNextReply: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].loseNextReply();
       }),
+    meddle: async (meddling) => {
+      const meddler = await resolveMeddler();
+
+      const fight = await db
+        .selectFrom('activities')
+        .select('id')
+        .where('avatarId', '=', avatarID)
+        .orderBy('startedAt', 'desc')
+        .executeTakeFirstOrThrow();
+
+      return meddler.meddle(meddling, { avatarID, fightID: fight.id });
+    },
     openTab: (name) => runAction(() => devices[name].openTab()),
     passTime: async (durationMs) => {
       const endMs = clock.now() + durationMs;
 
       while (clock.now() < endMs) {
-        clock.advance(Math.min(FRAME_MS, endMs - clock.now()));
+        const frameMs = Math.min(FRAME_MS, endMs - clock.now());
+
+        clock.advance(frameMs);
+
+        for (const name of names) {
+          deviceClocks[name].advance(frameMs);
+        }
 
         await waitUntilQuiet();
       }
 
       updateGivenUp();
+    },
+    playAhead: async (name, durationMs) => {
+      for (let leftMs = durationMs; leftMs > 0; leftMs -= FRAME_MS) {
+        deviceClocks[name].advance(Math.min(FRAME_MS, leftMs));
+
+        await waitUntilQuiet();
+      }
     },
     readDevice: (name) => devices[name].readView(),
     readPlay: () => {
@@ -262,30 +445,32 @@ export async function createCurrentCodeWorld(
 
       return ledger.readRecord(readStoredSteps);
     },
-    readPlayer: async () => {
+    readPlayer: async (character = 'main') => {
+      const characterID = characterIDs[character];
+
       const avatar = await db
         .selectFrom('avatars')
         .select(['level', 'xp'])
-        .where('id', '=', AVATAR_ID)
+        .where('id', '=', characterID)
         .executeTakeFirstOrThrow();
 
       const activities = await db
         .selectFrom('activities')
         .select(['id', 'status'])
-        .where('avatarId', '=', AVATAR_ID)
+        .where('avatarId', '=', characterID)
         .orderBy('id')
         .execute();
 
       const items = await db
         .selectFrom('avatarItems')
-        .select(['chainIndex', 'ordinal', 'scopeId'])
-        .where('avatarId', '=', AVATAR_ID)
+        .select(['affixes', 'baseId', 'chainIndex', 'ordinal', 'rarityId', 'scopeId'])
+        .where('avatarId', '=', characterID)
         .execute();
 
       const grants = await db
         .selectFrom('avatarGrants')
         .select('key')
-        .where('avatarId', '=', AVATAR_ID)
+        .where('avatarId', '=', characterID)
         .where('kind', '=', 'first_clear')
         .execute();
 
@@ -294,13 +479,23 @@ export async function createCurrentCodeWorld(
         heldFights: activities
           .filter((row) => row.status === 'parked' || row.status === 'quarantined')
           .map((row) => row.id),
-        items: items.map((item) => `${item.scopeId}/${item.chainIndex}/${item.ordinal}`).toSorted(),
+        items: items
+          .map(
+            (item) =>
+              `${item.scopeId}/${item.chainIndex}/${item.ordinal} ${item.rarityId} ${item.baseId} ${JSON.stringify(item.affixes)}`,
+          )
+          .toSorted(),
         level: avatar.level,
         rejectedFights: activities.filter((row) => row.status === 'rejected').map((row) => row.id),
         xp: avatar.xp,
       };
     },
     readTrace: () => trace,
+    refuseNextFight: (name) =>
+      runSetup(() => {
+        devices[name].armRefusal();
+      }),
+    releaseHeldFights: () => runSetup(() => server.releaseHeld(clock.now())),
     remove: async () => {
       for (const name of names) {
         devices[name].closeTab();
@@ -311,11 +506,29 @@ export async function createCurrentCodeWorld(
       server.removeCachedFights();
 
       await seedRemovedUser({ db }, { userID });
+
+      if (guestUserID !== null) {
+        await seedRemovedUser({ db }, { userID: guestUserID });
+      }
+
+      if (meddlerUserID !== null) {
+        await seedRemovedUser({ db }, { userID: meddlerUserID });
+      }
     },
+    repeatNextStart: (name) =>
+      runSetup(() => {
+        devices[name].repeatNextStart();
+      }),
+    restartServer: () => runSetup(() => server.restart(clock.now())),
     restoreConnection: (name) => runAction(() => devices[name].setConnection(true)),
-    settle: () => runAction(() => server.settle(clock.now())),
-    settleOne: () => runAction(() => server.settleOne(clock.now())),
+    restoreService: () => runSetup(server.restoreService),
+    rollBack: () => runSetup(() => server.rollBack(clock.now(), avatarID)),
+    keepCopy: () => runSetup(() => server.keepCopy(clock.now(), avatarID)),
+    settle: () => runSetup(() => server.settle(clock.now())),
+    settleOne: () => runSetup(() => server.settleOne(clock.now())),
+    judgeByNewestRules: () => runSetup(() => server.judgeByNewestRules(clock.now(), avatarID)),
     signIn,
+    signInGuest,
     signOut: async (name) => {
       if (!devices[name].isSignedIn()) {
         return;
@@ -323,13 +536,32 @@ export async function createCurrentCodeWorld(
 
       await runAction(() => devices[name].removeUndelivered());
 
+      devices[name].setSession(null);
+
+      if (guestDevice === name) {
+        guestDevice = null;
+
+        devices[name].setAvatarID(avatarID);
+
+        return;
+      }
+
       ledger.recordGivenUp(name);
 
       currentSessionID = null;
-
-      devices[name].setSession(null);
     },
+    spoilUnfinishedChecks: () => runSetup(() => server.spoilCachedFights(clock.now(), avatarID)),
+    stallNextCheck: (steps) => runSetup(() => server.stallNextCheck(steps, clock.now())),
+    stallNextRequest: (name, steps) =>
+      runSetup(() => {
+        server.stallNextRequest(`${playerName}/${name}`, steps);
+      }),
     startFight: (name, place) => runAction(() => devices[name].startFight(place)),
+    startFightOutOfReach: (name) => runSetup(() => devices[name].startFightOutOfReach()),
     stopFight: (name) => runAction(() => devices[name].stopFight()),
+    turnAwayNext: (name, reason) =>
+      runSetup(() => {
+        devices[name].turnAwayNext(reason);
+      }),
   };
 }

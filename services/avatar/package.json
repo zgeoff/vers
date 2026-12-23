@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./create-avatar-service": "./src/create-avatar-service.ts"
   },
   "scripts": {
     "dev": "bun --watch src/serve.ts",

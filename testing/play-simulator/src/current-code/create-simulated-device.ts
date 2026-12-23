@@ -1,4 +1,5 @@
 import { createRouterClient } from '@orpc/server';
+import { MAX_REVEAL_BATCH_NODES } from '@vers/contract-activity';
 import type { ActivityContract } from '@vers/contract-activity';
 import type { Outbox, PlayClient, WorkerMessage } from '@vers/idle-client/headless';
 import { WorkerMessageType, createPlayClient } from '@vers/idle-client/headless';
@@ -12,15 +13,17 @@ import {
   findCellCoord,
   getHexDistance,
 } from '@vers/worldmap-core';
+import { ignoreRejection } from '@zgeoff/std';
 import type { FakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
-import type { DeviceName, DeviceNotice, DeviceView } from '../types';
-import { AVATAR_ID, ENGINE_HASH, SCOPE_TYPE } from './constants';
+import type { DeviceName, DeviceNotice, DeviceView, MapAnswer, Trick, TurnedAway } from '../types';
+import { SCOPE_TYPE } from './constants';
 import type { PlayLedger } from './create-play-ledger';
+import { createRequestForger } from './create-request-forger';
+import type { RequestForger } from './create-request-forger';
 import { createTabStorage } from './create-tab-storage';
-import { readInflatedRequest } from './read-inflated-request';
 import { recordRequest } from './record-request';
 
 export interface DeviceSession {
@@ -29,19 +32,24 @@ export interface DeviceSession {
 }
 
 interface SimulatedDeviceOptions {
+  readonly avatarID: string;
   readonly avatarSeed: number;
   readonly clock: FakeClock;
   readonly createID: () => string;
   readonly isCurrentSession: (session: Readonly<DeviceSession>) => boolean;
   readonly ledger: PlayLedger;
   readonly name: DeviceName;
+  readonly offlineLimitMs: number;
+
+  // what a tab that opens now runs on, which it keeps until it closes
+  readonly readTabEngine: () => string;
 
   // counts the request as unfinished until its answer is back, so no time passes meanwhile
   readonly runRequest: (send: () => Promise<Response>) => Promise<Response>;
   readonly sendToServer: (request: Request) => Promise<Response>;
   readonly signedOutToken: string;
   readonly trace: (line: string) => void;
-  readonly updateGenesis: (nodeIDs: ReadonlyArray<string>) => Promise<void>;
+  readonly updateGenesis: (avatarID: string, nodeIDs: ReadonlyArray<string>) => Promise<void>;
 }
 
 interface Tab {
@@ -52,36 +60,56 @@ interface Tab {
 }
 
 export interface SimulatedDevice {
+  readonly armRefusal: () => void;
   readonly breakStorage: () => void;
+  readonly cheat: (trick: Trick) => void;
   readonly chooseAutoRetry: (isOn: boolean) => Promise<void>;
   readonly clearStorage: () => void;
   readonly closeTab: () => void;
+
+  // what was set up to happen on this device and never did
+  readonly collectUnspent: () => ReadonlyArray<string>;
   readonly crashTabAfterSaves: (saves: number) => void;
-  readonly inflateNextDelivery: () => void;
+  readonly dismissNotices: () => void;
   readonly isSignedIn: () => boolean;
+  readonly lookBeyondMap: () => Promise<MapAnswer>;
   readonly loseNextReply: () => void;
   readonly openTab: () => Promise<void>;
+  readonly repeatNextStart: () => void;
   readonly readView: () => Promise<DeviceView>;
   readonly removeUndelivered: () => Promise<void>;
+
+  // an open tab keeps the avatar it has until it is opened again
+  readonly setAvatarID: (avatarID: string) => void;
   readonly setConnection: (isOnline: boolean) => Promise<void>;
   readonly setSession: (session: DeviceSession | null) => void;
   readonly startFight: (place: number) => Promise<void>;
+  readonly startFightOutOfReach: () => Promise<void>;
   readonly stopFight: () => Promise<void>;
+  readonly turnAwayNext: (reason: TurnedAway) => void;
 }
 
+// far past anything a new player can see
+const UNSEEN_PLACE = '30_30';
+const TURNED_AWAY_STATUSES = { busy: 429, down: 503 } as const;
 const VIEWPORT = { maxCX: 4, maxCY: 4, minCX: -4, minCY: -4 };
 
 // One browser: storage that outlives its tab, a connection that comes and goes, and the real worker.
 export function createSimulatedDevice(options: SimulatedDeviceOptions): SimulatedDevice {
-  let storage = createObservedOutbox(options);
+  let avatarID = options.avatarID;
+  let nextAvatarID = avatarID;
+  const forger = createRequestForger();
+  let storage = createObservedOutbox(options, forger);
   let isOnline = true;
   let isStorageBroken = false;
   let session: DeviceSession | null = null;
   let tab: null | Tab = null;
   let savesLeft = Number.POSITIVE_INFINITY;
+  let isCrashUnspent = false;
   let knownXP: null | number = null;
   let isNextReplyLost = false;
-  let isNextDeliveryInflated = false;
+  let isNextStartRepeated = false;
+  let nextTurnedAway: null | TurnedAway = null;
   let clearedPlaces: ReadonlyArray<string> = [];
 
   const notices = new Set<DeviceNotice>();
@@ -108,6 +136,16 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       throw new TypeError('fetch failed');
     }
 
+    const turnedAway = nextTurnedAway;
+
+    if (turnedAway !== null) {
+      nextTurnedAway = null;
+
+      options.trace(`${options.name} ${procedure} ${turnedAway}`);
+
+      return new Response(null, { status: TURNED_AWAY_STATUSES[turnedAway] });
+    }
+
     if (session !== null && !options.isCurrentSession(session)) {
       options.trace(`${options.name} ${procedure} superseded`);
 
@@ -121,16 +159,27 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       return buildSessionSupersededResponse();
     }
 
-    const isInflated = isNextDeliveryInflated && procedure === 'trackActivityProgress';
-    const sent = isInflated ? await readInflatedRequest(request) : request;
+    // the ledger keeps what was played, whatever the device claims about it
+    const body = request.clone();
 
-    isNextDeliveryInflated &&= !isInflated;
+    const forged = await forger.readRequest(request, procedure);
+
+    const sent = forged.request;
 
     sent.headers.set('authorization', `Bearer ${session?.token ?? options.signedOutToken}`);
 
-    const body = sent.clone();
+    if (isNextStartRepeated && procedure === 'advanceActivity') {
+      isNextStartRepeated = false;
+
+      ignoreRejection(
+        options.runRequest(() => options.sendToServer(sent.clone())),
+        'the device hears the second answer',
+      );
+    }
 
     const response = await options.sendToServer(sent);
+
+    forged.onAnswer(response.status);
 
     await recordRequest(options.ledger, { body, isAccepted: response.ok, procedure });
 
@@ -150,14 +199,35 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
   const handleBroadcast = (message: WorkerMessage): void => {
     match(message)
-      .with({ type: WorkerMessageType.CheckpointStreamInvalid }, () => {
-        notices.add('play-refused');
-      })
+      .with(
+        { type: WorkerMessageType.CheckpointStreamInvalid },
+        { outcome: { kind: 'refused' }, type: WorkerMessageType.ActivityEnded },
+        () => {
+          notices.add('play-refused');
+        },
+      )
       .with({ type: WorkerMessageType.JournalFailure }, () => {
         notices.add('cannot-save');
       })
+      .with({ type: WorkerMessageType.OfflineCapStatus }, (status) => {
+        const notice = status.halted ? 'offline-limit-reached' : 'offline-limit-near';
+
+        notices.add(notice);
+      })
       .with({ activityID: P.string, type: WorkerMessageType.WriterDisplaced }, () => {
         notices.add('playing-elsewhere');
+      })
+      .with(
+        { status: { kind: 'sim-version-expired' }, type: WorkerMessageType.ResyncStatus },
+        () => {
+          notices.add('reload-needed');
+        },
+      )
+      .with({ status: { kind: 'avatar-switched' }, type: WorkerMessageType.ResyncStatus }, () => {
+        notices.add('other-character-playing');
+      })
+      .with({ status: { kind: 'unreconstructed' }, type: WorkerMessageType.ResyncStatus }, () => {
+        notices.add('cannot-catch-up');
       })
       .otherwise(() => {});
   };
@@ -180,7 +250,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     const places: Array<string> = [];
 
     for (const nodeID of selectable) {
-      if ((await storage.readNodeSeed(AVATAR_ID, nodeID)) !== undefined) {
+      if ((await storage.readNodeSeed(avatarID, nodeID)) !== undefined) {
         places.push(nodeID);
       }
     }
@@ -192,6 +262,27 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   };
 
   // the map screen: it shows what is in sight, and caches each new node for play with no connection
+  const updatePlaces = async (current: Tab, nodeIDs: ReadonlyArray<string>): Promise<void> => {
+    await mapClient.revealNodes({ avatarID, nodeIDs: [...nodeIDs] });
+    await options.updateGenesis(avatarID, nodeIDs);
+
+    const revealed = await mapClient.revealNodes({ avatarID, nodeIDs: [...nodeIDs] });
+
+    await current.client.cacheNodeSeeds({
+      avatarID,
+      seeds: revealed.nodes,
+      stamps: {
+        keyVersion: revealed.keyVersion,
+        secretRef: revealed.secretRef,
+        secretVersion: revealed.secretVersion,
+      },
+    });
+
+    for (const nodeID of nodeIDs) {
+      current.revealed.add(nodeID);
+    }
+  };
+
   const updateMap = async (): Promise<void> => {
     const current = tab;
 
@@ -200,37 +291,16 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     }
 
     try {
-      const map = await mapClient.getRevealedNodes({ avatarID: AVATAR_ID, viewport: VIEWPORT });
+      const map = await mapClient.getRevealedNodes({ avatarID, viewport: VIEWPORT });
 
       clearedPlaces = map.completedNodeIDs;
 
-      const selectable = collectSelectableNodeIDs(options.avatarSeed, new Set(clearedPlaces));
-
       const nodeIDs = map.nodes
         .map((node) => node.id)
-        .filter((nodeID) => selectable.has(nodeID) && !current.revealed.has(nodeID));
+        .filter((nodeID) => !current.revealed.has(nodeID));
 
-      if (nodeIDs.length === 0) {
-        return;
-      }
-
-      await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs });
-      await options.updateGenesis(nodeIDs);
-
-      const revealed = await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs });
-
-      await current.client.cacheNodeSeeds({
-        avatarID: AVATAR_ID,
-        seeds: revealed.nodes,
-        stamps: {
-          keyVersion: revealed.keyVersion,
-          secretRef: revealed.secretRef,
-          secretVersion: revealed.secretVersion,
-        },
-      });
-
-      for (const nodeID of nodeIDs) {
-        current.revealed.add(nodeID);
+      for (let start = 0; start < nodeIDs.length; start += MAX_REVEAL_BATCH_NODES) {
+        await updatePlaces(current, nodeIDs.slice(start, start + MAX_REVEAL_BATCH_NODES));
       }
     } catch {
       // the map asks again the next time the player looks at it
@@ -247,13 +317,19 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   const openTab = async (): Promise<void> => {
     closeTab();
 
+    if (avatarID !== nextAvatarID) {
+      avatarID = nextAvatarID;
+      clearedPlaces = [];
+      knownXP = null;
+    }
+
     savesLeft = Number.POSITIVE_INFINITY;
 
     const life = { isAlive: true };
     const isAlive = (): boolean => life.isAlive;
 
     const play = createPlayClient({
-      bundledEngineHash: ENGINE_HASH,
+      bundledEngineHash: options.readTabEngine(),
       clock: options.clock,
       createGameAPI: (hooks) => {
         const sendTabRequest = (request: Request): Promise<Response> =>
@@ -271,6 +347,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       },
       createID: options.createID,
       createTrace: () => ({ spanID: 'b'.repeat(16), traceID: 'a'.repeat(32) }),
+      offlineCapMs: options.offlineLimitMs,
       outbox: createTabStorage(storage, (name, run) =>
         runWhileAlive(isAlive, async () => {
           if (isStorageBroken && name.startsWith('write')) {
@@ -284,6 +361,8 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
           }
 
           if (savesLeft <= 0) {
+            isCrashUnspent = false;
+
             options.trace(`${options.name} tab crashed after ${name}`);
 
             closeTab();
@@ -302,7 +381,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     if (session !== null) {
       await updateMap();
 
-      await opened.client.reportOnline({ avatarID: AVATAR_ID, claim: true });
+      await opened.client.reportOnline({ avatarID, claim: true });
     }
   };
 
@@ -312,38 +391,80 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     return state?.liveRun;
   };
 
+  const startFightAt = async (scopeID: string | undefined): Promise<void> => {
+    if (tab === null || scopeID === undefined) {
+      return;
+    }
+
+    const status = await tab.client.startActivity({
+      avatarID,
+      scopeID,
+      scopeType: SCOPE_TYPE,
+    });
+
+    options.trace(`${options.name} fight at ${scopeID} ${status.kind}`);
+
+    if (status.kind === 'started') {
+      knownXP = status.activity.buildSnapshot.xp;
+    }
+  };
+
   return {
+    armRefusal: forger.armRefusal,
     breakStorage: () => {
       isStorageBroken = true;
     },
+    cheat: forger.armTrick,
     chooseAutoRetry: async (isOn) => {
       await tab?.client.setFailureAction({
-        avatarID: AVATAR_ID,
+        avatarID,
         failureAction: isOn ? ActivityFailureAction.Retry : ActivityFailureAction.Abort,
       });
     },
     clearStorage: () => {
       closeTab();
 
-      storage = createObservedOutbox(options);
+      storage = createObservedOutbox(options, forger);
       isStorageBroken = false;
       clearedPlaces = [];
     },
     closeTab,
+    collectUnspent: () => [
+      ...forger.collectUnspent(),
+      ...(isNextReplyLost ? ['lose-next-reply'] : []),
+      ...(isNextStartRepeated ? ['repeat-next-start'] : []),
+      ...(nextTurnedAway === null ? [] : [nextTurnedAway]),
+      ...(isCrashUnspent ? ['crash-tab-after-saves'] : []),
+    ],
     crashTabAfterSaves: (saves) => {
       savesLeft = saves;
+      isCrashUnspent = true;
     },
-    inflateNextDelivery: () => {
-      isNextDeliveryInflated = true;
+    dismissNotices: () => {
+      invariant(notices.size > 0, 'the player can only dismiss a notice that is there');
+
+      notices.clear();
     },
     isSignedIn,
+    lookBeyondMap: async () => {
+      const map = await mapClient.getRevealedNodes({ avatarID, viewport: VIEWPORT });
+
+      const asked = [...map.nodes.map((node) => node.id).slice(0, 9), UNSEEN_PLACE];
+
+      const revealed = await mapClient.revealNodes({ avatarID, nodeIDs: asked });
+
+      return { asked, shown: revealed.nodes.map((node) => `${node.nodeID}/${node.genesisSeed}`) };
+    },
     loseNextReply: () => {
       isNextReplyLost = true;
     },
     openTab,
+    repeatNextStart: () => {
+      isNextStartRepeated = true;
+    },
     readView: async () => {
       const fight = await readFight();
-      const undelivered = await tab?.client.readUndeliveredWork({ avatarIDs: [AVATAR_ID] });
+      const undelivered = await tab?.client.readUndeliveredWork({ avatarIDs: [avatarID] });
 
       return {
         fightingAt: fight?.scopeID ?? null,
@@ -355,13 +476,16 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       };
     },
     removeUndelivered: async () => {
-      await tab?.client.removeUndeliveredWork({ avatarIDs: [AVATAR_ID] });
+      await tab?.client.removeUndeliveredWork({ avatarIDs: [avatarID] });
+    },
+    setAvatarID: (next) => {
+      nextAvatarID = next;
     },
     setConnection: async (online) => {
       isOnline = online;
 
       if (tab !== null && online && session !== null) {
-        await tab.client.reportOnline({ avatarID: AVATAR_ID, claim: false });
+        await tab.client.reportOnline({ avatarID, claim: false });
 
         await updateMap();
       }
@@ -378,41 +502,41 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
       const places = await readPlaces();
 
-      const scopeID = places[place % Math.max(1, places.length)];
+      await startFightAt(places[place % Math.max(1, places.length)]);
+    },
+    startFightOutOfReach: async () => {
+      const map = await mapClient.getRevealedNodes({ avatarID, viewport: VIEWPORT });
 
-      if (tab === null || scopeID === undefined) {
-        return;
-      }
+      const reachable = collectSelectableNodeIDs(options.avatarSeed, new Set(map.completedNodeIDs));
+      const place = map.nodes.map((node) => node.id).find((nodeID) => !reachable.has(nodeID));
 
-      const status = await tab.client.startActivity({
-        avatarID: AVATAR_ID,
-        scopeID,
-        scopeType: SCOPE_TYPE,
-      });
+      invariant(tab !== null, 'the cheat plays in an open tab');
+      invariant(place !== undefined, 'a new player sees places that no cleared place leads to');
 
-      options.trace(`${options.name} fight at ${scopeID} ${status.kind}`);
-
-      if (status.kind === 'started') {
-        knownXP = status.activity.buildSnapshot.xp;
-      }
+      await updatePlaces(tab, [place]);
+      await startFightAt(place);
+    },
+    turnAwayNext: (reason) => {
+      nextTurnedAway = reason;
     },
     stopFight: async () => {
       const fight = await readFight();
 
       if (tab !== null && fight !== undefined) {
-        await tab.client.stopActivity({ activityID: fight.id, avatarID: AVATAR_ID });
+        await tab.client.stopActivity({ activityID: fight.id, avatarID });
       }
     },
   };
 }
 
-function createObservedOutbox(options: SimulatedDeviceOptions): Outbox {
+function createObservedOutbox(options: SimulatedDeviceOptions, forger: RequestForger): Outbox {
   const outbox = createMemoryOutbox();
 
   return {
     ...outbox,
     writeMintedActivityStart: async (row) => {
       options.ledger.recordFight(row.id, row.scopeID);
+      forger.recordFight(row.id);
 
       await outbox.writeMintedActivityStart(row);
     },

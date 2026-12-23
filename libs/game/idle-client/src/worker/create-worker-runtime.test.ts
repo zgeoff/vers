@@ -442,6 +442,8 @@ test('it delivers the offline continuation once a reconnect drains the held term
     { timeoutMs: 5000 },
   );
 
+  // the last poll armed a jump that nothing needs
+  clock.jump(0);
   globalThis.dispatchEvent(new Event('online'));
 
   await waitFor(() => {
@@ -453,6 +455,9 @@ test('it delivers the offline continuation once a reconnect drains the held term
 
     expect(continued.id).not.toBe(activity.id);
   });
+
+  // the frame in flight saves steps until it ends, which a later test would find
+  await clock.waitForFrame();
 });
 
 test('it recovers a stop parked offline once a flush answer proves the connection returned', async () => {
