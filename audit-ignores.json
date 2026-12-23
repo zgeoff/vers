@@ -4,10 +4,30 @@
     "reason": "The fix is glob 13.0.7, but archiver-utils@5.0.2 accepts only ^10.0.0.",
     "expires": "2026-12-30"
   },
+  "GHSA-42h4-gpjh-8xhf": {
+    "package": "domutils",
+    "reason": "The fix is domutils 4.1.0, but htmlparser2@10.1.0 accepts only ^3.2.2; htmlparser2@8.0.2 accepts only ^3.0.1.",
+    "expires": "2027-01-22"
+  },
+  "GHSA-5pwf-qwq7-cwxj": {
+    "package": "domutils",
+    "reason": "The fix is domutils 4.1.0, but htmlparser2@10.1.0 accepts only ^3.2.2; htmlparser2@8.0.2 accepts only ^3.0.1.",
+    "expires": "2027-01-22"
+  },
+  "GHSA-67qx-9g9r-35qr": {
+    "package": "domutils",
+    "reason": "The fix is domutils 4.1.0, but htmlparser2@10.1.0 accepts only ^3.2.2; htmlparser2@8.0.2 accepts only ^3.0.1.",
+    "expires": "2027-01-22"
+  },
   "GHSA-c859-jr93-m5j4": {
     "package": "minimatch",
     "reason": "The fix is minimatch 11.0.8, but @eslint/config-array@0.23.5 accepts only ^10.2.4; eslint@10.8.0 accepts only ^10.2.5.",
     "expires": "2027-01-01"
+  },
+  "GHSA-f3vc-4w2g-4762": {
+    "package": "domutils",
+    "reason": "The fix is domutils 4.1.0, but htmlparser2@10.1.0 accepts only ^3.2.2; htmlparser2@8.0.2 accepts only ^3.0.1.",
+    "expires": "2027-01-22"
   },
   "GHSA-g3hv-75wg-m249": {
     "package": "minimatch",
@@ -18,5 +38,15 @@
     "package": "koa",
     "reason": "The fix is koa 3.3.1, but @ladle/react@5.1.1 accepts only ^2.15.4.",
     "expires": "2027-01-21"
+  },
+  "GHSA-pvqx-4ghw-x6gp": {
+    "package": "domutils",
+    "reason": "The fix is domutils 4.1.0, but htmlparser2@10.1.0 accepts only ^3.2.2; htmlparser2@8.0.2 accepts only ^3.0.1.",
+    "expires": "2027-01-22"
+  },
+  "GHSA-qx47-vpjg-465w": {
+    "package": "domutils",
+    "reason": "The fix is domutils 4.1.0, but htmlparser2@10.1.0 accepts only ^3.2.2; htmlparser2@8.0.2 accepts only ^3.0.1.",
+    "expires": "2027-01-22"
   }
 }
