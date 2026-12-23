@@ -173,25 +173,61 @@ export async function createCurrentCodeWorld(
     }
   };
 
+  const lateFailures: Array<unknown> = [];
+
   // what the player asks for can wait on time that has yet to pass, so the world goes on once
   // nothing more can happen at this moment, whether or not the request has finished
-  const runAction = async (action: () => Promise<void> | void): Promise<void> => {
+  const runUntilQuiet = async (
+    action: () => Promise<void> | void,
+    onLateFailure: (error: unknown) => void,
+  ): Promise<ReadonlyArray<unknown>> => {
     const failures: Array<unknown> = [];
+    let isQuiet = false;
 
     const runCaught = async (): Promise<void> => {
       try {
         await action();
       } catch (error) {
-        failures.push(error);
+        if (isQuiet) {
+          onLateFailure(error);
+        } else {
+          failures.push(error);
+        }
       }
     };
 
-    ignoreRejection(runCaught(), 'the trace gets the failure');
+    ignoreRejection(runCaught(), 'the caller gets the failure');
 
     await waitUntilQuiet();
 
-    if (failures.length > 0) {
-      trace.push(`action failed: ${String(failures[0])}`);
+    isQuiet = true;
+
+    return failures;
+  };
+
+  const recordFailure = (error: unknown): void => {
+    trace.push(`action failed: ${String(error)}`);
+  };
+
+  // a player can ask for something that fails, and the trace says so
+  const runAction = async (action: () => Promise<void> | void): Promise<void> => {
+    const failures = await runUntilQuiet(action, recordFailure);
+
+    for (const failure of failures) {
+      recordFailure(failure);
+    }
+  };
+
+  // what a test sets up has to happen, or the test would judge a situation that never came about
+  const runSetup = async (action: () => Promise<void> | void): Promise<void> => {
+    const failures = await runUntilQuiet(action, (error) => {
+      lateFailures.push(error);
+    });
+
+    const [failure] = [...lateFailures.splice(0), ...failures];
+
+    if (failure !== undefined) {
+      throw failure;
     }
   };
 
@@ -300,6 +336,10 @@ export async function createCurrentCodeWorld(
   };
 
   return {
+    collectUnspent: () => [
+      ...names.flatMap((name) => devices[name].collectUnspent()),
+      ...(server.isStallUnspent() ? ['stall-next-request'] : []),
+    ],
     breakStorage: (name) =>
       runAction(() => {
         devices[name].breakStorage();
@@ -326,8 +366,8 @@ export async function createCurrentCodeWorld(
 
       return answer;
     },
-    removeCharacter: (character) => runAction(() => accountPage.removeCharacter(character)),
-    resetAccount: () => runAction(() => runTracked(accountPage.resetAccount)),
+    removeCharacter: (character) => runSetup(() => accountPage.removeCharacter(character)),
+    resetAccount: () => runSetup(() => runTracked(accountPage.resetAccount)),
     clearStorage: (name) =>
       runAction(() => {
         ledger.recordGivenUp(name);
@@ -337,24 +377,24 @@ export async function createCurrentCodeWorld(
       runAction(() => {
         devices[name].closeTab();
       }),
-    breakService: () => runAction(server.breakService),
-    changePastRules: () => runAction(() => server.changePastRules(clock.now())),
-    endOldRules: () => runAction(() => server.endOldRules(clock.now())),
-    replaceSecrets: () => runAction(() => server.replaceSecrets(clock.now())),
-    shipUpdate: (part) => runAction(() => server.shipUpdate(clock.now(), part)),
-    cleanUp: () => runAction(() => server.cleanUp(clock.now())),
+    breakService: () => runSetup(server.breakService),
+    changePastRules: () => runSetup(() => server.changePastRules(clock.now())),
+    endOldRules: () => runSetup(() => server.endOldRules(clock.now())),
+    replaceSecrets: () => runSetup(() => server.replaceSecrets(clock.now())),
+    shipUpdate: (part) => runSetup(() => server.shipUpdate(clock.now(), part)),
+    cleanUp: () => runSetup(() => server.cleanUp(clock.now())),
     crashTabAfterSaves: (name, saves) =>
       runAction(() => {
         devices[name].crashTabAfterSaves(saves);
       }),
     dismissNotices: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].dismissNotices();
       }),
     dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
-    failNextCheck: (steps) => runAction(() => server.failNextCheck(steps, clock.now())),
-    finishStalled: () => runAction(server.finishStalled),
-    holdNextFight: () => runAction(() => server.holdNext(clock.now())),
+    failNextCheck: (steps) => runSetup(() => server.failNextCheck(steps, clock.now())),
+    finishStalled: () => runSetup(server.finishStalled),
+    holdNextFight: () => runSetup(() => server.holdNext(clock.now())),
     lookBeyondMap: (name) => devices[name].lookBeyondMap(),
     loseNextReply: (name) =>
       runAction(() => {
@@ -453,7 +493,7 @@ export async function createCurrentCodeWorld(
       runAction(() => {
         devices[name].armRefusal();
       }),
-    releaseHeldFights: () => runAction(() => server.releaseHeld(clock.now())),
+    releaseHeldFights: () => runSetup(() => server.releaseHeld(clock.now())),
     remove: async () => {
       for (const name of names) {
         devices[name].closeTab();
@@ -477,13 +517,13 @@ export async function createCurrentCodeWorld(
       runAction(() => {
         devices[name].repeatNextStart();
       }),
-    restartServer: () => runAction(server.removeCachedFights),
+    restartServer: () => runSetup(() => server.restart(clock.now())),
     restoreConnection: (name) => runAction(() => devices[name].setConnection(true)),
-    restoreService: () => runAction(server.restoreService),
-    rollBack: () => runAction(() => server.rollBack(clock.now(), avatarID)),
-    keepCopy: () => runAction(() => server.keepCopy(clock.now(), avatarID)),
-    settle: () => runAction(() => server.settle(clock.now())),
-    settleOne: () => runAction(() => server.settleOne(clock.now())),
+    restoreService: () => runSetup(server.restoreService),
+    rollBack: () => runSetup(() => server.rollBack(clock.now(), avatarID)),
+    keepCopy: () => runSetup(() => server.keepCopy(clock.now(), avatarID)),
+    settle: () => runSetup(() => server.settle(clock.now())),
+    settleOne: () => runSetup(() => server.settleOne(clock.now())),
     signIn,
     signInGuest,
     signOut: async (name) => {
@@ -507,14 +547,14 @@ export async function createCurrentCodeWorld(
 
       currentSessionID = null;
     },
-    spoilUnfinishedChecks: () => runAction(() => server.spoilCachedFights(clock.now(), avatarID)),
-    stallNextCheck: (steps) => runAction(() => server.stallNextCheck(steps, clock.now())),
+    spoilUnfinishedChecks: () => runSetup(() => server.spoilCachedFights(clock.now(), avatarID)),
+    stallNextCheck: (steps) => runSetup(() => server.stallNextCheck(steps, clock.now())),
     stallNextRequest: (name, steps) =>
-      runAction(() => {
+      runSetup(() => {
         server.stallNextRequest(name, steps);
       }),
     startFight: (name, place) => runAction(() => devices[name].startFight(place)),
-    startFightOutOfReach: (name) => runAction(() => devices[name].startFightOutOfReach()),
+    startFightOutOfReach: (name) => runSetup(() => devices[name].startFightOutOfReach()),
     stopFight: (name) => runAction(() => devices[name].stopFight()),
     turnAwayNext: (name, reason) =>
       runAction(() => {

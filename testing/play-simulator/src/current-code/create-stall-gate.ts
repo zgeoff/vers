@@ -1,4 +1,5 @@
 import type { KyselyPlugin } from 'kysely';
+import invariant from 'tiny-invariant';
 
 export interface StallGate {
   // the work that runs next gets this many answers from the database, and stops at the last one
@@ -20,9 +21,13 @@ export function createStallGate(): StallGate {
 
   return {
     arm: (steps, onStall) => {
+      invariant(held === null, 'the gate holds one piece of work at a time');
+
       armed = { onStall, steps };
     },
     armFailure: (steps) => {
+      invariant(held === null, 'the gate holds one piece of work at a time');
+
       armed = { onStall: null, steps };
     },
     disarm: () => {

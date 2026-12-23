@@ -129,6 +129,7 @@ function buildEarnings(
 ): Omit<PlayRecord, 'keptPlayMs' | 'lostFights' | 'missingFights'> {
   const clears = new Set<string>();
 
+  let wins = 0;
   const fights = Map.groupBy(taken, (step) => step.fightID);
   let xp = 0;
 
@@ -146,6 +147,8 @@ function buildEarnings(
     xp = Math.max(0, xp + total);
 
     if (last?.type === COMPLETED_TYPE) {
+      wins += 1;
+
       clears.add(places.get(fightID) ?? 'unknown');
     }
   }
@@ -154,6 +157,8 @@ function buildEarnings(
     deliveredClears: [...clears].toSorted(),
     deliveredFights: fights.size,
     deliveredItems: taken.reduce((sum, step) => sum + step.items, 0),
+    deliveredPlayMs: getPlayMs(taken),
+    deliveredWins: wins,
     deliveredXP: xp,
   };
 }

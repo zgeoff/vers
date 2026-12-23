@@ -1,4 +1,5 @@
 import { createRouterClient } from '@orpc/server';
+import { MAX_REVEAL_BATCH_NODES } from '@vers/contract-activity';
 import type { ActivityContract } from '@vers/contract-activity';
 import type { Outbox, PlayClient, WorkerMessage } from '@vers/idle-client/headless';
 import { WorkerMessageType, createPlayClient } from '@vers/idle-client/headless';
@@ -65,6 +66,9 @@ export interface SimulatedDevice {
   readonly chooseAutoRetry: (isOn: boolean) => Promise<void>;
   readonly clearStorage: () => void;
   readonly closeTab: () => void;
+
+  // what was set up to happen on this device and never did
+  readonly collectUnspent: () => ReadonlyArray<string>;
   readonly crashTabAfterSaves: (saves: number) => void;
   readonly dismissNotices: () => void;
   readonly isSignedIn: () => boolean;
@@ -290,17 +294,13 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
       clearedPlaces = map.completedNodeIDs;
 
-      const selectable = collectSelectableNodeIDs(options.avatarSeed, new Set(clearedPlaces));
-
       const nodeIDs = map.nodes
         .map((node) => node.id)
-        .filter((nodeID) => selectable.has(nodeID) && !current.revealed.has(nodeID));
+        .filter((nodeID) => !current.revealed.has(nodeID));
 
-      if (nodeIDs.length === 0) {
-        return;
+      for (let start = 0; start < nodeIDs.length; start += MAX_REVEAL_BATCH_NODES) {
+        await updatePlaces(current, nodeIDs.slice(start, start + MAX_REVEAL_BATCH_NODES));
       }
-
-      await updatePlaces(current, nodeIDs);
     } catch {
       // the map asks again the next time the player looks at it
     }
@@ -426,10 +426,19 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       clearedPlaces = [];
     },
     closeTab,
+    collectUnspent: () => [
+      ...forger.collectUnspent(),
+      ...(isNextReplyLost ? ['lose-next-reply'] : []),
+      ...(isNextStartRepeated ? ['repeat-next-start'] : []),
+      ...(nextTurnedAway === null ? [] : [nextTurnedAway]),
+      ...(Number.isFinite(savesLeft) ? ['crash-tab-after-saves'] : []),
+    ],
     crashTabAfterSaves: (saves) => {
       savesLeft = saves;
     },
     dismissNotices: () => {
+      invariant(notices.size > 0, 'the player can only dismiss a notice that is there');
+
       notices.clear();
     },
     isSignedIn,
@@ -497,10 +506,11 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       const reachable = collectSelectableNodeIDs(options.avatarSeed, new Set(map.completedNodeIDs));
       const place = map.nodes.map((node) => node.id).find((nodeID) => !reachable.has(nodeID));
 
-      if (tab !== null && place !== undefined) {
-        await updatePlaces(tab, [place]);
-        await startFightAt(place);
-      }
+      invariant(tab !== null, 'the cheat plays in an open tab');
+      invariant(place !== undefined, 'a new player sees places that no cleared place leads to');
+
+      await updatePlaces(tab, [place]);
+      await startFightAt(place);
     },
     turnAwayNext: (reason) => {
       nextTurnedAway = reason;

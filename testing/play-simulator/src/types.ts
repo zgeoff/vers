@@ -22,6 +22,9 @@ export interface PlayWorld {
   readonly clearStorage: (device: DeviceName) => Promise<void>;
   readonly closeTab: (device: DeviceName) => Promise<void>;
 
+  // what was set up to happen next and never did
+  readonly collectUnspent: () => ReadonlyArray<string>;
+
   // the tab dies part-way through its work, once it has saved this many more times
   readonly crashTabAfterSaves: (device: DeviceName, saves: number) => Promise<void>;
 
@@ -201,6 +204,10 @@ export interface PlayRecord {
   readonly deliveredClears: ReadonlyArray<string>;
   readonly deliveredFights: number;
   readonly deliveredItems: number;
+  readonly deliveredPlayMs: number;
+
+  // each fight that the player won, a second win at the same place included
+  readonly deliveredWins: number;
   readonly deliveredXP: number;
 
   // how long the fights ran for, over the play the game has and the play still waiting on a device

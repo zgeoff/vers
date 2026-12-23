@@ -64,3 +64,23 @@ test('it answers how many steps the work never reached', async () => {
   expect(ctx.gate.disarm()).toBe(3);
   expect(ctx.gate.isStalled()).toBeFalse();
 });
+
+test('it refuses to stop a second piece of work while it holds the first', async () => {
+  const ctx = await setupTest();
+
+  ctx.gate.arm(1, () => {});
+
+  const work = sql`select 1`.execute(ctx.db);
+
+  await waitFor(() => {
+    expect(ctx.gate.isStalled()).toBeTrue();
+  });
+
+  expect(() => {
+    ctx.gate.arm(1, () => {});
+  }).toThrow();
+
+  ctx.gate.release();
+
+  await work;
+});

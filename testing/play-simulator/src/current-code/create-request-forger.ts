@@ -17,6 +17,9 @@ export interface RequestForger {
   // the server turns away the next fight that starts, each time the device sends it
   readonly armRefusal: () => void;
   readonly armTrick: (trick: Trick) => void;
+
+  // what was armed and never sent
+  readonly collectUnspent: () => ReadonlyArray<string>;
   readonly readRequest: (request: Request, procedure: string) => Promise<ForgedRequest>;
   readonly recordFight: (fightID: string) => void;
 }
@@ -95,6 +98,11 @@ export function createRequestForger(): RequestForger {
         deliveryTrick = trick;
       }
     },
+    collectUnspent: () => [
+      ...(startTrick === null ? [] : [startTrick]),
+      ...(deliveryTrick === null ? [] : [deliveryTrick]),
+      ...(isRefusalArmed ? ['refuse-next-fight'] : []),
+    ],
     readRequest: async (request, procedure) => {
       if (procedure === 'advanceActivity') {
         const forged = await readForgedStart(request.clone());

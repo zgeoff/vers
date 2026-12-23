@@ -14,6 +14,7 @@ import { S3Client } from 'bun';
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { HttpResponse } from 'msw';
+import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
 import type { DeviceName, UpdatePart } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
@@ -63,6 +64,9 @@ export interface SimulatedServer {
   // has a checker that lacks the fight's engine take the next fight in line
   readonly holdNext: (nowMs: number) => Promise<void>;
   readonly releaseHeld: (nowMs: number) => Promise<void>;
+
+  readonly isStallUnspent: () => boolean;
+  readonly restart: (nowMs: number) => Promise<void>;
 
   // drops what the verifier remembers between fights, which it keys by an ID that worlds repeat
   readonly removeCachedFights: () => void;
@@ -133,7 +137,7 @@ export async function createSimulatedServer(
 
   let activityService = await startActivityService(1);
   const avatarService = await createAvatarService({ db });
-  const replayService = await createReplayService({ db: gatedDB });
+  let replayService = await createReplayService({ db: gatedDB });
 
   let checkerEngine = ENGINE_HASH;
   let tabEngine = ENGINE_HASH;
@@ -311,20 +315,20 @@ export async function createSimulatedServer(
 
         const now = new Date(nowMs + CLEAN_UP_AFTER_MS);
 
-        await runCheckpointSweep({ bucket, db }, { apply: true, limit: 500, now });
+        const swept = await runCheckpointSweep({ bucket, db }, { apply: true, limit: 500, now });
+
+        invariant(swept.archived > 0, 'a clean-up needs a fight that is ready to clear out');
       }),
     failNextCheck: (steps, nowMs) =>
       runInOrder(nowMs, async () => {
         gate.armFailure(steps);
 
-        try {
-          await runCheck();
-        } finally {
-          gate.disarm();
-        }
+        await runCheck();
+
+        invariant(gate.disarm() === 0, 'the check ended before the step it was to fail at');
       }),
     finishStalled: () => {
-      stall = null;
+      invariant(gate.isStalled(), 'no work stalled, so the test acted out nothing');
 
       gate.release();
 
@@ -345,6 +349,17 @@ export async function createSimulatedServer(
     releaseHeld: (nowMs) =>
       runInOrder(nowMs, async () => {
         await updateParkedActivities(db);
+      }),
+    isStallUnspent: () => stall !== null,
+
+    // a server that starts looks for play that was saved and never checked
+    restart: (nowMs) =>
+      runInOrder(nowMs, async () => {
+        await replayService.stop();
+
+        replayService = await createReplayService({ db: gatedDB });
+
+        await replayService.drain('boot');
       }),
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
@@ -384,10 +399,12 @@ export async function createSimulatedServer(
           .where('avatarId', '=', avatarID)
           .execute();
 
-        for (const fight of fights) {
-          const cached = replayService.resources.cache.get(fight.id);
+        const cached = fights.flatMap((fight) => replayService.resources.cache.get(fight.id) ?? []);
 
-          await cached?.driver.advanceToDuration(SPOILED_BY_MS);
+        invariant(cached.length > 0, 'the checker remembers no fight that it checked in part');
+
+        for (const entry of cached) {
+          await entry.driver.advanceToDuration(SPOILED_BY_MS);
         }
       }),
     stallNextCheck: async (steps, nowMs) => {
@@ -400,6 +417,8 @@ export async function createSimulatedServer(
       );
     },
     stallNextRequest: (sender, steps) => {
+      invariant(stall === null, 'another request is still to stall');
+
       stall = { sender, steps };
     },
     stop: async () => {
