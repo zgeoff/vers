@@ -34,11 +34,13 @@ flowchart LR
 
 ## The designs
 
-| Doc                                                | What it settles                                                                       |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [The avatar's rules](./avatar-rules.md)            | The avatar's state, what a rule may read and change, and the first two kinds of entry |
-| [Close the version gap](./version-gap.md)          | What today's version misses, and what happens when a version ends with a fight open   |
-| [Versions and the rules file](./rules-versions.md) | What a version covers, how it is built and kept, and how each side runs it            |
+| Doc                                                | What it settles                                                                          |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [The avatar's rules](./avatar-rules.md)            | The avatar's state, what a rule may read and change, and the first two kinds of entry    |
+| [Close the version gap](./version-gap.md)          | What today's version misses, and what happens when a version ends with a fight open      |
+| [Versions and the rules file](./rules-versions.md) | What a version covers, how it is built and kept, and how each side runs it               |
+| [Send play and prove it](./delivery.md)            | What the device sends, what the server stores, and how play is proved, paid and rejected |
+| [The device's half](./device.md)                   | How the device plays, saves and sends, and opens with no connection                      |
 
 Build them in this order:
 
@@ -48,6 +50,10 @@ Build them in this order:
 2. Every other step of the rules design. The versions design's two steps that store and load today's
    file may land beside them.
 3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
+4. The first two steps of the delivery design with the first of the device design, which play a
+   whole fight in the simulator. The device design's second step then puts it in a browser, for test
+   accounts.
+5. The other steps of the delivery and device designs, side by side.
 
 "Close the version gap" works on today's activities alone, so its builder can skip the rest of this
 doc.
@@ -125,6 +131,8 @@ interface Stage {
   // plays on to a time counted from the stage's start; an earlier time than the last does nothing
   readonly advance: (untilMs: number) => ReadonlyArray<Pick<Step, 'atMs' | 'result'>>;
   readonly readOutcome: () => StageOutcome;
+  // for the screen alone. No rule reads it and no hash covers it
+  readonly readSnapshot: () => StageSnapshot;
 }
 
 interface StageInput {
@@ -161,6 +169,8 @@ interface StageTally {
   readonly drops: number; // one for each enemy of a cleared wave, numbered from 0 across the stage
 }
 ```
+
+`StageSnapshot` is today's `SimulationSnapshot`, moved to `@vers/avatar-rules`.
 
 A stage records a step at each cleared wave and one at its end. A win has both at the same `atMs`,
 the wave's first, with `running` as its `end`. The last step's `end` is `won`.
@@ -308,7 +318,5 @@ Examples, for the fact
 
 ## Out of scope
 
-- How entries are sent, stored, proved and rejected, and how one device takes over from another.
-- The device's storage, its play loop, and opening with no connection.
 - The event-by-event engine. It ships as a new rules version behind
   [the stage contract](#the-stage-that-the-engine-plays).

@@ -233,7 +233,8 @@ new number at an older file.
 - A version's days start when another replaces it, so the live version never ends by its own date.
   They last `versionWindowDays`, which is 3.
 - After its days are up, a version opens no new stage and takes no other new entry. The steps and
-  the close of a stage that opened in time are still taken, proved and paid.
+  the close of a stage that opened in time are still taken, proved and paid. For an avatar that a
+  person is checking, the days [don't run out](./delivery.md#constraints).
 - A version is usable on a device only when its file and its content are both saved there.
 - Until the device design wires in the `RulesFiles` port, a device can't load an older file. It
   stops an open fight from another version, as

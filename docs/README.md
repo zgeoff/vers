@@ -46,7 +46,8 @@ How the platform is built — system design, data flows, and operational wiring.
 What is designed and not built yet.
 
 - [One chain for everything an avatar does](./design/avatar-chain/README.md) — the avatar's rules,
-  and the versioned file that the device and the server both run
+  the versioned file that the device and the server both run, how play is sent and proved, and the
+  device's half
 
 ## Runbooks
 
