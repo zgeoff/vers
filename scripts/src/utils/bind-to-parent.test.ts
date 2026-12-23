@@ -30,7 +30,7 @@ test.each([
       'bun',
       '-e',
       `import { bindToParent } from ${JSON.stringify(join(import.meta.dir, 'bind-to-parent.ts'))};
-      const child = Bun.spawn(['sleep', '30']);
+      const child = Bun.spawn(['sleep', '10']);
       bindToParent(child);
       await Bun.write(${JSON.stringify(pidPath)}, String(child.pid));
       await child.exited;`,
@@ -71,15 +71,22 @@ test('it waits for the child to exit before the parent exits', async () => {
   const ctx = await setupTest();
 
   const readyPath = join(ctx.directory, 'ready');
-  const donePath = join(ctx.directory, 'done');
-  const childScript = `trap 'sleep 0.3; echo done > "${donePath}"; exit 0' TERM\necho ready > "${readyPath}"\nwhile true; do sleep 0.05; done`;
+  const boundPath = join(ctx.directory, 'bound');
+  const exitCodePath = join(ctx.directory, 'exit-code');
+
+  // the loop is bounded, because a child that outlives a failed test holds the test runner's stderr
+  // open, and turbo waits on that pipe until the job times out
+  const childScript = `trap 'sleep 0.3; exit 7' TERM\necho ready > "${readyPath}"\nfor _ in $(seq 200); do sleep 0.05; done`;
 
   const parent = Bun.spawn([
     'bun',
     '-e',
-    `import { bindToParent } from ${JSON.stringify(join(import.meta.dir, 'bind-to-parent.ts'))};
+    `import { writeFileSync } from 'node:fs';
+    import { bindToParent } from ${JSON.stringify(join(import.meta.dir, 'bind-to-parent.ts'))};
     const child = Bun.spawn(['sh', '-c', ${JSON.stringify(childScript)}]);
     bindToParent(child, { graceMs: 3000 });
+    process.once('exit', () => writeFileSync(${JSON.stringify(exitCodePath)}, String(child.exitCode)));
+    await Bun.write(${JSON.stringify(boundPath)}, 'bound');
     await child.exited;`,
   ]);
 
@@ -87,22 +94,29 @@ test('it waits for the child to exit before the parent exits', async () => {
     parent.kill('SIGKILL');
   });
 
-  // the child writes the marker only after its trap is set, so the signal never meets the shell's
-  // default exit
-  await waitFor(() => readFile(readyPath, 'utf8'), { timeoutMs: 3000 });
+  // the child can write its marker before the parent runs on from the spawn, and a signal that
+  // lands in between meets the default exit of the parent, so each process writes its own marker
+  await waitFor(() => Promise.all([readFile(readyPath, 'utf8'), readFile(boundPath, 'utf8')]), {
+    timeoutMs: 3000,
+  });
 
   parent.kill('SIGTERM');
 
   await parent.exited;
 
-  await expect(readFile(donePath, 'utf8')).resolves.toBe('done\n');
+  // the parent records the child's exit code as it exits, and reads null while the child still runs
+  await expect(readFile(exitCodePath, 'utf8')).resolves.toBe('7');
 });
 
 test('it kills a child that ignores its signal once the grace runs out', async () => {
   const ctx = await setupTest();
 
+  const boundPath = join(ctx.directory, 'bound');
   const pidPath = join(ctx.directory, 'pid');
-  const childScript = `trap '' TERM\necho $$ > "${pidPath}"\nwhile true; do sleep 0.05; done`;
+
+  // sleep keeps the ignored signal across exec, and ends by itself when a failed test leaves it
+  // running, so it can't hold the test runner's stderr open until the job times out
+  const childScript = `trap '' TERM\necho $$ > "${pidPath}"\nexec sleep 10`;
 
   // the child writes its pid only after its trap is set, so the signal never meets the shell's
   // default exit
@@ -112,6 +126,7 @@ test('it kills a child that ignores its signal once the grace runs out', async (
     `import { bindToParent } from ${JSON.stringify(join(import.meta.dir, 'bind-to-parent.ts'))};
     const child = Bun.spawn(['sh', '-c', ${JSON.stringify(childScript)}]);
     bindToParent(child, { graceMs: 200 });
+    await Bun.write(${JSON.stringify(boundPath)}, 'bound');
     await child.exited;`,
   ]);
 
@@ -121,7 +136,8 @@ test('it kills a child that ignores its signal once the grace runs out', async (
 
   const childPID = await waitFor(
     async () => {
-      const pidText = await readFile(pidPath, 'utf8');
+      // the child can write its pid before the parent binds it
+      const [pidText] = await Promise.all([readFile(pidPath, 'utf8'), readFile(boundPath, 'utf8')]);
 
       const pid = Number(pidText);
 
