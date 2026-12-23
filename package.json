@@ -111,7 +111,7 @@
       "@zgeoff/diet": "0.3.13",
       "@zgeoff/format-codemod": "0.4.2",
       "@zgeoff/mcp-remote": "0.1.38",
-      "@zgeoff/oxlint-config": "0.16.17",
+      "@zgeoff/oxlint-config": "0.16.21",
       "@zgeoff/rig": "0.3.21",
       "@zgeoff/std": "0.8.4",
       "@zgeoff/testing": "0.5.8",
