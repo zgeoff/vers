@@ -144,7 +144,7 @@ keeps the live version from ending by its date ships first.
   that the hash differs.
 - **The gap:** record a fight in a copy of the engine with another weapon. A provider process runs
   that copy, and the service runs the unchanged engine. The two must give the fight different XP,
-  and it must settle at the copy's.
+  and the fight must settle at the copy's XP.
 - **A late close:** it arrives after its version's date and after a sweep, and the fight settles and
   pays.
 - **A refused continuation:** the closing steps are stored and settle, the activity is stopped, and
@@ -159,7 +159,7 @@ keeps the live version from ending by its date ships first.
 ## Decisions
 
 - **No contract keeps an old shape.** vers counts as having no users, so this release may end the
-  play before it. It is only ever fixed forward, and never rolled back past.
+  play before it. Fix it forward only, and never roll back past it.
 - **A fight that opened in time is paid, however late its close arrives.** There are two exceptions:
   - the migration rejects the fights that are open or unproved when it runs;
   - a start that crosses the daily sweep can lose its fight, as [Accepted risks](#accepted-risks)
@@ -196,5 +196,5 @@ keeps the live version from ending by its date ships first.
 
 ## Out of scope
 
-- The rules file, its bucket and its versions, which
-  [Versions and the rules file](./rules-versions.md) holds.
+- The rules file, its bucket and its versions, which are in
+  [Versions and the rules file](./rules-versions.md).

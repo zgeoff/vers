@@ -1,9 +1,9 @@
 # Versions and the rules file
 
 A rules version is everything that can change a result, under one number. Its code is one built file
-that never changes, and the device and the server run the same rules from it. This doc says how a
+that never changes, and the device and the server run the same rules from it. Read here how a
 version is made and kept, how each side runs it, and how the owner changes a number in the content.
-The [overview](./README.md) defines the entry and the `RulesFiles` port.
+Find the entry and the `RulesFiles` port in the [overview](./README.md).
 
 ## Shape
 
@@ -84,7 +84,7 @@ interface OpenDropsInput {
 type EntryDraft = Pick<Entry, 'body' | 'kind'>; // before completeDraft, a start's body holds its run alone
 ```
 
-[The avatar's rules](./avatar-rules.md#contracts) holds the types that this file passes through.
+The types that this file passes through are in [The avatar's rules](./avatar-rules.md#contracts).
 
 ### The bucket and the table
 
@@ -220,8 +220,8 @@ new number at an older file.
 **The version:**
 
 - Changing the weapon's damage, life per level, an encounter roll or XP gives the file another hash.
-  A test makes each change in a copy and checks it. Once the file holds the avatar's rules, so do an
-  item roll and the map.
+  A test makes each change in a copy and checks it. Once the file holds the avatar's rules, the same
+  goes for an item roll and the map.
 - A function that plays a fight or builds its input is exported only by the hashed entry point. The
   XP rules are hashed too, and other code may import them to show a level or add up XP.
 - A stage opens, plays, closes and rolls its loot under one version. Anything else done while it is
@@ -359,14 +359,14 @@ Main works after each step. The first five change today's model, and the sixth n
   in the trial.
 - **Assumes** one file gives the same results everywhere. In trials, a 73 KB file with fights and XP
   matched across Bun, the server's binary and the workers of Chromium, Firefox and Playwright's
-  WebKit. Making the rules portable checks item and map rolls there. If a place differs, find the
+  WebKit. Check item and map rolls there in "Make the rules portable". If a place differs, find the
   operation, ban it in the lint rule that guards the engine's arithmetic, and use another.
 - **Assumes** Hermes gives the same results. The engine's 12 test fights, 2,000 item rolls and 8,405
   map nodes matched Bun's in the Hermes 0.13 release, after their syntax was lowered and the two
   missing built-ins were added. No released file, avatar rule or schema has run there, and neither
-  has the newer Hermes that current React Native ships. Making the rules portable checks today's
-  rules on a build of that newer engine, and shipping the avatar's rules checks the shared chains.
-  If it differs, no app ships on it until it matches, and browsers aren't affected.
+  has the newer Hermes that current React Native ships. Check today's rules on a build of that newer
+  engine in "Make the rules portable", and the shared chains in "Ship the avatar's rules". If it
+  differs, no app ships on it until it matches, and browsers aren't affected.
 
 ## Accepted risks
 

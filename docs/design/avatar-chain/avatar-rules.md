@@ -1,11 +1,11 @@
 # The avatar's rules
 
-One pure package, `@vers/avatar-rules`, says what each kind of entry does to an avatar. Each kind
-has one rule in one file, and what several rules share has one function. The first version has two
-kinds, `open-stage` and `close-stage`, which carry today's one-stage fight. The
-[overview](./README.md) defines the words, the entry,
+The rules for what each kind of entry does to an avatar are in one pure package,
+`@vers/avatar-rules`. Each kind has one rule in one file, and what several rules share has one
+function. The first version has two kinds, `open-stage` and `close-stage`, which carry today's
+one-stage fight. Find the words, the entry,
 [the stage that the engine plays](./README.md#the-stage-that-the-engine-plays) and the
-[exact formats](./README.md#exact-formats).
+[exact formats](./README.md#exact-formats) in the [overview](./README.md).
 
 ## Shape
 
@@ -315,7 +315,8 @@ at 0 ms, so it pays nothing.
 
 ## Proof that later systems fit
 
-Each row adds what it lists to this package. None changes the envelope or the port.
+To add a system, add what its row lists to this package. Adding one never changes the envelope or
+the port.
 
 | System            | Entries                                         | State                                                                    | Shared code                                                          |
 | ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -345,16 +346,16 @@ gives today's game an ordinary new version.
    exists.
 4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
    synchronous. Compare it with every fight in today's corpus that ends, each started from the RNG
-   state in its own `started` checkpoint. The end, the last checkpoint's `time`, the kill XP and the
-   drop count are equal.
+   state in its own `started` checkpoint. Check that the end, the last checkpoint's `time`, the kill
+   XP and the drop count are equal.
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer
    `unknown-activity` when the field is missing. Publish nothing yet.
 6. **Add the two rules and the table,** and the rules doc with its check.
 7. **Add `@vers/rules-bundle`:** the `Rules` functions, every
    [shared chain](./rules-versions.md#what-the-shared-chains-prove) with its recorded results, and
-   `bun run rules:record`. `LOWEST_APP_NUMBER` is 1, with its test. The chains run in Bun; the
-   versions design adds the other engines and the size check.
+   `bun run rules:record`. Set `LOWEST_APP_NUMBER` to 1, and add its test. Run the chains in Bun;
+   the versions design adds the other engines and the size check.
 
 ## Decisions
 

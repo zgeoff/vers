@@ -189,14 +189,14 @@ interface RulesVersion {
 }
 ```
 
-[Versions and the rules file](./rules-versions.md#contracts) holds `Rules`. The rules themselves
+`Rules` is in [Versions and the rules file](./rules-versions.md#contracts). The rules themselves
 call no port. Their caller loads what they name, and passes it in.
 
 ## Exact formats
 
 These can never change for play that has been stored, so each has a version in its prefix, and a
-test holds the examples below. An avatar, activity, node or roll ID uses only ASCII letters, digits,
-`_` and `-`. Numbers are written in base 10. Every hash is lowercase hex.
+test checks the examples below. An avatar, activity, node or roll ID uses only ASCII letters,
+digits, `_` and `-`. Numbers are written in base 10. Every hash is lowercase hex.
 
 **Hashes** are SHA-256 over the UTF-8 bytes of `vers/<kind>/v1|` followed by the canonical JSON of a
 value. Canonical JSON has no spaces. It lists each object's keys sorted by UTF-16 code unit, so the
