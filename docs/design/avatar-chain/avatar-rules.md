@@ -363,7 +363,8 @@ gives today's game an ordinary new version.
   would lose, and the record of starts and ends finds that later.
 - **Every start costs a few seconds.** Starts can't be burned for free, and each leaves a count
   behind.
-- **Loot, XP and losses arrive only when a stage closes.** Paying part of a fight early pays twice.
+- **Loot, XP and losses arrive only when a stage closes.** In a trial, a server that paid part of a
+  fight early paid that part again when the fight ended.
 - **Self-Found avatars will find, craft and equip offline, and never trade. Trade loot stays hidden
   until the play behind it settles.**
 - **Active play is rewarded only through better choices.** The same choices pay the same.

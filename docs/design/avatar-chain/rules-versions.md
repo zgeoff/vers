@@ -320,7 +320,7 @@ Main works after each step. The first five change today's model, and the sixth n
    in place of the hash of a second build. Provider apps still replay old versions.
 5. **Load files in today's checker.** Run each replay in a thread, from the bucket's file. Then
    delete the provider apps, their deploy step and their contract. The replay stays inside today's
-   transaction, which ends with today's path.
+   transaction until today's path is deleted.
 6. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions`, and
    play the shared chains in every place in the table. The content check now plays the rules file,
    and a publish moves today's content pointer in the same transaction as the row. The owner
