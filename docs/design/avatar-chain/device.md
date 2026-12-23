@@ -194,8 +194,9 @@ back by the same hour, so play goes on at once.
   player's choice. A defeat that stops the plan sets it to repeat nothing.
 - When the player starts a fight over an open one, the device closes the open one first, as a leave.
   The player is then paid for the waves they cleared. The new fight begins from the time of that
-  close, and its build and its room count the close. Both entries and the plan are one write. When
-  the rules refuse the start, neither is written, and the open fight goes on.
+  close, its build includes the XP that the close pays, and the close's time counts as used. Both
+  entries and the plan are one write. When the rules refuse the start, neither is written, and the
+  open fight goes on.
 - When the device can't write that close, the start alone lands over the open stage. This happens
   when the open stage's file isn't here, or a saved step differs. `playedUntilMs` then moves up to
   now before the start's cost, and the old fight pays nothing.
@@ -225,8 +226,8 @@ back by the same hour, so play goes on at once.
 - After it opens an avatar and after each settlement, it asks to reveal every node that
   `isNodeRevealed` allows from the origin and the settled clears, and saves them.
 - An open stage keeps its version's row, file and content until it closes, on a new device too.
-- A day before a version with unsent play runs out, the screen warns the player. It works that out
-  from `goodForMs` and `newsAtMs`.
+- A day before a version with unsent play runs out, the screen warns the player. The device works
+  out the time from `goodForMs` and `newsAtMs`.
 
 **Sending:**
 
