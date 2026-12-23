@@ -11,11 +11,13 @@ import { createFakeClock } from '@zgeoff/testing/clock';
 import type { DeviceName, PlayWorld } from '../types';
 import { buildStepKey } from './build-step-key';
 import { AVATAR_ID } from './constants';
+import { createMeddler } from './create-meddler';
 import { createPlayLedger } from './create-play-ledger';
 import { createSimulatedDevice } from './create-simulated-device';
 import type { DeviceSession, SimulatedDevice } from './create-simulated-device';
 import type { SimulatedServer } from './create-simulated-server';
 
+const MEDDLER_AVATAR_ID = 'avatar_meddler';
 const START_MS = Date.UTC(2030, 0, 1);
 
 // one frame of the game loop covers at most this much time, so an answer or a retry lands between
@@ -101,10 +103,16 @@ export async function createCurrentCodeWorld(
     }
   };
 
+  // a device can claim that more time has passed for it than for the game
+  const deviceClocks = {
+    laptop: createFakeClock({ startMs: START_MS }),
+    phone: createFakeClock({ startMs: START_MS }),
+  };
+
   const createDevice = (name: DeviceName): SimulatedDevice =>
     createSimulatedDevice({
       avatarSeed,
-      clock,
+      clock: deviceClocks[name],
       createID: () => {
         idCount += 1;
 
@@ -200,6 +208,32 @@ export async function createCurrentCodeWorld(
     }
   };
 
+  let meddlerUserID: null | string = null;
+
+  const resolveMeddler = async () => {
+    if (meddlerUserID === null) {
+      const other = await createTestUser(db, { password: null });
+
+      await createAvatarRow(db, { id: MEDDLER_AVATAR_ID, userId: other.user.id });
+
+      meddlerUserID = other.user.id;
+    }
+
+    const token = await createServiceToken({
+      actingSessionID: 'meddler',
+      actingUserID: meddlerUserID,
+      audience: 'service-activity',
+      expiresIn: '2h',
+      privateKey: keyPair.privateKey,
+    });
+
+    return createMeddler({
+      avatarID: MEDDLER_AVATAR_ID,
+      sendToServer: (request) => server.sendRequest(request, clock.now(), 'meddler'),
+      token,
+    });
+  };
+
   const readStoredSteps = async (keys: ReadonlyArray<string>): Promise<ReadonlySet<string>> => {
     if (keys.length === 0) {
       return new Set();
@@ -247,21 +281,47 @@ export async function createCurrentCodeWorld(
     dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
     finishStalled: () => runAction(server.finishStalled),
     holdNextFight: () => runAction(() => server.holdNext(clock.now())),
+    lookBeyondMap: (name) => devices[name].lookBeyondMap(),
     loseNextReply: (name) =>
       runAction(() => {
         devices[name].loseNextReply();
       }),
+    meddle: async (meddling) => {
+      const meddler = await resolveMeddler();
+
+      const fight = await db
+        .selectFrom('activities')
+        .select('id')
+        .where('avatarId', '=', AVATAR_ID)
+        .orderBy('startedAt', 'desc')
+        .executeTakeFirstOrThrow();
+
+      return meddler.meddle(meddling, { avatarID: AVATAR_ID, fightID: fight.id });
+    },
     openTab: (name) => runAction(() => devices[name].openTab()),
     passTime: async (durationMs) => {
       const endMs = clock.now() + durationMs;
 
       while (clock.now() < endMs) {
-        clock.advance(Math.min(FRAME_MS, endMs - clock.now()));
+        const frameMs = Math.min(FRAME_MS, endMs - clock.now());
+
+        clock.advance(frameMs);
+
+        for (const name of names) {
+          deviceClocks[name].advance(frameMs);
+        }
 
         await waitUntilQuiet();
       }
 
       updateGivenUp();
+    },
+    playAhead: async (name, durationMs) => {
+      for (let leftMs = durationMs; leftMs > 0; leftMs -= FRAME_MS) {
+        deviceClocks[name].advance(Math.min(FRAME_MS, leftMs));
+
+        await waitUntilQuiet();
+      }
     },
     readDevice: (name) => devices[name].readView(),
     readPlay: () => {
@@ -323,6 +383,10 @@ export async function createCurrentCodeWorld(
       server.removeCachedFights();
 
       await seedRemovedUser({ db }, { userID });
+
+      if (meddlerUserID !== null) {
+        await seedRemovedUser({ db }, { userID: meddlerUserID });
+      }
     },
     repeatNextStart: (name) =>
       runAction(() => {
@@ -351,6 +415,7 @@ export async function createCurrentCodeWorld(
         server.stallNextRequest(name, steps);
       }),
     startFight: (name, place) => runAction(() => devices[name].startFight(place)),
+    startFightOutOfReach: (name) => runAction(() => devices[name].startFightOutOfReach()),
     stopFight: (name) => runAction(() => devices[name].stopFight()),
   };
 }

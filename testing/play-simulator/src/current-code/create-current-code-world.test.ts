@@ -53,24 +53,6 @@ test('it repeats a run exactly from the same seed', async () => {
   expect(second.readTrace()).toStrictEqual(first.readTrace());
 });
 
-test('it pays nothing for a fight whose device claims more XP than the fight gave', async () => {
-  const ctx = await setupTest();
-  const world = await createCurrentCodeWorld(ctx.server, 1);
-
-  await world.signIn('laptop');
-  await world.startFight('laptop', 0);
-  await world.cheat('laptop', 'claim-extra-xp');
-  await world.passTime(60_000);
-  await world.stopFight('laptop');
-  await world.passTime(20_000);
-  await world.settle();
-
-  const player = await world.readPlayer();
-
-  expect(player.rejectedFights).toBeArrayOfSize(1);
-  expect(player.xp).toBe(0);
-});
-
 test('it starts a fight after a lost reply and a closed tab', async () => {
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
@@ -1246,3 +1228,308 @@ test.each([[10], [14], [20]])(
     expect(player.xp).toBe(play.deliveredXP);
   },
 );
+
+test.each([['change-fight'], ['claim-extra-item'], ['claim-extra-xp']] as const)(
+  'it pays nothing for a fight that did not happen that way (%s)',
+  async (trick) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const before = await world.readPlayer();
+
+    await world.cheat('laptop', trick);
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const player = await world.readPlayer();
+
+    expect(before.xp).toBe(52);
+    expect(player).toStrictEqual({ ...before, rejectedFights: expect.toBeArrayOfSize(1) });
+  },
+);
+
+test.each([['change-enemy'], ['change-luck'], ['claim-more-strength']] as const)(
+  'it takes no fight that starts from what the player never had (%s)',
+  async (trick) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const before = await world.readPlayer();
+
+    await world.cheat('laptop', trick);
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const laptop = await world.readDevice('laptop');
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(play.missingFights).toBeArrayOfSize(1);
+    expect(laptop.undeliveredFights).toBe(0);
+    expect(player).toStrictEqual(before);
+  },
+);
+
+test('it pays nothing for a fight that no cleared place leads to', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFightOutOfReach('laptop');
+  await world.passTime(20_000);
+
+  const laptop = await world.readDevice('laptop');
+
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(laptop.fightingAt).not.toBeNull();
+  expect(player.rejectedFights).toBeArrayOfSize(1);
+  expect(player.xp).toBe(0);
+});
+
+test('it pays for a place cleared offline and for the next place it leads to', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.dropConnection('laptop');
+  await world.passTime(150_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 1);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.restoreConnection('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(player.clearedPlaces).toStrictEqual(play.deliveredClears);
+  expect(player.clearedPlaces).toBeArrayOfSize(1);
+  expect(play.missingFights).toStrictEqual([]);
+  expect(player.rejectedFights).toStrictEqual([]);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it takes no more play than the time that has really gone by', async () => {
+  const ctx = await setupTest({ offlineLimitMs: 60_000 });
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.playAhead('laptop', 100_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.missingFights).not.toBeEmpty();
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test.each([['claim-fractional-xp'], ['claim-huge-xp'], ['claim-text-xp']] as const)(
+  'it stores nothing from a delivery with an impossible number (%s)',
+  async (trick) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.cheat('laptop', trick);
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const laptop = await world.readDevice('laptop');
+    const refused = await world.readPlayer();
+
+    await world.signIn('phone');
+    await world.startFight('phone', 0);
+    await world.passTime(20_000);
+    await world.stopFight('phone');
+    await world.startFight('phone', 0);
+    await world.passTime(20_000);
+    await world.stopFight('phone');
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(laptop.notices).toStrictEqual(['play-refused']);
+    expect(refused.xp).toBe(0);
+    expect(play.deliveredFights).toBe(2);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test('it goes on to pay a player after two rejected fights that each claim to follow the other', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.cheat('laptop', 'claim-extra-item');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.cheat('laptop', 'follow-next-fight');
+  await world.restoreConnection('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const rejected = await world.readPlayer();
+
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(rejected.rejectedFights).toBeArrayOfSize(3);
+  expect(rejected.xp).toBe(0);
+  expect(player.rejectedFights).toStrictEqual(rejected.rejectedFights);
+  expect(player.xp).toBeGreaterThan(0);
+});
+
+test('it closes a fight whose end arrived without its reward', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 14);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+  await world.cheat('laptop', 'leave-out-final-reward');
+  await world.passTime(40_000);
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+
+  const play = await world.readPlay();
+
+  await world.settle();
+
+  const before = await world.readPlayer();
+
+  await world.signIn('phone');
+  await world.startFight('phone', 0);
+  await world.passTime(20_000);
+  await world.stopFight('phone');
+  await world.startFight('phone', 0);
+  await world.passTime(20_000);
+  await world.stopFight('phone');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(play.deliveredFights).toBe(2);
+  expect(before.xp).toBe(0);
+  expect(player.xp).toBeGreaterThan(0);
+});
+
+test('it stores nothing after the end of a fight', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 14);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+  await world.cheat('laptop', 'play-past-the-end');
+  await world.passTime(40_000);
+  await world.signIn('phone');
+
+  const phone = await world.readDevice('phone');
+
+  await world.startFight('phone', 0);
+  await world.passTime(20_000);
+  await world.stopFight('phone');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(phone.fightingAt).toBeNull();
+  expect(player.rejectedFights).toStrictEqual([]);
+  expect(player.xp).toBeGreaterThan(0);
+});
+
+test.each([['add-play'], ['read-progress'], ['reuse-fight'], ['stop-fight']] as const)(
+  "it answers another player's device as if the fight did not exist (%s)",
+  async (meddling) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(12_000);
+
+    const answer = await world.meddle(meddling);
+
+    await world.passTime(8000);
+
+    const laptop = await world.readDevice('laptop');
+
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(answer).toBe('no-such-fight');
+    expect(laptop.fightingAt).not.toBeNull();
+    expect(play.missingFights).toStrictEqual([]);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test('it shows the places a player can see, the same twice, and leaves out one they cannot', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.stallNextRequest('laptop', 8);
+
+  const first = world.lookBeyondMap('laptop');
+  const second = world.lookBeyondMap('laptop');
+
+  await world.finishStalled();
+
+  const [firstAnswer, secondAnswer] = await Promise.all([first, second]);
+
+  expect(firstAnswer.asked).toBeArrayOfSize(10);
+  expect(firstAnswer.shown).toBeArrayOfSize(9);
+  expect(secondAnswer.shown).toStrictEqual(firstAnswer.shown);
+});

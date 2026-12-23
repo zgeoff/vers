@@ -12,6 +12,8 @@ import { applySimulatedNow } from './apply-simulated-now';
 import { ENGINE_HASH } from './constants';
 import { createStallGate } from './create-stall-gate';
 
+type RequestSender = 'meddler' | DeviceName;
+
 interface IdleState {
   readonly hadWork: boolean;
   readonly stuckRequests: number;
@@ -30,14 +32,18 @@ export interface SimulatedServer {
 
   // drops what the verifier remembers between fights, which it keys by an ID that worlds repeat
   readonly removeCachedFights: () => void;
-  readonly sendRequest: (request: Request, nowMs: number, sender: DeviceName) => Promise<Response>;
+  readonly sendRequest: (
+    request: Request,
+    nowMs: number,
+    sender: RequestSender,
+  ) => Promise<Response>;
   readonly setNow: (nowMs: number) => Promise<void>;
   readonly settle: (nowMs: number) => Promise<void>;
   readonly settleOne: (nowMs: number) => Promise<void>;
 
   // each step is one answer from the database
   readonly stallNextCheck: (steps: number, nowMs: number) => Promise<void>;
-  readonly stallNextRequest: (sender: DeviceName, steps: number) => void;
+  readonly stallNextRequest: (sender: RequestSender, steps: number) => void;
   readonly stop: () => Promise<void>;
 
   // answers how many requests can't finish before the stalled work does, and whether there was any
@@ -88,7 +94,7 @@ export async function createSimulatedServer(
   let databaseNowMs: null | number = null;
   let running = 0;
   let runningRequests = 0;
-  let stall: null | { readonly sender: DeviceName; readonly steps: number } = null;
+  let stall: null | { readonly sender: RequestSender; readonly steps: number } = null;
   let anyStalled = Promise.withResolvers<void>();
   let tail: Promise<unknown> = Promise.resolve();
 
@@ -158,7 +164,7 @@ export async function createSimulatedServer(
     return turn;
   };
 
-  const runRequest = async (request: Request, nowMs: number, sender: DeviceName) => {
+  const runRequest = async (request: Request, nowMs: number, sender: RequestSender) => {
     runningRequests += 1;
 
     try {

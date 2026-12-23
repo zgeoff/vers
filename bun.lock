@@ -1372,6 +1372,7 @@
       "name": "@vers/play-simulator",
       "version": "0.0.0",
       "dependencies": {
+        "@orpc/client": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/contract-activity": "workspace:*",
         "@vers/db": "workspace:*",

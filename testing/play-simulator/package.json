@@ -9,6 +9,7 @@
     "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "@vers/contract-activity": "workspace:*",
     "@vers/db": "workspace:*",

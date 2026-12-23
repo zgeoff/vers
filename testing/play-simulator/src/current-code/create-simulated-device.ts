@@ -17,7 +17,7 @@ import type { FakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
-import type { DeviceName, DeviceNotice, DeviceView, Trick } from '../types';
+import type { DeviceName, DeviceNotice, DeviceView, MapAnswer, Trick } from '../types';
 import { AVATAR_ID, ENGINE_HASH, SCOPE_TYPE } from './constants';
 import type { PlayLedger } from './create-play-ledger';
 import { createRequestForger } from './create-request-forger';
@@ -64,6 +64,7 @@ export interface SimulatedDevice {
   readonly crashTabAfterSaves: (saves: number) => void;
   readonly dismissNotices: () => void;
   readonly isSignedIn: () => boolean;
+  readonly lookBeyondMap: () => Promise<MapAnswer>;
   readonly loseNextReply: () => void;
   readonly openTab: () => Promise<void>;
   readonly repeatNextStart: () => void;
@@ -72,9 +73,12 @@ export interface SimulatedDevice {
   readonly setConnection: (isOnline: boolean) => Promise<void>;
   readonly setSession: (session: DeviceSession | null) => void;
   readonly startFight: (place: number) => Promise<void>;
+  readonly startFightOutOfReach: () => Promise<void>;
   readonly stopFight: () => Promise<void>;
 }
 
+// far past anything a new player can see
+const UNSEEN_PLACE = '30_30';
 const VIEWPORT = { maxCX: 4, maxCY: 4, minCX: -4, minCY: -4 };
 
 // One browser: storage that outlives its tab, a connection that comes and goes, and the real worker.
@@ -128,13 +132,14 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       return buildSessionSupersededResponse();
     }
 
+    // the ledger keeps what was played, whatever the device claims about it
+    const body = request.clone();
+
     const forged = await forger.readRequest(request, procedure);
 
     const sent = forged.request;
 
     sent.headers.set('authorization', `Bearer ${session?.token ?? options.signedOutToken}`);
-
-    const body = sent.clone();
 
     if (isNextStartRepeated && procedure === 'advanceActivity') {
       isNextStartRepeated = false;
@@ -147,7 +152,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
     const response = await options.sendToServer(sent);
 
-    forged.onAnswer(response.ok);
+    forged.onAnswer(response.status);
 
     await recordRequest(options.ledger, { body, isAccepted: response.ok, procedure });
 
@@ -218,6 +223,27 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   };
 
   // the map screen: it shows what is in sight, and caches each new node for play with no connection
+  const updatePlaces = async (current: Tab, nodeIDs: ReadonlyArray<string>): Promise<void> => {
+    await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs: [...nodeIDs] });
+    await options.updateGenesis(nodeIDs);
+
+    const revealed = await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs: [...nodeIDs] });
+
+    await current.client.cacheNodeSeeds({
+      avatarID: AVATAR_ID,
+      seeds: revealed.nodes,
+      stamps: {
+        keyVersion: revealed.keyVersion,
+        secretRef: revealed.secretRef,
+        secretVersion: revealed.secretVersion,
+      },
+    });
+
+    for (const nodeID of nodeIDs) {
+      current.revealed.add(nodeID);
+    }
+  };
+
   const updateMap = async (): Promise<void> => {
     const current = tab;
 
@@ -240,24 +266,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
         return;
       }
 
-      await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs });
-      await options.updateGenesis(nodeIDs);
-
-      const revealed = await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs });
-
-      await current.client.cacheNodeSeeds({
-        avatarID: AVATAR_ID,
-        seeds: revealed.nodes,
-        stamps: {
-          keyVersion: revealed.keyVersion,
-          secretRef: revealed.secretRef,
-          secretVersion: revealed.secretVersion,
-        },
-      });
-
-      for (const nodeID of nodeIDs) {
-        current.revealed.add(nodeID);
-      }
+      await updatePlaces(current, nodeIDs);
     } catch {
       // the map asks again the next time the player looks at it
     }
@@ -339,6 +348,24 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     return state?.liveRun;
   };
 
+  const startFightAt = async (scopeID: string | undefined): Promise<void> => {
+    if (tab === null || scopeID === undefined) {
+      return;
+    }
+
+    const status = await tab.client.startActivity({
+      avatarID: AVATAR_ID,
+      scopeID,
+      scopeType: SCOPE_TYPE,
+    });
+
+    options.trace(`${options.name} fight at ${scopeID} ${status.kind}`);
+
+    if (status.kind === 'started') {
+      knownXP = status.activity.buildSnapshot.xp;
+    }
+  };
+
   return {
     armRefusal: forger.armRefusal,
     breakStorage: () => {
@@ -366,6 +393,15 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       notices.clear();
     },
     isSignedIn,
+    lookBeyondMap: async () => {
+      const map = await mapClient.getRevealedNodes({ avatarID: AVATAR_ID, viewport: VIEWPORT });
+
+      const asked = [...map.nodes.map((node) => node.id).slice(0, 9), UNSEEN_PLACE];
+
+      const revealed = await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs: asked });
+
+      return { asked, shown: revealed.nodes.map((node) => `${node.nodeID}/${node.genesisSeed}`) };
+    },
     loseNextReply: () => {
       isNextReplyLost = true;
     },
@@ -410,22 +446,17 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
       const places = await readPlaces();
 
-      const scopeID = places[place % Math.max(1, places.length)];
+      await startFightAt(places[place % Math.max(1, places.length)]);
+    },
+    startFightOutOfReach: async () => {
+      const map = await mapClient.getRevealedNodes({ avatarID: AVATAR_ID, viewport: VIEWPORT });
 
-      if (tab === null || scopeID === undefined) {
-        return;
-      }
+      const reachable = collectSelectableNodeIDs(options.avatarSeed, new Set(map.completedNodeIDs));
+      const place = map.nodes.map((node) => node.id).find((nodeID) => !reachable.has(nodeID));
 
-      const status = await tab.client.startActivity({
-        avatarID: AVATAR_ID,
-        scopeID,
-        scopeType: SCOPE_TYPE,
-      });
-
-      options.trace(`${options.name} fight at ${scopeID} ${status.kind}`);
-
-      if (status.kind === 'started') {
-        knownXP = status.activity.buildSnapshot.xp;
+      if (tab !== null && place !== undefined) {
+        await updatePlaces(tab, [place]);
+        await startFightAt(place);
       }
     },
     stopFight: async () => {

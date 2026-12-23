@@ -24,10 +24,19 @@ export interface PlayWorld {
   // the game can't judge the next fight in line, so it neither pays for it nor turns it down
   readonly holdNextFight: () => Promise<void>;
 
+  // the device asks for every place it can see, and for one that it can't
+  readonly lookBeyondMap: (device: DeviceName) => Promise<MapAnswer>;
+
   // the next request reaches the game, and its answer never comes back
   readonly loseNextReply: (device: DeviceName) => Promise<void>;
+
+  // another player's device goes after this player's latest fight
+  readonly meddle: (meddling: Meddling) => Promise<MeddlingAnswer>;
   readonly openTab: (device: DeviceName) => Promise<void>;
   readonly passTime: (durationMs: number) => Promise<void>;
+
+  // the device plays on for longer than the time that has really gone by
+  readonly playAhead: (device: DeviceName, durationMs: number) => Promise<void>;
   readonly readDevice: (device: DeviceName) => Promise<DeviceView>;
   readonly readPlay: () => Promise<PlayRecord>;
   readonly readPlayer: () => Promise<PlayerRecord>;
@@ -56,12 +65,43 @@ export interface PlayWorld {
   // the game stops this many of its own steps into what this device asks of it next
   readonly stallNextRequest: (device: DeviceName, steps: number) => Promise<void>;
   readonly startFight: (device: DeviceName, place: number) => Promise<void>;
+
+  // the device starts a fight at a place it can see, but that no cleared place leads to
+  readonly startFightOutOfReach: (device: DeviceName) => Promise<void>;
   readonly stopFight: (device: DeviceName) => Promise<void>;
 }
 
-// changing a fight leaves all of its figures in agreement with each other, so only playing it again
-// shows that it never went that way
-export type Trick = 'change-fight' | 'claim-extra-xp';
+export type Trick = DeliveryTrick | StartTrick;
+
+// Changing a fight leaves all of its figures in agreement with each other, so only playing it again
+// shows that it never went that way.
+export type DeliveryTrick =
+  | 'change-fight'
+  | 'claim-extra-item'
+  | 'claim-extra-xp'
+  | 'claim-fractional-xp'
+  | 'claim-huge-xp'
+  | 'claim-text-xp'
+  | 'leave-out-final-reward'
+  | 'play-past-the-end';
+
+export type StartTrick =
+  | 'change-enemy'
+  | 'change-luck'
+  | 'claim-more-strength'
+  | 'follow-next-fight';
+
+// what another player's device asks for, about a fight that isn't theirs
+export type Meddling = 'add-play' | 'read-progress' | 'reuse-fight' | 'stop-fight';
+
+export type MeddlingAnswer = 'answered' | 'no-such-fight' | 'refused';
+
+export interface MapAnswer {
+  readonly asked: ReadonlyArray<string>;
+
+  // each place that came back, with what decides the fights there
+  readonly shown: ReadonlyArray<string>;
+}
 
 export interface DeviceView {
   readonly fightingAt: null | string;
