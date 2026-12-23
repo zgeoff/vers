@@ -151,7 +151,7 @@ const run = await rulesThreads.run({ fileHash, call: 'replaySegment', input, dea
 // hand, and results are recorded from them
 
 interface SharedChain {
-  readonly name: string; // 'left-after-a-step'
+  readonly name: string; // 'left-after-a-wave'
   readonly content: ContentDocument;
   readonly facts: ReadonlyArray<RevealedNode>;
   readonly mapSeed: number;
