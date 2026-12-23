@@ -6,7 +6,7 @@ interface IsStaleChainHeadFinalInput {
   readonly checkpoints: ReadonlyArray<QueuedCheckpoint>;
   readonly row: ActivityData;
   readonly starts: ReadonlyArray<ActivityData>;
-  readonly stopIntent: PendingStopIntent | undefined;
+  readonly stopIntents: ReadonlyArray<PendingStopIntent>;
 }
 
 export function isStaleChainHeadFinal(input: Readonly<IsStaleChainHeadFinalInput>): boolean {
@@ -30,10 +30,9 @@ function hasEarlierWorkPending(input: Readonly<IsStaleChainHeadFinalInput>): boo
     (checkpoint) => checkpoint.activityID !== row.id && !startsByID.has(checkpoint.activityID),
   );
 
-  const stopPending =
-    input.stopIntent !== undefined &&
-    input.stopIntent.avatarID === row.avatarID &&
-    input.stopIntent.activityID !== row.id;
+  const stopPending = input.stopIntents.some(
+    (stop) => stop.avatarID === row.avatarID && stop.activityID !== row.id,
+  );
 
   return admittedWorkPending || stopPending || hasPendingAncestorOnChain(row, startsByID);
 }

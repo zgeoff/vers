@@ -311,6 +311,10 @@ export const activityContract = {
         optimisticBuild: BuildSnapshotSchema,
 
         serverTime: z.date(),
+
+        // the simulated time the server would accept from this avatar now; a server from before the
+        // field omits it, and a web app can deploy ahead of its server
+        simBudgetMs: z.int().optional(),
         verifiedHead: z.int(),
       }),
     )

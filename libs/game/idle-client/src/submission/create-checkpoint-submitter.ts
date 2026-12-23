@@ -1,6 +1,9 @@
 import type { ActivityCheckpoint } from '@vers/idle-core';
 import { ActivityCheckpointType } from '@vers/idle-core';
-import { ignoreRejection } from '@zgeoff/std';
+import type { TraceContext } from '@vers/trace';
+import { createTraceContext } from '@vers/trace';
+import type { Clock } from '@zgeoff/std';
+import { ignoreRejection, systemClock } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import type { ActorOptions, ActorRefFromLogic, AnyActorLogic } from 'xstate';
 import { createActor, waitFor } from 'xstate';
@@ -16,8 +19,7 @@ import {
 } from './constants';
 import type { IngestActivityStartOutcome } from './ingest-activity-start';
 import { JournalWriteError } from './journal-write-error';
-import { readAllActivityStarts } from './read-all-activity-starts';
-import { readQueuedCheckpoints } from './read-queued-checkpoints';
+import type { Outbox } from './outbox';
 import type { FlushOutcome } from './run-checkpoint-flush-attempt';
 import { TERMINAL_CHECKPOINT_TYPES } from './terminal-checkpoint-types';
 import type {
@@ -27,8 +29,6 @@ import type {
   NodeAnchorAdvance,
   SubmitterActivityState,
 } from './types';
-import { writeNodeAnchor } from './write-node-anchor';
-import { writeQueuedCheckpoint } from './write-queued-checkpoint';
 
 export interface CheckpointSubmitter {
   collectActivityStates: () => ReadonlyArray<SubmitterActivityState>;
@@ -59,6 +59,15 @@ interface CreateCheckpointSubmitterOptions {
   readonly ingestActivityStart?: (activityID: string) => Promise<IngestActivityStartOutcome>;
 
   readonly journal?: CheckpointJournal;
+
+  readonly outbox: Outbox;
+
+  readonly createTrace?: () => TraceContext;
+
+  // the moment that the play now being simulated stands for
+  readonly getPlayedAtMs?: () => number;
+
+  readonly timers?: Pick<Clock, 'schedule'>;
 
   readonly onAcked?: (activityID: string, appendedHead: number) => void;
   readonly onActivityEnded?: (activityID: string) => void;
@@ -96,12 +105,6 @@ interface CreateCheckpointSubmitterOptions {
   readonly signal?: AbortSignal;
 }
 
-const REAL_JOURNAL: CheckpointJournal = {
-  readQueuedCheckpoints,
-  writeNodeAnchor,
-  writeQueuedCheckpoint,
-};
-
 interface WriteCursor {
   readonly avatarID: string | undefined;
   nextVersion: number;
@@ -117,7 +120,7 @@ export function createCheckpointSubmitter(
   const writeCursors = new Map<string, WriteCursor>();
   const registrations = new Map<string, Promise<void>>();
 
-  const journal = options.journal ?? REAL_JOURNAL;
+  const journal = options.journal ?? options.outbox;
 
   // an options object carrying `clock: undefined` clobbers the actor system's default clock, so
   // the option is only forwarded when a caller actually injected one
@@ -134,7 +137,7 @@ export function createCheckpointSubmitter(
   const scheduleFlush: (flush: () => Promise<void>) => void =
     options.scheduleFlush ??
     ((flush) => {
-      setTimeout(() => {
+      (options.timers ?? systemClock).schedule(() => {
         ignoreRejection(
           flush(),
           'the activity machine reports a failed flush, and this wait rejects only once it stops',
@@ -231,6 +234,8 @@ export function createCheckpointSubmitter(
       expectedHead: context.appendedHead,
       ingestActivityStart: options.ingestActivityStart,
       latestQueuedVersion,
+      outbox: options.outbox,
+      createTrace: options.createTrace ?? createTraceContext,
       onAcked: options.onAcked,
       onActivityEnded: options.onActivityEnded,
       onCapped: options.onCapped,
@@ -350,6 +355,7 @@ export function createCheckpointSubmitter(
         activityID,
         entry,
         buildNodeAnchorAdvance(cursor, entry.version, entry.payload),
+        (options.getPlayedAtMs ?? systemClock.now)(),
       );
     } catch (error) {
       const failure = new JournalWriteError(
@@ -388,7 +394,7 @@ export function createCheckpointSubmitter(
   // a start behind a predecessor the outbox still holds is refused as a stale chain head until that
   // predecessor ends, so it waits for the successor flush that end triggers, or for its own backoff
   const flushHeld = async (): Promise<void> => {
-    const starts = await readAllActivityStarts();
+    const starts = await options.outbox.readAllActivityStarts();
 
     const children = parentActor.getSnapshot().context.children;
     const blockedIDs = collectChainBlockedActivityIDs(starts, new Set(children.keys()));

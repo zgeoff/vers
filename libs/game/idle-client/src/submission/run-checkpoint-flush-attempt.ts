@@ -1,12 +1,11 @@
 import { ORPCError, isDefinedError, safe } from '@orpc/client';
 import { MAX_CATCH_UP_BATCH_CHECKPOINTS } from '@vers/contract-activity';
-import { buildTraceparent, createTraceContext } from '@vers/trace';
+import type { TraceContext } from '@vers/trace';
+import { buildTraceparent } from '@vers/trace';
 import { fromPromise } from 'xstate';
 import type { IngestActivityStartOutcome } from './ingest-activity-start';
 import { isRateLimitedError } from './is-rate-limited-error';
-import { readQueuedCheckpoints } from './read-queued-checkpoints';
-import { removeConfirmedCheckpoints } from './remove-confirmed-checkpoints';
-import { removeQueuedCheckpoints } from './remove-queued-checkpoints';
+import type { Outbox } from './outbox';
 import { TERMINAL_CHECKPOINT_TYPES } from './terminal-checkpoint-types';
 import type { ActivityServiceClient, QueuedCheckpoint } from './types';
 
@@ -31,12 +30,17 @@ export type FlushOutcome =
 interface FlushAttemptInput {
   readonly activityID: string;
   readonly client: Pick<ActivityServiceClient, 'trackActivityProgress'>;
+  readonly createTrace: () => TraceContext;
   readonly expectedHead: number;
 
   readonly ingestActivityStart:
     | ((activityID: string) => Promise<IngestActivityStartOutcome>)
     | undefined;
 
+  readonly outbox: Pick<
+    Outbox,
+    'readQueuedCheckpoints' | 'removeConfirmedCheckpoints' | 'removeQueuedCheckpoints'
+  >;
   readonly onAcked: ((activityID: string, appendedHead: number) => void) | undefined;
   readonly onActivityEnded: ((activityID: string) => void) | undefined;
   readonly onCapped: ((activityID: string, appendedHead: number) => void) | undefined;
@@ -55,7 +59,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
       // the same per-request cap as an offline catch-up: a queue past it goes out as a prefix, and
       // the tail rides the flush that follows the acknowledgement; one row past the cap is read only
       // to learn that a tail exists
-      const queued = await readQueuedCheckpoints(
+      const queued = await input.outbox.readQueuedCheckpoints(
         input.activityID,
         MAX_CATCH_UP_BATCH_CHECKPOINTS + 1,
       );
@@ -66,7 +70,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
 
       const rows = queued.slice(0, MAX_CATCH_UP_BATCH_CHECKPOINTS);
       const tailQueued = queued.length > rows.length;
-      const trace = createTraceContext();
+      const trace = input.createTrace();
       let retriedAfterIngest = false;
 
       while (true) {
@@ -80,7 +84,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         if (error === null) {
           serverAnswered = true;
 
-          await removeConfirmedCheckpoints(input.activityID, result.appendedHead);
+          await input.outbox.removeConfirmedCheckpoints(input.activityID, result.appendedHead);
 
           settledHead = result.appendedHead;
           input.onAcked?.(input.activityID, result.appendedHead);
@@ -109,7 +113,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         serverAnswered = true;
 
         if (error.code === 'ACTIVITY_CAPPED') {
-          await removeQueuedCheckpoints(input.activityID);
+          await input.outbox.removeQueuedCheckpoints(input.activityID);
 
           input.onCapped?.(input.activityID, error.data.appendedHead);
 
@@ -117,7 +121,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         }
 
         if (error.code === 'ACTIVITY_TERMINAL') {
-          await removeQueuedCheckpoints(input.activityID);
+          await input.outbox.removeQueuedCheckpoints(input.activityID);
 
           input.onActivityEnded?.(input.activityID);
 
@@ -129,7 +133,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         }
 
         if (error.code === 'SESSION_EVICTED') {
-          await removeQueuedCheckpoints(input.activityID);
+          await input.outbox.removeQueuedCheckpoints(input.activityID);
 
           input.onEvicted?.(input.activityID);
 
@@ -137,7 +141,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         }
 
         if (error.code === 'CONFLICT') {
-          await removeConfirmedCheckpoints(input.activityID, error.data.appendedHead);
+          await input.outbox.removeConfirmedCheckpoints(input.activityID, error.data.appendedHead);
 
           return { appendedHead: error.data.appendedHead, type: 'conflict' };
         }
@@ -153,7 +157,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         }
 
         if (retriedAfterIngest || input.ingestActivityStart === undefined) {
-          await removeQueuedCheckpoints(input.activityID);
+          await input.outbox.removeQueuedCheckpoints(input.activityID);
 
           return { type: 'not-found' };
         }
@@ -167,7 +171,7 @@ export const runCheckpointFlushAttempt = fromPromise<FlushOutcome, FlushAttemptI
         }
 
         if (ingestOutcome === 'rejected') {
-          await removeQueuedCheckpoints(input.activityID);
+          await input.outbox.removeQueuedCheckpoints(input.activityID);
 
           return { type: 'not-found' };
         }

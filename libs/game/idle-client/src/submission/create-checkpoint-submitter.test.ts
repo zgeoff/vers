@@ -18,6 +18,7 @@ import { createMockProgressCheckpoint } from '../test-utils/factories/create-moc
 import { createMockStartedCheckpoint } from '../test-utils/factories/create-mock-started-checkpoint';
 import { RETRY_BACKOFF_CAP_MS } from './constants';
 import { createCheckpointSubmitter } from './create-checkpoint-submitter';
+import { createIndexedDBOutbox } from './create-indexeddb-outbox';
 import type { IngestActivityStartOutcome } from './ingest-activity-start';
 import { JournalWriteError } from './journal-write-error';
 import { readNodeSeed } from './read-node-seed';
@@ -69,6 +70,7 @@ function setupTest(
   const onServerContact = mock<() => void>();
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     clock,
     onAcked,

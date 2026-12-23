@@ -1,7 +1,5 @@
 import { match } from 'ts-pattern';
 import { fromPromise } from 'xstate';
-import { removeAvatarOfflineWork } from '../submission/remove-avatar-offline-work';
-import { removeOfflineWork } from '../submission/remove-offline-work';
 import { handleSimulationUpdate } from './handle-simulation-update';
 import { resetSimulation } from './reset-simulation';
 import type { PendingFlowRequestOf, WorkerContext } from './types';
@@ -15,7 +13,7 @@ export const runDiscardActor = fromPromise<
 
   await match(args.input.request.trigger)
     .with({ kind: 'sign-out' }, async (signOut) => {
-      await removeAvatarOfflineWork(signOut.avatarIDs);
+      await context.getOutbox().removeAvatarOfflineWork(signOut.avatarIDs);
 
       context.getSubmitter().removeRegistrations(signOut.avatarIDs);
 
@@ -31,7 +29,7 @@ export const runDiscardActor = fromPromise<
         updateWriterDisplacedStatus(context, displaced.id);
       }
 
-      await removeOfflineWork();
+      await context.getOutbox().removeOfflineWork();
 
       context.getSubmitter().removeRegistrations();
     })

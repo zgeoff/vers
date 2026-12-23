@@ -3,6 +3,7 @@ import { createORPCClient } from '@orpc/client';
 import { buildRPCLink } from '@vers/contract-base';
 import { resolveServiceURL } from '@vers/mock-services';
 import { mockActivityService } from '@vers/mock-services/activity';
+import { createTraceContext } from '@vers/trace';
 import { waitFor } from '@zgeoff/testing';
 import { HttpResponse } from 'msw';
 import { SimulatedClock, createActor } from 'xstate';
@@ -11,6 +12,7 @@ import { createMockCheckpointBatchEntry } from '../test-utils/factories/create-m
 import type { CheckpointActivityEmittedEvent } from './checkpoint-activity-machine';
 import { checkpointActivityMachine } from './checkpoint-activity-machine';
 import { PROGRESS_FLUSH_INTERVAL_MS, RETRY_BACKOFF_CAP_MS } from './constants';
+import { createIndexedDBOutbox } from './create-indexeddb-outbox';
 import type { IngestActivityStartOutcome } from './ingest-activity-start';
 import type { FlushOutcome } from './run-checkpoint-flush-attempt';
 import type { ActivityServiceClient } from './types';
@@ -41,6 +43,8 @@ function setupTest(
     input: {
       activityID: config.activityID ?? 'activity-machine-test',
       client,
+      createTrace: createTraceContext,
+      outbox: createIndexedDBOutbox(),
       expectedHead: 0,
       ingestActivityStart: config.ingestActivityStart,
       latestQueuedVersion: config.latestQueuedVersion,

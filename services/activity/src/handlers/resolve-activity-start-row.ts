@@ -47,13 +47,15 @@ export async function resolveActivityStartRow(
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  // The owner-scoped `initial` read misses a row at this id owned by another user; a row present
-  // here is exactly that, so it stays NOT_FOUND rather than reaching the mint and surfacing as the
-  // unique-violation CONFLICT — which would tell a caller the foreign id exists.
+  // A row another user owns stays NOT_FOUND rather than reaching the mint and surfacing as the
+  // unique-violation CONFLICT, which would tell a caller the foreign id exists. The caller's own row
+  // can land after the read above, when one start is delivered twice, and converges below.
   const foreign = await deps.db
     .selectFrom('activities')
-    .select('id')
-    .where('id', '=', opts.input.activityID)
+    .innerJoin('avatars', 'avatars.id', 'activities.avatarId')
+    .select('activities.id')
+    .where('activities.id', '=', opts.input.activityID)
+    .where('avatars.userId', '!=', actingUserID)
     .executeTakeFirst();
 
   if (foreign !== undefined) {
@@ -78,13 +80,9 @@ export async function resolveActivityStartRow(
       ),
     );
   } catch (error: unknown) {
-    if (!isUniqueViolation(error)) {
-      throw error;
-    }
-
-    // The mint's insert lost to another row already minted at this client id — resolved here,
-    // outside any transaction, since the one that just rolled back cannot run another statement
-    // once a constraint violation has poisoned it.
+    // The mint's insert lost to another row already minted at this client id, or that row played on
+    // and moved the anchor first. Resolved here, outside any transaction, since a constraint
+    // violation poisons the one that just rolled back.
     const recovered = await resolveActivityStartAdmissionCollision(
       deps.db,
       activityStart,
@@ -92,6 +90,10 @@ export async function resolveActivityStartRow(
     );
 
     if (recovered.kind === 'refused') {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+
       const outcome: BailOutcome = {
         activityID: opts.input.activityID,
         appendedHead: 0,

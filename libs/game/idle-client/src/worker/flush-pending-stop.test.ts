@@ -7,10 +7,14 @@ import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
+import { readActivityStart } from '../submission/read-activity-start';
+import { readLastStartedActivity } from '../submission/read-last-started-activity';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeActivityStart } from '../submission/write-activity-start';
+import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
 import { writeQueuedCheckpoint } from '../submission/write-queued-checkpoint';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
@@ -23,7 +27,7 @@ test('it reports none when no stop is held', async () => {
   const submitter = createStubSubmitter();
   const context = createStubWorkerContext({ submitter });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, 'avatar_1');
 
   expect(outcome).toBe('none');
   expect(submitter.flushNow).not.toHaveBeenCalled();
@@ -44,7 +48,7 @@ test('it flushes the queue, stops the row, and releases the intent', async () =>
 
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
   expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(activity.id);
@@ -55,9 +59,9 @@ test('it flushes the queue, stops the row, and releases the intent', async () =>
 
   expect(row.status).toBe('stopped');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it delivers the queue a worker before a reload left for the stopped row before it stops the row', async () => {
@@ -71,7 +75,12 @@ test('it delivers the queue a worker before a reload left for the stopped row be
 
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
-  const submitter = createCheckpointSubmitter({ client, onInvalid: () => {} });
+  const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
+    client,
+    onInvalid: () => {},
+  });
+
   const context = createStubWorkerContext({ client, submitter });
 
   await writeQueuedCheckpoint(
@@ -86,7 +95,7 @@ test('it delivers the queue a worker before a reload left for the stopped row be
 
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
@@ -114,6 +123,7 @@ test('it delivers the run that ended offline before the stopped run it chained o
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     ingestActivityStart: (activityID) => ingestAndBroadcastActivityStart(context, activityID),
     onInvalid: () => {},
@@ -172,7 +182,7 @@ test('it delivers the run that ended offline before the stopped run it chained o
 
   await writePendingStopIntent({ activityID: stopped.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   const endedRow = db.activityCollection.findFirst((query) => query.where({ id: ended.id }));
   const stoppedRow = db.activityCollection.findFirst((query) => query.where({ id: stopped.id }));
@@ -195,23 +205,28 @@ test('it keeps the row open, the intent, and the queue when the queue a reload l
 
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
-  const submitter = createCheckpointSubmitter({ client, onInvalid: () => {} });
+  const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
+    client,
+    onInvalid: () => {},
+  });
+
   const context = createStubWorkerContext({ client, submitter });
   const queued = createMockCheckpointBatchEntry({ prevHash: activity.lastHash, version: 1 });
 
   await writeQueuedCheckpoint(activity.id, queued);
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
   const remaining = await readQueuedCheckpoints(activity.id);
 
   expect(outcome).toBe('undelivered');
   expect(row?.status).toBe('active');
-  expect(intent).toStrictEqual({ activityID: activity.id, avatarID: viewer.avatar.id });
+  expect(intents).toStrictEqual([{ activityID: activity.id, avatarID: viewer.avatar.id }]);
   expect(remaining).toStrictEqual([{ ...queued, activityID: activity.id }]);
 });
 
@@ -223,13 +238,13 @@ test('it treats a missing row as delivered and releases the intent', async () =>
 
   await writePendingStopIntent({ activityID: 'activity_gone', avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it never touches a row other than the targeted one', async () => {
@@ -251,7 +266,7 @@ test('it never touches a row other than the targeted one', async () => {
 
   await writePendingStopIntent({ activityID: ended.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
 
@@ -269,16 +284,18 @@ test('it keeps the intent held on a transport failure', async () => {
 
   await writePendingStopIntent({ activityID: 'activity_1', avatarID: 'avatar_1' });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, 'avatar_1');
 
   expect(outcome).toBe('undelivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: 'activity_1',
-    avatarID: 'avatar_1',
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: 'activity_1',
+      avatarID: 'avatar_1',
+    },
+  ]);
 });
 
 test('it keeps the intent held when the session is not recognized', async () => {
@@ -286,16 +303,18 @@ test('it keeps the intent held when the session is not recognized', async () => 
 
   await writePendingStopIntent({ activityID: 'activity_1', avatarID: 'avatar_1' });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, 'avatar_1');
 
   expect(outcome).toBe('undelivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: 'activity_1',
-    avatarID: 'avatar_1',
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: 'activity_1',
+      avatarID: 'avatar_1',
+    },
+  ]);
 });
 
 test('it releases a stop another writer superseded, leaving the row active', async () => {
@@ -319,17 +338,92 @@ test('it releases a stop another writer superseded, leaving the row active', asy
 
   await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
 
-  const outcome = await flushPendingStop(context);
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
 
   expect(outcome).toBe('delivered');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 
   const row = db.activityCollection.findFirst((query) => query.where({ id: activity.id }));
 
   invariant(row !== undefined, 'expected the targeted row to survive');
 
   expect(row.status).toBe('active');
+});
+
+test('it removes the start of a fight stopped before its first checkpoint, so the next start names the fight before it', async () => {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
+  const context = createStubWorkerContext({ client, submitter: createStubSubmitter() });
+
+  const start = createMockActivityData({
+    avatarID: viewer.avatar.id,
+    id: 'act_never_played',
+    predecessorActivityID: 'act_played',
+    startKey: 'start_never_played',
+  });
+
+  await writeMintedActivityStart(start);
+  await writePendingStopIntent({ activityID: start.id, avatarID: viewer.avatar.id });
+
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
+  const remaining = await readActivityStart(start.id);
+  const lastStarted = await readLastStartedActivity(viewer.avatar.id);
+
+  expect(outcome).toBe('delivered');
+  expect(remaining).toBeUndefined();
+
+  expect(lastStarted).toStrictEqual({
+    avatarID: viewer.avatar.id,
+    lastActivityID: 'act_played',
+  });
+});
+
+test('it delivers the stops of one avatar while another avatar holds one that cannot be delivered', async () => {
+  const viewer = await createViewer();
+
+  const activity = await db.activityCollection.create({
+    avatarID: viewer.avatar.id,
+    status: 'active',
+  });
+
+  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
+
+  network.use(
+    mockActivityService.stopActivity.handler((opts) =>
+      opts.input.avatarID === viewer.avatar.id
+        ? createMockActivityData({ id: activity.id })
+        : HttpResponse.error(),
+    ),
+  );
+
+  await writePendingStopIntent({ activityID: 'activity_stuck', avatarID: 'avatar_stuck' });
+  await writePendingStopIntent({ activityID: activity.id, avatarID: viewer.avatar.id });
+
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
+  const intents = await readPendingStopIntents();
+
+  expect(outcome).toBe('undelivered');
+  expect(intents).toStrictEqual([{ activityID: 'activity_stuck', avatarID: 'avatar_stuck' }]);
+});
+
+test('it keeps the stop of an account that is signed out, and sends nothing for it', async () => {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
+  const submitter = createStubSubmitter();
+  const context = createStubWorkerContext({ client, submitter });
+  const intent = { activityID: 'activity_other', avatarID: 'avatar_other' };
+
+  await writePendingStopIntent(intent);
+
+  const outcome = await flushPendingStop(context, viewer.avatar.id);
+
+  expect(outcome).toBe('undelivered');
+  expect(submitter.flushNow).not.toHaveBeenCalled();
+
+  await expect(readPendingStopIntents()).resolves.toStrictEqual([intent]);
 });

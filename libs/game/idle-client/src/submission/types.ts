@@ -7,11 +7,9 @@ import type {
   NodeSeed,
   activityContract,
 } from '@vers/contract-activity';
-import type { ActivityFailureAction } from '@vers/idle-core';
+import type { ActivityCheckpointType, ActivityFailureAction } from '@vers/idle-core';
 import type { DBSchema } from 'idb';
-import type { readQueuedCheckpoints } from './read-queued-checkpoints';
-import type { writeNodeAnchor } from './write-node-anchor';
-import type { writeQueuedCheckpoint } from './write-queued-checkpoint';
+import type { Outbox } from './outbox';
 
 export interface QueuedCheckpoint extends CheckpointBatchEntry {
   readonly activityID: string;
@@ -28,9 +26,23 @@ export interface PendingStopIntent {
   readonly avatarID: string;
 }
 
+interface PendingStopIntentsPreference {
+  readonly stops: ReadonlyArray<PendingStopIntent>;
+}
+
 export interface LastStartedActivityPreference {
   readonly avatarID: string;
   readonly lastActivityID: string;
+}
+
+// the newest play this device holds a record of, which outlives its delivery
+export interface LastPlayedPreference {
+  readonly activityID: string;
+
+  // how the fight ended, while no start and no decision to stop has followed it
+  readonly endedAs?: ActivityCheckpointType.Completed | ActivityCheckpointType.Failed;
+  readonly playedAtMs: number;
+  readonly version: number;
 }
 
 export interface NodeSeedAnchor {
@@ -60,6 +72,16 @@ export interface StartStampsPreference {
 
 export type { NodeSeed } from '@vers/contract-activity';
 
+export type CachedNodeSeed = Omit<NodeSeed, 'avatarID' | 'nodeID'>;
+
+export type PreferenceRecord =
+  | FailureActionPreference
+  | LastPlayedPreference
+  | LastStartedActivityPreference
+  | PendingStopIntent
+  | PendingStopIntentsPreference
+  | StartStampsPreference;
+
 export interface CheckpointQueueSchema extends DBSchema {
   'content-documents': {
     key: string;
@@ -84,11 +106,7 @@ export interface CheckpointQueueSchema extends DBSchema {
   };
   preferences: {
     key: string;
-    value:
-      | FailureActionPreference
-      | LastStartedActivityPreference
-      | PendingStopIntent
-      | StartStampsPreference;
+    value: PreferenceRecord;
   };
 }
 
@@ -99,6 +117,17 @@ export interface ActivityCallContext {
 export type ActivityServiceClient = RouterContractClient<
   typeof activityContract,
   ActivityCallContext
+>;
+
+export type GameAPI = Pick<
+  ActivityServiceClient,
+  | 'advanceActivity'
+  | 'getContentDocument'
+  | 'getLatestActivityProgress'
+  | 'resumeActivity'
+  | 'stopActivity'
+  | 'trackActivityProgress'
+  | 'updateFailureAction'
 >;
 
 export interface RetryTimings {
@@ -127,8 +156,7 @@ export interface ActivitySubmissionContext {
 
 // the journal calls the outbox depends on, injectable so a test can make the browser's storage
 // refuse a write or a read, which fake-indexeddb never does on its own
-export interface CheckpointJournal {
-  readonly readQueuedCheckpoints: typeof readQueuedCheckpoints;
-  readonly writeNodeAnchor: typeof writeNodeAnchor;
-  readonly writeQueuedCheckpoint: typeof writeQueuedCheckpoint;
-}
+export type CheckpointJournal = Pick<
+  Outbox,
+  'readQueuedCheckpoints' | 'writeNodeAnchor' | 'writeQueuedCheckpoint'
+>;

@@ -86,7 +86,7 @@ export function createActivityRouter(deps: CreateActivityRouterDeps) {
     ),
     getCurrentActivity: os.getCurrentActivity.handler((opts) => readCurrentActivity(deps.db, opts)),
     getLatestActivityProgress: os.getLatestActivityProgress.handler((opts) =>
-      readLatestActivityProgress(deps.db, opts),
+      readLatestActivityProgress({ db: deps.db, simTimeCapMs: deps.simTimeCapMs }, opts),
     ),
     getRevealedNodes: os.getRevealedNodes.handler((opts) =>
       readRevealedNodes(

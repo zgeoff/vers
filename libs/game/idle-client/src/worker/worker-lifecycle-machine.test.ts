@@ -18,6 +18,7 @@ import { createActor, fromPromise } from 'xstate';
 import { writeContentDocumentCache } from '../content/write-content-document-cache';
 import { network } from '../mocks/network';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readAllActivityStarts } from '../submission/read-all-activity-starts';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
 import type { ActivityServiceClient, ActivitySubmissionContext } from '../submission/types';
@@ -1879,6 +1880,7 @@ test('it numbers the next checkpoint from the server head once a takeover discar
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     onInvalid: () => {},
     scheduleFlush: () => {},
@@ -1932,6 +1934,7 @@ test('it numbers the next checkpoint from the server head once a sign-out discar
   const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     onInvalid: () => {},
     scheduleFlush: () => {},
@@ -1985,6 +1988,7 @@ test('it clears the run and mints behind it when the worker is evicted while a r
   };
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     onEvicted: (activityID) => {
       lifecycle.current?.().send({ activityID, type: 'SUBMITTER_EVICTED' });
@@ -2237,7 +2241,9 @@ test('it delivers no start that a continuation held at its write mints, once a t
     ),
   );
 
-  await expect(context.getClient().getCurrentActivity({ avatarID: viewer.avatar.id })).toReject();
+  await expect(
+    context.getClient().getLatestActivityProgress({ avatarID: viewer.avatar.id }),
+  ).toReject();
 
   held.release();
 

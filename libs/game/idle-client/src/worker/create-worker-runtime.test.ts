@@ -16,7 +16,7 @@ import { http } from 'msw';
 import invariant from 'tiny-invariant';
 import { writeContentDocumentCache } from '../content/write-content-document-cache';
 import { network } from '../mocks/network';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeFailureActionCache } from '../submission/write-failure-action-cache';
 import { writeNodeAnchor } from '../submission/write-node-anchor';
@@ -595,9 +595,9 @@ test('it cancels an in-flight resync read on stop() without stopping the row bac
 
   expect(row.status).toBe('active');
 
-  const pendingStop = await readPendingStopIntent();
+  const pendingStops = await readPendingStopIntents();
 
-  expect(pendingStop).toBeUndefined();
+  expect(pendingStops).toStrictEqual([]);
 });
 
 test('it resets the displaced simulation and broadcasts WriterDisplaced on a session eviction', async () => {

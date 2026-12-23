@@ -1,3 +1,4 @@
+import type { TraceContext } from '@vers/trace';
 import invariant from 'tiny-invariant';
 import type { ActorRef, Snapshot } from 'xstate';
 import { assign, enqueueActions, raise, setup } from 'xstate';
@@ -5,6 +6,7 @@ import { buildMachineTypes } from './build-machine-types';
 import { buildRetryBackoffMS } from './build-retry-backoff-ms';
 import { FLUSH_STALL_THRESHOLD } from './constants';
 import type { IngestActivityStartOutcome } from './ingest-activity-start';
+import type { Outbox } from './outbox';
 import type { FlushOutcome } from './run-checkpoint-flush-attempt';
 import { runCheckpointFlushAttempt } from './run-checkpoint-flush-attempt';
 import { subscribeToShutdownAbort } from './subscribe-to-shutdown-abort';
@@ -22,6 +24,7 @@ interface CheckpointActivityContext {
   readonly activityID: string;
   readonly client: Pick<ActivityServiceClient, 'trackActivityProgress'>;
   readonly consecutiveFlushFailures: number;
+  readonly createTrace: () => TraceContext;
   readonly expectedHead: number;
   readonly flushPending: boolean;
   readonly holdCause: HoldCause;
@@ -29,6 +32,7 @@ interface CheckpointActivityContext {
     | ((activityID: string) => Promise<IngestActivityStartOutcome>)
     | undefined;
   readonly latestQueuedVersion: number | undefined;
+  readonly outbox: Outbox;
   readonly onAcked: ((activityID: string, appendedHead: number) => void) | undefined;
   readonly onActivityEnded: ((activityID: string) => void) | undefined;
   readonly onCapped: ((activityID: string, appendedHead: number) => void) | undefined;
@@ -48,6 +52,7 @@ interface CheckpointActivityContext {
 }
 
 export interface CheckpointActivityInput {
+  readonly createTrace: () => TraceContext;
   readonly activityID: string;
   readonly client: Pick<ActivityServiceClient, 'trackActivityProgress'>;
   readonly expectedHead: number;
@@ -55,6 +60,7 @@ export interface CheckpointActivityInput {
     | ((activityID: string) => Promise<IngestActivityStartOutcome>)
     | undefined;
   readonly latestQueuedVersion: number | undefined;
+  readonly outbox: Outbox;
   readonly onAcked: ((activityID: string, appendedHead: number) => void) | undefined;
   readonly onActivityEnded: ((activityID: string) => void) | undefined;
   readonly onCapped: ((activityID: string, appendedHead: number) => void) | undefined;
@@ -154,6 +160,8 @@ export const checkpointActivityMachine = setup({
     holdCause: 'transport',
     ingestActivityStart: args.input.ingestActivityStart,
     latestQueuedVersion: args.input.latestQueuedVersion,
+    createTrace: args.input.createTrace,
+    outbox: args.input.outbox,
     onAcked: args.input.onAcked,
     onActivityEnded: args.input.onActivityEnded,
     onCapped: args.input.onCapped,
@@ -187,6 +195,8 @@ export const checkpointActivityMachine = setup({
           client: args.context.client,
           expectedHead: args.context.expectedHead,
           ingestActivityStart: args.context.ingestActivityStart,
+          createTrace: args.context.createTrace,
+          outbox: args.context.outbox,
           onAcked: args.context.onAcked,
           onActivityEnded: args.context.onActivityEnded,
           onCapped: args.context.onCapped,

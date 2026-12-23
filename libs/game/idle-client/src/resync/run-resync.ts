@@ -1,9 +1,10 @@
 import { isDefinedError, safe } from '@orpc/client';
 import type { ActivityData } from '@vers/contract-activity';
 import type { ActivityInput, AvatarData, SimulationInputSource } from '@vers/idle-core';
+import { systemClock } from '@zgeoff/std';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
-import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
-import type { ActivityServiceClient } from '../submission/types';
+import type { Outbox } from '../submission/outbox';
+import type { ActivityServiceClient, LastPlayedPreference } from '../submission/types';
 import { planResync } from './plan-resync';
 import { runFastForward } from './run-fast-forward';
 import type { FastForwardProgress, LatestActivityProgress, ResyncResult } from './types';
@@ -17,6 +18,10 @@ interface RunResyncOptions {
 
   readonly capMs?: number;
 
+  readonly createID: () => string;
+
+  readonly outbox: Outbox;
+
   readonly claimWriter?: boolean;
 
   readonly client: Pick<
@@ -24,7 +29,12 @@ interface RunResyncOptions {
     'advanceActivity' | 'getLatestActivityProgress' | 'resumeActivity'
   >;
 
+  // sends the starts still waiting on this device, and answers whether the server took any
+  readonly deliverWaitingStarts?: () => Promise<boolean>;
+
   readonly isActivityLive?: (activityID: string) => boolean;
+
+  readonly now?: () => number;
 
   readonly onProgress?: (progress: FastForwardProgress) => void;
 
@@ -35,6 +45,9 @@ interface RunResyncOptions {
   readonly signal?: AbortSignal;
 
   readonly submitter: CheckpointSubmitter;
+
+  // saves the start of the fight that was due when the tab died, and answers whether there was one
+  readonly writeOwedStart?: (progress: LatestActivityProgress) => Promise<boolean>;
 }
 
 export async function runResync(options: Readonly<RunResyncOptions>): Promise<ResyncResult> {
@@ -57,7 +70,18 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
     isLive = false;
   }
 
-  const drained = isLive ? false : await drainQueuedCheckpoints(options.submitter, first);
+  const drained = isLive
+    ? false
+    : await drainQueuedCheckpoints(options.outbox, options.submitter, first);
+
+  // a start waits while the server still holds the activity before it as active, so the queue just
+  // drained can be what it waited for, and the activity it adds is the one to plan against
+  const deliveredStart = !isLive && (await options.deliverWaitingStarts?.()) === true;
+
+  if (deliveredStart) {
+    return runResync(options);
+  }
+
   let progress = drained ? await readLatestProgress(options) : first;
 
   if (progress === null) {
@@ -95,7 +119,16 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
 
   await options.onProgressFetched?.(progress);
 
+  const isOwedStart = !isLive && (await options.writeOwedStart?.(progress)) === true;
+
+  if (isOwedStart && (await options.deliverWaitingStarts?.()) === true) {
+    return runResync(options);
+  }
+
+  const lastPlayed = await options.outbox.readLastPlayed();
+
   const plan = planResync({
+    awayMs: pickAwayMs(progress, lastPlayed, (options.now ?? systemClock.now)()),
     mayWrite,
     progress,
     ...(options.capMs !== undefined && { capMs: options.capMs }),
@@ -113,9 +146,12 @@ export async function runResync(options: Readonly<RunResyncOptions>): Promise<Re
 
   const report = await runFastForward({
     budgetMs: plan.budgetMs,
+    createID: options.createID,
     loadSimulationInput: options.loadSimulationInput,
     client: options.client,
     progress,
+    writeStop: (activityID) =>
+      options.outbox.writePendingStopIntent({ activityID, avatarID: options.avatarID }),
     ...(options.onProgress !== undefined && { onProgress: options.onProgress }),
   });
 
@@ -143,10 +179,15 @@ async function readLatestProgress(
 }
 
 async function drainQueuedCheckpoints(
+  outbox: Outbox,
   submitter: CheckpointSubmitter,
   progress: Readonly<LatestActivityProgress>,
 ): Promise<boolean> {
-  const pending = await readQueuedCheckpoints(progress.activity.id);
+  // a reply that a closed tab never heard leaves rows queued that the server already holds, and it
+  // refuses a batch that starts with them
+  await outbox.removeConfirmedCheckpoints(progress.activity.id, progress.appendedHead);
+
+  const pending = await outbox.readQueuedCheckpoints(progress.activity.id);
 
   if (pending.length === 0) {
     return false;
@@ -161,7 +202,7 @@ async function drainQueuedCheckpoints(
     startChainIndex: progress.activity.startChainIndex,
   });
 
-  const remaining = await readQueuedCheckpoints(progress.activity.id);
+  const remaining = await outbox.readQueuedCheckpoints(progress.activity.id);
 
   if (remaining.length > 0) {
     throw new Error('queued checkpoints could not be delivered before planning a resync');
@@ -185,4 +226,16 @@ async function claimActivityWriter(
   }
 
   return activity;
+}
+
+// a record of any other head says nothing here: another device played past it, or this one never did
+function pickAwayMs(
+  progress: Readonly<LatestActivityProgress>,
+  lastPlayed: LastPlayedPreference | undefined,
+  nowMs: number,
+): number | undefined {
+  const isHead =
+    lastPlayed?.activityID === progress.activity.id && lastPlayed.version === progress.appendedHead;
+
+  return isHead ? nowMs - lastPlayed.playedAtMs : undefined;
 }

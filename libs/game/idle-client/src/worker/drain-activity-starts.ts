@@ -1,15 +1,12 @@
 import type { ActivityData } from '@vers/contract-activity';
-import { readAllActivityStarts } from '../submission/read-all-activity-starts';
-import { readLastStartedActivity } from '../submission/read-last-started-activity';
-import { removeActivityStart } from '../submission/remove-activity-start';
-import { removeLastStartedActivity } from '../submission/remove-last-started-activity';
-import { removeQueuedCheckpoints } from '../submission/remove-queued-checkpoints';
-import { writeLastStartedActivity } from '../submission/write-last-started-activity';
 import { ingestAndBroadcastActivityStart } from './ingest-and-broadcast-activity-start';
 import type { WorkerContext } from './types';
 
-export async function drainActivityStarts(context: WorkerContext, avatarID: string): Promise<void> {
-  const allRows = await readAllActivityStarts();
+export async function drainActivityStarts(
+  context: WorkerContext,
+  avatarID: string,
+): Promise<boolean> {
+  const allRows = await context.getOutbox().readAllActivityStarts();
 
   const rows = allRows.filter((row) => row.avatarID === avatarID);
   const ordered = sortByPredecessor(rows);
@@ -17,11 +14,13 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
   const dropped = new Set<string>();
   const deferred = new Set<string>();
 
+  let hasIngested = false;
+
   for (const row of ordered) {
     const predecessorID = row.predecessorActivityID;
 
     if (predecessorID !== null && dropped.has(predecessorID)) {
-      await removeUnverifiableStartRow(row.id);
+      await removeUnverifiableStartRow(context, row.id);
 
       dropped.add(row.id);
       continue;
@@ -47,7 +46,7 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
       // ingest already removed the pending row; clear the queued checkpoints that would
       // otherwise build onto an activity start that will never exist, and cascade to its
       // successors
-      await removeQueuedCheckpoints(row.id);
+      await context.getOutbox().removeQueuedCheckpoints(row.id);
 
       dropped.add(row.id);
       continue;
@@ -62,9 +61,13 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
       continue;
     }
 
+    hasIngested = true;
+
     // repair the durable predecessor a reload orphaned: record this drained activity start as the
     // avatar's last-started, so the next start stamps it rather than a stale or absent predecessor
-    await writeLastStartedActivity({ avatarID: row.avatarID, lastActivityID: row.id });
+    await context
+      .getOutbox()
+      .writeLastStartedActivity({ avatarID: row.avatarID, lastActivityID: row.id });
 
     await context.getSubmitter().registerActivity({
       activityID: row.id,
@@ -77,7 +80,9 @@ export async function drainActivityStarts(context: WorkerContext, avatarID: stri
     });
   }
 
-  await removeDroppedLastStarted(avatarID, dropped);
+  await removeDroppedLastStarted(context, avatarID, dropped);
+
+  return hasIngested;
 }
 
 function sortByPredecessor(rows: ReadonlyArray<ActivityData>): Array<ActivityData> {
@@ -110,18 +115,22 @@ function sortByPredecessor(rows: ReadonlyArray<ActivityData>): Array<ActivityDat
   return ordered;
 }
 
-async function removeUnverifiableStartRow(activityID: string): Promise<void> {
-  await removeActivityStart(activityID);
-  await removeQueuedCheckpoints(activityID);
+async function removeUnverifiableStartRow(
+  context: WorkerContext,
+  activityID: string,
+): Promise<void> {
+  await context.getOutbox().removeActivityStart(activityID);
+  await context.getOutbox().removeQueuedCheckpoints(activityID);
 }
 
 async function removeDroppedLastStarted(
+  context: WorkerContext,
   avatarID: string,
   dropped: ReadonlySet<string>,
 ): Promise<void> {
-  const lastStarted = await readLastStartedActivity(avatarID);
+  const lastStarted = await context.getOutbox().readLastStartedActivity(avatarID);
 
   if (lastStarted !== undefined && dropped.has(lastStarted.lastActivityID)) {
-    await removeLastStartedActivity(avatarID);
+    await context.getOutbox().removeLastStartedActivity(avatarID);
   }
 }

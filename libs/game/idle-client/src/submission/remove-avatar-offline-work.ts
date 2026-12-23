@@ -9,6 +9,7 @@ import {
   PENDING_STOP_INTENT_KEY,
   PREFERENCES_STORE_NAME,
 } from './constants';
+import { parsePendingStopIntents } from './parse-pending-stop-intents';
 import { resolveCheckpointQueueDB } from './resolve-checkpoint-queue-db';
 
 export async function removeAvatarOfflineWork(avatarIDs: ReadonlyArray<string>): Promise<void> {
@@ -43,6 +44,16 @@ export async function removeAvatarOfflineWork(avatarIDs: ReadonlyArray<string>):
     }
   };
 
+  const removeAvatarStops = async (): Promise<void> => {
+    const record = await preferenceStore.get(PENDING_STOP_INTENT_KEY);
+
+    const stops = parsePendingStopIntents(record).filter(
+      (stop) => !ownedAvatarIDs.has(stop.avatarID),
+    );
+
+    await preferenceStore.put({ stops }, PENDING_STOP_INTENT_KEY);
+  };
+
   await Promise.all([
     ...owned.map((activityID) => startStore.delete(activityID)),
     ...owned.map((activityID) => checkpointStore.delete(buildKeyPrefixRange(activityID))),
@@ -51,7 +62,7 @@ export async function removeAvatarOfflineWork(avatarIDs: ReadonlyArray<string>):
     ),
     ...avatarIDs.map((avatarID) => nodeSeedStore.delete(buildKeyPrefixRange(avatarID))),
     removeAvatarPreference(FAILURE_ACTION_PREFERENCE_KEY),
-    removeAvatarPreference(PENDING_STOP_INTENT_KEY),
+    removeAvatarStops(),
     transaction.done,
   ]);
 }

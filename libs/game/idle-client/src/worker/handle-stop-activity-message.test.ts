@@ -8,7 +8,7 @@ import * as db from '@vers/mock-services/db';
 import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import type { ActivityServiceClient } from '../submission/types';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
 import { createStubWorkerContext } from '../test-utils/create-stub-worker-context';
@@ -126,9 +126,9 @@ test('it delivers the targeted server stop and releases the intent', async () =>
   expect(stopped.status).toBe('stopped');
   expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(row.id);
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });
 
 test('it keeps the intent held when delivery fails, with the local halt already done', async () => {
@@ -150,12 +150,14 @@ test('it keeps the intent held when delivery fails, with the local halt already 
   expect(simulation.activity).toBeNull();
   expect(context.getActivity()).toBeNull();
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: activity.id,
-    avatarID: activity.avatarID,
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: activity.id,
+      avatarID: activity.avatarID,
+    },
+  ]);
 });
 
 test('it halts nothing but still delivers when no simulation is installed', async () => {
@@ -198,7 +200,7 @@ test('it ignores a stop naming an older activity than the live one', async () =>
   expect(context.getActivity()).toStrictEqual(live);
   expect(beforeStop.aborted).toBeFalse();
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
 });

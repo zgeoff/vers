@@ -9,6 +9,8 @@ import type { FastForwardProgress, FastForwardReport, LatestActivityProgress } f
 interface RunFastForwardOptions {
   readonly budgetMs: number;
 
+  readonly createID: () => string;
+
   readonly loadSimulationInput: (
     source: Readonly<SimulationInputSource>,
   ) => Promise<{ activity: ActivityInput; avatar: AvatarData }>;
@@ -19,6 +21,8 @@ interface RunFastForwardOptions {
 
   readonly onProgress?: (progress: FastForwardProgress) => void;
   readonly progress: LatestActivityProgress;
+
+  readonly writeStop: (activityID: string) => Promise<void>;
 }
 
 export async function runFastForward(
@@ -26,6 +30,7 @@ export async function runFastForward(
 ): Promise<FastForwardReport> {
   const plan = await planOfflineContinuations({
     budgetMs: options.budgetMs,
+    createID: options.createID,
     loadSimulationInput: options.loadSimulationInput,
     progress: options.progress,
   });
@@ -50,6 +55,14 @@ export async function runFastForward(
     plan.planned.map((planned) => planned.continuation),
     options.maxCheckpointsPerBatch ?? MAX_CATCH_UP_BATCH_CHECKPOINTS,
   );
+
+  const last = plan.planned.at(-1);
+
+  // the server starts a fight after every one it takes, a loss that ends the play included, and a
+  // tab that dies before it hears back must still stop that fight
+  if (plan.reason === 'aborted-on-failure' && last !== undefined) {
+    await options.writeStop(last.continuation.id);
+  }
 
   const drained = await drainOfflineBatches({
     activity: options.progress.activity,

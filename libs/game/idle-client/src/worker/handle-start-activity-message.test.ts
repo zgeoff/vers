@@ -8,6 +8,7 @@ import { createSimulation } from '@vers/idle-core';
 import { createMockActivityInput, createMockAvatarData } from '@vers/idle-core/test-utils';
 import { mockActivityService } from '@vers/mock-services/activity';
 import * as db from '@vers/mock-services/db';
+import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { writeContentDocumentCache } from '../content/write-content-document-cache';
 import { network } from '../mocks/network';
@@ -404,7 +405,7 @@ test('it abandons a superseded different-scope switch without touching the live 
   expect(context.getActivity()?.id).toBe(previous.id);
 });
 
-test('it stops a freshly minted row back durably when a stop lands mid-switch', async () => {
+test('it sends a stop for a freshly minted row and keeps no start for it when a stop lands mid-switch', async () => {
   const stopEffect = { current: () => {} };
   const stopTargets: Array<string> = [];
 
@@ -462,12 +463,31 @@ test('it stops a freshly minted row back durably when a stop lands mid-switch', 
 
   const rows = await readAllActivityStarts();
 
-  expect(rows).toHaveLength(1);
+  expect(rows).toStrictEqual([]);
+  expect(stopTargets).toStrictEqual([previous.id, expect.stringContaining('act_')]);
+});
 
-  const [minted] = rows;
+test('it keeps no start for a fight whose content cannot be loaded', async () => {
+  network.use(mockActivityService.getContentDocument.handler(() => HttpResponse.error()));
 
-  invariant(minted !== undefined, 'expected the minted row to be persisted');
+  const context = createStubWorkerContext({ bundledEngineHash: 'engine_hash_no_content' });
 
-  expect(minted.scopeID).toBe('0_0');
-  expect(stopTargets).toContain(minted.id);
+  context.registerReconstruction('avatar_no_content');
+
+  const seed = createMockNodeSeed({ avatarID: 'avatar_no_content', nodeID: '0_0' });
+
+  await writeNodeSeeds(seed.avatarID, [seed]);
+  await writeStartStamps({ keyVersion: 1, secretRef: 'worldmap', secretVersion: 1 });
+
+  const result = await handleStartActivityMessage(context, {
+    avatarID: seed.avatarID,
+    scopeID: seed.nodeID,
+    scopeType: 'world_map_node',
+  });
+
+  expect(result).toStrictEqual({ kind: 'failed' });
+
+  const starts = await readAllActivityStarts();
+
+  expect(starts).toStrictEqual([]);
 });

@@ -1,15 +1,15 @@
 import { buildUndeliveredWork } from '../submission/build-undelivered-work';
 import { collectOwnedActivityIDs } from '../submission/collect-owned-activity-ids';
-import { readAllActivityStarts } from '../submission/read-all-activity-starts';
-import { readAllQueuedCheckpoints } from '../submission/read-all-queued-checkpoints';
+import type { WorkerContext } from './types';
 import type { UndeliveredWork, UndeliveredWorkInput } from './worker-contract';
 
 export async function handleReadUndeliveredWorkMessage(
+  context: WorkerContext,
   input: Readonly<UndeliveredWorkInput>,
 ): Promise<UndeliveredWork> {
   const [starts, checkpoints] = await Promise.all([
-    readAllActivityStarts(),
-    readAllQueuedCheckpoints(),
+    context.getOutbox().readAllActivityStarts(),
+    context.getOutbox().readAllQueuedCheckpoints(),
   ]);
 
   const owned = collectOwnedActivityIDs({ avatarIDs: input.avatarIDs, checkpoints, starts });

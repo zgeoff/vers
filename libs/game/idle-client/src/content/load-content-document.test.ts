@@ -4,6 +4,7 @@ import { createMockContentDocument } from '@vers/contract-activity/test-utils';
 import { buildRPCLink } from '@vers/contract-base';
 import { resolveServiceURL } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import type { ActivityServiceClient } from '../submission/types';
 import { loadContentDocument } from './load-content-document';
 import { readCachedContentDocument } from './read-cached-content-document';
@@ -28,7 +29,11 @@ test('it returns a cached document without dispatching a fetch', async () => {
     },
   };
 
-  const document = await loadContentDocument(client, cached.contentVersion);
+  const document = await loadContentDocument(
+    client,
+    createIndexedDBOutbox(),
+    cached.contentVersion,
+  );
 
   expect(document).toStrictEqual(cached);
 });
@@ -37,7 +42,12 @@ test('it fetches and persists a document on a cache miss', async () => {
   const ctx = setupTest();
 
   const published = await db.contentDocumentCollection.create({});
-  const document = await loadContentDocument(ctx.client, published.contentVersion);
+
+  const document = await loadContentDocument(
+    ctx.client,
+    createIndexedDBOutbox(),
+    published.contentVersion,
+  );
 
   expect(document.contentVersion).toBe(published.contentVersion);
 
@@ -49,7 +59,9 @@ test('it fetches and persists a document on a cache miss', async () => {
 test('it propagates NOT_FOUND for an unpublished version', async () => {
   const ctx = setupTest();
 
-  await expect(loadContentDocument(ctx.client, 'not-a-real-version')).rejects.toMatchObject({
+  await expect(
+    loadContentDocument(ctx.client, createIndexedDBOutbox(), 'not-a-real-version'),
+  ).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });

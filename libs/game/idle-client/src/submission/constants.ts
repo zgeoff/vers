@@ -11,6 +11,7 @@ export const PENDING_ACTIVITY_STARTS_STORE_NAME = 'pending-activity-starts';
 export const START_STAMPS_KEY = 'start-stamps';
 export const FAILURE_ACTION_PREFERENCE_KEY = 'failure-action';
 export const PENDING_STOP_INTENT_KEY = 'pending-stop';
+export const LAST_PLAYED_KEY = 'last-played';
 export const LAST_STARTED_ACTIVITY_KEY = 'last-started-activity';
 export const PREFERENCES_STORE_NAME = 'preferences';
 export const LEGACY_PENDING_ACTIVITY_STARTS_STORE_NAME = 'pending-roots';

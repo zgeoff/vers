@@ -1,5 +1,6 @@
 import type { ActivityData } from '@vers/contract-activity';
 import {
+  LAST_PLAYED_KEY,
   LAST_STARTED_ACTIVITY_KEY,
   PENDING_ACTIVITY_STARTS_STORE_NAME,
   PREFERENCES_STORE_NAME,
@@ -22,6 +23,13 @@ export async function writeMintedActivityStart(row: Readonly<ActivityData>): Pro
         .put(
           { avatarID: row.avatarID, lastActivityID: row.id },
           `${LAST_STARTED_ACTIVITY_KEY}:${row.avatarID}`,
+        ),
+    () =>
+      tx
+        .objectStore(PREFERENCES_STORE_NAME)
+        .put(
+          { activityID: row.id, playedAtMs: row.createdAt.getTime(), version: 0 },
+          LAST_PLAYED_KEY,
         ),
     () => tx.objectStore(PENDING_ACTIVITY_STARTS_STORE_NAME).put(row),
   ]);

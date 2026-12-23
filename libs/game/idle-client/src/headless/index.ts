@@ -5,3 +5,8 @@ export { splitContinuationsIntoBatches } from '../resync/split-continuations-int
 export type { LatestActivityProgress } from '../resync/types';
 export { buildCheckpointBatchEntry } from '../submission/build-checkpoint-batch-entry';
 export { ENTROPY_SOURCE_SERVER_KEY } from '../submission/constants';
+export type { Outbox } from '../submission/outbox';
+export { WorkerMessageType } from '../types';
+export { createPlayClient } from '../worker/create-play-client';
+export type { PlayClient } from '../worker/create-play-client';
+export type { WorkerMessage } from '../worker/worker-to-client-message-schema';

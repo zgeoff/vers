@@ -130,19 +130,19 @@
       "limit": "204 KB"
     },
     {
-      "name": "idle shared worker (measured 241 KB gzipped)",
+      "name": "idle shared worker (measured 266 KB gzipped)",
       "path": [
         "dist/client/assets/worker-*.js",
         "!dist/client/assets/worker-election-*.js"
       ],
       "gzip": true,
-      "limit": "266 KB"
+      "limit": "293 KB"
     },
     {
-      "name": "idle dedicated worker (measured 243 KB gzipped)",
+      "name": "idle dedicated worker (measured 268 KB gzipped)",
       "path": "dist/client/assets/worker-election-*.js",
       "gzip": true,
-      "limit": "268 KB"
+      "limit": "295 KB"
     },
     {
       "name": "all client scripts (measured 1264 KB gzipped)",

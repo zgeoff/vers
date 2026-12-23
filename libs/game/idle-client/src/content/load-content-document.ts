@@ -1,14 +1,14 @@
 import type { ContentDocument } from '@vers/contract-activity';
+import type { Outbox } from '../submission/outbox';
 import type { ActivityServiceClient } from '../submission/types';
-import { readCachedContentDocument } from './read-cached-content-document';
-import { writeContentDocumentCache } from './write-content-document-cache';
 
 export async function loadContentDocument(
   client: Pick<ActivityServiceClient, 'getContentDocument'>,
+  outbox: Pick<Outbox, 'readCachedContentDocument' | 'writeContentDocumentCache'>,
   contentVersion: string,
   signal?: AbortSignal,
 ): Promise<ContentDocument> {
-  const cached = await readCachedContentDocument(contentVersion);
+  const cached = await outbox.readCachedContentDocument(contentVersion);
 
   if (cached !== undefined) {
     return cached;
@@ -18,7 +18,7 @@ export async function loadContentDocument(
 
   const document = await client.getContentDocument({ contentVersion }, callOptions);
 
-  await writeContentDocumentCache(document);
+  await outbox.writeContentDocumentCache(document);
 
   return document;
 }

@@ -81,6 +81,11 @@ export async function runSimulation(
     remainingBudgetMs,
   });
 
+  // a reopen starts the fight that a dying tab never got to, and none is due here
+  if (action !== 'start-next') {
+    await context.getOutbox().removeLastPlayed(activityID);
+  }
+
   if (action === 'stop') {
     simulation.stopActivity();
 

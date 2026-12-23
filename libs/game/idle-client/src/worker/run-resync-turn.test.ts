@@ -1,5 +1,6 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import type { ErrorEvent } from '@sentry/browser';
+import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
 import { createMockEncounterContent } from '@vers/game-utils/test-utils';
 import type { ActivityCheckpoint } from '@vers/idle-core';
@@ -19,16 +20,24 @@ import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
 import type { CheckpointSubmitter } from '../submission/create-checkpoint-submitter';
 import { createCheckpointSubmitter } from '../submission/create-checkpoint-submitter';
+import { createIndexedDBOutbox } from '../submission/create-indexeddb-outbox';
 import { readFailureActionCache } from '../submission/read-failure-action-cache';
-import { readPendingStopIntent } from '../submission/read-pending-stop-intent';
+import { readLastStartedActivity } from '../submission/read-last-started-activity';
+import { readNodeSeed } from '../submission/read-node-seed';
+import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import { readQueuedCheckpoints } from '../submission/read-queued-checkpoints';
+import { removeActivityStart } from '../submission/remove-activity-start';
 import type { ActivityServiceClient } from '../submission/types';
 import { writeFailureActionCache } from '../submission/write-failure-action-cache';
+import { writeLastStartedActivity } from '../submission/write-last-started-activity';
+import { writeMintedActivityStart } from '../submission/write-minted-activity-start';
+import { writeNodeSeeds } from '../submission/write-node-seeds';
 import { writePendingStopIntent } from '../submission/write-pending-stop-intent';
 import { writeQueuedCheckpoint } from '../submission/write-queued-checkpoint';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
 import { createStubWorkerContext } from '../test-utils/create-stub-worker-context';
 import { createMockCheckpointBatchEntry } from '../test-utils/factories/create-mock-checkpoint-batch-entry';
+import { createMockNodeSeed } from '../test-utils/factories/create-mock-node-seed';
 import { createMockStartedCheckpoint } from '../test-utils/factories/create-mock-started-checkpoint';
 import { WorkerMessageType } from '../types';
 import { runResyncTurn } from './run-resync-turn';
@@ -49,6 +58,7 @@ async function setupTest(config: Readonly<SetupTestConfig>) {
   let capturedFlush: (() => Promise<void>) | undefined;
 
   const submitter = createCheckpointSubmitter({
+    outbox: createIndexedDBOutbox(),
     client,
     onInvalid: mock<(activityID: string, reason: string) => void>(),
     scheduleFlush: (flush) => {
@@ -952,12 +962,14 @@ test('it fails the resync as unreconstructed while a raised stop is undelivered 
 
   expect(ctx.context.getSimulation().activity).toBeNull();
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toStrictEqual({
-    activityID: 'activity_stopped',
-    avatarID: viewer.avatar.id,
-  });
+  expect(intents).toStrictEqual([
+    {
+      activityID: 'activity_stopped',
+      avatarID: viewer.avatar.id,
+    },
+  ]);
 });
 
 test('it delivers the held stop before planning, leaving the stopped run cleared', async () => {
@@ -974,9 +986,9 @@ test('it delivers the held stop before planning, leaving the stopped run cleared
 
   expect(stopped.status).toBe('stopped');
 
-  const intent = await readPendingStopIntent();
+  const intents = await readPendingStopIntents();
 
-  expect(intent).toBeUndefined();
+  expect(intents).toStrictEqual([]);
   expect(ctx.context.getSimulation().activity).toBeNull();
 });
 
@@ -997,6 +1009,7 @@ test('it abandons the install when a stop lands mid-resync', async () => {
         isWriter: true,
         optimisticBuild: { level: 1, xp: 0 },
         serverTime: new Date(),
+        simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
         verifiedHead: 0,
       };
     }),
@@ -1082,6 +1095,7 @@ test('it broadcasts the displacement and clears a live sim the writer was taken 
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
   );
@@ -1147,6 +1161,7 @@ test('it holds a claiming request behind an in-flight resync and claims once it 
       isWriter: false,
       optimisticBuild: { level: 1, xp: 0 },
       serverTime: new Date(),
+      simBudgetMs: OFFLINE_PROGRESS_CAP_MS,
       verifiedHead: 0,
     })),
     mockActivityService.resumeActivity.handler((opts) => {
@@ -1275,4 +1290,165 @@ test('it clears a moot displacement once the fetched run is no longer active', a
 
   expect(ctx.context.getWriterDisplacedActivityID()).toBeNull();
   expect(ctx.context.getSubmitter().isEvicted(activity.id)).toBeFalse();
+});
+
+test('it resends only the checkpoints the server lacks after a reload', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const activity = await db.activityCollection.create({
+    appendedHead: 2,
+    avatarID: viewer.avatar.id,
+    startedAt: new Date(),
+  });
+
+  const sent: Array<ReadonlyArray<number>> = [];
+
+  network.use(
+    mockActivityService.trackActivityProgress.handler((opts) => {
+      sent.push(opts.input.checkpoints.map((checkpoint) => checkpoint.version));
+
+      return { appendedHead: 3 };
+    }),
+  );
+
+  await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 1 }));
+  await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 2 }));
+  await writeQueuedCheckpoint(activity.id, createMockCheckpointBatchEntry({ version: 3 }));
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  expect(sent).toStrictEqual([[3]]);
+});
+
+test('it keeps the checkpoints of a fight whose start is still waiting', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const ended = await db.activityCollection.create({
+    avatarID: viewer.avatar.id,
+    startedAt: new Date(),
+    status: 'stopped',
+  });
+
+  const waiting = createMockActivityData({
+    avatarID: viewer.avatar.id,
+    id: 'act_waiting',
+    predecessorActivityID: ended.id,
+    startKey: 'start_waiting',
+  });
+
+  // the server defers the start, so its play has to outlive this resync
+  network.use(
+    mockActivityService.advanceActivity.handler((opts) => {
+      throw opts.errors.CONFLICT({
+        data: {
+          activityID: waiting.id,
+          appendedHead: 0,
+          avatarID: viewer.avatar.id,
+          reason: 'active-run-exists',
+        },
+      });
+    }),
+  );
+
+  await writeMintedActivityStart(waiting);
+  await writeQueuedCheckpoint(waiting.id, createMockCheckpointBatchEntry({ version: 1 }));
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  const kept = await readQueuedCheckpoints(waiting.id);
+
+  expect(kept).toHaveLength(1);
+});
+
+test('it moves the cached place on after a catch-up', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  // this seed's fight ends after 60 s, so a 63 s gap finishes it and starts the next one
+  const activity = await db.activityCollection.create({
+    appendedHead: 0,
+    avatarID: viewer.avatar.id,
+    seed: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa6072',
+    startedAt: new Date(Date.now() - 63_000),
+  });
+
+  await writeNodeSeeds(viewer.avatar.id, [
+    createMockNodeSeed({
+      anchor: { chainIndex: activity.startChainIndex, nextSeed: activity.seed },
+      nodeID: activity.scopeID,
+    }),
+  ]);
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  const next = db.activityCollection.findFirst((query) =>
+    query.where({ avatarID: viewer.avatar.id, status: 'active' }),
+  );
+
+  const cached = await readNodeSeed(viewer.avatar.id, activity.scopeID);
+
+  invariant(next !== undefined, 'the catch-up leaves its last fight active');
+
+  expect(next.id).not.toBe(activity.id);
+  expect(cached?.anchor).toStrictEqual({ chainIndex: next.startChainIndex, nextSeed: next.seed });
+});
+
+test('it moves the cached place to a fight the server continued without the device hearing', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const activity = await db.activityCollection.create({
+    appendedHead: 0,
+    avatarID: viewer.avatar.id,
+    startChainIndex: 12,
+    startedAt: new Date(),
+  });
+
+  await writeNodeSeeds(viewer.avatar.id, [
+    createMockNodeSeed({
+      anchor: { chainIndex: 2, nextSeed: 'seed_behind' },
+      nodeID: activity.scopeID,
+    }),
+  ]);
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, true);
+
+  const cached = await readNodeSeed(viewer.avatar.id, activity.scopeID);
+
+  expect(ctx.context.getActivity()?.id).toBe(activity.id);
+  expect(cached?.anchor).toStrictEqual({ chainIndex: 12, nextSeed: activity.seed });
+});
+
+test('it forgets the last fight started when the server holds no fight for the avatar', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  await writeLastStartedActivity({ avatarID: viewer.avatar.id, lastActivityID: 'act_deleted' });
+  await runResyncTurn(ctx.context, viewer.avatar.id, false);
+
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toBeUndefined();
+});
+
+test('it keeps the last fight started when its start lands during a resync that found no fight', async () => {
+  const viewer = await createViewer();
+  const ctx = await setupTest({ userID: viewer.user.id });
+
+  const start = createMockActivityData({ avatarID: viewer.avatar.id, id: 'act_first' });
+
+  await writeMintedActivityStart(start);
+
+  network.use(
+    mockActivityService.getLatestActivityProgress.handler(async (opts) => {
+      await removeActivityStart('act_first');
+
+      throw opts.errors.NOT_FOUND({ data: {} });
+    }),
+  );
+
+  await runResyncTurn(ctx.context, viewer.avatar.id, false);
+
+  await expect(readLastStartedActivity(viewer.avatar.id)).resolves.toStrictEqual({
+    avatarID: viewer.avatar.id,
+    lastActivityID: 'act_first',
+  });
 });

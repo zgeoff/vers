@@ -10,6 +10,7 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import { loadOptimisticBuild } from '../load-optimistic-build';
+import { pickSimTimeCreditRate } from '../pick-sim-time-credit-rate';
 import type { EmptyErrorPayload, MissingSessionPayload } from '../types';
 import { toActivityData } from './to-activity-data';
 import { toCheckpointData } from './to-checkpoint-data';
@@ -34,22 +35,33 @@ interface ReadLatestActivityProgressResult {
   readonly isWriter: boolean;
   readonly optimisticBuild: BuildSnapshot;
   readonly serverTime: Date;
+  readonly simBudgetMs: number;
   readonly verifiedHead: number;
 }
 
+interface ReadLatestActivityProgressDeps {
+  readonly db: Kysely<DB>;
+  readonly simTimeCapMs: number;
+}
+
 export async function readLatestActivityProgress(
-  db: Kysely<DB>,
+  deps: ReadLatestActivityProgressDeps,
   opts: ReadLatestActivityProgressOpts,
 ): Promise<ReadLatestActivityProgressResult> {
   if (opts.context.actingUserID === null) {
     throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
   }
 
-  const row = await db
+  const row = await deps.db
     .selectFrom('activities')
     .innerJoin('avatars', 'avatars.id', 'activities.avatarId')
     .selectAll('activities')
-    .select('avatars.failureAction')
+    .select([
+      'avatars.failureAction',
+      'avatars.isQa',
+      'avatars.simBudgetMs',
+      'avatars.simMeteredAt',
+    ])
 
     // Cast to the row's timestamp column type so the driver parses the clock and the activity's
     // timestamps identically regardless of session timezone — clients subtract the two.
@@ -66,7 +78,7 @@ export async function readLatestActivityProgress(
   const anchor =
     row.verifiedHead === 0
       ? undefined
-      : await db
+      : await deps.db
           .selectFrom('activityCheckpoints')
           .selectAll()
           .where('activityId', '=', row.id)
@@ -75,7 +87,13 @@ export async function readLatestActivityProgress(
 
   // the snapshot admission would re-author for the avatar's next start, so a device holding no
   // record of the previous run mints from the server's own fold
-  const optimistic = await loadOptimisticBuild(db, opts.input.avatarID);
+  const optimistic = await loadOptimisticBuild(deps.db, opts.input.avatarID);
+
+  const serverTime = z.date().parse(row.serverTime);
+
+  const accruedMs =
+    Number(row.simBudgetMs) +
+    (serverTime.getTime() - row.simMeteredAt.getTime()) * pickSimTimeCreditRate(row);
 
   return {
     activity: toActivityData(row),
@@ -84,7 +102,8 @@ export async function readLatestActivityProgress(
     failureAction: row.failureAction,
     isWriter: row.writerSessionId === null || row.writerSessionId === opts.context.actingSessionID,
     optimisticBuild: { level: buildLevelFromXP(optimistic.totalXP), xp: optimistic.totalXP },
-    serverTime: z.date().parse(row.serverTime),
+    serverTime,
+    simBudgetMs: Math.max(0, Math.floor(Math.min(deps.simTimeCapMs, accruedMs))),
     verifiedHead: row.verifiedHead,
   };
 }

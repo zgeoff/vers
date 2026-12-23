@@ -176,6 +176,7 @@ async function planReturn(player: ConnectedPlayer, offlineMs: number): Promise<P
   });
 
   const plan = await planOfflineContinuations({
+    createID: createId,
     budgetMs: offlineMs,
     loadSimulationInput: (source) =>
       Promise.resolve(

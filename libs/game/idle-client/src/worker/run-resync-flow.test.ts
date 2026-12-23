@@ -394,7 +394,21 @@ test('it keeps a recorded run that is still an undelivered start ahead of the fe
     buildSnapshot: { level: buildLevelFromXP(436), xp: 436 },
     id: 'act_pending_local',
     predecessorActivityID: closed.id,
+    startKey: 'start_pending_local',
   });
+
+  network.use(
+    mockActivityService.advanceActivity.handler((opts) => {
+      throw opts.errors.CONFLICT({
+        data: {
+          activityID: pending.id,
+          appendedHead: 0,
+          avatarID: viewer.avatar.id,
+          reason: 'active-run-exists',
+        },
+      });
+    }),
+  );
 
   await writeActivityStart(pending);
   await writeLastStartedActivity({ avatarID: viewer.avatar.id, lastActivityID: pending.id });
@@ -536,4 +550,29 @@ test('it reports the catch-up as unreconstructed when the rebuilt stream diverge
 
   expect(statuses).toStrictEqual([{ avatarID: viewer.avatar.id, kind: 'unreconstructed' }]);
   expect(context.hasReconstructed(viewer.avatar.id)).toBe(false);
+});
+
+test('it reports nothing settled once the worker has shut down', async () => {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
+  const context = createStubWorkerContext({ client });
+
+  const shutdown = new AbortController();
+
+  const signals: FlowSignals = { cancel: shutdown.signal, stop: context.getStopSignal() };
+
+  await runResyncFlow(
+    {
+      ...context,
+      registerReconstruction: () => {
+        shutdown.abort();
+      },
+    },
+    viewer.avatar.id,
+    false,
+    signals,
+  );
+
+  expect(context.getBroadcasts()).toStrictEqual([]);
 });

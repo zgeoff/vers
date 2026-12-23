@@ -2,7 +2,6 @@ import type { ActivityData } from '@vers/contract-activity';
 import type { Simulation } from '@vers/idle-core';
 import { buildSimulationInput } from '@vers/idle-core';
 import { loadContentDocument } from '../content/load-content-document';
-import { removeMintedActivityStart } from '../submission/remove-minted-activity-start';
 import { loadActivityStart } from './load-activity-start';
 import { resetSimulation } from './reset-simulation';
 import type { FlowSignals, WorkerContext } from './types';
@@ -39,7 +38,7 @@ export async function runContinuation(
   await context.writeMintedActivityStart(row);
 
   if (signals.stop.aborted) {
-    await removeMintedActivityStart(row);
+    await context.getOutbox().removeMintedActivityStart(row);
 
     return;
   }
@@ -60,7 +59,7 @@ export async function runContinuation(
       throw error;
     }
 
-    await removeMintedActivityStart(row);
+    await context.getOutbox().removeMintedActivityStart(row);
   }
 }
 
@@ -80,6 +79,7 @@ async function startContinuationFrom(
 ): Promise<void> {
   const document = await loadContentDocument(
     context.getClient(),
+    context.getOutbox(),
     row.contentVersion,
     signals.cancel,
   );
@@ -87,7 +87,7 @@ async function startContinuationFrom(
   // a cached document resolves without consulting the signal, so a stop that landed during the
   // load is re-checked here: installing would revive the run the player just ended
   if (signals.stop.aborted) {
-    await removeMintedActivityStart(row);
+    await context.getOutbox().removeMintedActivityStart(row);
 
     return;
   }
