@@ -216,6 +216,56 @@ test('it settles the pending session read before it fails on a user read refusal
   expect(answered).toStrictEqual(['user', 'session']);
 });
 
+test('it fails with the first refusal when both pending 2FA reads are refused', async () => {
+  const user = await db.userCollection.create({});
+
+  await db.verificationCollection.create({ code: '999999', target: user.id, type: '2fa' });
+
+  const pendingSession = await db.sessionCollection.create({ userID: user.id, verified: false });
+
+  const mockUser = buildContractMock({
+    baseUrl: SERVICE_URLS.user,
+    contract: userContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  const mockSession = buildContractMock({
+    baseUrl: SERVICE_URLS.session,
+    contract: sessionContract,
+    resolveContext: () => ({ actingUserID: user.id }),
+  });
+
+  const answered: Array<string> = [];
+
+  network.use(
+    mockUser.getUser.handler(async () => {
+      await waitFor(() => {
+        invariant(answered.includes('session'));
+      });
+
+      throw new ORPCError('FORBIDDEN');
+    }),
+    mockSession.getSession.handler(() => {
+      answered.push('session');
+      throw new ORPCError('BAD_REQUEST');
+    }),
+  );
+
+  const promise = withRequestContext(
+    {
+      cookies: {
+        en_verification: {
+          [VERIFY_SESSION_KEYS.login2FA.sessionID]: pendingSession.id,
+          [VERIFY_SESSION_KEYS.login2FA.target]: user.id,
+        },
+      },
+    },
+    () => verifyOTPHandler(buildFormData({ code: '999999', target: user.id, type: '2fa' })),
+  );
+
+  await expect(promise).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+});
+
 test('it rejects a 2FA login carrying a target other than the pending session owner', async () => {
   const victim = await db.userCollection.create({});
   const attacker = await db.userCollection.create({});

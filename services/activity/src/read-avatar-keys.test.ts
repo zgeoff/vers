@@ -118,6 +118,35 @@ test('it settles the roll key request before it fails on a scope secret refusal'
   expect(answered).toStrictEqual(['scopeSecret', 'rollKey']);
 });
 
+test('it fails with the first keys refusal when both reads are refused', async () => {
+  const ctx = await setupTest();
+
+  const answered: Array<string> = [];
+
+  network.use(
+    mockKeysService.deriveAvatarKey.handler(async () => {
+      await waitFor(() => {
+        invariant(answered.includes('scopeSecret'));
+      });
+
+      throw new ORPCError('FORBIDDEN');
+    }),
+    mockKeysService.deriveScopeSecret.handler(() => {
+      answered.push('scopeSecret');
+      throw new ORPCError('NOT_FOUND');
+    }),
+  );
+
+  const reading = readAvatarKeys(ctx.keysClient, {
+    avatarID: 'avatar_heron',
+    keyVersion: 1,
+    secretRef: 'worldmap',
+    secretVersion: 9,
+  });
+
+  await expect(reading).rejects.toThrowWithMessage(Error, 'the keys service failed: NOT_FOUND 404');
+});
+
 test('it asks the keys service for the roll key of the trade population at the given version', async () => {
   const ctx = await setupTest();
 

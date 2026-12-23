@@ -16,22 +16,7 @@ export async function run2FA(ctx: Readonly<RunVerificationContext>): Promise<nev
     throw redirect({ href: '/login' });
   }
 
-  // settle both reads before the outcome, so no request outlives the call when the other fails
-  const [userRead, sessionRead] = await Promise.allSettled([
-    userClient.getUser({ id: ctx.target }),
-    sessionClient.getSession({ id: sessionID }, { context: { actingUserID: ctx.target } }),
-  ]);
-
-  if (userRead.status === 'rejected') {
-    throw userRead.reason;
-  }
-
-  if (sessionRead.status === 'rejected') {
-    throw sessionRead.reason;
-  }
-
-  const user = userRead.value;
-  const session = sessionRead.value;
+  const [user, session] = await readLoginTarget(ctx.target, sessionID);
 
   if (user === null || session === null || session.userID !== ctx.target) {
     throw redirect({ href: '/login' });
@@ -43,4 +28,20 @@ export async function run2FA(ctx: Readonly<RunVerificationContext>): Promise<nev
   });
 
   return runSessionSignIn({ email: user.email, redirectTo: ctx.redirectTo, session });
+}
+
+async function readLoginTarget(target: string, sessionID: string) {
+  const reads = [
+    userClient.getUser({ id: target }),
+    sessionClient.getSession({ id: sessionID }, { context: { actingUserID: target } }),
+  ] as const;
+
+  try {
+    return await Promise.all(reads);
+  } catch (error) {
+    // the first failure is the outcome, but no request may outlive the call
+    await Promise.allSettled(reads);
+
+    throw error;
+  }
 }
