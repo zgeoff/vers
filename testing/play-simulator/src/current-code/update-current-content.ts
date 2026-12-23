@@ -10,7 +10,7 @@ import invariant from 'tiny-invariant';
 export async function updateCurrentContent(db: Kysely<DB>): Promise<void> {
   const contentVersion = await readCurrentContentVersion(db);
 
-  invariant(contentVersion, 'the migrations publish the first rules');
+  invariant(contentVersion !== undefined, 'the migrations publish the first rules');
 
   const document = await readContentDocument(db, contentVersion);
 

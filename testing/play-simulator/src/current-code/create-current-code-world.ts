@@ -227,7 +227,7 @@ export async function createCurrentCodeWorld(
     const [failure] = [...lateFailures.splice(0), ...failures];
 
     if (failure !== undefined) {
-      throw failure;
+      throw new Error('the setup failed, for the reason in the cause', { cause: failure });
     }
   };
 
