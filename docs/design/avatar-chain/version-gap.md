@@ -2,9 +2,8 @@
 
 A version of today's game misses changes to the weapon, to life per level and to the encounter roll,
 so honest play can be checked against numbers it wasn't played with. This work puts them all under
-the version. It also fixes what happens when a version ends while a player has a fight open, and it
-stops the live version from ending at all. It works on today's activities and checkpoints, and needs
-nothing else in this folder.
+the version. It also fixes what happens when a version ends while a player has a fight open. It
+works on today's activities and checkpoints, and needs nothing else in this folder.
 
 ## Shape
 
@@ -56,21 +55,6 @@ const ReplaySegmentInputSchema = z.object({
 const BuildSnapshotSchema = z.object({ xp: z.int() });
 ```
 
-### When a version ends
-
-```ts
-// @vers/sim-registry: sim_versions.retained_until becomes nullable, and null means live
-
-await upsertSimVersion(db, input); // in one transaction:
-// the deployed version's row → retained_until: null
-// every other row that has no date → retained_until: now + retentionDays
-
-isSimVersionEnded(row, now); // → true when the row is pruned, or its date has passed
-```
-
-Today the deploy gives the live version a date 3 days ahead, and only a deploy that changes the
-replay service moves it. After 3 days without one, the server refuses every start.
-
 ## Constraints
 
 **What a version covers:**
@@ -83,14 +67,11 @@ replay service moves it. After 3 days without one, the server refuses every star
 
 **When a version ends:**
 
-- The live version has no end date. Its days start when another version replaces it.
+- The live version never ends by its date, as today.
 - The date stops new starts and new continuations, and nothing else. The replay service replays
   every version that isn't pruned, so a fight that opened in time is always paid.
 - The daily sweep keeps a version while an active activity names it, and doesn't fail because of it.
   Unproved steps still make it fail, as today.
-- Everything that reads an end date reads an empty one as live.
-- A deploy that brings back an older version makes it live again, even when its image and its
-  provider app are unchanged.
 
 **A continuation under an ended version:**
 
@@ -114,8 +95,8 @@ replay service moves it. After 3 days without one, the server refuses every star
 
 **The migration:**
 
-- It gives every row of `sim_versions` an end date of now, and leaves its status alone. The daily
-  sweep then removes the old provider apps.
+- It marks every row of `sim_versions` as pruned. A date wouldn't end the live version, and the next
+  deploy would restart its days.
 - It rejects every activity that is active, parked or quarantined, whatever it had proved, and every
   other one with a checkpoint still unproved.
 - It moves each chain's verified anchor to the furthest proved position on that chain, and its
@@ -140,11 +121,13 @@ to production and closes play there, so it needs the owner's go-ahead when it me
 4. Record the test corpus once more. Where a case's XP is too low for its level, raise it to the
    lowest for that level. Every other case keeps its XP, so the two at the level-up threshold still
    test it.
-5. Make the end date empty for the live version, in the deploy and in everything that reads it.
-6. Refuse a continuation under an ended version, and stop a fight from another one, on the server
-   and the device.
-7. Write the migration.
-8. Update the architecture docs that describe replay, reconcile and the build snapshot.
+5. Refuse a continuation under an ended version, and stop a fight from another one, on the server
+   and the device. Let the replay service and the sweep keep a version for a fight that is still
+   open.
+6. Write the migration, and update the architecture docs that describe replay, reconcile and the
+   build snapshot.
+7. After the deploy, run the migration's statements once more for the old versions, and delete their
+   provider apps by hand. The sweep deletes only the apps of versions it prunes itself.
 
 ## Tests
 
@@ -153,8 +136,6 @@ to production and closes play there, so it needs the owner's go-ahead when it me
 - **The gap:** record a fight in a copy of the engine with another weapon. A provider process runs
   that copy, and the service runs the unchanged engine. The two must give the fight different XP,
   and it must settle at the copy's.
-- **The live version:** 30 days after its last deploy, a start is admitted, and a sweep keeps it.
-  Once it is replaced, starts are taken for `retentionDays` and then refused.
 - **A late close:** it arrives after its version's date and after a sweep, and the fight settles and
   pays.
 - **A refused continuation:** the closing steps are stored and settle, the activity is stopped, and
@@ -174,8 +155,6 @@ to production and closes play there, so it needs the owner's go-ahead when it me
 
 ## Designer's calls and assumptions
 
-- **The live version has no date.** Turned down: skipping the date check for the newest version.
-  Right after the migration, the newest one is a version that the migration ended.
 - **The server stops the activity itself when it refuses the next one.** Turned down: leaving that
   to the device, which could close before it sends the stop.
 - **A fight from another version is stopped, never carried on.** The tab holds one engine until it
@@ -188,8 +167,7 @@ to production and closes play there, so it needs the owner's go-ahead when it me
 - **Starts are refused for the minutes between the migration and its deploy.** Players see the
   reload message, and it clears when the deploy ends.
 - **The old service can make a continuation in those minutes.** It reaches a player whose last fight
-  had already landed. Their activity can't be proved, and the daily sweep fails and names its
-  version. A second run of the migration's statements for that version puts it right.
+  had already landed. Their activity is parked until the last build step rejects it.
 - **A fight that nobody comes back to keeps its version's provider app running.** That costs one app
   for each such version, until the fight ends or stored files replace the apps.
 - **Time away is cut short when the game's rules change during it.** It reaches a player who comes
