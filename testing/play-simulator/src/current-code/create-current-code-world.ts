@@ -126,6 +126,7 @@ export async function createCurrentCodeWorld(
       ledger,
       name,
       offlineLimitMs: server.offlineLimitMs,
+      readTabEngine: server.readTabEngine,
       runRequest: runTracked,
       sendToServer: (request) => server.sendRequest(request, clock.now(), name),
       signedOutToken,
@@ -275,6 +276,10 @@ export async function createCurrentCodeWorld(
         devices[name].closeTab();
       }),
     breakService: () => runAction(server.breakService),
+    changePastRules: () => runAction(() => server.changePastRules(clock.now())),
+    endOldRules: () => runAction(() => server.endOldRules(clock.now())),
+    replaceSecrets: () => runAction(() => server.replaceSecrets(clock.now())),
+    shipUpdate: (part) => runAction(() => server.shipUpdate(clock.now(), part)),
     cleanUp: () => runAction(() => server.cleanUp(clock.now())),
     crashTabAfterSaves: (name, saves) =>
       runAction(() => {
@@ -352,7 +357,7 @@ export async function createCurrentCodeWorld(
 
       const items = await db
         .selectFrom('avatarItems')
-        .select(['chainIndex', 'ordinal', 'scopeId'])
+        .select(['affixes', 'baseId', 'chainIndex', 'ordinal', 'rarityId', 'scopeId'])
         .where('avatarId', '=', avatarID)
         .execute();
 
@@ -368,7 +373,12 @@ export async function createCurrentCodeWorld(
         heldFights: activities
           .filter((row) => row.status === 'parked' || row.status === 'quarantined')
           .map((row) => row.id),
-        items: items.map((item) => `${item.scopeId}/${item.chainIndex}/${item.ordinal}`).toSorted(),
+        items: items
+          .map(
+            (item) =>
+              `${item.scopeId}/${item.chainIndex}/${item.ordinal} ${item.rarityId} ${item.baseId} ${JSON.stringify(item.affixes)}`,
+          )
+          .toSorted(),
         level: avatar.level,
         rejectedFights: activities.filter((row) => row.status === 'rejected').map((row) => row.id),
         xp: avatar.xp,

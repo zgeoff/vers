@@ -11,7 +11,10 @@
   "dependencies": {
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
+    "@vers/client-test-utils": "workspace:*",
+    "@vers/content-registry": "workspace:*",
     "@vers/contract-activity": "workspace:*",
+    "@vers/contract-replay": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/game-utils": "workspace:*",
     "@vers/idle-client": "workspace:*",

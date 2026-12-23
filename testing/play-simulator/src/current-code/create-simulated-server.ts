@@ -14,12 +14,15 @@ import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
 import { HttpResponse } from 'msw';
 import { network } from '../mocks/network';
-import type { DeviceName } from '../types';
+import type { DeviceName, UpdatePart } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
-import { ENGINE_HASH } from './constants';
+import { ENGINE_HASH, NEXT_ENGINE_HASH, OLD_CHECKER_URL } from './constants';
+import { createOldCheckerHandler } from './create-old-checker-handler';
 import { createStallGate } from './create-stall-gate';
+import { updateCurrentContent } from './update-current-content';
 import { updateFromGameCopy } from './update-from-game-copy';
 import { writeGameCopy } from './write-game-copy';
+import { writeNextContent } from './write-next-content';
 
 type RequestSender = 'meddler' | DeviceName;
 
@@ -36,6 +39,15 @@ export interface SimulatedServer {
   readonly offlineLimitMs: number;
 
   readonly breakService: () => void;
+
+  // the rules that fights already began under come out differently from now on
+  readonly changePastRules: (nowMs: number) => Promise<void>;
+
+  // the server takes no more play from tabs that were opened before the update
+  readonly endOldRules: (nowMs: number) => Promise<void>;
+  readonly readTabEngine: () => string;
+  readonly replaceSecrets: (nowMs: number) => Promise<void>;
+  readonly shipUpdate: (nowMs: number, part: UpdatePart) => Promise<void>;
   readonly cleanUp: (nowMs: number) => Promise<void>;
 
   // each step is one answer from the database
@@ -100,7 +112,7 @@ export async function createSimulatedServer(
     engineHash: ENGINE_HASH,
     imageRef: 'play-simulator',
     maxContentVersion: '1000000',
-    providerURL: 'http://127.0.0.1:1',
+    providerURL: OLD_CHECKER_URL,
     retentionDays: 3650,
   });
 
@@ -108,20 +120,39 @@ export async function createSimulatedServer(
   const gate = createStallGate();
   const gatedDB = db.withPlugin(gate.plugin);
 
-  const activityService = await createActivityService({
-    db: gatedDB,
-    simTimeCapMs: offlineLimitMs,
-    wakeSignal: AbortSignal.abort(),
-  });
+  const startActivityService = (secretVersion: number) =>
+    createActivityService({
+      db: gatedDB,
+      keyVersion: secretVersion,
+      secretVersion,
+      simTimeCapMs: offlineLimitMs,
+      wakeSignal: AbortSignal.abort(),
+    });
 
+  let activityService = await startActivityService(1);
   const replayService = await createReplayService({ db: gatedDB });
 
+  let checkerEngine = ENGINE_HASH;
+  let tabEngine = ENGINE_HASH;
   let databaseNowMs: null | number = null;
   let running = 0;
   let runningRequests = 0;
   let stall: null | { readonly sender: RequestSender; readonly steps: number } = null;
   let anyStalled = Promise.withResolvers<void>();
   let tail: Promise<unknown> = Promise.resolve();
+
+  // the service remembers what it read, so a change to what it runs on needs a new one
+  const restartActivityService = async (secretVersion: number): Promise<void> => {
+    await activityService.stop();
+
+    activityService = await startActivityService(secretVersion);
+  };
+
+  const runCheck = () =>
+    runReplayIteration(
+      { ...replayService.resources, simVersion: checkerEngine },
+      replayService.resources.cache,
+    );
 
   const updateDatabaseNow = async (nowMs: number): Promise<void> => {
     if (databaseNowMs === nowMs) {
@@ -230,6 +261,37 @@ export async function createSimulatedServer(
 
   return {
     db,
+    changePastRules: (nowMs) =>
+      runInOrder(nowMs, async () => {
+        await updateCurrentContent(db);
+        await restartActivityService(1);
+      }),
+    endOldRules: (nowMs) => runInOrder(nowMs, () => updateEngineStatus('pruned')),
+    readTabEngine: () => tabEngine,
+    replaceSecrets: (nowMs) => runInOrder(nowMs, () => restartActivityService(2)),
+    shipUpdate: (nowMs, part) =>
+      runInOrder(nowMs, async () => {
+        tabEngine = NEXT_ENGINE_HASH;
+
+        if (part === 'tabs') {
+          return;
+        }
+
+        network.use(createOldCheckerHandler(replayService.resources));
+
+        await writeNextContent(db);
+
+        await upsertSimVersion(db, {
+          bunVersion: Bun.version,
+          engineHash: NEXT_ENGINE_HASH,
+          imageRef: 'play-simulator-next',
+          maxContentVersion: '1000000',
+          providerURL: 'http://127.0.0.1:1',
+          retentionDays: 3650,
+        });
+
+        checkerEngine = NEXT_ENGINE_HASH;
+      }),
     breakService: () => {
       network.use(mockKeysService.deriveScopeSecret.handler(() => HttpResponse.error()));
     },
@@ -253,7 +315,7 @@ export async function createSimulatedServer(
         gate.armFailure(steps);
 
         try {
-          await runReplayIteration(replayService.resources, replayService.resources.cache);
+          await runCheck();
         } finally {
           gate.disarm();
         }
@@ -293,11 +355,21 @@ export async function createSimulatedServer(
     setNow: (nowMs) => runInOrder(nowMs, () => {}),
     settle: (nowMs) =>
       runInOrder(nowMs, async () => {
-        await replayService.drain('poke');
+        if (checkerEngine === ENGINE_HASH) {
+          await replayService.drain('poke');
+
+          return;
+        }
+
+        let outcome = await runCheck();
+
+        while (outcome.kind !== 'idle') {
+          outcome = await runCheck();
+        }
       }),
     settleOne: (nowMs) =>
       runInOrder(nowMs, async () => {
-        await runReplayIteration(replayService.resources, replayService.resources.cache);
+        await runCheck();
       }),
     spoilCachedFights: (nowMs, avatarID) =>
       runInOrder(nowMs, async () => {
@@ -317,7 +389,7 @@ export async function createSimulatedServer(
       await runInOrder(
         nowMs,
         async () => {
-          await runReplayIteration(replayService.resources, replayService.resources.cache);
+          await runCheck();
         },
         () => steps,
       );

@@ -18,7 +18,7 @@ import invariant from 'tiny-invariant';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
 import type { DeviceName, DeviceNotice, DeviceView, MapAnswer, Trick, TurnedAway } from '../types';
-import { ENGINE_HASH, SCOPE_TYPE } from './constants';
+import { SCOPE_TYPE } from './constants';
 import type { PlayLedger } from './create-play-ledger';
 import { createRequestForger } from './create-request-forger';
 import type { RequestForger } from './create-request-forger';
@@ -39,6 +39,9 @@ interface SimulatedDeviceOptions {
   readonly ledger: PlayLedger;
   readonly name: DeviceName;
   readonly offlineLimitMs: number;
+
+  // what a tab that opens now runs on, which it keeps until it closes
+  readonly readTabEngine: () => string;
 
   // counts the request as unfinished until its answer is back, so no time passes meanwhile
   readonly runRequest: (send: () => Promise<Response>) => Promise<Response>;
@@ -205,6 +208,15 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       .with({ activityID: P.string, type: WorkerMessageType.WriterDisplaced }, () => {
         notices.add('playing-elsewhere');
       })
+      .with(
+        { status: { kind: 'sim-version-expired' }, type: WorkerMessageType.ResyncStatus },
+        () => {
+          notices.add('reload-needed');
+        },
+      )
+      .with({ status: { kind: 'unreconstructed' }, type: WorkerMessageType.ResyncStatus }, () => {
+        notices.add('cannot-catch-up');
+      })
       .otherwise(() => {});
   };
 
@@ -303,7 +315,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     const isAlive = (): boolean => life.isAlive;
 
     const play = createPlayClient({
-      bundledEngineHash: ENGINE_HASH,
+      bundledEngineHash: options.readTabEngine(),
       clock: options.clock,
       createGameAPI: (hooks) => {
         const sendTabRequest = (request: Request): Promise<Response> =>

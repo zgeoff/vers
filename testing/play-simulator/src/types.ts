@@ -11,6 +11,9 @@ export interface PlayWorld {
   readonly cheat: (device: DeviceName, trick: Trick) => Promise<void>;
   readonly chooseAutoRetry: (device: DeviceName, isOn: boolean) => Promise<void>;
 
+  // the rules that a fight began under come out differently when that fight is played again
+  readonly changePastRules: () => Promise<void>;
+
   // the game clears out what it no longer needs of the fights it has paid for
   readonly cleanUp: () => Promise<void>;
   readonly clearStorage: (device: DeviceName) => Promise<void>;
@@ -22,6 +25,9 @@ export interface PlayWorld {
   // the player closes the messages on screen
   readonly dismissNotices: (device: DeviceName) => Promise<void>;
   readonly dropConnection: (device: DeviceName) => Promise<void>;
+
+  // the game takes no more play from tabs that were opened before the update
+  readonly endOldRules: () => Promise<void>;
 
   // the game starts to check the next fight, and that check fails this many of its own steps into it
   readonly failNextCheck: (steps: number) => Promise<void>;
@@ -58,6 +64,9 @@ export interface PlayWorld {
   // the next fight this device starts reaches the game twice, and the device hears the second answer
   readonly repeatNextStart: (device: DeviceName) => Promise<void>;
 
+  // the game replaces the secrets that decide enemies and loot, for every place
+  readonly replaceSecrets: () => Promise<void>;
+
   // the server stops and starts again, and forgets all that it didn't save
   readonly restartServer: () => Promise<void>;
   readonly restoreConnection: (device: DeviceName) => Promise<void>;
@@ -77,6 +86,9 @@ export interface PlayWorld {
   readonly signIn: (device: DeviceName) => Promise<void>;
   readonly signOut: (device: DeviceName) => Promise<void>;
 
+  // new rules and new loot, which a tab has only once it is opened after this
+  readonly shipUpdate: (part: UpdatePart) => Promise<void>;
+
   // what the game remembers of the fights it has checked in part goes wrong
   readonly spoilUnfinishedChecks: () => Promise<void>;
 
@@ -94,6 +106,9 @@ export interface PlayWorld {
   // the next request comes back unread
   readonly turnAwayNext: (device: DeviceName, reason: TurnedAway) => Promise<void>;
 }
+
+// 'tabs' is an update that new tabs get before the server knows it
+export type UpdatePart = 'everything' | 'tabs';
 
 export type TurnedAway = 'busy' | 'down';
 
@@ -143,11 +158,13 @@ export interface DeviceView {
 }
 
 export type DeviceNotice =
+  | 'cannot-catch-up'
   | 'cannot-save'
   | 'offline-limit-near'
   | 'offline-limit-reached'
   | 'play-refused'
-  | 'playing-elsewhere';
+  | 'playing-elsewhere'
+  | 'reload-needed';
 
 export interface PlayerRecord {
   readonly clearedPlaces: ReadonlyArray<string>;

@@ -1792,3 +1792,158 @@ test('it pays for saved play after the server stops, with nothing more from the 
   expect(player.rejectedFights).toStrictEqual([]);
   expect(player.xp).toBe(play.deliveredXP);
 });
+
+test('it pays for waiting play by the rules it was played under after an update', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.keepCopy();
+  await world.settle();
+
+  const expected = await world.readPlayer();
+
+  await world.rollBack();
+  await world.shipUpdate('everything');
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(expected.items).not.toBeEmpty();
+  expect(player).toStrictEqual(expected);
+});
+
+test('it tells a tab from before an update to reload, and saves again once it has', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+  await world.shipUpdate('everything');
+  await world.endOldRules();
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+
+  const old = await world.readDevice('laptop');
+
+  await world.closeTab('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+
+  const before = await world.readPlay();
+
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const after = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(old.notices).toStrictEqual(['reload-needed']);
+  expect(old.undeliveredFights).toBe(0);
+  expect(after.deliveredFights).toBe(before.deliveredFights + 1);
+  expect(player.xp).toBe(after.deliveredXP);
+});
+
+test('it keeps the play of a tab that is newer than the server until the server knows it', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.closeTab('laptop');
+  await world.shipUpdate('tabs');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.passTime(60_000);
+
+  const early = await world.readDevice('laptop');
+
+  await world.shipUpdate('everything');
+  await world.passTime(120_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(early.notices).toStrictEqual([]);
+  expect(early.undeliveredFights).toBe(1);
+  expect(play.deliveredFights).toBe(1);
+  expect(play.missingFights).toStrictEqual([]);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it never holds a player whose places changed while they were offline, and saves again after a reload', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+  await world.dropConnection('laptop');
+  await world.replaceSecrets();
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.restoreConnection('laptop');
+  await world.closeTab('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+
+  const before = await world.readPlay();
+
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const after = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(after.deliveredFights).toBe(before.deliveredFights + 1);
+  expect(player.heldFights).toStrictEqual([]);
+  expect(player.rejectedFights).toStrictEqual([]);
+  expect(player.xp).toBe(after.deliveredXP);
+});
+
+test('it stops and says so when the fight it plays again ends before its last saved step', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(36_000);
+  await world.closeTab('laptop');
+
+  const before = await world.readPlay();
+
+  await world.changePastRules();
+  await world.signIn('phone');
+  await world.passTime(30_000);
+
+  const after = await world.readPlay();
+  const phone = await world.readDevice('phone');
+
+  expect(phone.fightingAt).toBeNull();
+  expect(phone.notices).toStrictEqual(['cannot-catch-up', 'play-refused']);
+  expect(after.deliveredFights).toBe(before.deliveredFights);
+  expect(after.deliveredXP).toBe(before.deliveredXP);
+});
