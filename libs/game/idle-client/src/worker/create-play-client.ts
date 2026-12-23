@@ -51,6 +51,9 @@ interface CreatePlayClientOptions {
   // the tick's own clock: a browser passes one that never steps back
   readonly now?: () => number;
 
+  // how long the device plays on without an answer from the server
+  readonly offlineCapMs?: number;
+
   readonly outbox: Outbox;
 
   readonly tabs: TabChannel;
@@ -70,6 +73,7 @@ export function createPlayClient(options: CreatePlayClientOptions): PlayClient {
   const outbox = options.outbox;
   const timestep = options.timestep ?? SIMULATION_TIMESTEP_MS;
   const now = options.now ?? clock.now;
+  const offlineCapMs = options.offlineCapMs ?? OFFLINE_PROGRESS_CAP_MS;
   const debug = createDebugRecorder({ now: clock.now, workerID: options.createID() });
   let simulation: Simulation = createSimulation();
   let activity: ActivityData | null = null;
@@ -184,7 +188,7 @@ export function createPlayClient(options: CreatePlayClientOptions): PlayClient {
     getFailureAction: () => failureAction,
     getLatestRun: () => latestRun,
     getLifecycle,
-    getRemainingBudgetMs: () => OFFLINE_PROGRESS_CAP_MS - (clock.now() - lastAckAt),
+    getRemainingBudgetMs: () => offlineCapMs - (clock.now() - lastAckAt),
     getResyncAvatarID: () => resyncAvatarID,
     getRewardSlotLedger: () => ({
       activityID: rewardSlotLedgerActivityID,
