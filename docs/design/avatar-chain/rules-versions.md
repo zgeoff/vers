@@ -149,13 +149,13 @@ The owner tunes the game with three commands. None needs a release or a code cha
 3. Run `bun run content:check`. Within 10 seconds, it prints the live content beside the new one:
    the share of fights won, their length, and the XP and drops they pay. When the change breaks
    something, it lists every failure.
-4. Run `bun run content:publish`. It runs the check again, gives the content the next version number
-   and makes it live.
+4. Run `bun run content:publish`. It runs the check again, gives the content the next version
+   number, makes it live and prints the number.
 5. Reload the game, wait for the map to refresh, and start a new run. A run that was already going
    keeps the old content for every fight.
-
-If you start before the map has refreshed, the fight plays the old numbers, and nothing on screen
-says so. Stop that run and start another.
+6. Compare the version in the game's status line, such as "Content 8", with the number that the
+   publish printed. If you started before the map had refreshed, the line shows the older number.
+   Stop that run and start another.
 
 To undo a publish, run `bun run content:pull 7` to get the content of version 7, then publish that.
 The commands read the database's address from 1Password.
@@ -302,8 +302,11 @@ Main works after each step. The first five change today's model, and the sixth n
    - Add `content:pull` and `content:check`. Make `content:publish` number the version, and refuse a
      stale file in the transaction that moves today's pointer. Until step 6, the check plays today's
      fight, which has no entries to measure, and stops each one at 30 minutes of play.
+   - Show the running fight's content version in the status line that says what is saved, from the
+     fight's first moment. Take it from the fight's own activity, never from the map or the live
+     version.
    - Test that a publish with no release admits a fight under the new content and settles it with a
-     drop.
+     drop. Test that a fight started from the old map shows the old number.
 2. **Close the version gap,** by [its own design](./version-gap.md). It needs the owner's go-ahead
    when it merges.
 3. **Make the rules portable.** Replace `toSorted` and `isWellFormed` in `@vers/item-gen` and
