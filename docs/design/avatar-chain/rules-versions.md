@@ -234,7 +234,7 @@ new number at an older file.
   They last `versionWindowDays`, which is 3.
 - After its days are up, a version opens no new stage and takes no other new entry. The steps and
   the close of a stage that opened in time are still taken, proved and paid. For an avatar that a
-  person is checking, the days [don't run out](./delivery.md#constraints).
+  person is checking, the days [don't run out](./proving.md#constraints).
 - A version is usable on a device only when its file and its content are both saved there.
 - Until the device design wires in the `RulesFiles` port, a device can't load an older file. It
   stops an open fight from another version, as
@@ -325,7 +325,8 @@ Main works after each step. The first five change today's model, and the sixth n
 6. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions`, and
    play the shared chains in every place in the table. The content check now plays the rules file,
    and a publish moves today's content pointer in the same transaction as the row. The owner
-   publishes the first content with activities. Test accounts are the first to play under it.
+   publishes the first content with activities. Nothing plays under it until
+   [the game switches over](./README.md#switching-the-game-over).
 7. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
    device design wires them in.
 

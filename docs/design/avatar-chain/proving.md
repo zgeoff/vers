@@ -1,0 +1,207 @@
+# Prove play and pay for it
+
+The prover is the `game` service's second process. It takes one avatar at a time, plays the entries
+that [the play process stored](./delivery.md) with the rules file they were played under, and pays
+for each one whose result matches. A slow replay never delays a player, because the two processes
+share only the tables.
+
+## Shape
+
+```mermaid
+stateDiagram-v2
+  [*] --> unsettled: an entry lands
+  unsettled --> settled: the prover's result matches, and it pays
+  unsettled --> held: it differs twice
+  held --> unsettled: a person says retry
+  held --> void: a person says reject
+  unsettled --> void: an earlier entry is rejected, or a sign-out left it out
+  settled --> [*]
+  void --> [*]
+```
+
+An entry stays unsettled after a crash or a deadline, and the prover tries it again later. When one
+entry is held, every later entry of that avatar waits.
+
+## Contracts
+
+### Playing entries in a thread
+
+```ts
+// the game service, on the threads that the versions design adds. foldEntries is the service's own code
+// in the thread. It calls the rules file's functions, so no rules file holds it
+
+await rulesThreads.run({ fileHash, call: 'foldEntries', input, deadlineMs: 30_000, onProved });
+// → { kind: 'done', output: { kind: 'all-proved' } | { kind: 'mismatch', entryID, differences, proved } }
+//   | { kind: 'stopped', reason: 'crashed' | 'deadline' | 'file-missing' }
+
+interface FoldInput {
+  readonly mode: AvatarCore['mode'];
+  readonly rollID: string;
+  readonly mapSeed: number;
+  readonly core: Json | null; // settled
+  readonly records: Stated['puts']; // every node record
+  readonly facts: ReadonlyArray<RevealedNode>; // those the entries name
+  readonly content: ContentDocument;
+  readonly lootKey: Uint8Array;
+  readonly links: ReadonlyArray<Link>; // of one version, with no stated
+}
+
+// onProved gets one as each entry is proved, so a crash loses only the entry it was on
+interface ProvedEntry {
+  readonly entryID: string;
+  readonly core: Json;
+  readonly puts: Stated['puts'];
+  readonly drops: ReadonlyArray<ItemRecord>; // what the close dropped, opened with openDrops
+  readonly stageEnd: StageEnd | null; // a stage_ends row
+}
+
+interface Difference {
+  readonly path: string; // 'core.xp', or 'steps.2.result'
+  readonly proved: Json;
+  readonly sent: Json;
+}
+```
+
+### Deciding about a held avatar
+
+```sh
+bun run game:holds                               # each held avatar, its version and what differs
+bun run game:decide avatar1 retry                # prove the entry again
+bun run game:decide --version 8 retry            # the same, for every avatar held on version 8
+bun run game:decide avatar1 reject --our-bug     # reject it, and charge the player nothing
+```
+
+## Constraints
+
+**Proving one avatar:**
+
+1. The prover leases one avatar that is due, for 5 minutes, in a short transaction.
+2. It reads up to 200 entries, with their steps and facts, in one snapshot.
+3. It plays them with no transaction open. An entry matches when its `result`, its `playedMs`, its
+   role and its facts are the rules' own. A close also needs each step of its stage to match in
+   order, and `lastStepID` to name the last.
+4. It writes what was proved in one transaction, whatever stopped the thread: core, records, opened
+   drops, `stage_ends`, and the XP and level in the `avatars` row. It deletes the settled stages'
+   steps. The write is dropped unless the lease, the history and the last settled entry are the ones
+   it began from.
+5. When an entry differs, it plays that entry once more. When it differs again, the avatar is held.
+6. After a crash, a deadline or a missing file there is no verdict. It tries again after 1 minute,
+   then doubles the wait up to an hour.
+
+- The deadline runs from the last entry proved, so it limits one stage and never a long backlog.
+  After 2 minutes the prover stops the thread and settles what it has, so the lease never runs out
+  under it.
+- The steps of a stage that another start replaced aren't compared, because that stage pays nothing.
+  `stage_ends` still records it.
+- A close with no drops makes no grant.
+
+**A held avatar:**
+
+- An agent hears of it first, and shows the owner what differs.
+- `game:decide` writes the decision, and the prover carries it out.
+- A rejection voids that entry and every later one, starts a new history, and leaves settled entries
+  and grants alone. It drops the open stage with `dropOpenStage`, which charges what leaving costs
+  unless the fault is vers's own.
+- When the rejected entry is a start, the prover applies that start by the rules first and then
+  drops it, so the start still counts. When the rules refuse it, nothing counts.
+- The settled state after a rejection goes into the new history's `base`, in the same transaction.
+- Links go on landing while an avatar is held. The days of a version that was replaced since then
+  don't run out for that avatar.
+
+**Keeping:**
+
+- The entries, `stage_ends`, revealed nodes and histories are never deleted, void ones included.
+  They, the rules files and the content rebuild a Trade avatar's state, and any fight.
+
+**Metrics and alerts:**
+
+- Count each hold, by rules version, and each retry, by reason. Gauge the unsettled entries, the age
+  of the oldest and the held avatars.
+- Alert an agent on a held avatar, on a fifth failure in a row, and on 3 holds of one version within
+  an hour, which points at a bad release.
+
+## What a cheat can try
+
+| Cheat                                  | What stops it or shows it                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Claim a win, more XP or more drops     | The prover's result differs, and nothing after that entry is paid                                                  |
+| Play faster than real time             | The account's meter, whatever the number of avatars                                                                |
+| Play on two devices                    | One history lives at a time, so only one device's play lands                                                       |
+| Hide a bad fight and try again         | The fight's seed comes from its place, so the same fight comes back                                                |
+| Work out fights, then leave the losses | Allowed. `stage_ends` holds how and how soon each stage ended, so a detector can play the left fights to their end |
+
+## Tests
+
+These two cases passed on real Postgres, in a small copy of this design. Make each one a test
+against the real prover.
+
+| Case                                                             | What must hold                                                  |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| A takeover lands while the prover plays                          | The settlement is dropped, and done again under the new history |
+| Two provers hold one avatar, the first with a lease that ran out | One pays                                                        |
+
+Random orders of taps, lost replies, closed tabs, takeovers and rejections passed too. Run them in
+the simulator, and check that no fight pays twice and no loss goes untold. Remove the lease and the
+check of the last settled entry in one mutation test. Each covers for the other, and with both gone
+a fight paid twice.
+
+**No run has tested these rules. Write their tests before the code that needs them:**
+
+- A rejected start still counts, and a rejection charges what leaving costs.
+- An entry with the right `result` and a false `playedMs` is held.
+- A held avatar's play still lands after its version's days are up.
+- A retry by version releases every avatar held on it, and no other.
+- The longest stage that the content allows is proved within the deadline.
+
+## Build steps
+
+They follow the second step of [the delivery design](./delivery.md#build-steps).
+
+1. **Prove and pay.** Add the prover process, its threads and settlement. With the device's first
+   step, the simulator then plays a whole fight.
+2. **Hold.** Add the second run, the hold, `game:holds`, `game:decide ... retry`, the metrics and
+   the alerts.
+3. **Reject.** Add rejections, with the device's third step. Then run today's scenarios and random
+   orders on the simulator's new world. Drop `changePastRules` and `judgeByNewestRules`, because a
+   released file can't change. List in the PR each other scenario that has no match.
+
+## Decisions
+
+- **Until vers has players, a person decides on every mismatch.** An agent looks first.
+- **Leaving a losing fight is allowed,** because a detector can see it. The first version stores
+  what the detector needs.
+
+## Designer's calls and assumptions
+
+- **One service with two processes.** Turned down: two services, which would share every table.
+- **A stage lasts 2 hours at most, and the prover gives it 30 seconds.** Measured on today's engine,
+  the slowest case plays 22,000 simulated seconds for each second of CPU. On Fly's smallest machine
+  with no burst left, 2 hours then takes about 8 seconds, start-up included. That assumes Fly's core
+  is as fast as the one measured, so repeat it there in step 1. If a stage takes over 15 seconds,
+  lower the limit. Turned down: stages of up to a day that the prover stops and resumes, which needs
+  a saved engine state.
+- **Records are rows of JSON, read through the rules.** A new system then needs no migration.
+
+## Accepted risks
+
+- **A wrong hold stops an honest avatar's pay until a person decides.** The player sees that it is
+  being checked, and plays on. A retry then pays everything that waited.
+
+## Builder decides
+
+- How the processes start and scale, and how one wakes the other. The prover also looks for due
+  avatars once a minute, so a lost wake costs only a wait.
+- Where the two commands live. The package must be `server-only`.
+
+## Out of scope
+
+- The detector. It reads settled play, and can't change a result or hold an avatar.
+
+## Open questions
+
+Each is for the owner, when its part is built.
+
+- **May a person accept a result that differs?** Until then they can only retry or reject.
+- **What does a held player meet when the backlog is full?** Until then links wait on the device,
+  and play goes on until its day runs out.
+- **What does a cheat's flag lead to?** Until then nothing raises one.

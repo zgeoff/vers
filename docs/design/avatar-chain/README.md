@@ -1,9 +1,13 @@
 # One chain for everything an avatar does
 
+Players keep playing with no connection for up to a day, so the player's device plays the game.
+Loot, trades and ladders mean something only when nobody can make their results up, so the server
+checks everything that the device played before it pays.
+
 Each avatar has one chain of entries: a stage opened, a stage closed, and later a gear change, a
-craft or a sale. The player's device adds every entry, and works out what it does with a shared set
-of rules. The server runs the same rules over the same entries before it pays. This folder holds the
-designs that build on that chain.
+craft or a sale. The device adds every entry, and works out what it does with a shared set of rules.
+The server runs the same rules over the same entries, in the same order. The designs in this folder
+build that chain and move the game onto it.
 
 ## Words
 
@@ -34,13 +38,16 @@ flowchart LR
 
 ## The designs
 
-| Doc                                                | What it settles                                                                          |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [The avatar's rules](./avatar-rules.md)            | The avatar's state, what a rule may read and change, and the first two kinds of entry    |
-| [Close the version gap](./version-gap.md)          | What today's version misses, and what happens when a version ends with a fight open      |
-| [Versions and the rules file](./rules-versions.md) | What a version covers, how it is built and kept, and how each side runs it               |
-| [Send play and prove it](./delivery.md)            | What the device sends, what the server stores, and how play is proved, paid and rejected |
-| [The device's half](./device.md)                   | How the device plays, saves and sends, and opens with no connection                      |
+| Doc                                                | What it settles                                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [The avatar's rules](./avatar-rules.md)            | The avatar's state, what a rule may read and change, and the first two kinds of entry |
+| [Close the version gap](./version-gap.md)          | What today's version misses, and what happens when a version ends with a fight open   |
+| [Versions and the rules file](./rules-versions.md) | What a version covers, how it is built and kept, and how each side runs it            |
+| [The exact formats](./formats.md)                  | How every hash, written ID and roll is made                                           |
+| [Send play to the server](./delivery.md)           | What the device sends, what the server checks and stores, and who may write           |
+| [Prove play and pay for it](./proving.md)          | How play is replayed, paid, held and rejected                                         |
+| [The device's half](./device.md)                   | How the device plays, sends and opens with no connection                              |
+| [What the device saves](./device-store.md)         | The device's storage port, and every row it holds                                     |
 
 Build them in this order:
 
@@ -50,13 +57,35 @@ Build them in this order:
 2. Every other step of the rules design. The versions design's two steps that store and load today's
    file may land beside them.
 3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
-4. The first two steps of the delivery design with the first of the device design, which play a
-   whole fight in the simulator. The device design's second step then puts it in a browser, for test
-   accounts.
-5. The other steps of the delivery and device designs, side by side.
+4. "Try the risky parts" from the delivery design.
+5. The other steps of the four designs for sending, proving and the device, side by side. Players
+   never reach any of it. Each part is tested in the play simulator, on Postgres or in a test page.
+6. [Switch the game over](#switching-the-game-over).
 
 "Close the version gap" works on today's activities alone, so its builder can skip the rest of this
 doc.
+
+## Switching the game over
+
+One pull request moves the game to the chain and deletes what it replaces, so the two never run side
+by side. It needs the owner's go-ahead when it ships, because it deletes every avatar. The owner
+plays its branch on a local stack first.
+
+1. Point the web app at `@vers/play-client` and the `game` service. These work on the chain: the
+   map, the start panel with auto-retry, the fight, its result, the rewards list, the avatar screen,
+   the roster, sign-in and sign-out. The rewards list reads `readGrants`. The speed control for QA
+   goes.
+2. Delete the activity and replay services, their contracts, the old worker and outbox, today's
+   simulator world, the checkpoint archive and the old deploy steps. Move the load harness, the QA
+   commands and the browser tests to the new calls.
+3. Write one migration. It deletes every avatar and all its play, drops the old tables, the time
+   meter and the auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
+4. Have the new app delete the old game's database in the browser. A tab from before the switch gets
+   an error on its next call, and shows today's notice that the game was updated.
+5. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
+
+Fix it forward only. Going back would lose every avatar made since. New Fly apps and their secrets
+wait for the owner's go-ahead too.
 
 ## Contracts
 
@@ -85,7 +114,7 @@ type Json =
   | { readonly [key: string]: Json };
 
 interface Entry {
-  readonly id: string; // see Exact formats, which covers every hash below
+  readonly id: string; // see the exact formats, which cover every hash below
   readonly avatarID: string;
   readonly historyID: string; // the server makes a new one on a takeover or a rejection
   // the entry before. A new history follows the last entry that the server kept, and an avatar's
@@ -202,78 +231,9 @@ interface RulesVersion {
 `Rules` is in [Versions and the rules file](./rules-versions.md#contracts). The rules themselves
 call no port. Their caller loads what they name, and passes it in.
 
-## Exact formats
-
-These can never change for play that has been stored, so each has a version in its prefix, and a
-test checks the examples below. An avatar, activity, node or roll ID uses only ASCII letters,
-digits, `_` and `-`. Numbers are written in base 10. Every hash is lowercase hex.
-
-**Hashes** are SHA-256 over the UTF-8 bytes of `vers/<kind>/v1|` followed by the canonical JSON of a
-value. Canonical JSON has no spaces. It lists each object's keys sorted by UTF-16 code unit, so the
-key `"10"` comes before `"2"`. Strings and numbers are written as `JSON.stringify` writes them, so
-`-0` is `0`. Write the keys out in that order yourself, because `JSON.stringify` always puts
-number-like keys first, in number order.
-
-| Field                | `<kind>`      | Value                                                                   |
-| -------------------- | ------------- | ----------------------------------------------------------------------- |
-| `Entry.id`           | `entry`       | Every field except `id`, `stated` and `deviceAtMs`                      |
-| `Entry.result`       | `stated`      | `stated`, with one put for each key, sorted by the key's canonical JSON |
-| `Entry.facts[].hash` | `fact`        | The whole fact, its `kind` and `id` included                            |
-| `Step.id`            | `step`        | Every field except `id`                                                 |
-| `Step.result`        | `stage-state` | `{ atMs, drops, end, life, rng, waves, xp }`                            |
-
-In the last row, `rng` is the RNG state as 32 hex characters, `life` is the avatar's, `waves` counts
-the cleared ones, and `end` is a `StageOutcome`'s. The engine's own bookkeeping stays out, so
-another engine can produce the same fields.
-
-**Written IDs** join their parts with `:`.
-
-| ID                 | Parts                                                                     |
-| ------------------ | ------------------------------------------------------------------------- |
-| `Entry.facts[].id` | The fact's kind and ID, as in `revealed-node:0_1`. Facts are sorted by it |
-| Stage              | `nodeID`, `startNumber`, `stageNumber`                                    |
-| Item               | `avatarID`, `nodeID`, `startNumber`, `stageNumber`, `dropNumber`          |
-
-**Rolls** are HMAC-SHA256 over the UTF-8 bytes of a message.
-
-| Roll           | Key                                       | Message                                                                                       | Result                                           |
-| -------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| A node's seed  | The scope secret                          | `vers/node-seed/v1\|<cx>\|<cy>\|<mapSeed>`                                                    | 16 bytes, as 32 hex characters                   |
-| Its contents   | The scope secret                          | `vers/worldmap-descriptor/v1\|<cx>\|<cy>\|<mapSeed>`, as today                                | The first 4 bytes, big-endian, as `contentsRoll` |
-| A fight's seed | The node's seed, as 16 bytes              | `vers/fight/v1\|<rollID>\|<nodeID>\|<startNumber>\|<stageNumber>`                             | 16 bytes, as 32 hex characters                   |
-| A drop         | The loot key                              | `vers/roll-position/v2\|drop\|<rollID>\|<nodeID>\|<startNumber>\|<stageNumber>\|<dropNumber>` | All 32 bytes, into today's roll stream           |
-| A craft        | The loot key, or the item's own for Trade | `vers/roll-position/v2\|craft\|<itemID>\|<craftNumber>`                                       | All 32 bytes, into today's roll stream           |
-
-- A 16-byte result is the first 16 bytes. When those are all zero, which the RNG can't start from,
-  it is the next 16.
-- The enemy pool is the one at `contentsRoll` modulo the number of pools, in the content's order.
-- A fight's seed is both the RNG's starting state and the seed of `buildEncounter`, as today. Each
-  start therefore rolls new waves.
-- The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. An item draws
-  in the order that `rollItemInDrawOrder1` uses, whatever the content's version.
-- The scope secret and the loot key are derived as today, with `rollID` in place of the avatar's ID.
-- A node's difficulty is `getDifficulty`, and never below 1.
-
-Examples, for the fact
-`{"contentsRoll":7,"id":"0_0","kind":"revealed-node","seed":"000102030405060708090a0b0c0d0e0f"}`:
-
-- Its hash is `d3c39b432af9fc214d39df0cc5fa822d79b26a9ecd515751b53021a27d50bd45`.
-- Avatar `avatar1` starts there for the first time. With `rollID` the same, its fight's seed is
-  `6a4f12f57f350326fb569913988c2cfe`.
-- With a loot key of 32 bytes of `01`, the first drop's digest is
-  `76f3daf3844f9601d4a30938dfd5ea1005bb86a784667bf663ac94abb44eec33`.
-
-`{ 2: 'b', 10: 'a' }` is written `{"10":"a","2":"b"}`. Hashed as a `fact`, that gives
-`2b08b81d25891d6273a495f64bf07b63aea70afcb656f40b335d7bd35549f7c4`.
-
 ## Constraints
 
-- Refuse to hash a number that isn't a safe integer, an `undefined`, or a string that isn't
-  well-formed Unicode.
-- One committed fixture of entries and their hashes passes in every engine that runs the rules.
 - The prover never reads `stated` to decide pay. It compares its own result with `result`.
-- A roll takes only IDs and counts from an entry: the avatar, the node and the item, and the numbers
-  the rules count. The entry's own ID, its history and its hashes never feed one.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.
@@ -300,18 +260,12 @@ Examples, for the fact
 - **The device half isn't bound to a browser.** It must also run inside a phone or desktop app, so
   it reaches rules files through a port.
 - **vers counts as having no users.** Stored formats and production game data may break, and no
-  contract keeps an old shape.
+  contract keeps an old shape. The game therefore switches over in one step.
 
 ## Designer's calls and assumptions
 
-- **Steps stay outside the chain.** A stage can hold thousands, and each would otherwise need the
+- **Steps stay outside the chain.** A stage can hold hundreds, and each would otherwise need the
   avatar's rules. Turned down: steps as entries.
-- **A drop's message starts with `v2`.** Today's rolls use the same key with a chain index, under
-  `v1`, so no new drop can repeat an old one. Turned down: keeping `v1` with the new parts.
-- **An item draws in one fixed order.** Today's table picks a draw order by content version, so each
-  publish would need a code change. Turned down: carrying that table over.
-- **Every number is a whole number.** Canonical JSON then has one form in every engine. Turned down:
-  a number format that also covers fractions.
 - **The stage's types belong to the rules, and the engine imports them.** The engine's progress
   records need the XP rules today, so types in the engine would make the two packages import each
   other. Turned down: types in `@vers/idle-core`.

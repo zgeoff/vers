@@ -1,11 +1,9 @@
 # The avatar's rules
 
 The rules for what each kind of entry does to an avatar are in one pure package,
-`@vers/avatar-rules`. Each kind has one rule in one file, and what several rules share has one
-function. The first version has two kinds, `open-stage` and `close-stage`, which carry today's
-one-stage fight. Find the words, the entry,
-[the stage that the engine plays](./README.md#the-stage-that-the-engine-plays) and the
-[exact formats](./README.md#exact-formats) in the [overview](./README.md).
+`@vers/avatar-rules`. The first version has two kinds, `open-stage` and `close-stage`, which carry
+today's one-stage fight. The [overview](./README.md) defines the words, the entry and
+[the stage that the engine plays](./README.md#the-stage-that-the-engine-plays).
 
 ## Shape
 
@@ -174,7 +172,7 @@ interface CloseStageBody {
 interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number; // 5,000 to begin with
-  readonly maximumMs: number; // 1,800,000 to begin with
+  readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
   readonly diedKeeps: Kept;
   readonly leaving: LeavingPolicy;
 }
@@ -391,8 +389,7 @@ gives today's game an ordinary new version.
 
 ## Builder decides
 
-- The file layout inside the package, within the repo's limit on files in a folder.
-- How the table calls a rule without a type assertion, and how the types above fit `Json`.
+- The file layout, how the types above fit `Json`, and how the table avoids a type assertion.
 
 ## Open questions
 

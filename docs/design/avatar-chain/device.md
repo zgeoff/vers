@@ -3,21 +3,22 @@
 One worker on the device plays the avatar, saves each entry and step before it counts, and sends
 them when there's a connection. It is one package, `@vers/play-client`, which takes the place of
 `@vers/idle-client`'s worker and outbox. It reaches its platform only through ports, so the same
-code runs in a browser, in a phone or desktop app, and in the play simulator. Read
-[the overview](./README.md) and [how play is sent](./delivery.md) first.
+code runs in a browser, in a phone or desktop app, and in the play simulator. Read the
+[overview](./README.md) first. `DeliverReply`, `News`, `Plan`, `LostPlay` and the calls to the
+server are in [Send play to the server](./delivery.md#contracts), and the storage port is in
+[What the device saves](./device-store.md).
 
 ## Shape
 
 ```mermaid
 flowchart LR
-  T["tap"] --> W["writeEntry, one at a time"]
+  T["tap"] --> W["one queue for each avatar"]
   L["play loop, by the plan"] --> W
   W -->|"asks"| R["rules file"]
-  W -->|"entry and new state, in one write"| S[("PlayStore")]
-  L -->|"steps"| S
+  W -->|"link and new state, in one write"| S[("PlayStore")]
   S -->|"unsent links"| D["delivery loop"]
-  D -->|"replies"| S
   D <--> G["game service"]
+  D -->|"replies"| W
   S --> V["screens"]
 ```
 
@@ -28,28 +29,36 @@ flowchart LR
 ```ts
 // @vers/play-client
 
-await runDevice(ports, signal); // plays and sends until the signal, and returns if nobody is signed in
+const device = createDevice(ports);
+await device.run(signal); // plays and sends until the signal. It returns when nobody is signed in, and
+//   the platform's adapter calls it again after a sign-in
 
-await writeEntry(device, avatarID, { kind: 'start', draft, leavesStageID: null });
+await device.chooseAvatar(avatarID); // → { kind: 'chosen' } | { kind: 'refused', reason }
+// leavesStageID is the open stage that the player's screen showed, such as '0_0:0:0', or null
+await device.startStage({ run: { kind: 'start', activityID, nodeID }, leavesStageID: null });
 // → { kind: 'written', entry } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
+await device.leaveStage({ stageID }); // the same answers. The device works out the time and last step
+await device.setAfterDefeat('retry');
+device.readStatus(); // → DeviceStatus, for a page that has just opened
 
-// a start names the open stage that the player's screen showed, or null
-type EntryAsk =
-  | { readonly kind: 'start'; readonly draft: EntryDraft; readonly leavesStageID: string | null }
-  | { readonly kind: 'other'; readonly draft: EntryDraft };
+await device.signIn(); // → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
+await device.signOut(); // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' }
 
 type DeviceRefusal =
   | RefusalReason // from the rules
   | 'another-avatar-is-playing'
   | 'another-fight-is-open' // leavesStageID isn't the open stage
-  | 'finish-this-fight-first' // the open stage's version has run out
-  | 'needs-connection' // no version is ready here
+  | 'needs-connection' // no version, or no such avatar, is saved here
   | 'no-time-left'
   | 'update-needed' // every version that takes entries needs a newer app
   | 'waiting-for-server'; // the history has ended, or a sign-out waits for its answer
 
-await signIn(device); // → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
-await signOut(device); // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' }
+// what a screen shows that the store can't tell it
+type DeviceStatus =
+  | { readonly kind: 'idle' | 'playing' | 'signed-out' }
+  | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
+  | { readonly kind: 'other-tab-plays' } // another build's worker holds the lock
+  | { readonly kind: 'stopped'; readonly reason: DeviceRefusal | 'cannot-save' | 'step-differs' };
 ```
 
 ### The ports
@@ -59,15 +68,25 @@ await signOut(device); // → { kind: 'signed-out' | 'signed-in-since' | 'no-ans
 
 interface PlayPorts {
   readonly app: AppUpdater;
-  readonly clock: Clock; // now() is wall time, and counts the time spent suspended
-  readonly game: GameClient; // GameContract, with the session and the app's number
-  readonly rulesFiles: RulesFiles;
+  readonly clock: Clock; // from @zgeoff/std. now() is wall time
+  readonly faults: FaultReporter;
+  readonly game: GameClient;
+  readonly rulesFiles: RulesFiles; // in the overview
   readonly screens: ScreenFeed;
   readonly session: SessionSource;
-  readonly store: PlayStore;
+  readonly store: PlayStore; // in What the device saves
   readonly wakes: WakeSource;
   readonly writer: WriterLock;
 }
+
+// every procedure of GameContract, sent with the session and APP_NUMBER, each answering this
+type GameAnswer<Value> =
+  | { readonly kind: 'answered'; readonly value: Value }
+  | { readonly kind: 'no-answer' } // none in 15 seconds, or the server is busy or down
+  | { readonly kind: 'app-outdated' }
+  | { readonly kind: 'not-found' }
+  | { readonly kind: 'session-expired' }
+  | { readonly kind: 'session-replaced' }; // another device signed in
 
 interface WriterLock {
   // the system frees the lock when its holder dies. A timeout never does, because a suspended holder
@@ -76,7 +95,8 @@ interface WriterLock {
 }
 
 interface SessionSource {
-  // known with no connection. deviceID belongs to this install, and no backup may copy it or the store
+  // known with no connection, and after the session expired. deviceID belongs to this install, and no
+  // backup may copy it or the store
   readonly readSession: () => Promise<{ accountID: string; deviceID: string } | null>;
 }
 
@@ -88,176 +108,117 @@ interface WakeSource {
 interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void; // a hint to read the store again
   readonly publishFrame: (avatarID: string, frame: StageSnapshot) => void; // the running fight
+  readonly publishStatus: (status: DeviceStatus) => void;
 }
+
+interface FaultReporter {
+  readonly recordFault: (fault: DeviceFault) => void; // reports it, and counts it by kind
+}
+
+type DeviceFault =
+  | { readonly kind: 'cannot-save'; readonly cause: unknown }
+  | { readonly kind: 'step-differs'; readonly openEntryID: string; readonly version: number };
 
 interface AppUpdater {
   readonly requestUpdate: () => void; // gets a newer app, or tells the player where to
 }
 ```
 
-| Port            | In a browser                                                           |
-| --------------- | ---------------------------------------------------------------------- |
-| `PlayStore`     | IndexedDB, through `runAtomicWrites`                                   |
-| `WriterLock`    | Today's Web Locks election, around a shared worker or one tab's worker |
-| `SessionSource` | The session cookie, and an ID and the account saved in IndexedDB       |
-| `GameClient`    | `fetch` through the web app, as today's activity calls go              |
-| `WakeSource`    | `visibilitychange` and `online`, sent on by the page                   |
-| `ScreenFeed`    | `BroadcastChannel`                                                     |
-| `AppUpdater`    | The service worker, then a reload                                      |
+| Port            | In a browser                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `PlayStore`     | IndexedDB, through `runAtomicWrites`                                                                                                 |
+| `WriterLock`    | Today's Web Locks election, around a shared worker or one tab's worker                                                               |
+| `SessionSource` | IndexedDB. The page writes the account's ID from the signed-in user that the server gave it, and clears it after a finished sign-out |
+| `GameClient`    | `fetch` through the web app's proxy. The `x-session-superseded` header tells a replaced session from an expired one                  |
+| `WakeSource`    | `visibilitychange` and `online`, sent on by the page                                                                                 |
+| `ScreenFeed`    | `BroadcastChannel`                                                                                                                   |
+| `FaultReporter` | Today's report of a worker's fault                                                                                                   |
+| `AppUpdater`    | The service worker, then a reload                                                                                                    |
 
-### The store
+## Time by example
 
-```ts
-// @vers/play-client. Every write is one transaction over all it touches: it lands whole or not at all,
-// also when the code throws part of the way. 'saved' survives the game being killed
+An activity costs 5 seconds to start, and its longest stage is 30 minutes. The device works with
+three numbers from [the account's row](./device-store.md#contracts): the time left at the last
+reply, when that reply came, and the play not delivered yet.
 
-interface PlayStore {
-  readonly readAccount: (accountID: string) => Promise<SavedAccount | undefined>;
-  readonly readAvatar: (avatarID: string) => Promise<SavedAvatar | undefined>;
-  readonly readRecords: (avatarID: string, keys: ReadonlyArray<RecordKey>) => Promise<RecordReader>;
-  readonly readFacts: (avatarID: string, keys: ReadonlyArray<FactKey>) => Promise<FactReader>;
-  readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
-  readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<Link>>; // the next request's worth
-  readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning
-  readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
+| When          | What happens                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Monday 12:00  | A reply says that 20 hours are left. The connection drops, and play goes on                                            |
+| 14:00         | 2 hours aren't delivered. The account can cover 22 hours, which is 20 plus the 2 that passed, so 20 more can be played |
+| 14:00, a tap  | The latest end is 14:30:05. By then, 2:30:05 would wait and 22:30:05 is covered, so the fight starts                   |
+| Tuesday 11:30 | 23:30 waits. A fight would bring it to 24:00:05, and 24 hours is the most an account can cover, so nothing starts      |
 
-  // a link, with the state after it
-  readonly writeLink: (from: PlayPoint, write: LinkWrite) => Promise<StoreAnswer>;
-  // these two check the history alone, because play goes on while a request is out
-  readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
-  // moves heldID on, or back for a 'resend'. Sets endedBy for a 'never', an ended history, and a
-  // 'resend' that names a link this device lacks
-  readonly writeReply: (
-    avatarID: string,
-    historyID: string,
-    reply: DeliverReply,
-  ) => Promise<StoreAnswer>;
-  // puts the server's state in place of unsent play, with the notices. from is null for a new avatar here
-  readonly writeBase: (from: PlayPoint | null, base: PlayBase) => Promise<StoreAnswer>;
-  // a whole sign-in: its number, the time left, the mark off, and a base for each new history
-  readonly writeSignIn: (write: SignInWrite) => Promise<StoreAnswer>;
-  readonly writeLeaving: (accountID: string) => Promise<StoreAnswer>; // the mark that a sign-out sets
-  readonly removeHistory: (historyID: string, notice: PlayNotice | null) => Promise<StoreAnswer>;
-  readonly removeNotice: (noticeID: string) => Promise<StoreAnswer>;
-  readonly writeFacts: (
-    avatarID: string,
-    facts: ReadonlyArray<RevealedNode>,
-  ) => Promise<StoreAnswer>;
-  readonly writeContent: (contentVersion: string, content: ContentDocument) => Promise<StoreAnswer>;
-}
+Take the same Monday, with the game closed at 14:00 and opened on Thursday at 14:00, still with no
+connection. The account covers 24 hours, and 2 of them wait, so 22 can be played. The device moves
+`playedUntilMs` up to 22 hours ago, and plays from there to now. The first two days aren't played.
 
-// 'moved': the avatar isn't at that point any more. 'ended': endedBy or isLeaving is set
-type StoreAnswer = 'cannot-save' | 'ended' | 'moved' | 'saved';
-
-interface PlayPoint {
-  readonly avatarID: string;
-  readonly historyID: string;
-  readonly tipID: string | null; // the last link here
-}
-
-interface LinkWrite {
-  readonly link: Link;
-  readonly saved: SavedAvatar; // as it is after the link
-  readonly puts: Stated['puts']; // node records alone are kept
-  readonly playedMs: number; // 0 for a step
-}
-
-interface PlayBase {
-  readonly saved: SavedAvatar;
-  readonly records: Stated['puts']; // from readRecords
-  readonly notices: ReadonlyArray<PlayNotice>;
-}
-
-interface SignInWrite {
-  readonly account: SavedAccount;
-  readonly bases: ReadonlyArray<PlayBase>;
-}
-
-interface SavedAccount {
-  readonly accountID: string;
-  readonly signInNumber: number;
-  readonly timeLeftMs: number; // from the last reply
-  readonly repliedAtMs: number;
-  readonly undeliveredMs: number; // playedMs of the entries not sent yet, over all its avatars
-  readonly isLeaving: boolean; // a sign-out waits for its answer
-}
-
-interface SavedAvatar {
-  readonly avatarID: string;
-  readonly accountID: string;
-  readonly identity: Pick<OpenedAvatar, 'mapSeed' | 'mode' | 'rollID'>;
-  readonly historyID: string;
-  readonly heldID: string | null;
-  readonly tipID: string | null;
-  readonly tipEntryID: string | null;
-  readonly openEntryID: string | null; // steps hang from it, also after a gear change
-  readonly core: Json | null;
-  readonly plan: Plan | null;
-  readonly isPlanSent: boolean;
-  readonly playedUntilMs: number; // the wall-clock time that play has reached
-  readonly endedBy: string | null; // the reason. While it is set, no entry or step is written
-  readonly news: News | null;
-}
-
-interface PlayNotice {
-  readonly id: string; // the ended history's ID, or a 'never' reply's fromID. Saving it twice keeps one
-  readonly accountID: string;
-  readonly avatarID: string;
-  readonly reason: string;
-  readonly lost: LostPlay;
-}
-```
+Then the player sets the clock back an hour. The device moves `playedUntilMs` and the reply's time
+back by the same hour, so play goes on at once.
 
 ## Constraints
 
 **Writing:**
 
-- Each avatar has one queue of turns. A tap, a step, a close, a reply and a sign-out each take one.
-- Every write of play names the point it was worked out from. The store checks that point, `endedBy`
-  and `isLeaving` inside the transaction, because a reply may land while a save is under way. Only
-  `writeBase`, `writeSignIn` and `removeHistory` work once an end or a sign-out is marked.
+- Each avatar has one queue. A tap, a step, a close, a reply and a sign-out each take a turn in it.
+  A start and a choice of avatar take a turn on the account too.
+- A write of play that finds the avatar elsewhere is worked out again from the new state.
 - Nothing is shown as done, sent or built on until it is saved.
-- When a save fails, play stops at the last saved link and says why. The next start tries again.
+- When a save fails, the device reports it, stops at the last saved link and says why. The next
+  start tries again.
 
 **Playing:**
 
 - One loop plays live, offline and time away. It plays the open stage up to now, saves each step as
   it comes, closes the stage, and then starts what the plan repeats.
-- One avatar plays at a time on an account, as today. Picking one that isn't saved here opens it,
-  and needs a connection.
+- A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
+  the link are one write. A new plan stops after a defeat.
+- One avatar plays at a time on an account. The device refuses to choose another while one has an
+  open stage or a plan to repeat. Choosing an avatar that isn't saved here opens it.
 - `playedUntilMs` goes up by each entry's `playedMs`, and play never passes the clock. A start's
-  cost is therefore a wait before its fight begins.
-- A tap with nothing playing starts from now. A loop that wakes late moves `playedUntilMs` up to
-  what the account's time can still cover, so time away beyond that isn't played.
-- A start needs room for its cost and its activity's `maximumMs`. They, and `undeliveredMs`, must
-  fit in `timeLeftMs` plus the wall time from `repliedAtMs` to that stage's latest end, and in 24
-  hours. A stage already open can always end.
-- After a restart, the loop plays the open stage from its start and compares each saved step. When
-  one differs, it stops and tells the player, who can start another fight.
+  cost is therefore a wait before its fight begins. A tap with nothing playing starts from now.
+- The account covers `timeLeftMs` plus the time since `repliedAtMs`, and 24 hours at most. A loop
+  that wakes late moves `playedUntilMs` up to now less what is covered and not yet used. Used means
+  `undeliveredMs` and the open stage's time so far.
+- A start needs its cost and `maximumMs` to fit in what the account covers by that stage's latest
+  end, beside `undeliveredMs`. A stage already open can always end.
+- When the clock reads earlier than `clockSeenMs`, `playedUntilMs` and `repliedAtMs` move back by
+  the difference. When it jumps forward, the play it allows waits on the device until the time has
+  passed.
+- After a restart, the loop plays the open stage from its start and compares each saved step. A step
+  that differs is a bug in vers. The device reports it, stops and tells the player, who can start
+  another fight.
+- On a device that has just opened the avatar, `playedUntilMs` is now less `sinceLastLinkMs` when
+  there's an open stage or a plan, and otherwise now.
 
-**Versions:**
+**Versions and nodes:**
 
-- The device prepares the newest version when a reply names it: file, content, then the revealed
-  nodes. It uses the version once all of them are saved.
+- The device prepares the newest version when a reply names it, and uses it once its file and
+  content are saved. It skips one whose `lowestAppNumber` is above `APP_NUMBER`.
+- After each settlement, it asks to reveal every node next to a cleared one, by the map's reveal
+  rule, and saves them.
 - It warns the player before the days of a version with unsent play run out.
 
 **Sending:**
 
-- Each avatar has one request on its way at a time, and play never waits for it.
-- A request with no answer in 15 seconds is given up, and the same links go again after a growing
-  wait. The server skips those it holds.
+- Each avatar has one request on its way at a time, and play never waits for it. After `no-answer`,
+  the same links go again after a growing wait, and the server skips those it holds.
 - The device keeps what it sent for 3 days, so a restored server can ask for it again.
 - After `landed`, it sends the next links at once, or asks again when `askAgainMs` says.
-- `APP_OUTDATED` asks for an update and keeps the play. A `wait` drops nothing.
+- After `resend`, it goes on from the server's last link when it has that link.
+- After `history-unknown`, it takes the device again with that history in `histories`, and sends
+  every link of it that it keeps. When it doesn't keep the first one, the history counts as lost.
+- `app-outdated` asks for an update. It and every `wait` drop nothing.
 
 **When play is lost:**
 
-- After `never`, an ended history or a `resend` it can't meet, the device marks the avatar, lets the
-  fight on screen finish unpaid, and opens the avatar again. It plays on from the server's state. A
-  lost connection or a restart leaves the mark in place.
-- After `taken-over`, `avatar-deleted` or `not-your-device`, it removes the history and stops.
+- After `never`, `history-ended`, or a history or `resend` it can't meet, the device marks the
+  avatar, opens it at once and saves the server's state. The fight on screen may run on, unpaid and
+  unsaved, until it ends or the player starts another. A lost connection or a restart leaves the
+  mark in place.
+- After `taken-over`, `avatar-deleted`, `not-your-device` or `session-replaced`, it removes the
+  history and stops.
 - The notice is saved in the write that drops the play, and stays until a screen has shown it. It
-  counts the unsent links that the server doesn't hold, and what each untold rejection lost. The
+  counts the unsent links that the server never stored, and what each untold rejection lost. The
   device then calls `confirmTold`.
 - A late reply names its history, and changes nothing when the avatar has another.
 
@@ -265,19 +226,19 @@ interface PlayNotice {
 
 - Signing in gets a number, takes the device, opens each avatar saved here, and saves it all in one
   write. A device with a session and no saved account signs in before it plays.
-- Signing out waits its turn on every avatar, sets the mark, and then calls `leaveDevice` with the
-  last link held. The player confirms first when play is unsent.
+- Signing out waits its turn on every avatar, sets the mark, and then calls `leaveDevice`. The
+  player confirms first when play is unsent. The web session ends after that. When only that part
+  fails, the form says so, and the next page load signs the device in again.
 - The device drops its play only when the answer is `left` or `not-your-device`. With no answer, the
   player tries again, or stays by signing in.
-- A session that another device replaced counts as `taken-over`. One that expired keeps its play
-  until the same account signs in.
-- Each account's play is separate. Another account's sign-in or sign-out never touches it.
+- An expired session keeps its play until the same account signs in. Each account's play is
+  separate, and another account's sign-in or sign-out never touches it.
 
 **Opening with no connection:**
 
 - A service worker in the web app saves the game's page and scripts as one set for each build, from
   the first page a player loads. A set replaces the old one only when it is whole, and the old one
-  stays while a tab uses it.
+  stays while a tab uses it. One setting removes the service worker from every browser.
 - The saved page holds no player's data. It fills itself from the store.
 - Online, the page comes from the server. With no answer in 5 seconds, the saved one opens for the
   account that last signed in here.
@@ -288,8 +249,6 @@ interface PlayNotice {
 - A lint rule refuses a browser global in `@vers/play-client`. Only the web app imports
   `@vers/play-client-browser`.
 - Nothing needs to run in the background. A frozen game makes up the time when it runs again.
-- A new app reads the store that any released app wrote. A copy of each released store shape is a
-  test fixture.
 
 ## Tests
 
@@ -305,7 +264,6 @@ design. Run each one on real IndexedDB, and random orders of them in the simulat
 | A sign-out's answer is lost, and the player stays                         | No play after the mark is lost                        |
 | A sign-out is refused because the player signed in again                  | The device keeps its play                             |
 | A rejection meets a takeover                                              | The old device stops, and never plays the new history |
-| The code throws after its first put                                       | The whole write is undone                             |
 | The tab closes during a sign-in                                           | All of it is saved, or none                           |
 | The tab closes just before or just after a close is saved                 | The fight pays once                                   |
 | A late reply arrives for an older history                                 | It changes nothing                                    |
@@ -317,42 +275,39 @@ for the other.
 
 - The 15-second limit. The trial used 3 seconds, and never ran without a limit.
 - Signing in with several avatars saved, and signing out with the last link that stayed.
-- A `resend` that this device can meet, and one that it can't.
-- The time rule: a new account's first start, a day offline, three days away, and two avatars.
-- A full disk, and a browser killed in mid-write.
+- A `resend` and a `history-unknown` that this device can meet, and ones that it can't.
+- [The worked example](#time-by-example), a new account's first start, and two avatars in turn.
+- A clock that jumps an hour back or forward, while playing and while closed.
 - An update that meets an old app with unsent play and a fight open.
 - Safari and real phones: the first visit, cleared storage, and a page the system froze.
 
 ## Build steps
 
-1. **Play in the simulator.** Add `@vers/play-client` with memory ports: `writeEntry`, the play
-   loop, delivery and a first sign-in. A second simulator world runs it against the
-   [server's](./delivery.md#build-steps) first two steps. A fight starts, plays, lands and pays.
-2. **Play in a browser.** Add the browser's adapters and join today's screens to them, for avatars
-   on the `chain` path. The owner can now play it on a test account.
-3. **Lose nothing.** Add ended histories, notices, takeover, sign-out and restarts, with the cases
-   above, beside the server's third step.
-4. **Open with no connection.** Add the service worker for test accounts, with one setting that
-   removes it. Test on real phones.
-5. **Delete `@vers/idle-client`'s worker, outbox and resync** with the server's last step.
+Nothing here reaches players until [the game switches over](./README.md#switching-the-game-over).
+
+1. **Play in the simulator.** Add the package with memory ports, the play loop, delivery and a first
+   sign-in. Add a second simulator world, which signs in, opens and closes a tab, starts and leaves
+   a fight, passes time, cuts the connection, settles and reads. Its other calls throw until step 3.
+   It needs the server to [take play](./delivery.md#build-steps) and
+   [pay for it](./proving.md#build-steps). When the server ends a history, save the mark and stop.
+2. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
+   no player can open.
+3. **Lose nothing.** Add ended histories, notices, takeover, sign-out, restarts and the simulator's
+   other calls, with the cases above.
+4. **Open with no connection.** Add the service worker and its page, on the same test page. Test on
+   real phones.
 
 ## Decisions
 
 - **The game opens and plays with no connection from the first version that goes live.**
-- **The device's half isn't bound to a browser.** Which wrapper a phone or desktop app uses is
-  settled elsewhere.
 - **The same choices pay the same, watched or not,** so live play and time away share one loop.
 
 ## Designer's calls and assumptions
 
-- **The store is whole operations, not tables.** IndexedDB ends a transaction at the first other
-  wait, so a port that hands one out can't work there. SQLite and memory can meet the same promises.
 - **A start waits out its cost.** Turned down: taking it from the day's bank, which would stop a
   player who plays without a break after some days.
 - **Room for a start counts the time that will pass during it.** Turned down: room for the longest
   stage up front, which would keep a new account waiting half an hour.
-- **The device saves no item records.** No rule reads one until gear, and screens read opened drops
-  through `readGrants`.
 - **Assumes** the web app can serve its game page with no player's data. Check it first in step 4.
   If it can't, build a small page for offline use alone.
 
@@ -360,19 +315,18 @@ for the other.
 
 - **A device with no connection plays on after its avatar was deleted, rejected or taken over.** It
   can't know. At its next contact it says what was lost.
-- **A power cut may lose the last saved links.** The fight is played again from the last one kept.
 - **Two tabs from different builds:** the second waits for the first to close, as today, and says
   so.
 - **A notice can show twice,** when the answer to `confirmTold` is lost.
 
 ## Builder decides
 
-- The names and keys of the IndexedDB stores, and how a link's order is kept.
-- The growing wait between requests, how often a frame is sent to the screen, and all wording.
+- The growing wait between requests, how often a frame is sent, how a long catch-up is cut into
+  slices so that taps get in between, and all wording.
 - Which of today's writer election, storage and session code moves over unchanged.
 
 ## Out of scope
 
-- Adapters for phone and desktop apps.
+- Adapters for phone and desktop apps, and which wrapper they use.
 - Plans that change gear or pause between stages. They add fields to `Plan`.
 - Gear and offline Self-Found loot, which bring the loot key and `accept` entries to the device.
