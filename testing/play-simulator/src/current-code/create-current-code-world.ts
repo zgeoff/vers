@@ -9,7 +9,7 @@ import {
 } from '@vers/service-test-utils/bun';
 import { ignoreRejection } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
-import type { CheckAnswer, DeviceName, PlayWorld } from '../types';
+import type { DeviceName, PlayWorld } from '../types';
 import { buildStepKey } from './build-step-key';
 import { createAccountPage } from './create-account-page';
 import { createMeddler } from './create-meddler';
@@ -525,17 +525,8 @@ export async function createCurrentCodeWorld(
     rollBack: () => runSetup(() => server.rollBack(clock.now(), avatarID)),
     keepCopy: () => runSetup(() => server.keepCopy(clock.now(), avatarID)),
     settle: () => runSetup(() => server.settle(clock.now())),
-    settleOne: async () => {
-      let answer: CheckAnswer = 'nothing-to-check';
-
-      await runSetup(async () => {
-        answer = await server.settleOne(clock.now());
-      });
-
-      return answer;
-    },
+    settleOne: () => runSetup(() => server.settleOne(clock.now())),
     judgeByNewestRules: () => runSetup(() => server.judgeByNewestRules(clock.now(), avatarID)),
-    readCheckingServer: server.readCheckingServer,
     signIn,
     signInGuest,
     signOut: async (name) => {

@@ -17,7 +17,7 @@ import type { Kysely } from 'kysely';
 import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
-import type { CheckAnswer, UpdatePart } from '../types';
+import type { UpdatePart } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
 import { ENGINE_HASH, NEXT_ENGINE_HASH, OLD_CHECKER_URL } from './constants';
 import { createOldCheckerHandler } from './create-old-checker-handler';
@@ -28,16 +28,6 @@ import { writeGameCopy } from './write-game-copy';
 import { writeNextContent } from './write-next-content';
 
 const OUTAGE_CALLS = 10;
-
-const CHECK_ANSWERS = {
-  backedOff: 'failed',
-  idle: 'nothing-to-check',
-  matched: 'paid',
-  parked: 'held',
-  quarantined: 'held',
-  rejected: 'refused',
-  unconfirmedDivergence: 'check-again',
-} as const;
 
 // one server can have several players, who each have a laptop
 type RequestSender = string;
@@ -92,9 +82,8 @@ export interface SimulatedServer {
   ) => Promise<Response>;
   readonly setNow: (nowMs: number) => Promise<void>;
   readonly settle: (nowMs: number) => Promise<void>;
-  readonly settleOne: (nowMs: number) => Promise<CheckAnswer>;
+  readonly settleOne: (nowMs: number) => Promise<void>;
   readonly judgeByNewestRules: (nowMs: number, avatarID: string) => Promise<void>;
-  readonly readCheckingServer: () => number;
 
   // each step is one answer from the database
   readonly stallNextCheck: (steps: number, nowMs: number) => Promise<void>;
@@ -153,21 +142,8 @@ export async function createSimulatedServer(
 
   let activityService = await startActivityService(1);
   const avatarService = await createAvatarService({ db });
+  let replayService = await createReplayService({ db: gatedDB });
 
-  let serverStarts = 0;
-
-  // each start gets a number, so a test can tell which one did the work
-  const startReplayService = async () => {
-    const service = await createReplayService({ db: gatedDB });
-
-    serverStarts += 1;
-
-    return { ...service, start: serverStarts };
-  };
-
-  let replayService = await startReplayService();
-
-  let checkingServer = 0;
   let checkerEngine = ENGINE_HASH;
   let tabEngine = ENGINE_HASH;
   let databaseNowMs: null | number = null;
@@ -185,30 +161,11 @@ export async function createSimulatedServer(
     activityService = await startActivityService(secretVersion);
   };
 
-  const runCheck = async () => {
-    const service = replayService;
-
-    const outcome = await runReplayIteration(
-      { ...service.resources, simVersion: checkerEngine },
-      service.resources.cache,
+  const runCheck = () =>
+    runReplayIteration(
+      { ...replayService.resources, simVersion: checkerEngine },
+      replayService.resources.cache,
     );
-
-    if (outcome.kind !== 'idle') {
-      checkingServer = service.start;
-    }
-
-    return outcome;
-  };
-
-  const runDrain = async (source: 'boot' | 'poke'): Promise<void> => {
-    const service = replayService;
-
-    const checked = await service.drain(source);
-
-    if (checked > 0) {
-      checkingServer = service.start;
-    }
-  };
 
   const updateDatabaseNow = async (nowMs: number): Promise<void> => {
     if (databaseNowMs === nowMs) {
@@ -412,11 +369,20 @@ export async function createSimulatedServer(
     // a server that starts looks for play that was saved and never checked
     restart: (nowMs) =>
       runInOrder(nowMs, async () => {
-        await replayService.stop();
+        const stopped = replayService;
 
-        replayService = await startReplayService();
+        await stopped.stop();
 
-        await runDrain('boot');
+        replayService = await createReplayService({ db: gatedDB });
+
+        invariant(
+          replayService.resources.cache !== stopped.resources.cache,
+          'the server that stopped still runs, with all that it remembered',
+        );
+
+        const checked = await replayService.drain('boot');
+
+        invariant(checked > 0, 'a restart needs saved play that waits to be checked');
       }),
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
@@ -435,7 +401,7 @@ export async function createSimulatedServer(
     settle: (nowMs) =>
       runInOrder(nowMs, async () => {
         if (checkerEngine === ENGINE_HASH) {
-          await runDrain('poke');
+          await replayService.drain('poke');
 
           return;
         }
@@ -448,9 +414,7 @@ export async function createSimulatedServer(
       }),
     settleOne: (nowMs) =>
       runInOrder(nowMs, async () => {
-        const outcome = await runCheck();
-
-        return CHECK_ANSWERS[outcome.kind];
+        await runCheck();
       }),
     judgeByNewestRules: (nowMs, avatarID) =>
       runInOrder(nowMs, async () => {
@@ -467,22 +431,33 @@ export async function createSimulatedServer(
 
         invariant(moved.numUpdatedRows > 0n, 'no fight waits to be checked');
       }),
-    readCheckingServer: () => checkingServer,
     spoilCachedFights: (nowMs, avatarID) =>
       runInOrder(nowMs, async () => {
         const fights = await db
           .selectFrom('activities')
-          .select('id')
+          .select(['id', 'verifiedHead'])
           .where('avatarId', '=', avatarID)
           .execute();
 
-        const cached = fights.flatMap((fight) => replayService.resources.cache.get(fight.id) ?? []);
+        // the checker reads what it remembers only while that matches how far the fight was checked
+        const remembered = fights.flatMap((fight) => {
+          const entry = replayService.resources.cache.get(fight.id);
 
-        invariant(cached.length > 0, 'the checker remembers no fight that it checked in part');
+          return entry?.emittedCount === fight.verifiedHead
+            ? [{ driver: entry.driver, state: entry.driver.rngState }]
+            : [];
+        });
 
-        for (const entry of cached) {
+        invariant(remembered.length > 0, 'the checker remembers no fight that it checked in part');
+
+        for (const entry of remembered) {
           await entry.driver.advanceToDuration(SPOILED_BY_MS);
         }
+
+        invariant(
+          remembered.every((entry) => entry.driver.rngState !== entry.state),
+          'what the checker remembers is still right',
+        );
       }),
     stallNextCheck: async (steps, nowMs) => {
       await runInOrder(
