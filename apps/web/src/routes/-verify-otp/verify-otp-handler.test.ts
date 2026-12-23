@@ -1,7 +1,10 @@
 import { expect, mock, test } from 'bun:test';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
+import { sessionContract } from '@vers/contract-session';
+import { userContract } from '@vers/contract-user';
 import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
+import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
@@ -156,6 +159,61 @@ test('it completes a pending 2FA login and clears the redirect target', async ()
 
   expect(outcome.cookies['en_session']).toContainKeys(['accessToken', 'refreshToken', 'sessionID']);
   expect(outcome.cookies['en_verification']).toStrictEqual({});
+});
+
+test('it settles the pending session read before it fails on a user read fault', async () => {
+  const user = await db.userCollection.create({});
+
+  await db.verificationCollection.create({ code: '888888', target: user.id, type: '2fa' });
+
+  const pendingSession = await db.sessionCollection.create({ userID: user.id, verified: false });
+
+  const mockUser = buildContractMock({
+    baseUrl: SERVICE_URLS.user,
+    contract: userContract,
+    resolveContext: () => ({ actingUserID: null }),
+  });
+
+  const mockSession = buildContractMock({
+    baseUrl: SERVICE_URLS.session,
+    contract: sessionContract,
+    resolveContext: () => ({ actingUserID: user.id }),
+  });
+
+  const answered: Array<string> = [];
+
+  network.use(
+    mockUser.getUser.handler(() => {
+      answered.push('user');
+      throw new Error('the user service is unreachable');
+    }),
+    mockSession.getSession.handler(async () => {
+      await waitFor(() => {
+        invariant(answered.includes('user'));
+      });
+
+      answered.push('session');
+
+      return null;
+    }),
+  );
+
+  const promise = withRequestContext(
+    {
+      cookies: {
+        en_verification: {
+          [VERIFY_SESSION_KEYS.login2FA.sessionID]: pendingSession.id,
+          [VERIFY_SESSION_KEYS.login2FA.target]: user.id,
+        },
+      },
+    },
+    () => verifyOTPHandler(buildFormData({ code: '888888', target: user.id, type: '2fa' })),
+  );
+
+  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+
+  // the user client retries the fault, so only the last answer is fixed
+  expect(answered.at(-1)).toBe('session');
 });
 
 test('it rejects a 2FA login carrying a target other than the pending session owner', async () => {
