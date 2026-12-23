@@ -43,7 +43,8 @@ await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
 
 await device.signIn(); // the page calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
-await device.signOut(); // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' }
+await device.signOut({ unsentFights: 2 }); // the number that the player was shown and agreed to lose
+// → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' } | { kind: 'more-unsent', unsent: LostPlay }
 
 type DeviceRefusal =
   | RefusalReason // from the rules
@@ -59,7 +60,7 @@ type DeviceRefusal =
 
 // what a screen shows that the store can't tell it
 interface DeviceStatus {
-  readonly mustSignIn: boolean; // the session expired. Play goes on until its time runs out
+  readonly mustSignIn: boolean; // the session is gone. Play goes on until its time runs out
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
     | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
@@ -103,8 +104,7 @@ type GameAnswer<Value> =
   | { readonly kind: 'no-answer' } // none in 15 seconds, or the server is busy or down
   | { readonly kind: 'app-outdated' }
   | { readonly kind: 'not-found' }
-  | { readonly kind: 'session-expired' }
-  | { readonly kind: 'session-replaced' }; // another device signed in
+  | { readonly kind: 'session-expired' }; // or a newer sign-in replaced it, or a restore deleted it
 
 interface WriterLock {
   // the system frees the lock when its holder dies. A timeout never does, because a suspended holder
@@ -144,10 +144,10 @@ interface AppUpdater {
 
 | Port            | In a browser                                                                                                                         |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `PlayStore`     | IndexedDB, through `runAtomicWrites`                                                                                                 |
+| `PlayStore`     | IndexedDB, through `runAtomicWrites`. The page asks for lasting storage at a player's first start, because a worker can't            |
 | `WriterLock`    | Today's Web Locks election, around a shared worker or one tab's worker                                                               |
 | `SessionSource` | IndexedDB. The page writes the account's ID from the signed-in user that the server gave it, and clears it after a finished sign-out |
-| `GameClient`    | `fetch` through the web app's proxy. The `x-session-superseded` header tells a replaced session from an expired one                  |
+| `GameClient`    | `fetch` through the web app's proxy                                                                                                  |
 | `WakeSource`    | `visibilitychange` and `online`, sent on by the page                                                                                 |
 | `ScreenFeed`    | `BroadcastChannel`                                                                                                                   |
 | `FaultReporter` | Today's report of a worker's fault                                                                                                   |
@@ -214,8 +214,9 @@ back by the same hour, so play goes on at once.
 - After a restart, the loop plays the open stage from its start and compares each saved step. A step
   that differs is a bug in vers. The device reports it, stops and tells the player, who can start
   another fight.
-- On a device that has just opened the avatar, `playedUntilMs` is now less `sinceLastLinkMs` when
-  there's an open stage or a plan, and otherwise now.
+- On a device that has just opened the avatar, `playedUntilMs` is now. With an open stage or a plan,
+  it is `sinceLastLinkMs` earlier. With an open stage, it is earlier again by the last stored step's
+  `atMs`, because it marks where the fight began.
 
 **Versions and nodes:**
 
@@ -234,40 +235,44 @@ back by the same hour, so play goes on at once.
   wait, and the server skips those it holds.
 - The device keeps what it sent for 3 days, so a restored server can ask for it again.
 - After `landed`, it sends the next links at once, or asks again when `askAgainMs` says.
-- After `resend`, it goes on from the server's last link when it has that link.
-- After `history-unknown`, it gets a new sign-in number, takes the device with every saved avatar's
-  history in `histories`, and sends each history again from its first link. A history whose first
-  link it no longer keeps counts as lost.
+- After `resend`, it goes on from the server's last link when it has the links after it.
+- After `history-unknown`, it signs in again.
 - `app-outdated` asks for an update. It and every `wait` drop nothing.
 
 **When play is lost:**
 
-- After `never`, `history-ended`, or a history or `resend` it can't meet, the device marks the
-  avatar, opens it at once and saves the server's state. The fight on screen may run on, unpaid and
-  unsaved, until it ends or the player starts another. A lost connection or a restart leaves the
-  mark in place.
-- After `taken-over`, `not-your-device` or `session-replaced`, it removes the account and all its
-  play, keeps the notices and stops. After `avatar-deleted` or `not-found`, it removes that avatar
-  alone.
+- **The device removes unsent play for two reasons alone: a sign-out finished, or the server's own
+  answer ended that history.** Those answers are `never`, `history-ended`, a `resend` that it can't
+  meet, and a sign-in that gives the avatar another history.
+- An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
+  the play, and asks for a sign-in when the session is gone.
+- When an answer ends a history, the device marks the avatar, opens it at once and saves the
+  server's state. The fight on screen may run on, unpaid and unsaved, until it ends or the player
+  starts another. A lost connection or a restart leaves the mark in place.
+- After `avatar-deleted`, `taken-over`, or `not-your-device` for a marked avatar, it removes that
+  avatar. `not-your-device` removes no other. The device sends every other avatar's next request at
+  once, and each answer decides for its own. When none is left, it removes the account and stops.
 - The notice is saved in the write that drops the play, and stays until a screen has shown it. It
   counts the unsent entries that the server didn't store, and what each untold rejection lost. Once
   the notice is saved, the device calls `confirmTold`.
-- When the device can't ask what was stored, as after `session-replaced`, the notice says that this
-  play may not have been saved.
 - A late reply names its history, and changes nothing when the avatar has another.
 
 **Signing in and out:**
 
-- Signing in gets a number, takes the device, opens each avatar saved here, and saves it all in one
-  write. A device with a session and no saved account signs in before it plays.
-- Signing out waits its turn on every avatar, sets the mark, and then calls `leaveDevice`. The
-  player confirms first when play is unsent. The web session ends after that. When only that part
-  fails, the form says so, and the next page load signs the device in again.
-- The device drops its play only when the answer is `left` or `not-your-device`. After
-  `not-your-device`, it tells the player what didn't land. The player agreed to lose what `left`
-  drops, so that needs no notice. With no answer, the player tries again, or stays by signing in.
-- An expired session keeps its play until the same account signs in. Each account's play is
-  separate, and another account's sign-in or sign-out never touches it.
+- Signing in gets a number, takes the device with every saved history, opens each avatar saved here,
+  and saves it all in one write. A device with a session and no saved account signs in before it
+  plays.
+- An avatar that keeps its history keeps its play, and sends again from the server's last link. One
+  that is `not-found` counts all its play as unsent.
+- Signing out waits its turn on every avatar. When more fights are unsent than the player was shown,
+  it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark and calls
+  `leaveDevice`. The web session ends after that. When only that part fails, the form says so, and
+  the next page load signs the device in again.
+- After `left`, the device removes the account. The player agreed to lose what was unsent, so that
+  needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
+- After `links-missing`, it signs in again and answers `more-unsent`. With no answer, the player
+  tries again, or stays by signing in.
+- Each account's play is separate, and another account's sign-in or sign-out never touches it.
 
 **Opening with no connection:**
 
@@ -313,7 +318,13 @@ for the other.
 - A `resend` and a `history-unknown` that this device can meet, and ones that it can't.
 - A start over an open fight: the cleared waves pay, the new fight doesn't race to catch up, and a
   game closed in the middle has both entries or neither.
-- A takeover with unsent play: a sign-out, a delivery and a replaced session each tell the player.
+- A takeover with unsent play: a sign-out, a delivery and the next sign-in each tell the player.
+- A session that expires, is replaced or is deleted by a restore: no play goes, and it lands after
+  the next sign-in.
+- A sign-out's late reply, after another tab signed in and played: it removes nothing.
+- A server restored without one avatar's history and with another's: both avatars' play lands.
+- A fight that closes between the sign-out warning and its turn: the player is asked again.
+- A fight taken up on a new device after a step at 10 minutes: it goes on from there, with no wait.
 - [The worked example](#time-by-example), a new account's first start, and two avatars in turn.
 - A clock that jumps an hour back or forward, while playing and while closed.
 - An update that meets an old app with unsent play and a fight open.
@@ -359,6 +370,7 @@ Nothing here reaches players until [the game switches over](./README.md#switchin
   can't know. At its next contact it says what was lost.
 - **Two tabs from different builds:** the second waits for the first to close, as today, and says
   so.
+- **A browser that refuses lasting storage may delete unsent play.** The player isn't told.
 - **A notice can show twice,** when the answer to `confirmTold` is lost.
 
 ## Builder decides

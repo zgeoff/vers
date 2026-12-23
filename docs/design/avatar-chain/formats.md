@@ -39,13 +39,12 @@ another engine can produce the same fields.
 
 **Rolls** are HMAC-SHA256 over the UTF-8 bytes of a message.
 
-| Roll           | Key                                       | Message                                                                                       | Result                                           |
-| -------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| A node's seed  | The scope secret                          | `vers/node-seed/v1\|<cx>\|<cy>\|<mapSeed>`                                                    | 16 bytes, as 32 hex characters                   |
-| Its contents   | The scope secret                          | `vers/worldmap-descriptor/v1\|<cx>\|<cy>\|<mapSeed>`, as today                                | The first 4 bytes, big-endian, as `contentsRoll` |
-| A fight's seed | The node's seed, as 16 bytes              | `vers/fight/v1\|<rollID>\|<nodeID>\|<startNumber>\|<stageNumber>`                             | 16 bytes, as 32 hex characters                   |
-| A drop         | The loot key                              | `vers/roll-position/v2\|drop\|<rollID>\|<nodeID>\|<startNumber>\|<stageNumber>\|<dropNumber>` | All 32 bytes, into today's roll stream           |
-| A craft        | The loot key, or the item's own for Trade | `vers/roll-position/v2\|craft\|<itemID>\|<craftNumber>`                                       | All 32 bytes, into today's roll stream           |
+| Roll           | Key                          | Message                                                                                       | Result                                           |
+| -------------- | ---------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| A node's seed  | The scope secret             | `vers/node-seed/v1\|<cx>\|<cy>\|<mapSeed>`                                                    | 16 bytes, as 32 hex characters                   |
+| Its contents   | The scope secret             | `vers/worldmap-descriptor/v1\|<cx>\|<cy>\|<mapSeed>`, as today                                | The first 4 bytes, big-endian, as `contentsRoll` |
+| A fight's seed | The node's seed, as 16 bytes | `vers/fight/v1\|<rollID>\|<nodeID>\|<startNumber>\|<stageNumber>`                             | 16 bytes, as 32 hex characters                   |
+| A drop         | The loot key                 | `vers/roll-position/v2\|drop\|<rollID>\|<nodeID>\|<startNumber>\|<stageNumber>\|<dropNumber>` | All 32 bytes, into today's roll stream           |
 
 - A 16-byte result is the first 16 bytes. When those are all zero, which the RNG can't start from,
   it is the next 16.

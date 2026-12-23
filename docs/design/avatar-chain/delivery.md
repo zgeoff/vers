@@ -106,10 +106,11 @@ const MAX_STAGE_STEPS = 1_000;
 const { signInNumber } = await game.createSignInNumber(); // higher than any the account had before
 await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
 // → { kind: 'taken', timeLeftMs: 60_000 } | { kind: 'later-sign-in-won' }
-//   histories is empty, except after 'history-unknown'. afterID is the link that history began from
+//   histories has every history saved on the device. afterID is the link that it began from
 await game.openAvatar({ avatarID, deviceID, unsentIDs });
 await game.leaveDevice({ deviceID, signInNumber, keep: [{ avatarID, historyID, lastStoredID }] });
-// → { kind: 'left' | 'not-your-device', kept: [{ avatarID, lastEntryID }] } | { kind: 'later-sign-in-won' }
+// → { kind: 'left' | 'not-your-device', kept: [{ avatarID, lastEntryID }] }
+//   | { kind: 'later-sign-in-won' } | { kind: 'links-missing' }
 //   lastEntryID is the last entry of that history that stayed, which may be later than keep's. Null for none
 
 // what openAvatar answers, or { kind: 'not-your-device', storedIDs }. unsentIDs names entries alone
@@ -175,7 +176,8 @@ chains (avatar_id PRIMARY KEY, account_id, roll_id, history_id,
   unsettled_entries integer, unsettled_bytes bigint,
   last_link_at timestamptz,
   due_at timestamptz,                         -- null when there's nothing to prove
-  lease_id, lease_until timestamptz, retry_count integer, held_since timestamptz)
+  lease_id, lease_until timestamptz, retry_count integer,
+  held_since timestamptz, hold_ended_at timestamptz) -- held_since is null when not held. The end stays
 histories (id PRIMARY KEY, avatar_id, started_at timestamptz,
   base jsonb,                                 -- a Stated, when a rejection changed the state
   end_reason, ended_at timestamptz,           -- a HistoryEnd
@@ -216,17 +218,17 @@ mismatches (id PRIMARY KEY, avatar_id, entry_id, differences jsonb, proved jsonb
 It then lands the links that are left, one by one. It stops at the first that can't land, and keeps
 those before it:
 
-| Check on one link                                                                                                                                                 | Answer                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| It isn't intact, is over 32 KiB, or doesn't follow the tip. A close needs an open entry, and a step follows the last step or its open entry, with `atMs` no lower | `never`, `malformed`            |
-| Its version has no row, as after a restore                                                                                                                        | `wait`, `version-not-known-yet` |
-| Its version is below the last entry's                                                                                                                             | `never`, `version-went-back`    |
-| [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                       | `never`, `version-expired`      |
-| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                  | `never`, `stage-too-long`       |
-| A fact is missing, or its hash differs, while earlier play is unsettled                                                                                           | `wait`, `server-catching-up`    |
-| The same, with everything earlier settled                                                                                                                         | `never`, `fact-lost`            |
-| The avatar has 5,000 unsettled entries, or 32 MiB of them                                                                                                         | `wait`, `backlog-full`          |
-| The account has less time left than the entry's `playedMs`                                                                                                        | `wait`, `not-enough-time`       |
+| Check on one link                                                                                                                                                                                       | Answer                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| It isn't intact, or is over 32 KiB. An entry whose `previousID` isn't `tip_entry_id`, or a close with no open entry. A step that doesn't follow `tip_id`, or whose `atMs` is lower than the last step's | `never`, `malformed`            |
+| Its version has no row, as after a restore                                                                                                                                                              | `wait`, `version-not-known-yet` |
+| Its version is below the last entry's                                                                                                                                                                   | `never`, `version-went-back`    |
+| [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                                                             | `never`, `version-expired`      |
+| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                                                        | `never`, `stage-too-long`       |
+| A fact is missing, or its hash differs, while earlier play is unsettled                                                                                                                                 | `wait`, `server-catching-up`    |
+| The same, with everything earlier settled                                                                                                                                                               | `never`, `fact-lost`            |
+| The avatar has 5,000 unsettled entries, or 32 MiB of them                                                                                                                                               | `wait`, `backlog-full`          |
+| The account has less time left than the entry's `playedMs`                                                                                                                                              | `wait`, `not-enough-time`       |
 
 `fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. One that
 a rejection voided does, because the rejection's own notice counts it. A plan is stored when its
@@ -267,23 +269,24 @@ whole backlog, and a request holds at most 500 links and 256 KiB of canonical JS
 **Who may write:**
 
 - `takeDevice` gives each of the account's avatars a new random history, in one transaction. It
-  keeps every stored link, and each new history goes on from the last one. When the device already
-  holds the account, the histories stay.
+  keeps every stored link, and each new history goes on from the last one. A history that the device
+  names goes on instead of a new one in two cases:
+  - it is still the avatar's live one;
+  - the server never stored it, as after a restore, and `afterID` is the avatar's last link. The
+    server makes the chain if there's none.
 - `takeDevice` works when its number is above the last one that took the account, or is that number
   and the same device still holds it. Otherwise it answers `later-sign-in-won`. A number that was
   never given out is bad input.
-- `leaveDevice` sends the number that the device signed in with, and checks the device first. While
-  another device holds the account, or one with a higher number held it last, it answers
-  `not-your-device`. When this device signed in again since, it answers `later-sign-in-won`. A
-  repeat after it has left answers `left` again.
-- After `history-unknown`, the device names its histories in `takeDevice`, even when it already
-  holds the account. The server takes each one in place of a new one, and makes the chain if there's
-  none, when it holds no link of that history and `afterID` is its last link. Otherwise the avatar
-  gets a new history.
+- `leaveDevice` sends the number that the device signed in with, and gets the first of these that
+  applies:
+  - `not-your-device`, when another device has taken the account with a higher number;
+  - `later-sign-in-won`, when this device signed in again since;
+  - `links-missing`, when the server lacks a link that `keep` names or never knew this sign-in, as
+    after a restore. Nothing changes;
+  - `left`, also for a repeat after it has left.
 - `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
   later one that has settled, and its own later links are void. Null means that none of its links
-  was known to be stored. A link that the server lacks voids nothing, and so does leaving an avatar
-  out.
+  was known to be stored. Leaving an avatar out voids nothing.
 - `openAvatar` makes the chain and first history of an avatar that has none.
 - Every other call for a deleted avatar answers `NOT_FOUND`. The `game` rows stay.
 
@@ -313,10 +316,10 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 - A laptop's open entry and steps land, and the reply is lost. A phone then closes that fight, and
   it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
 - Settling, rejecting and opening an avatar keep the lock order.
-- `leaveDevice` names a later link that stayed, and answers `not-your-device` after a takeover.
+- `leaveDevice` gives each of its answers, and `left` names a later entry that stayed.
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
 - A server restored to before a takeover answers `history-unknown`, and then takes that history
-  whole.
+  whole. When it lacks one avatar's history and has another's, both go on.
 - Each row of the two tables above.
 
 ## Build steps
@@ -333,7 +336,8 @@ each one a test against the real handlers, in the play simulator or on Postgres.
    and leave what is paid to the prover's steps. Nothing calls it but tests and the simulator.
 3. **End histories.** Add those two calls, and test the handlers directly.
 4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
-   lease, and put back each `rules_versions` row that the backup lacks.
+   lease, and copy in each `rules_versions` and `content_versions` row that the backup lacks. Take
+   them from the database as it was before the restore, which the runbook keeps.
 
 ## Decisions
 

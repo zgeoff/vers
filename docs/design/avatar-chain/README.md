@@ -90,8 +90,9 @@ plays its branch on a local stack first.
    commands and the browser tests to the new calls.
 3. Write one migration. It deletes every avatar and all its play, drops the old tables, the time
    meter and the auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
-4. Have the new app delete the old game's database in the browser. A tab from before the switch gets
-   an error on its next call, and shows today's notice that the game was updated.
+4. Have the new app delete the old game's database in the browser. A tab from before the switch
+   takes the missing service for a lost connection, and plays on unpaid until it reloads. That's
+   accepted, because vers has no players yet.
 5. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 
 Fix it forward only. Going back would lose every avatar made since. New Fly apps and their secrets

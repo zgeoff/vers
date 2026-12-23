@@ -45,12 +45,12 @@ interface PlayStore {
   readonly writeLinks: (from: PlayPoint, write: LinksWrite) => Promise<StoreAnswer>;
   // these two check the history alone, because play goes on while a request is out
   readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
-  // moves lastStoredID on, or back for a 'resend'. For 'history-unknown', moves it to historyAfterID.
-  // Sets endedBy when play is lost, or when the link after the new lastStoredID is no longer here
+  // moves lastStoredID on, or back for a 'resend'. Sets endedBy when play is lost, or when the link after the new lastStoredID is no longer here
   readonly writeReply: (write: ReplyWrite) => Promise<StoreAnswer>;
   // puts the server's state in place of unsent play, with the notices
   readonly writeBase: (from: PlayPoint | null, write: BaseWrite) => Promise<StoreAnswer>; // null: not saved yet
-  // a whole sign-in: the account with its mark off, and a base for each new history
+  // a whole sign-in: the account with its mark off, a base for each new history, and the server's last
+  // link for each one that goes on
   readonly writeSignIn: (write: SignInWrite) => Promise<StoreAnswer>;
   // moves clockSeenMs back to nowMs, and every time in the account's rows back by the same amount
   readonly writeClock: (accountID: string, nowMs: number) => Promise<StoreAnswer>;
@@ -63,9 +63,10 @@ interface PlayStore {
   readonly writeContent: (contentVersion: string, content: ContentDocument) => Promise<StoreAnswer>;
 
   readonly removeHistory: (historyID: string, notice: PlayNotice | null) => Promise<StoreAnswer>;
-  // the account, its mark and all its avatars. Its notices stay, with those given
+  // the account, its mark and all its avatars. Its notices stay, with those given. signInNumber is the
+  // one that the request used. 'moved' when it isn't the saved one
   readonly removeAccount: (
-    accountID: string,
+    from: { readonly accountID: string; readonly signInNumber: number },
     notices: ReadonlyArray<PlayNotice>,
   ) => Promise<StoreAnswer>;
   readonly removeSent: (beforeMs: number) => Promise<StoreAnswer>; // stored links saved before then
@@ -112,6 +113,11 @@ interface SignInWrite {
   readonly timeLeftMs: number; // from takeDevice
   readonly nowMs: number;
   readonly bases: ReadonlyArray<Omit<BaseWrite, 'nowMs' | 'timeLeftMs'>>;
+  readonly kept: ReadonlyArray<{
+    avatarID: string;
+    historyID: string;
+    lastStoredID: string | null;
+  }>;
 }
 
 interface SavedAccount {
@@ -166,7 +172,6 @@ interface PlayNotice {
   readonly avatarID: string;
   readonly reason: string;
   readonly lost: LostPlay;
-  readonly isExact: boolean; // false when the device couldn't ask what the server had stored
 }
 ```
 
@@ -176,21 +181,22 @@ Only the write in this table changes a field, and it works out the new value ins
 Every other write leaves the stored value alone, so a save that began before a reply landed can't
 undo the reply.
 
-| Field                                    | Changed by                                                                                                             |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `identity`                               | `writeBase`, `writeSignIn`                                                                                             |
-| `play`                                   | `writeLinks`                                                                                                           |
-| `play.plan`                              | `writeLinks` and `writePlan`, and a lower number never replaces a higher one                                           |
-| `sent`                                   | `writeReply`                                                                                                           |
-| `signInNumber`, and clearing `isLeaving` | `writeSignIn`                                                                                                          |
-| Setting `isLeaving`                      | `writeLeaving`                                                                                                         |
-| `playingAvatarID`                        | `writePlaying`                                                                                                         |
-| `timeLeftMs`, `repliedAtMs`              | `writeReply`, `writeBase`, `writeSignIn`                                                                               |
-| `undeliveredMs`                          | The store alone. It counts the account's entries again in each write that adds or drops links, or moves `lastStoredID` |
-| `clockSeenMs`                            | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                      |
+| Field                                    | Changed by                                                                                                                                                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`                               | `writeBase`, `writeSignIn`                                                                                                                                                          |
+| `play`                                   | `writeLinks`                                                                                                                                                                        |
+| `play.plan`                              | `writeLinks` and `writePlan`, and a lower number never replaces a higher one                                                                                                        |
+| `sent`                                   | `writeReply`                                                                                                                                                                        |
+| `signInNumber`, and clearing `isLeaving` | `writeSignIn`                                                                                                                                                                       |
+| Setting `isLeaving`                      | `writeLeaving`                                                                                                                                                                      |
+| `playingAvatarID`                        | `writePlaying`                                                                                                                                                                      |
+| `timeLeftMs`, `repliedAtMs`              | `writeReply`, `writeBase`, `writeSignIn`                                                                                                                                            |
+| `undeliveredMs`                          | The store alone. A write that adds or drops links, or moves `lastStoredID`, adds or takes off those entries' `playedMs`. Only `writeBase` and `writeSignIn` count every entry again |
+| `clockSeenMs`                            | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                                                                                   |
 
 - `writeBase` and `writeSignIn` also put new `play` and `sent` parts in place, for the avatars they
-  name and no other.
+  name and no other. `writeSignIn` moves `lastStoredID` for each history in `kept`, and leaves the
+  rest of that avatar alone.
 - `writeClock` moves `repliedAtMs`, and each avatar's `playedUntilMs` and `newsAtMs`, with
   `clockSeenMs`. A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing.
   The device then calls `writeClock` and works the write out again.
@@ -230,6 +236,7 @@ and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It covers:
   both;
 - a new plan during a request: the reply doesn't mark it as sent;
 - `writeBase` for one avatar: the other's unsent time stays;
+- `removeAccount` with an older sign-in's number: it changes nothing;
 - a clock that goes back during a save: every time moves once;
 - steps read back after a reopen, sent ones included;
 - a full disk, which answers `cannot-save` and changes nothing;

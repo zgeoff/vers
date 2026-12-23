@@ -31,8 +31,9 @@ entry is held, every later entry of that avatar waits.
 // in the thread. It calls the rules file's functions, so no rules file holds it
 
 await rulesThreads.run({ fileHash, call: 'foldEntries', input, deadlineMs: 30_000, onProved });
-// → { kind: 'done', output: { kind: 'all-proved' } | { kind: 'mismatch', entryID, differences, proved } }
+// → { kind: 'done', output: { kind: 'all-proved' } | { kind: 'mismatch', entryID, proved } }
 //   | { kind: 'stopped', reason: 'crashed' | 'deadline' | 'file-missing' }
+// proved is the state, playedMs and step results that the rules gave
 
 interface FoldInput {
   readonly mode: AvatarCore['mode'];
@@ -55,6 +56,7 @@ interface ProvedEntry {
   readonly stageEnd: StageEnd | null; // a stage_ends row
 }
 
+// the prover works these out from proved, the entry's stored stated and its steps
 interface Difference {
   readonly path: string; // 'core.xp', or 'steps.2.result'
   readonly proved: Json;
@@ -65,10 +67,10 @@ interface Difference {
 ### Deciding about a held avatar
 
 ```sh
-bun run game:holds                               # each held avatar, its version and what differs
+bun run game:holds                               # each held avatar, its mismatch, version and what differs
 bun run game:decide avatar1 retry                # prove the entry again
 bun run game:decide --version 8 retry            # the same, for every avatar held on version 8
-bun run game:decide avatar1 reject --our-bug     # reject it, and charge the player nothing
+bun run game:decide --mismatch 41c9 reject --our-bug # reject that entry, and charge the player nothing
 ```
 
 ## Constraints
@@ -98,15 +100,17 @@ bun run game:decide avatar1 reject --our-bug     # reject it, and charge the pla
 **A held avatar:**
 
 - An agent hears of it first, and shows the owner what differs.
-- `game:decide` writes the decision, and the prover carries it out.
+- `game:decide` writes the decision, and the prover carries it out. A rejection names the mismatch
+  that the person looked at. The command and the prover both refuse one whose entry isn't held now.
 - A rejection voids that entry and every later one, starts a new history, and leaves settled entries
   and grants alone. It drops the open stage with `dropOpenStage`, which charges what leaving costs
   unless the fault is vers's own.
 - When the rejected entry is a start, the prover applies that start by the rules first and then
   drops it, so the start still counts. When the rules refuse it, nothing counts.
 - The settled state after a rejection goes into the new history's `base`, in the same transaction.
-- Links go on landing while an avatar is held. The days of a version that was replaced since then
-  don't run out for that avatar.
+- Links go on landing while an avatar is held, and a replaced version's days don't run out for that
+  avatar. They start again when the hold ends, because links may still wait on the device.
+  `goodForMs` counts from there too.
 
 **Keeping:**
 
@@ -149,7 +153,9 @@ a fight paid twice.
 
 - A rejected start still counts, and a rejection charges what leaving costs.
 - An entry with the right `result` and a false `playedMs` is held.
-- A held avatar's play still lands after its version's days are up.
+- A held avatar's play still lands after its version's days are up, and so does play that waited on
+  the device until the hold ended.
+- A rejection of a mismatch that a sign-out has voided changes nothing.
 - A retry by version releases every avatar held on it, and no other.
 - The longest stage that the content allows is proved within the deadline.
 
