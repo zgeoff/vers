@@ -70,6 +70,21 @@ test('it fails with a plain error that names the code and status of a keys refus
   await expect(reading).rejects.toThrowWithMessage(Error, 'the keys service failed: NOT_FOUND 404');
 });
 
+test('it fails with a plain error that names the keys service for a roll key that is not hex', async () => {
+  const ctx = await setupTest();
+
+  network.use(mockKeysService.deriveAvatarKey.handler(() => ({ key: 'gg'.repeat(32) })));
+
+  const reading = readAvatarKeys(ctx.keysClient, {
+    avatarID: 'avatar_heron',
+    keyVersion: 1,
+    secretRef: 'worldmap',
+    secretVersion: 1,
+  });
+
+  await expect(reading).rejects.toThrowWithMessage(Error, /^the keys service failed: /u);
+});
+
 test('it settles the roll key request before it fails on a scope secret refusal', async () => {
   const ctx = await setupTest();
 

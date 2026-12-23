@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test';
+import { ORPCError } from '@orpc/client';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { sessionContract } from '@vers/contract-session';
 import { userContract } from '@vers/contract-user';
@@ -161,7 +162,7 @@ test('it completes a pending 2FA login and clears the redirect target', async ()
   expect(outcome.cookies['en_verification']).toStrictEqual({});
 });
 
-test('it settles the pending session read before it fails on a user read fault', async () => {
+test('it settles the pending session read before it fails on a user read refusal', async () => {
   const user = await db.userCollection.create({});
 
   await db.verificationCollection.create({ code: '888888', target: user.id, type: '2fa' });
@@ -185,7 +186,7 @@ test('it settles the pending session read before it fails on a user read fault',
   network.use(
     mockUser.getUser.handler(() => {
       answered.push('user');
-      throw new Error('the user service is unreachable');
+      throw new ORPCError('BAD_REQUEST');
     }),
     mockSession.getSession.handler(async () => {
       await waitFor(() => {
@@ -210,10 +211,9 @@ test('it settles the pending session read before it fails on a user read fault',
     () => verifyOTPHandler(buildFormData({ code: '888888', target: user.id, type: '2fa' })),
   );
 
-  await expect(promise).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(promise).rejects.toMatchObject({ code: 'BAD_REQUEST' });
 
-  // the user client retries the fault, so only the last answer is fixed
-  expect(answered.at(-1)).toBe('session');
+  expect(answered).toStrictEqual(['user', 'session']);
 });
 
 test('it rejects a 2FA login carrying a target other than the pending session owner', async () => {
