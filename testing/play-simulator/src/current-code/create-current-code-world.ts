@@ -148,7 +148,7 @@ export async function createCurrentCodeWorld(
       offlineLimitMs: server.offlineLimitMs,
       readTabEngine: server.readTabEngine,
       runRequest: runTracked,
-      sendToServer: (request) => server.sendRequest(request, clock.now(), name),
+      sendToServer: (request) => server.sendRequest(request, clock.now(), `${playerName}/${name}`),
       signedOutToken,
       trace: (line) => {
         trace.push(line);
@@ -318,11 +318,7 @@ export async function createCurrentCodeWorld(
     });
   };
 
-  const readStoredSteps = async (keys: ReadonlyArray<string>): Promise<ReadonlySet<string>> => {
-    if (keys.length === 0) {
-      return new Set();
-    }
-
+  const readStoredSteps = async (): Promise<ReadonlySet<string>> => {
     const rows = await db
       .selectFrom('activityCheckpoints')
       .innerJoin('activities', 'activities.id', 'activityCheckpoints.activityId')
@@ -330,22 +326,21 @@ export async function createCurrentCodeWorld(
       .where('activities.avatarId', 'in', [avatarID, characterIDs.spare, GUEST_AVATAR_ID])
       .execute();
 
-    const stored = new Set(rows.map((row) => buildStepKey(row.activityId, row.hash)));
-
-    return new Set(keys.filter((key) => stored.has(key)));
+    return new Set(rows.map((row) => buildStepKey(row.activityId, row.hash)));
   };
 
   return {
     collectUnspent: () => [
+      ...lateFailures.map(String),
       ...names.flatMap((name) => devices[name].collectUnspent()),
       ...(server.isStallUnspent() ? ['stall-next-request'] : []),
     ],
     breakStorage: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].breakStorage();
       }),
     cheat: (name, trick) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].cheat(trick);
       }),
     chooseAutoRetry: (name, isOn) => runAction(() => devices[name].chooseAutoRetry(isOn)),
@@ -384,7 +379,7 @@ export async function createCurrentCodeWorld(
     shipUpdate: (part) => runSetup(() => server.shipUpdate(clock.now(), part)),
     cleanUp: () => runSetup(() => server.cleanUp(clock.now())),
     crashTabAfterSaves: (name, saves) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].crashTabAfterSaves(saves);
       }),
     dismissNotices: (name) =>
@@ -397,7 +392,7 @@ export async function createCurrentCodeWorld(
     holdNextFight: () => runSetup(() => server.holdNext(clock.now())),
     lookBeyondMap: (name) => devices[name].lookBeyondMap(),
     loseNextReply: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].loseNextReply();
       }),
     meddle: async (meddling) => {
@@ -490,7 +485,7 @@ export async function createCurrentCodeWorld(
     },
     readTrace: () => trace,
     refuseNextFight: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].armRefusal();
       }),
     releaseHeldFights: () => runSetup(() => server.releaseHeld(clock.now())),
@@ -514,7 +509,7 @@ export async function createCurrentCodeWorld(
       }
     },
     repeatNextStart: (name) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].repeatNextStart();
       }),
     restartServer: () => runSetup(() => server.restart(clock.now())),
@@ -551,13 +546,13 @@ export async function createCurrentCodeWorld(
     stallNextCheck: (steps) => runSetup(() => server.stallNextCheck(steps, clock.now())),
     stallNextRequest: (name, steps) =>
       runSetup(() => {
-        server.stallNextRequest(name, steps);
+        server.stallNextRequest(`${playerName}/${name}`, steps);
       }),
     startFight: (name, place) => runAction(() => devices[name].startFight(place)),
     startFightOutOfReach: (name) => runSetup(() => devices[name].startFightOutOfReach()),
     stopFight: (name) => runAction(() => devices[name].stopFight()),
     turnAwayNext: (name, reason) =>
-      runAction(() => {
+      runSetup(() => {
         devices[name].turnAwayNext(reason);
       }),
   };

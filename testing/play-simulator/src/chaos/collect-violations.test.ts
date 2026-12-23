@@ -21,6 +21,7 @@ test('it finds nothing wrong when the player has what was delivered', () => {
       keptPlayMs: 60_000,
       lostFights: 0,
       missingFights: [],
+      unplayedSteps: 0,
     },
     player: {
       clearedPlaces: ['0_0'],
@@ -55,6 +56,7 @@ test('it names each rule that the player state breaks', () => {
       keptPlayMs: 60_000,
       lostFights: 0,
       missingFights: ['fight-a'],
+      unplayedSteps: 0,
     },
     player: {
       clearedPlaces: [],

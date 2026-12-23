@@ -219,6 +219,9 @@ export interface PlayRecord {
   // fights that a device saved and the game never got in full, though the player never gave them up
   // by signing out, signing in elsewhere or clearing the device
   readonly missingFights: ReadonlyArray<string>;
+
+  // the steps that the game stored and no device played
+  readonly unplayedSteps: number;
 }
 
 export type Step =

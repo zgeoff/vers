@@ -14,9 +14,7 @@ const EarnedPayloadSchema = z.object({
 type PlayStep = Pick<CheckpointBatchEntry, 'hash' | 'payload' | 'version'>;
 
 export interface PlayLedger {
-  readonly readRecord: (
-    readStoredSteps: (keys: ReadonlyArray<string>) => Promise<ReadonlySet<string>>,
-  ) => Promise<PlayRecord>;
+  readonly readRecord: (readStoredSteps: () => Promise<ReadonlySet<string>>) => Promise<PlayRecord>;
   readonly recordContinued: (fightID: string, nextFightID: string) => void;
   readonly recordDelivered: (fightID: string, steps: ReadonlyArray<PlayStep>) => void;
   readonly recordFight: (fightID: string, place: string) => void;
@@ -68,7 +66,9 @@ export function createPlayLedger(): PlayLedger {
 
   return {
     readRecord: async (readStoredSteps) => {
-      const stored = await readStoredSteps([...unclear].filter((key) => !delivered.has(key)));
+      const inGame = await readStoredSteps();
+
+      const stored = new Set([...unclear].filter((key) => inGame.has(key)));
 
       const taken = [...steps].filter(([key]) => delivered.has(key) || stored.has(key));
       const missing = [...savedBy.keys()].filter((key) => !delivered.has(key) && !stored.has(key));
@@ -86,6 +86,7 @@ export function createPlayLedger(): PlayLedger {
         keptPlayMs: getPlayMs(kept),
         lostFights: kept.filter((step) => step.type === FAILED_TYPE).length,
         missingFights: [...new Set(missing.map((key) => steps.get(key)?.fightID ?? key))],
+        unplayedSteps: [...inGame].filter((key) => !steps.has(key)).length,
       };
     },
     recordContinued: (fightID, nextFightID) => {
@@ -126,7 +127,7 @@ const COMPLETED_TYPE: string = ActivityCheckpointType.Completed;
 function buildEarnings(
   taken: ReadonlyArray<LedgerStep>,
   places: ReadonlyMap<string, string>,
-): Omit<PlayRecord, 'keptPlayMs' | 'lostFights' | 'missingFights'> {
+): Omit<PlayRecord, 'keptPlayMs' | 'lostFights' | 'missingFights' | 'unplayedSteps'> {
   const clears = new Set<string>();
 
   let wins = 0;

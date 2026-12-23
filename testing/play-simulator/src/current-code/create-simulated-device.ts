@@ -105,6 +105,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   let session: DeviceSession | null = null;
   let tab: null | Tab = null;
   let savesLeft = Number.POSITIVE_INFINITY;
+  let isCrashUnspent = false;
   let knownXP: null | number = null;
   let isNextReplyLost = false;
   let isNextStartRepeated = false;
@@ -360,6 +361,8 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
           }
 
           if (savesLeft <= 0) {
+            isCrashUnspent = false;
+
             options.trace(`${options.name} tab crashed after ${name}`);
 
             closeTab();
@@ -431,10 +434,11 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       ...(isNextReplyLost ? ['lose-next-reply'] : []),
       ...(isNextStartRepeated ? ['repeat-next-start'] : []),
       ...(nextTurnedAway === null ? [] : [nextTurnedAway]),
-      ...(Number.isFinite(savesLeft) ? ['crash-tab-after-saves'] : []),
+      ...(isCrashUnspent ? ['crash-tab-after-saves'] : []),
     ],
     crashTabAfterSaves: (saves) => {
       savesLeft = saves;
+      isCrashUnspent = true;
     },
     dismissNotices: () => {
       invariant(notices.size > 0, 'the player can only dismiss a notice that is there');

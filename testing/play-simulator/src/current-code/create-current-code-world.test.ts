@@ -479,7 +479,7 @@ test('it gives another device the auto-retry choice that was made with no connec
 
 test('it starts no fight at another place once the device cannot save', async () => {
   // The situation asks for more: a start at any place is refused with the reason. Today a start at
-  // the same place joins the frozen fight and says nothing.
+  // the same place joins the frozen fight, and one at another place ends that fight. Neither says so.
 
   const ctx = await setupTest();
   const world = await ctx.createWorld(34);
@@ -502,6 +502,11 @@ test('it starts no fight at another place once the device cannot save', async ()
   const told = await world.readDevice('laptop');
 
   await world.dismissNotices('laptop');
+
+  const dismissed = await world.readDevice('laptop');
+
+  const lineCount = world.readTrace().length;
+
   await world.startFight('laptop', 1);
   await world.passTime(20_000);
 
@@ -510,6 +515,12 @@ test('it starts no fight at another place once the device cannot save', async ()
   expect(second.fightingAt).not.toBeNull();
   expect(second.fightingAt).not.toBe(told.fightingAt);
   expect(told.notices).toStrictEqual(['cannot-save']);
+  expect(dismissed.notices).toStrictEqual([]);
+
+  expect(world.readTrace().slice(lineCount)).toContain(
+    `laptop fight at ${second.fightingAt} failed`,
+  );
+
   expect(laptop.fightingAt).not.toBe(second.fightingAt);
 });
 
@@ -760,8 +771,8 @@ test('it never delivers play the player gave up by signing in on a device that p
 });
 
 test('it delivers an hour away that is too much for one request', async () => {
-  // The situation asks for more: the server refuses a piece that is too big, and a
-  // failure half-way keeps what landed. Neither is tested.
+  // The situation asks for more: the play goes in pieces with a size limit, the server
+  // refuses a bigger one, and after a failure half-way only the rest goes again. None is tested.
 
   const ctx = await setupTest();
   const world = await ctx.createWorld(34);
@@ -876,9 +887,9 @@ test('it drops an offline fight the game refuses for good and those after it, an
   expect(player.xp).toBe(play.deliveredXP);
 });
 
-test('it saves a fight after at most one refusal when the end of the one before was rejected', async () => {
-  // The situation asks for more: the same holds when the rules change between the two
-  // fights. That is not tested.
+test('it saves a later fight when the end of the one before was rejected', async () => {
+  // The situation asks for more: one fight at most is refused, and the same holds when the
+  // rules change between the two fights. Neither is tested.
 
   const ctx = await setupTest();
   const world = await ctx.createWorld(14);
@@ -1007,8 +1018,9 @@ test('it saves a fight at a place whose last fight the game refused', async () =
 });
 
 test('it pays for nothing after a held fight, at any place, until the hold ends', async () => {
-  // The situation asks for more: every fight played during the hold is paid after it. Today the next
-  // fight at the same place is refused, and a later one is rejected once the hold ends.
+  // The situation asks for more: every fight played during the hold is paid after it. Today a fight
+  // that starts during the hold is refused, and a later one is rejected once the hold ends, so the
+  // fights here all end before it.
 
   const ctx = await setupTest();
   const world = await ctx.createWorld(34);
@@ -1194,6 +1206,9 @@ test.each([[4], [8], [12]])(
     await world.signIn('laptop');
     await world.startFight('laptop', 0);
     await world.passTime(12_000);
+
+    const before = await world.readPlay();
+
     await world.stallNextCheck(steps);
     await world.passTime(12_000);
     await world.dropConnection('laptop');
@@ -1203,7 +1218,8 @@ test.each([[4], [8], [12]])(
     const play = await world.readPlay();
     const player = await world.readPlayer();
 
-    expect(play.deliveredXP).toBeGreaterThan(0);
+    expect(before.deliveredXP).toBeGreaterThan(0);
+    expect(play.deliveredXP).toBeGreaterThan(before.deliveredXP);
     expect(player.xp).toBe(play.deliveredXP);
   },
 );
@@ -1518,6 +1534,7 @@ test.each([['claim-fractional-xp'], ['claim-huge-xp'], ['claim-text-xp']] as con
 
     expect(laptop.notices).toStrictEqual(['play-refused']);
     expect(refused.xp).toBe(0);
+    expect(play.unplayedSteps).toBe(0);
     expect(opened.fightingAt).toBeNull();
     expect(started.knownXP).toBe(0);
     expect(play.deliveredFights).toBe(2);
@@ -1631,6 +1648,7 @@ test('it stores nothing after the end of a fight', async () => {
   expect(player.rejectedFights).toStrictEqual([]);
   expect(player.xp).toBeGreaterThan(0);
   expect(player.xp).toBe(play.deliveredXP);
+  expect(play.unplayedSteps).toBe(0);
 });
 
 test.each([['add-play'], ['read-progress'], ['reuse-fight'], ['stop-fight']] as const)(
@@ -1701,7 +1719,8 @@ test('it pays once a service that was down comes back, with nothing for anyone t
   await world.breakService();
 
   for (const waitMs of [
-    30_000, 60_000, 120_000, 240_000, 480_000, 900_000, 900_000, 900_000, 900_000, 900_000,
+    40_000, 80_000, 150_000, 300_000, 600_000, 1_000_000, 1_000_000, 1_000_000, 1_000_000,
+    1_000_000,
   ]) {
     await world.settle();
     await world.passTime(waitMs);
@@ -1767,6 +1786,9 @@ test('it pays one player while the check of another keeps failing, then pays the
 });
 
 test('it pays one player while the check of another hangs', async () => {
+  // The situation asks for more: the healthy player waits no longer than usual, and the waits
+  // between tries grow. Neither is measured.
+
   const ctx = await setupTest();
   const world = await ctx.createWorld(34);
   const other = await ctx.createWorld(34, 'other');
@@ -1944,7 +1966,8 @@ test('it pays for what follows a fight that was paid for and cleared out', async
 
 test('it pays for saved play after the server stops, with nothing more from the player', async () => {
   // The situation asks for more: the same holds when the message that wakes the checker is
-  // lost while the server runs. That is not tested.
+  // lost while the server runs. That is not tested, and the simulator itself runs the check that the
+  // real server runs as it starts.
 
   const ctx = await setupTest();
   const world = await ctx.createWorld(34);

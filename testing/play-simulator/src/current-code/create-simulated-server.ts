@@ -16,7 +16,7 @@ import type { Kysely } from 'kysely';
 import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
-import type { DeviceName, UpdatePart } from '../types';
+import type { UpdatePart } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
 import { ENGINE_HASH, NEXT_ENGINE_HASH, OLD_CHECKER_URL } from './constants';
 import { createOldCheckerHandler } from './create-old-checker-handler';
@@ -26,7 +26,10 @@ import { updateFromGameCopy } from './update-from-game-copy';
 import { writeGameCopy } from './write-game-copy';
 import { writeNextContent } from './write-next-content';
 
-type RequestSender = 'meddler' | DeviceName;
+const OUTAGE_CALLS = 10;
+
+// one server can have several players, who each have a laptop
+type RequestSender = string;
 
 interface IdleState {
   readonly hadWork: boolean;
@@ -144,6 +147,7 @@ export async function createSimulatedServer(
   let databaseNowMs: null | number = null;
   let running = 0;
   let runningRequests = 0;
+  let failedCalls = 0;
   let stall: null | { readonly sender: RequestSender; readonly steps: number } = null;
   let anyStalled = Promise.withResolvers<void>();
   let tail: Promise<unknown> = Promise.resolve();
@@ -300,7 +304,15 @@ export async function createSimulatedServer(
         checkerEngine = NEXT_ENGINE_HASH;
       }),
     breakService: () => {
-      network.use(mockKeysService.deriveScopeSecret.handler(() => HttpResponse.error()));
+      failedCalls = 0;
+
+      network.use(
+        mockKeysService.deriveScopeSecret.handler(() => {
+          failedCalls += 1;
+
+          return HttpResponse.error();
+        }),
+      );
     },
     cleanUp: (nowMs) =>
       runInOrder(nowMs, async () => {
@@ -365,6 +377,8 @@ export async function createSimulatedServer(
       replayService.resources.cache.stopAll();
     },
     restoreService: () => {
+      invariant(failedCalls >= OUTAGE_CALLS, 'an outage lasts for ten failed calls');
+
       network.use(...buildKeysMockHandlers(resolveServiceURL('keys')));
     },
     rollBack: (nowMs, avatarID) => runInOrder(nowMs, () => updateFromGameCopy(db, avatarID)),
