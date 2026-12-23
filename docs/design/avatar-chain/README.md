@@ -42,8 +42,9 @@ flowchart LR
 
 Build them in this order:
 
-1. [Close the version gap](./version-gap.md), then "Make the rules portable" from the versions
-   design. `@vers/chain`, from the rules design, needs neither and can start at once.
+1. "Publish content without a release" from the versions design, then
+   [Close the version gap](./version-gap.md), then "Make the rules portable" from the versions
+   design. `@vers/chain`, from the rules design, needs none of them and can start at once.
 2. Every other step of the rules design. The versions design's two steps that store and load today's
    file may land beside them.
 3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
@@ -198,8 +199,10 @@ test holds the examples below. An avatar, activity, node or roll ID uses only AS
 `_` and `-`. Numbers are written in base 10. Every hash is lowercase hex.
 
 **Hashes** are SHA-256 over the UTF-8 bytes of `vers/<kind>/v1|` followed by the canonical JSON of a
-value. Canonical JSON is what `JSON.stringify` writes, with every object's keys sorted by UTF-16
-code unit and `-0` written as `0`.
+value. Canonical JSON has no spaces. It lists each object's keys sorted by UTF-16 code unit, so the
+key `"10"` comes before `"2"`. Strings and numbers are written as `JSON.stringify` writes them, so
+`-0` is `0`. Write the keys out in that order yourself, because `JSON.stringify` always puts
+number-like keys first, in number order.
 
 | Field                | `<kind>`      | Value                                                                   |
 | -------------------- | ------------- | ----------------------------------------------------------------------- |
@@ -249,6 +252,9 @@ Examples, for the fact
   `6a4f12f57f350326fb569913988c2cfe`.
 - With a loot key of 32 bytes of `01`, the first drop's digest is
   `76f3daf3844f9601d4a30938dfd5ea1005bb86a784667bf663ac94abb44eec33`.
+
+`{ 2: 'b', 10: 'a' }` is written `{"10":"a","2":"b"}`. Hashed as a `fact`, that gives
+`2b08b81d25891d6273a495f64bf07b63aea70afcb656f40b335d7bd35549f7c4`.
 
 ## Constraints
 

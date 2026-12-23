@@ -179,10 +179,11 @@ interface ActivityPolicy {
   readonly leaving: LeavingPolicy;
 }
 
-// cheap, the default: up-to-last-wave, 0, no-loss. Strict: nothing, a usual defeat's length, as-defeat
+// "The rules doc" below says what each field does. Cheap, the default: up-to-last-wave, 0, no-loss.
+// Strict: nothing, a usual defeat's length, as-defeat
 interface LeavingPolicy {
   readonly keeps: Kept;
-  readonly leastMs: number; // a stage left sooner is still charged this much
+  readonly leastMs: number;
   readonly xp: 'as-defeat' | 'no-loss';
 }
 
@@ -215,8 +216,7 @@ rule.apply(context, core, body);
 const pay = pickStagePay(content, core.openStage, core.xp, outcome);
 // → { chargedMs: 55_000, xp: 195, drops: 14 }; xp is the change, and can be below 0
 
-// all that ending a stage early costs. A player who leaves, a start over an open stage and a
-// rejection all call it
+// a player who leaves, a start over an open stage and a rejection all call it
 const cost = pickLeavingCost(core.openStage, core.xp, atMs);
 // → { chargedMs: 21_250, keeps: 'up-to-last-wave', lostXP: 0 }
 
@@ -250,9 +250,8 @@ released file. When the core or a record gains a field, raise `shape` and give o
 
 ## open-stage
 
-- **For the player:** starts a fight at a node. A fight already open is left first, at the usual
-  cost.
-- **Charges:** the activity's start cost, plus what leaving the open fight cost.
+- **For the player:** starts a fight at a node. A fight already open is left first.
+- **Charges:** the activity's start cost, plus what `pickLeavingCost` gives for the open fight.
 - **Refuses:** an unknown activity, a node not revealed, a node with no cleared neighbour unless it
   is cleared or the origin, and a build that isn't the avatar's own.
 - **Shown by:** the shared chains win, start-over and unreachable-node.
@@ -273,8 +272,10 @@ that opened the fight decides the pay.
 
 ## pickLeavingCost
 
-The activity's policy sets what a player who leaves keeps, the least time charged and the XP lost.
-An XP loss is a tenth of the progress into the avatar's level, before the fight's XP is added.
+A player who leaves is charged the time played, and at least the activity's `leastMs`. They keep the
+part of the fight's XP and drops that `keeps` names. Under `as-defeat`, they also lose a tenth of
+the progress into their level, before the fight's XP is added. A start over an open fight leaves it
+at 0 ms, so it pays nothing.
 ```
 
 ## Constraints
@@ -295,16 +296,14 @@ An XP loss is a tenth of the progress into the avatar's level, before the fight'
 - Only `close-stage` pays, and it clears `openStage`, so a stage pays once.
 - The stage's own build decides its XP, its losses and its drops. A change made while it is open
   counts from the next one.
-- `open-stage` over an open stage always works. It charges `pickLeavingCost` at 0 ms, pays nothing,
-  and still counts both starts. It takes any `lostXP` first, and works out the new build from the XP
+- `open-stage` over an open stage always works. It leaves that stage by
+  [`pickLeavingCost`](#the-rules-doc), counts both starts, and works out the new build from the XP
   that is left.
 - When the stage had ended by the claimed time, it pays by its real end and charges the outcome's
-  `atMs`. Otherwise the body must say `left`, and it charges the claimed `atMs`.
-- A partly cleared wave gives the XP of its kills and no drops.
-- XP never goes below 0.
+  `atMs`. Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
+- A partly cleared wave gives the XP of its kills and no drops. XP never goes below 0.
 - The rules count `startNumber`, `stageNumber`, the drop's number and `craftNumber`. No body carries
   one.
-- In the first version, a drop is written sealed in both modes.
 
 **The package:**
 

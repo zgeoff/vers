@@ -84,8 +84,11 @@ replay service moves it. After 3 days without one, the server refuses every star
 **When a version ends:**
 
 - The live version has no end date. Its days start when another version replaces it.
-- The start check, the continuation check, the replay service, the daily sweep and the restore drill
-  all read an empty date as live.
+- The date stops new starts and new continuations, and nothing else. The replay service replays
+  every version that isn't pruned, so a fight that opened in time is always paid.
+- The daily sweep keeps a version while an active activity names it, and doesn't fail because of it.
+  Unproved steps still make it fail, as today.
+- Everything that reads an end date reads an empty one as live.
 - A deploy that brings back an older version makes it live again, even when its image and its
   provider app are unchanged.
 
@@ -152,6 +155,8 @@ to production and closes play there, so it needs the owner's go-ahead when it me
   and it must settle at the copy's.
 - **The live version:** 30 days after its last deploy, a start is admitted, and a sweep keeps it.
   Once it is replaced, starts are taken for `retentionDays` and then refused.
+- **A late close:** it arrives after its version's date and after a sweep, and the fight settles and
+  pays.
 - **A refused continuation:** the closing steps are stored and settle, the activity is stopped, and
   a new start on the same node is admitted. A resend changes nothing.
 - **A reloaded tab:** an open fight from another version is stopped without a tick being played, and
@@ -164,7 +169,8 @@ to production and closes play there, so it needs the owner's go-ahead when it me
 
 - **No contract keeps an old shape.** vers counts as having no users, so this release may end the
   play before it. It is only ever fixed forward, and never rolled back past.
-- **A fight that opened in time can always be closed.** The migration is the one exception.
+- **A fight that opened in time is always paid,** however late its close arrives. The migration is
+  the one exception.
 
 ## Designer's calls and assumptions
 
@@ -182,8 +188,10 @@ to production and closes play there, so it needs the owner's go-ahead when it me
 - **Starts are refused for the minutes between the migration and its deploy.** Players see the
   reload message, and it clears when the deploy ends.
 - **The old service can make a continuation in those minutes.** It reaches a player whose last fight
-  had already landed. Their activity is parked, and the daily sweep fails and names its version. A
-  second run of the migration's statements for that version puts it right.
+  had already landed. Their activity can't be proved, and the daily sweep fails and names its
+  version. A second run of the migration's statements for that version puts it right.
+- **A fight that nobody comes back to keeps its version's provider app running.** That costs one app
+  for each such version, until the fight ends or stored files replace the apps.
 - **Time away is cut short when the game's rules change during it.** It reaches a player who comes
   back in a tab with the new version, or after the old one's days are up. What the server had is
   kept, and the rest isn't played. This ends when a device can load an older version's file.

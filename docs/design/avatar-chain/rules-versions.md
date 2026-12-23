@@ -133,23 +133,50 @@ type ChainResult = ReadonlyArray<{ readonly result: string } | { readonly refuse
 interface FileResults {
   readonly shape: number; // the core's shape in this file
   readonly lowestAppNumber: number;
-  readonly chains: Readonly<Record<string, ChainResult>>;
-  readonly lastStates: Readonly<Record<string, Stated>>; // for the next file to read
+  // the inputs too, because the ones in the source change after this file is released
+  readonly chains: ReadonlyArray<{ readonly input: SharedChain; readonly result: ChainResult }>;
+  readonly lastStates: Readonly<Record<string, Stated>>; // by chain name, for the next file to read
 }
 ```
+
+## Changing a number in the content
+
+The owner tunes the game with three commands. None needs a release or a code change.
+
+1. Run `bun run content:pull`. It writes the live content to `content.json`, which git ignores.
+2. Change the number in that file, such as an enemy's life.
+3. Run `bun run content:check`. Within 10 seconds, it prints the live content beside the new one:
+   the share of fights won, their length, and the XP and drops they pay. When the change breaks
+   something, it lists every failure.
+4. Run `bun run content:publish`. It runs the check again, gives the content the next version number
+   and makes it live.
+5. Reload the game, and start a fight. It uses the new number. A fight already open keeps the old
+   one.
+
+To undo a publish, run `bun run content:pull 7` to get the content of version 7, then publish that.
+The commands read the database's address from 1Password.
+
+**The check:**
+
+- It plays each activity through a start and a close, against each enemy pool, at the lowest and the
+  highest difficulty. The avatar's level is the difficulty, and both contents use the same 20 seeds.
+- A failure is a start or a close that the rules refuse, a crash, or a stage that reaches the
+  activity's longest time. So is a largest possible fight whose opening or closing entry would be
+  over 32 KiB.
+- It names the activity, pool, difficulty and reason of each failure. Any failure stops the publish.
 
 ## How a version is made
 
 The author of a change never picks a number, and never edits a released file.
 
 1. In the PR, CI builds the file and plays the shared chains with it. A chain whose recorded result
-   differs fails the check, until the author runs `bun run rules:record` and commits the new
-   results.
+   or refusal differs fails the check, until the author runs `bun run rules:record` and commits the
+   new results.
 2. On main, the release builds the file once. When its hash is the current one, it stops here.
 3. It uploads the file and its results to the bucket, under the hash.
 4. The server loads the file from the bucket, and plays the shared chains in its own binary.
-5. The release adds a row with the next number, and sets `replaced_at` on the row before. The
-   version is now live.
+5. The release runs the content check on the live content with the new file, and then adds a row.
+   The version is now live.
 
 **The app number.** `@vers/rules-bundle` holds `LOWEST_APP_NUMBER`. The author raises it when an
 older app can't use the file, because a function of `Rules` changed or it needs more from its host.
@@ -159,25 +186,24 @@ A test fails when those functions change and the number doesn't. The release cop
 reader. That makes a new file and a new number, by the same five actions. The release never points a
 new number at an older file.
 
-**Publishing content or replacing a key** adds a row alone, with the current file. `content:publish`
-first runs `bun run content:check <file>`, which the owner can also run by itself:
+**Publishing content or replacing a key** adds a row alone, with the current file.
 
-- It loads the live rules file, and plays the shared chains with the new content in place of their
-  own. None may throw, or be refused as `malformed`, `unknown-activity` or `build-differs`. Their
-  results aren't compared, because tuning changes them.
-- It plays each activity through a start and a close, against each enemy pool, at the lowest and the
-  highest difficulty. The stage must end before the activity's longest time.
-- It finishes within 10 seconds, and lists every failure at once with its activity, pool, difficulty
-  and reason. Any failure stops the publish.
-- The release runs the same check on the current content before it makes a new file live.
+**Adding a row.** A release, a publish and a key replacement can't overwrite each other:
+
+- Each one reads the live row before its checks. In one transaction, it then sets `replaced_at` on
+  that row and inserts the next number. When that row is no longer live, it writes nothing.
+- A release that loses says so in its log, and starts again from its fourth action.
+- A publish that loses prints the version that went live, and the owner runs it again.
+- A pulled file names the content version it came from. When another publish has replaced that
+  version, the publish refuses the file, and the owner pulls again.
 
 ## How each side gets the functions
 
 - **In a browser,** the adapter fetches the file by its hash, checks the bytes against it, saves
   them and imports them. After that it needs no connection.
 - **In an app that can't download code,** the adapter answers from the versions built into that app.
-  The app's own build may rewrite the file for its engine, so CI plays each version's shared chains
-  on that engine and compares the stored results.
+  The app's own build may rewrite the file for its engine, so CI plays the chains stored with each
+  version's file on that engine and compares the results.
 - **On the server,** a thread for each file loads it from a local copy, whose hash is checked. The
   thread ends at the deadline, and the next run starts a new one.
 - **In the simulator and tests,** the adapter reads the file from disk.
@@ -198,10 +224,10 @@ first runs `bun run content:check <file>`, which the owner can also run by itsel
 - A file never reads a shape newer than its own, and `readCore` throws on one. The release refuses a
   file whose `shape` is below any released file's.
 - The server takes new entries under a replaced version for `versionWindowDays` after `replaced_at`.
-  The value is 3. A step or a close whose stage opened in time is always taken.
+  The value is 3. A step or a close whose stage opened in time is always taken, and paid.
 - A version is usable on a device only when its file and its content are both saved there.
 - A version's days start when another replaces it, so the live version never ends by its own date.
-- Until step 6 lets a device load an older file, it stops an open fight from another version, as
+- Until step 7 lets a device load an older file, it stops an open fight from another version, as
   [the version gap's design](./version-gap.md#constraints) says.
 
 **The file:**
@@ -230,8 +256,8 @@ first runs `bun run content:check <file>`, which the owner can also run by itsel
   stage waits, and the player can start another.
 - A missing file, a crash or a deadline on the server gives no verdict. The server tries again
   later.
-- Before the server moves to a new Bun version, CI plays every file that unproved play names, and
-  compares the stored results.
+- Before the server moves to a new Bun version, CI plays the chains stored with each file that still
+  takes entries, or that an open stage or unproved play names. It compares the stored results.
 
 ## What the shared chains prove
 
@@ -255,26 +281,39 @@ They prove that one file gives one answer, in each of these places:
 
 ## Build steps
 
-Main works after each step. The first four change today's model, and the fifth needs every step of
+Main works after each step. The first five change today's model, and the sixth needs every step of
 [the avatar's rules](./avatar-rules.md#build-steps).
 
-1. **Close the version gap,** by [its own design](./version-gap.md). It needs the owner's go-ahead
+1. **Publish content without a release.** This needs nothing before it. Today's code refuses content
+   newer than a constant that each release copies, and rolls items from a table with a line for each
+   content version.
+   - Use the one draw order for every content version, and delete that table.
+   - Remove the highest-version limit from the publish, the release's checks, the start check and
+     the deploy.
+   - Delete the content digest check, which asks for a new content version when code changes. A test
+     of recorded item rolls and node contents takes its place.
+   - Add `content:pull` and `content:check`. Make `content:publish` number the version, and refuse a
+     stale file in the transaction that moves today's pointer. Until step 6, the check plays today's
+     fight, which has no entries to measure and no longest time.
+   - Test that a publish with no release admits a fight under the new content and settles it with a
+     drop.
+2. **Close the version gap,** by [its own design](./version-gap.md). It needs the owner's go-ahead
    when it merges.
-2. **Make the rules portable.** Replace `toSorted` and `isWellFormed` in `@vers/item-gen` and
+3. **Make the rules portable.** Replace `toSorted` and `isWellFormed` in `@vers/item-gen` and
    `@vers/worldmap-core`, and the host's `crypto` in the corpus. Take `console` out of the engine.
    Add the ES2022 type check. Mark `@vers/idle-core` as free of side effects, so `zod` leaves its
    bundle. Run today's corpus, the item rolls and the map nodes in every place in the table above,
    and `@vers/chain`'s fixture of entries once that package exists.
-3. **Build and store a file** from today's entry point. Its hash becomes the `sim_versions` value,
+4. **Build and store a file** from today's entry point. Its hash becomes the `sim_versions` value,
    in place of the hash of a second build. Provider apps still replay old versions.
-4. **Load files in today's checker.** Run each replay in a thread, from the bucket's file. Then
+5. **Load files in today's checker.** Run each replay in a thread, from the bucket's file. Then
    delete the provider apps, their deploy step and their contract. The replay stays inside today's
    transaction, which ends with today's path.
-5. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions` and
-   `content:check`, and play the shared chains in every place in the table. The owner publishes the
-   first content with activities, which today's path takes as an ordinary content version. Test
-   accounts are the first to play under it.
-6. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
+6. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions`, and
+   play the shared chains in every place in the table. The content check now plays the rules file,
+   and a publish moves today's content pointer in the same transaction as the row. The owner
+   publishes the first content with activities. Test accounts are the first to play under it.
+7. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
    device design wires them in.
 
 ## Decisions
