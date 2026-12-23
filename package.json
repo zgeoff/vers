@@ -112,7 +112,7 @@
       "@zgeoff/format-codemod": "0.4.2",
       "@zgeoff/mcp-remote": "0.1.38",
       "@zgeoff/oxlint-config": "0.16.17",
-      "@zgeoff/rig": "0.3.21",
+      "@zgeoff/rig": "0.3.27",
       "@zgeoff/std": "0.8.4",
       "@zgeoff/testing": "0.5.8",
       "@zgeoff/umami-mcp": "0.1.2",
