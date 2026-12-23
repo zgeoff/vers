@@ -1,0 +1,200 @@
+# Close the version gap
+
+A version of today's game misses changes to the weapon, to life per level and to the encounter roll,
+so honest play can be checked against numbers it wasn't played with. This work puts them all under
+the version. It also fixes what happens when a version ends while a player has a fight open, and it
+stops the live version from ending at all. It works on today's activities and checkpoints, and needs
+nothing else in this folder.
+
+## Shape
+
+```mermaid
+flowchart TD
+  R["device sends a continuation"] --> S{"is the next activity already stored?"}
+  S -->|yes| A["answer from the stored row"]
+  S -->|no| V{"has its version ended?"}
+  V -->|no| O["take the closing steps, open the next activity"]
+  V -->|yes| C["take the closing steps, stop the activity"]
+  C --> N["SIM_VERSION_EXPIRED: the device shows the reload notice"]
+```
+
+## Contracts
+
+### What the version hashes, and what a checker is sent
+
+```ts
+// @vers/idle-core/replay: the entry point that the version hashes. The package's main one exports
+// none of these
+export {
+  SIMULATION_TIMESTEP_MS,
+  buildSimulationInput,
+  createSimulation,
+  createSimulationDriver,
+  runAttempt,
+  runSimulation,
+};
+
+// @vers/contract-replay: the raw inputs of a fight, never what the caller's own code made of them
+const ReplaySegmentInputSchema = z.object({
+  protocol: z.literal(2),
+  simVersion: z.string(),
+  content: EncounterContentSchema,
+  source: z.object({
+    id: z.string(),
+    avatarID: z.string(),
+    contentVersion: z.string(),
+    encounterNode: EncounterNodeSchema,
+    buildSnapshot: BuildSnapshotSchema,
+    seed: z.string(),
+  }),
+  // …existing duration, expectedCheckpointCount and stopAtState. The failure action goes, because
+  // the checker always aborts
+});
+
+// @vers/contract-activity: the level goes, because each version works it out from the XP
+// The progress reply's optimisticBuild uses this schema too
+const BuildSnapshotSchema = z.object({ xp: z.int() });
+```
+
+### When a version ends
+
+```ts
+// @vers/sim-registry: sim_versions.retained_until becomes nullable, and null means live
+
+await upsertSimVersion(db, input); // in one transaction:
+// the deployed version's row → retained_until: null
+// every other row that has no date → retained_until: now + retentionDays
+
+isSimVersionEnded(row, now); // → true when the row is pruned, or its date has passed
+```
+
+Today the deploy gives the live version a date 3 days ahead, and only a deploy that changes the
+replay service moves it. After 3 days without one, the server refuses every start.
+
+## Constraints
+
+**What a version covers:**
+
+- Changing the weapon's damage, life per level, an encounter roll or XP gives the version another
+  hash. Here XP means the level curve, the XP for a completed fight and the loss on a defeat. The
+  functions that add up recorded XP stay outside.
+- A function that plays a fight or builds its input is exported only by the hashed entry point. The
+  test corpus keeps its own export, as test code.
+
+**When a version ends:**
+
+- The live version has no end date. Its days start when another version replaces it.
+- The start check, the continuation check, the replay service, the daily sweep and the restore drill
+  all read an empty date as live.
+- A deploy that brings back an older version makes it live again, even when its image and its
+  provider app are unchanged.
+
+**A continuation under an ended version:**
+
+- The server takes the closing steps of the fight that is open, stops that activity as a player's
+  stop does, and opens nothing. It commits all of that before it answers `SIM_VERSION_EXPIRED`. The
+  rest of the request is dropped.
+- A continuation whose next activity is already stored gets the stored answer, as today.
+- A resend of a refused continuation gets `SIM_VERSION_EXPIRED` again, and changes nothing.
+- The device shows the reload notice that a refused start shows. It never says that the run is
+  active elsewhere.
+- Steps sent for an open activity are taken whatever its version, as today.
+
+**A fight from another version:**
+
+- The device never plays or replays a fight whose version isn't the one built into the tab. The old
+  version's checker would find a difference, and reject honest play.
+- On a resync that would carry such a fight on, the device first sends the steps it still holds. It
+  then stops the activity on the server, and tells the player that the game was updated and the
+  fight has ended. The player can start again at once.
+- A fight that is active on another device stays there, as today, until this one takes it over.
+
+**The migration:**
+
+- It gives every row of `sim_versions` an end date of now, and leaves its status alone. The daily
+  sweep then removes the old provider apps.
+- It rejects every activity that is active, parked or quarantined, whatever it had proved, and every
+  other one with a checkpoint still unproved.
+- It moves each chain's verified anchor to the furthest proved position on that chain, and its
+  appended anchor onto that. The position comes from all of the chain's activities, including one
+  that stopped fully proved and that the anchor hasn't caught up with. A `started` checkpoint
+  doesn't count, because it draws nothing. The verified anchor never moves backwards, so nothing
+  already paid can be earned twice.
+- It clears each chain's replay flag, and leaves everything already paid as it is.
+- It is plain SQL, because the status table allows no move out of `quarantined`.
+
+## Build steps
+
+This is one PR, because the migration, the contracts and the new hash only work together. It ships
+to production and closes play there, so it needs the owner's go-ahead when it merges.
+
+1. Move the functions listed [above](#what-the-version-hashes-and-what-a-checker-is-sent) into the
+   hashed entry point.
+2. Send a provider the raw inputs, so each version works out its own weapon, life, level and
+   encounter.
+3. Take the level out of the build snapshot, and compare XP alone. The server's own level curve may
+   be newer than the start's.
+4. Record the test corpus once more. Where a case's XP is too low for its level, raise it to the
+   lowest for that level. Every other case keeps its XP, so the two at the level-up threshold still
+   test it.
+5. Make the end date empty for the live version, in the deploy and in everything that reads it.
+6. Refuse a continuation under an ended version, and stop a fight from another one, on the server
+   and the device.
+7. Write the migration.
+8. Update the architecture docs that describe replay, reconcile and the build snapshot.
+
+## Tests
+
+- **The hash:** make each change to the weapon, life, an encounter roll and XP in a copy, and check
+  that the hash differs.
+- **The gap:** record a fight in a copy of the engine with another weapon. A provider process runs
+  that copy, and the service runs the unchanged engine. The two must give the fight different XP,
+  and it must settle at the copy's.
+- **The live version:** 30 days after its last deploy, a start is admitted, and a sweep keeps it.
+  Once it is replaced, starts are taken for `retentionDays` and then refused.
+- **A refused continuation:** the closing steps are stored and settle, the activity is stopped, and
+  a new start on the same node is admitted. A resend changes nothing.
+- **A reloaded tab:** an open fight from another version is stopped without a tick being played, and
+  the steps already sent settle.
+- **The migration:** run it on one activity in each status, with and without proved checkpoints, and
+  on a chain whose verified anchor lags behind a stopped activity. A new start on the same node must
+  be admitted, draw no position already proved, and settle.
+
+## Decisions
+
+- **No contract keeps an old shape.** vers counts as having no users, so this release may end the
+  play before it. It is only ever fixed forward, and never rolled back past.
+- **A fight that opened in time can always be closed.** The migration is the one exception.
+
+## Designer's calls and assumptions
+
+- **The live version has no date.** Turned down: skipping the date check for the newest version.
+  Right after the migration, the newest one is a version that the migration ended.
+- **The server stops the activity itself when it refuses the next one.** Turned down: leaving that
+  to the device, which could close before it sends the stop.
+- **A fight from another version is stopped, never carried on.** The tab holds one engine until it
+  can load others. Turned down: replaying it with the tab's own engine.
+
+## Accepted risks
+
+- **Play that hasn't been proved when the migration runs is lost.** It reaches anyone playing then.
+  The game asks them to reload, and they play again.
+- **Starts are refused for the minutes between the migration and its deploy.** Players see the
+  reload message, and it clears when the deploy ends.
+- **The old service can make a continuation in those minutes.** It reaches a player whose last fight
+  had already landed. Their activity is parked, and the daily sweep fails and names its version. A
+  second run of the migration's statements for that version puts it right.
+- **Time away is cut short when the game's rules change during it.** It reaches a player who comes
+  back in a tab with the new version, or after the old one's days are up. What the server had is
+  kept, and the rest isn't played. This ends when a device can load an older version's file.
+
+## Builder decides
+
+- How the test gives its provider process another copy of the engine.
+- The new notice's name and exact words, and the reasons on the refusal's metric.
+- The migration's lock order, which must match the one the running services use.
+
+## Out of scope
+
+- The rules file, its bucket and its versions, which
+  [Versions and the rules file](./rules-versions.md) holds.

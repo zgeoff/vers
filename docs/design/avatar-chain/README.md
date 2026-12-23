@@ -37,13 +37,15 @@ flowchart LR
 | Doc                                                | What it settles                                                                       |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [The avatar's rules](./avatar-rules.md)            | The avatar's state, what a rule may read and change, and the first two kinds of entry |
+| [Close the version gap](./version-gap.md)          | What today's version misses, and what happens when a version ends with a fight open   |
 | [Versions and the rules file](./rules-versions.md) | What a version covers, how it is built and kept, and how each side runs it            |
 
 Build them in this order:
 
-1. "Close the version gap" and "Make the rules portable", from the versions design.
-2. Every step of the rules design. The versions design's two steps that store and load today's file
-   may land beside them.
+1. [Close the version gap](./version-gap.md), then "Make the rules portable" from the versions
+   design. `@vers/chain`, from the rules design, needs neither and can start at once.
+2. Every other step of the rules design. The versions design's two steps that store and load today's
+   file may land beside them.
 3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
 
 "Close the version gap" works on today's activities alone, so its builder can skip the rest of this
@@ -58,6 +60,14 @@ doc.
 
 const entry = buildEntry({ ...draft, previousID: tipID, stated });
 // → { id: '9f2c…', kind: 'close-stage', role: 'closes', version: 7, result: '41ab…', … }
+
+// the same package makes every other hash of an entry, for the device and the prover alike
+hashFact(fact); // → 'd3c3…'; a draft's facts go in already hashed, as { id, hash }
+hashStated(stated);
+hashStageState(state);
+buildStep({ openEntryID, previousID, atMs, result }); // → the step with its id
+isEntryIntact(entry); // → whether its id and result match what it holds
+stringifyCanonical(value);
 
 type Json =
   | null
@@ -152,7 +162,7 @@ interface StageTally {
 ```
 
 A stage records a step at each cleared wave and one at its end. A win has both at the same `atMs`,
-the wave's first.
+the wave's first, with `running` as its `end`. The last step's `end` is `won`.
 
 ### The port that gives a version's functions
 
@@ -248,7 +258,9 @@ Examples, for the fact
 - The prover never reads `stated` to decide pay. It compares its own result with `result`.
 - No part of an entry feeds a roll, except the place it names. An entry's ID and its hashes never
   do.
-- An entry is at most 32 KiB as canonical JSON, with `stated` in it.
+- An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
+- `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
+  limit.
 - `@vers/chain` imports `@noble/hashes` and nothing else.
 - A core and each record hold `shape`, the shape they were written in.
 - XP stops at 1,000,000,000,000. Every other number is a safe integer of at least 0, except where a

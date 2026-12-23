@@ -2,9 +2,8 @@
 
 A rules version is everything that can change a result, under one number. Its code is one built file
 that never changes, and the device and the server run the same rules from it. The first step closes
-a gap in today's version, which misses a change to the weapon, to life per level or to the encounter
-roll. It needs nothing else in this folder. The [overview](./README.md) defines the entry and the
-`RulesFiles` port.
+a gap in today's version, and has [a design of its own](./version-gap.md). The
+[overview](./README.md) defines the entry and the `RulesFiles` port.
 
 ## Shape
 
@@ -33,42 +32,6 @@ reveals the node, and they never change after that.
 
 ## Contracts
 
-### Closing the gap, on today's model
-
-```ts
-// @vers/idle-core/replay: the entry point that the version hashes. The package's main one exports
-// none of these
-export {
-  SIMULATION_TIMESTEP_MS,
-  buildSimulationInput,
-  createSimulation,
-  createSimulationDriver,
-  runAttempt,
-  runSimulation,
-};
-
-// @vers/contract-replay: the raw inputs of a fight, never what the caller's own code made of them
-const ReplaySegmentInputSchema = z.object({
-  protocol: z.literal(2),
-  simVersion: z.string(),
-  content: EncounterContentSchema,
-  source: z.object({
-    id: z.string(),
-    avatarID: z.string(),
-    contentVersion: z.string(),
-    encounterNode: EncounterNodeSchema,
-    buildSnapshot: BuildSnapshotSchema,
-    seed: z.string(),
-  }),
-  // …existing duration, expectedCheckpointCount and stopAtState. The failure action goes, because
-  // the checker always aborts
-});
-
-// @vers/contract-activity: the level goes, because each version works it out from the XP
-// The progress reply's optimisticBuild uses this schema too
-const BuildSnapshotSchema = z.object({ xp: z.int() });
-```
-
 ### The rules file
 
 ```ts
@@ -94,11 +57,8 @@ interface Rules {
   readonly createStage: (input: StageInput) => Stage;
 
   // for the server
-  readonly openDrops: (
-    content: ContentDocument,
-    sealed: ReadonlyArray<ItemRecord>,
-    key: Uint8Array,
-  ) => ReadonlyArray<ItemRecord>;
+  // one call covers the drops of one avatar's stage
+  readonly openDrops: (input: OpenDropsInput) => ReadonlyArray<ItemRecord>;
   readonly dropOpenStage: (core: AvatarCore, charge: 'as-leaving' | 'nothing') => AvatarCore; // for a rejection
   // rebuilds a settled stage, so a later detector can play it past the point where the player left
   readonly buildStageInput: (
@@ -112,6 +72,13 @@ interface Rules {
 // null makes the file play the stage from its start
 interface ApplyInput extends Omit<RuleContext, 'playStage'> {
   readonly stage: Stage | null;
+}
+
+interface OpenDropsInput {
+  readonly content: ContentDocument;
+  readonly rollID: string; // the finder's, from the stage's place; an item record doesn't hold it
+  readonly sealed: ReadonlyArray<ItemRecord>;
+  readonly key: Uint8Array;
 }
 
 type EntryDraft = Pick<Entry, 'body' | 'kind'>; // before completeDraft, a start's body holds its run alone
@@ -233,6 +200,9 @@ first runs `bun run content:check <file>`, which the owner can also run by itsel
 - The server takes new entries under a replaced version for `versionWindowDays` after `replaced_at`.
   The value is 3. A step or a close whose stage opened in time is always taken.
 - A version is usable on a device only when its file and its content are both saved there.
+- A version's days start when another replaces it, so the live version never ends by its own date.
+- Until step 6 lets a device load an older file, it stops an open fight from another version, as
+  [the version gap's design](./version-gap.md#constraints) says.
 
 **The file:**
 
@@ -243,6 +213,9 @@ first runs `bun run content:check <file>`, which the owner can also run by itsel
 - It uses the language and built-ins of ES2022, and one thing from its host, `TextEncoder`. A type
   check of the rules packages with only the ES2022 library fails on anything newer.
 - It hashes with `@noble/hashes`, never with the host's `crypto`.
+- An unknown kind or a malformed body never makes it throw. `pickEntryRole` answers `other`,
+  `collectFacts` and `collectReads` answer empty lists, and `completeDraft` returns the draft
+  unchanged. `applyEntry` then refuses it as `malformed`.
 - Everything that crosses its edge is `Json`, a `Uint8Array` key, or a `Stage` it made.
 
 **Keeping and retiring:**
@@ -285,32 +258,13 @@ They prove that one file gives one answer, in each of these places:
 Main works after each step. The first four change today's model, and the fifth needs every step of
 [the avatar's rules](./avatar-rules.md#build-steps).
 
-1. **Close the version gap.** This ships to production and closes play there, so it needs the
-   owner's go-ahead when it merges.
-   - Move the functions listed [above](#closing-the-gap-on-todays-model) into the hashed entry
-     point.
-   - Send a provider the raw inputs, so each version works out its own weapon, life, level and
-     encounter.
-   - Take the level out of the build snapshot, and compare XP alone. The server's own level curve
-     may be newer than the start's.
-   - Record the test corpus once more, with each case's level kept and its XP set to the lowest for
-     that level.
-   - Refuse a continuation under an ended version with `SIM_VERSION_EXPIRED`, before anything in its
-     request is stored. The device handles it as it does for a start.
-   - In the migration, set `retained_until` to now on every row of `sim_versions`, and reject every
-     activity that is active or has unproved checkpoints, parked and quarantined ones included. Move
-     each chain's verified anchor to the last checkpoint those activities had proved, then its
-     appended anchor onto that, and clear its replay flag. This is what a rejection does today, in
-     SQL, because the status table allows no move out of `quarantined`.
-   - Test the migration on one activity in each status, with and without proved checkpoints. A new
-     start on the same node must be admitted and settle.
-   - Test the gap by recording a fight in a copy of the engine with another weapon. A provider
-     process runs that copy, and the service runs the unchanged engine. The two engines must give
-     the fight different XP, and it must settle at the copy's.
+1. **Close the version gap,** by [its own design](./version-gap.md). It needs the owner's go-ahead
+   when it merges.
 2. **Make the rules portable.** Replace `toSorted` and `isWellFormed` in `@vers/item-gen` and
    `@vers/worldmap-core`, and the host's `crypto` in the corpus. Take `console` out of the engine.
    Add the ES2022 type check. Mark `@vers/idle-core` as free of side effects, so `zod` leaves its
-   bundle. Run today's corpus, the item rolls and the map nodes in every place in the table above.
+   bundle. Run today's corpus, the item rolls and the map nodes in every place in the table above,
+   and `@vers/chain`'s fixture of entries once that package exists.
 3. **Build and store a file** from today's entry point. Its hash becomes the `sim_versions` value,
    in place of the hash of a second build. Provider apps still replay old versions.
 4. **Load files in today's checker.** Run each replay in a thread, from the bucket's file. Then
@@ -329,8 +283,7 @@ Main works after each step. The first four change today's model, and the fifth n
   one stored file, where today it costs a running app.
 - **The rules must run on any JavaScript engine,** because the game isn't bound to a browser. Which
   wrapper a phone or desktop app uses is settled elsewhere.
-- **No contract keeps an old shape.** vers counts as having no users, so closing the version gap may
-  end the play before it. That release is only ever fixed forward, and never rolled back past.
+- **No contract keeps an old shape,** because vers counts as having no users.
 - **The event-by-event engine ships apart from this work,** as a new version once the avatar's rules
   have shipped.
 
@@ -366,13 +319,6 @@ Main works after each step. The first four change today's model, and the fifth n
 
 ## Accepted risks
 
-- **When the version gap closes, play that hasn't been proved is lost.** It reaches anyone playing
-  then. The game asks them to reload, and they play again.
-- **Starts are refused for the minutes between that migration and its deploy.** Players see the
-  reload message, and it clears when the deploy ends.
-- **The old service can make a continuation in those minutes.** It reaches a player whose last fight
-  had already landed. Their activity is parked, and the daily sweep fails and names its version. A
-  second run of the migration's statements for that version puts it right.
 - **A change with no effect on results still makes a version,** such as a renamed variable. Devices
   download one more small file, and nothing else happens.
 
@@ -382,7 +328,6 @@ Main works after each step. The first four change today's model, and the fifth n
 - How the build finds the versions that still take entries.
 - The number of threads that may run at once, and where the server keeps its copies.
 - The names of the CI jobs.
-- How the gap's test gives its provider process another copy of the engine.
 
 ## Out of scope
 

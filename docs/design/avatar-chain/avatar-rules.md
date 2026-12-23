@@ -90,7 +90,7 @@ interface ItemContents {
 interface EntryRule<Tap, Body extends Tap> {
   readonly role: Entry['role'];
   readonly parseTap: (value: Json) => Tap | undefined; // takes a whole body too, and ignores the rest
-  readonly parseBody: (value: Json) => Body | undefined;
+  readonly parseBody: (value: Json) => Body | undefined; // an extra field makes it malformed
   readonly collectFacts: (core: AvatarCore, tap: Tap) => ReadonlyArray<FactKey>;
   readonly collectReads: (sources: Sources, core: AvatarCore, tap: Tap) => ReadonlyArray<RecordKey>;
   readonly completeBody: (context: RuleContext, core: AvatarCore, tap: Tap) => Body; // often the tap itself
@@ -286,8 +286,8 @@ An XP loss is a tenth of the progress into the avatar's level, before the fight'
 - This package wraps both readers. A read of a fact or a record that the rule didn't name throws,
   and a stored record is read in the current shape.
 - A missing fact is a refusal, `not-revealed`, and never a throw.
-- `apply` changes nothing it was given.
-- Applying one entry to the same state gives the same answer, whatever was applied before it.
+- `apply` changes nothing it was given. The same entry on the same state gives the same answer,
+  whatever was applied before it.
 - When a rule refuses an entry, the device writes nothing and tells the player why.
 
 **Stages:**
@@ -296,7 +296,8 @@ An XP loss is a tenth of the progress into the avatar's level, before the fight'
 - The stage's own build decides its XP, its losses and its drops. A change made while it is open
   counts from the next one.
 - `open-stage` over an open stage always works. It charges `pickLeavingCost` at 0 ms, pays nothing,
-  and still counts both starts.
+  and still counts both starts. It takes any `lostXP` first, and works out the new build from the XP
+  that is left.
 - When the stage had ended by the claimed time, it pays by its real end and charges the outcome's
   `atMs`. Otherwise the body must say `left`, and it charges the claimed `atMs`.
 - A partly cleared wave gives the XP of its kills and no drops.
@@ -329,27 +330,32 @@ Each row adds what it lists to this package. None changes the envelope or the po
 
 ## Build steps
 
-Main works after each step, and nothing plays by the new rules until the delivery design is built.
-The first two steps of [the versions design](./rules-versions.md#build-steps) land before these. A
-step that changes the engine's bytes gives today's game an ordinary new version.
+**Step 3, `@vers/chain`, can start at once.** Every other step waits for
+[the version gap](./version-gap.md) to close and for "Make the rules portable" in
+[the versions design](./rules-versions.md#build-steps). Main works after each step, and nothing
+plays by the new rules until the delivery design is built. A step that changes the engine's bytes
+gives today's game an ordinary new version.
 
 1. **Move the XP rules.** Create `@vers/avatar-rules` with the level curve, life for each level, the
    starting weapon, the XP for a win and the loss on a defeat. Every caller imports them from there.
    The functions that read today's checkpoints stay in `@vers/idle-core`.
 2. **Add the `rules` tag** to the packages that exist, and remove the one import that breaks it,
    `@vers/utils` in `@vers/idle-core`.
-3. **Add `@vers/chain`:** the envelope, canonical JSON, hashing and the examples.
+3. **Add `@vers/chain`:** the envelope, canonical JSON, hashing and the examples. Run its fixture in
+   Bun, and in each place that "Make the rules portable" has set up. Tag it `rules` once that
+   exists.
 4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
    synchronous. Compare it with every fight in today's corpus that ends, each started from the RNG
    state in its own `started` checkpoint. The end, the last checkpoint's `time`, the kill XP and the
    drop count are equal.
-5. **Move the content schema** here, and add an optional `activities` field to it, so the documents
-   already stored still parse. The rules answer `unknown-activity` when the field is missing.
-   Publish nothing yet.
+5. **Move the content schema** here, and add an optional `activities` field to it, a list of
+   policies with unique IDs. Documents already stored still parse. The rules answer
+   `unknown-activity` when the field is missing. Publish nothing yet.
 6. **Add the two rules and the table,** and the rules doc with its check.
 7. **Add `@vers/rules-bundle`:** the `Rules` functions, every
    [shared chain](./rules-versions.md#what-the-shared-chains-prove) with its recorded results, and
-   `bun run rules:record`.
+   `bun run rules:record`. `LOWEST_APP_NUMBER` is 1, with its test. The chains run in Bun; the
+   versions design adds the other engines and the size check.
 
 ## Decisions
 
@@ -366,29 +372,25 @@ step that changes the engine's bytes gives today's game an ordinary new version.
 ## Designer's calls and assumptions
 
 - **A change made during a fight counts from the next one, for pay as well as for the fight.**
-  Otherwise a player could watch a fight go badly, then take a passive that softens the loss. Turned
-  down: applying it to the pay at once.
+  Otherwise a player could watch a fight go badly, then take a passive that softens the loss.
 - **The first version seals drops in both modes.** Nothing can be worn yet, so the Self-Found key
-  would have no use on the device. Turned down: shipping the key with the first version.
+  would have no use on the device.
 - **An item stores its values and the version that rolled them.** That version's content gives each
-  range, so moving owned items to a new range stays possible. Turned down: storing each roll's
-  position too.
+  range, so moving owned items to a new range stays possible.
 - **Entry bodies use `zod/mini`.** A small schema bundles to 8 KB compressed, against 31 KB with
-  `zod`. Turned down: checks written by hand.
-- **Start cost and longest stage are content,** so they change without code.
+  `zod`.
 - **Assumes** the reads named from the map seed and a node's ID give today's reachability. Compare
   the rule with `isNodeSelectable` in step 6. If they differ, fix the rule.
 
 ## Accepted risks
 
-- **One wrong rule reaches the device and the prover alike,** so the player is paid by it. A
-  reviewer or a player sees it in the results. A new version puts it right, and settled pay stays.
+- **One wrong rule reaches the device and the prover alike,** so the player is paid by it. A new
+  version puts it right, and settled pay stays.
 
 ## Builder decides
 
 - The file layout inside the package, within the repo's limit on files in a folder.
 - How the table calls a rule without a type assertion, and how the types above fit `Json`.
-- How `createStage` gives today's engine the XP it asks for, which changes no fight.
 
 ## Open questions
 
