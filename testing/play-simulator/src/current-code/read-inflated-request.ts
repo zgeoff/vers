@@ -1,5 +1,6 @@
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
+import { buildForgedRequest } from './build-forged-request';
 
 const RewardsSchema = z.looseObject({ xp: z.number() });
 const PayloadSchema = z.looseObject({ rewards: RewardsSchema });
@@ -19,9 +20,5 @@ export async function readInflatedRequest(request: Request): Promise<Request> {
 
   last.payload.rewards.xp += 1000;
 
-  return new Request(request.url, {
-    body: JSON.stringify(body),
-    headers: request.headers,
-    method: request.method,
-  });
+  return buildForgedRequest(request, body);
 }

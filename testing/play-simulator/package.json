@@ -16,6 +16,7 @@
     "@vers/idle-client": "workspace:*",
     "@vers/idle-core": "workspace:*",
     "@vers/mock-services": "workspace:*",
+    "@vers/scripts": "workspace:*",
     "@vers/service-activity": "workspace:*",
     "@vers/service-replay": "workspace:*",
     "@vers/service-test-utils": "workspace:*",

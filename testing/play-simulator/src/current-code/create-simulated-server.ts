@@ -1,6 +1,7 @@
 import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
+import { updateParkedActivities } from '@vers/scripts/update-parked-activities';
 import { createActivityService } from '@vers/service-activity';
 import { createReplayService, runReplayIteration } from '@vers/service-replay';
 import { upsertSimVersion } from '@vers/sim-registry';
@@ -14,6 +15,10 @@ export interface SimulatedServer {
 
   // the most play that counts from one time away
   readonly offlineLimitMs: number;
+
+  // has a checker that lacks the fight's engine take the next fight in line
+  readonly holdNext: (nowMs: number) => Promise<void>;
+  readonly releaseHeld: (nowMs: number) => Promise<void>;
 
   // drops what the verifier remembers between fights, which it keys by an ID that worlds repeat
   readonly removeCachedFights: () => void;
@@ -79,6 +84,14 @@ export async function createSimulatedServer(
     await sql`select setval('simulated_tick', 1)`.execute(db);
   };
 
+  const updateEngineStatus = async (status: 'active' | 'pruned'): Promise<void> => {
+    await db
+      .updateTable('simVersions')
+      .set({ status })
+      .where('engineHash', '=', ENGINE_HASH)
+      .execute();
+  };
+
   // one request at a time, in the order they were sent, so a seed always meets the same database
   const runInOrder = <T>(nowMs: number, work: () => Promise<T> | T): Promise<T> => {
     const previous = tail;
@@ -106,7 +119,22 @@ export async function createSimulatedServer(
 
   return {
     db,
+    holdNext: (nowMs) =>
+      runInOrder(nowMs, async () => {
+        await updateEngineStatus('pruned');
+
+        await runReplayIteration(
+          { ...replayService.resources, simVersion: 'a-later-engine' },
+          replayService.resources.cache,
+        );
+
+        await updateEngineStatus('active');
+      }),
     offlineLimitMs,
+    releaseHeld: (nowMs) =>
+      runInOrder(nowMs, async () => {
+        await updateParkedActivities(db);
+      }),
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
     },

@@ -4,6 +4,9 @@ export type DeviceName = 'laptop' | 'phone';
 // underneath: nothing here names how play is stored, sent, checked or paid for.
 export interface PlayWorld {
   readonly breakStorage: (device: DeviceName) => Promise<void>;
+
+  // the player changes what their own device sends, once, the next time the trick fits
+  readonly cheat: (device: DeviceName, trick: Trick) => Promise<void>;
   readonly chooseAutoRetry: (device: DeviceName, isOn: boolean) => Promise<void>;
   readonly clearStorage: (device: DeviceName) => Promise<void>;
   readonly closeTab: (device: DeviceName) => Promise<void>;
@@ -15,8 +18,8 @@ export interface PlayWorld {
   readonly dismissNotices: (device: DeviceName) => Promise<void>;
   readonly dropConnection: (device: DeviceName) => Promise<void>;
 
-  // a cheat: the next fight progress this device sends claims XP the fight never gave
-  readonly inflateNextDelivery: (device: DeviceName) => Promise<void>;
+  // the game can't judge the next fight in line, so it neither pays for it nor turns it down
+  readonly holdNextFight: () => Promise<void>;
 
   // the next request reaches the game, and its answer never comes back
   readonly loseNextReply: (device: DeviceName) => Promise<void>;
@@ -26,6 +29,10 @@ export interface PlayWorld {
   readonly readPlay: () => Promise<PlayRecord>;
   readonly readPlayer: () => Promise<PlayerRecord>;
   readonly readTrace: () => ReadonlyArray<string>;
+
+  // the game turns away the next fight this device starts, however often the device sends it
+  readonly refuseNextFight: (device: DeviceName) => Promise<void>;
+  readonly releaseHeldFights: () => Promise<void>;
   readonly remove: () => Promise<void>;
   readonly restoreConnection: (device: DeviceName) => Promise<void>;
 
@@ -39,6 +46,10 @@ export interface PlayWorld {
   readonly startFight: (device: DeviceName, place: number) => Promise<void>;
   readonly stopFight: (device: DeviceName) => Promise<void>;
 }
+
+// changing a fight leaves all of its figures in agreement with each other, so only playing it again
+// shows that it never went that way
+export type Trick = 'change-fight' | 'claim-extra-xp';
 
 export interface DeviceView {
   readonly fightingAt: null | string;

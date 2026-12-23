@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./read-changes-since": "./src/deploy/read-changes-since.ts"
+    "./read-changes-since": "./src/deploy/read-changes-since.ts",
+    "./update-parked-activities": "./src/deploy/update-parked-activities.ts"
   },
   "scripts": {
     "test": "bun test --randomize",

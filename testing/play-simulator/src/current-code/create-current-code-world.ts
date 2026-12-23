@@ -222,6 +222,10 @@ export async function createCurrentCodeWorld(
       runAction(() => {
         devices[name].breakStorage();
       }),
+    cheat: (name, trick) =>
+      runAction(() => {
+        devices[name].cheat(trick);
+      }),
     chooseAutoRetry: (name, isOn) => runAction(() => devices[name].chooseAutoRetry(isOn)),
     clearStorage: (name) =>
       runAction(() => {
@@ -241,10 +245,7 @@ export async function createCurrentCodeWorld(
         devices[name].dismissNotices();
       }),
     dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
-    inflateNextDelivery: (name) =>
-      runAction(() => {
-        devices[name].inflateNextDelivery();
-      }),
+    holdNextFight: () => runAction(() => server.holdNext(clock.now())),
     loseNextReply: (name) =>
       runAction(() => {
         devices[name].loseNextReply();
@@ -306,6 +307,11 @@ export async function createCurrentCodeWorld(
       };
     },
     readTrace: () => trace,
+    refuseNextFight: (name) =>
+      runAction(() => {
+        devices[name].armRefusal();
+      }),
+    releaseHeldFights: () => runAction(() => server.releaseHeld(clock.now())),
     remove: async () => {
       for (const name of names) {
         devices[name].closeTab();

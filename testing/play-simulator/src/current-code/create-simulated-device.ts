@@ -16,11 +16,12 @@ import type { FakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
-import type { DeviceName, DeviceNotice, DeviceView } from '../types';
+import type { DeviceName, DeviceNotice, DeviceView, Trick } from '../types';
 import { AVATAR_ID, ENGINE_HASH, SCOPE_TYPE } from './constants';
 import type { PlayLedger } from './create-play-ledger';
+import { createRequestForger } from './create-request-forger';
+import type { RequestForger } from './create-request-forger';
 import { createTabStorage } from './create-tab-storage';
-import { readInflatedRequest } from './read-inflated-request';
 import { recordRequest } from './record-request';
 
 export interface DeviceSession {
@@ -53,13 +54,14 @@ interface Tab {
 }
 
 export interface SimulatedDevice {
+  readonly armRefusal: () => void;
   readonly breakStorage: () => void;
+  readonly cheat: (trick: Trick) => void;
   readonly chooseAutoRetry: (isOn: boolean) => Promise<void>;
   readonly clearStorage: () => void;
   readonly closeTab: () => void;
   readonly crashTabAfterSaves: (saves: number) => void;
   readonly dismissNotices: () => void;
-  readonly inflateNextDelivery: () => void;
   readonly isSignedIn: () => boolean;
   readonly loseNextReply: () => void;
   readonly openTab: () => Promise<void>;
@@ -75,7 +77,8 @@ const VIEWPORT = { maxCX: 4, maxCY: 4, minCX: -4, minCY: -4 };
 
 // One browser: storage that outlives its tab, a connection that comes and goes, and the real worker.
 export function createSimulatedDevice(options: SimulatedDeviceOptions): SimulatedDevice {
-  let storage = createObservedOutbox(options);
+  const forger = createRequestForger();
+  let storage = createObservedOutbox(options, forger);
   let isOnline = true;
   let isStorageBroken = false;
   let session: DeviceSession | null = null;
@@ -83,7 +86,6 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   let savesLeft = Number.POSITIVE_INFINITY;
   let knownXP: null | number = null;
   let isNextReplyLost = false;
-  let isNextDeliveryInflated = false;
   let clearedPlaces: ReadonlyArray<string> = [];
 
   const notices = new Set<DeviceNotice>();
@@ -123,16 +125,17 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       return buildSessionSupersededResponse();
     }
 
-    const isInflated = isNextDeliveryInflated && procedure === 'trackActivityProgress';
-    const sent = isInflated ? await readInflatedRequest(request) : request;
+    const forged = await forger.readRequest(request, procedure);
 
-    isNextDeliveryInflated &&= !isInflated;
+    const sent = forged.request;
 
     sent.headers.set('authorization', `Bearer ${session?.token ?? options.signedOutToken}`);
 
     const body = sent.clone();
 
     const response = await options.sendToServer(sent);
+
+    forged.onAnswer(response.ok);
 
     await recordRequest(options.ledger, { body, isAccepted: response.ok, procedure });
 
@@ -152,9 +155,13 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
   const handleBroadcast = (message: WorkerMessage): void => {
     match(message)
-      .with({ type: WorkerMessageType.CheckpointStreamInvalid }, () => {
-        notices.add('play-refused');
-      })
+      .with(
+        { type: WorkerMessageType.CheckpointStreamInvalid },
+        { outcome: { kind: 'refused' }, type: WorkerMessageType.ActivityEnded },
+        () => {
+          notices.add('play-refused');
+        },
+      )
       .with({ type: WorkerMessageType.JournalFailure }, () => {
         notices.add('cannot-save');
       })
@@ -321,9 +328,11 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   };
 
   return {
+    armRefusal: forger.armRefusal,
     breakStorage: () => {
       isStorageBroken = true;
     },
+    cheat: forger.armTrick,
     chooseAutoRetry: async (isOn) => {
       await tab?.client.setFailureAction({
         avatarID: AVATAR_ID,
@@ -333,7 +342,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     clearStorage: () => {
       closeTab();
 
-      storage = createObservedOutbox(options);
+      storage = createObservedOutbox(options, forger);
       isStorageBroken = false;
       clearedPlaces = [];
     },
@@ -343,9 +352,6 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     },
     dismissNotices: () => {
       notices.clear();
-    },
-    inflateNextDelivery: () => {
-      isNextDeliveryInflated = true;
     },
     isSignedIn,
     loseNextReply: () => {
@@ -417,13 +423,14 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   };
 }
 
-function createObservedOutbox(options: SimulatedDeviceOptions): Outbox {
+function createObservedOutbox(options: SimulatedDeviceOptions, forger: RequestForger): Outbox {
   const outbox = createMemoryOutbox();
 
   return {
     ...outbox,
     writeMintedActivityStart: async (row) => {
       options.ledger.recordFight(row.id, row.scopeID);
+      forger.recordFight(row.id);
 
       await outbox.writeMintedActivityStart(row);
     },
