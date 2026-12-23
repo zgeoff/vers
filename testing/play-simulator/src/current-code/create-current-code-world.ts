@@ -327,7 +327,7 @@ export async function createCurrentCodeWorld(
       return answer;
     },
     removeCharacter: (character) => runAction(() => accountPage.removeCharacter(character)),
-    resetAccount: () => runAction(accountPage.resetAccount),
+    resetAccount: () => runAction(() => runTracked(accountPage.resetAccount)),
     clearStorage: (name) =>
       runAction(() => {
         ledger.recordGivenUp(name);
