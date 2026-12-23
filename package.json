@@ -187,7 +187,7 @@
     "lint:fix": "turbo run codegen typegen && oxlint --type-aware --type-check --report-unused-disable-directives-severity error --fix",
     "test": "turbo run test",
     "test:check-slow": "bun scripts/src/bin/check-slow-tests.ts",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "turbo run codegen typegen && tsrs --fast -p tsconfig.json --noEmit && tsrs --fast -p tsconfig.web.json --noEmit",
     "e2e": "turbo run e2e",
     "lint:shell": "git ls-files -z '*.sh' ':!.claude/**' ':!.agents/skills/**' | xargs -0 sh -c 'shellcheck \"$@\" && shfmt -d \"$@\"' sh",
     "format": "oxfmt . && format-codemod --quiet .",

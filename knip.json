@@ -11,6 +11,7 @@
   "rules": {
     "enumMembers": "off"
   },
+  "ignoreIssues": { "tsconfig.web.json": ["unlisted"] },
   "workspaces": {
     ".": {
       "vite": {

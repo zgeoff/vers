@@ -9,8 +9,7 @@
   "scripts": {
     "codegen": "panda cssgen && bun src/bin/write-scene-colors.ts",
     "dev": "ladle serve",
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@ark-ui/react": "catalog:",

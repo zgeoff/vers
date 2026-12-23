@@ -8,8 +8,7 @@
     "./disable-zod-jit": "./src/disable-zod-jit.ts"
   },
   "scripts": {
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "zod": "catalog:"

@@ -8,8 +8,7 @@
     "./read-changes-since": "./src/deploy/read-changes-since.ts"
   },
   "scripts": {
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@actions/expressions": "catalog:",

@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "load": "bun src/bin/run-load.ts",
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@orpc/client": "catalog:",

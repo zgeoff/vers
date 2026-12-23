@@ -133,9 +133,9 @@ push-gate:
       files: git diff --name-only --diff-filter=ACMR origin/main...HEAD
       glob: '*.md'
       run: bun run --silent check:docs
-    # one project at a time to bound memory; tsrs takes no --checkers flag
+    # the whole repo, in one compiler pass for server code and one for browser code
     - name: typecheck
-      run: node_modules/.bin/turbo run typecheck --concurrency=1 --output-logs=errors-only
+      run: bun run typecheck
     # tests import uncommitted generated modules (panda's styled-system, router
     # typegen), so they are generated first. lefthook drops deleted paths from
     # {files}, so git lists them and a deleted module's sibling test still runs

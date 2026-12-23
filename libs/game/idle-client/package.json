@@ -10,8 +10,7 @@
     "./test-utils": "./src/test-utils/index.ts"
   },
   "scripts": {
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@noble/hashes": "catalog:",

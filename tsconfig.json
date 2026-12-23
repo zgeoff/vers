@@ -1,3 +1,28 @@
 {
-  "extends": "./tsconfig.base.json"
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "bun", "@zgeoff/bun-test-extended"]
+  },
+  // a wildcard skips a dot-named folder
+  "include": ["**/*", ".claude/hooks/**/*.ts"],
+  "exclude": [
+    // git ignores build output and tmp
+    "**/dist",
+    "**/build",
+    "tmp",
+    // generated, with a config of its own
+    "infra/sdks",
+    // browser code, which tsconfig.web.json checks
+    "apps/web",
+    "libs/core/email",
+    "libs/design/design-system",
+    "libs/design/styled-system",
+    "libs/game/game-rendering",
+    "libs/game/idle-client",
+    "libs/game/worldmap-client",
+    "testing/client-test-utils",
+    "testing/load-harness",
+    "testing/mock-services",
+    "testing/play-simulator"
+  ]
 }

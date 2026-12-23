@@ -10,8 +10,7 @@
     "./otel": "./src/otel/index.ts"
   },
   "scripts": {
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:",

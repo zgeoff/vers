@@ -47,10 +47,6 @@
     "typegen": {
       "outputs": ["src/routeTree.gen.ts"]
     },
-    "typecheck": {
-      "dependsOn": ["^typecheck", "codegen", "typegen"],
-      "outputs": []
-    },
     // CI passes the junit reporter through, and a cache hit must restore the report for the 5 s check
     "test": {
       "dependsOn": ["codegen", "typegen"],

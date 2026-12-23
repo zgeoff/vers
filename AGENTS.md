@@ -132,8 +132,12 @@ Repo scripts:
 - `bun test` reads `bunfig.toml` from the working directory and never merges it up. A root-invoked
   `bun test <file>` still resolves the jest-extended matchers from the root preload.
 - Run `bun run lint` and `bun run typecheck` over the whole repo before a push. `bun run lint` is
-  plain oxlint, so it is safe on a small host. Pass `--filter=@vers/<name>` to `bun run typecheck`
-  for one project.
+  plain oxlint, so it is safe on a small host. `bun run typecheck` generates the code it reads, then
+  runs `tsrs --fast` twice: over `tsconfig.json`, then over `tsconfig.web.json` for browser code.
+  When you add a package that uses browser types, move it from the first config to the second.
+- A global that one package declares reaches every package in the same typecheck pass.
+  `bun run lint:full` checks each file under the nearest `tsconfig.json`, so it catches a use of
+  another package's global.
 - Leave `bun run lint:full` to CI. It runs codegen and typegen first, then the type-aware oxlint
   pass over the whole tree, which can run out of memory on a small host. Without the generated
   output, those imports degrade to `any` and the unsafe rules report hundreds of false violations.
@@ -142,9 +146,9 @@ Repo scripts:
 - `bun run deadcode` runs knip, which also needs the codegen output. When knip can't see a
   dependency, add a `knip.json` ignore for it in the PR that adds the dependency.
 - lefthook fixes the staged files before a commit. Before a push, it checks the formatting, lints
-  the files you changed, typechecks one project at a time, runs the docs checks on a changed doc and
-  runs the related tests of the files you changed. Fix what it reports. Run the docs checks when a
-  skill you load says to. CI runs the rest.
+  the files you changed, typechecks the whole repo, runs the docs checks on a changed doc and runs
+  the related tests of the files you changed. Fix what it reports. Run the docs checks when a skill
+  you load says to. CI runs the rest.
 - `apps/bugsink` is Python. Its `test:adapter` script runs `pytest` under `uv`, outside the Bun
   graph.
 - The `bun run qa:*` scripts drive manual QA: a QA account, the verification inbox, a debug Chrome,
