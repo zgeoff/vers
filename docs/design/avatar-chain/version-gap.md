@@ -67,7 +67,7 @@ const BuildSnapshotSchema = z.object({ xp: z.int() });
 
 **When a version ends:**
 
-- The live version never ends by its date, as today.
+- The live version never ends by its date.
 - The date stops new starts and new continuations, and nothing else. The replay service replays
   every version that isn't pruned, so a fight that opened in time is always paid.
 - The daily sweep keeps a version while an active activity names it, and doesn't fail because of it.
@@ -105,12 +105,17 @@ const BuildSnapshotSchema = z.object({ xp: z.int() });
   doesn't count, because it draws nothing. The verified anchor never moves backwards, so nothing
   already paid can be earned twice.
 - It clears each chain's replay flag, and leaves everything already paid as it is.
+- The second run takes one fixed moment, when the last old service stopped. It rejects only
+  activities under the old versions that started before that moment, and moves the anchors only on
+  their chains. Later unproved play on such a chain builds on a rejected fight and could never be
+  proved, so it is rejected too. All other newer play is untouched.
 - It is plain SQL, because the status table allows no move out of `quarantined`.
 
 ## Build steps
 
 This is one PR, because the migration, the contracts and the new hash only work together. It ships
-to production and closes play there, so it needs the owner's go-ahead when it merges.
+to production and closes play there, so it needs the owner's go-ahead when it merges. The fix that
+keeps the live version from ending by its date ships first.
 
 1. Move the functions listed [above](#what-the-version-hashes-and-what-a-checker-is-sent) into the
    hashed entry point.
@@ -126,8 +131,8 @@ to production and closes play there, so it needs the owner's go-ahead when it me
    open.
 6. Write the migration, and update the architecture docs that describe replay, reconcile and the
    build snapshot.
-7. After the deploy, run the migration's statements once more for the old versions, and delete their
-   provider apps by hand. The sweep deletes only the apps of versions it prunes itself.
+7. After the deploy, [run the migration's rejections once more](#constraints), and delete the old
+   versions' provider apps by hand. The sweep deletes only the apps of versions it prunes itself.
 
 ## Tests
 
@@ -144,7 +149,8 @@ to production and closes play there, so it needs the owner's go-ahead when it me
   the steps already sent settle.
 - **The migration:** run it on one activity in each status, with and without proved checkpoints, and
   on a chain whose verified anchor lags behind a stopped activity. A new start on the same node must
-  be admitted, draw no position already proved, and settle.
+  be admitted, draw no position already proved, and settle. Run it a second time with newer unproved
+  play on another chain, and check that the play still settles.
 
 ## Decisions
 
@@ -170,6 +176,8 @@ to production and closes play there, so it needs the owner's go-ahead when it me
   had already landed. Their activity is parked until the last build step rejects it.
 - **A fight that nobody comes back to keeps its version's provider app running.** That costs one app
   for each such version, until the fight ends or stored files replace the apps.
+- **A start that crosses the daily sweep can lose its fight.** It must pass the date check just
+  before its version ends, and be stored just after the sweep.
 - **Time away is cut short when the game's rules change during it.** It reaches a player who comes
   back in a tab with the new version, or after the old one's days are up. What the server had is
   kept, and the rest isn't played. This ends when a device can load an older version's file.

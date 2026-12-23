@@ -119,6 +119,7 @@ const run = await rulesThreads.run({ fileHash, call: 'replaySegment', input, dea
 
 interface SharedChain {
   readonly name: string; // 'left-after-a-wave'
+  readonly version: number; // the rules version to play under, which the results hold
   readonly content: ContentDocument;
   readonly facts: ReadonlyArray<RevealedNode>;
   readonly mapSeed: number;
@@ -150,8 +151,11 @@ The owner tunes the game with three commands. None needs a release or a code cha
    something, it lists every failure.
 4. Run `bun run content:publish`. It runs the check again, gives the content the next version number
    and makes it live.
-5. Reload the game, and start a fight. It uses the new number. A fight already open keeps the old
-   one.
+5. Reload the game, wait for the map to refresh, and start a new run. A run that was already going
+   keeps the old content for every fight.
+
+If you start before the map has refreshed, the fight plays the old numbers, and nothing on screen
+says so. Stop that run and start another.
 
 To undo a publish, run `bun run content:pull 7` to get the content of version 7, then publish that.
 The commands read the database's address from 1Password.
@@ -160,9 +164,11 @@ The commands read the database's address from 1Password.
 
 - It plays each activity through a start and a close, against each enemy pool, at the lowest and the
   highest difficulty. The avatar's level is the difficulty, and both contents use the same 20 seeds.
-- A failure is a start or a close that the rules refuse, a crash, or a stage that reaches the
-  activity's longest time. So is a largest possible fight whose opening or closing entry would be
-  over 32 KiB.
+- A failure is a start or a close that the rules refuse, a crash, or a fight that reaches the
+  activity's longest time. The check then skips the other seeds for that pool and difficulty.
+- A largest possible fight whose opening or closing entry would be over 32 KiB is a failure too.
+- Content with no activities passes with nothing played. When only the new content has activities,
+  the check prints its side alone.
 - It names the activity, pool, difficulty and reason of each failure. Any failure stops the publish.
 
 ## How a version is made
@@ -194,8 +200,9 @@ new number at an older file.
   that row and inserts the next number. When that row is no longer live, it writes nothing.
 - A release that loses says so in its log, and starts again from its fourth action.
 - A publish that loses prints the version that went live, and the owner runs it again.
-- A pulled file names the content version it came from. When another publish has replaced that
-  version, the publish refuses the file, and the owner pulls again.
+- A pulled file names the content version that was live when it was pulled, even when it holds an
+  older one's content. When another publish has replaced that live version, the publish refuses the
+  file, and the owner pulls again.
 
 ## How each side gets the functions
 
@@ -284,9 +291,9 @@ They prove that one file gives one answer, in each of these places:
 Main works after each step. The first five change today's model, and the sixth needs every step of
 [the avatar's rules](./avatar-rules.md#build-steps).
 
-1. **Publish content without a release.** This needs nothing before it. Today's code refuses content
-   newer than a constant that each release copies, and rolls items from a table with a line for each
-   content version.
+1. **Publish content without a release.** This needs only the fix that keeps the live version from
+   ending by its date. Today's code refuses content newer than a constant that each release copies,
+   and rolls items from a table with a line for each content version.
    - Use the one draw order for every content version, and delete that table.
    - Remove the highest-version limit from the publish, the release's checks, the start check and
      the deploy.
@@ -294,7 +301,7 @@ Main works after each step. The first five change today's model, and the sixth n
      of recorded item rolls and node contents takes its place.
    - Add `content:pull` and `content:check`. Make `content:publish` number the version, and refuse a
      stale file in the transaction that moves today's pointer. Until step 6, the check plays today's
-     fight, which has no entries to measure and no longest time.
+     fight, which has no entries to measure, and stops each one at 30 minutes of play.
    - Test that a publish with no release admits a fight under the new content and settles it with a
      drop.
 2. **Close the version gap,** by [its own design](./version-gap.md). It needs the owner's go-ahead

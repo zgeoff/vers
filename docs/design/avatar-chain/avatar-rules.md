@@ -259,7 +259,7 @@ released file. When the core or a record gains a field, raise `shape` and give o
 ## close-stage
 
 - **For the player:** ends the fight, pays its XP and drops, and marks a won node as cleared.
-- **Charges:** the time the fight took.
+- **Charges:** the time the fight took, or what `pickLeavingCost` gives when the player leaves.
 - **Refuses:** a fight that isn't open, one opened under another version, and a claimed end that the
   fight hasn't reached.
 - **Shown by:** the shared chains win, defeat, left-before-a-wave and left-after-a-wave.
