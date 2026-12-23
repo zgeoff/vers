@@ -253,9 +253,8 @@ new number at an older file.
 - An unknown kind or a malformed body never makes it throw. `pickEntryRole` answers `other`,
   `collectFacts` and `collectReads` answer empty lists, and `completeDraft` returns the draft
   unchanged. `applyEntry` then refuses it as `malformed`.
-- What its functions take and give is plain data that canonical JSON can hold, with three
-  exceptions: the loot key's bytes, the fact and record readers, and a `Stage` that the same file
-  made.
+- Its functions take and give plain data that canonical JSON can hold, except for the loot key's
+  bytes, the fact and record readers, and a `Stage` that the same file made.
 
 **Keeping and retiring:**
 

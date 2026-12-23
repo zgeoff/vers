@@ -1,8 +1,8 @@
 # The exact formats
 
-These are the formats of every hash, written ID and roll that the designs in this folder store or
-send. The builder of `@vers/chain` and of the rules reads them, and so does anyone who reveals a
-node or opens a drop. Find the types in the [overview](./README.md#contracts).
+Use these formats for every hash, written ID and roll that the designs in this folder store or send.
+You need them to build `@vers/chain` and the rules, to reveal a node and to open a drop. Find the
+types in the [overview](./README.md#contracts).
 
 ## Formats
 

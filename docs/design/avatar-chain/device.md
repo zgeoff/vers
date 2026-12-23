@@ -192,10 +192,10 @@ back by the same hour, so play goes on at once.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
   the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
   player's choice. A defeat that stops the plan sets it to repeat nothing.
-- When the player starts a fight over an open one, the device closes the open one first, as a leave,
-  and so they're paid for the waves they cleared. The new fight begins from the time of that close,
-  and its build and its room count the close. Both entries and the plan are one write. When the
-  rules refuse the start, neither is written, and the open fight goes on.
+- When the player starts a fight over an open one, the device closes the open one first, as a leave.
+  The player is then paid for the waves they cleared. The new fight begins from the time of that
+  close, and its build and its room count the close. Both entries and the plan are one write. When
+  the rules refuse the start, neither is written, and the open fight goes on.
 - When the device can't write that close, the start alone lands over the open stage. This happens
   when the open stage's file isn't here, or a saved step differs. `playedUntilMs` then moves up to
   now before the start's cost, and the old fight pays nothing.
@@ -204,8 +204,8 @@ back by the same hour, so play goes on at once.
 - `playedUntilMs` goes up by each entry's `playedMs`, and play never passes the clock. A start's
   cost is therefore a wait before its fight begins. A tap with nothing playing starts from now.
 - The account covers `timeLeftMs` plus the time since `repliedAtMs`, and 24 hours at most. A loop
-  that wakes late moves `playedUntilMs` up to now less what is covered and not yet used. Used means
-  `undeliveredMs` and the open stage's time so far.
+  that wakes late moves `playedUntilMs` up to now, minus the covered time that isn't used yet. The
+  used time is `undeliveredMs` plus the open stage's time so far.
 - A start needs its cost and `maximumMs` to fit in what the account covers by that stage's latest
   end, beside `undeliveredMs`. A stage already open can always end.
 - When the clock reads earlier than `clockSeenMs`, every saved time
@@ -237,13 +237,13 @@ back by the same hour, so play goes on at once.
 - After `landed`, it sends the next links at once, or asks again when `askAgainMs` says.
 - After `resend`, it goes on from the server's last link when it has the links after it.
 - After `history-unknown`, it signs in again.
-- `app-outdated` asks for an update. It and every `wait` drop nothing.
+- After `app-outdated`, it asks for an update. It drops no play then, or after any `wait`.
 
 **When play is lost:**
 
-- **The device removes unsent play for two reasons alone: a sign-out finished, or the server's own
-  answer ended that history.** Those answers are `never`, `history-ended`, a `resend` that it can't
-  meet, and a sign-in that gives the avatar another history.
+- **The device removes unsent play only when a sign-out finished, or when the server's own answer
+  ended that history.** Those answers are `never`, `history-ended`, a `resend` that it can't meet,
+  and a sign-in that gives the avatar another history.
 - An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
   the play, and asks for a sign-in when the session is gone.
 - When an answer ends a history, the device marks the avatar, opens it at once and saves the
@@ -251,7 +251,8 @@ back by the same hour, so play goes on at once.
   starts another. A lost connection or a restart leaves the mark in place.
 - After `avatar-deleted`, `taken-over`, or `not-your-device` for a marked avatar, it removes that
   avatar. `not-your-device` removes no other. The device sends every other avatar's next request at
-  once, and each answer decides for its own. When none is left, it removes the account and stops.
+  once, and each answer decides for its own avatar. When none is left, it removes the account and
+  stops.
 - The notice is saved in the write that drops the play, and stays until a screen has shown it. It
   counts the unsent entries that the server didn't store, and what each untold rejection lost. Once
   the notice is saved, the device calls `confirmTold`.
@@ -268,8 +269,8 @@ back by the same hour, so play goes on at once.
 - An open fight whose start isn't delivered counts as unsent play in every warning and notice.
 - Signing out waits its turn on every avatar. When more fights are unsent than the player was shown,
   it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark and calls
-  `leaveDevice`. The web session ends after that. When only that part fails, the form says so, and
-  the next page load signs the device in again.
+  `leaveDevice`. The web session ends after that. When only ending the web session fails, the form
+  says so, and the next page load signs the device in again.
 - After `left`, the device removes the account. The player agreed to lose what was unsent, so that
   needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
   When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers
@@ -327,8 +328,8 @@ for the other.
   the next sign-in.
 - A sign-out's late reply, after another tab signed in and played: it removes nothing.
 - A server restored without one avatar's history and with another's: both avatars' play lands.
-- A fight that closes between the sign-out warning and its turn: the player is asked again. So are
-  they when only a fight that just opened is unsent.
+- A fight that closes between the sign-out warning and its turn: the player is asked again. They are
+  also asked again when only a fight that just opened is unsent.
 - A fight taken up on a new device after a step at 10 minutes: it goes on from there, with no wait.
 - [The worked example](#time-by-example), a new account's first start, and two avatars in turn.
 - A clock that jumps an hour back or forward, while playing and while closed.
@@ -373,8 +374,8 @@ Nothing here reaches players until [the game switches over](./README.md#switchin
 
 - **A device with no connection plays on after its avatar was deleted, rejected or taken over.** It
   can't know. At its next contact it says what was lost.
-- **Two tabs from different builds:** the second waits for the first to close, as today, and says
-  so.
+- **With two tabs from different builds, the second waits for the first to close,** as today, and
+  says so.
 - **A browser that refuses lasting storage may delete unsent play.** The player isn't told.
 - **A notice can show twice,** when the answer to `confirmTold` is lost.
 

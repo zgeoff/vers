@@ -1,8 +1,8 @@
 # What the device saves
 
 The device's half saves everything it plays through one port, `PlayStore`. Each call is a whole
-operation, because the storage under it can be IndexedDB, a SQLite file or memory.
-[The device's half](./device.md) says when each is called.
+operation, because the storage under it can be IndexedDB, a SQLite file or memory. Find when each is
+called in [The device's half](./device.md).
 
 ## Shape
 
@@ -177,7 +177,7 @@ interface PlayNotice {
 
 ## Which write owns which field
 
-A field changes only through the writes in its row. Each works out the new value inside its
+A field changes only through the writes in its row. Each write works out the new value inside its
 transaction, and every other write leaves the stored value alone. A save that began before a reply
 landed therefore can't undo the reply.
 
@@ -200,8 +200,8 @@ landed therefore can't undo the reply.
 - `writeBase` replaces one avatar's three parts, and `writeSignIn` those of each avatar in `bases`.
   For an avatar in `kept`, `writeSignIn` changes `lastStoredID` alone.
 - A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing. The device then
-  calls `writeClock`, which moves its four times back by the same amount, and works the write out
-  again.
+  calls `writeClock`, which moves `playedUntilMs`, `newsAtMs`, `repliedAtMs` and `clockSeenMs` back
+  by the same amount, and works the write out again.
 
 ## Constraints
 
@@ -259,8 +259,8 @@ Once a store shape is released, a copy of it becomes a fixture that every later 
 
 ## Designer's calls and assumptions
 
-- **The port has whole operations, not tables.** IndexedDB ends a transaction at the first other
-  wait, so a port that hands one out can't work there.
+- **The port has whole operations, not tables.** IndexedDB ends a transaction at the first wait for
+  anything else, so a port that hands out a transaction can't work there.
 
 ## Accepted risks
 

@@ -1,9 +1,9 @@
 # Send play to the server
 
 The device sends an avatar's entries and steps in order. The server checks who may write, the order,
-the facts, the version and the time, and stores them without running a rule. This design holds the
-`game` service's contract and tables. The service takes the place of today's activity and replay
-services. Its second process [proves the play and pays for it](./proving.md).
+the facts, the version and the time, and stores the entries and steps without running a rule. This
+design holds the `game` service's contract and tables. The service takes the place of today's
+activity and replay services. Its second process [proves the play and pays for it](./proving.md).
 
 ## Shape
 
@@ -16,7 +16,7 @@ flowchart LR
   S -->|"news in each reply"| D
 ```
 
-**A normal delivery.** The device holds link 10 as stored, and has played a fight:
+**A normal delivery.** The device knows that link 10 is stored, and has played a fight:
 
 1. It sends links 11 to 14 after link 10: the start, two steps and the close.
 2. The server locks the avatar, sees that link 10 is its last, checks each link and stores all four.
@@ -213,11 +213,11 @@ mismatches (id PRIMARY KEY, avatar_id, entry_id, differences jsonb, proved jsonb
 | The history has ended                                                                                  | `history-ended`, with its reason  |
 | Another device holds the account                                                                       | `history-ended`, `taken-over`     |
 | The request has no links, and the server holds `afterID`                                               | `landed`                          |
-| No link is left after the last one of them that the server stored                                      | `landed`                          |
+| The server already stored the request's last link                                                      | `landed`                          |
 | Anything else that doesn't go on from the server's last link, such as an empty request after a restore | `resend`                          |
 
-It then lands the links that are left, one by one. It stops at the first that can't land, and keeps
-those before it:
+It then lands the links after the last one it stored, one by one. It stops at the first that can't
+land, and keeps those before it:
 
 | Check on one link                                                                                                                                                                                                                                              | Answer                          |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
@@ -233,8 +233,8 @@ those before it:
 
 `fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. One that
 a rejection voided does, because the rejection's own notice counts it. A plan is stored when its
-number is higher than the stored one, whether or not the links land. The two size limits are for the
-whole backlog, and a request holds at most 500 links and 256 KiB of canonical JSON.
+number is higher than the stored one, whether or not the links land. The limits of 5,000 entries and
+32 MiB are for the whole backlog. A request holds at most 500 links and 256 KiB of canonical JSON.
 
 ## Constraints
 
@@ -286,12 +286,14 @@ whole backlog, and a request holds at most 500 links and 256 KiB of canonical JS
     after a restore. Nothing changes;
   - `left`, also for a repeat after it has left.
 - `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
-  later one that has settled, and its own later links are void. Null means that none of its links
-  was known to be stored. Leaving an avatar out voids nothing.
+  later one that has settled, and its own later links are void. A null `lastStoredID` means that
+  none of its links was known to be stored. Leaving an avatar out of `keep` voids nothing.
 - `openAvatar` makes the chain and first history of an avatar that has none.
 - Every other call for a deleted avatar answers `NOT_FOUND`. The `game` rows stay.
 
-**Metrics:** count each `wait`, `never` and ended history by reason.
+**Metrics:**
+
+- Count each `wait`, `never` and ended history by reason.
 
 ## Tests
 
@@ -353,8 +355,8 @@ each one a test against the real handlers, in the play simulator or on Postgres.
   down: checking builds on arrival, which today rebuilds the avatar in a second place.
 - **The game service gives out sign-in numbers.** Turned down: the session service, which would then
   need to know about devices.
-- **The server takes one app number, not a range.** An older app keeps its play and updates. Turned
-  down: support for older apps, which keeps old shapes alive.
+- **The server takes one app number.** An older app keeps its play and updates. Turned down: support
+  for older apps, which keeps old shapes alive.
 - **`openAvatar` sends no item records.** No rule reads one until gear, and a day's play can drop
   thousands. The server stores them all.
 - **A stage has 1,000 steps at most.** Today's waves take about 12 seconds each, so 2 hours holds
