@@ -6,9 +6,6 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
-  },
   "dependencies": {
     "@pandacss/dev": "catalog:",
     "@pandacss/preset-base": "catalog:",

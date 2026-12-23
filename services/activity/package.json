@@ -8,8 +8,7 @@
   },
   "scripts": {
     "dev": "bun --watch src/serve.ts",
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@noble/hashes": "catalog:",

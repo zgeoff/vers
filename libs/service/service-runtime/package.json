@@ -8,8 +8,7 @@
     "./logging": "./src/logging/index.ts"
   },
   "scripts": {
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@elysiajs/opentelemetry": "catalog:",

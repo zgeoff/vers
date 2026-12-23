@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
+    "types": ["node", "bun", "@zgeoff/bun-test-extended", "./apps/web/node_modules/vite/client"]
+  },
+  "include": [
+    "apps/web",
+    "libs/core/email",
+    "libs/design/design-system",
+    "libs/design/styled-system",
+    "libs/game/game-rendering",
+    "libs/game/idle-client",
+    "libs/game/worldmap-client",
+    "testing/client-test-utils",
+    "testing/load-harness",
+    "testing/mock-services",
+    "testing/play-simulator"
+  ],
+  // git ignores build output
+  "exclude": ["**/dist", "**/build"]
+}

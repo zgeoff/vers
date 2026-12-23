@@ -5,7 +5,6 @@
   "type": "module",
   "main": "index.ts",
   "scripts": {
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit",
     "preview": "op run --env-file=.env -- pulumi preview",
     "up": "op run --env-file=.env -- pulumi up",
     "destroy": "op run --env-file=.env -- pulumi destroy"

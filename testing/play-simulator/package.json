@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "chaos": "bun test ./src/run-chaos-seeds.ts",
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@orpc/server": "catalog:",

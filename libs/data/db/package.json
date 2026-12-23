@@ -13,8 +13,7 @@
     "db:migrate:make": "kysely migrate:make",
     "db:rollback": "kysely migrate:down",
     "db:seed": "kysely seed run",
-    "test": "bun test --randomize",
-    "typecheck": "tsrs --fast -p tsconfig.json --noEmit"
+    "test": "bun test --randomize"
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:",
