@@ -8,7 +8,7 @@ operation, because the storage under it can be IndexedDB, a SQLite file or memor
 
 ```mermaid
 flowchart LR
-  P["play and taps"] -->|"writeLink, writePlan"| S[("PlayStore")]
+  P["play and taps"] -->|"writeLinks, writePlan"| S[("PlayStore")]
   R["replies"] -->|"writeReply, writeBase"| S
   I["sign-in and sign-out"] -->|"writeSignIn, writeLeaving, removeAccount"| S
   S -->|"readUnsent"| D["delivery"]
@@ -26,7 +26,7 @@ flowchart LR
 ```ts
 // @vers/play-client. Adapters: IndexedDB in @vers/play-client-browser, and memory for the simulator
 
-await store.writeLink({ avatarID, historyID, lastLinkID }, write); // → 'saved'
+await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → 'saved'
 
 interface PlayStore {
   readonly readAccount: (accountID: string) => Promise<SavedAccount | undefined>;
@@ -41,17 +41,19 @@ interface PlayStore {
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
 
-  // a link, with the state after it
-  readonly writeLink: (from: PlayPoint, write: LinkWrite) => Promise<StoreAnswer>;
+  // one link or more, with the state after the last
+  readonly writeLinks: (from: PlayPoint, write: LinksWrite) => Promise<StoreAnswer>;
   // these two check the history alone, because play goes on while a request is out
   readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
-  // moves lastStoredID on, or back for a 'resend', and takes in the news and the account's time. Sets
-  // endedBy when play is lost
+  // moves lastStoredID on, or back for a 'resend'. For 'history-unknown', moves it to historyAfterID.
+  // Sets endedBy when play is lost, or when the link after the new lastStoredID is no longer here
   readonly writeReply: (write: ReplyWrite) => Promise<StoreAnswer>;
   // puts the server's state in place of unsent play, with the notices
   readonly writeBase: (from: PlayPoint | null, write: BaseWrite) => Promise<StoreAnswer>; // null: not saved yet
   // a whole sign-in: the account with its mark off, and a base for each new history
   readonly writeSignIn: (write: SignInWrite) => Promise<StoreAnswer>;
+  // moves clockSeenMs back to nowMs, and every time in the account's rows back by the same amount
+  readonly writeClock: (accountID: string, nowMs: number) => Promise<StoreAnswer>;
   readonly writePlaying: (accountID: string, avatarID: string) => Promise<StoreAnswer>;
   readonly writeLeaving: (accountID: string) => Promise<StoreAnswer>; // the mark that a sign-out sets
   readonly writeFacts: (
@@ -70,7 +72,7 @@ interface PlayStore {
   readonly removeNotice: (noticeID: string) => Promise<StoreAnswer>;
 }
 
-// 'moved': the avatar isn't at that point any more. 'ended': endedBy or isLeaving is set
+// 'moved': the avatar isn't at that point any more, or nowMs is before clockSeenMs. 'ended': endedBy or isLeaving is set
 type StoreAnswer = 'cannot-save' | 'ended' | 'moved' | 'saved';
 
 interface PlayPoint {
@@ -79,10 +81,10 @@ interface PlayPoint {
   readonly lastLinkID: string | null;
 }
 
-interface LinkWrite {
-  readonly link: Link;
-  readonly savedAtMs: number;
-  readonly saved: SavedAvatar; // as it is after the link
+interface LinksWrite {
+  readonly links: ReadonlyArray<Link>; // two when a start closes the open fight first
+  readonly nowMs: number;
+  readonly play: SavedPlay; // as it is after the last link
   readonly puts: Stated['puts']; // node records alone are kept
 }
 
@@ -90,35 +92,46 @@ interface ReplyWrite {
   readonly avatarID: string;
   readonly historyID: string;
   readonly reply: DeliverReply;
-  readonly repliedAtMs: number;
-  readonly undeliveredMs: number; // of the account, after the links that landed
+  readonly nowMs: number;
 }
 
 interface BaseWrite {
-  readonly saved: SavedAvatar;
-  readonly account: SavedAccount;
+  readonly identity: SavedIdentity;
+  readonly play: SavedPlay;
+  readonly sent: SavedSent;
+  readonly timeLeftMs: number;
+  readonly nowMs: number;
   readonly steps: ReadonlyArray<Step>; // the open stage's
   readonly records: Stated['puts']; // from readRecords
   readonly notices: ReadonlyArray<PlayNotice>;
 }
 
 interface SignInWrite {
-  readonly account: SavedAccount;
-  readonly bases: ReadonlyArray<Omit<BaseWrite, 'account'>>;
+  readonly accountID: string;
+  readonly signInNumber: number;
+  readonly timeLeftMs: number; // from takeDevice
+  readonly nowMs: number;
+  readonly bases: ReadonlyArray<Omit<BaseWrite, 'nowMs' | 'timeLeftMs'>>;
 }
 
 interface SavedAccount {
   readonly accountID: string;
   readonly signInNumber: number;
   readonly playingAvatarID: string | null; // what the loop plays after a restart
-  readonly timeLeftMs: number; // from the last reply, or from takeDevice
-  readonly repliedAtMs: number;
-  readonly undeliveredMs: number; // playedMs of the entries that no reply has stored, over all avatars
+  readonly timeLeftMs: number; // from the last answer that gave it
+  readonly repliedAtMs: number; // when that answer came
+  readonly undeliveredMs: number; // playedMs of every entry after its avatar's lastStoredID
   readonly clockSeenMs: number; // the latest clock reading saved
   readonly isLeaving: boolean; // a sign-out waits for its answer
 }
 
 interface SavedAvatar {
+  readonly identity: SavedIdentity;
+  readonly play: SavedPlay;
+  readonly sent: SavedSent;
+}
+
+interface SavedIdentity {
   readonly avatarID: string;
   readonly accountID: string;
   readonly mode: AvatarCore['mode'];
@@ -126,37 +139,72 @@ interface SavedAvatar {
   readonly mapSeed: number;
   readonly historyID: string;
   readonly historyAfterID: string | null; // the link that this history began from
-  readonly lastStoredID: string | null; // the last link that the server holds
+}
+
+interface SavedPlay {
   readonly lastLinkID: string | null; // the last link here
   readonly tipEntryID: string | null;
-  readonly openEntryID: string | null; // steps hang from it, also after a gear change
+  // steps hang from entryID, also after a gear change. The version stays usable after its days are up
+  readonly openStage: { readonly entryID: string; readonly version: RulesVersion } | null;
   readonly core: Json | null; // null before the first entry
   readonly plan: Plan | null;
-  readonly isPlanSent: boolean;
   readonly playedUntilMs: number; // the wall-clock time that play has reached
-  readonly endedBy: string | null; // the reason
+}
+
+interface SavedSent {
+  readonly lastStoredID: string | null; // the last link that the server holds
+  readonly planNumber: number; // of the plan that the server holds
   readonly news: News | null;
+  readonly newsAtMs: number;
+  readonly endedBy: string | null; // the reason
 }
 
 interface PlayNotice {
-  readonly id: string; // the ended history's ID, or a 'never' reply's fromID. Saving it twice keeps one
+  // the ended history's ID, or the first lost link's when the history goes on. Saving it twice keeps one
+  readonly id: string;
   readonly accountID: string;
   readonly avatarID: string;
   readonly reason: string;
   readonly lost: LostPlay;
+  readonly isExact: boolean; // false when the device couldn't ask what the server had stored
 }
 ```
+
+## Which write owns which field
+
+Only the write in this table changes a field, and it works out the new value inside its transaction.
+Every other write leaves the stored value alone, so a save that began before a reply landed can't
+undo the reply.
+
+| Field                                    | Changed by                                                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `identity`                               | `writeBase`, `writeSignIn`                                                                                             |
+| `play`                                   | `writeLinks`                                                                                                           |
+| `play.plan`                              | `writeLinks` and `writePlan`, and a lower number never replaces a higher one                                           |
+| `sent`                                   | `writeReply`                                                                                                           |
+| `signInNumber`, and clearing `isLeaving` | `writeSignIn`                                                                                                          |
+| Setting `isLeaving`                      | `writeLeaving`                                                                                                         |
+| `playingAvatarID`                        | `writePlaying`                                                                                                         |
+| `timeLeftMs`, `repliedAtMs`              | `writeReply`, `writeBase`, `writeSignIn`                                                                               |
+| `undeliveredMs`                          | The store alone. It counts the account's entries again in each write that adds or drops links, or moves `lastStoredID` |
+| `clockSeenMs`                            | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                      |
+
+- `writeBase` and `writeSignIn` also put new `play` and `sent` parts in place, for the avatars they
+  name and no other.
+- `writeClock` moves `repliedAtMs`, and each avatar's `playedUntilMs` and `newsAtMs`, with
+  `clockSeenMs`. A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing.
+  The device then calls `writeClock` and works the write out again.
 
 ## Constraints
 
 - Every write is one transaction over all it touches. It lands whole or not at all, also when the
   code throws part of the way. IndexedDB commits what was put before a throw, so its adapter aborts,
   as `runAtomicWrites` does today.
-- `writeLink` and `writeBase` check the point they were worked out from inside the transaction, with
-  `endedBy` and `isLeaving`, because a reply may land while a save is under way.
-- While `endedBy` or `isLeaving` is set, only `writeBase`, `writeSignIn`, `writeLeaving` and the
-  removals work. `writeBase` ignores `endedBy`, and answers `ended` for `isLeaving`.
-- Each write of play or of a reply sets `clockSeenMs` in the same transaction.
+- `writeLinks` and `writeBase` check the point they were worked out from inside the transaction,
+  with `endedBy` and `isLeaving`, because a reply may land while a save is under way.
+- While `endedBy` or `isLeaving` is set, only `writeBase`, `writeSignIn`, `writeLeaving`,
+  `writeClock` and the removals work. `writeBase` ignores `endedBy`, and answers `ended` for
+  `isLeaving`.
 - `'saved'` survives the game being killed. A power cut may lose the last writes, and never one from
   the middle.
 - `removeSent` never removes an unsent link or a step of an open stage. The delivery loop calls it
@@ -175,7 +223,14 @@ and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It covers:
 - a throw after the first put, which undoes the whole write. This one passed in a trial on real
   IndexedDB;
 - each answer of each write, with an old point, an ended history and a sign-out under way;
-- a reply that lands between the read and the write of a link;
+- each field in [the table above](#which-write-owns-which-field), against every write that doesn't
+  own it;
+- a reply that lands between the read and the write of a link: both changes stay;
+- one avatar's reply between the read and the write of another avatar's link: `undeliveredMs` counts
+  both;
+- a new plan during a request: the reply doesn't mark it as sent;
+- `writeBase` for one avatar: the other's unsent time stays;
+- a clock that goes back during a save: every time moves once;
 - steps read back after a reopen, sent ones included;
 - a full disk, which answers `cannot-save` and changes nothing;
 - the browser killed in mid-write, in Playwright alone.
@@ -184,9 +239,11 @@ Once a store shape is released, a copy of it becomes a fixture that every later 
 
 ## Build steps
 
-1. Write the port, the memory adapter and the suite, with
+1. Try the ownership table in code first, on real IndexedDB, with "Try the risky parts" from
+   [the delivery design](./delivery.md#build-steps). No trial has run it.
+2. Write the port, the memory adapter and the suite, with
    [the device's first step](./device.md#build-steps).
-2. Write the IndexedDB adapter with its second step.
+3. Write the IndexedDB adapter with its second step.
 
 ## Designer's calls and assumptions
 

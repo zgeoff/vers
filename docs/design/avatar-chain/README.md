@@ -58,9 +58,19 @@ Build them in this order:
    file may land beside them.
 3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
 4. "Try the risky parts" from the delivery design.
-5. The other steps of the four designs for sending, proving and the device, side by side. Players
-   never reach any of it. Each part is tested in the play simulator, on Postgres or in a test page.
+5. The rest of [delivery](./delivery.md#build-steps), [proving](./proving.md#build-steps) and
+   [the device](./device.md#build-steps). Players never reach any of it: each part is tested in the
+   play simulator, on Postgres or in a test page.
+   1. Delivery's second step, then proving's first, then the device's first. A whole fight now
+      plays.
+   2. Proving's second step, and the device's second.
+   3. Each one's third step, in the order delivery, proving, device.
+   4. Delivery's fourth step, and the device's fourth.
 6. [Switch the game over](#switching-the-game-over).
+
+**When the build shows that a design is wrong,** the builder corrects the doc in the same pull
+request. They may change tables, the lock order and internal names, and say so there. They ask
+before changing a call, a reply, a stored format or what a player can lose.
 
 "Close the version gap" works on today's activities alone, so its builder can skip the rest of this
 doc.
@@ -207,7 +217,8 @@ the wave's first, with `running` as its `end`. The last step's `end` is `won`.
 ### The port that gives a version's functions
 
 ```ts
-// @vers/play-client owns the port, because it is the caller.
+// @vers/play-client owns the port, because it is the caller. The versions design creates that package with
+// the port alone. RulesVersion is in @vers/avatar-rules, so that the contract can use it too
 // Adapters: fetched and imported in a browser, built into an app, read from disk, and a test fake.
 
 const rules = await rulesFiles.load(7); // → Rules, or 'not-here'

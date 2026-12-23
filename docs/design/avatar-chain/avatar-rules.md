@@ -249,7 +249,7 @@ released file. When the core or a record gains a field, raise `shape` and give o
 
 ## open-stage
 
-- **For the player:** starts a fight at a node. A fight already open is left first.
+- **For the player:** starts a fight at a node. The device closes an open fight first, if it can.
 - **Charges:** the activity's start cost, plus what `pickLeavingCost` gives for the open fight.
 - **Refuses:** an unknown activity, a node not revealed, a node with no cleared neighbour unless it
   is cleared or the origin, and a build that isn't the avatar's own.
@@ -299,8 +299,8 @@ at 0 ms, so it pays nothing.
   Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
 - Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts only
   where the policy keeps `everything`. XP never goes below 0.
-- An open stage is never a reason to refuse `open-stage`. The rule leaves that stage first, by
-  [`pickLeavingCost`](#the-rules-doc), and builds from the XP that is left. Both starts count.
+- An open stage is never a reason to refuse `open-stage`. The rule leaves it by
+  [`pickLeavingCost`](#the-rules-doc), and builds from the XP left. Both starts count.
 - The rules count `startNumber`, `stageNumber`, the drop's number and `craftNumber`. No body carries
   one.
 

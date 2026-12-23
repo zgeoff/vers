@@ -155,15 +155,15 @@ a fight paid twice.
 
 ## Build steps
 
-They follow the second step of [the delivery design](./delivery.md#build-steps).
+They follow the second step of [the delivery design](./delivery.md#build-steps). Add the functions
+for leasing, settling, holding and rejecting to `@vers/game-store`.
 
 1. **Prove and pay.** Add the prover process, its threads and settlement. With the device's first
    step, the simulator then plays a whole fight.
 2. **Hold.** Add the second run, the hold, `game:holds`, `game:decide ... retry`, the metrics and
    the alerts.
-3. **Reject.** Add rejections, with the device's third step. Then run today's scenarios and random
-   orders on the simulator's new world. Drop `changePastRules` and `judgeByNewestRules`, because a
-   released file can't change. List in the PR each other scenario that has no match.
+3. **Reject.** Add rejections, once delivery can end histories. The device's third step then runs
+   today's scenarios against all of it.
 
 ## Decisions
 

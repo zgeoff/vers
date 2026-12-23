@@ -57,8 +57,8 @@ interface DeliverInput {
 }
 
 interface DeliverReply {
-  // the last link of this avatar that the server holds. When a history has ended, it is the last link
-  // of this request that was ever stored, so the device never calls stored play lost
+  // the last link of this avatar that the server holds. When a history has ended, it is the last entry
+  // of this request that was stored, so the device never calls stored play lost
   readonly lastStoredID: string | null;
   readonly planNumber: number; // of the plan that the server holds
   readonly news: News;
@@ -75,7 +75,7 @@ interface DeliverReply {
 // "Taking a request" says when each reason applies
 type HistoryEnd = 'avatar-deleted' | 'rejected' | 'signed-out' | 'taken-over';
 
-// every reply about an avatar carries it
+// deliver and openAvatar carry it
 interface News {
   readonly settledID: string | null; // the last entry that is proved and paid
   readonly newestGrantNumber: number; // 0 for none
@@ -108,11 +108,11 @@ await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyI
 // → { kind: 'taken', timeLeftMs: 60_000 } | { kind: 'later-sign-in-won' }
 //   histories is empty, except after 'history-unknown'. afterID is the link that history began from
 await game.openAvatar({ avatarID, deviceID, unsentIDs });
-await game.leaveDevice({ deviceID, signInNumber, keep: [{ avatarID, lastStoredID }] });
-// → { kind: 'left', kept: [{ avatarID, lastStoredID }] }, which may name a later link than keep did
-//   | { kind: 'later-sign-in-won' } | { kind: 'not-your-device' }
+await game.leaveDevice({ deviceID, signInNumber, keep: [{ avatarID, historyID, lastStoredID }] });
+// → { kind: 'left' | 'not-your-device', kept: [{ avatarID, lastEntryID }] } | { kind: 'later-sign-in-won' }
+//   lastEntryID is the last entry of that history that stayed, which may be later than keep's. Null for none
 
-// what openAvatar answers, or { kind: 'not-your-device' }
+// what openAvatar answers, or { kind: 'not-your-device', storedIDs }. unsentIDs names entries alone
 interface OpenedAvatar {
   readonly kind: 'opened';
   readonly mode: AvatarCore['mode'];
@@ -123,8 +123,12 @@ interface OpenedAvatar {
   readonly lastStoredID: string | null; // the last link
   readonly tipEntryID: string | null; // the last entry
   readonly core: Json | null; // after that entry, proved or not. When null, createCore makes it
-  readonly openStage: { readonly entryID: string; readonly steps: ReadonlyArray<Step> } | null;
-  readonly storedIDs: ReadonlyArray<string>; // those of unsentIDs that were ever stored
+  readonly openStage: {
+    readonly entryID: string;
+    readonly version: RulesVersion; // which news may no longer list
+    readonly steps: ReadonlyArray<Step>;
+  } | null;
+  readonly storedIDs: ReadonlyArray<string>; // those of unsentIDs that were stored
   // each rejection that no device has confirmed
   readonly untold: ReadonlyArray<{ readonly historyID: string; readonly lost: LostPlay }>;
   readonly plan: Plan | null;
@@ -141,6 +145,7 @@ type LostPlay = { readonly fights: number; readonly playedMs: number }; // stage
 // @vers/contract-game
 
 await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node records alone
+// as they are after lastStoredID: the settled ones, with each unsettled entry's puts laid over them
 // → { kind: 'page', records: [{ key: { kind: 'node', id: '0_0' }, value }], nextID: null }
 //   | { kind: 'moved' }, when lastStoredID is no longer the last link
 await game.revealNodes({ avatarID, nodeIDs }); // → the RevealedNode of each one the avatar may see
@@ -195,17 +200,18 @@ mismatches (id PRIMARY KEY, avatar_id, entry_id, differences jsonb, proved jsonb
 
 `deliver` checks these in order, and answers with the first that applies:
 
-| Check                                                                                | Answer                            |
-| ------------------------------------------------------------------------------------ | --------------------------------- |
-| The app's number, in the `x-vers-app` header, is lower than the server's, or missing | `APP_OUTDATED`, status 426        |
-| It is higher                                                                         | `SERVICE_UNAVAILABLE`             |
-| The session's account never had this avatar                                          | `NOT_FOUND`                       |
-| The avatar's row in `avatars` is gone                                                | `history-ended`, `avatar-deleted` |
-| The account has no `writers` row, or the history was never stored                    | `history-unknown`                 |
-| The history has ended                                                                | `history-ended`, with its reason  |
-| Another device holds the account                                                     | `history-ended`, `taken-over`     |
-| No link is left after the last one that the server ever stored                       | `landed`                          |
-| The first link left doesn't come after the server's last link, by `afterID`          | `resend`                          |
+| Check                                                                                                  | Answer                            |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| The app's number, in the `x-vers-app` header, is lower than the server's, or missing                   | `APP_OUTDATED`, status 426        |
+| It is higher                                                                                           | `SERVICE_UNAVAILABLE`             |
+| The session's account never had this avatar                                                            | `NOT_FOUND`                       |
+| The avatar's row in `avatars` is gone                                                                  | `history-ended`, `avatar-deleted` |
+| The account has no `writers` row, or the history was never stored                                      | `history-unknown`                 |
+| The history has ended                                                                                  | `history-ended`, with its reason  |
+| Another device holds the account                                                                       | `history-ended`, `taken-over`     |
+| The request has no links, and the server holds `afterID`                                               | `landed`                          |
+| No link is left after the last one of them that the server stored                                      | `landed`                          |
+| Anything else that doesn't go on from the server's last link, such as an empty request after a restore | `resend`                          |
 
 It then lands the links that are left, one by one. It stops at the first that can't land, and keeps
 those before it:
@@ -216,15 +222,16 @@ those before it:
 | Its version has no row, as after a restore                                                                                                                        | `wait`, `version-not-known-yet` |
 | Its version is below the last entry's                                                                                                                             | `never`, `version-went-back`    |
 | [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                       | `never`, `version-expired`      |
-| The stage has over 1,000 steps, or the entry claims over 2 hours and its start's cost                                                                             | `never`, `stage-too-long`       |
+| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                  | `never`, `stage-too-long`       |
 | A fact is missing, or its hash differs, while earlier play is unsettled                                                                                           | `wait`, `server-catching-up`    |
 | The same, with everything earlier settled                                                                                                                         | `never`, `fact-lost`            |
 | The avatar has 5,000 unsettled entries, or 32 MiB of them                                                                                                         | `wait`, `backlog-full`          |
 | The account has less time left than the entry's `playedMs`                                                                                                        | `wait`, `not-enough-time`       |
 
-`fromID` is the first link refused. A plan is stored when its number is higher than the stored one,
-whether or not the links land. The two size limits are for the whole backlog, and a request holds at
-most 500 links and 256 KiB of canonical JSON.
+`fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. One that
+a rejection voided does, because the rejection's own notice counts it. A plan is stored when its
+number is higher than the stored one, whether or not the links land. The two size limits are for the
+whole backlog, and a request holds at most 500 links and 256 KiB of canonical JSON.
 
 ## Constraints
 
@@ -241,7 +248,11 @@ most 500 links and 256 KiB of canonical JSON.
   replaced.
 - The server stores the steps of an open stage so that the player's next device carries on from
   them, and so that a fight that differs shows at which wave. They are deleted once the stage
-  settles, because a replay makes them again.
+  settles, because a replay makes them again. The entries are enough to say what was stored: they
+  are kept for good, a stored close stands for every step before it, and lost play is counted in
+  entries.
+- `isCleared` stays in every shape of a node's record, because `revealNodes` reads it without the
+  rules.
 - The content check refuses an activity whose `maximumMs` is over 2 hours, or that can have over 999
   waves.
 
@@ -249,7 +260,8 @@ most 500 links and 256 KiB of canonical JSON.
 
 - Each account has one meter of simulated time. It fills as fast as real time passes, up to 24
   hours, and starts at one minute. An entry's `playedMs` is taken off as it lands. Steps cost
-  nothing.
+  nothing. `takeDevice` sets the rate to 20 when one of the account's avatars is a QA one, and 1
+  otherwise.
 - Play that is voided gives no time back.
 
 **Who may write:**
@@ -257,14 +269,21 @@ most 500 links and 256 KiB of canonical JSON.
 - `takeDevice` gives each of the account's avatars a new random history, in one transaction. It
   keeps every stored link, and each new history goes on from the last one. When the device already
   holds the account, the histories stay.
-- Neither `takeDevice` nor `leaveDevice` does anything when its number is below the account's last.
-  A number that was never given out is refused as bad input.
-- After `history-unknown`, the device names that history in `takeDevice`. The server takes it in
-  place of a new one when it holds no link of that history and `afterID` is its last link. Otherwise
-  the avatar gets a new history.
-- `leaveDevice` ends each history at the link in `keep`, or at a later one that has settled. Later
-  links are void, and the device no longer holds the account. An avatar that `keep` leaves out keeps
-  every stored link.
+- `takeDevice` works when its number is above the last one that took the account, or is that number
+  and the same device still holds it. Otherwise it answers `later-sign-in-won`. A number that was
+  never given out is bad input.
+- `leaveDevice` sends the number that the device signed in with, and checks the device first. While
+  another device holds the account, or one with a higher number held it last, it answers
+  `not-your-device`. When this device signed in again since, it answers `later-sign-in-won`. A
+  repeat after it has left answers `left` again.
+- After `history-unknown`, the device names its histories in `takeDevice`, even when it already
+  holds the account. The server takes each one in place of a new one, and makes the chain if there's
+  none, when it holds no link of that history and `afterID` is its last link. Otherwise the avatar
+  gets a new history.
+- `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
+  later one that has settled, and its own later links are void. Null means that none of its links
+  was known to be stored. A link that the server lacks voids nothing, and so does leaving an avatar
+  out.
 - `openAvatar` makes the chain and first history of an avatar that has none.
 - Every other call for a deleted avatar answers `NOT_FOUND`. The `game` rows stay.
 
@@ -289,6 +308,10 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 **No run has tested these rules. Write their tests before the code that needs them:**
 
 - Two avatars of one account deliver at once, and can't spend the same time.
+- A late copy of `takeDevice` arrives after that device left, and changes nothing.
+- After a restore, an empty request gets `resend` when the server lacks `afterID`.
+- A laptop's open entry and steps land, and the reply is lost. A phone then closes that fight, and
+  it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
 - Settling, rejecting and opening an avatar keep the lock order.
 - `leaveDevice` names a later link that stayed, and answers `not-your-device` after a takeover.
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
@@ -301,14 +324,14 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 1. **Try the risky parts.** Write throwaway code for the time meter and the lock order, on real
    Postgres and a simulated clock. Run two avatars delivering at once, with takeovers, sign-outs,
    settlements and rejections in random orders, and the
-   [device's worked example](./device.md#time-by-example). Correct these docs from what it finds.
+   [device's worked example](./device.md#time-by-example). On real IndexedDB, try
+   [which write owns which field](./device-store.md#which-write-owns-which-field), with replies,
+   links and clock changes for two avatars in random orders. Correct these docs from what it finds.
    The tables are settled only then.
 2. **Take play.** Add the contract, the tables, `@vers/game-store`, and the `game` service with its
-   play process and every call but `leaveDevice` and `confirmTold`. Nothing calls it but tests and
-   the simulator.
-3. **End histories.** Add those two calls, beside the third steps of
-   [proving](./proving.md#build-steps) and of [the device](./device.md#build-steps). Test the
-   handlers directly until the device's part is there.
+   play process and every call but `leaveDevice` and `confirmTold`. Test what is stored and voided,
+   and leave what is paid to the prover's steps. Nothing calls it but tests and the simulator.
+3. **End histories.** Add those two calls, and test the handlers directly.
 4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
    lease, and put back each `rules_versions` row that the backup lacks.
 

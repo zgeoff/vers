@@ -34,14 +34,15 @@ await device.run(signal); // plays and sends until the signal. It returns when n
 //   the platform's adapter calls it again after a sign-in
 
 await device.chooseAvatar(avatarID); // → { kind: 'chosen' } | { kind: 'refused', reason }
-// leavesStageID is the open stage that the player's screen showed, such as '0_0:0:0', or null
+// leavesStageID is the open stage that the player's screen showed, such as '0_0:0:0', or null.
 await device.startStage({ run: { kind: 'start', activityID, nodeID }, leavesStageID: null });
-// → { kind: 'written', entry } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
+// → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
 await device.leaveStage({ stageID }); // the same answers. The device works out the time and last step
 await device.setAfterDefeat('retry');
+await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
 
-await device.signIn(); // → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
+await device.signIn(); // the page calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
 await device.signOut(); // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' }
 
 type DeviceRefusal =
@@ -49,16 +50,33 @@ type DeviceRefusal =
   | 'another-avatar-is-playing'
   | 'another-fight-is-open' // leavesStageID isn't the open stage
   | 'needs-connection' // no version, or no such avatar, is saved here
+  | 'no-avatar-chosen'
   | 'no-time-left'
+  | 'other-tab-plays' // another build's worker holds the lock
+  | 'signed-out'
   | 'update-needed' // every version that takes entries needs a newer app
   | 'waiting-for-server'; // the history has ended, or a sign-out waits for its answer
 
 // what a screen shows that the store can't tell it
-type DeviceStatus =
-  | { readonly kind: 'idle' | 'playing' | 'signed-out' }
-  | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
-  | { readonly kind: 'other-tab-plays' } // another build's worker holds the lock
-  | { readonly kind: 'stopped'; readonly reason: DeviceRefusal | 'cannot-save' | 'step-differs' };
+interface DeviceStatus {
+  readonly mustSignIn: boolean; // the session expired. Play goes on until its time runs out
+  readonly doing:
+    | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
+    | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
+    | { readonly kind: 'stopped'; readonly reason: DeviceRefusal | 'cannot-save' | 'step-differs' };
+}
+```
+
+### What a page gets
+
+```ts
+// @vers/play-client-browser. The device runs in the worker, and a page reaches it over a message port,
+// as today
+
+startDeviceWorker(); // the worker's only line
+const { device, store, feed } = connectDevice();
+// device has every call above but run. store has PlayStore's reads alone, on the page's own connection.
+// feed.subscribe({ onChange, onFrame, onStatus }) gives back a function that stops it
 ```
 
 ### The ports
@@ -161,7 +179,8 @@ back by the same hour, so play goes on at once.
 
 - Each avatar has one queue. A tap, a step, a close, a reply and a sign-out each take a turn in it.
   A start and a choice of avatar take a turn on the account too.
-- A write of play that finds the avatar elsewhere is worked out again from the new state.
+- A write that answers `moved` is worked out again from the new state. When the clock went back, the
+  device calls `writeClock` first.
 - Nothing is shown as done, sent or built on until it is saved.
 - When a save fails, the device reports it, stops at the last saved link and says why. The next
   start tries again.
@@ -171,7 +190,15 @@ back by the same hour, so play goes on at once.
 - One loop plays live, offline and time away. It plays the open stage up to now, saves each step as
   it comes, closes the stage, and then starts what the plan repeats.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
-  the link are one write. A new plan stops after a defeat.
+  the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
+  player's choice. A defeat that stops the plan sets it to repeat nothing.
+- When the player starts a fight over an open one, the device closes the open one first, as a leave,
+  and so they're paid for the waves they cleared. The new fight begins from the time of that close,
+  and its build and its room count the close. Both entries and the plan are one write. When the
+  rules refuse the start, neither is written, and the open fight goes on.
+- When the device can't write that close, the start alone lands over the open stage. This happens
+  when the open stage's file isn't here, or a saved step differs. `playedUntilMs` then moves up to
+  now before the start's cost, and the old fight pays nothing.
 - One avatar plays at a time on an account. The device refuses to choose another while one has an
   open stage or a plan to repeat. Choosing an avatar that isn't saved here opens it.
 - `playedUntilMs` goes up by each entry's `playedMs`, and play never passes the clock. A start's
@@ -181,9 +208,9 @@ back by the same hour, so play goes on at once.
   `undeliveredMs` and the open stage's time so far.
 - A start needs its cost and `maximumMs` to fit in what the account covers by that stage's latest
   end, beside `undeliveredMs`. A stage already open can always end.
-- When the clock reads earlier than `clockSeenMs`, `playedUntilMs` and `repliedAtMs` move back by
-  the difference. When it jumps forward, the play it allows waits on the device until the time has
-  passed.
+- When the clock reads earlier than `clockSeenMs`, every saved time
+  [moves back with it](./device-store.md#which-write-owns-which-field). When it jumps forward, the
+  play it allows waits on the device until the time has passed.
 - After a restart, the loop plays the open stage from its start and compares each saved step. A step
   that differs is a bug in vers. The device reports it, stops and tells the player, who can start
   another fight.
@@ -194,19 +221,23 @@ back by the same hour, so play goes on at once.
 
 - The device prepares the newest version when a reply names it, and uses it once its file and
   content are saved. It skips one whose `lowestAppNumber` is above `APP_NUMBER`.
-- After each settlement, it asks to reveal every node next to a cleared one, by the map's reveal
-  rule, and saves them.
-- It warns the player before the days of a version with unsent play run out.
+- After it opens an avatar and after each settlement, it asks to reveal every node that
+  `isNodeRevealed` allows from the origin and the settled clears, and saves them.
+- An open stage keeps its version's row, file and content until it closes, on a new device too.
+- A day before a version with unsent play runs out, the screen warns the player. It works that out
+  from `goodForMs` and `newsAtMs`.
 
 **Sending:**
 
-- Each avatar has one request on its way at a time, and play never waits for it. After `no-answer`,
-  the same links go again after a growing wait, and the server skips those it holds.
+- The account has one `deliver` or `openAvatar` on its way at a time, so answers about its time
+  never cross. Play never waits for one. After `no-answer`, the same links go again after a growing
+  wait, and the server skips those it holds.
 - The device keeps what it sent for 3 days, so a restored server can ask for it again.
 - After `landed`, it sends the next links at once, or asks again when `askAgainMs` says.
 - After `resend`, it goes on from the server's last link when it has that link.
-- After `history-unknown`, it takes the device again with that history in `histories`, and sends
-  every link of it that it keeps. When it doesn't keep the first one, the history counts as lost.
+- After `history-unknown`, it gets a new sign-in number, takes the device with every saved avatar's
+  history in `histories`, and sends each history again from its first link. A history whose first
+  link it no longer keeps counts as lost.
 - `app-outdated` asks for an update. It and every `wait` drop nothing.
 
 **When play is lost:**
@@ -215,11 +246,14 @@ back by the same hour, so play goes on at once.
   avatar, opens it at once and saves the server's state. The fight on screen may run on, unpaid and
   unsaved, until it ends or the player starts another. A lost connection or a restart leaves the
   mark in place.
-- After `taken-over`, `avatar-deleted`, `not-your-device` or `session-replaced`, it removes the
-  history and stops.
+- After `taken-over`, `not-your-device` or `session-replaced`, it removes the account and all its
+  play, keeps the notices and stops. After `avatar-deleted` or `not-found`, it removes that avatar
+  alone.
 - The notice is saved in the write that drops the play, and stays until a screen has shown it. It
-  counts the unsent links that the server never stored, and what each untold rejection lost. The
-  device then calls `confirmTold`.
+  counts the unsent entries that the server didn't store, and what each untold rejection lost. Once
+  the notice is saved, the device calls `confirmTold`.
+- When the device can't ask what was stored, as after `session-replaced`, the notice says that this
+  play may not have been saved.
 - A late reply names its history, and changes nothing when the avatar has another.
 
 **Signing in and out:**
@@ -229,8 +263,9 @@ back by the same hour, so play goes on at once.
 - Signing out waits its turn on every avatar, sets the mark, and then calls `leaveDevice`. The
   player confirms first when play is unsent. The web session ends after that. When only that part
   fails, the form says so, and the next page load signs the device in again.
-- The device drops its play only when the answer is `left` or `not-your-device`. With no answer, the
-  player tries again, or stays by signing in.
+- The device drops its play only when the answer is `left` or `not-your-device`. After
+  `not-your-device`, it tells the player what didn't land. The player agreed to lose what `left`
+  drops, so that needs no notice. With no answer, the player tries again, or stays by signing in.
 - An expired session keeps its play until the same account signs in. Each account's play is
   separate, and another account's sign-in or sign-out never touches it.
 
@@ -276,6 +311,9 @@ for the other.
 - The 15-second limit. The trial used 3 seconds, and never ran without a limit.
 - Signing in with several avatars saved, and signing out with the last link that stayed.
 - A `resend` and a `history-unknown` that this device can meet, and ones that it can't.
+- A start over an open fight: the cleared waves pay, the new fight doesn't race to catch up, and a
+  game closed in the middle has both entries or neither.
+- A takeover with unsent play: a sign-out, a delivery and a replaced session each tell the player.
 - [The worked example](#time-by-example), a new account's first start, and two avatars in turn.
 - A clock that jumps an hour back or forward, while playing and while closed.
 - An update that meets an old app with unsent play and a fight open.
@@ -288,12 +326,16 @@ Nothing here reaches players until [the game switches over](./README.md#switchin
 1. **Play in the simulator.** Add the package with memory ports, the play loop, delivery and a first
    sign-in. Add a second simulator world, which signs in, opens and closes a tab, starts and leaves
    a fight, passes time, cuts the connection, settles and reads. Its other calls throw until step 3.
-   It needs the server to [take play](./delivery.md#build-steps) and
-   [pay for it](./proving.md#build-steps). When the server ends a history, save the mark and stop.
+   Ask for reveals here, because no fight can start without one. It needs the server to
+   [take play](./delivery.md#build-steps) and [pay for it](./proving.md#build-steps). When the
+   server ends a history, save the mark and stop.
 2. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
-   no player can open.
-3. **Lose nothing.** Add ended histories, notices, takeover, sign-out, restarts and the simulator's
-   other calls, with the cases above.
+   no player can open. It plays against a mock `game` service, with one test through the web app's
+   proxy, which gains `game`.
+3. **Lose nothing.** Add ended histories, notices, takeover, sign-out, restarts and the version
+   warning, with the cases above. Add each simulator call that has a match here, and run today's
+   scenarios and random orders on the new world. Drop `changePastRules` and `judgeByNewestRules`,
+   because a released file can't change. List in the PR each other scenario that has no match.
 4. **Open with no connection.** Add the service worker and its page, on the same test page. Test on
    real phones.
 
