@@ -4,6 +4,9 @@ export interface StallGate {
   // the work that runs next gets this many answers from the database, and stops at the last one
   readonly arm: (steps: number, onStall: () => void) => void;
 
+  // the work that runs next loses its database at this step
+  readonly armFailure: (steps: number) => void;
+
   // answers how many of those steps were never reached
   readonly disarm: () => number;
   readonly isStalled: () => boolean;
@@ -12,12 +15,15 @@ export interface StallGate {
 }
 
 export function createStallGate(): StallGate {
-  let armed: null | { readonly onStall: () => void; steps: number } = null;
+  let armed: null | { readonly onStall: (() => void) | null; steps: number } = null;
   let held: null | PromiseWithResolvers<void> = null;
 
   return {
     arm: (steps, onStall) => {
       armed = { onStall, steps };
+    },
+    armFailure: (steps) => {
+      armed = { onStall: null, steps };
     },
     disarm: () => {
       const unused = armed?.steps ?? 0;
@@ -44,6 +50,11 @@ export function createStallGate(): StallGate {
         const hold = Promise.withResolvers<void>();
 
         armed = null;
+
+        if (onStall === null) {
+          throw new Error('the connection to the database closed');
+        }
+
         held = hold;
 
         onStall();

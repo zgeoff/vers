@@ -1,16 +1,25 @@
 import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
+import { resolveServiceURL } from '@vers/mock-services';
+import { buildKeysMockHandlers, mockKeysService } from '@vers/mock-services/keys';
+import { runCheckpointSweep } from '@vers/scripts/run-checkpoint-sweep';
+import { startStubS3 } from '@vers/scripts/start-stub-s3';
 import { updateParkedActivities } from '@vers/scripts/update-parked-activities';
 import { createActivityService } from '@vers/service-activity';
 import { createReplayService, runReplayIteration } from '@vers/service-replay';
 import { upsertSimVersion } from '@vers/sim-registry';
+import { S3Client } from 'bun';
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
+import { HttpResponse } from 'msw';
+import { network } from '../mocks/network';
 import type { DeviceName } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
 import { ENGINE_HASH } from './constants';
 import { createStallGate } from './create-stall-gate';
+import { updateFromGameCopy } from './update-from-game-copy';
+import { writeGameCopy } from './write-game-copy';
 
 type RequestSender = 'meddler' | DeviceName;
 
@@ -25,6 +34,18 @@ export interface SimulatedServer {
 
   // the most play that counts from one time away
   readonly offlineLimitMs: number;
+
+  readonly breakService: () => void;
+  readonly cleanUp: (nowMs: number) => Promise<void>;
+
+  // each step is one answer from the database
+  readonly failNextCheck: (steps: number, nowMs: number) => Promise<void>;
+  readonly restoreService: () => void;
+  readonly rollBack: (nowMs: number, avatarID: string) => Promise<void>;
+  readonly keepCopy: (nowMs: number, avatarID: string) => Promise<void>;
+
+  // plays on what the checker remembers of each half-checked fight, so it no longer matches
+  readonly spoilCachedFights: (nowMs: number, avatarID: string) => Promise<void>;
 
   // has a checker that lacks the fight's engine take the next fight in line
   readonly holdNext: (nowMs: number) => Promise<void>;
@@ -54,6 +75,10 @@ export interface SimulatedServer {
 interface SimulatedServerOptions {
   readonly offlineLimitMs?: number;
 }
+
+// long enough that every fight paid for so far is old enough to clear out
+const CLEAN_UP_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+const SPOILED_BY_MS = 600_000;
 
 // The real activity service and the real verifier, on one database whose clock the caller moves.
 export async function createSimulatedServer(
@@ -205,6 +230,34 @@ export async function createSimulatedServer(
 
   return {
     db,
+    breakService: () => {
+      network.use(mockKeysService.deriveScopeSecret.handler(() => HttpResponse.error()));
+    },
+    cleanUp: (nowMs) =>
+      runInOrder(nowMs, async () => {
+        const store = startStubS3();
+
+        const bucket = new S3Client({
+          accessKeyId: 'stub-access-key',
+          bucket: store.bucket,
+          endpoint: store.endpoint,
+          secretAccessKey: 'stub-secret-key',
+        });
+
+        const now = new Date(nowMs + CLEAN_UP_AFTER_MS);
+
+        await runCheckpointSweep({ bucket, db }, { apply: true, limit: 500, now });
+      }),
+    failNextCheck: (steps, nowMs) =>
+      runInOrder(nowMs, async () => {
+        gate.armFailure(steps);
+
+        try {
+          await runReplayIteration(replayService.resources, replayService.resources.cache);
+        } finally {
+          gate.disarm();
+        }
+      }),
     finishStalled: () => {
       stall = null;
 
@@ -231,6 +284,11 @@ export async function createSimulatedServer(
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
     },
+    restoreService: () => {
+      network.use(...buildKeysMockHandlers(resolveServiceURL('keys')));
+    },
+    rollBack: (nowMs, avatarID) => runInOrder(nowMs, () => updateFromGameCopy(db, avatarID)),
+    keepCopy: (nowMs, avatarID) => runInOrder(nowMs, () => writeGameCopy(db, avatarID)),
     sendRequest: runRequest,
     setNow: (nowMs) => runInOrder(nowMs, () => {}),
     settle: (nowMs) =>
@@ -240,6 +298,20 @@ export async function createSimulatedServer(
     settleOne: (nowMs) =>
       runInOrder(nowMs, async () => {
         await runReplayIteration(replayService.resources, replayService.resources.cache);
+      }),
+    spoilCachedFights: (nowMs, avatarID) =>
+      runInOrder(nowMs, async () => {
+        const fights = await db
+          .selectFrom('activities')
+          .select('id')
+          .where('avatarId', '=', avatarID)
+          .execute();
+
+        for (const fight of fights) {
+          const cached = replayService.resources.cache.get(fight.id);
+
+          await cached?.driver.advanceToDuration(SPOILED_BY_MS);
+        }
       }),
     stallNextCheck: async (steps, nowMs) => {
       await runInOrder(

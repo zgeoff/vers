@@ -17,8 +17,8 @@ import type { FakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { P, match } from 'ts-pattern';
 import { z } from 'zod';
-import type { DeviceName, DeviceNotice, DeviceView, MapAnswer, Trick } from '../types';
-import { AVATAR_ID, ENGINE_HASH, SCOPE_TYPE } from './constants';
+import type { DeviceName, DeviceNotice, DeviceView, MapAnswer, Trick, TurnedAway } from '../types';
+import { ENGINE_HASH, SCOPE_TYPE } from './constants';
 import type { PlayLedger } from './create-play-ledger';
 import { createRequestForger } from './create-request-forger';
 import type { RequestForger } from './create-request-forger';
@@ -31,6 +31,7 @@ export interface DeviceSession {
 }
 
 interface SimulatedDeviceOptions {
+  readonly avatarID: string;
   readonly avatarSeed: number;
   readonly clock: FakeClock;
   readonly createID: () => string;
@@ -75,14 +76,17 @@ export interface SimulatedDevice {
   readonly startFight: (place: number) => Promise<void>;
   readonly startFightOutOfReach: () => Promise<void>;
   readonly stopFight: () => Promise<void>;
+  readonly turnAwayNext: (reason: TurnedAway) => void;
 }
 
 // far past anything a new player can see
 const UNSEEN_PLACE = '30_30';
+const TURNED_AWAY_STATUSES = { busy: 429, down: 503 } as const;
 const VIEWPORT = { maxCX: 4, maxCY: 4, minCX: -4, minCY: -4 };
 
 // One browser: storage that outlives its tab, a connection that comes and goes, and the real worker.
 export function createSimulatedDevice(options: SimulatedDeviceOptions): SimulatedDevice {
+  const avatarID = options.avatarID;
   const forger = createRequestForger();
   let storage = createObservedOutbox(options, forger);
   let isOnline = true;
@@ -93,6 +97,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   let knownXP: null | number = null;
   let isNextReplyLost = false;
   let isNextStartRepeated = false;
+  let nextTurnedAway: null | TurnedAway = null;
   let clearedPlaces: ReadonlyArray<string> = [];
 
   const notices = new Set<DeviceNotice>();
@@ -117,6 +122,16 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     if (!isOnline) {
       options.trace(`${options.name} ${procedure} offline`);
       throw new TypeError('fetch failed');
+    }
+
+    const turnedAway = nextTurnedAway;
+
+    if (turnedAway !== null) {
+      nextTurnedAway = null;
+
+      options.trace(`${options.name} ${procedure} ${turnedAway}`);
+
+      return new Response(null, { status: TURNED_AWAY_STATUSES[turnedAway] });
     }
 
     if (session !== null && !options.isCurrentSession(session)) {
@@ -211,7 +226,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     const places: Array<string> = [];
 
     for (const nodeID of selectable) {
-      if ((await storage.readNodeSeed(AVATAR_ID, nodeID)) !== undefined) {
+      if ((await storage.readNodeSeed(avatarID, nodeID)) !== undefined) {
         places.push(nodeID);
       }
     }
@@ -224,13 +239,13 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
   // the map screen: it shows what is in sight, and caches each new node for play with no connection
   const updatePlaces = async (current: Tab, nodeIDs: ReadonlyArray<string>): Promise<void> => {
-    await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs: [...nodeIDs] });
+    await mapClient.revealNodes({ avatarID, nodeIDs: [...nodeIDs] });
     await options.updateGenesis(nodeIDs);
 
-    const revealed = await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs: [...nodeIDs] });
+    const revealed = await mapClient.revealNodes({ avatarID, nodeIDs: [...nodeIDs] });
 
     await current.client.cacheNodeSeeds({
-      avatarID: AVATAR_ID,
+      avatarID,
       seeds: revealed.nodes,
       stamps: {
         keyVersion: revealed.keyVersion,
@@ -252,7 +267,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     }
 
     try {
-      const map = await mapClient.getRevealedNodes({ avatarID: AVATAR_ID, viewport: VIEWPORT });
+      const map = await mapClient.getRevealedNodes({ avatarID, viewport: VIEWPORT });
 
       clearedPlaces = map.completedNodeIDs;
 
@@ -338,7 +353,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     if (session !== null) {
       await updateMap();
 
-      await opened.client.reportOnline({ avatarID: AVATAR_ID, claim: true });
+      await opened.client.reportOnline({ avatarID, claim: true });
     }
   };
 
@@ -354,7 +369,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     }
 
     const status = await tab.client.startActivity({
-      avatarID: AVATAR_ID,
+      avatarID,
       scopeID,
       scopeType: SCOPE_TYPE,
     });
@@ -374,7 +389,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     cheat: forger.armTrick,
     chooseAutoRetry: async (isOn) => {
       await tab?.client.setFailureAction({
-        avatarID: AVATAR_ID,
+        avatarID,
         failureAction: isOn ? ActivityFailureAction.Retry : ActivityFailureAction.Abort,
       });
     },
@@ -394,11 +409,11 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     },
     isSignedIn,
     lookBeyondMap: async () => {
-      const map = await mapClient.getRevealedNodes({ avatarID: AVATAR_ID, viewport: VIEWPORT });
+      const map = await mapClient.getRevealedNodes({ avatarID, viewport: VIEWPORT });
 
       const asked = [...map.nodes.map((node) => node.id).slice(0, 9), UNSEEN_PLACE];
 
-      const revealed = await mapClient.revealNodes({ avatarID: AVATAR_ID, nodeIDs: asked });
+      const revealed = await mapClient.revealNodes({ avatarID, nodeIDs: asked });
 
       return { asked, shown: revealed.nodes.map((node) => `${node.nodeID}/${node.genesisSeed}`) };
     },
@@ -411,7 +426,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     },
     readView: async () => {
       const fight = await readFight();
-      const undelivered = await tab?.client.readUndeliveredWork({ avatarIDs: [AVATAR_ID] });
+      const undelivered = await tab?.client.readUndeliveredWork({ avatarIDs: [avatarID] });
 
       return {
         fightingAt: fight?.scopeID ?? null,
@@ -423,13 +438,13 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       };
     },
     removeUndelivered: async () => {
-      await tab?.client.removeUndeliveredWork({ avatarIDs: [AVATAR_ID] });
+      await tab?.client.removeUndeliveredWork({ avatarIDs: [avatarID] });
     },
     setConnection: async (online) => {
       isOnline = online;
 
       if (tab !== null && online && session !== null) {
-        await tab.client.reportOnline({ avatarID: AVATAR_ID, claim: false });
+        await tab.client.reportOnline({ avatarID, claim: false });
 
         await updateMap();
       }
@@ -449,7 +464,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       await startFightAt(places[place % Math.max(1, places.length)]);
     },
     startFightOutOfReach: async () => {
-      const map = await mapClient.getRevealedNodes({ avatarID: AVATAR_ID, viewport: VIEWPORT });
+      const map = await mapClient.getRevealedNodes({ avatarID, viewport: VIEWPORT });
 
       const reachable = collectSelectableNodeIDs(options.avatarSeed, new Set(map.completedNodeIDs));
       const place = map.nodes.map((node) => node.id).find((nodeID) => !reachable.has(nodeID));
@@ -459,11 +474,14 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
         await startFightAt(place);
       }
     },
+    turnAwayNext: (reason) => {
+      nextTurnedAway = reason;
+    },
     stopFight: async () => {
       const fight = await readFight();
 
       if (tab !== null && fight !== undefined) {
-        await tab.client.stopActivity({ activityID: fight.id, avatarID: AVATAR_ID });
+        await tab.client.stopActivity({ activityID: fight.id, avatarID });
       }
     },
   };

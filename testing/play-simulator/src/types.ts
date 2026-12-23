@@ -3,11 +3,16 @@ export type DeviceName = 'laptop' | 'phone';
 // What a player can do, and what can happen to them. An implementation decides how the game works
 // underneath: nothing here names how play is stored, sent, checked or paid for.
 export interface PlayWorld {
+  // a service that the game needs to judge or start a fight stops answering
+  readonly breakService: () => Promise<void>;
   readonly breakStorage: (device: DeviceName) => Promise<void>;
 
   // the player changes what their own device sends, once, the next time the trick fits
   readonly cheat: (device: DeviceName, trick: Trick) => Promise<void>;
   readonly chooseAutoRetry: (device: DeviceName, isOn: boolean) => Promise<void>;
+
+  // the game clears out what it no longer needs of the fights it has paid for
+  readonly cleanUp: () => Promise<void>;
   readonly clearStorage: (device: DeviceName) => Promise<void>;
   readonly closeTab: (device: DeviceName) => Promise<void>;
 
@@ -17,6 +22,9 @@ export interface PlayWorld {
   // the player closes the messages on screen
   readonly dismissNotices: (device: DeviceName) => Promise<void>;
   readonly dropConnection: (device: DeviceName) => Promise<void>;
+
+  // the game starts to check the next fight, and that check fails this many of its own steps into it
+  readonly failNextCheck: (steps: number) => Promise<void>;
 
   // the stalled work goes on to its end
   readonly finishStalled: () => Promise<void>;
@@ -49,7 +57,17 @@ export interface PlayWorld {
 
   // the next fight this device starts reaches the game twice, and the device hears the second answer
   readonly repeatNextStart: (device: DeviceName) => Promise<void>;
+
+  // the server stops and starts again, and forgets all that it didn't save
+  readonly restartServer: () => Promise<void>;
   readonly restoreConnection: (device: DeviceName) => Promise<void>;
+  readonly restoreService: () => Promise<void>;
+
+  // the server goes back to the copy it kept
+  readonly rollBack: () => Promise<void>;
+
+  // the game keeps a copy of all that it has, once
+  readonly keepCopy: () => Promise<void>;
 
   // the game checks and pays for everything it has received so far
   readonly settle: () => Promise<void>;
@@ -58,6 +76,9 @@ export interface PlayWorld {
   readonly settleOne: () => Promise<void>;
   readonly signIn: (device: DeviceName) => Promise<void>;
   readonly signOut: (device: DeviceName) => Promise<void>;
+
+  // what the game remembers of the fights it has checked in part goes wrong
+  readonly spoilUnfinishedChecks: () => Promise<void>;
 
   // the game starts to check the next fight, and stops this many of its own steps into it
   readonly stallNextCheck: (steps: number) => Promise<void>;
@@ -69,7 +90,12 @@ export interface PlayWorld {
   // the device starts a fight at a place it can see, but that no cleared place leads to
   readonly startFightOutOfReach: (device: DeviceName) => Promise<void>;
   readonly stopFight: (device: DeviceName) => Promise<void>;
+
+  // the next request comes back unread
+  readonly turnAwayNext: (device: DeviceName, reason: TurnedAway) => Promise<void>;
 }
+
+export type TurnedAway = 'busy' | 'down';
 
 export type Trick = DeliveryTrick | StartTrick;
 

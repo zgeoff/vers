@@ -13,7 +13,7 @@ interface StubS3 {
 }
 
 interface StoredObject {
-  readonly body: Uint8Array;
+  readonly body: Uint8Array<ArrayBuffer>;
   readonly lastModified: Date;
 }
 

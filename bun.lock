@@ -1392,6 +1392,7 @@
         "@zgeoff/testing": "catalog:",
         "jose": "catalog:",
         "kysely": "catalog:",
+        "msw": "catalog:",
         "postgres": "catalog:",
         "pure-rand": "catalog:",
         "tiny-invariant": "catalog:",

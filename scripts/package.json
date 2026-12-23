@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./read-changes-since": "./src/deploy/read-changes-since.ts",
+    "./run-checkpoint-sweep": "./src/checkpoint-archive/run-checkpoint-sweep.ts",
+    "./start-stub-s3": "./src/test-utils/start-stub-s3.ts",
     "./update-parked-activities": "./src/deploy/update-parked-activities.ts"
   },
   "scripts": {
