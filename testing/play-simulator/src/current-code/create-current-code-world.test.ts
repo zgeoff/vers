@@ -980,3 +980,269 @@ test('it pays for nothing after a held fight, at any place, until the hold ends'
   expect(released.heldFights).toStrictEqual([]);
   expect(released.xp).toBe(play.deliveredXP);
 });
+
+test.each([[1], [2]])(
+  'it lets nothing land from a device that lost the account while its play was on the way (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(12_000);
+    await world.stallNextRequest('laptop', steps);
+    await world.passTime(12_000);
+
+    const before = await world.readPlay();
+
+    await world.signIn('phone');
+    await world.finishStalled();
+
+    const taken = await world.readPlay();
+
+    await world.passTime(5000);
+    await world.stopFight('phone');
+    await world.settle();
+
+    const laptop = await world.readDevice('laptop');
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(taken.deliveredXP).toBe(before.deliveredXP);
+    expect(laptop.fightingAt).toBeNull();
+    expect(laptop.notices).toStrictEqual(['playing-elsewhere']);
+    expect(play.missingFights).toStrictEqual([]);
+    expect(player.rejectedFights).toStrictEqual([]);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test.each([[6], [10], [14]])(
+  'it keeps one fight when its start arrives twice at once (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.repeatNextStart('laptop');
+    await world.startFight('laptop', 0);
+    await world.stallNextRequest('laptop', steps);
+    await world.passTime(12_000);
+
+    const before = await world.readPlay();
+
+    await world.finishStalled();
+
+    const joined = await world.readPlay();
+
+    await world.passTime(6000);
+    await world.stopFight('laptop');
+    await world.settle();
+
+    const laptop = await world.readDevice('laptop');
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(before.deliveredFights).toBe(0);
+    expect(joined.deliveredFights).toBe(1);
+    expect(laptop.notices).toStrictEqual([]);
+    expect(play.deliveredFights).toBe(1);
+    expect(play.missingFights).toStrictEqual([]);
+    expect(player.rejectedFights).toStrictEqual([]);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test.each([[3], [4], [5], [6]])(
+  'it ends a fight while the same fight is checked, with neither stopped by the other (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 14);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(24_000);
+    await world.stallNextRequest('laptop', steps);
+    await world.passTime(5000);
+    await world.settleOne();
+    await world.finishStalled();
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(play.missingFights).toStrictEqual([]);
+    expect(play.lostFights).toBe(1);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test('it takes more play of a fight while a check of that fight is still running', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+
+  const before = await world.readPlay();
+
+  await world.stallNextCheck(4);
+  await world.passTime(12_000);
+
+  const during = await world.readPlay();
+
+  await world.finishStalled();
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(during.deliveredXP).toBeGreaterThan(before.deliveredXP);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test.each([[4], [8], [12]])(
+  'it pays for play that arrived during a check, with nothing more from the player (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(12_000);
+    await world.stallNextCheck(steps);
+    await world.passTime(12_000);
+    await world.dropConnection('laptop');
+    await world.finishStalled();
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test.each([[16], [17]])(
+  'it counts a fight once for a device that read the progress as it settled (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.stallNextRequest('phone', steps);
+    await world.signIn('phone');
+    await world.settle();
+    await world.finishStalled();
+    await world.startFight('phone', 0);
+    await world.passTime(20_000);
+    await world.stopFight('phone');
+
+    const phone = await world.readDevice('phone');
+
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(phone.knownXP).toBe(52);
+    expect(phone.notices).toStrictEqual([]);
+    expect(play.deliveredFights).toBe(2);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test.each([[1], [4], [8], [12]])(
+  'it pays once for a fight that two checks took at the same time (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 34);
+
+    await world.signIn('laptop');
+    await world.startFight('laptop', 0);
+    await world.passTime(20_000);
+    await world.stopFight('laptop');
+    await world.stallNextCheck(steps);
+    await world.settle();
+    await world.finishStalled();
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(player.items).toBeArrayOfSize(play.deliveredItems);
+    expect(player.rejectedFights).toStrictEqual([]);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);
+
+test('it never delivers a fight that was starting as the player signed out', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const before = await world.readPlay();
+
+  await world.startFight('laptop', 0);
+  await world.signOut('laptop');
+
+  const laptop = await world.readDevice('laptop');
+
+  await world.passTime(12_000);
+  await world.signIn('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(laptop.fightingAt).toBeNull();
+  expect(laptop.undeliveredFights).toBe(0);
+  expect(play.deliveredFights).toBe(before.deliveredFights);
+  expect(play.missingFights).toStrictEqual([]);
+  expect(player.xp).toBe(before.deliveredXP);
+});
+
+test.each([[10], [14], [20]])(
+  'it fights no more once the player ends a fight as the next one starts (step %i)',
+  async (steps) => {
+    const ctx = await setupTest();
+    const world = await createCurrentCodeWorld(ctx.server, 14);
+
+    await world.signIn('laptop');
+    await world.chooseAutoRetry('laptop', true);
+    await world.startFight('laptop', 0);
+    await world.passTime(24_000);
+    await world.stallNextRequest('laptop', steps);
+    await world.passTime(8000);
+    await world.stopFight('laptop');
+    await world.finishStalled();
+    await world.passTime(30_000);
+
+    const laptop = await world.readDevice('laptop');
+
+    await world.signIn('phone');
+
+    const phone = await world.readDevice('phone');
+
+    await world.settle();
+
+    const play = await world.readPlay();
+    const player = await world.readPlayer();
+
+    expect(laptop.fightingAt).toBeNull();
+    expect(phone.fightingAt).toBeNull();
+    expect(play.missingFights).toStrictEqual([]);
+    expect(player.xp).toBe(play.deliveredXP);
+  },
+);

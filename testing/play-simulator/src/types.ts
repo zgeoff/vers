@@ -18,6 +18,9 @@ export interface PlayWorld {
   readonly dismissNotices: (device: DeviceName) => Promise<void>;
   readonly dropConnection: (device: DeviceName) => Promise<void>;
 
+  // the stalled work goes on to its end
+  readonly finishStalled: () => Promise<void>;
+
   // the game can't judge the next fight in line, so it neither pays for it nor turns it down
   readonly holdNextFight: () => Promise<void>;
 
@@ -34,6 +37,9 @@ export interface PlayWorld {
   readonly refuseNextFight: (device: DeviceName) => Promise<void>;
   readonly releaseHeldFights: () => Promise<void>;
   readonly remove: () => Promise<void>;
+
+  // the next fight this device starts reaches the game twice, and the device hears the second answer
+  readonly repeatNextStart: (device: DeviceName) => Promise<void>;
   readonly restoreConnection: (device: DeviceName) => Promise<void>;
 
   // the game checks and pays for everything it has received so far
@@ -43,6 +49,12 @@ export interface PlayWorld {
   readonly settleOne: () => Promise<void>;
   readonly signIn: (device: DeviceName) => Promise<void>;
   readonly signOut: (device: DeviceName) => Promise<void>;
+
+  // the game starts to check the next fight, and stops this many of its own steps into it
+  readonly stallNextCheck: (steps: number) => Promise<void>;
+
+  // the game stops this many of its own steps into what this device asks of it next
+  readonly stallNextRequest: (device: DeviceName, steps: number) => Promise<void>;
   readonly startFight: (device: DeviceName, place: number) => Promise<void>;
   readonly stopFight: (device: DeviceName) => Promise<void>;
 }

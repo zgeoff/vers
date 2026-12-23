@@ -12,6 +12,7 @@ import {
   findCellCoord,
   getHexDistance,
 } from '@vers/worldmap-core';
+import { ignoreRejection } from '@zgeoff/std';
 import type { FakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';
 import { P, match } from 'ts-pattern';
@@ -65,6 +66,7 @@ export interface SimulatedDevice {
   readonly isSignedIn: () => boolean;
   readonly loseNextReply: () => void;
   readonly openTab: () => Promise<void>;
+  readonly repeatNextStart: () => void;
   readonly readView: () => Promise<DeviceView>;
   readonly removeUndelivered: () => Promise<void>;
   readonly setConnection: (isOnline: boolean) => Promise<void>;
@@ -86,6 +88,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   let savesLeft = Number.POSITIVE_INFINITY;
   let knownXP: null | number = null;
   let isNextReplyLost = false;
+  let isNextStartRepeated = false;
   let clearedPlaces: ReadonlyArray<string> = [];
 
   const notices = new Set<DeviceNotice>();
@@ -132,6 +135,15 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     sent.headers.set('authorization', `Bearer ${session?.token ?? options.signedOutToken}`);
 
     const body = sent.clone();
+
+    if (isNextStartRepeated && procedure === 'advanceActivity') {
+      isNextStartRepeated = false;
+
+      ignoreRejection(
+        options.runRequest(() => options.sendToServer(sent.clone())),
+        'the device hears the second answer',
+      );
+    }
 
     const response = await options.sendToServer(sent);
 
@@ -358,6 +370,9 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       isNextReplyLost = true;
     },
     openTab,
+    repeatNextStart: () => {
+      isNextStartRepeated = true;
+    },
     readView: async () => {
       const fight = await readFight();
       const undelivered = await tab?.client.readUndeliveredWork({ avatarIDs: [AVATAR_ID] });

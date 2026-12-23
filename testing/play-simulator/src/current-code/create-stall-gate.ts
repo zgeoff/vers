@@ -1,0 +1,61 @@
+import type { KyselyPlugin } from 'kysely';
+
+export interface StallGate {
+  // the work that runs next gets this many answers from the database, and stops at the last one
+  readonly arm: (steps: number, onStall: () => void) => void;
+
+  // answers how many of those steps were never reached
+  readonly disarm: () => number;
+  readonly isStalled: () => boolean;
+  readonly plugin: KyselyPlugin;
+  readonly release: () => void;
+}
+
+export function createStallGate(): StallGate {
+  let armed: null | { readonly onStall: () => void; steps: number } = null;
+  let held: null | PromiseWithResolvers<void> = null;
+
+  return {
+    arm: (steps, onStall) => {
+      armed = { onStall, steps };
+    },
+    disarm: () => {
+      const unused = armed?.steps ?? 0;
+
+      armed = null;
+
+      return unused;
+    },
+    isStalled: () => held !== null,
+    plugin: {
+      transformQuery: (args) => args.node,
+      transformResult: async (args) => {
+        if (armed === null) {
+          return args.result;
+        }
+
+        armed.steps -= 1;
+
+        if (armed.steps > 0) {
+          return args.result;
+        }
+
+        const onStall = armed.onStall;
+        const hold = Promise.withResolvers<void>();
+
+        armed = null;
+        held = hold;
+
+        onStall();
+
+        await hold.promise;
+
+        return args.result;
+      },
+    },
+    release: () => {
+      held?.resolve();
+      held = null;
+    },
+  };
+}

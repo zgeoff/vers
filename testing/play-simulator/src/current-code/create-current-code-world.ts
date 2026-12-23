@@ -115,7 +115,7 @@ export async function createCurrentCodeWorld(
       name,
       offlineLimitMs: server.offlineLimitMs,
       runRequest: runTracked,
-      sendToServer: (request) => server.sendRequest(request, clock.now()),
+      sendToServer: (request) => server.sendRequest(request, clock.now(), name),
       signedOutToken,
       trace: (line) => {
         trace.push(line);
@@ -132,9 +132,9 @@ export async function createCurrentCodeWorld(
         setImmediate(resolve);
       });
 
-      const hadWork = await server.waitUntilIdle();
+      const idle = await server.waitUntilIdle();
 
-      if (hadWork || unfinishedWork > 0) {
+      if (idle.hadWork || unfinishedWork > idle.stuckRequests) {
         quietTurns = -1;
       }
     }
@@ -245,6 +245,7 @@ export async function createCurrentCodeWorld(
         devices[name].dismissNotices();
       }),
     dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
+    finishStalled: () => runAction(server.finishStalled),
     holdNextFight: () => runAction(() => server.holdNext(clock.now())),
     loseNextReply: (name) =>
       runAction(() => {
@@ -323,6 +324,10 @@ export async function createCurrentCodeWorld(
 
       await seedRemovedUser({ db }, { userID });
     },
+    repeatNextStart: (name) =>
+      runAction(() => {
+        devices[name].repeatNextStart();
+      }),
     restoreConnection: (name) => runAction(() => devices[name].setConnection(true)),
     settle: () => runAction(() => server.settle(clock.now())),
     settleOne: () => runAction(() => server.settleOne(clock.now())),
@@ -340,6 +345,11 @@ export async function createCurrentCodeWorld(
 
       devices[name].setSession(null);
     },
+    stallNextCheck: (steps) => runAction(() => server.stallNextCheck(steps, clock.now())),
+    stallNextRequest: (name, steps) =>
+      runAction(() => {
+        server.stallNextRequest(name, steps);
+      }),
     startFight: (name, place) => runAction(() => devices[name].startFight(place)),
     stopFight: (name) => runAction(() => devices[name].stopFight()),
   };

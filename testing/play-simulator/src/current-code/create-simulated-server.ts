@@ -7,11 +7,19 @@ import { createReplayService, runReplayIteration } from '@vers/service-replay';
 import { upsertSimVersion } from '@vers/sim-registry';
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
+import type { DeviceName } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
 import { ENGINE_HASH } from './constants';
+import { createStallGate } from './create-stall-gate';
+
+interface IdleState {
+  readonly hadWork: boolean;
+  readonly stuckRequests: number;
+}
 
 export interface SimulatedServer {
   readonly db: Kysely<DB>;
+  readonly finishStalled: () => void;
 
   // the most play that counts from one time away
   readonly offlineLimitMs: number;
@@ -22,14 +30,19 @@ export interface SimulatedServer {
 
   // drops what the verifier remembers between fights, which it keys by an ID that worlds repeat
   readonly removeCachedFights: () => void;
-  readonly sendRequest: (request: Request, nowMs: number) => Promise<Response>;
+  readonly sendRequest: (request: Request, nowMs: number, sender: DeviceName) => Promise<Response>;
   readonly setNow: (nowMs: number) => Promise<void>;
   readonly settle: (nowMs: number) => Promise<void>;
   readonly settleOne: (nowMs: number) => Promise<void>;
+
+  // each step is one answer from the database
+  readonly stallNextCheck: (steps: number, nowMs: number) => Promise<void>;
+  readonly stallNextRequest: (sender: DeviceName, steps: number) => void;
   readonly stop: () => Promise<void>;
 
-  // answers whether there was any work to wait for
-  readonly waitUntilIdle: () => Promise<boolean>;
+  // answers how many requests can't finish before the stalled work does, and whether there was any
+  // other work to wait for
+  readonly waitUntilIdle: () => Promise<IdleState>;
 }
 
 interface SimulatedServerOptions {
@@ -61,16 +74,22 @@ export async function createSimulatedServer(
   });
 
   // the caller decides when the verifier runs, so an append never wakes it
+  const gate = createStallGate();
+  const gatedDB = db.withPlugin(gate.plugin);
+
   const activityService = await createActivityService({
-    db,
+    db: gatedDB,
     simTimeCapMs: offlineLimitMs,
     wakeSignal: AbortSignal.abort(),
   });
 
-  const replayService = await createReplayService({ db });
+  const replayService = await createReplayService({ db: gatedDB });
 
   let databaseNowMs: null | number = null;
   let running = 0;
+  let runningRequests = 0;
+  let stall: null | { readonly sender: DeviceName; readonly steps: number } = null;
+  let anyStalled = Promise.withResolvers<void>();
   let tail: Promise<unknown> = Promise.resolve();
 
   const updateDatabaseNow = async (nowMs: number): Promise<void> => {
@@ -92,9 +111,16 @@ export async function createSimulatedServer(
       .execute();
   };
 
-  // one request at a time, in the order they were sent, so a seed always meets the same database
-  const runInOrder = <T>(nowMs: number, work: () => Promise<T> | T): Promise<T> => {
+  // one piece of work at a time, in the order they were sent, so a seed always meets the same
+  // database; work that stalls lets the next in line start
+  const runInOrder = <T>(
+    nowMs: number,
+    work: () => Promise<T> | T,
+    stallSteps: () => null | number = () => null,
+    onDone: (unusedSteps: number) => void = () => {},
+  ): Promise<T> => {
     const previous = tail;
+    const stalled = Promise.withResolvers<void>();
 
     const runTurn = async (): Promise<T> => {
       await Promise.allSettled([previous]);
@@ -102,7 +128,22 @@ export async function createSimulatedServer(
       try {
         await updateDatabaseNow(nowMs);
 
-        return await work();
+        const steps = stallSteps();
+
+        if (steps !== null) {
+          gate.arm(steps, () => {
+            stalled.resolve();
+            anyStalled.resolve();
+          });
+        }
+
+        const result = await work();
+
+        if (steps !== null) {
+          onDone(gate.disarm());
+        }
+
+        return result;
       } finally {
         running -= 1;
       }
@@ -112,13 +153,59 @@ export async function createSimulatedServer(
 
     const turn = runTurn();
 
-    tail = turn;
+    tail = Promise.race([Promise.allSettled([turn]), stalled.promise]);
 
     return turn;
   };
 
+  const runRequest = async (request: Request, nowMs: number, sender: DeviceName) => {
+    runningRequests += 1;
+
+    try {
+      return await runInOrder(
+        nowMs,
+        () => activityService.app.handle(request),
+        () => {
+          if (stall?.sender !== sender) {
+            return null;
+          }
+
+          const steps = stall.steps;
+
+          stall = null;
+
+          return steps;
+        },
+        (unusedSteps) => {
+          if (unusedSteps > 0) {
+            stall = { sender, steps: unusedSteps };
+          }
+        },
+      );
+    } finally {
+      runningRequests -= 1;
+    }
+  };
+
+  // the stalled work can hold a row that the work behind it needs
+  const probeWaiting = async (): Promise<boolean> => {
+    const waiting = await sql`
+      select 1 from pg_stat_activity
+      where datname = current_database() and wait_event_type = 'Lock'
+    `.execute(db);
+
+    return waiting.rows.length > 0;
+  };
+
   return {
     db,
+    finishStalled: () => {
+      stall = null;
+
+      gate.release();
+
+      anyStalled = Promise.withResolvers<void>();
+    },
     holdNext: (nowMs) =>
       runInOrder(nowMs, async () => {
         await updateEngineStatus('pruned');
@@ -138,7 +225,7 @@ export async function createSimulatedServer(
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
     },
-    sendRequest: (request, nowMs) => runInOrder(nowMs, () => activityService.app.handle(request)),
+    sendRequest: runRequest,
     setNow: (nowMs) => runInOrder(nowMs, () => {}),
     settle: (nowMs) =>
       runInOrder(nowMs, async () => {
@@ -148,19 +235,41 @@ export async function createSimulatedServer(
       runInOrder(nowMs, async () => {
         await runReplayIteration(replayService.resources, replayService.resources.cache);
       }),
+    stallNextCheck: async (steps, nowMs) => {
+      await runInOrder(
+        nowMs,
+        async () => {
+          await runReplayIteration(replayService.resources, replayService.resources.cache);
+        },
+        () => steps,
+      );
+    },
+    stallNextRequest: (sender, steps) => {
+      stall = { sender, steps };
+    },
     stop: async () => {
+      gate.release();
+
       await activityService.stop();
       await replayService.stop();
       await db.destroy();
     },
     waitUntilIdle: async () => {
       if (running === 0) {
-        return false;
+        return { hadWork: false, stuckRequests: 0 };
       }
 
-      await Promise.allSettled([tail]);
+      if (!gate.isStalled()) {
+        await Promise.race([Promise.allSettled([tail]), anyStalled.promise]);
 
-      return true;
+        return { hadWork: true, stuckRequests: 0 };
+      }
+
+      const isWaiting = await probeWaiting();
+
+      const isStuck = running === 1 || isWaiting;
+
+      return { hadWork: !isStuck, stuckRequests: runningRequests };
     },
   };
 }
