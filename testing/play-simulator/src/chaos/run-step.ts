@@ -14,7 +14,9 @@ export function runStep(world: PlayWorld, step: Step): Promise<void> {
     .with({ kind: 'pass-time' }, (pass) => world.passTime(pass.durationMs))
     .with({ kind: 'restore-connection' }, (restore) => world.restoreConnection(restore.device))
     .with({ kind: 'settle' }, () => world.settle())
-    .with({ kind: 'settle-one' }, () => world.settleOne())
+    .with({ kind: 'settle-one' }, async () => {
+      await world.settleOne();
+    })
     .with({ kind: 'sign-in' }, (signIn) => world.signIn(signIn.device))
     .with({ kind: 'sign-out' }, (signOut) => world.signOut(signOut.device))
     .with({ kind: 'start-fight' }, (start) => world.startFight(start.device, start.place))

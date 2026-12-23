@@ -94,7 +94,13 @@ export interface PlayWorld {
   readonly settle: () => Promise<void>;
 
   // the game checks and pays for the next thing in line
-  readonly settleOne: () => Promise<void>;
+  readonly settleOne: () => Promise<CheckAnswer>;
+
+  // the fights that still wait to be checked count as begun under the newest rules
+  readonly judgeByNewestRules: () => Promise<void>;
+
+  // which start of the server last checked any play, where the first one is 1
+  readonly readCheckingServer: () => number;
   readonly signIn: (device: DeviceName) => Promise<void>;
 
   // someone else signs in on this device with an account of their own, in place of the player
@@ -121,6 +127,15 @@ export interface PlayWorld {
   // the next request comes back unread
   readonly turnAwayNext: (device: DeviceName, reason: TurnedAway) => Promise<void>;
 }
+
+// 'check-again' means that the game got an answer it didn't trust, so it paid and refused nothing
+export type CheckAnswer =
+  | 'check-again'
+  | 'failed'
+  | 'held'
+  | 'nothing-to-check'
+  | 'paid'
+  | 'refused';
 
 // a player has both on one account
 export type Character = 'main' | 'spare';

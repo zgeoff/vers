@@ -13,8 +13,15 @@ const EarnedPayloadSchema = z.object({
 
 type PlayStep = Pick<CheckpointBatchEntry, 'hash' | 'payload' | 'version'>;
 
+interface StoredStep {
+  readonly key: string;
+  readonly payload: unknown;
+}
+
 export interface PlayLedger {
-  readonly readRecord: (readStoredSteps: () => Promise<ReadonlySet<string>>) => Promise<PlayRecord>;
+  readonly readRecord: (
+    readStoredSteps: () => Promise<ReadonlyArray<StoredStep>>,
+  ) => Promise<PlayRecord>;
   readonly recordContinued: (fightID: string, nextFightID: string) => void;
   readonly recordDelivered: (fightID: string, steps: ReadonlyArray<PlayStep>) => void;
   readonly recordFight: (fightID: string, place: string) => void;
@@ -66,8 +73,9 @@ export function createPlayLedger(): PlayLedger {
 
   return {
     readRecord: async (readStoredSteps) => {
-      const inGame = await readStoredSteps();
+      const rows = await readStoredSteps();
 
+      const inGame = new Set(rows.map((row) => row.key));
       const stored = new Set([...unclear].filter((key) => inGame.has(key)));
 
       const taken = [...steps].filter(([key]) => delivered.has(key) || stored.has(key));
@@ -86,7 +94,7 @@ export function createPlayLedger(): PlayLedger {
         keptPlayMs: getPlayMs(kept),
         lostFights: kept.filter((step) => step.type === FAILED_TYPE).length,
         missingFights: [...new Set(missing.map((key) => steps.get(key)?.fightID ?? key))],
-        unplayedSteps: [...inGame].filter((key) => !steps.has(key)).length,
+        unplayedSteps: rows.filter((row) => !isStepPlayed(row.payload, steps.get(row.key))).length,
       };
     },
     recordContinued: (fightID, nextFightID) => {
@@ -171,5 +179,19 @@ function getPlayMs(kept: ReadonlyArray<LedgerStep>): number {
   return [...fights.values()].reduce(
     (sum, fight) => sum + Math.max(...fight.map((step) => step.timeMs)),
     0,
+  );
+}
+
+// a step's hash leaves out what the step earned, so a false claim can sit under the hash of a step
+// that was played
+function isStepPlayed(payload: unknown, played: LedgerStep | undefined): boolean {
+  const stored = EarnedPayloadSchema.safeParse(payload);
+
+  return (
+    stored.success &&
+    stored.data.rewards.xp === played?.xp &&
+    stored.data.rewardSlots.length === played.items &&
+    stored.data.time === played.timeMs &&
+    stored.data.type === played.type
   );
 }

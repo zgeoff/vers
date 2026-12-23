@@ -1,3 +1,4 @@
+import { readCurrentContentVersion } from '@vers/content-registry';
 import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
@@ -16,7 +17,7 @@ import type { Kysely } from 'kysely';
 import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
-import type { UpdatePart } from '../types';
+import type { CheckAnswer, UpdatePart } from '../types';
 import { applySimulatedNow } from './apply-simulated-now';
 import { ENGINE_HASH, NEXT_ENGINE_HASH, OLD_CHECKER_URL } from './constants';
 import { createOldCheckerHandler } from './create-old-checker-handler';
@@ -27,6 +28,16 @@ import { writeGameCopy } from './write-game-copy';
 import { writeNextContent } from './write-next-content';
 
 const OUTAGE_CALLS = 10;
+
+const CHECK_ANSWERS = {
+  backedOff: 'failed',
+  idle: 'nothing-to-check',
+  matched: 'paid',
+  parked: 'held',
+  quarantined: 'held',
+  rejected: 'refused',
+  unconfirmedDivergence: 'check-again',
+} as const;
 
 // one server can have several players, who each have a laptop
 type RequestSender = string;
@@ -81,7 +92,9 @@ export interface SimulatedServer {
   ) => Promise<Response>;
   readonly setNow: (nowMs: number) => Promise<void>;
   readonly settle: (nowMs: number) => Promise<void>;
-  readonly settleOne: (nowMs: number) => Promise<void>;
+  readonly settleOne: (nowMs: number) => Promise<CheckAnswer>;
+  readonly judgeByNewestRules: (nowMs: number, avatarID: string) => Promise<void>;
+  readonly readCheckingServer: () => number;
 
   // each step is one answer from the database
   readonly stallNextCheck: (steps: number, nowMs: number) => Promise<void>;
@@ -140,8 +153,21 @@ export async function createSimulatedServer(
 
   let activityService = await startActivityService(1);
   const avatarService = await createAvatarService({ db });
-  let replayService = await createReplayService({ db: gatedDB });
 
+  let serverStarts = 0;
+
+  // each start gets a number, so a test can tell which one did the work
+  const startReplayService = async () => {
+    const service = await createReplayService({ db: gatedDB });
+
+    serverStarts += 1;
+
+    return { ...service, start: serverStarts };
+  };
+
+  let replayService = await startReplayService();
+
+  let checkingServer = 0;
   let checkerEngine = ENGINE_HASH;
   let tabEngine = ENGINE_HASH;
   let databaseNowMs: null | number = null;
@@ -159,11 +185,30 @@ export async function createSimulatedServer(
     activityService = await startActivityService(secretVersion);
   };
 
-  const runCheck = () =>
-    runReplayIteration(
-      { ...replayService.resources, simVersion: checkerEngine },
-      replayService.resources.cache,
+  const runCheck = async () => {
+    const service = replayService;
+
+    const outcome = await runReplayIteration(
+      { ...service.resources, simVersion: checkerEngine },
+      service.resources.cache,
     );
+
+    if (outcome.kind !== 'idle') {
+      checkingServer = service.start;
+    }
+
+    return outcome;
+  };
+
+  const runDrain = async (source: 'boot' | 'poke'): Promise<void> => {
+    const service = replayService;
+
+    const checked = await service.drain(source);
+
+    if (checked > 0) {
+      checkingServer = service.start;
+    }
+  };
 
   const updateDatabaseNow = async (nowMs: number): Promise<void> => {
     if (databaseNowMs === nowMs) {
@@ -369,9 +414,9 @@ export async function createSimulatedServer(
       runInOrder(nowMs, async () => {
         await replayService.stop();
 
-        replayService = await createReplayService({ db: gatedDB });
+        replayService = await startReplayService();
 
-        await replayService.drain('boot');
+        await runDrain('boot');
       }),
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
@@ -390,7 +435,7 @@ export async function createSimulatedServer(
     settle: (nowMs) =>
       runInOrder(nowMs, async () => {
         if (checkerEngine === ENGINE_HASH) {
-          await replayService.drain('poke');
+          await runDrain('poke');
 
           return;
         }
@@ -403,8 +448,26 @@ export async function createSimulatedServer(
       }),
     settleOne: (nowMs) =>
       runInOrder(nowMs, async () => {
-        await runCheck();
+        const outcome = await runCheck();
+
+        return CHECK_ANSWERS[outcome.kind];
       }),
+    judgeByNewestRules: (nowMs, avatarID) =>
+      runInOrder(nowMs, async () => {
+        const contentVersion = await readCurrentContentVersion(db);
+
+        invariant(contentVersion !== undefined, 'the migrations publish the first rules');
+
+        const moved = await db
+          .updateTable('activities')
+          .set({ contentVersion })
+          .where('avatarId', '=', avatarID)
+          .where('verifiedHead', '=', 0)
+          .executeTakeFirst();
+
+        invariant(moved.numUpdatedRows > 0n, 'no fight waits to be checked');
+      }),
+    readCheckingServer: () => checkingServer,
     spoilCachedFights: (nowMs, avatarID) =>
       runInOrder(nowMs, async () => {
         const fights = await db

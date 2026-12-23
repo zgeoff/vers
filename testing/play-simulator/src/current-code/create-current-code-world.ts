@@ -9,7 +9,7 @@ import {
 } from '@vers/service-test-utils/bun';
 import { ignoreRejection } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
-import type { DeviceName, PlayWorld } from '../types';
+import type { CheckAnswer, DeviceName, PlayWorld } from '../types';
 import { buildStepKey } from './build-step-key';
 import { createAccountPage } from './create-account-page';
 import { createMeddler } from './create-meddler';
@@ -318,15 +318,22 @@ export async function createCurrentCodeWorld(
     });
   };
 
-  const readStoredSteps = async (): Promise<ReadonlySet<string>> => {
+  const readStoredSteps = async () => {
     const rows = await db
       .selectFrom('activityCheckpoints')
       .innerJoin('activities', 'activities.id', 'activityCheckpoints.activityId')
-      .select(['activityCheckpoints.activityId', 'activityCheckpoints.hash'])
+      .select([
+        'activityCheckpoints.activityId',
+        'activityCheckpoints.hash',
+        'activityCheckpoints.payload',
+      ])
       .where('activities.avatarId', 'in', [avatarID, characterIDs.spare, GUEST_AVATAR_ID])
       .execute();
 
-    return new Set(rows.map((row) => buildStepKey(row.activityId, row.hash)));
+    return rows.map((row) => ({
+      key: buildStepKey(row.activityId, row.hash),
+      payload: row.payload,
+    }));
   };
 
   return {
@@ -518,7 +525,17 @@ export async function createCurrentCodeWorld(
     rollBack: () => runSetup(() => server.rollBack(clock.now(), avatarID)),
     keepCopy: () => runSetup(() => server.keepCopy(clock.now(), avatarID)),
     settle: () => runSetup(() => server.settle(clock.now())),
-    settleOne: () => runSetup(() => server.settleOne(clock.now())),
+    settleOne: async () => {
+      let answer: CheckAnswer = 'nothing-to-check';
+
+      await runSetup(async () => {
+        answer = await server.settleOne(clock.now());
+      });
+
+      return answer;
+    },
+    judgeByNewestRules: () => runSetup(() => server.judgeByNewestRules(clock.now(), avatarID)),
+    readCheckingServer: server.readCheckingServer,
     signIn,
     signInGuest,
     signOut: async (name) => {
