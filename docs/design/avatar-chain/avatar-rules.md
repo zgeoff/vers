@@ -293,15 +293,15 @@ at 0 ms, so it pays nothing.
 
 **Stages:**
 
-- Only `close-stage` pays, and it clears `openStage`, so a stage pays once.
-- The stage's own build decides its XP, its losses and its drops. A change made while it is open
-  counts from the next one.
-- `open-stage` over an open stage always works. It leaves that stage by
-  [`pickLeavingCost`](#the-rules-doc), counts both starts, and works out the new build from the XP
-  that is left.
-- When the stage had ended by the claimed time, it pays by its real end and charges the outcome's
-  `atMs`. Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
-- A partly cleared wave gives the XP of its kills and no drops. XP never goes below 0.
+- A stage pays once. Only `close-stage` pays, and it clears `openStage`.
+- The build that opened the stage decides its XP, its losses and its drops. A change made while it
+  is open counts from the next one.
+- When the stage had ended by the claimed time, the close pays and charges by its real end.
+  Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
+- Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts only
+  where the policy keeps `everything`. XP never goes below 0.
+- An open stage is never a reason to refuse `open-stage`. The rule leaves that stage first, by
+  [`pickLeavingCost`](#the-rules-doc), and builds from the XP that is left. Both starts count.
 - The rules count `startNumber`, `stageNumber`, the drop's number and `craftNumber`. No body carries
   one.
 

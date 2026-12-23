@@ -1,9 +1,9 @@
 # Versions and the rules file
 
 A rules version is everything that can change a result, under one number. Its code is one built file
-that never changes, and the device and the server run the same rules from it. The first step closes
-a gap in today's version, and has [a design of its own](./version-gap.md). The
-[overview](./README.md) defines the entry and the `RulesFiles` port.
+that never changes, and the device and the server run the same rules from it. This doc says how a
+version is made and kept, how each side runs it, and how the owner changes a number in the content.
+The [overview](./README.md) defines the entry and the `RulesFiles` port.
 
 ## Shape
 
@@ -230,11 +230,13 @@ new number at an older file.
 - A version number never goes down along a chain.
 - A file never reads a shape newer than its own, and `readCore` throws on one. The release refuses a
   file whose `shape` is below any released file's.
-- The server takes new entries under a replaced version for `versionWindowDays` after `replaced_at`.
-  The value is 3. A step or a close whose stage opened in time is always taken, and paid.
-- A version is usable on a device only when its file and its content are both saved there.
 - A version's days start when another replaces it, so the live version never ends by its own date.
-- Until step 7 lets a device load an older file, it stops an open fight from another version, as
+  They last `versionWindowDays`, which is 3.
+- After its days are up, a version opens no new stage and takes no other new entry. The steps and
+  the close of a stage that opened in time are still taken, proved and paid.
+- A version is usable on a device only when its file and its content are both saved there.
+- Until the device design wires in the `RulesFiles` port, a device can't load an older file. It
+  stops an open fight from another version, as
   [the version gap's design](./version-gap.md#constraints) says.
 
 **The file:**
@@ -253,8 +255,8 @@ new number at an older file.
 
 **Keeping and retiring:**
 
-- A released file, its results, its content and its key root are never deleted. After its days are
-  up, a version takes no new entries, but delivered play is still proved under it.
+- A released file, its results, its content and its key root are never deleted, because play under
+  an old version can still arrive and must be proved.
 - In today's checker, every run in one pass shares what is left of the pass's 90 seconds, and each
   gets 30 at most. At the deadline the transaction rolls back and the activity is tried again later,
   as today.

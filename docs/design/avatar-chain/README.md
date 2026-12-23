@@ -262,8 +262,8 @@ Examples, for the fact
   well-formed Unicode.
 - One committed fixture of entries and their hashes passes in every engine that runs the rules.
 - The prover never reads `stated` to decide pay. It compares its own result with `result`.
-- No part of an entry feeds a roll, except the place it names. An entry's ID and its hashes never
-  do.
+- A roll takes only IDs and counts from an entry: the avatar, the node and the item, and the numbers
+  the rules count. The entry's own ID, its history and its hashes never feed one.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.

@@ -68,8 +68,8 @@ const BuildSnapshotSchema = z.object({ xp: z.int() });
 **When a version ends:**
 
 - The live version never ends by its date.
-- The date stops new starts and new continuations, and nothing else. The replay service replays
-  every version that isn't pruned, so a fight that opened in time is always paid.
+- A replaced version's date stops new starts and new continuations, and nothing else. The replay
+  service replays every version that isn't pruned, so a fight that opened in time still pays.
 - The daily sweep keeps a version while an active activity names it, and doesn't fail because of it.
   Unproved steps still make it fail, as today.
 
@@ -105,11 +105,15 @@ const BuildSnapshotSchema = z.object({ xp: z.int() });
   doesn't count, because it draws nothing. The verified anchor never moves backwards, so nothing
   already paid can be earned twice.
 - It clears each chain's replay flag, and leaves everything already paid as it is.
-- The second run takes one fixed moment, when the last old service stopped. It rejects only
-  activities under the old versions that started before that moment, and moves the anchors only on
-  their chains. Later unproved play on such a chain builds on a rejected fight and could never be
-  proved, so it is rejected too. All other newer play is untouched.
 - It is plain SQL, because the status table allows no move out of `quarantined`.
+
+**The migration's second run:**
+
+- It takes one fixed moment, when the last old service stopped. It starts from the activities under
+  the old versions that began before that moment and aren't settled, and rejects them.
+- On the chains of those activities, it also rejects the unproved play that came later, under any
+  version. That play builds on a rejected fight, so it could never be proved.
+- It moves the anchors of those chains alone. Every other chain keeps all its play.
 
 ## Build steps
 
@@ -156,8 +160,10 @@ keeps the live version from ending by its date ships first.
 
 - **No contract keeps an old shape.** vers counts as having no users, so this release may end the
   play before it. It is only ever fixed forward, and never rolled back past.
-- **A fight that opened in time is always paid,** however late its close arrives. The migration is
-  the one exception.
+- **A fight that opened in time is paid, however late its close arrives.** There are two exceptions:
+  - the migration rejects the fights that are open or unproved when it runs;
+  - a start that crosses the daily sweep can lose its fight, as [Accepted risks](#accepted-risks)
+    says.
 
 ## Designer's calls and assumptions
 
