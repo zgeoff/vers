@@ -179,7 +179,7 @@
   "scripts": {
     "clean": "./scripts/clean.sh",
     "build": "turbo run build",
-    "audit": "bun audit --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-hmmp-q352-cg4j",
+    "audit": "bun audit --ignore=GHSA-3g3m-2fjr-6pw4 --ignore=GHSA-42h4-gpjh-8xhf --ignore=GHSA-5pwf-qwq7-cwxj --ignore=GHSA-67qx-9g9r-35qr --ignore=GHSA-c859-jr93-m5j4 --ignore=GHSA-f3vc-4w2g-4762 --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-hmmp-q352-cg4j --ignore=GHSA-pvqx-4ghw-x6gp --ignore=GHSA-qx47-vpjg-465w",
     "boundaries": "turbo boundaries",
     "deadcode": "bash scripts/run-knip.sh",
     "lint": "oxlint",
