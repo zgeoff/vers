@@ -13,6 +13,7 @@ export function planSimVersionActions(
   const imageRef = `${input.fleetImage.repository}@${input.fleetImage.digest}`;
 
   const rowIsCurrent =
+    input.currentEngineHash === input.engineHash &&
     input.registryRow?.imageRef === imageRef &&
     input.registryRow?.maxContentVersion === input.maxContentVersion;
 

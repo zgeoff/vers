@@ -9,6 +9,7 @@ import {
 import type { Kysely } from 'kysely';
 import { seedSimVersion } from './test-utils/seed-sim-version';
 import { updateExpiredSimVersions } from './update-expired-sim-versions';
+import { upsertSimVersion } from './upsert-sim-version';
 
 async function setupTest(): Promise<{ db: Kysely<DB> } & AsyncDisposable> {
   const db = await createTestDB();
@@ -89,6 +90,28 @@ test('it protects a lone active row past its retention deadline, since it is the
     .executeTakeFirstOrThrow();
 
   expect(remaining.status).toBe('active');
+});
+
+test('it keeps a version just replaced, however old its date was', async () => {
+  await using ctx = await setupTest();
+
+  await seedSimVersion(ctx, {
+    deployedAt: new Date('2026-01-01T00:00:00Z'),
+    engineHash: 'hash_long_lived',
+    retainedUntil: new Date('2026-01-04T00:00:00Z'),
+    status: 'active',
+  });
+
+  await upsertSimVersion(ctx.db, {
+    bunVersion: '1.4.3',
+    engineHash: 'hash_next',
+    imageRef: 'registry.fly.io/vers-sim:next',
+    maxContentVersion: '2',
+    providerURL: 'https://sim-next.internal',
+    retentionDays: 3,
+  });
+
+  await expect(updateExpiredSimVersions(ctx.db)).resolves.toBeEmpty();
 });
 
 test('it never re-returns a row a prior sweep already pruned', async () => {

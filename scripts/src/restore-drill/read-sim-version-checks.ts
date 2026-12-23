@@ -1,4 +1,5 @@
 import type { DB } from '@vers/db';
+import { buildCurrentEngineHashQuery } from '@vers/sim-registry';
 import type { Kysely } from 'kysely';
 import type { RestoreDrillCheck } from './types';
 
@@ -6,6 +7,8 @@ export async function readSimVersionChecks(
   db: Kysely<DB>,
   runningEngineHash: string,
 ): Promise<ReadonlyArray<RestoreDrillCheck>> {
+  const currentEngineHash = buildCurrentEngineHashQuery(db);
+
   const [unverifiedWorkWithoutEngine, activitiesWithoutContent] = await Promise.all([
     db
       .selectFrom('activities')
@@ -17,10 +20,15 @@ export async function readSimVersionChecks(
       .where('activities.status', 'not in', ['parked', 'rejected'])
       .where((eb) => {
         // the replay service runs its own engine in-process, before it reads the registry
+        const ended = eb.and([
+          eb('engine.retainedUntil', '<=', new Date()),
+          eb('engine.engineHash', 'is distinct from', currentEngineHash),
+        ]);
+
         const unreplayable = eb.or([
           eb('engine.engineHash', 'is', null),
           eb('engine.status', '!=', 'active'),
-          eb('engine.retainedUntil', '<=', new Date()),
+          ended,
         ]);
 
         return eb.and([eb('activities.simVersion', '!=', runningEngineHash), unreplayable]);

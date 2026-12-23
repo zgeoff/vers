@@ -25,6 +25,7 @@ import {
   resolveTestServiceKeyPair,
   seedAvatarGrant,
 } from '@vers/service-test-utils/bun';
+import { upsertSimVersion } from '@vers/sim-registry';
 import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryLogs } from '@vers/test-utils/bun';
@@ -1774,6 +1775,186 @@ test('it rejects an activity start whose stamped sim version is past retention w
       activityStart,
     }),
   ).rejects.toMatchObject({ code: 'SIM_VERSION_EXPIRED' });
+});
+
+test('it admits a start under the current sim version once its own retention days are over', async () => {
+  await using ctx = await setupTest();
+
+  await upsertSimVersion(ctx.db, {
+    bunVersion: '1.5.0',
+    engineHash: 'engine-live',
+    imageRef: 'registry.fly.io/vers-sim:engine-live',
+    maxContentVersion: '2',
+    providerURL: 'https://engine-live.internal',
+    retentionDays: 0,
+  });
+
+  const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
+  const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
+  const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
+
+  const activityID = `act_${createId()}`;
+
+  const derived = ctx.deriveActivityStart({
+    avatarID: avatar.id,
+    avatarSeed: avatar.seed,
+    contentVersion: '2',
+    document: createMockContentDocument({ contentVersion: '2' }),
+    scopeID: '0_0',
+    seed: chain.appendedNextSeed,
+    simVersion: 'engine-live',
+  });
+
+  const activityStart = createMockOfflineActivityStartSubmission({
+    avatarID: avatar.id,
+    buildSnapshot: { level: buildLevelFromXP(0), xp: 0 },
+    contentVersion: '2',
+    scopeID: '0_0',
+    scopeType: 'world_map_node',
+    seed: chain.appendedNextSeed,
+    simVersion: 'engine-live',
+    startChainIndex: 0,
+    startHash: derived.startHash,
+  });
+
+  const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
+
+  const result = await client.advanceActivity({
+    activityID,
+    activityStart,
+    continuations: [],
+    expectedHead: 0,
+  });
+
+  expect(result.activity).toMatchObject({
+    id: activityID,
+    simVersion: 'engine-live',
+    status: 'active',
+  });
+});
+
+test('it admits a start under a replaced sim version while its retention days last', async () => {
+  await using ctx = await setupTest();
+
+  await upsertSimVersion(ctx.db, {
+    bunVersion: '1.5.0',
+    engineHash: 'engine-old',
+    imageRef: 'registry.fly.io/vers-sim:engine-old',
+    maxContentVersion: '2',
+    providerURL: 'https://engine-old.internal',
+    retentionDays: 0,
+  });
+
+  await upsertSimVersion(ctx.db, {
+    bunVersion: '1.5.0',
+    engineHash: 'engine-new',
+    imageRef: 'registry.fly.io/vers-sim:engine-new',
+    maxContentVersion: '2',
+    providerURL: 'https://engine-new.internal',
+    retentionDays: 3,
+  });
+
+  const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
+  const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
+  const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
+
+  const activityID = `act_${createId()}`;
+
+  const derived = ctx.deriveActivityStart({
+    avatarID: avatar.id,
+    avatarSeed: avatar.seed,
+    contentVersion: '2',
+    document: createMockContentDocument({ contentVersion: '2' }),
+    scopeID: '0_0',
+    seed: chain.appendedNextSeed,
+    simVersion: 'engine-old',
+  });
+
+  const activityStart = createMockOfflineActivityStartSubmission({
+    avatarID: avatar.id,
+    buildSnapshot: { level: buildLevelFromXP(0), xp: 0 },
+    contentVersion: '2',
+    scopeID: '0_0',
+    scopeType: 'world_map_node',
+    seed: chain.appendedNextSeed,
+    simVersion: 'engine-old',
+    startChainIndex: 0,
+    startHash: derived.startHash,
+  });
+
+  const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
+
+  const result = await client.advanceActivity({
+    activityID,
+    activityStart,
+    continuations: [],
+    expectedHead: 0,
+  });
+
+  expect(result.activity).toMatchObject({
+    id: activityID,
+    simVersion: 'engine-old',
+    status: 'active',
+  });
+});
+
+test('it refuses a start under a replaced sim version once its retention days are over', async () => {
+  await using ctx = await setupTest();
+
+  await upsertSimVersion(ctx.db, {
+    bunVersion: '1.5.0',
+    engineHash: 'engine-old',
+    imageRef: 'registry.fly.io/vers-sim:engine-old',
+    maxContentVersion: '2',
+    providerURL: 'https://engine-old.internal',
+    retentionDays: 3,
+  });
+
+  await upsertSimVersion(ctx.db, {
+    bunVersion: '1.5.0',
+    engineHash: 'engine-new',
+    imageRef: 'registry.fly.io/vers-sim:engine-new',
+    maxContentVersion: '2',
+    providerURL: 'https://engine-new.internal',
+    retentionDays: 0,
+  });
+
+  const viewer = await createViewer({ audience: 'service-activity', db: ctx.db });
+  const avatar = await createAvatarRow(ctx.db, { userId: viewer.user.id, xp: 0 });
+  const chain = await createActivityChainRow(ctx.db, { avatarId: avatar.id, scopeId: '0_0' });
+
+  const activityID = `act_${createId()}`;
+
+  const derived = ctx.deriveActivityStart({
+    avatarID: avatar.id,
+    avatarSeed: avatar.seed,
+    contentVersion: '2',
+    document: createMockContentDocument({ contentVersion: '2' }),
+    scopeID: '0_0',
+    seed: chain.appendedNextSeed,
+    simVersion: 'engine-old',
+  });
+
+  const activityStart = createMockOfflineActivityStartSubmission({
+    avatarID: avatar.id,
+    buildSnapshot: { level: buildLevelFromXP(0), xp: 0 },
+    contentVersion: '2',
+    scopeID: '0_0',
+    scopeType: 'world_map_node',
+    seed: chain.appendedNextSeed,
+    simVersion: 'engine-old',
+    startChainIndex: 0,
+    startHash: derived.startHash,
+  });
+
+  const client = buildRPCTestClient<ActivityContract>(ctx.app, { token: viewer.token });
+
+  await expect(
+    client.advanceActivity({ activityID, activityStart, continuations: [], expectedHead: 0 }),
+  ).rejects.toMatchObject({
+    code: 'SIM_VERSION_EXPIRED',
+    data: { currentSimVersion: 'engine-new' },
+  });
 });
 
 test('it conflicts an activity-start admission while another run is already active for the avatar', async () => {

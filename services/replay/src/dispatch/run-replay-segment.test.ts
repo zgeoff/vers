@@ -495,12 +495,15 @@ test('it reports expired for a pruned registry row', async () => {
   expect(outcome).toStrictEqual({ kind: 'expired' });
 });
 
-test('it reports expired for a registry row past its retention deadline', async () => {
+test('it reports expired for a replaced version past its retention deadline', async () => {
   await using ctx = await setupTest();
 
   const job = createMockReplaySegmentInput({ simVersion: 'past-retention-hash' });
 
+  await seedSimVersion(ctx, { deployedAt: new Date(), engineHash: 'this-deploy-hash' });
+
   await seedSimVersion(ctx, {
+    deployedAt: new Date('2026-01-01T00:00:00Z'),
     engineHash: 'past-retention-hash',
     retainedUntil: new Date(Date.now() - 60_000),
     status: 'active',
@@ -512,6 +515,26 @@ test('it reports expired for a registry row past its retention deadline', async 
   );
 
   expect(outcome).toStrictEqual({ kind: 'expired' });
+});
+
+test("it replays under the current version past that version's own date", async () => {
+  await using ctx = await setupTest();
+
+  const remote = await createRemoteReplayProvider(ctx.deterministicInput.simVersion);
+
+  await seedSimVersion(ctx, {
+    engineHash: ctx.deterministicInput.simVersion,
+    providerUrl: remote.url,
+    retainedUntil: new Date(Date.now() - 60_000),
+    status: 'active',
+  });
+
+  const outcome = await runReplaySegment(
+    { db: ctx.db, privateKey: ctx.privateKey, simVersion: 'this-dispatcher-hash' },
+    ctx.deterministicInput,
+  );
+
+  expect(outcome).toMatchObject({ kind: 'replayed' });
 });
 
 test('it round-trips a remote dispatch over real HTTP with real s2s auth', async () => {

@@ -124,6 +124,10 @@ export interface FleetImage {
 
 export interface SimVersionActionInput {
   readonly bunVersion: string;
+
+  // the registry's current version, undefined while the registry holds no active one
+  readonly currentEngineHash: string | undefined;
+
   readonly engineHash: string;
   readonly fleetImage: FleetImage | null;
   readonly maxContentVersion: string;

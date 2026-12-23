@@ -36,7 +36,7 @@ import { readChangesSince } from '../deploy/read-changes-since';
 import { readFleetImage } from '../deploy/read-fleet-image';
 import { readIPList } from '../deploy/read-ip-list';
 import { readProviderAppState } from '../deploy/read-provider-app-state';
-import { readSimVersionRow } from '../deploy/read-sim-version-row';
+import { readSimVersionRows } from '../deploy/read-sim-version-rows';
 import { runPreflight } from '../deploy/run-preflight';
 import { runProbes } from '../deploy/run-probes';
 import { runSweepReplay } from '../deploy/run-sweep-replay';
@@ -425,13 +425,14 @@ async function runSimVersionReconcile(target: DeployTarget): Promise<void> {
 
   const providerApp = buildProviderAppName(engineHash);
 
-  const [registryRow, providerAppState] = await Promise.all([
-    readSimVersionRow(engineHash),
+  const [registryRows, providerAppState] = await Promise.all([
+    readSimVersionRows(engineHash),
     readProviderAppState(providerApp),
   ]);
 
   const actions = planSimVersionActions({
     bunVersion: PINNED_BUN_VERSION,
+    currentEngineHash: registryRows.current?.engineHash,
     engineHash,
     fleetImage,
     maxContentVersion: BUNDLED_CONTENT_VERSION,
@@ -441,7 +442,7 @@ async function runSimVersionReconcile(target: DeployTarget): Promise<void> {
     providerMachineImageDigest: providerAppState.machineImageDigest,
     providerMachineRegion: providerAppState.machineRegion,
     region: target.simVersionProvider.region,
-    registryRow,
+    registryRow: registryRows.registered,
     retentionDays: target.simVersionProvider.retentionDays,
   });
 
