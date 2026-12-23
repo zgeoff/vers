@@ -2117,3 +2117,32 @@ test('it saves again from the start of the game after a reset and one refusal', 
   expect(player.rejectedFights).toStrictEqual([]);
   expect(player.xp).toBe(after.deliveredXP - before.deliveredXP);
 });
+
+test('it checks a fight that earned nothing once, and goes on to pay for the next one', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(1000);
+  await world.stopFight('laptop');
+  await world.settleOne();
+
+  const nothing = await world.readPlayer();
+  const nothingPlay = await world.readPlay();
+
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settleOne();
+  await world.settleOne();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(nothingPlay.deliveredFights).toBe(1);
+  expect(nothing.xp).toBe(0);
+  expect(play.deliveredXP).toBeGreaterThan(0);
+  expect(player.rejectedFights).toStrictEqual([]);
+  expect(player.xp).toBe(play.deliveredXP);
+});
