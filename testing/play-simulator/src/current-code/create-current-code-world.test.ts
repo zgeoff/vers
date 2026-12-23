@@ -5,9 +5,9 @@ import { runSteps } from '../chaos/run-steps';
 import { createCurrentCodeWorld } from './create-current-code-world';
 import { createSimulatedServer } from './create-simulated-server';
 
-async function setupTest() {
+async function setupTest(options: Readonly<{ offlineLimitMs?: number }> = {}) {
   const databaseURL = await createDatabaseFromTemplate();
-  const server = await createSimulatedServer(databaseURL);
+  const server = await createSimulatedServer(databaseURL, options);
 
   onTestFinished(() => server.stop());
 
@@ -400,4 +400,389 @@ test('it starts no fight at a reopen after a loss that ended the play', async ()
   const laptop = await world.readDevice('laptop');
 
   expect(laptop.fightingAt).toBeNull();
+});
+
+test('it plays on past a loss when auto-retry was turned on with no connection', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, the player loses each of the first three fights
+  const world = await createCurrentCodeWorld(ctx.server, 14);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(3000);
+  await world.stopFight('laptop');
+  await world.dropConnection('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(6000);
+  await world.closeTab('laptop');
+  await world.passTime(300_000);
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+
+  const laptop = await world.readDevice('laptop');
+
+  expect(laptop.fightingAt).not.toBeNull();
+});
+
+test('it stops at a loss when auto-retry was turned off with no connection', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, the player loses the first fight
+  const world = await createCurrentCodeWorld(ctx.server, 14);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(3000);
+  await world.dropConnection('laptop');
+  await world.chooseAutoRetry('laptop', false);
+  await world.closeTab('laptop');
+  await world.passTime(300_000);
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+
+  const laptop = await world.readDevice('laptop');
+
+  expect(laptop.fightingAt).toBeNull();
+});
+
+test('it gives another device the auto-retry choice that was made with no connection', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, the player loses each of the first three fights
+  const world = await createCurrentCodeWorld(ctx.server, 14);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(3000);
+  await world.dropConnection('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.closeTab('laptop');
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.closeTab('laptop');
+  await world.passTime(300_000);
+  await world.signIn('phone');
+
+  const phone = await world.readDevice('phone');
+
+  expect(phone.fightingAt).not.toBeNull();
+});
+
+test('it starts no fight at another place once the device cannot save', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(138_000);
+  await world.stopFight('laptop');
+  await world.settle();
+  await world.startFight('laptop', 0);
+  await world.stopFight('laptop');
+  await world.breakStorage('laptop');
+  await world.startFight('laptop', 1);
+  await world.passTime(20_000);
+
+  const laptop = await world.readDevice('laptop');
+
+  expect(laptop.fightingAt).toBeNull();
+});
+
+test('it plays out the time away once the connection is back after an opening without one', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.closeTab('laptop');
+  await world.dropConnection('laptop');
+  await world.passTime(300_000);
+  await world.openTab('laptop');
+  await world.restoreConnection('laptop');
+  await world.passTime(1000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.keptPlayMs).toBeGreaterThan(250_000);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it counts the clear of a place once when the player clears it again', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(400_000);
+  await world.stopFight('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(player.clearedPlaces).toStrictEqual(play.deliveredClears);
+  expect(player.clearedPlaces).toBeArrayOfSize(1);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it opens no place for a lost fight or for one the player left', async () => {
+  const ctx = await setupTest();
+
+  // under this world seed, the player loses the first fight
+  const world = await createCurrentCodeWorld(ctx.server, 14);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(40_000);
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+  await world.stopFight('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.lostFights).toBe(1);
+  expect(play.deliveredFights).toBe(2);
+  expect(player.clearedPlaces).toStrictEqual([]);
+});
+
+test('it starts each fight with all the XP earned so far while none of it is paid', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 13);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(120_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+
+  const earlier = await world.readPlay();
+  const laptop = await world.readDevice('laptop');
+
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(earlier.deliveredXP).toBeGreaterThan(0);
+  expect(laptop.knownXP).toBe(earlier.deliveredXP);
+  expect(play.missingFights).toStrictEqual([]);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it starts a fight on a new device with all the XP earned so far while none of it is paid', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 13);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.signIn('phone');
+  await world.startFight('phone', 0);
+
+  const play = await world.readPlay();
+  const phone = await world.readDevice('phone');
+
+  expect(play.deliveredXP).toBeGreaterThan(0);
+  expect(phone.knownXP).toBe(play.deliveredXP);
+});
+
+test('it goes on from the last delivered play after the browser loses its storage', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+
+  const delivered = await world.readPlay();
+
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.clearStorage('laptop');
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+
+  const laptop = await world.readDevice('laptop');
+
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(laptop.knownXP).toBe(delivered.deliveredXP);
+  expect(play.deliveredFights).toBe(2);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it tells the player about the play a sign-out would lose, then never delivers it', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+
+  const delivered = await world.readPlay();
+
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+
+  const laptop = await world.readDevice('laptop');
+
+  await world.signOut('laptop');
+  await world.restoreConnection('laptop');
+  await world.signIn('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(laptop.undeliveredFights).toBe(1);
+  expect(player.xp).toBe(delivered.deliveredXP);
+});
+
+test('it stops playing at the offline limit, after a warning', async () => {
+  const ctx = await setupTest({ offlineLimitMs: 300_000 });
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+  await world.dropConnection('laptop');
+  await world.passTime(280_000);
+
+  const warned = await world.readDevice('laptop');
+
+  await world.passTime(120_000);
+
+  const atLimit = await world.readPlay();
+
+  await world.passTime(300_000);
+
+  const later = await world.readPlay();
+  const laptop = await world.readDevice('laptop');
+
+  expect(warned.notices).toStrictEqual(['offline-limit-near']);
+  expect(laptop.notices).toStrictEqual(['offline-limit-near', 'offline-limit-reached']);
+  expect(later.keptPlayMs).toBe(atLimit.keptPlayMs);
+});
+
+test('it never delivers play the player gave up by signing in on a device that plays nothing', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+
+  const delivered = await world.readPlay();
+
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+  await world.signIn('phone');
+  await world.restoreConnection('laptop');
+  await world.signIn('laptop');
+  await world.passTime(20_000);
+  await world.settle();
+
+  const player = await world.readPlayer();
+
+  expect(player.xp).toBe(delivered.deliveredXP);
+});
+
+test('it delivers an hour away that is too much for one request', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.chooseAutoRetry('laptop', true);
+  await world.startFight('laptop', 0);
+  await world.passTime(12_000);
+  await world.closeTab('laptop');
+  await world.passTime(3_600_000);
+  await world.openTab('laptop');
+
+  const play = await world.readPlay();
+
+  expect(play.keptPlayMs).toBeGreaterThan(3_500_000);
+  expect(play.missingFights).toStrictEqual([]);
+});
+
+test('it stops the fight on a device that lost the account to another, and says so', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.signIn('phone');
+  await world.passTime(20_000);
+
+  const laptop = await world.readDevice('laptop');
+  const phone = await world.readDevice('phone');
+
+  await world.stopFight('phone');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(laptop.fightingAt).toBeNull();
+  expect(laptop.notices).toStrictEqual(['playing-elsewhere']);
+  expect(phone.fightingAt).not.toBeNull();
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it pays for the fights after one whose start was all the tab saved before it crashed', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(22_000);
+  await world.stopFight('laptop');
+  await world.dropConnection('laptop');
+  await world.crashTabAfterSaves('laptop', 1);
+  await world.startFight('laptop', 0);
+  await world.restoreConnection('laptop');
+  await world.openTab('laptop');
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.deliveredFights).toBe(2);
+  expect(player.xp).toBe(play.deliveredXP);
 });

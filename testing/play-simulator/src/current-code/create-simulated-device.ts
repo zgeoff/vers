@@ -35,6 +35,7 @@ interface SimulatedDeviceOptions {
   readonly isCurrentSession: (session: Readonly<DeviceSession>) => boolean;
   readonly ledger: PlayLedger;
   readonly name: DeviceName;
+  readonly offlineLimitMs: number;
 
   // counts the request as unfinished until its answer is back, so no time passes meanwhile
   readonly runRequest: (send: () => Promise<Response>) => Promise<Response>;
@@ -57,6 +58,7 @@ export interface SimulatedDevice {
   readonly clearStorage: () => void;
   readonly closeTab: () => void;
   readonly crashTabAfterSaves: (saves: number) => void;
+  readonly dismissNotices: () => void;
   readonly inflateNextDelivery: () => void;
   readonly isSignedIn: () => boolean;
   readonly loseNextReply: () => void;
@@ -155,6 +157,11 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       })
       .with({ type: WorkerMessageType.JournalFailure }, () => {
         notices.add('cannot-save');
+      })
+      .with({ type: WorkerMessageType.OfflineCapStatus }, (status) => {
+        const notice = status.halted ? 'offline-limit-reached' : 'offline-limit-near';
+
+        notices.add(notice);
       })
       .with({ activityID: P.string, type: WorkerMessageType.WriterDisplaced }, () => {
         notices.add('playing-elsewhere');
@@ -271,6 +278,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
       },
       createID: options.createID,
       createTrace: () => ({ spanID: 'b'.repeat(16), traceID: 'a'.repeat(32) }),
+      offlineCapMs: options.offlineLimitMs,
       outbox: createTabStorage(storage, (name, run) =>
         runWhileAlive(isAlive, async () => {
           if (isStorageBroken && name.startsWith('write')) {
@@ -332,6 +340,9 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     closeTab,
     crashTabAfterSaves: (saves) => {
       savesLeft = saves;
+    },
+    dismissNotices: () => {
+      notices.clear();
     },
     inflateNextDelivery: () => {
       isNextDeliveryInflated = true;

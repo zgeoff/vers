@@ -10,6 +10,9 @@ export interface PlayWorld {
 
   // the tab dies part-way through its work, once it has saved this many more times
   readonly crashTabAfterSaves: (device: DeviceName, saves: number) => Promise<void>;
+
+  // the player closes the messages on screen
+  readonly dismissNotices: (device: DeviceName) => Promise<void>;
   readonly dropConnection: (device: DeviceName) => Promise<void>;
 
   // a cheat: the next fight progress this device sends claims XP the fight never gave
@@ -45,12 +48,17 @@ export interface DeviceView {
   // the XP the device believed the player had as its latest fight started
   readonly knownXP: null | number;
 
-  // what the device told the player had gone wrong with their play
+  // what the device told the player about their play, since they last closed its messages
   readonly notices: ReadonlyArray<DeviceNotice>;
   readonly undeliveredFights: number;
 }
 
-export type DeviceNotice = 'cannot-save' | 'play-refused' | 'playing-elsewhere';
+export type DeviceNotice =
+  | 'cannot-save'
+  | 'offline-limit-near'
+  | 'offline-limit-reached'
+  | 'play-refused'
+  | 'playing-elsewhere';
 
 export interface PlayerRecord {
   readonly clearedPlaces: ReadonlyArray<string>;

@@ -113,6 +113,7 @@ export async function createCurrentCodeWorld(
       isCurrentSession: (session) => session.id === currentSessionID,
       ledger,
       name,
+      offlineLimitMs: server.offlineLimitMs,
       runRequest: runTracked,
       sendToServer: (request) => server.sendRequest(request, clock.now()),
       signedOutToken,
@@ -234,6 +235,10 @@ export async function createCurrentCodeWorld(
     crashTabAfterSaves: (name, saves) =>
       runAction(() => {
         devices[name].crashTabAfterSaves(saves);
+      }),
+    dismissNotices: (name) =>
+      runAction(() => {
+        devices[name].dismissNotices();
       }),
     dropConnection: (name) => runAction(() => devices[name].setConnection(false)),
     inflateNextDelivery: (name) =>

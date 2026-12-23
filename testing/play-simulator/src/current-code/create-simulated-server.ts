@@ -1,3 +1,4 @@
+import { OFFLINE_PROGRESS_CAP_MS } from '@vers/contract-activity';
 import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
 import { createActivityService } from '@vers/service-activity';
@@ -11,6 +12,9 @@ import { ENGINE_HASH } from './constants';
 export interface SimulatedServer {
   readonly db: Kysely<DB>;
 
+  // the most play that counts from one time away
+  readonly offlineLimitMs: number;
+
   // drops what the verifier remembers between fights, which it keys by an ID that worlds repeat
   readonly removeCachedFights: () => void;
   readonly sendRequest: (request: Request, nowMs: number) => Promise<Response>;
@@ -23,8 +27,17 @@ export interface SimulatedServer {
   readonly waitUntilIdle: () => Promise<boolean>;
 }
 
+interface SimulatedServerOptions {
+  readonly offlineLimitMs?: number;
+}
+
 // The real activity service and the real verifier, on one database whose clock the caller moves.
-export async function createSimulatedServer(databaseURL: string): Promise<SimulatedServer> {
+export async function createSimulatedServer(
+  databaseURL: string,
+  options: SimulatedServerOptions = {},
+): Promise<SimulatedServer> {
+  const offlineLimitMs = options.offlineLimitMs ?? OFFLINE_PROGRESS_CAP_MS;
+
   await applySimulatedNow(databaseURL);
 
   const db = createDB({
@@ -43,7 +56,12 @@ export async function createSimulatedServer(databaseURL: string): Promise<Simula
   });
 
   // the caller decides when the verifier runs, so an append never wakes it
-  const activityService = await createActivityService({ db, wakeSignal: AbortSignal.abort() });
+  const activityService = await createActivityService({
+    db,
+    simTimeCapMs: offlineLimitMs,
+    wakeSignal: AbortSignal.abort(),
+  });
+
   const replayService = await createReplayService({ db });
 
   let databaseNowMs: null | number = null;
@@ -88,6 +106,7 @@ export async function createSimulatedServer(databaseURL: string): Promise<Simula
 
   return {
     db,
+    offlineLimitMs,
     removeCachedFights: () => {
       replayService.resources.cache.stopAll();
     },
