@@ -7,6 +7,7 @@ import { runCheckpointSweep } from '@vers/scripts/run-checkpoint-sweep';
 import { startStubS3 } from '@vers/scripts/start-stub-s3';
 import { updateParkedActivities } from '@vers/scripts/update-parked-activities';
 import { createActivityService } from '@vers/service-activity';
+import { createAvatarService } from '@vers/service-avatar/create-avatar-service';
 import { createReplayService, runReplayIteration } from '@vers/service-replay';
 import { upsertSimVersion } from '@vers/sim-registry';
 import { S3Client } from 'bun';
@@ -65,6 +66,7 @@ export interface SimulatedServer {
 
   // drops what the verifier remembers between fights, which it keys by an ID that worlds repeat
   readonly removeCachedFights: () => void;
+  readonly sendAccountRequest: (request: Request, nowMs: number) => Promise<Response>;
   readonly sendRequest: (
     request: Request,
     nowMs: number,
@@ -130,6 +132,7 @@ export async function createSimulatedServer(
     });
 
   let activityService = await startActivityService(1);
+  const avatarService = await createAvatarService({ db });
   const replayService = await createReplayService({ db: gatedDB });
 
   let checkerEngine = ENGINE_HASH;
@@ -351,6 +354,8 @@ export async function createSimulatedServer(
     },
     rollBack: (nowMs, avatarID) => runInOrder(nowMs, () => updateFromGameCopy(db, avatarID)),
     keepCopy: (nowMs, avatarID) => runInOrder(nowMs, () => writeGameCopy(db, avatarID)),
+    sendAccountRequest: (request, nowMs) =>
+      runInOrder(nowMs, () => avatarService.app.handle(request)),
     sendRequest: runRequest,
     setNow: (nowMs) => runInOrder(nowMs, () => {}),
     settle: (nowMs) =>
@@ -401,6 +406,7 @@ export async function createSimulatedServer(
       gate.release();
 
       await activityService.stop();
+      await avatarService.stop();
       await replayService.stop();
       await db.destroy();
     },

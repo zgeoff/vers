@@ -48,7 +48,7 @@ interface SimulatedDeviceOptions {
   readonly sendToServer: (request: Request) => Promise<Response>;
   readonly signedOutToken: string;
   readonly trace: (line: string) => void;
-  readonly updateGenesis: (nodeIDs: ReadonlyArray<string>) => Promise<void>;
+  readonly updateGenesis: (avatarID: string, nodeIDs: ReadonlyArray<string>) => Promise<void>;
 }
 
 interface Tab {
@@ -74,6 +74,9 @@ export interface SimulatedDevice {
   readonly repeatNextStart: () => void;
   readonly readView: () => Promise<DeviceView>;
   readonly removeUndelivered: () => Promise<void>;
+
+  // an open tab keeps the avatar it has until it is opened again
+  readonly setAvatarID: (avatarID: string) => void;
   readonly setConnection: (isOnline: boolean) => Promise<void>;
   readonly setSession: (session: DeviceSession | null) => void;
   readonly startFight: (place: number) => Promise<void>;
@@ -89,7 +92,8 @@ const VIEWPORT = { maxCX: 4, maxCY: 4, minCX: -4, minCY: -4 };
 
 // One browser: storage that outlives its tab, a connection that comes and goes, and the real worker.
 export function createSimulatedDevice(options: SimulatedDeviceOptions): SimulatedDevice {
-  const avatarID = options.avatarID;
+  let avatarID = options.avatarID;
+  let nextAvatarID = avatarID;
   const forger = createRequestForger();
   let storage = createObservedOutbox(options, forger);
   let isOnline = true;
@@ -214,6 +218,9 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
           notices.add('reload-needed');
         },
       )
+      .with({ status: { kind: 'avatar-switched' }, type: WorkerMessageType.ResyncStatus }, () => {
+        notices.add('other-character-playing');
+      })
       .with({ status: { kind: 'unreconstructed' }, type: WorkerMessageType.ResyncStatus }, () => {
         notices.add('cannot-catch-up');
       })
@@ -252,7 +259,7 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
   // the map screen: it shows what is in sight, and caches each new node for play with no connection
   const updatePlaces = async (current: Tab, nodeIDs: ReadonlyArray<string>): Promise<void> => {
     await mapClient.revealNodes({ avatarID, nodeIDs: [...nodeIDs] });
-    await options.updateGenesis(nodeIDs);
+    await options.updateGenesis(avatarID, nodeIDs);
 
     const revealed = await mapClient.revealNodes({ avatarID, nodeIDs: [...nodeIDs] });
 
@@ -308,6 +315,12 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
 
   const openTab = async (): Promise<void> => {
     closeTab();
+
+    if (avatarID !== nextAvatarID) {
+      avatarID = nextAvatarID;
+      clearedPlaces = [];
+      knownXP = null;
+    }
 
     savesLeft = Number.POSITIVE_INFINITY;
 
@@ -451,6 +464,9 @@ export function createSimulatedDevice(options: SimulatedDeviceOptions): Simulate
     },
     removeUndelivered: async () => {
       await tab?.client.removeUndeliveredWork({ avatarIDs: [avatarID] });
+    },
+    setAvatarID: (next) => {
+      nextAvatarID = next;
     },
     setConnection: async (online) => {
       isOnline = online;

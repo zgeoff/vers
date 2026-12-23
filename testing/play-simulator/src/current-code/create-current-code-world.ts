@@ -1,6 +1,7 @@
 import { buildStateFromSeed } from '@vers/game-utils';
 import {
   createAvatarRow,
+  createMockAvatar,
   createServiceToken,
   createTestUser,
   resolveTestServiceKeyPair,
@@ -10,6 +11,7 @@ import { ignoreRejection } from '@zgeoff/std';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import type { DeviceName, PlayWorld } from '../types';
 import { buildStepKey } from './build-step-key';
+import { createAccountPage } from './create-account-page';
 import { createMeddler } from './create-meddler';
 import { createPlayLedger } from './create-play-ledger';
 import { createSimulatedDevice } from './create-simulated-device';
@@ -17,6 +19,8 @@ import type { DeviceSession, SimulatedDevice } from './create-simulated-device';
 import type { SimulatedServer } from './create-simulated-server';
 
 const MEDDLER_AVATAR_ID = 'avatar_meddler';
+const GUEST_AVATAR_ID = 'avatar_guest';
+const GUEST_SESSION_ID = 'guest';
 const START_MS = Date.UTC(2030, 0, 1);
 
 // one frame of the game loop covers at most this much time, so an answer or a retry lands between
@@ -34,6 +38,7 @@ export async function createCurrentCodeWorld(
   playerName = '',
 ): Promise<PlayWorld> {
   const avatarID = `avatar_play_simulator${playerName}`;
+  const characterIDs = { main: avatarID, spare: `${avatarID}_spare` };
   const db = server.db;
   const clock = createFakeClock({ startMs: START_MS });
   const ledger = createPlayLedger();
@@ -55,10 +60,10 @@ export async function createCurrentCodeWorld(
   let idCount = 0;
   let unfinishedWork = 0;
 
-  const createToken = (sessionID: string): Promise<string> =>
+  const createToken = (sessionID: string, actingUserID = userID): Promise<string> =>
     createServiceToken({
       actingSessionID: sessionID,
-      actingUserID: userID,
+      actingUserID,
       audience: 'service-activity',
       expiresIn: '2h',
       privateKey: keyPair.privateKey,
@@ -70,16 +75,30 @@ export async function createCurrentCodeWorld(
     privateKey: keyPair.privateKey,
   });
 
+  const accountPage = createAccountPage({
+    characterIDs,
+    db,
+    sendToServer: (request) => server.sendAccountRequest(request, clock.now()),
+    token: await createServiceToken({
+      actingSessionID: 'account-page',
+      actingUserID: userID,
+      audience: 'service-avatar',
+      expiresIn: '2h',
+      privateKey: keyPair.privateKey,
+    }),
+    userID,
+  });
+
   // a reveal draws a random seed for each new node, so an untouched node gets one from the world's
   // own seed instead
-  const updateGenesis = async (nodeIDs: ReadonlyArray<string>): Promise<void> => {
+  const updateGenesis = async (ownerID: string, nodeIDs: ReadonlyArray<string>): Promise<void> => {
     for (const nodeID of nodeIDs) {
       const seed = buildStateFromSeed(Bun.hash.xxHash32(`${avatarSeed}/${nodeID}`));
 
       await db
         .updateTable('activityChains')
         .set({ appendedNextSeed: seed, genesisSeed: seed, verifiedNextSeed: seed })
-        .where('avatarId', '=', avatarID)
+        .where('avatarId', '=', ownerID)
         .where('scopeId', '=', nodeID)
         .where((eb) =>
           eb.not(
@@ -87,7 +106,7 @@ export async function createCurrentCodeWorld(
               eb
                 .selectFrom('activities')
                 .select('id')
-                .where('avatarId', '=', avatarID)
+                .where('avatarId', '=', ownerID)
                 .where('scopeId', '=', nodeID),
             ),
           ),
@@ -122,7 +141,8 @@ export async function createCurrentCodeWorld(
 
         return `${playerName}${name}${idCount}`;
       },
-      isCurrentSession: (session) => session.id === currentSessionID,
+      isCurrentSession: (session) =>
+        session.id === currentSessionID || session.id === GUEST_SESSION_ID,
       ledger,
       name,
       offlineLimitMs: server.offlineLimitMs,
@@ -133,7 +153,7 @@ export async function createCurrentCodeWorld(
       trace: (line) => {
         trace.push(line);
       },
-      updateGenesis: (nodeIDs) => runTracked(() => updateGenesis(nodeIDs)),
+      updateGenesis: (ownerID, nodeIDs) => runTracked(() => updateGenesis(ownerID, nodeIDs)),
     });
 
   const devices = { laptop: createDevice('laptop'), phone: createDevice('phone') };
@@ -213,6 +233,29 @@ export async function createCurrentCodeWorld(
     }
   };
 
+  let guestDevice: DeviceName | null = null;
+  let guestUserID: null | string = null;
+
+  // the player's own play stays on the device, unsent, while someone else uses it
+  const signInGuest = async (name: DeviceName): Promise<void> => {
+    if (guestUserID === null) {
+      const guest = await createTestUser(db, { password: null });
+
+      await createAvatarRow(db, { id: GUEST_AVATAR_ID, seed: avatarSeed, userId: guest.user.id });
+
+      guestUserID = guest.user.id;
+    }
+
+    const token = await createToken(GUEST_SESSION_ID, guestUserID);
+
+    guestDevice = name;
+
+    devices[name].setSession({ id: GUEST_SESSION_ID, token });
+    devices[name].setAvatarID(GUEST_AVATAR_ID);
+
+    await runAction(() => devices[name].openTab());
+  };
+
   let meddlerUserID: null | string = null;
 
   const resolveMeddler = async () => {
@@ -248,7 +291,7 @@ export async function createCurrentCodeWorld(
       .selectFrom('activityCheckpoints')
       .innerJoin('activities', 'activities.id', 'activityCheckpoints.activityId')
       .select(['activityCheckpoints.activityId', 'activityCheckpoints.hash'])
-      .where('activities.avatarId', '=', avatarID)
+      .where('activities.avatarId', 'in', [avatarID, characterIDs.spare, GUEST_AVATAR_ID])
       .execute();
 
     const stored = new Set(rows.map((row) => buildStepKey(row.activityId, row.hash)));
@@ -266,6 +309,25 @@ export async function createCurrentCodeWorld(
         devices[name].cheat(trick);
       }),
     chooseAutoRetry: (name, isOn) => runAction(() => devices[name].chooseAutoRetry(isOn)),
+    chooseCharacter: async (name, character) => {
+      if (character === 'spare') {
+        await db
+          .insertInto('avatars')
+          .values(createMockAvatar({ id: characterIDs.spare, seed: avatarSeed, userId: userID }))
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
+
+      const answer = await accountPage.selectCharacter(character);
+
+      if (answer.kind === 'chosen') {
+        devices[name].setAvatarID(characterIDs[character]);
+      }
+
+      return answer;
+    },
+    removeCharacter: (character) => runAction(() => accountPage.removeCharacter(character)),
+    resetAccount: () => runAction(accountPage.resetAccount),
     clearStorage: (name) =>
       runAction(() => {
         ledger.recordGivenUp(name);
@@ -341,30 +403,32 @@ export async function createCurrentCodeWorld(
 
       return ledger.readRecord(readStoredSteps);
     },
-    readPlayer: async () => {
+    readPlayer: async (character = 'main') => {
+      const characterID = characterIDs[character];
+
       const avatar = await db
         .selectFrom('avatars')
         .select(['level', 'xp'])
-        .where('id', '=', avatarID)
+        .where('id', '=', characterID)
         .executeTakeFirstOrThrow();
 
       const activities = await db
         .selectFrom('activities')
         .select(['id', 'status'])
-        .where('avatarId', '=', avatarID)
+        .where('avatarId', '=', characterID)
         .orderBy('id')
         .execute();
 
       const items = await db
         .selectFrom('avatarItems')
         .select(['affixes', 'baseId', 'chainIndex', 'ordinal', 'rarityId', 'scopeId'])
-        .where('avatarId', '=', avatarID)
+        .where('avatarId', '=', characterID)
         .execute();
 
       const grants = await db
         .selectFrom('avatarGrants')
         .select('key')
-        .where('avatarId', '=', avatarID)
+        .where('avatarId', '=', characterID)
         .where('kind', '=', 'first_clear')
         .execute();
 
@@ -401,6 +465,10 @@ export async function createCurrentCodeWorld(
 
       await seedRemovedUser({ db }, { userID });
 
+      if (guestUserID !== null) {
+        await seedRemovedUser({ db }, { userID: guestUserID });
+      }
+
       if (meddlerUserID !== null) {
         await seedRemovedUser({ db }, { userID: meddlerUserID });
       }
@@ -417,6 +485,7 @@ export async function createCurrentCodeWorld(
     settle: () => runAction(() => server.settle(clock.now())),
     settleOne: () => runAction(() => server.settleOne(clock.now())),
     signIn,
+    signInGuest,
     signOut: async (name) => {
       if (!devices[name].isSignedIn()) {
         return;
@@ -424,11 +493,19 @@ export async function createCurrentCodeWorld(
 
       await runAction(() => devices[name].removeUndelivered());
 
+      devices[name].setSession(null);
+
+      if (guestDevice === name) {
+        guestDevice = null;
+
+        devices[name].setAvatarID(avatarID);
+
+        return;
+      }
+
       ledger.recordGivenUp(name);
 
       currentSessionID = null;
-
-      devices[name].setSession(null);
     },
     spoilUnfinishedChecks: () => runAction(() => server.spoilCachedFights(clock.now(), avatarID)),
     stallNextCheck: (steps) => runAction(() => server.stallNextCheck(steps, clock.now())),

@@ -1947,3 +1947,173 @@ test('it stops and says so when the fight it plays again ends before its last sa
   expect(after.deliveredFights).toBe(before.deliveredFights);
   expect(after.deliveredXP).toBe(before.deliveredXP);
 });
+
+test('it plays one character of an account at a time, and says which one is playing', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+
+  const duringFight = await world.chooseCharacter('laptop', 'spare');
+
+  await world.stopFight('laptop');
+
+  const afterFight = await world.chooseCharacter('laptop', 'spare');
+
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+
+  const stale = await world.readDevice('laptop');
+  const stalePlay = await world.readPlay();
+
+  await world.settle();
+
+  const main = await world.readPlayer();
+  const spare = await world.readPlayer('spare');
+
+  expect(duringFight).toStrictEqual({ kind: 'refused', playing: 'main' });
+  expect(afterFight).toStrictEqual({ kind: 'chosen' });
+  expect(stale.notices).toStrictEqual(['other-character-playing']);
+  expect(stale.undeliveredFights).toBe(1);
+  expect(stalePlay.deliveredFights).toBe(1);
+  expect(main.xp).toBe(stalePlay.deliveredXP);
+  expect(spare.xp).toBe(0);
+});
+
+test('it saves the play of a character that lost its turn once the player goes back to it', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.chooseCharacter('laptop', 'spare');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.closeTab('laptop');
+  await world.chooseCharacter('laptop', 'main');
+  await world.openTab('laptop');
+  await world.passTime(5000);
+  await world.settle();
+
+  const play = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(play.deliveredFights).toBe(2);
+  expect(play.missingFights).toStrictEqual([]);
+  expect(player.xp).toBe(play.deliveredXP);
+});
+
+test('it keeps unsaved play through a visit by another account, and saves it when its owner is back', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.closeTab('laptop');
+  await world.restoreConnection('laptop');
+
+  const before = await world.readPlay();
+
+  await world.signInGuest('laptop');
+
+  const guest = await world.readDevice('laptop');
+  const duringVisit = await world.readPlay();
+
+  await world.signOut('laptop');
+  await world.signIn('laptop');
+  await world.settle();
+
+  const after = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(before.missingFights).toBeArrayOfSize(1);
+  expect(guest.undeliveredFights).toBe(0);
+  expect(duringVisit.missingFights).toStrictEqual(before.missingFights);
+  expect(after.missingFights).toStrictEqual([]);
+  expect(player.xp).toBe(after.deliveredXP);
+});
+
+test('it drops the play of a deleted character, and saves the play of the next one', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.dropConnection('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+
+  const offline = await world.readDevice('laptop');
+  const before = await world.readPlay();
+
+  await world.removeCharacter('main');
+  await world.restoreConnection('laptop');
+  await world.passTime(60_000);
+
+  const deleted = await world.readDevice('laptop');
+
+  await world.chooseCharacter('laptop', 'spare');
+  await world.closeTab('laptop');
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const play = await world.readPlay();
+  const spare = await world.readPlayer('spare');
+
+  expect(offline.undeliveredFights).toBe(1);
+  expect(deleted.fightingAt).toBeNull();
+  expect(deleted.undeliveredFights).toBe(0);
+  expect(play.deliveredFights).toBe(2);
+  expect(spare.xp).toBe(play.deliveredXP - before.deliveredXP);
+});
+
+test('it saves again from the start of the game after a reset and one refusal', async () => {
+  const ctx = await setupTest();
+  const world = await createCurrentCodeWorld(ctx.server, 34);
+
+  await world.signIn('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+  await world.closeTab('laptop');
+  await world.resetAccount();
+  await world.openTab('laptop');
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+
+  const before = await world.readPlay();
+
+  await world.startFight('laptop', 0);
+  await world.passTime(20_000);
+  await world.stopFight('laptop');
+  await world.settle();
+
+  const after = await world.readPlay();
+  const player = await world.readPlayer();
+
+  expect(after.deliveredFights).toBe(before.deliveredFights + 1);
+  expect(player.rejectedFights).toStrictEqual([]);
+  expect(player.xp).toBe(after.deliveredXP - before.deliveredXP);
+});

@@ -14,6 +14,9 @@ export interface PlayWorld {
   // the rules that a fight began under come out differently when that fight is played again
   readonly changePastRules: () => Promise<void>;
 
+  // picks who to play next, which a tab does once it is opened after this
+  readonly chooseCharacter: (device: DeviceName, character: Character) => Promise<CharacterAnswer>;
+
   // the game clears out what it no longer needs of the fights it has paid for
   readonly cleanUp: () => Promise<void>;
   readonly clearStorage: (device: DeviceName) => Promise<void>;
@@ -25,6 +28,9 @@ export interface PlayWorld {
   // the player closes the messages on screen
   readonly dismissNotices: (device: DeviceName) => Promise<void>;
   readonly dropConnection: (device: DeviceName) => Promise<void>;
+
+  // deletes a character on a page outside the game, which its tabs don't hear of
+  readonly removeCharacter: (character: Character) => Promise<void>;
 
   // the game takes no more play from tabs that were opened before the update
   readonly endOldRules: () => Promise<void>;
@@ -53,7 +59,7 @@ export interface PlayWorld {
   readonly playAhead: (device: DeviceName, durationMs: number) => Promise<void>;
   readonly readDevice: (device: DeviceName) => Promise<DeviceView>;
   readonly readPlay: () => Promise<PlayRecord>;
-  readonly readPlayer: () => Promise<PlayerRecord>;
+  readonly readPlayer: (character?: Character) => Promise<PlayerRecord>;
   readonly readTrace: () => ReadonlyArray<string>;
 
   // the game turns away the next fight this device starts, however often the device sends it
@@ -66,6 +72,9 @@ export interface PlayWorld {
 
   // the game replaces the secrets that decide enemies and loot, for every place
   readonly replaceSecrets: () => Promise<void>;
+
+  // puts the account back to how it was when it was new, and keeps its characters
+  readonly resetAccount: () => Promise<void>;
 
   // the server stops and starts again, and forgets all that it didn't save
   readonly restartServer: () => Promise<void>;
@@ -84,6 +93,9 @@ export interface PlayWorld {
   // the game checks and pays for the next thing in line
   readonly settleOne: () => Promise<void>;
   readonly signIn: (device: DeviceName) => Promise<void>;
+
+  // someone else signs in on this device with an account of their own, in place of the player
+  readonly signInGuest: (device: DeviceName) => Promise<void>;
   readonly signOut: (device: DeviceName) => Promise<void>;
 
   // new rules and new loot, which a tab has only once it is opened after this
@@ -106,6 +118,13 @@ export interface PlayWorld {
   // the next request comes back unread
   readonly turnAwayNext: (device: DeviceName, reason: TurnedAway) => Promise<void>;
 }
+
+// a player has both on one account
+export type Character = 'main' | 'spare';
+
+export type CharacterAnswer =
+  | { readonly kind: 'chosen' }
+  | { readonly kind: 'refused'; readonly playing: Character };
 
 // 'tabs' is an update that new tabs get before the server knows it
 export type UpdatePart = 'everything' | 'tabs';
@@ -162,6 +181,7 @@ export type DeviceNotice =
   | 'cannot-save'
   | 'offline-limit-near'
   | 'offline-limit-reached'
+  | 'other-character-playing'
   | 'play-refused'
   | 'playing-elsewhere'
   | 'reload-needed';
