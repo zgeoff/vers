@@ -70,6 +70,7 @@ scripts/           @vers/scripts: the operational CLIs behind bun run deploy, st
 patches/           bun patches for third-party packages
 docs/
   architecture/    what is built, by area: game, platform, services
+  design/          what is designed and not built yet
   game-design/     what a player sees, feels and decides
   runbooks/        operator and contributor procedures
 deploy.config.ts   the manifest every Fly rollout reads

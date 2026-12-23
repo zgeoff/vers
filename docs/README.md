@@ -41,6 +41,13 @@ How the platform is built — system design, data flows, and operational wiring.
   settlement, and the sim-version registry that keeps old engine builds replayable
 - [Glossary](./architecture/game/glossary.md) — the terms the game docs share, each defined once
 
+## Designs
+
+What is designed and not built yet.
+
+- [One chain for everything an avatar does](./design/avatar-chain/README.md) — the avatar's rules,
+  and the versioned file that the device and the server both run
+
 ## Runbooks
 
 Procedures an operator or an agent runs by hand.
