@@ -455,6 +455,9 @@ test('it gives another device the auto-retry choice that was made with no connec
 });
 
 test('it starts no fight at another place once the device cannot save', async () => {
+  // The situation asks for more: a start at any place is refused with the reason. Today a start at
+  // the same place joins the frozen fight and says nothing.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -475,6 +478,9 @@ test('it starts no fight at another place once the device cannot save', async ()
 });
 
 test('it plays out the time away once the connection is back after an opening without one', async () => {
+  // The situation asks for more: the game opens where it left off and plays with no connection.
+  // Today it waits for the connection.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -619,6 +625,9 @@ test('it goes on from the last delivered play after the browser loses its storag
 });
 
 test('it tells the player about the play a sign-out would lose, then never delivers it', async () => {
+  // The situation asks for more: the player is asked first, and a cancel keeps the play. The question
+  // belongs to the web app, which the simulator lacks.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -649,6 +658,9 @@ test('it tells the player about the play a sign-out would lose, then never deliv
 });
 
 test('it stops playing at the offline limit, after a warning', async () => {
+  // The situation asks for more: within the next day, all that the device shows as earned is saved.
+  // Today the fight that crosses the limit is lost whole.
+
   const ctx = await setupTest({ offlineLimitMs: 300_000 });
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -676,6 +688,9 @@ test('it stops playing at the offline limit, after a warning', async () => {
 });
 
 test('it never delivers play the player gave up by signing in on a device that plays nothing', async () => {
+  // The situation asks for more: this holds when the first tab was closed too. Today that play is
+  // still paid.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -745,6 +760,9 @@ test('it stops the fight on a device that lost the account to another, and says 
 });
 
 test('it pays for the fights after one whose start was all the tab saved before it crashed', async () => {
+  // The situation asks for more: a start that was half saved is whole or absent. Storage here is in
+  // memory, so it never holds half of one.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -836,6 +854,9 @@ test('it saves a fight after at most one refusal when the end of the one before 
 });
 
 test('it pays nothing for a fight that was running as the one before it was rejected', async () => {
+  // The situation asks for more: the fight goes on to its end, then the player is told what was lost.
+  // Today a player whose later fight was already saved is told nothing.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -927,6 +948,9 @@ test('it saves a fight at a place whose last fight the game refused', async () =
 });
 
 test('it pays for nothing after a held fight, at any place, until the hold ends', async () => {
+  // The situation asks for more: every fight played during the hold is paid after it. Today the next
+  // fight at the same place is refused, and a later one is rejected once the hold ends.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1164,6 +1188,9 @@ test.each([[1], [4], [8], [12]])(
 );
 
 test('it never delivers a fight that was starting as the player signed out', async () => {
+  // The situation asks for more: this holds for a start that is already on its way to the server.
+  // Today that fight still lands and pays.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1198,6 +1225,9 @@ test('it never delivers a fight that was starting as the player signed out', asy
 test.each([[10], [14], [20]])(
   'it fights no more once the player ends a fight as the next one starts (step %i)',
   async (steps) => {
+    // The situation asks for more: the same holds during a catch-up, and for a next fight that the tab
+    // is still setting up. The simulator can reach neither moment.
+
     const ctx = await setupTest();
     const world = await createCurrentCodeWorld(ctx.server, 14);
 
@@ -1333,6 +1363,9 @@ test('it pays for a place cleared offline and for the next place it leads to', a
 });
 
 test('it takes no more play than the time that has really gone by', async () => {
+  // The situation asks for more: a repeat costs no time, and a fight that claims a shorter time gives
+  // none back. Neither is tested. Today play over the limit ends the fight.
+
   const ctx = await setupTest({ offlineLimitMs: 60_000 });
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1352,6 +1385,9 @@ test('it takes no more play than the time that has really gone by', async () => 
 test.each([['claim-fractional-xp'], ['claim-huge-xp'], ['claim-text-xp']] as const)(
   'it stores nothing from a delivery with an impossible number (%s)',
   async (trick) => {
+    // The situation asks for more: honest fights on the same device save afterwards. Today that device
+    // saves nothing until its tab is reopened, so a phone plays on here.
+
     const ctx = await setupTest();
     const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1658,6 +1694,9 @@ test('it pays for a fight when what the game remembered of it had gone wrong', a
 test.each([['busy'], ['down']] as const)(
   'it saves six offline fights in order when the first request comes back unread (%s)',
   async (reason) => {
+    // The situation asks for more: retries slow down, and a busy server never shows as no connection.
+    // Neither is tested.
+
     const ctx = await setupTest();
     const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1820,6 +1859,9 @@ test('it pays for waiting play by the rules it was played under after an update'
 });
 
 test('it tells a tab from before an update to reload, and saves again once it has', async () => {
+  // The situation asks for more: the old tab starts nothing that it cannot save. Today it still starts
+  // fights, and the first one after the reload is refused too.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1888,6 +1930,9 @@ test('it keeps the play of a tab that is newer than the server until the server 
 });
 
 test('it never holds a player whose places changed while they were offline, and saves again after a reload', async () => {
+  // The situation asks for more: one refusal that the player is told of, and then every fight saves.
+  // Today that refusal is silent, the next fight is refused too, and an open tab never saves again.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -1925,6 +1970,9 @@ test('it never holds a player whose places changed while they were offline, and 
 });
 
 test('it stops and says so when the fight it plays again ends before its last saved step', async () => {
+  // The situation asks for more: any difference from the saved steps stops the fight. Today only a
+  // fight that ends too early does, and any other difference plays on unsaved.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -2010,6 +2058,9 @@ test('it saves the play of a character that lost its turn once the player goes b
 });
 
 test('it keeps unsaved play through a visit by another account, and saves it when its owner is back', async () => {
+  // The situation asks for more: this holds for a fight that the server already has part of. Today
+  // the unsaved rest of that fight is lost.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -2046,6 +2097,9 @@ test('it keeps unsaved play through a visit by another account, and saves it whe
 });
 
 test('it drops the play of a deleted character, and saves the play of the next one', async () => {
+  // The situation asks for more: the fight stops at the first refusal. Today it runs to its end, and
+  // the player is told nothing.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
@@ -2085,6 +2139,9 @@ test('it drops the play of a deleted character, and saves the play of the next o
 });
 
 test('it saves again from the start of the game after a reset and one refusal', async () => {
+  // The situation asks for more: a tab left open saves after one refusal too. Today it never saves
+  // again until it is reopened.
+
   const ctx = await setupTest();
   const world = await createCurrentCodeWorld(ctx.server, 34);
 
