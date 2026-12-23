@@ -238,8 +238,9 @@ interface CraftRequest {
 
 ## The rules doc
 
-The rules doc is `docs/architecture/game/avatar-rules.md`, and it lands with the first rules. It has
-one section for each kind of entry and each shared function. This is its text for the first version:
+The rules doc is a new file, `avatar-rules.md`, in the
+[game architecture docs](../../architecture/game/), and it lands with the first rules. It has one
+section for each kind of entry and each shared function. This is its text for the first version:
 
 ```markdown
 # Avatar rules
