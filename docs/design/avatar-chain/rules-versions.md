@@ -151,11 +151,11 @@ The owner tunes the game with three commands. None needs a release or a code cha
    something, it lists every failure.
 4. Run `bun run content:publish`. It runs the check again, gives the content the next version
    number, makes it live and prints the number.
-5. Reload the game, wait for the map to refresh, and start a new run. A run that was already going
-   keeps the old content for every fight.
+5. Reload the game, wait for the map to refresh, and start a fight yourself. Auto-retry keeps the
+   old content for every fight that it starts.
 6. Compare the version in the game's status line, such as "Content 8", with the number that the
    publish printed. If you started before the map had refreshed, the line shows the older number.
-   Stop that run and start another.
+   Stop that fight and start another.
 
 To undo a publish, run `bun run content:pull 7` to get the content of version 7, then publish that.
 The commands read the database's address from 1Password.
@@ -224,9 +224,10 @@ new number at an older file.
   goes for an item roll and the map.
 - A function that plays a fight or builds its input is exported only by the hashed entry point. The
   XP rules are hashed too, and other code may import them to show a level or add up XP.
-- A stage opens, plays, closes and rolls its loot under one version. Anything else done while it is
-  open uses that version too.
-- A start uses the newest version that is ready on the device, even over an open stage.
+- A stage opens, plays, closes and rolls its loot under one version. Every other entry made while it
+  is open uses that version too, except a start.
+- A start always uses the newest version that is ready on the device. Over an open stage, the close
+  uses the old version and the start after it the newest.
 - A version number never goes down along a chain.
 - A file never reads a shape newer than its own, and `readCore` throws on one. The release refuses a
   file whose `shape` is below any released file's.
@@ -252,7 +253,9 @@ new number at an older file.
 - An unknown kind or a malformed body never makes it throw. `pickEntryRole` answers `other`,
   `collectFacts` and `collectReads` answer empty lists, and `completeDraft` returns the draft
   unchanged. `applyEntry` then refuses it as `malformed`.
-- Everything that crosses its edge is `Json`, a `Uint8Array` key, or a `Stage` it made.
+- What its functions take and give is plain data that canonical JSON can hold, with three
+  exceptions: the loot key's bytes, the fact and record readers, and a `Stage` that the same file
+  made.
 
 **Keeping and retiring:**
 

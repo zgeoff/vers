@@ -2,15 +2,15 @@
 
 The prover is the `game` service's second process. It takes one avatar at a time, plays the entries
 that [the play process stored](./delivery.md) with the rules file they were played under, and pays
-for each one whose result matches. A slow replay never delays a player, because the two processes
-share only the tables.
+for each one that [matches](#constraints). A slow replay never delays a player, because the two
+processes share only the tables.
 
 ## Shape
 
 ```mermaid
 stateDiagram-v2
   [*] --> unsettled: an entry lands
-  unsettled --> settled: the prover's result matches, and it pays
+  unsettled --> settled: it matches, and the prover pays
   unsettled --> held: it differs twice
   held --> unsettled: a person says retry
   held --> void: a person says reject
@@ -26,8 +26,10 @@ entry is held, every later entry of that avatar waits.
 
 ### Playing entries in a thread
 
+The threads are [the ones that the versions design adds](./rules-versions.md#the-servers-threads).
+
 ```ts
-// the game service, on the threads that the versions design adds. foldEntries is the service's own code
+// the game service, on its threads. foldEntries is the service's own code
 // in the thread. It calls the rules file's functions, so no rules file holds it
 
 await rulesThreads.run({ fileHash, call: 'foldEntries', input, deadlineMs: 30_000, onProved });

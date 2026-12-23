@@ -6,8 +6,9 @@ node or opens a drop. Find the types in the [overview](./README.md#contracts).
 
 ## Formats
 
-These can never change for play that has been stored, so each has a version in its prefix, and a
-test checks the examples below. An avatar, activity, node or roll ID uses only ASCII letters,
+These can never change for play that has been stored, and a test checks the examples below. Each
+hash and roll has a version in its prefix, so a later format takes a new one. A written ID has no
+version, so its parts never change. An avatar, activity, node or roll ID uses only ASCII letters,
 digits, `_` and `-`. Numbers are written in base 10. Every hash is lowercase hex.
 
 **Hashes** are SHA-256 over the UTF-8 bytes of `vers/<kind>/v1|` followed by the canonical JSON of a

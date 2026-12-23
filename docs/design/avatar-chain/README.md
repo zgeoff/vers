@@ -271,8 +271,9 @@ call no port. Their caller loads what they name, and passes it in.
   server adds nothing that the device hasn't seen.
 - **The device half isn't bound to a browser.** It must also run inside a phone or desktop app, so
   it reaches rules files through a port.
-- **vers counts as having no users.** Stored formats and production game data may break, and no
-  contract keeps an old shape. The game therefore switches over in one step.
+- **vers counts as having no users, so the game switches over in one step.** The switch drops
+  today's stored formats and game data, and no contract keeps an old shape. Play stored after the
+  switch keeps [its formats](./formats.md#formats) for good.
 
 ## Designer's calls and assumptions
 

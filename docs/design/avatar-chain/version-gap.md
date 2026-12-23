@@ -133,8 +133,10 @@ keeps the live version from ending by its date ships first.
 5. Refuse a continuation under an ended version, and stop a fight from another one, on the server
    and the device. Let the replay service and the sweep keep a version for a fight that is still
    open.
-6. Write the migration, and update the architecture docs that describe replay, reconcile and the
-   build snapshot.
+6. Write the migration, and update the architecture docs on
+   [replay](../../architecture/game/replay-verification.md),
+   [reconcile](../../architecture/game/offline-reconcile.md) and
+   [the simulation](../../architecture/game/game-simulation.md), which cover the build snapshot.
 7. After the deploy, [run the migration's rejections once more](#constraints), and delete the old
    versions' provider apps by hand. The sweep deletes only the apps of versions it prunes itself.
 

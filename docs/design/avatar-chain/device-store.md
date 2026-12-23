@@ -177,40 +177,45 @@ interface PlayNotice {
 
 ## Which write owns which field
 
-Only the write in this table changes a field, and it works out the new value inside its transaction.
-Every other write leaves the stored value alone, so a save that began before a reply landed can't
-undo the reply.
+A field changes only through the writes in its row. Each works out the new value inside its
+transaction, and every other write leaves the stored value alone. A save that began before a reply
+landed therefore can't undo the reply.
 
-| Field                                    | Changed by                                                                                                                                                                          |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `identity`                               | `writeBase`, `writeSignIn`                                                                                                                                                          |
-| `play`                                   | `writeLinks`                                                                                                                                                                        |
-| `play.plan`                              | `writeLinks` and `writePlan`, and a lower number never replaces a higher one                                                                                                        |
-| `sent`                                   | `writeReply`                                                                                                                                                                        |
-| `signInNumber`, and clearing `isLeaving` | `writeSignIn`                                                                                                                                                                       |
-| Setting `isLeaving`                      | `writeLeaving`                                                                                                                                                                      |
-| `playingAvatarID`                        | `writePlaying`                                                                                                                                                                      |
-| `timeLeftMs`, `repliedAtMs`              | `writeReply`, `writeBase`, `writeSignIn`                                                                                                                                            |
-| `undeliveredMs`                          | The store alone. A write that adds or drops links, or moves `lastStoredID`, adds or takes off those entries' `playedMs`. Only `writeBase` and `writeSignIn` count every entry again |
-| `clockSeenMs`                            | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                                                                                   |
+| Field                        | Changed by                                                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`                   | `writeBase`, `writeSignIn`                                                                                                                                                               |
+| `play`, except the two below | `writeLinks`, `writeBase`, `writeSignIn`                                                                                                                                                 |
+| `play.plan`                  | `writeLinks`, `writePlan`, `writeBase`, `writeSignIn`. A lower number never replaces a higher one in the same history                                                                    |
+| `play.playedUntilMs`         | `writeLinks`, `writeBase`, `writeSignIn`, `writeClock`                                                                                                                                   |
+| `sent`, except the one below | `writeReply`, `writeBase`, `writeSignIn`                                                                                                                                                 |
+| `sent.newsAtMs`              | `writeReply`, `writeBase`, `writeSignIn`, `writeClock`                                                                                                                                   |
+| `signInNumber`               | `writeSignIn`                                                                                                                                                                            |
+| `isLeaving`                  | `writeLeaving` sets it, and `writeSignIn` clears it                                                                                                                                      |
+| `playingAvatarID`            | `writePlaying`                                                                                                                                                                           |
+| `timeLeftMs`                 | `writeReply`, `writeBase`, `writeSignIn`                                                                                                                                                 |
+| `repliedAtMs`                | `writeReply`, `writeBase`, `writeSignIn`, `writeClock`                                                                                                                                   |
+| `undeliveredMs`              | The store, in each write that adds or drops links or moves `lastStoredID`. It adds or takes off those entries' `playedMs`. In `writeBase` and `writeSignIn`, it counts every entry again |
+| `clockSeenMs`                | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                                                                                        |
 
-- `writeBase` and `writeSignIn` also put new `play` and `sent` parts in place, for the avatars they
-  name and no other. `writeSignIn` moves `lastStoredID` for each history in `kept`, and leaves the
-  rest of that avatar alone.
-- `writeClock` moves `repliedAtMs`, and each avatar's `playedUntilMs` and `newsAtMs`, with
-  `clockSeenMs`. A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing.
-  The device then calls `writeClock` and works the write out again.
+- `writeBase` replaces one avatar's three parts, and `writeSignIn` those of each avatar in `bases`.
+  For an avatar in `kept`, `writeSignIn` changes `lastStoredID` alone.
+- A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing. The device then
+  calls `writeClock`, which moves its four times back by the same amount, and works the write out
+  again.
 
 ## Constraints
 
 - Every write is one transaction over all it touches. It lands whole or not at all, also when the
   code throws part of the way. IndexedDB commits what was put before a throw, so its adapter aborts,
   as `runAtomicWrites` does today.
-- `writeLinks` and `writeBase` check the point they were worked out from inside the transaction,
-  with `endedBy` and `isLeaving`, because a reply may land while a save is under way.
-- While `endedBy` or `isLeaving` is set, only `writeBase`, `writeSignIn`, `writeLeaving`,
-  `writeClock` and the removals work. `writeBase` ignores `endedBy`, and answers `ended` for
-  `isLeaving`.
+- A reply may land while a save is under way, so `writeLinks` and `writeBase` check inside the
+  transaction that the avatar is still at the point they were worked out from. If it isn't, they
+  answer `moved`.
+- While an avatar's `endedBy` is set, every write to that avatar answers `ended`, except
+  `writeBase`.
+- While the account's `isLeaving` is set, every write to the account or its avatars answers `ended`,
+  `writeBase` included.
+- Neither mark stops `writeSignIn`, `writeLeaving`, `writeClock` or a removal.
 - `'saved'` survives the game being killed. A power cut may lose the last writes, and never one from
   the middle.
 - `removeSent` never removes an unsent link or a step of an open stage. The delivery loop calls it
