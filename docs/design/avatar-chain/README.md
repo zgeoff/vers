@@ -105,7 +105,7 @@ wait for the owner's go-ahead too.
 ```ts
 // @vers/chain owns the envelope, its hashing and Json. It knows no kind of entry.
 
-const entry = buildEntry({ ...draft, previousID: tipID, stated });
+const entry = buildEntry({ ...draft, previousID: tipEntryID, stated });
 // → { id: '9f2c…', kind: 'close-stage', role: 'closes', version: 7, result: '41ab…', … }
 
 // the same package makes every other hash of an entry, for the device and the prover alike

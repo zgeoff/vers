@@ -38,7 +38,7 @@ interface PlayStore {
   // the open stage's steps in order, sent ones and those from openAvatar included
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<Link>>; // the next request's worth
-  readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning
+  readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
 
   // one link or more, with the state after the last

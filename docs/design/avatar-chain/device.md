@@ -262,14 +262,18 @@ back by the same hour, so play goes on at once.
 - Signing in gets a number, takes the device with every saved history, opens each avatar saved here,
   and saves it all in one write. A device with a session and no saved account signs in before it
   plays.
-- An avatar that keeps its history keeps its play, and sends again from the server's last link. One
-  that is `not-found` counts all its play as unsent.
+- An avatar that keeps its history keeps its play, and sends again from the server's last link. When
+  it's marked, or lacks the links after that one, the sign-in saves the server's state and a notice,
+  as for a new history. An avatar that is `not-found` counts all its play as unsent.
+- An open fight whose start isn't delivered counts as unsent play in every warning and notice.
 - Signing out waits its turn on every avatar. When more fights are unsent than the player was shown,
   it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark and calls
   `leaveDevice`. The web session ends after that. When only that part fails, the form says so, and
   the next page load signs the device in again.
 - After `left`, the device removes the account. The player agreed to lose what was unsent, so that
   needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
+  When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers
+  `signed-in-since` and the web session stays.
 - After `links-missing`, it signs in again and answers `more-unsent`. With no answer, the player
   tries again, or stays by signing in.
 - Each account's play is separate, and another account's sign-in or sign-out never touches it.
@@ -323,7 +327,8 @@ for the other.
   the next sign-in.
 - A sign-out's late reply, after another tab signed in and played: it removes nothing.
 - A server restored without one avatar's history and with another's: both avatars' play lands.
-- A fight that closes between the sign-out warning and its turn: the player is asked again.
+- A fight that closes between the sign-out warning and its turn: the player is asked again. So are
+  they when only a fight that just opened is unsent.
 - A fight taken up on a new device after a step at 10 minutes: it goes on from there, with no wait.
 - [The worked example](#time-by-example), a new account's first start, and two avatars in turn.
 - A clock that jumps an hour back or forward, while playing and while closed.

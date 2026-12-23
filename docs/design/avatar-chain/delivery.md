@@ -137,7 +137,8 @@ interface OpenedAvatar {
   readonly news: News;
 }
 
-type LostPlay = { readonly fights: number; readonly playedMs: number }; // stages closed, and their time
+// the stages whose close is lost, and an open one whose start is. playedMs is their time so far
+type LostPlay = { readonly fights: number; readonly playedMs: number };
 ```
 
 ### What the device reads
@@ -218,17 +219,17 @@ mismatches (id PRIMARY KEY, avatar_id, entry_id, differences jsonb, proved jsonb
 It then lands the links that are left, one by one. It stops at the first that can't land, and keeps
 those before it:
 
-| Check on one link                                                                                                                                                                                       | Answer                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| It isn't intact, or is over 32 KiB. An entry whose `previousID` isn't `tip_entry_id`, or a close with no open entry. A step that doesn't follow `tip_id`, or whose `atMs` is lower than the last step's | `never`, `malformed`            |
-| Its version has no row, as after a restore                                                                                                                                                              | `wait`, `version-not-known-yet` |
-| Its version is below the last entry's                                                                                                                                                                   | `never`, `version-went-back`    |
-| [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                                                             | `never`, `version-expired`      |
-| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                                                        | `never`, `stage-too-long`       |
-| A fact is missing, or its hash differs, while earlier play is unsettled                                                                                                                                 | `wait`, `server-catching-up`    |
-| The same, with everything earlier settled                                                                                                                                                               | `never`, `fact-lost`            |
-| The avatar has 5,000 unsettled entries, or 32 MiB of them                                                                                                                                               | `wait`, `backlog-full`          |
-| The account has less time left than the entry's `playedMs`                                                                                                                                              | `wait`, `not-enough-time`       |
+| Check on one link                                                                                                                                                                                                                                              | Answer                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| It isn't intact, or is over 32 KiB. An entry whose `previousID` isn't `tip_entry_id`. For an avatar's first entry, it must be the history's ID. A close with no open entry. A step that doesn't follow `tip_id`, or whose `atMs` is lower than the last step's | `never`, `malformed`            |
+| Its version has no row, as after a restore                                                                                                                                                                                                                     | `wait`, `version-not-known-yet` |
+| Its version is below the last entry's                                                                                                                                                                                                                          | `never`, `version-went-back`    |
+| [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                                                                                                                    | `never`, `version-expired`      |
+| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                                                                                                               | `never`, `stage-too-long`       |
+| A fact is missing, or its hash differs, while earlier play is unsettled                                                                                                                                                                                        | `wait`, `server-catching-up`    |
+| The same, with everything earlier settled                                                                                                                                                                                                                      | `never`, `fact-lost`            |
+| The avatar has 5,000 unsettled entries, or 32 MiB of them                                                                                                                                                                                                      | `wait`, `backlog-full`          |
+| The account has less time left than the entry's `playedMs`                                                                                                                                                                                                     | `wait`, `not-enough-time`       |
 
 `fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. One that
 a rejection voided does, because the rejection's own notice counts it. A plan is stored when its
@@ -336,8 +337,9 @@ each one a test against the real handlers, in the play simulator or on Postgres.
    and leave what is paid to the prover's steps. Nothing calls it but tests and the simulator.
 3. **End histories.** Add those two calls, and test the handlers directly.
 4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
-   lease, and copy in each `rules_versions` and `content_versions` row that the backup lacks. Take
-   them from the database as it was before the restore, which the runbook keeps.
+   lease, copy in each `content_versions` row that the backup lacks, and replace the whole
+   `rules_versions` table, so that one version is live. Take both from the database as it was before
+   the restore, which the runbook keeps.
 
 ## Decisions
 
