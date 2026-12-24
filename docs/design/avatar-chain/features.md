@@ -200,8 +200,10 @@ type FeatureCallAnswer =
   | { readonly kind: 'bad-input' | 'no-such-avatar' | 'no-such-call' };
 ```
 
-`Player` is [the account that the link found](./delivery.md#who-is-calling). Only the kit looks
-inside a `ListedFeature`.
+A `FeatureContract` is an object of oRPC procedures, each with a zod schema for its input and its
+output. `InputOf` is what a call's handler gets, and `OutputOf` is what it may answer. `RowSchema`
+is a zod schema. `Player` is [the account that the link found](./delivery.md#who-is-calling). Only
+the kit looks inside a `ListedFeature`.
 
 ### Rows
 

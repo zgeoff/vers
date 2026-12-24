@@ -354,7 +354,7 @@ for the other.
 1. **Play, save and send in the simulator.** Add the package with memory ports, the first sign-in,
    the play loop, delivery, reveals, `sendAll`, `finishForUpdate` and carrying on after a restart.
    It needs the game to [take play](./delivery.md#build-steps) and
-   [pay for it](./proving.md#build-steps). Add [the simulator's world and the blast](./verify.md).
+   [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps).
 2. **[Change device](./change-device.md#build-steps).** Add a restored server and the version
    warning with it.
 3. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that

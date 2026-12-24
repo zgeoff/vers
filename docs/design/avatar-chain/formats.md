@@ -1,8 +1,8 @@
 # The exact formats
 
 Use these formats for the entry, and for every hash, written ID, key and roll that the designs in
-this folder store or send. You need them to build `libs/canonical-json`, `replayed/chain` and the
-rules, to reveal a node, to roll a drop, to craft and to sign a yes.
+this folder store or send. You need them to build `libs/canonical-json`, `libs/rolls`,
+`replayed/chain` and the rules, to reveal a node, to roll a drop, to craft and to sign a yes.
 
 An avatar's play is a chain of entries. An **entry** is one link: a stage opened, or a stage closed.
 A **step** marks a moment inside a stage, and hangs from the entry that opened it. A **fact** is
@@ -91,7 +91,7 @@ interface Step {
 ### The keys
 
 ```ts
-// replayed/chain. The keys service calls these on its newest root, and the offline game on the root in
+// libs/rolls. The keys service calls these on its newest root, and the offline game on the root in
 // its save. Each gives 32 bytes, and a key crosses between services as 64 hex characters
 
 deriveStageKey(root, avatarID, closingEntryID);
@@ -170,8 +170,8 @@ info.
   Its source is always the fighter that rolls.
 - A fight's roll starts a sequence. Each later roll with the same message is that RNG's next draw.
 - The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. It is in
-  `replayed/chain`, with the RNG that a fight's rolls use. [The items design](./items.md) says in
-  what order a drop and a craft draw from it.
+  `libs/rolls`, with the RNG that a fight's rolls use. [The items design](./items.md) says in what
+  order a drop and a craft draw from it.
 - A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
   use the raised number, as they do in today's `buildSimulationInput`.
 
@@ -216,7 +216,8 @@ drop 1, and 76, 19 and 53 for the craft.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.
-- `libs/canonical-json` imports `@noble/hashes` alone, and `replayed/chain` imports those two alone.
+- `libs/canonical-json` and `libs/rolls` import `@noble/hashes` alone. `replayed/chain` imports
+  `libs/canonical-json` alone. The keys service can therefore make a key with no replayed code.
 - Refuse to hash a number that isn't a safe integer, an `undefined`, or a string that isn't
   well-formed Unicode.
 - Adding a kind of entry never changes the envelope.

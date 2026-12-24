@@ -371,29 +371,6 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - Count sign-ins, sign-ups, wrong passwords, wrong codes, waits, yeses and refused origins. Count
   each email by how it ended, and alert when one is dropped.
 
-## Copying today's accounts
-
-A command in the accounts service's image does it once, during [the switch](./switch.md#the-switch),
-before the service first starts on its file.
-
-| Today, in Postgres                | In `accounts.db`                                          |
-| --------------------------------- | --------------------------------------------------------- |
-| `users.id`                        | `id`, unchanged                                           |
-| `users.email`, `username`, `name` | The same                                                  |
-| `users.password_hash`             | The same. `Bun.password.verify` reads argon2id and bcrypt |
-| `users.created_at`                | `created_at_ms`                                           |
-| `verifications` of type `2fa`     | `two_factor_secret`                                       |
-
-- Sessions, reset tokens, unfinished codes and `users.seed` stay behind. So do avatars, because the
-  new game starts with none. Everyone signs in once.
-- The command reads the old database in one read-only transaction, and writes the new file in one.
-  It refuses a file that has an account.
-- It writes nothing when an email or a username clashes, or when an authenticator isn't SHA-256 with
-  6 digits and 30 seconds. It then prints the account's ID, and never the row.
-- It ends by reading both sides again, and fails unless every account matches.
-- The old database's address is a secret of that run alone. The pull request after the switch
-  deletes the command and the secret.
-
 ## Tests
 
 | Case                                                                 | What must hold                                       |
@@ -420,8 +397,8 @@ before the service first starts on its file.
 2. **Sign players in.** Add the tables, sign-up, sign-in, the session, `readToken`, `readSession`,
    `signYes` and the email loop.
 3. **Add resets, changes and the authenticator,** for each account page that exists today.
-4. **Copy the accounts,** and add what a restore does. Run the command on a copy of the old
-   database.
+4. **[Copy the accounts](./switch.md#copying-todays-accounts),** and add what a restore does. Run
+   the command on a copy of the old database.
 
 ## Designer's calls and assumptions
 

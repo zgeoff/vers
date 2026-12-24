@@ -238,6 +238,16 @@ export const examples: ReadonlyArray<SoloExample> = [
   },
 ];
 
+// solo/feature. The runner plays the steps in order, for one new avatar
+interface SoloExample {
+  readonly name: string;
+  readonly steps: ReadonlyArray<
+    | { kind: 'call'; feature: string; name: string; sent: Json } // it fills in `yes` itself
+    | { kind: 'fight'; stageID: string }
+    | { kind: 'pass-time'; ms: number }
+  >;
+}
+
 // testing/versions
 compareVersions(await playAll(online), await playAll(offline));
 // → [{ kind: 'one-version-only', version: 'offline', branch: 'solo/quest/src/index.ts:14:8:1' }]

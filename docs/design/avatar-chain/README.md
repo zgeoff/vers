@@ -15,7 +15,7 @@ or what a player can lose.
 | [How vers fits together](./architecture.md)            | Anything. It has the areas, the services and what holds each boundary      |
 | [Run the five services](./services.md)                 | A service's start and stop, its owners, or the offline app's workers       |
 | [What the services ask each other](./service-calls.md) | A call between services, a token or a secret                               |
-| [Sign players in and sign their yes](./accounts.md)    | Sign-in, a session, a token, a player's yes, or the copy of the accounts   |
+| [Sign players in and sign their yes](./accounts.md)    | Sign-in, a session, a token or a player's yes                              |
 | [What an item is](./items.md)                          | A base, an affix, a drop or a craft                                        |
 | [Build a feature](./features.md)                       | Anything in `modules/solo` or `modules/online`, with a shop as the example |
 | [Tell features what happened](./reports.md)            | What reads a report, or a new figure                                       |
@@ -35,7 +35,7 @@ or what a player can lose.
 | [Hits, effects and stats](./engine-effects.md)         | A skill, an effect or a stat                                               |
 | [Try content from the command line](./workshop.md)     | A tool that plays fights, or a content publish                             |
 | [Break the core](./verify.md)                          | An attack on the core, and the test it leaves behind                       |
-| [Move the live game over](./switch.md)                 | The switch, and each later wipe of saved avatars                           |
+| [Move the live game over](./switch.md)                 | The switch, the copy of the accounts, and each later wipe of avatars       |
 
 ## The build order
 

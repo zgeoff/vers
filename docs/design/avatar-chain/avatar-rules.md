@@ -325,7 +325,7 @@ at 0 ms, so it pays nothing.
 
 ## Build steps
 
-They need `replayed/chain` from [the formats](./formats.md) and the stage from
+They need `libs/rolls` and `replayed/chain` from [the formats](./formats.md) and the stage from
 [the engine](./engine.md#build-steps).
 
 1. **Add the state and the build:** the core, the node record, the level curve, the life for each

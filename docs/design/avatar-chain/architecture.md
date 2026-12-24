@@ -21,21 +21,21 @@ online and then offline. The game that is live today runs on Postgres and stays 
 
 ## Areas, by what a mistake costs
 
-| Area                | Owns                                                 | A mistake                | May import                                |
-| ------------------- | ---------------------------------------------------- | ------------------------ | ----------------------------------------- |
-| `modules/replayed`  | Fights, hits, stats, the avatar, what an item is     | Breaks old play for good | `replayed`, `libs`                        |
-| `modules/ownership` | The ledger: who has each item, all money, all holds  | Can't be undone          | `item`, `libs`                            |
-| `modules/play`      | The game's own code: play, pay and reports           | Stops every player's pay | `replayed`, `ledger`, `libs`              |
-| `modules/checker`   | Playing a fight again, in a thread that can be ended | Stops every player's pay | `replayed`, `libs`                        |
-| `modules/keys`      | Making a loot key from the root                      | Gives away later drops   | `libs`                                    |
-| `modules/device`    | Playing, saving and sending on the device            | Loses unsent play        | `replayed`, `libs`                        |
-| `modules/solo`      | Quests, crafting, a shop, and the kit for features   | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
-| `modules/online`    | The market, guilds, ladders                          | Is fixed tomorrow        | The same, and the kit                     |
-| `modules/accounts`  | Sign-in, sessions, signing a player's yes            | Is ordinary              | `libs`                                    |
-| `libs`              | Names, exact JSON and hashes, a yes, the report      | Reaches everyone         | `libs`                                    |
-| `adapters`          | One outside system each                              | Stays inside it          | The module that declares its port, `libs` |
-| `services`, `apps`  | Start-up code. The workshop is an app                | Stops one service        | Everything but each other                 |
-| `testing`           | The simulator of `bun verify`, and other test tools  | Lets a fault through     | Everything, and only tests import it      |
+| Area                | Owns                                                   | A mistake                | May import                                |
+| ------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------- |
+| `modules/replayed`  | Fights, hits, stats, the avatar, what an item is       | Breaks old play for good | `replayed`, `libs`                        |
+| `modules/ownership` | The ledger: who has each item, all money, all holds    | Can't be undone          | `item`, `libs`                            |
+| `modules/play`      | The game's own code: play, pay and reports             | Stops every player's pay | `replayed`, `ledger`, `libs`              |
+| `modules/checker`   | Playing a fight again, in a thread that can be ended   | Stops every player's pay | `replayed`, `libs`                        |
+| `modules/keys`      | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
+| `modules/device`    | Playing, saving and sending on the device              | Loses unsent play        | `replayed`, `libs`                        |
+| `modules/solo`      | Quests, crafting, a shop, and the kit for features     | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
+| `modules/online`    | The market, guilds, ladders                            | Is fixed tomorrow        | The same, and the kit                     |
+| `modules/accounts`  | Sign-in, sessions, signing a player's yes              | Is ordinary              | `libs`                                    |
+| `libs`              | Names, exact JSON, hashes and rolls, a yes, the report | Reaches everyone         | `libs`                                    |
+| `adapters`          | One outside system each                                | Stays inside it          | The module that declares its port, `libs` |
+| `services`, `apps`  | Start-up code. The workshop is an app                  | Stops one service        | Everything but each other                 |
+| `testing`           | The simulator of `bun verify`, and other test tools    | Lets a fault through     | Everything, and only tests import it      |
 
 A **feature** is one folder that adds to the game, such as quests. The **kit** is the package that
 every solo or online feature is built on. The **ledger** is the one record of who owns what. Any

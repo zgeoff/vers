@@ -15,8 +15,7 @@ new game, and the five services run with their files, copies and alerts.
    the new core: the map, the start panel, the fight, its result, the rewards list, the avatar, the
    list of avatars, the shop, sign-in and sign-out. The rewards list reads
    [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
-3. [Copy each account](./accounts.md#copying-todays-accounts) into `accounts.db` once. No avatar
-   moves.
+3. [Copy each account](#copying-todays-accounts) into `accounts.db` once. No avatar moves.
 4. Delete the `-old` services and their contracts, today's engine, `@vers/idle-client`, the Postgres
    code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
    the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
@@ -25,6 +24,29 @@ new game, and the five services run with their files, copies and alerts.
 6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 
 The old Postgres database stays as it is. The owner deletes it when they no longer want it.
+
+## Copying today's accounts
+
+A command in the accounts service's image does it once, during the switch, before the service first
+starts on its file.
+
+| Today, in Postgres                | In [`accounts.db`](./accounts.md#the-tables)              |
+| --------------------------------- | --------------------------------------------------------- |
+| `users.id`                        | `id`, unchanged                                           |
+| `users.email`, `username`, `name` | The same                                                  |
+| `users.password_hash`             | The same. `Bun.password.verify` reads argon2id and bcrypt |
+| `users.created_at`                | `created_at_ms`                                           |
+| `verifications` of type `2fa`     | `two_factor_secret`                                       |
+
+- Sessions, reset tokens, unfinished codes and `users.seed` stay behind. So do avatars, because the
+  new game starts with none. Everyone signs in once.
+- The command reads the old database in one read-only transaction, and writes the new file in one.
+  It refuses a file that has an account.
+- It writes nothing when an email or a username clashes, or when an authenticator isn't SHA-256 with
+  6 digits and 30 seconds. It then prints the account's ID, and never the row.
+- It ends by reading both sides again, and fails unless every account matches.
+- The old database's address is a secret of that run alone. The pull request after the switch
+  deletes the command and the secret.
 
 ## Wiping saved avatars
 
