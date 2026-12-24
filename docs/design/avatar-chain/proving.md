@@ -69,11 +69,68 @@ interface Difference {
 ### Deciding about a held avatar
 
 ```sh
-bun run game:holds                               # each held avatar, its mismatch, version and what differs
-bun run game:decide avatar1 retry                # prove the entry again
-bun run game:decide --version 8 retry            # the same, for every avatar held on version 8
-bun run game:decide --mismatch 41c9 reject --our-bug # reject that entry, and charge the player nothing
+bun holds list                              # each held avatar, the oldest hold first
+bun holds list --version 8                  # those held on version 8 alone
+bun holds retry --mismatch 41c9             # prove that entry again
+bun holds retry --version 8                 # the same, for every avatar held on version 8
+bun holds reject --mismatch 41c9 --our-bug  # reject that entry, and charge the player nothing
 ```
+
+The CLI prints JSON, and a table with `--human`. Its exit codes are
+[the workshop's](./workshop.md#the-commands).
+
+```ts
+// @vers/contract-holds. The CLI's flags, help and exit codes all come from it
+
+const answer = await holds.list({ version: 8 });
+// → { count: 3, holds: [{ mismatchID: '41c9', avatarID: 'avatar1', version: 8, othersOnVersion: 2,
+//     differences: [{ path: 'core.xp', proved: 1200, sent: 1450 }], … }] }
+
+interface Holds {
+  readonly list: (input: ListInput) => ListAnswer;
+  readonly retry: (input: RetryInput) => DecisionAnswer;
+  readonly reject: (input: RejectInput) => DecisionAnswer;
+}
+
+interface ListInput {
+  readonly version?: number; // a rules version. Every version by default
+  readonly limit?: number; // 1 to 200, and 50 by default
+}
+
+type RetryInput = { readonly mismatch: string } | { readonly version: number };
+
+interface RejectInput {
+  readonly mismatch: string;
+  readonly ourBug?: boolean; // the fault is vers's own, so the player pays nothing. False by default
+}
+
+interface ListAnswer {
+  readonly count: number; // every hold that matches, those past the limit included
+  readonly holds: ReadonlyArray<Hold>;
+}
+
+interface Hold {
+  readonly mismatchID: string;
+  readonly avatarID: string;
+  readonly entryID: string;
+  readonly entryKind: Entry['kind'];
+  readonly version: number; // the rules version it was played under
+  readonly othersOnVersion: number; // other avatars held on it now
+  readonly differences: ReadonlyArray<Difference>;
+  readonly heldSince: string; // ISO 8601, in UTC
+  readonly waitingEntries: number; // later ones that wait behind it
+  readonly decision: 'reject' | 'retry' | null; // one that the prover hasn't carried out yet
+}
+
+// written, for the prover to carry out within a minute
+type DecisionAnswer = { readonly decided: ReadonlyArray<string> }; // the mismatches' IDs
+```
+
+| Refusal             | When                                                          | Data                                               |
+| ------------------- | ------------------------------------------------------------- | -------------------------------------------------- |
+| `MISMATCH_NOT_HELD` | The entry isn't held now, or no such mismatch exists          | The mismatches held now, up to 50, and their count |
+| `VERSION_NOT_HELD`  | `retry --version` named a version with no hold left to decide | The versions that have one                         |
+| `HOLD_DECIDED`      | The prover hasn't carried out an earlier decision on it yet   | That decision                                      |
 
 ## Constraints
 
@@ -101,9 +158,22 @@ bun run game:decide --mismatch 41c9 reject --our-bug # reject that entry, and ch
 
 **A held avatar:**
 
-- An agent hears of it first, and shows the owner what differs.
-- `game:decide` writes the decision, and the prover carries it out. A rejection names the mismatch
-  that the person looked at. The command and the prover both refuse one whose entry isn't held now.
+- An agent hears of it first. It runs `bun holds list`, and tells the owner what differs and whose
+  fault it looks like.
+- Say in the help of `list` how to judge that. Many avatars held on one version, with the same
+  paths, point at vers. A single avatar whose `sent` is better than `proved` points at the player,
+  and doesn't prove it.
+- Describe each command as [the workshop does](./workshop.md#constraints), for an agent that has
+  never seen vers. Say in the help of `retry` and `reject` that the owner has to approve.
+- `list` uses the read-only 1Password item that the repo's scripts have, and needs no approval.
+- `retry` and `reject` open an item of their own, for a database role that can write a decision on a
+  mismatch, and nothing more. The owner makes both, in a vault that no service account can read, so
+  each decision waits for the owner's tap.
+- `retry` and `reject` write the decision, and the prover carries it out. Both the command and the
+  prover refuse a mismatch whose entry isn't held now.
+- `@vers/contract-holds` and `@vers/holds-cli` are `server-only`, and apart from
+  [the workshop](./workshop.md#commands-that-stay-out). The CLI's procedures call
+  `@vers/game-store`, in the CLI's own process. The root `holds` script runs it by its path.
 - A rejection voids that entry and every later one, starts a new history, and leaves settled entries
   and grants alone. It drops the open stage with `dropOpenStage`, which charges what leaving costs
   unless the fault is vers's own.
@@ -123,8 +193,8 @@ bun run game:decide --mismatch 41c9 reject --our-bug # reject that entry, and ch
 
 - Count each hold, by rules version, and each retry, by reason. Gauge the unsettled entries, the age
   of the oldest and the held avatars.
-- Alert an agent on a held avatar, on a fifth failure in a row, and on 3 holds of one version within
-  an hour, which points at a bad release.
+- Name `bun holds list` in each alert about a hold. Alert an agent on a held avatar, on a fifth
+  failure in a row, and on 3 holds of one version within an hour, which points at a bad release.
 
 ## What a cheat can try
 
@@ -159,6 +229,8 @@ a fight paid twice.
   the device until the hold ended.
 - A rejection of a mismatch that a sign-out has voided changes nothing.
 - A retry by version releases every avatar held on it, and no other.
+- Each refusal comes through the CLI with its exit code and its data. The role for decisions can't
+  change anything else, and the read-only one can't decide.
 - The longest stage that the content allows is proved within the deadline.
 
 ## Build steps
@@ -169,14 +241,15 @@ for leasing, settling, holding and rejecting to `@vers/game-store`.
 1. **Prove and pay.** Add the prover process, its threads and settlement. With the device's first
    step, the simulator then plays a whole fight, and an agent drives it with
    [`bun verify`](./verify.md#the-commands).
-2. **Hold.** Add the second run, the hold, `game:holds`, `game:decide ... retry`, the metrics and
-   the alerts. An agent sees a held fight with `bun verify simulator read-player`.
-3. **Reject.** Add rejections, once delivery can end histories. The device's third step then runs
-   today's scenarios against all of it.
+2. **Hold.** Add the second run, the hold, `bun holds list`, `bun holds retry`, the metrics and the
+   alerts. The owner makes the role and the 1Password item that a decision needs. An agent sees a
+   held fight with `bun verify simulator read-player`.
+3. **Reject.** Add rejections and `bun holds reject`, once delivery can end histories. The device's
+   third step then runs today's scenarios against all of it.
 
 ## Decisions
 
-- **Until vers has players, a person decides on every mismatch.** An agent looks first.
+- **Until vers has players, the owner decides on every mismatch.** An agent looks first.
 - **Leaving a losing fight is allowed,** because a detector can see it. The first version stores
   what the detector needs.
 
@@ -188,6 +261,9 @@ for leasing, settling, holding and rejecting to `@vers/game-store`.
   plays the largest stage on Fly's smallest machine, and lowers the event limit if that takes over
   15 seconds with no burst left. Turned down: stages of up to a day that the prover stops and
   resumes, which needs a saved engine state.
+- **No command plays a held fight again.** `fight explain` makes its own seed and plays the working
+  copy's rules, and a released rules file reports no hits. `bun holds list` shows what differs, down
+  to the step.
 - **Records are rows of JSON, read through the rules.** A new system then needs no migration.
 
 ## Accepted risks
@@ -198,9 +274,7 @@ for leasing, settling, holding and rejecting to `@vers/game-store`.
 ## Builder decides
 
 - How the processes start and scale, and how one wakes the other. The prover also looks for due
-  avatars once a minute, so a lost wake costs only a wait.
-- Which `server-only` package holds the two commands.
-  [They stay out of the workshop](./workshop.md#commands-that-stay-out).
+  avatars and for decisions once a minute, so a lost wake costs only a wait.
 
 ## Out of scope
 

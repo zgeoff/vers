@@ -343,8 +343,8 @@ meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
 
 ## Commands that stay out
 
-`game:holds` and `game:decide` belong to [the prover](./proving.md), in a `server-only` package
-beside it. They decide what a real player keeps, and no fight command may touch a player.
+`bun holds` has [a contract and a CLI of its own](./proving.md#deciding-about-a-held-avatar), both
+`server-only`. It decides what a real player keeps, and no workshop command may touch a player.
 
 ## Tests
 
