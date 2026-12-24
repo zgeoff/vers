@@ -331,9 +331,8 @@ the port.
 
 **Step 3, `@vers/chain`, can start at once.** Every other step waits for
 [the version gap](./version-gap.md) to close and for "Make the rules portable" in
-[the versions design](./rules-versions.md#build-steps). Main works after each step, and nothing
-plays by the new rules until the delivery design is built. A step that changes the engine's bytes
-gives today's game an ordinary new version.
+[the versions design](./rules-versions.md#build-steps). Main works after each step, and players play
+by none of it before the switch. A step that changes the engine's bytes makes a new version.
 
 1. **Move the XP rules.** Create `@vers/avatar-rules` with the level curve, life for each level, the
    starting weapon, the XP for a win and the loss on a defeat. Every caller imports them from there.
@@ -350,7 +349,8 @@ gives today's game an ordinary new version.
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer
    `unknown-activity` when the field is missing. Publish nothing yet.
-6. **Add the two rules and the table,** and the rules doc with its check.
+6. **Add the two rules, the table,** the rules doc and its check. [The workshop](./workshop.md) then
+   pays by these rules, so an agent can see what a change to one does.
 7. **Add `@vers/rules-bundle`:** the `Rules` functions, every
    [shared chain](./rules-versions.md#what-the-shared-chains-prove) with its recorded results, and
    `bun run rules:record`. Set `LOWEST_APP_NUMBER` to 1, and add its test. Run the chains in Bun;

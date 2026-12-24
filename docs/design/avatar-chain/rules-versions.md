@@ -2,8 +2,9 @@
 
 A rules version is everything that can change a result, under one number. Its code is one built file
 that never changes, and the device and the server run the same rules from it. Read here how a
-version is made and kept, how each side runs it, and how the owner changes a number in the content.
-Find the entry and the `RulesFiles` port in the [overview](./README.md).
+version is made and kept, and how each side runs it. [The workshop](./workshop.md) covers how the
+owner changes a number in the content. Find the entry and the `RulesFiles` port in the
+[overview](./README.md).
 
 ## Shape
 
@@ -140,38 +141,6 @@ interface FileResults {
 }
 ```
 
-## Changing a number in the content
-
-The owner tunes the game with three commands. None needs a release or a code change.
-
-1. Run `bun run content:pull`. It writes the live content to `content.json`, which git ignores.
-2. Change the number in that file, such as an enemy's life.
-3. Run `bun run content:check`. Within 10 seconds, it prints the live content beside the new one:
-   the share of fights won, their length, and the XP and drops they pay. When the change breaks
-   something, it lists every failure.
-4. Run `bun run content:publish`. It runs the check again, gives the content the next version
-   number, makes it live and prints the number.
-5. Reload the game, wait for the map to refresh, and start a fight yourself. Auto-retry keeps the
-   old content for every fight that it starts.
-6. Compare the version in the game's status line, such as "Content 8", with the number that the
-   publish printed. If you started before the map had refreshed, the line shows the older number.
-   Stop that fight and start another.
-
-To undo a publish, run `bun run content:pull 7` to get the content of version 7, then publish that.
-The commands read the database's address from 1Password.
-
-**The check:**
-
-- It plays each activity through a start and a close, against each enemy pool, at the lowest and the
-  highest difficulty. The avatar's level is the difficulty, and both contents use the same 20 seeds.
-- A failure is a start or a close that the rules refuse, a crash, or a fight that ends at the
-  longest time or the event limit. The check then skips the other seeds for that pool and
-  difficulty.
-- A largest possible fight whose opening or closing entry would be over 32 KiB is a failure too.
-- Content with no activities passes with nothing played. When only the new content has activities,
-  the check prints its side alone.
-- It names the activity, pool, difficulty and reason of each failure. Any failure stops the publish.
-
 ## How a version is made
 
 The author of a change never picks a number, and never edits a released file.
@@ -182,8 +151,8 @@ The author of a change never picks a number, and never edits a released file.
 2. On main, the release builds the file once. When its hash is the current one, it stops here.
 3. It uploads the file and its results to the bucket, under the hash.
 4. The server loads the file from the bucket, and plays the shared chains in its own binary.
-5. The release runs the content check on the live content with the new file, and then adds a row.
-   The version is now live.
+5. The release runs [the content check](./workshop.md#changing-a-number-in-the-content) on the live
+   content with the new file, and then adds a row. The version is now live.
 
 **The app number.** `@vers/rules-bundle` holds `LOWEST_APP_NUMBER`. The author raises it when an
 older app can't use the file, because a function of `Rules` changed or it needs more from its host.
@@ -223,8 +192,9 @@ new number at an older file.
 - Changing the weapon's damage, life per level, an encounter roll or XP gives the file another hash.
   A test makes each change in a copy and checks it. Once the file holds the avatar's rules, the same
   goes for an item roll and the map.
-- A function that plays a fight or builds its input is exported only by the hashed entry point. The
-  XP rules are hashed too, and other code may import them to show a level or add up XP.
+- A function that plays a fight or builds its input is exported only by the hashed entry point, and
+  by `@vers/rules-bundle/workshop`, which a lint rule lets the workshop alone import. The XP rules
+  are hashed too, and other code may import them to show a level or add up XP.
 - A stage opens, plays, closes and rolls its loot under one version. Every other entry made while it
   is open uses that version too, except a start.
 - A start always uses the newest version that is ready on the device. Over an open stage, the close
@@ -305,9 +275,11 @@ Main works after each step. The first five change today's model, and the sixth n
      the deploy.
    - Delete the content digest check, which asks for a new content version when code changes. A test
      of recorded item rolls and node contents takes its place.
-   - Add `content:pull` and `content:check`. Make `content:publish` number the version, and refuse a
+   - Add [the workshop](./workshop.md#build-steps), with its fight commands, and with its content
+     commands in place of today's `content:publish`. Publishing numbers the version, and refuses a
      stale file in the transaction that moves today's pointer. Until step 6, the check plays today's
      fight, which has no entries to measure, and stops each one at 30 minutes of play.
+   - Add [the `workshop` target](./verify.md#check-the-workshop) to `bun verify`.
    - Show the running fight's content version in the status line that says what is saved, from the
      fight's first moment. Take it from the fight's own activity, never from the map or the live
      version.
@@ -326,9 +298,9 @@ Main works after each step. The first five change today's model, and the sixth n
    delete the provider apps, their deploy step and their contract. The replay stays inside today's
    transaction until today's path is deleted.
 6. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions`, and
-   play the shared chains in every place in the table. The content check now plays the rules file,
-   and a publish moves today's content pointer in the same transaction as the row. The owner
-   publishes the first content with activities. Nothing plays under it until
+   play the shared chains in every place in the table. The workshop's content check now plays the
+   rules file, and a publish moves today's content pointer in the same transaction as the row. The
+   owner publishes the first content with activities. Nothing plays under it until
    [the game switches over](./README.md#switching-the-game-over).
 7. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
    device design wires them in.

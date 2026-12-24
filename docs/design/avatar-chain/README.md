@@ -50,28 +50,33 @@ flowchart LR
 | [Play a fight event by event](./engine.md)         | How the engine plays a stage: its clock, the order of events and how a fight ends     |
 | [Skills and effects](./engine-effects.md)          | What a fighter is, and where a new skill, effect or stat plugs in                     |
 | [What the device saves](./device-store.md)         | The device's storage port, and every row it holds                                     |
+| [The workshop](./workshop.md)                      | How the owner and agents try content, explain a fight and publish                     |
+| [Break the new core](./verify.md)                  | How an agent plays the new core through `bun verify`, and how a fault becomes a test  |
 
 Build them in this order:
 
 1. "Publish content without a release" from the versions design, then
    [Close the version gap](./version-gap.md), then "Make the rules portable" from the versions
-   design. `@vers/chain`, from the rules design, needs none of them and can start at once.
+   design. The first of these starts [the workshop](./workshop.md). `@vers/chain`, from the rules
+   design, needs none of them and can start at once.
 2. Every other step of the rules design. The versions design's two steps that store and load today's
    file may land beside them.
 3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
 4. "Try the risky parts" from the delivery design.
 5. The rest of [delivery](./delivery.md#build-steps), [proving](./proving.md#build-steps) and
    [the device](./device.md#build-steps). Players never reach any of it: each part is tested in the
-   play simulator, on Postgres or in a test page.
+   play simulator, on Postgres or in a test page, and an agent plays it through
+   [`bun verify`](./verify.md).
    1. Delivery's second step, then proving's first, then the device's first. A whole fight now
-      plays.
+      plays, and `bun verify` gains the simulator.
    2. The third step of [the engine](./engine.md#build-steps), then proving's second and the
       device's second.
    3. Each one's third step, in the order delivery, proving, device.
    4. Delivery's fourth step, and the device's fourth.
 6. [Switch the game over](#switching-the-game-over), which is the engine's fourth step too.
 
-The engine's first two steps wait for nothing, and run beside parts 1 to 4.
+The engine's first two steps wait for nothing, and run beside parts 1 to 4. The
+[workshop's build steps](./workshop.md#build-steps) list what an agent can drive after each part.
 
 **When the build shows that a design is wrong,** the builder corrects the doc in the same pull
 request. They may change tables, the lock order and internal names, and say so there. They ask
@@ -169,6 +174,7 @@ interface Step {
 
 ```ts
 // @vers/avatar-rules owns these types, because its rules are the caller. @vers/idle-core implements them.
+// The engine's own createStage can also report each hit, which the engine's design covers.
 // A name that ends in Milli counts thousandths of a point, so 220 life is 220,000.
 
 const stage = createStage(input);

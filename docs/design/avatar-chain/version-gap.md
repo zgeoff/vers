@@ -62,8 +62,9 @@ const BuildSnapshotSchema = z.object({ xp: z.int() });
 - Changing the weapon's damage, life per level, an encounter roll or XP gives the version another
   hash. Here XP means the level curve, the XP for a completed fight and the loss on a defeat. The
   functions that add up recorded XP stay outside.
-- A function that plays a fight or builds its input is exported only by the hashed entry point. The
-  test corpus keeps its own export, as test code.
+- A function that plays a fight or builds its input is exported only by the hashed entry point, and
+  by one that a lint rule lets [the workshop](./workshop.md) alone import. The test corpus keeps its
+  own export, as test code.
 
 **When a version ends:**
 

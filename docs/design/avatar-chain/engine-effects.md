@@ -149,6 +149,8 @@ next skill.
 
 **Effects:**
 
+- `applyDamage` and `addModifiers` [report what they did](./engine.md#the-report-of-a-fight), when
+  someone asked. A call added to `Fight` that changes a fighter reports it too.
 - An effect changes a fight only through `Fight`. It keeps no state of its own between calls: what
   it needs later goes in the note.
 - `applyDamage` and `addModifiers` do nothing to a dead fighter.

@@ -67,6 +67,49 @@ interface FighterSnapshot {
 An enemy of `EncounterDefinition` has `lifeMilli`, and its attack has `minDamageMilli` and
 `maxDamageMilli`.
 
+### The report of a fight
+
+[The workshop](./workshop.md) explains a fight from what the engine reports as it plays.
+
+```ts
+// @vers/idle-core
+
+const stage = createStage(input, { onMoment: (moment) => moments.push(moment) }); // leave it out for no report
+
+type FightMoment =
+  | { readonly kind: 'wave-began' | 'wave-cleared'; readonly atUs: number; readonly wave: number }
+  | {
+      readonly kind: 'skill-used';
+      readonly atUs: number;
+      readonly sourceID: string;
+      readonly skillID: string;
+    }
+  | {
+      readonly kind: 'damage'; // each loss of life through applyDamage
+      readonly atUs: number;
+      readonly sourceID: string;
+      readonly skillID: string; // 'reaction' for a reaction
+      readonly effectID: string;
+      readonly targetID: string;
+      readonly lostMilli: number;
+      readonly leftMilli: number;
+    }
+  | {
+      readonly kind: 'modifiers-changed'; // added, replaced or ended
+      readonly atUs: number;
+      readonly fighterID: string;
+      readonly key: string;
+      readonly modifiers: ReadonlyArray<Modifier>; // with their sources; none once they end
+    }
+  | {
+      readonly kind: 'life-cut';
+      readonly atUs: number;
+      readonly fighterID: string;
+      readonly leftMilli: number;
+    } // by a lower maximum
+  | { readonly kind: 'died'; readonly atUs: number; readonly fighterID: string };
+```
+
 ## Constraints
 
 **The clock:**
@@ -150,6 +193,19 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 - No engine state is ever saved. After a restart, a device or the prover makes the stage again and
   plays it from its start.
 
+**The report:**
+
+- Asking for a report never changes a fight. The steps, the outcome, the snapshots, every roll and
+  the count of work are the same with it and without it. No hash, entry or step holds any of it.
+- With no listener, the engine builds no moment.
+- The loop and `Fight` report. A new effect, skill or target needs no reporting code.
+- The engine reports each moment as it happens, in the fight's order, however the calls to `advance`
+  are cut. The listener gets plain data and can't reach the fight. When it throws, the error reaches
+  whoever called `advance`.
+- The listener is an option of `createStage`, and never part of `StageInput`, because an open stage
+  stores its input. The rules file's `createStage` takes no listener, and neither the device nor the
+  prover asks for a report.
+
 **Ending:**
 
 - A stage plays at most 1,000,000 events. Every entry taken from the queue counts, the dropped ones
@@ -199,6 +255,9 @@ These changes then apply once, when the engine goes in:
 - **Cutting the calls:** one call to the end, a call for each millisecond, and random cuts with
   snapshots at random moments give the same steps and outcome. Include a fight where the maximum
   life drops and returns.
+- **The report changes nothing:** 3,000 fights, the fight with modifiers, poison and a slow, and
+  random cuts of both give the same steps, outcome and count of work with a listener and without.
+  The avatar's life at the start, less its reported damage and cuts, is its life at the end.
 - **Exact speed:** a skill at 9.999 a second is used 71,992 times in 2 hours, and one at 10 is used
   72,000 times. The slowed swing in the example under "Speed" lands at 1,400,000 µs.
 - **Every rule under "The order of events" and "The dead",** each with events that fall on the same
@@ -224,12 +283,13 @@ Main works after each step, and players see none of it until the switch.
    `first-enemy`, `in-turn` and `damage`. Only tests reach it. Give it plain fighters, waves and a
    seed as input, so it needs no type from the avatar's rules. Compare it with today's engine. It
    needs nothing that isn't on main, so it can start at once.
-2. **Add stats, modifiers and reactions,** the test that adds kinds, the count of work, and a corpus
-   of its own: each fight in today's, played once as a stage.
+2. **Add stats, modifiers and reactions,** [the report](#the-report-of-a-fight), the test that adds
+   kinds, the count of work, and a corpus of its own: each fight in today's, played once as a stage.
 3. **Put it behind `createStage`,** with the snapshot, the outcome's cause, and thousandths in
-   `Build` and the encounter. Make the content check fail on `event-limit`. When you reach the
-   timing run, ask the owner for the Fly machine. Until then, the event limit stands on the trial's
-   numbers.
+   `Build` and the encounter. Make the content check fail on `event-limit`. Move
+   [the workshop](./workshop.md#build-steps) to this engine, with its answers that need the report.
+   An agent can then ask why a build lost, hit by hit. When you reach the timing run, ask the owner
+   for the Fly machine. Until then, the event limit stands on the trial's numbers.
    - Wait for every step of [the avatar's rules](./avatar-rules.md#build-steps), because this one
      records the shared chains again. It replaces that design's comparison of `createStage` with
      today's corpus.
@@ -266,6 +326,9 @@ which builds the first screen. The first whole fight, in the simulator, waits fo
 - **A limit on events as well as on time,** because one skill can book many. In the trial, 1,000,000
   events took 0.8 to 1.0 seconds of CPU with 60 modifiers on the avatar, poison and slows, and 1.2
   to 1.4 with 200. Times 16, the first is 13 to 16 seconds, so the run on Fly may lower the limit.
+- **The report adds nothing to a fight that doesn't ask.** In a trial of 3,000 fights, every result
+  was the same with a listener and without, and the damage added up to the life lost. A fight had
+  150 moments on average and 386 at most, and 1,000 fights took about 0.4 seconds either way.
 - **The heaviest fight costs about what it does today.** It had 340 events and took 1.5 ms of CPU,
   against 1.3 ms on today's engine. With 60 modifiers, poison and a slow, it had 1,891 events and
   took 2.5 ms.
@@ -283,5 +346,5 @@ which builds the first screen. The first whole fight, in the simulator, waits fo
 
 ## Out of scope
 
-- A report of every hit, for the tuning tool and for numbers on screen. Each change already goes
-  through `Fight`, so that is the place to add it.
+- Hit numbers on screen. They need the listener in the `Rules` functions, which raises
+  `LOWEST_APP_NUMBER`, and a way from the device's loop to the page.

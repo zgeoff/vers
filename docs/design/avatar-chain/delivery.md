@@ -336,7 +336,8 @@ each one a test against the real handlers, in the play simulator or on Postgres.
    The tables are settled only then.
 2. **Take play.** Add the contract, the tables, `@vers/game-store`, and the `game` service with its
    play process and every call but `leaveDevice` and `confirmTold`. Test what is stored and voided,
-   and leave what is paid to the prover's steps. Nothing calls it but tests and the simulator.
+   and leave what is paid to the prover's steps. Only tests and the simulator call it, and an agent
+   drives it once [the device's first step](./device.md#build-steps) lands.
 3. **End histories.** Add those two calls, and test the handlers directly.
 4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
    lease, copy in each `content_versions` row that the backup lacks, and replace the whole

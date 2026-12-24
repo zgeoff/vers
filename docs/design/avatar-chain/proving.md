@@ -167,9 +167,10 @@ They follow the second step of [the delivery design](./delivery.md#build-steps).
 for leasing, settling, holding and rejecting to `@vers/game-store`.
 
 1. **Prove and pay.** Add the prover process, its threads and settlement. With the device's first
-   step, the simulator then plays a whole fight.
+   step, the simulator then plays a whole fight, and an agent drives it with
+   [`bun verify`](./verify.md#the-commands).
 2. **Hold.** Add the second run, the hold, `game:holds`, `game:decide ... retry`, the metrics and
-   the alerts.
+   the alerts. An agent sees a held fight with `bun verify simulator read-player`.
 3. **Reject.** Add rejections, once delivery can end histories. The device's third step then runs
    today's scenarios against all of it.
 
@@ -198,7 +199,8 @@ for leasing, settling, holding and rejecting to `@vers/game-store`.
 
 - How the processes start and scale, and how one wakes the other. The prover also looks for due
   avatars once a minute, so a lost wake costs only a wait.
-- Where the two commands live. The package must be `server-only`.
+- Which `server-only` package holds the two commands.
+  [They stay out of the workshop](./workshop.md#commands-that-stay-out).
 
 ## Out of scope
 
