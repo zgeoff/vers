@@ -1,0 +1,200 @@
+# Tell features what an avatar did
+
+When the game pays for a stage of a fight, it writes a report: how many of each enemy died, when it
+was played, and what the avatar wore. Quests, ladders and a codex are built from reports, and never
+from what a device says. Every feature reads each report once, in the order that the avatar played.
+
+## Shape
+
+```mermaid
+flowchart LR
+  S["settled stage"] -->|"one transaction"| G[("game.db: play's reports")]
+  G -->|"every second"| K["the kit's copy, in features.db"]
+  K --> Q["quest: onReport"]
+  K --> L["ladder: onReport"]
+  Q -->|"sendReport"| K
+```
+
+## Contracts
+
+### Reading one
+
+```ts
+// solo/quest. Kills count when the report is from after the player took the quest
+const onReport = (
+  report: Report,
+  { rows, sendReport }: ReportedAvatar<QuestRow, 'quest'>,
+): undefined => {
+  rows.updateAll((row, questID) => {
+    if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
+    const kills = row.kills + sumFigures(report, 'fight/kills', 'rat');
+    if (row.kills < 5 && kills >= 5) {
+      sendReport([{ name: 'quest/finished', subject: questID, amount: 1 }]);
+    }
+    return { ...row, kills };
+  });
+};
+
+// libs/report
+declare function sumFigures(report: Report, name: FigureName, subject: string): number;
+
+interface Report {
+  readonly stream: string; // 'play', or the folder of the feature that sent it
+  readonly avatarID: AvatarID;
+  readonly number: number; // 1, 2, 3… for each stream and avatar, with no gap
+  readonly playedAtMs: number;
+  readonly figures: ReadonlyArray<Figure>; // 1 to 200, or none for a stage with nothing to count
+  readonly worn: ReadonlyArray<Worn>; // what the stage was opened with
+}
+
+interface Figure {
+  readonly name: FigureName; // 'fight/kills'. A generated list, so a misspelt one won't compile
+  readonly subject: string; // what was counted, such as the kind of enemy. '' when there is one thing
+  readonly amount: number; // a whole number from 0 up
+}
+
+interface Worn {
+  readonly itemID: ItemID;
+  readonly class: ItemClass;
+  readonly lentBy: Lender | null; // null for the avatar's own
+}
+
+// libs/report. A figure that a feature may send, under its own name alone
+type OwnFigure<ID extends string> = Figure & { readonly name: `${ID}/${string}` };
+```
+
+A figure is one number about something that happened. Its reader decides whether to add amounts up
+or to keep the best one.
+
+### Writing one
+
+```ts
+// modules/play. Used in the transaction that settles the entry that closed a stage
+interface ReportsTransaction {
+  readonly add: (settled: {
+    readonly entry: PlayedEntry;
+    readonly figures: ReadonlyArray<Figure>; // the checker's, never the device's
+  }) => void;
+}
+```
+
+A feature sends one with `sendReport`, inside `onReport`. The kit gives it the feature's folder as
+its `stream` and the next `number`, and copies `avatarID`, `playedAtMs` and `worn` from the report
+in hand. A feature can't state any of them.
+
+### The tables
+
+```sql
+-- game.db. The position is the `after` of readReports
+CREATE TABLE reports_play (position INTEGER PRIMARY KEY AUTOINCREMENT, avatar_id TEXT NOT NULL,
+  number INTEGER NOT NULL, report TEXT NOT NULL, saved_at_ms INTEGER NOT NULL,
+  UNIQUE (avatar_id, number)) STRICT;
+
+-- features.db. Play's reports and the features' own, in one order
+CREATE TABLE feature_reports (position INTEGER PRIMARY KEY AUTOINCREMENT, stream TEXT NOT NULL,
+  avatar_id TEXT NOT NULL, number INTEGER NOT NULL, report TEXT NOT NULL) STRICT;
+-- the last number given in each stream, because a report that everyone has read is removed
+CREATE TABLE feature_numbers (stream TEXT NOT NULL, avatar_id TEXT NOT NULL,
+  number INTEGER NOT NULL, PRIMARY KEY (stream, avatar_id)) STRICT;
+-- how far each feature has read in feature_reports. The row 'play' says how far the kit has copied
+CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL) STRICT;
+```
+
+## Constraints
+
+**When a report is written:**
+
+- Settling an entry that closes a stage adds one report. No other entry adds one.
+- `playedAtMs` is the entry's `deviceAtMs`. When it is before the avatar's last report, take that
+  one's time. When it is after the time that the entry landed, take the time that it landed.
+- A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
+  that the server had stored before then never counts, because its time is no later than when it
+  landed.
+- A report says what was true when the stage was played. A reader never asks the ledger what is true
+  now to make sense of one.
+
+**Copying from the game:**
+
+- One loop in the kit calls [`readReports`](./service-calls.md#calls-between-services) with the
+  position in the row `play`, for 500 at a time. It calls again at once after a full page, and 1
+  second after any other.
+- One transaction saves the page and moves `play`. A page that comes twice is therefore saved once.
+- On `unknown`, the kit waits 1 second, then twice as long each time, up to 1 minute.
+
+**Reading once:**
+
+- The kit hands a feature up to 100 reports in one transaction, in order of position. That
+  transaction saves the feature's rows, the reports that it sent and its cursor.
+- When `onReport` throws, the kit undoes the transaction. It then hands over the same reports one at
+  a time, each in a transaction of its own, up to the one that throws.
+- The kit tries that report again after 1 second, then waits twice as long each time, up to 5
+  minutes. The feature reads nothing past it, so no count is ever wrong. Other features keep
+  reading.
+- Between two transactions, the kit lets waiting calls run.
+- A new feature starts after the last report that exists.
+- A feature gets every stream but its own. [A lint rule](./walls.md#lint-rules) keeps it from using
+  another feature's, unless its folder is named for both.
+
+**Keeping:**
+
+- The kit removes a report from `feature_reports` once every feature's cursor has passed it.
+- The game removes a report that is over 30 days old, once a call to `readReports` in the same run
+  has asked for what comes after it.
+- After [a restore](./sqlite.md#constraints), `features.db` is never ahead of `game.db`. Each
+  feature then reads what it had not saved, from the game's copy.
+- A wipe empties these tables on both sides in one release.
+
+**Metrics and alerts:** gauge how many reports each feature is behind and the age of the oldest one.
+Count each throw by feature. Alert an agent when a feature is more than 10 minutes behind.
+
+## Tests
+
+| Case                                                               | What must hold                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| The features service is killed at each save of a pass              | Each report counts once                                                    |
+| A page's reply is lost, and the page comes again                   | The same                                                                   |
+| `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on             |
+| A quest finishes in the same batch as five more fights             | One `quest/finished`, with the time and gear of the fight that finished it |
+| A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
+| A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
+| `features.db` is restored from an hour earlier than `game.db`      | Every quest ends as it would have                                          |
+| Two features and a joint one read one fight                        | The joint one sees play's report before the feature's                      |
+| The same examples run online and offline                           | The reports and rows are equal                                             |
+
+## Build steps
+
+1. **Write play's reports,** in the transaction that settles a stage, and serve `readReports`.
+2. **Copy and hand over,** with the kit and a planted feature that counts kills.
+3. **Let features report,** with the first quest and a planted joint folder.
+
+Steps 1 and 2 come when the online game first pays for a fight.
+
+## Designer's calls and assumptions
+
+- **The kit keeps its own copy of the reports.** One loop then asks the game, however many features
+  there are, and play's reports and the features' own come in one order.
+- **A cursor and the rows are saved together,** so a feature needs no code for a report that comes
+  twice.
+- **A report that throws stops its feature for every avatar.** Turned down: skipping the avatar,
+  which needs a cursor for each avatar and feature. Nothing is lost, and the feature catches up once
+  it is fixed.
+- **A feature reports only from `onReport`.** No feature yet reports something that no play caused.
+  The first feature that does must settle the time and gear of such a report.
+- **Assumes that asking every second is soon enough.** A quest's count then shows about a second
+  after the fight is paid.
+
+## Accepted risks
+
+- **A fight from just before a quest was taken can count,** when the server hadn't stored it yet.
+  The fight was real.
+- **A device whose clock runs behind can miss kills for a new quest.** The player sees the count
+  stand still, and it moves again once the device's time passes the time that the quest was taken.
+
+## Builder decides
+
+- Column names beyond these, page sizes in tests, and how the loop is woken in a test.
+
+## Out of scope
+
+- What each figure of the core means, which belongs to [the engine](./engine.md).
+- A report's part in seasons, which `ladders-and-seasons.md` designs.

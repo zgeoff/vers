@@ -1,0 +1,109 @@
+# Move the live game over
+
+One pull request moves the live game to the new core and deletes what it replaces, so the two never
+run side by side. Later changes to stored play wipe every avatar, until the owner says that they're
+attached to one. Vers counts as having no players, so accounts are the only old data that is
+converted.
+
+## The switch
+
+Merge it once [the blast](./verify.md#the-blast) has passed its bar, the owner would rather play the
+new game, and the five services have been tried with their files, copies and alerts.
+
+1. Before the merge, the owner publishes the first content with activities, which today's game
+   ignores.
+2. [Copy each account](#copying-todays-accounts) into `accounts.db`, just before the accounts
+   service first starts on that file. No avatar moves.
+3. Start the five services, and point the web service at the `game`, `features` and `accounts`
+   services. These screens work on the new core: the map, the start panel, the fight, its result,
+   the rewards list, the avatar, the list of avatars, the shop, sign-in and sign-out. The rewards
+   list reads [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
+4. Delete the `-old` services and their contracts, today's engine, `@vers/idle-client`, the Postgres
+   code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
+   the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
+   too.
+5. Have the new app delete the old game's database in the browser.
+6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
+
+The old Postgres database stays as it is. The owner deletes it when they no longer want it.
+
+## Copying today's accounts
+
+A command in the accounts service's image copies the accounts once, during the switch, just before
+the service first starts on its file.
+
+| Today, in Postgres                | In [`accounts.db`](./accounts.md#the-tables)              |
+| --------------------------------- | --------------------------------------------------------- |
+| `users.id`                        | `id`, unchanged                                           |
+| `users.email`, `username`, `name` | The same                                                  |
+| `users.password_hash`             | The same. `Bun.password.verify` reads argon2id and bcrypt |
+| `users.created_at`                | `created_at_ms`                                           |
+| `verifications` of type `2fa`     | `two_factor_secret`                                       |
+
+- Sessions, reset tokens, unfinished codes and `users.seed` stay behind. So do avatars, because the
+  new game starts with none. Everyone signs in once.
+- The command reads the old database in one read-only transaction, and writes the new file in one.
+  It refuses a file that has an account.
+- It writes nothing when an email or a username clashes, or when an authenticator isn't SHA-256 with
+  6 digits and 30 seconds. It then prints the account's ID, and never the row.
+- It ends by reading both sides again, and fails unless every account matches.
+- The old database's address is a secret of that run alone. The pull request after the switch
+  deletes the command and the secret.
+
+## Wiping saved avatars
+
+Every avatar is disposable until the owner says that they're attached to one. A pull request that
+changes what stored play means wipes them all, with no approval and no command to run. Each one is a
+deliberate change of a number, never a side effect.
+
+```ts
+// replayed/rules. Raise it in each pull request that changes what stored play means: a core's or a
+// record's shape, an entry, a hash, a roll, a table of play or the device's store
+const PLAY_FORMAT = 1;
+// the owner alone sets it to true, once they are attached to an avatar. It then stays true
+const KEEPS_AVATARS = false;
+```
+
+The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up:
+
+- Add [a migration](./sqlite.md#constraints) to `game.db` that empties the `play_`, `ledger_` and
+  `reports_` tables. It keeps the rules versions, their files and the content, because the next
+  version is made from them, and an older version takes no play once the number is raised.
+  `play_avatars` keeps who each avatar is, at level 1 with no XP and no history. `ledger_avatars`
+  keeps its economy. `play_writers` keeps its sign-in numbers.
+- Add one to `features.db` that empties every table, because its rows name reports, items and holds
+  that are gone.
+- Raise [`APP_NUMBER` and `LOWEST_SENDING_APP`](./delivery.md#delivering), so an old app can't send
+  old play.
+- Start the description with "Wipes every avatar".
+
+Then:
+
+- The release always adds a rules version, even when the rules file didn't change. Nobody can start
+  a fight until that version is there. Test a wipe with the file changed and unchanged.
+- The app [removes the play from the device's store](./device-store.md#constraints), and tells the
+  player once: the game changed, and every avatar starts again.
+- To wipe with no change of format, such as to clear a stuck hold, raise all three numbers and add
+  the migrations alone.
+- A completely offline save goes through the same migrations. While `KEEPS_AVATARS` is false, say on
+  the page of the offline game, from its first public version on, that a save can be wiped.
+
+**When `KEEPS_AVATARS` is true, no wipe can merge.** CI runs every migration that a pull request
+adds on a file with one avatar's play, goods and reports in it, and fails when any of them is gone.
+A raised `PLAY_FORMAT` then needs migrations that convert every stored shape. Write this check with
+the first wipe, and test it with the value set to true.
+[`walls.json`](./walls.md#clear-a-core-change) sends a change of the value to the owner.
+[The SQLite design](./sqlite.md#constraints) says what then guards an offline save. While
+`KEEPS_AVATARS` is false, build no reader of an older core, record or entry.
+
+## Decisions
+
+- **The game switches over in one step,** and no contract keeps an old shape.
+- **Saved avatars are disposable** until the owner is attached to one.
+
+## Accepted risks
+
+- **A tab from before the switch takes the missing service for a lost connection,** and plays on
+  unpaid until it reloads. It reaches the owner alone, who sees the old screens.
+- **The live game is down while the switch deploys.** Everyone notices, and it ends with the
+  release.
