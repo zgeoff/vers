@@ -4,9 +4,10 @@ The engine jumps from one event to the next, such as a swing or the end of a buf
 whole microseconds, and life and damage in thousandths of a point, so a gain of 1% always counts for
 1%.
 
-This doc covers the loop and the stage around it.
-[Skills, effects and rolls in a fight](./engine-effects.md) covers what the loop runs. The avatar's
-rules call the engine through [the stage](./README.md#the-stage-that-the-engine-plays).
+Read this doc to build the engine. It covers the loop and the stage around it, and holds the build
+steps for both engine docs. [Skills, effects and rolls in a fight](./engine-effects.md) covers what
+the loop runs. The avatar's rules call the engine through
+[the stage](./README.md#the-stage-that-the-engine-plays).
 
 ## Shape
 
@@ -88,8 +89,10 @@ An enemy of `EncounterDefinition` has `lifeMilli`, and its attack has `minDamage
   timer lands its use at the microsecond that the speed returns.
 - When a full timer's speed changes to another speed above 0, its use still lands at that same
   microsecond, as the last one booked.
-- Speed counts up to 100 uses a second, whatever the stat says, so no timer reaches the event limit
-  alone. The stat keeps its value, and the loop books again only when the capped speed changes.
+- Speed counts up to 100 uses a second, whatever the stat says. That is 720,000 uses in the longest
+  stage, so no timer reaches the limit of 1,000,000 events alone. When you lower that limit to
+  720,000 or less, lower this one too. The stat keeps its value, and the loop books again only when
+  the capped speed changes.
 
 For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins at 500,000 µs, with
 400,000,000,000 units made, and lasts 300,000 µs, which add 120,000,000,000. The other
@@ -105,6 +108,9 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
      that is booked again counts from then;
   4. the stage's longest time comes last, so a win at that moment counts.
 - A swing at the very moment that a buff ends never gets the buff, whichever was booked first.
+- When a timer is full, the loop books its next use first, and then runs the skill's effects. An
+  effect booked for the same microsecond as that next use therefore runs after it.
+- When a wave begins, the loop books every timer's use first, and then the reactions to `met`.
 - When several uses are booked at once, take the avatar first, then the others on its side in the
   order they joined, then the enemies in order. Take each fighter's timers in order.
 - An event finishes before the next one begins. After it, the loop cuts life to a lower maximum,
@@ -127,10 +133,10 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 **Points and thousandths:**
 
 - Content is written in points, with up to three decimals: 30.5 life is allowed. `buildEncounter`
-  multiplies by the difficulty, turns the result into thousandths, and only then rounds. XP stays in
-  whole points, because players are paid in them.
-- The screen alone rounds. It rounds life up, so a living fighter never shows 0, and damage to the
-  nearest point.
+  multiplies by the difficulty, turns the result into thousandths, and only then rounds to a whole
+  thousandth. XP stays in whole points, because players are paid in them.
+- Only the screen rounds to whole points. It rounds life up, so a living fighter never shows 0, and
+  damage to the nearest point.
 
 **Steps, stopping and carrying on:**
 
@@ -157,9 +163,10 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 - `createStage` throws on an enemy with under one point of life, on a `lifeMilli` outside its range,
   and on what [the effects doc](./engine-effects.md#constraints) refuses in a fighter. The content
   check then stops the publish.
-- An event booked less than 1 µs ahead is refused, so a chain of reactions always reaches the event
-  limit. When an effect asks for something that is refused, the engine throws. The prover then gives
-  no verdict and alerts an agent.
+- An effect or a reaction always books at least 1 µs ahead, so an endless chain of them reaches the
+  event limit. Only the loop books at the present microsecond, for the use of a full timer. When an
+  effect asks for something that is refused, the engine throws. The prover then gives no verdict and
+  alerts an agent.
 
 **The package:**
 
@@ -203,7 +210,9 @@ Three changes then apply once, when the engine goes in:
   the other `bun test` files, on any machine.
 - **Time, once:** in step 3, the builder plays a stage of 1,000,000 events with 60 modifiers on
   Fly's smallest machine. When its CPU time times 16 is over 15 seconds, lower the limit. The 16 is
-  for a machine with no burst left. Repeat it when gear raises the number of modifiers.
+  for a machine with no burst left, and 15 seconds is half of
+  [the prover's deadline](./proving.md#designers-calls-and-assumptions). Repeat it when gear raises
+  the number of modifiers.
 - [The shared chains](./rules-versions.md#what-the-shared-chains-prove) and this engine's corpus run
   in every place that today's corpus does.
 
@@ -225,7 +234,8 @@ Main works after each step, and players see none of it until the switch.
      records the shared chains again. It replaces that design's comparison of `createStage` with
      today's corpus.
    - Keep the core's `shape` at 1, though an open stage's life changes its unit. No real play is
-     stored yet, so there is nothing to convert.
+     stored yet, so there is nothing to convert. End every earlier version's days in this release.
+     The release then skips the states that their files recorded, which hold life in points.
    - Raise `LOWEST_APP_NUMBER` if its test asks.
 4. **Delete today's engine** and its corpus in the pull request that
    [switches the game over](./README.md#switching-the-game-over).

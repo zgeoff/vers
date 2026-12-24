@@ -88,11 +88,13 @@ plays its branch on a local stack first.
 
 1. Point the web app at `@vers/play-client` and the `game` service. These work on the chain: the
    map, the start panel with auto-retry, the fight, its result, the rewards list, the avatar screen,
-   the roster, sign-in and sign-out. The rewards list reads `readGrants`. The result says when a
-   fight ran too long. Remove the speed control for QA.
+   the roster, sign-in and sign-out. The rewards list reads `readGrants`. After a run ends with no
+   connection, it says that rewards wait for a connection, and tries again when it returns. The
+   result says when a fight ran too long. Remove the speed control for QA.
 2. Delete the activity and replay services, their contracts, the old worker and outbox, today's
    simulator world and engine, the checkpoint archive and the old deploy steps. Move the load
-   harness, the QA commands and the browser tests to the new calls.
+   harness, the QA commands and the browser tests to the new calls. `qa:reset` ends each avatar's
+   history, so an open tab is told.
 3. Write one migration. It deletes every avatar and all its play, drops the old tables, the time
    meter and the auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
 4. Have the new app delete the old game's database in the browser. A tab from before the switch

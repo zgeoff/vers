@@ -4,7 +4,9 @@ What a skill does is data, and each kind of effect is one file. To add a kind, w
 name it in a table. When the kind needs something that no effect could do before, add a call to
 `Fight`. Neither changes the loop, or a fight that doesn't use the new kind.
 
-[Play a fight event by event](./engine.md) covers the loop, its clock and the order of events.
+Read this doc to build what the loop runs, or to add a skill, an effect or a stat later.
+[Play a fight event by event](./engine.md) covers the loop, its clock and the order of events, and
+its [build steps](./engine.md#build-steps) cover this doc too.
 
 ## Contracts
 
@@ -138,8 +140,10 @@ next skill.
   side. Two fighters that reflect each other's damage therefore take turns, and the event limit
   counts every turn.
 - A reaction still runs when its own fighter has died, and is dropped when its target has.
-- `hit` covers every loss of life, the killing one included. A hit that takes no life makes no
-  reaction.
+- When one moment sets off several reactions of a fighter, book them in the order of its list. For
+  `died`, book all of them for one living fighter, and then for the next.
+- `hit` covers every loss of life through `applyDamage`, the killing one included. A hit that takes
+  no life makes no reaction, and neither does life cut by a lower maximum.
 - When a wave begins, each of its enemies meets every living fighter. Go through the fighters in
   [the loop's order](./engine.md#constraints), and for each, the others in the same order.
 
@@ -155,8 +159,9 @@ next skill.
 
 - **This formula is a draft, which the owner hasn't confirmed.** That blocks no build step. A stat
   is `(base + flat) × (1,000 + the sum of increased) ÷ 1,000`, and then times
-  `(1,000 + value) ÷ 1,000` for each `more`. Round after each multiplication. Take each `more` from
-  the lowest value to the highest, so the order that a player gained them in never matters.
+  `(1,000 + value) ÷ 1,000` for each `more`. Round to a whole number after each multiplication. Take
+  each `more` from the lowest value to the highest, so the order that a player gained them in never
+  matters.
 - A stat stops at 1,000,000,000,000, which is a billion points. Its lowest is 0, and 1,000 for
   `maxLifeMilli`. A factor, as `1,000 + …`, is kept between 0 and 1,000,000. Apply these limits
   after each step, the flat sum included.
