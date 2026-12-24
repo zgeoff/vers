@@ -41,55 +41,51 @@ flowchart LR
 | Doc                                                | What it settles                                                                       |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [The avatar's rules](./avatar-rules.md)            | The avatar's state, what a rule may read and change, and the first two kinds of entry |
-| [Close the version gap](./version-gap.md)          | What today's version misses, and what happens when a version ends with a fight open   |
 | [Versions and the rules file](./rules-versions.md) | What a version covers, how it is built and kept, and how each side runs it            |
 | [The exact formats](./formats.md)                  | How every hash, written ID and roll is made                                           |
 | [Send play to the server](./delivery.md)           | What the device sends, what the server checks and stores, and who may write           |
-| [Prove play and pay for it](./proving.md)          | How play is replayed, paid, held and rejected                                         |
+| [Prove play and pay for it](./proving.md)          | How play is replayed, paid and held                                                   |
 | [The device's half](./device.md)                   | How the device plays, sends and opens with no connection                              |
 | [Play a fight event by event](./engine.md)         | How the engine plays a stage: its clock, the order of events and how a fight ends     |
 | [Skills and effects](./engine-effects.md)          | What a fighter is, and where a new skill, effect or stat plugs in                     |
 | [What the device saves](./device-store.md)         | The device's storage port, and every row it holds                                     |
 | [The workshop](./workshop.md)                      | How the owner and agents try content, explain a fight and publish                     |
-| [Break the new core](./verify.md)                  | How an agent plays the new core through `bun verify`, and how a fault becomes a test  |
+| [Break the new core](./verify.md)                  | How agents and random runs attack the new core, and how a fault becomes a test        |
 
 Build them in this order:
 
-1. "Publish content without a release" from the versions design, then
-   [Close the version gap](./version-gap.md), then "Make the rules portable" from the versions
-   design. The first of these starts [the workshop](./workshop.md). `@vers/chain`, from the rules
-   design, needs none of them and can start at once.
-2. Every other step of the rules design. The versions design's two steps that store and load today's
-   file may land beside them.
-3. "Ship the avatar's rules" and "Add the `RulesFiles` port", from the versions design.
+1. "Publish content without a release" from the versions design, which starts
+   [the workshop](./workshop.md), and then "Make the rules portable". `@vers/chain`, from the rules
+   design, needs neither and can start at once.
+2. Every other step of the rules design.
+3. "Build the avatar's rules into a file" and "Add the `RulesFiles` port", from the versions design.
 4. "Try the risky parts" from the delivery design.
-5. The rest of [delivery](./delivery.md#build-steps), [proving](./proving.md#build-steps) and
-   [the device](./device.md#build-steps). Players never reach any of it: each part is tested in the
-   play simulator, on Postgres or in a test page, and an agent plays it through
-   [`bun verify`](./verify.md).
-   1. Delivery's second step, then proving's first, then the device's first. A whole fight now
-      plays, and `bun verify` gains the simulator.
-   2. The third step of [the engine](./engine.md#build-steps), then proving's second and the
-      device's second.
-   3. Each one's third step, in the order delivery, proving, device.
-   4. Delivery's fourth step, and the device's fourth.
-6. [Switch the game over](#switching-the-game-over), which is the engine's fourth step too.
+5. [Delivery's](./delivery.md#build-steps) second step, then [proving's](./proving.md#build-steps)
+   first, then [the device's](./device.md#build-steps) first. A whole fight now plays in the
+   simulator, and an agent attacks it through [`bun verify`](./verify.md).
+6. The device's second step, on a page that players can't open.
+7. [Switch the game over](#switching-the-game-over). **From here, the owner plays the new core for
+   real.**
+8. The rest, on the live game:
+   1. [The agent that plays after each release](./verify.md#after-each-release), then proving's
+      second step.
+   2. Delivery's third step, the device's third and delivery's fourth.
+   3. The device's fourth step, which opens the game with no connection.
+   4. [The engine's](./engine.md#build-steps) third step. Its first two wait for nothing, and can
+      run beside any part above.
 
-The engine's first two steps wait for nothing, and run beside parts 1 to 4. The
-[workshop's build steps](./workshop.md#build-steps) list what an agent can drive after each part.
+From part 5 on, an agent that didn't build a part [attacks it](./verify.md#before-each-merge) before
+it merges.
 
 **When the build shows that a design is wrong,** the builder corrects the doc in the same pull
 request. They may change tables, the lock order and internal names, and say so there. They ask
-before changing a call, a reply, a stored format or what a player can lose.
-
-"Close the version gap" works on today's activities alone, so its builder can skip the rest of this
-doc.
+before changing a call, a reply or what a player can lose.
 
 ## Switching the game over
 
 One pull request moves the game to the chain and deletes what it replaces, so the two never run side
-by side. It needs the owner's go-ahead when it ships, because it deletes every avatar. The owner
-plays its branch on a local stack first.
+by side. It needs only what makes the game playable, because the owner is the one player and avatars
+can be wiped. Merge it once [the blast](./verify.md#the-blast) has passed its bar.
 
 1. Point the web app at `@vers/play-client` and the `game` service. These work on the chain: the
    map, the start panel with auto-retry, the fight, its result, the rewards list, the avatar screen,
@@ -99,17 +95,61 @@ plays its branch on a local stack first.
 2. Delete the activity and replay services, their contracts, the old worker and outbox, today's
    simulator world and engine, the checkpoint archive and the old deploy steps. Move the load
    harness, the QA commands and the browser tests to the new calls. `qa:reset` ends each avatar's
-   history, so a tab that is still open tells the player that its unsent play was lost. The content
-   check now plays the rules file alone, and the workshop loses `--engine`.
-3. Write one migration. It deletes every avatar and all its play, drops the old tables, the time
-   meter and the auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
+   history, so a tab that is still open tells the player that its unsent play was lost. The workshop
+   now plays the avatar's rules. The release starts adding rows to `rules_versions`.
+3. Write one migration. It wipes every avatar, drops the old tables, the time meter and the
+   auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
 4. Have the new app delete the old game's database in the browser. A tab from before the switch
    takes the missing service for a lost connection, and plays on unpaid until it reloads. That's
    accepted, because vers has no players yet.
 5. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 
-Fix it forward only. Going back would lose every avatar made since. New Fly apps and their secrets
-wait for the owner's go-ahead too.
+Before the merge, the owner publishes the first content with activities, which today's game ignores.
+Adding Fly apps and their secrets waits for the owner's go-ahead.
+
+These are worse than today until [part 8](#the-designs) puts them right:
+
+- Signing out has to wait for a connection.
+- After a takeover, the old device says that unsent play was lost, and not how much.
+- Nothing warns the player a day before unsent play runs out.
+
+These can't wait until after the switch, because the live game would lose play or hide a fault
+without them: carrying on after a reload, taking over from another device, holding an avatar whose
+play differs, and the wipe below.
+
+## Wiping saved avatars
+
+Until the owner says that they're attached to a character, every avatar is disposable. A release
+that changes a stored format wipes them all, with no approval and no command to run. Nothing
+converts old play. Accounts stay.
+
+```ts
+// @vers/contract-game
+
+// raise it in each PR that changes what stored play means: a shape, an entry, a hash, a roll, a table or
+// the device's store
+const PLAY_FORMAT = 1;
+```
+
+- The release's `migrate` job compares it with the number in
+  [the `format` table](./delivery.md#the-tables). When the code's is higher, it empties every other
+  `game` table but `writers`, sets every avatar to level 1 with no XP, ends the days of every older
+  version and stores the number, in one transaction. A lower number fails the release.
+- The `game` service answers `SERVICE_UNAVAILABLE` to every call while the stored number isn't its
+  own. The old service then can't write into the new tables.
+- Raise `APP_NUMBER` with it, so an old app can't send old play. A test fails when only
+  `PLAY_FORMAT` goes up.
+- The new app [empties the device's store](./device-store.md#constraints), and tells the player
+  once: the game changed, and every avatar starts again.
+- To wipe with no change of format, such as to clear a stuck hold, raise both numbers alone.
+- Start the PR's description with "Wipes every avatar".
+
+**When the owner says that avatars matter,** make a raised `PLAY_FORMAT` fail the release unless the
+PR converts every stored shape. Until then, build none of these:
+
+- readers of older cores, records and entries;
+- a saved copy of each released device store, which every later app opens;
+- a way to settle a hold that no retry can clear.
 
 ## Contracts
 
@@ -140,7 +180,7 @@ type Json =
 interface Entry {
   readonly id: string; // see the exact formats, which cover every hash below
   readonly avatarID: string;
-  readonly historyID: string; // the server makes a new one on a takeover or a rejection
+  readonly historyID: string; // the server makes a new one on a takeover or a reset
   // the entry before. A new history follows the last entry that the server kept, and an avatar's
   // first entry has its own historyID here
   readonly previousID: string;
@@ -286,8 +326,8 @@ call no port. Their caller loads what they name, and passes it in.
 - **The device half isn't bound to a browser.** It must also run inside a phone or desktop app, so
   it reaches rules files through a port.
 - **vers counts as having no users, so the game switches over in one step.** The switch drops
-  today's stored formats and game data, and no contract keeps an old shape. Play stored after the
-  switch keeps [its formats](./formats.md#formats) for good.
+  today's stored formats and game data, and no contract keeps an old shape. Later changes
+  [wipe](#wiping-saved-avatars) until the owner says that saved avatars matter.
 
 ## Designer's calls and assumptions
 

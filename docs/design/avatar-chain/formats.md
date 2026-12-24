@@ -6,11 +6,12 @@ types in the [overview](./README.md#contracts).
 
 ## Formats
 
-These can never change for play that has been stored, and a test checks the examples below. Each
-hash and roll has a version in its prefix, so a later format takes a new one. A written ID has no
-version, so its parts never change. An avatar, activity, node or roll ID uses only ASCII letters,
-digits, `_` and `-`. So does each ID and name in the message of a fight's roll. Numbers are written
-in base 10. Every hash is lowercase hex.
+To change one, raise [`PLAY_FORMAT`](./README.md#wiping-saved-avatars), because stored play can't be
+read under another. A test checks the examples below. Each hash and roll has a version in its
+prefix, so a later format takes a new one. A written ID has no version, so its parts never change.
+An avatar, activity, node or roll ID uses only ASCII letters, digits, `_` and `-`. So does each ID
+and name in the message of a fight's roll. Numbers are written in base 10. Every hash is lowercase
+hex.
 
 **Hashes** are SHA-256 over the UTF-8 bytes of `vers/<kind>/v1|` followed by the canonical JSON of a
 value. Canonical JSON has no spaces. It lists each object's keys sorted by UTF-16 code unit, so the
@@ -28,8 +29,9 @@ number-like keys first, in number order.
 
 In the last row, `rng` is [worked out from every sequence of rolls](./engine.md#constraints) as 32
 hex characters, `life` is the avatar's in thousandths of a point, `waves` counts the cleared ones,
-and `end` is a `StageOutcome`'s. The engine's own bookkeeping stays out, so another engine can
-produce the same fields.
+and `end` is a `StageOutcome`'s. Until [the event-by-event engine](./engine.md#build-steps) arrives,
+`rng` is today's RNG state. The engine's own bookkeeping stays out, so another engine can produce
+the same fields.
 
 **Written IDs** join their parts with `:`.
 

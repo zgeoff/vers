@@ -224,7 +224,8 @@ landed therefore can't undo the reply.
 - The device keeps no item records, because no rule reads one until gear. Screens read opened drops
   through `readGrants`.
 - The browser's database is a new one, with a name of its own.
-- A new app reads the store that any released app wrote.
+- When the store was written under another [`PLAY_FORMAT`](./README.md#wiping-saved-avatars), the
+  app deletes the play in it and saves a notice that every avatar starts again. The sign-in stays.
 
 ## Tests
 
@@ -247,7 +248,7 @@ and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It covers:
 - a full disk, which answers `cannot-save` and changes nothing;
 - the browser killed in mid-write, in Playwright alone.
 
-Once a store shape is released, a copy of it becomes a fixture that every later app opens.
+Open a store with an older `PLAY_FORMAT`, and check that its play goes and the notice stays.
 
 ## Build steps
 

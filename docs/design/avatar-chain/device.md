@@ -257,8 +257,7 @@ back by the same hour, so play goes on at once.
   once, and each answer decides for its own avatar. When none is left, it removes the account and
   stops.
 - The notice is saved in the write that drops the play, and stays until a screen has shown it. It
-  counts the unsent entries that the server didn't store, and what each untold rejection lost. Once
-  the notice is saved, the device calls `confirmTold`.
+  counts the unsent entries that the server didn't store.
 - A late reply names its history, and changes nothing when the avatar has another.
 
 **Signing in and out:**
@@ -303,18 +302,17 @@ back by the same hour, so play goes on at once.
 Every case in this table passed on real IndexedDB in Chromium and Firefox, in a small copy of this
 design. Run each one on real IndexedDB, and random orders of them in the simulator too.
 
-| Case                                                                      | What must hold                                        |
-| ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| The tab closes after a loss is saved and before it is shown               | The next tab shows it                                 |
-| Two tabs press start at once, or a dead tab's tap is sent again           | One fight starts, and the other tap is refused        |
-| A rejection's reply lands, then the connection drops or the game restarts | Nothing new starts until the server's state is saved  |
-| That reply lands while a save is under way                                | The save writes nothing                               |
-| A sign-out's answer is lost, and the player stays                         | No play after the mark is lost                        |
-| A sign-out is refused because the player signed in again                  | The device keeps its play                             |
-| A rejection meets a takeover                                              | The old device stops, and never plays the new history |
-| The tab closes during a sign-in                                           | All of it is saved, or none                           |
-| The tab closes just before or just after a close is saved                 | The fight pays once                                   |
-| A late reply arrives for an older history                                 | It changes nothing                                    |
+| Case                                                                                | What must hold                                       |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| The tab closes after a loss is saved and before it is shown                         | The next tab shows it                                |
+| Two tabs press start at once, or a dead tab's tap is sent again                     | One fight starts, and the other tap is refused       |
+| A reply that ends the history lands, then the connection drops or the game restarts | Nothing new starts until the server's state is saved |
+| That reply lands while a save is under way                                          | The save writes nothing                              |
+| A sign-out's answer is lost, and the player stays                                   | No play after the mark is lost                       |
+| A sign-out is refused because the player signed in again                            | The device keeps its play                            |
+| The tab closes during a sign-in                                                     | All of it is saved, or none                          |
+| The tab closes just before or just after a close is saved                           | The fight pays once                                  |
+| A late reply arrives for an older history                                           | It changes nothing                                   |
 
 Remove the writer lock and the check of the avatar's point in one mutation test, because each covers
 for the other.
@@ -341,28 +339,33 @@ for the other.
 
 ## Build steps
 
-Nothing here reaches players until [the game switches over](./README.md#switching-the-game-over).
+Players get the first two steps at [the switch](./README.md#switching-the-game-over).
 
-1. **Play in the simulator.** Add the package with memory ports, the play loop, delivery and a first
-   sign-in. Add [the simulator's second world](./verify.md#the-world), and
-   [the `simulator` target](./verify.md#build-steps), so an agent can play it with `bun verify`. Ask
-   for reveals here, because no fight can start without one. It needs the server to
-   [take play](./delivery.md#build-steps) and [pay for it](./proving.md#build-steps). When the
-   server ends a history, save the mark and stop.
+1. **Play in the simulator.** Add the package with memory ports, the play loop, delivery, signing
+   in, taking over from another device, and carrying on after a restart. Add
+   [the simulator's second world](./verify.md#the-world), [its target](./verify.md#build-steps) and
+   [the blast](./verify.md#the-blast). Ask for reveals here, because no fight can start without one.
+   It needs the server to [take play](./delivery.md#build-steps) and
+   [pay for it](./proving.md#build-steps). Until step 3:
+   - When the server ends a history, save the mark, open the avatar again and go on from the
+     server's state. Tell the player that unsent play was lost, with no count.
+   - Sign out only once everything is sent. With no connection, say that signing out has to wait.
 2. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
    no player can open. It plays against a mock `game` service, with one test through the web app's
-   proxy, which gains `game`.
-3. **Lose nothing.** Add ended histories, notices, takeover, sign-out, restarts and the version
-   warning, with the cases above. Add each call of today's world that has a match here, with its
-   [`bun verify` command](./verify.md#the-commands), and run today's scenarios and random orders on
-   the new world. Drop `changePastRules` and `judgeByNewestRules`, because a released file can't
-   change. List in the PR each other scenario that has no match.
-4. **Open with no connection.** Add the service worker and its page, on the same test page. Test on
-   real phones.
+   proxy, which gains `game`. The switch comes next.
+3. **Lose nothing,** on the live game. Add notices with their counts, `leaveDevice`, a restored
+   server and the version warning, with the cases above. Add each call of today's world that has a
+   match here, with its [`bun verify` command](./verify.md#the-commands), and run today's scenarios
+   on the new world. Drop `changePastRules` and `judgeByNewestRules`, because a released file can't
+   change, and `cheat`, because nothing rejects play. List in the PR each other scenario that has no
+   match.
+4. **Open with no connection,** on the live game. Add the service worker and its page. Test on real
+   phones.
 
 ## Decisions
 
-- **The game opens and plays with no connection from the first version that goes live.**
+- **The game will open and play with no connection,** after the switch, because today's can't
+  either.
 - **The same choices pay the same, watched or not,** so live play and time away share one loop.
 
 ## Designer's calls and assumptions
@@ -376,12 +379,11 @@ Nothing here reaches players until [the game switches over](./README.md#switchin
 
 ## Accepted risks
 
-- **A device with no connection plays on after its avatar was deleted, rejected or taken over.** It
+- **A device with no connection plays on after its avatar was deleted, reset or taken over.** It
   can't know. At its next contact it says what was lost.
 - **With two tabs from different builds, the second waits for the first to close,** as today, and
   says so.
 - **A browser that refuses lasting storage may delete unsent play.** The player isn't told.
-- **A notice can show twice,** when the answer to `confirmTold` is lost.
 
 ## Builder decides
 

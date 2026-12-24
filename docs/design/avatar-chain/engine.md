@@ -277,7 +277,7 @@ These changes then apply once, when the engine goes in:
 
 ## Build steps
 
-Main works after each step, and players see none of it until the switch.
+Main works after each step, and players see none of it until the third.
 
 1. **Add the loop** beside today's engine: the clock, the order, the timers, the sequences,
    `first-enemy`, `in-turn` and `damage`. Only tests reach it. Give it plain fighters, waves and a
@@ -285,28 +285,21 @@ Main works after each step, and players see none of it until the switch.
    needs nothing that isn't on main, so it can start at once.
 2. **Add stats, modifiers and reactions,** [the report](#the-report-of-a-fight), the test that adds
    kinds, the count of work, and a corpus of its own: each fight in today's, played once as a stage.
-3. **Put it behind `createStage`,** with the snapshot, the outcome's cause, and thousandths in
-   `Build` and the encounter. Make the content check fail on `event-limit`. Add this engine to
-   [the workshop](./workshop.md#build-steps), with the avatar's rules and the fields that need the
-   report. An agent can then ask why a build lost, hit by hit. When you reach the timing run, ask
-   the owner for the Fly machine. Until then, the event limit stands on the trial's numbers.
-   - Wait for every step of [the avatar's rules](./avatar-rules.md#build-steps), because this one
-     records the shared chains again. It replaces that design's comparison of `createStage` with
-     today's corpus.
-   - Keep the core's `shape` at 1, though an open stage's life changes its unit. No real play is
-     stored yet, so there is nothing to convert. End every earlier version's days in this release.
-     The release then skips the states that their files recorded, which hold life in points.
+3. **Put it behind `createStage`, in place of today's engine,** with the outcome's cause, and
+   thousandths in `Build` and the encounter. Make the content check fail on `event-limit`. Add the
+   fields that need the report to [the workshop](./workshop.md#build-steps), so an agent can ask why
+   a build lost, hit by hit. When you reach the timing run, ask the owner for the Fly machine. Until
+   then, the event limit stands on the trial's numbers.
+   - This step ships to the live game, after [the switch](./README.md#switching-the-game-over).
+   - Raise the core's `shape` and [`PLAY_FORMAT`](./README.md#wiping-saved-avatars), because an open
+     stage's life changes its unit. The release then wipes every avatar.
+   - Record the shared chains again. This replaces the avatar's rules' comparison of `createStage`
+     with today's corpus.
    - Raise `LOWEST_APP_NUMBER` if its test asks.
-4. **Delete today's engine** and its corpus in the pull request that
-   [switches the game over](./README.md#switching-the-game-over).
+   - Delete today's engine and its corpus.
 
-Until step 4, today's game goes on playing `createSimulation`, its corpus still tests it, and
-`buildSimulationInput` turns the encounter back into whole points.
-
-**This engine lands before the switch,** so players' fights change once, the screens are built once,
-and no real play is ever stored under today's engine. Steps 1 and 2 run beside parts 1 to 4 of
-[the overview's build order](./README.md#the-designs). Step 3 lands before the device's second step,
-which builds the first screen. The first whole fight, in the simulator, waits for none of them.
+Steps 1 and 2 wait for nothing, and only tests reach them. The game switches over without this
+engine, because the switch needs only what makes the game playable.
 
 ## Decisions
 

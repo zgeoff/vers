@@ -214,7 +214,7 @@ rule.apply(context, core, body);
 const pay = pickStagePay(content, core.openStage, core.xp, outcome);
 // → { chargedMs: 55_000, xp: 195, drops: 14 }; xp is the change, and can be below 0
 
-// a player who leaves, a start over an open stage and a rejection all call it
+// a player who leaves and a start over an open stage both call it
 const cost = pickLeavingCost(core.openStage, core.xp, atMs);
 // → { chargedMs: 21_250, keeps: 'up-to-last-wave', lostXP: 0 }
 
@@ -245,7 +245,8 @@ section for each kind of entry and each shared function. This is its text for th
 
 To change a rule, edit its file, its tests and its section here. Run `bun run rules:record`, and
 read the changed results: each one should be a change you meant. Never number a version or edit a
-released file. When the core or a record gains a field, raise `shape` and give older ones a default.
+released file. When the core or a record gains a field or changes meaning, raise `shape` and
+`PLAY_FORMAT`.
 
 ## open-stage
 
@@ -284,7 +285,7 @@ at 0 ms, so it pays nothing.
 - A rule reads its context, the core and its body. It has no storage, network, clock or random
   source.
 - This package wraps both readers. A read of a fact or a record that the rule didn't name throws,
-  and a stored record is read in the current shape.
+  and so does a stored record of another shape.
 - A missing fact is a refusal, `not-revealed`, and never a throw.
 - `apply` changes nothing it was given. The same entry on the same state gives the same answer,
   whatever was applied before it.
@@ -329,10 +330,9 @@ the port.
 
 ## Build steps
 
-**Step 3, `@vers/chain`, can start at once.** Every other step waits for
-[the version gap](./version-gap.md) to close and for "Make the rules portable" in
-[the versions design](./rules-versions.md#build-steps). Main works after each step, and players play
-by none of it before the switch. A step that changes the engine's bytes makes a new version.
+**Step 3, `@vers/chain`, can start at once.** Every other step waits for "Make the rules portable"
+in [the versions design](./rules-versions.md#build-steps). Main works after each step, and players
+play by none of it before the switch. A changed engine file is a new version.
 
 1. **Move the XP rules.** Create `@vers/avatar-rules` with the level curve, life for each level, the
    starting weapon, the XP for a win and the loss on a defeat. Every caller imports them from there.
@@ -345,7 +345,8 @@ by none of it before the switch. A step that changes the engine's bytes makes a 
 4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
    synchronous. Compare it with every fight in today's corpus that ends, each started from the RNG
    state in its own `started` checkpoint. Check the end, last checkpoint `time`, kill XP and drop
-   count. [The new engine](./engine.md#build-steps) replaces `createSimulation` and this check.
+   count. Give the snapshot that the fight's screen draws. After the switch,
+   [another engine](./engine.md#build-steps) replaces `createSimulation` and this check.
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer
    `unknown-activity` when the field is missing. Publish nothing yet.
@@ -357,8 +358,8 @@ by none of it before the switch. A step that changes the engine's bytes makes a 
 
 ## Decisions
 
-- **Leaving a fight is cheap by default.** The owner accepts that a cheat can leave the fights it
-  would lose, and the record of starts and ends finds that later.
+- **Leaving a fight is cheap by default.** The owner accepts that a player can leave each losing
+  fight.
 - **Every start costs a few seconds.** Starts can't be burned for free, and each leaves a count
   behind.
 - **Loot, XP and losses arrive only when a stage closes.** In a trial, a server that paid part of a
@@ -384,7 +385,7 @@ by none of it before the switch. A step that changes the engine's bytes makes a 
 ## Accepted risks
 
 - **One wrong rule reaches the device and the prover alike,** so the player is paid by it. A new
-  version puts it right, and settled pay stays.
+  version puts it right, and settled pay stays until the next wipe.
 
 ## Builder decides
 

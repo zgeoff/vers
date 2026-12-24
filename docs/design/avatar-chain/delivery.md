@@ -73,7 +73,7 @@ interface DeliverReply {
 }
 
 // "Taking a request" says when each reason applies
-type HistoryEnd = 'avatar-deleted' | 'rejected' | 'signed-out' | 'taken-over';
+type HistoryEnd = 'avatar-deleted' | 'reset' | 'signed-out' | 'taken-over'; // qa:reset makes a 'reset'
 
 // deliver and openAvatar carry it
 interface News {
@@ -82,7 +82,7 @@ interface News {
   // those that take new entries, the newest first. The live one's goodForMs is the full window
   readonly versions: ReadonlyArray<RulesVersion>;
   readonly timeLeftMs: number; // simulated time that the account could deliver now
-  readonly isHeld: boolean; // a person is checking this avatar
+  readonly isHeld: boolean; // an entry differed, so pay waits for a fix
   readonly askAgainMs: number | null; // null when nothing here can change without the device
 }
 
@@ -130,8 +130,6 @@ interface OpenedAvatar {
     readonly steps: ReadonlyArray<Step>;
   } | null;
   readonly storedIDs: ReadonlyArray<string>; // those of unsentIDs that were stored
-  // each rejection that no device has confirmed
-  readonly untold: ReadonlyArray<{ readonly historyID: string; readonly lost: LostPlay }>;
   readonly plan: Plan | null;
   readonly sinceLastLinkMs: number | null; // how long ago the last link landed
   readonly news: News;
@@ -153,7 +151,6 @@ await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node recor
 await game.revealNodes({ avatarID, nodeIDs }); // → the RevealedNode of each one the avatar may see
 await game.readContent({ contentVersion }); // → ContentDocument
 await game.readGrants({ avatarID, afterNumber: 0 }); // → 100 at most, in number order
-await game.confirmTold({ avatarID, historyIDs }); // the device has saved a notice for each
 
 interface Grant {
   readonly number: number; // counts up from 1 for each avatar
@@ -174,15 +171,12 @@ writers (account_id PRIMARY KEY, device_id, sign_in_number integer, -- the devic
 chains (avatar_id PRIMARY KEY, account_id, roll_id, history_id,
   tip_id, tip_entry_id, open_entry_id, link_count bigint,
   settled_entry_id, settled_core jsonb, plan jsonb, grant_count integer,
-  unsettled_entries integer, unsettled_bytes bigint,
   last_link_at timestamptz,
   due_at timestamptz,                         -- null when there's nothing to prove
   lease_id, lease_until timestamptz, retry_count integer,
   held_since timestamptz, hold_ended_at timestamptz) -- held_since is null when not held. The end stays
 histories (id PRIMARY KEY, avatar_id, started_at timestamptz,
-  base jsonb,                                 -- a Stated, when a rejection changed the state
-  end_reason, ended_at timestamptz,           -- a HistoryEnd
-  lost jsonb, told_at timestamptz)            -- a LostPlay, for a rejection
+  end_reason, ended_at timestamptz)           -- a HistoryEnd
 entries (id PRIMARY KEY, avatar_id, history_id, position bigint, session_id,
   entry jsonb, stated jsonb,                  -- entry leaves stated out. stated is null once settled
   server_at timestamptz, void_at timestamptz)
@@ -191,12 +185,9 @@ steps (history_id, id, PRIMARY KEY (history_id, id), -- a new history can hold t
 records (avatar_id, kind, id, PRIMARY KEY (avatar_id, kind, id), value jsonb) -- settled ones
 grants (avatar_id, number integer, PRIMARY KEY (avatar_id, number), id UNIQUE, kind, items jsonb)
 revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed, contents_roll bigint)
-stage_ends (open_entry_id PRIMARY KEY, end_entry_id, avatar_id, version integer, place jsonb,
-  how,                                        -- won | defeated | left | started-over | rejected
-  ended_at_ms bigint,                         -- null when no close claimed a time
-  last_step_at_ms bigint)
 mismatches (id PRIMARY KEY, avatar_id, entry_id, differences jsonb, proved jsonb,
-  found_at timestamptz, decision, is_our_bug boolean, decided_at timestamptz)
+  found_at timestamptz)
+format (number integer)                       -- the PLAY_FORMAT of what is stored
 ```
 
 ## Taking a request
@@ -228,13 +219,11 @@ land, and keeps those before it:
 | The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                                                                                                               | `never`, `stage-too-long`       |
 | A fact is missing, or its hash differs, while earlier play is unsettled                                                                                                                                                                                        | `wait`, `server-catching-up`    |
 | The same, with everything earlier settled                                                                                                                                                                                                                      | `never`, `fact-lost`            |
-| The avatar has 5,000 unsettled entries, or 32 MiB of them                                                                                                                                                                                                      | `wait`, `backlog-full`          |
 | The account has less time left than the entry's `playedMs`                                                                                                                                                                                                     | `wait`, `not-enough-time`       |
 
-`fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. One that
-a rejection voided does, because the rejection's own notice counts it. A plan is stored when its
-number is higher than the stored one, whether or not the links land. The limits of 5,000 entries and
-32 MiB are for the whole backlog. A request holds at most 500 links and 256 KiB of canonical JSON.
+`fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. A plan is
+stored when its number is higher than the stored one, whether or not the links land. A request holds
+at most 500 links and 256 KiB of canonical JSON.
 
 ## Constraints
 
@@ -300,16 +289,15 @@ number is higher than the stored one, whether or not the links land. The limits 
 Every case in this table passed on real IndexedDB and Postgres, in a small copy of this design. Make
 each one a test against the real handlers, in the play simulator or on Postgres.
 
-| Case                                                              | What must hold                                             |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| A reply is held, the tab closes, and another device takes over    | The fight pays once, and nothing lands from the old device |
-| A reveal is missing after good play                               | The entries before it land and pay                         |
-| A takeover meets a delivery on the same account                   | Both finish, with no deadlock                              |
-| A sign-out arrives after the same device signed in again          | `later-sign-in-won`, and no play is void                   |
-| A sign-out voids steps, and the same fight is played again        | The steps land                                             |
-| A rejection meets a takeover, and the old device opens the avatar | `not-your-device`                                          |
-| Play is rejected while nobody is signed in                        | The next `openAvatar` lists it, until a device confirms    |
-| A paid fight's reply is lost, then the history ends               | `lastStoredID` or `storedIDs` names it                     |
+| Case                                                           | What must hold                                             |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| A reply is held, the tab closes, and another device takes over | The fight pays once, and nothing lands from the old device |
+| A reveal is missing after good play                            | The entries before it land and pay                         |
+| A takeover meets a delivery on the same account                | Both finish, with no deadlock                              |
+| A sign-out arrives after the same device signed in again       | `later-sign-in-won`, and no play is void                   |
+| A sign-out voids steps, and the same fight is played again     | The steps land                                             |
+| The old device opens an avatar after a takeover                | `not-your-device`                                          |
+| A paid fight's reply is lost, then the history ends            | `lastStoredID` or `storedIDs` names it                     |
 
 **No run has tested these rules. Write their tests before the code that needs them:**
 
@@ -318,7 +306,7 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 - After a restore, an empty request gets `resend` when the server lacks `afterID`.
 - A laptop's open entry and steps land, and the reply is lost. A phone then closes that fight, and
   it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
-- Settling, rejecting and opening an avatar keep the lock order.
+- Settling and opening an avatar keep the lock order.
 - `leaveDevice` gives each of its answers, and `left` names a later entry that stayed.
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
 - A server restored to before a takeover answers `history-unknown`, and then takes that history
@@ -328,17 +316,17 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 ## Build steps
 
 1. **Try the risky parts.** Write throwaway code for the time meter and the lock order, on real
-   Postgres and a simulated clock. Run two avatars delivering at once, with takeovers, sign-outs,
-   settlements and rejections in random orders, and the
-   [device's worked example](./device.md#time-by-example). On real IndexedDB, try
+   Postgres and a simulated clock. Run two avatars delivering at once, with takeovers, sign-outs and
+   settlements in random orders, and the [device's worked example](./device.md#time-by-example). On
+   real IndexedDB, try
    [which write owns which field](./device-store.md#which-write-owns-which-field), with replies,
    links and clock changes for two avatars in random orders. Correct these docs from what it finds.
    The tables are settled only then.
 2. **Take play.** Add the contract, the tables, `@vers/game-store`, and the `game` service with its
-   play process and every call but `leaveDevice` and `confirmTold`. Test what is stored and voided,
-   and leave what is paid to the prover's steps. Only tests and the simulator call it, and an agent
-   drives it once [the device's first step](./device.md#build-steps) lands.
-3. **End histories.** Add those two calls, and test the handlers directly.
+   play process and every call but `leaveDevice`. Test what is stored and voided, and leave what is
+   paid to the prover's steps. Only tests and the simulator call it, and an agent drives it once
+   [the device's first step](./device.md#build-steps) lands.
+3. **End histories.** Add `leaveDevice`, and test its handler directly.
 4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
    lease, copy in each `content_versions` row that the backup lacks, and replace the whole
    `rules_versions` table, so that one version is live. Take both from the database as it was before
@@ -348,7 +336,6 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 
 - **Whatever the server gives is a grant, and it counts only when the device accepts it.** Later
   play then never depends on something the device hasn't seen.
-- **A cheat that can be detected may be allowed,** when stopping it would hurt honest players.
 
 ## Designer's calls and assumptions
 
@@ -362,11 +349,6 @@ each one a test against the real handlers, in the play simulator or on Postgres.
   thousands. The server stores them all.
 - **A stage has 1,000 steps at most.** Today's waves take about 12 seconds each, so 2 hours holds
   about 600.
-- **The backlog holds two days of wins.** Today's engine wins about 1,200 fights in a day, which is
-  2,400 entries. A day of quick defeats can be ten times that, and lands in parts as the prover
-  settles.
-- **Assumes** those entries fit in 32 MiB. Measure a day's auto-retry in step 2, and raise the limit
-  if they don't.
 
 ## Accepted risks
 
