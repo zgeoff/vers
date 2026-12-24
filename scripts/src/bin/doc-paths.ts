@@ -3,10 +3,16 @@ import { Glob } from 'bun';
 import { collectDocPaths } from '../docs/collect-doc-paths';
 
 const DOC_GLOBS = ['AGENTS.md', 'README.md', 'docs/**/*.md', '.agents/skills/*/SKILL.md'];
+const DESIGN_FOLDER = 'docs/design/';
 const missing: Array<string> = [];
 
 for (const pattern of DOC_GLOBS) {
   for await (const docPath of new Glob(pattern).scan({ cwd: process.cwd(), dot: true })) {
+    // a design names folders that nobody has built yet
+    if (docPath.startsWith(DESIGN_FOLDER)) {
+      continue;
+    }
+
     const markdown = await Bun.file(docPath).text();
 
     for (const reference of collectDocPaths(markdown, docPath)) {
