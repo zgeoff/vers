@@ -21,25 +21,28 @@ Read this page before any other design in this folder. Where one disagrees with 
 | `modules/accounts`  | Sign-in, sessions, signing a player's yes           | Is ordinary              | `libs`                                    |
 | `libs`              | Names, a signed yes, the report                     | Reaches everyone         | `libs`                                    |
 | `adapters`          | One outside system each                             | Stays inside it          | The module that declares its port, `libs` |
-| `services`, `apps`  | Start-up code                                       | Stops one program        | Everything but each other                 |
+| `services`, `apps`  | Start-up code                                       | Stops one service        | Everything but each other                 |
 
-## The programs
+## The services
 
 ```text
-ONLINE, four programs                           COMPLETELY OFFLINE, one browser app
+ONLINE, five services                           COMPLETELY OFFLINE, one browser app
 page: screens, and a worker that plays fights   page: the same screens and fight worker
 game: play, loot, ledger ----- game.db          worker: the game's own code ------ game.db
   |-> checker: replays a fight    (no file)       |-> believes the fight it is sent
   |-> features: solo and online -- features.db    |-> worker: solo features alone -- features.db
   |-> accounts ------------------- accounts.db    |-> signer: always yes
+  |-> keys: the loot secrets      (no file)       |-> a random key, kept in the save
 ```
 
-- **Solo features run in the features program,** or in a worker of their own offline. They read
+- **Solo features run in the features service,** or in a worker of their own offline. They read
   reports from the game, and pay through the ledger. A quest that loops forever never stops a fight.
 - **The checker is handed everything,** the rules file included, and keeps no secret.
+- **Only the keys service holds the loot key roots.** It gives the game a key for one stage or one
+  craft, so the game never holds a root.
 - **Offline runs the same code on SQLite's browser build.** Five things differ: the link to the
   page, the file opener, the checker, the signer, and the loot key, which the save holds.
-- **Each program has one way to start.** The web app only serves the page, and holds no data.
+- **Each service has one way to start.** The web app only serves the page, and holds no data.
 
 ## One owner for each avatar
 
@@ -47,6 +50,7 @@ An owner takes one avatar's requests in turn, and saves before it answers. The c
 it, so no request waits for a fight. One transaction then pays:
 
 ```ts
+const stageKey = await keys.readStageKey(avatarID, entry.id);
 const proof = await checker.play({ settled, entry, rulesFile, stageKey });
 await owners.run(avatarID, (tx) => {
   if (tx.play.lastSettledID !== settled.entryID) return 'moved'; // settled already
@@ -58,7 +62,7 @@ await owners.run(avatarID, (tx) => {
 ```
 
 Nothing runs between two lines of a SQLite transaction, so a sale needs no owner. Each copy of a
-program takes the next number when it starts, and every save refuses a copy with an old number.
+service takes the next number when it starts, and every save refuses a copy with an old number.
 
 ## Items and the ledger
 
@@ -106,7 +110,7 @@ type FightEvent =
 ```
 
 - **A feature never writes a time or what was worn.** It names the report that caused its own, and
-  the program copies both, for the same avatar alone. Play settles in the order it was played.
+  the service copies both, for the same avatar alone. Play settles in the order it was played.
 - **`FigureName` lists every figure,** so a misspelt one fails the type check.
 - **A hit takes the steps of the [damage model](../../game-design/attributes-damage-model.md),** and
   a feature can change one. Skills state a delivery and a damage type. Damage over time isn't a hit.
@@ -149,7 +153,7 @@ export const createQuest = ({ rows, ledger }: QuestDeps): Feature<'quest'> => ({
 | Replayed code has no clock, wait or random call       | Lint                                                             |
 | Only the ledger writes ownership                      | Lint, and one package that opens each file. SQLite has no logins |
 | A feature sees only its own state and rows            | Type                                                             |
-| A quest can't stop a fight, or a replay read a secret | Separate programs                                                |
+| A quest can't stop a fight, or a replay read a secret | Separate services                                                |
 | The server takes choices, never results               | Check: no call's input holds an item, an avatar or a save        |
 | Any feature can go, and none is left unloaded         | Check: CI deletes each in turn, and a script lists every folder  |
 | The core doesn't grow unseen                          | Check: `walls.json` lists its public types, down to each field   |
@@ -171,14 +175,14 @@ sixth difference offline.
 - **Divide the project by what a mistake costs,** with hard walls, for hundreds of agents.
 - **Run plain SQLite on both sides,** with a small owner for each avatar and no hosted platform.
 - **Offer three ways to play,** with public code and odds. Neither online way crafts offline.
+- **Keep the loot key roots in a service of their own,** as today. A leaked root predicts every
+  later drop.
 - **Keep fight events few.** Saved avatars are disposable until the owner is attached to one.
 
 ## Designer's calls and assumptions
 
-- **Four programs, and one file for play and the ledger,** so a fight's XP and item land together.
-- **Solo features stay out of the game program,** where one loop would stop every fight.
-- **The game holds the loot key roots, behind a port.** Before real players trade, replace them and
-  move them to a program of their own, because a leaked root predicts every later drop.
+- **Five services, and one file for play and the ledger,** so a fight's XP and item land together.
+- **Solo features stay out of the game service,** where one loop would stop every fight.
 - **Offline saves are never wiped once players have them,** so migrations read every old save.
 - **Assumes the parts work together.** No fight has run on this shape. Test Safari, two tabs, a real
   volume and a restore first. If one fails, correct this page.
@@ -190,9 +194,8 @@ sixth difference offline.
 
 ## Builder decides
 
-- Names inside a package, table columns, and how the programs call each other.
+- Names inside a package, table columns, and how the services call each other.
 
 ## Open questions
 
-- **For the owner: may the key roots start in the game program?** An earlier choice kept them apart.
 - **For the owner: does a screen live in its feature's folder?** Until then it's in the web app.
