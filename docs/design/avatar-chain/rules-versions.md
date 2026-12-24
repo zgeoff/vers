@@ -169,7 +169,8 @@ new number at an older file.
 - Each one reads the live row before its checks. In one transaction, it then sets `replaced_at` on
   that row and inserts the next number. When that row is no longer live, it writes nothing.
 - A release that loses says so in its log, and starts again from its fourth action.
-- A publish that loses prints the version that went live, and the owner runs it again.
+- A publish names the live row that its check used. One that loses prints the version that went
+  live, and the owner runs it again.
 - A pulled file names the content version that was live when it was pulled, even when it holds an
   older one's content. When another publish has replaced that live version, the publish refuses the
   file, and the owner pulls again.
@@ -268,8 +269,9 @@ Main works after each step. The first five change today's model, and the sixth n
 [the avatar's rules](./avatar-rules.md#build-steps).
 
 1. **Publish content without a release.** This needs only the fix that keeps the live version from
-   ending by its date. Today's code refuses content newer than a constant that each release copies,
-   and rolls items from a table with a line for each content version.
+   ending by its date, and may stack on that fix's pull request. Today's code refuses content newer
+   than a constant that each release copies, and rolls items from a table with a line for each
+   content version.
    - Use the one draw order for every content version, and delete that table.
    - Remove the highest-version limit from the publish, the release's checks, the start check and
      the deploy.
@@ -277,8 +279,9 @@ Main works after each step. The first five change today's model, and the sixth n
      of recorded item rolls and node contents takes its place.
    - Add [the workshop](./workshop.md#build-steps), with its fight commands, and with its content
      commands in place of today's `content:publish`. Publishing numbers the version, and refuses a
-     stale file in the transaction that moves today's pointer. Until step 6, the check plays today's
-     fight, which has no entries to measure, and stops each one at 30 minutes of play.
+     stale file in the transaction that moves today's pointer. Until the switch, the check plays
+     today's fight, and stops each one at 30 minutes of play. The owner makes the database role and
+     the 1Password item that a publish needs.
    - Add [the `workshop` target](./verify.md#check-the-workshop) to `bun verify`.
    - Show the running fight's content version in the status line that says what is saved, from the
      fight's first moment. Take it from the fight's own activity, never from the map or the live
@@ -298,9 +301,9 @@ Main works after each step. The first five change today's model, and the sixth n
    delete the provider apps, their deploy step and their contract. The replay stays inside today's
    transaction until today's path is deleted.
 6. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions`, and
-   play the shared chains in every place in the table. The workshop's content check now plays the
-   rules file, and a publish moves today's content pointer in the same transaction as the row. The
-   owner publishes the first content with activities. Nothing plays under it until
+   play the shared chains in every place in the table. The release now runs the content check with
+   the rules file, and a publish moves today's content pointer in the same transaction as the row.
+   The owner publishes the first content with activities. Nothing plays under it until
    [the game switches over](./README.md#switching-the-game-over).
 7. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
    device design wires them in.

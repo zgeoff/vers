@@ -349,8 +349,7 @@ by none of it before the switch. A step that changes the engine's bytes makes a 
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer
    `unknown-activity` when the field is missing. Publish nothing yet.
-6. **Add the two rules, the table,** the rules doc and its check. [The workshop](./workshop.md) then
-   pays by these rules, so an agent can see what a change to one does.
+6. **Add the two rules and the table,** and the rules doc with its check.
 7. **Add `@vers/rules-bundle`:** the `Rules` functions, every
    [shared chain](./rules-versions.md#what-the-shared-chains-prove) with its recorded results, and
    `bun run rules:record`. Set `LOWEST_APP_NUMBER` to 1, and add its test. Run the chains in Bun;

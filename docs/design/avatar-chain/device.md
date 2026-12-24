@@ -344,17 +344,16 @@ for the other.
 Nothing here reaches players until [the game switches over](./README.md#switching-the-game-over).
 
 1. **Play in the simulator.** Add the package with memory ports, the play loop, delivery and a first
-   sign-in. Add a second simulator world, which signs in, opens and closes a tab, starts and leaves
-   a fight, passes time, cuts the connection, settles and reads. Its other calls throw until step 3.
-   Add [the `simulator` target](./verify.md#build-steps), so an agent can play it with `bun verify`.
-   Ask for reveals here, because no fight can start without one. It needs the server to
+   sign-in. Add [the simulator's second world](./verify.md#the-world), and
+   [the `simulator` target](./verify.md#build-steps), so an agent can play it with `bun verify`. Ask
+   for reveals here, because no fight can start without one. It needs the server to
    [take play](./delivery.md#build-steps) and [pay for it](./proving.md#build-steps). When the
    server ends a history, save the mark and stop.
 2. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
    no player can open. It plays against a mock `game` service, with one test through the web app's
    proxy, which gains `game`.
 3. **Lose nothing.** Add ended histories, notices, takeover, sign-out, restarts and the version
-   warning, with the cases above. Add each simulator call that has a match here, with its
+   warning, with the cases above. Add each call of today's world that has a match here, with its
    [`bun verify` command](./verify.md#the-commands), and run today's scenarios and random orders on
    the new world. Drop `changePastRules` and `judgeByNewestRules`, because a released file can't
    change. List in the PR each other scenario that has no match.

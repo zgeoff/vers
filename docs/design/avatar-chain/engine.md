@@ -286,10 +286,10 @@ Main works after each step, and players see none of it until the switch.
 2. **Add stats, modifiers and reactions,** [the report](#the-report-of-a-fight), the test that adds
    kinds, the count of work, and a corpus of its own: each fight in today's, played once as a stage.
 3. **Put it behind `createStage`,** with the snapshot, the outcome's cause, and thousandths in
-   `Build` and the encounter. Make the content check fail on `event-limit`. Move
-   [the workshop](./workshop.md#build-steps) to this engine, with its answers that need the report.
-   An agent can then ask why a build lost, hit by hit. When you reach the timing run, ask the owner
-   for the Fly machine. Until then, the event limit stands on the trial's numbers.
+   `Build` and the encounter. Make the content check fail on `event-limit`. Add this engine to
+   [the workshop](./workshop.md#build-steps), with the avatar's rules and the fields that need the
+   report. An agent can then ask why a build lost, hit by hit. When you reach the timing run, ask
+   the owner for the Fly machine. Until then, the event limit stands on the trial's numbers.
    - Wait for every step of [the avatar's rules](./avatar-rules.md#build-steps), because this one
      records the shared chains again. It replaces that design's comparison of `createStage` with
      today's corpus.
