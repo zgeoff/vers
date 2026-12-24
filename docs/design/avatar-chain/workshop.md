@@ -219,7 +219,7 @@ Each one is a typed error of its procedure, with a message that says what to cha
 | `CONTENT_BROKEN`   | `content publish` found failures in its check                                                    | The failures                                                 |
 | `CONTENT_STALE`    | Another content went live since the file was pulled. Pull again                                  | The version it has, and the live one                         |
 | `RULES_NOT_LIVE`   | `content publish` ran from a checkout whose rules aren't the live ones, before rules files exist | The commands that publish the same file from the live commit |
-| `VERSION_REPLACED` | A release or a new key went live during the publish. Run it again                                | The live version                                             |
+| `VERSION_REPLACED` | A release or a new key went live during the publish. Run it again                                | The live versions                                            |
 
 ### The port and the wiring
 

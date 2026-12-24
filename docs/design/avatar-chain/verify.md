@@ -6,8 +6,8 @@ two more targets: `simulator`, which holds the new core and needs no browser, an
 [the workshop's CLI](./workshop.md).
 
 Turn whatever an agent breaks into a test, by
-[the steps below](#what-an-agent-breaks-becomes-a-test). A verdict from `bun verify` proves nothing
-later.
+[the steps below](#what-an-agent-breaks-becomes-a-test). `bun verify` records what an agent saw, and
+never checks it again.
 
 ## Shape
 
@@ -30,7 +30,7 @@ bun verify use --target simulator
 bun verify up # the laptop is signed in, with its tab closed
 bun verify simulator open-tab
 bun verify simulator start-fight --place 0
-bun verify simulator kill-tab --after-saves 2
+bun verify simulator kill-tab --after-saves 2 # from the device's third step
 bun verify simulator pass-time --minutes 30
 bun verify simulator open-tab
 bun verify simulator read-player
