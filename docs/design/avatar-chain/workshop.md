@@ -228,13 +228,17 @@ Each one is a typed error of its procedure, with a message that says what to cha
 // with the game's own code on SQLite in memory
 
 interface ContentStore {
-  readonly readContent: (version: string | null) => Promise<ContentDocument | 'not-found'>; // null for the live one
+  readonly readContent: (version: string | null) => Promise<ContentAnswer>; // null for the live one
   readonly readLive: () => Promise<LiveVersion>;
   readonly publishContent: (
-    content: ContentDocument,
+    content: ContentDocument, // its contentVersion names the content that was live at the pull
     checkedAgainst: number, // the live rules version that the check used
   ) => Promise<PublishAnswer>;
 }
+
+type ContentAnswer =
+  | { readonly kind: 'found'; readonly content: ContentDocument }
+  | { readonly kind: 'not-found' };
 
 type PublishAnswer =
   | { readonly kind: 'published'; readonly version: string }
@@ -254,8 +258,10 @@ const client = createRouterClient(router);
 process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, io });
 ```
 
-The game service has a command for each of the three calls. `publishContent` adds a rules version,
-and the content's next number, with [`addVersion`](./rules-versions.md#the-bucket-and-the-table).
+The game service has a command for each of the three calls. In one transaction, `publishContent`
+answers `stale` when the document's `contentVersion` isn't the live one. It answers `replaced` when
+`checkedAgainst` isn't. Otherwise it adds a rules version, and the content's next number, with
+[`addVersion`](./rules-versions.md#the-bucket-and-the-table).
 
 ## Constraints
 
@@ -316,8 +322,9 @@ and the content's next number, with [`addVersion`](./rules-versions.md#the-bucke
 
 ## Changing a number in the content
 
-None of this needs a release or a code change. A pulled file names the content that is live, even
-when `--version` gave it an older one's numbers.
+None of this needs a release or a code change. A pulled file's `contentVersion` names the content
+that is live, even when `--version` gave it an older one's numbers. A publish can therefore undo a
+change, and never overwrites one that the file's author didn't see.
 
 1. Run `bun workshop content pull > content.json`. Git ignores that file. Copy it first if it holds
    changes you want, because this replaces it.
@@ -359,7 +366,8 @@ command may touch a player.
   and lose the slowest one, and expect both `secondsToWin` and its change to read as slower.
 - Reach each refusal through the CLI, and check its exit code and its data.
 - Publish from a checkout ahead of the live version. Run the port's tests on the game's own code:
-  `stale`, `replaced`, and a publish from `operator` that is refused.
+  `replaced`, a publish from `operator` that is refused, and `stale` for a file pulled before
+  another publish and checked after it.
 - Explain a fight that was lost, and add up what its moments say the avatar lost and recovered.
   Expect the life it had at the end.
 

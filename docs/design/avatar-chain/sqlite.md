@@ -100,6 +100,7 @@ export const gameShape: FileShape = {
   name: 'game.db',
   applicationID: 0x76670001,
   migrations: [createLedger, createPlay, createReports],
+  onRestore: closeListings, // the ledger design's
 };
 
 // libs/sqlite
@@ -107,6 +108,8 @@ interface FileShape {
   readonly name: 'accounts.db' | 'features.db' | 'game.db' | 'save.db';
   readonly applicationID: number; // SQLite's application_id. Each file has its own, for good
   readonly migrations: ReadonlyArray<Migration>; // numbered 1, 2, 3, with no gap
+  // what a restore changes in a server's file. lostMs is how far the copy is behind the loss
+  readonly onRestore: ((all: Engine['all'], lostMs: number) => void) | null;
 }
 
 interface Migration {
@@ -157,7 +160,8 @@ type SaveStart =
 
 interface OfflineSave {
   readonly current: CurrentSave;
-  readonly download: () => Promise<Blob>;
+  readonly storage: 'kept' | 'may-be-deleted'; // what the browser said when asked to keep it
+  readonly download: () => Promise<{ readonly file: Blob; readonly lacksNewestPlay: boolean }>;
   readonly load: (file: Blob) => Promise<LoadAnswer>;
 }
 
@@ -280,6 +284,17 @@ interface SaveHeader {
   wrong `application_id`, or a migration that this page doesn't know.
 - Only `apps/offline` has `load`. No service takes a file.
 
+**Keeping the save:**
+
+- At each start, the page calls `navigator.storage.persist()`. When the browser won't promise to
+  keep the save, a line on the first screen and in the settings says that the browser may delete it,
+  with the download beside it. The line goes once the browser agrees.
+- A download includes all play up to the tap. The device keeps play in its own store until the
+  game's worker has it, so the page first calls [`device.sendAll`](./device.md#constraints). When
+  that gets no answer, `lacksNewestPlay` is true, and the page says so and offers to try again.
+- An update first calls `device.finishForUpdate`, so the older rules never have to finish a fight
+  inside the newer app.
+
 **The three files agree:**
 
 - Read `features.db` before `game.db`, in a download and in an update. The game may then be ahead,
@@ -288,6 +303,18 @@ interface SaveHeader {
   the game.
 - A restore of the services keeps the same rule: `game.db` never comes from an earlier moment than
   `features.db`.
+
+**A restore of a server's file** puts the file in place, then runs its `onRestore` in one
+transaction, and only then starts the service. It ends what a player may have withdrawn since the
+copy was made:
+
+| File          | `onRestore`                                                              |
+| ------------- | ------------------------------------------------------------------------ |
+| `game.db`     | [Empties the terms of every avatar's open hold](./ledger.md#constraints) |
+| `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)   |
+| `features.db` | Nothing                                                                  |
+
+An offline save has none, because loading a save isn't a restore.
 
 ## Tests
 
@@ -304,6 +331,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 | A migration throws                                                                   | The old save is unchanged, and can be downloaded              |
 | The storage is full, in a save and in a copy                                         | `StorageError` or `no-room`, and the save still opens         |
 | A download is taken while a quest pays, then loaded in another browser               | The quest pays once                                           |
+| A download is taken straight after a fight ends                                      | The fight is in it, or `lacksNewestPlay` is true              |
+| The browser refuses to keep the save                                                 | The first screen says so, and offers the download             |
 | A save from a later release, a damaged one, a `features.db` under the name `game.db` | Each is refused, and the current save plays on                |
 
 ## Build steps
@@ -321,7 +350,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 ## Designer's calls and assumptions
 
 - **Kysely writes the SQL and never runs it.** Its own way to run a query waits, so requests would
-  mix inside one transaction. Turned down: `@zgeoff/kysely-bun-sqlite`, for that reason.
+  mix inside one transaction. `@zgeoff/kysely-bun-sqlite` waits in the same way, so vers doesn't use
+  it.
 - **Each file has one package of tables, apart from the modules.** A file has one numbered list of
   migrations, and several modules keep tables in it.
 - **`save.db` stands apart from `game.db`.** A table for the loot key in `game.db` would exist
@@ -351,5 +381,5 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 
 ## Out of scope
 
-- Copies of the servers' files and the restore, the offline game's updates and its request that the
-  browser never clear the save, and how a feature stores its rows. Each has a design of its own.
+- Copies of the servers' files and the restore, the offline game's updates, and how a feature stores
+  its rows. Each has a design of its own.

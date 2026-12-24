@@ -28,7 +28,7 @@ The completely offline game carries one file, the newest, inside the app.
 These sit outside it, so changing them makes no version:
 
 - the device's plan, delivery, storage and screens;
-- crafts, prices and quests, which no replay plays;
+- crafts, prices and quests, which no replay plays. A craft has [a revision of its own](./items.md);
 - the loot key's root, because a device never sees what it rolls;
 - a node's contents, which are stored when the node is revealed and never change after that.
 
@@ -94,13 +94,19 @@ The types that this file passes through are in [the avatar's rules](./avatar-rul
 // the device's half declares the port, because it is the caller
 // Adapters: read from the game and imported in a browser, built into an app, read from disk, and a fake
 
-const rules = await rulesFiles.load(7); // → Rules, or 'not-here'
+const rules = await rulesFiles.load(7); // → { kind: 'loaded', rules } or { kind: 'not-here' }
 
 interface RulesFiles {
   // makes a version usable with no connection
-  readonly prepare: (version: RulesVersion) => Promise<'not-available' | 'ready'>;
-  readonly load: (versionNumber: number) => Promise<Rules | 'not-here'>;
+  readonly prepare: (
+    version: RulesVersion,
+  ) => Promise<{ readonly kind: 'not-available' | 'ready' }>;
+  readonly load: (versionNumber: number) => Promise<LoadedRules>;
 }
+
+type LoadedRules =
+  | { readonly kind: 'loaded'; readonly rules: Rules }
+  | { readonly kind: 'not-here' };
 
 interface RulesVersion {
   readonly number: number;
@@ -115,7 +121,7 @@ interface RulesVersion {
 
 ```sql
 -- game.db holds these. The bucket holds rules/<sha256>.js and rules/<sha256>.results.json, which only
--- the release writes, and only a restore and the workshop read
+-- the release writes, and only the workshop reads
 CREATE TABLE play_rules_versions (
   number            INTEGER PRIMARY KEY, -- counts up by one
   file_hash         TEXT NOT NULL,       -- repeats when only the content changed
@@ -201,7 +207,8 @@ The author of a change never picks a number, and never edits a released file.
 
 **The app number.** `replayed/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
 app can't use the file, because a function of `Rules` changed or it needs more from its host. A test
-fails when those functions change and the number doesn't.
+fails when those functions change and the number doesn't. It never stops an older app from
+[sending what it played](./delivery.md#taking-a-request).
 
 **Undoing a bad rule.** The author reverts the rule in source. That makes a new file and a new
 number, by the same steps. When the bad rule raised `PLAY_FORMAT`, the revert raises it again. The
@@ -220,7 +227,7 @@ starts again from its content check.
   The app's own build may rewrite the file for its engine, so CI plays the chains stored with each
   version's file on that engine and compares the results.
 - **In the checker,** a thread loads the file that came
-  [with the fight](./services.md#calls-between-services). The game service reads each file from
+  [with the fight](./service-calls.md#calls-between-services). The game service reads each file from
   `game.db`.
 - **In the offline game,** the page and the game's worker both import the one file that the app was
   built with.
@@ -249,8 +256,10 @@ starts again from its content check.
 
 **The play format:**
 
-- `replayed/rules` holds `PLAY_FORMAT`, a whole number. Raise it in each PR that changes what stored
-  play means: a core's or a record's `shape`, an entry, a hash or a roll.
+- `replayed/rules` holds `PLAY_FORMAT`, a whole number, and
+  [`KEEPS_AVATARS`](./switch.md#wiping-saved-avatars), which refuses a wipe once it is on. Raise
+  `PLAY_FORMAT` in each PR that changes what stored play means: a core's or a record's `shape`, an
+  entry, a hash or a roll.
 - A file reads its own `shape` alone.
 - **Online,** a raised number [wipes every avatar](./switch.md#wiping-saved-avatars), until the
   owner says that saved avatars matter. Only a version whose `play_format` is the game's own number
@@ -263,8 +272,11 @@ starts again from its content check.
 - It carries the newest file and content alone, and calls `addVersion` with them each time it
   starts. Its checker answers `match` without playing the chains, because CI played them.
 - An app with another rules file waits until no stage is open and the game has settled every entry,
-  because only the older file can play them on. This holds after the app is closed and opened again
-  too.
+  because only the older file can play them on.
+- When a newer app has been downloaded, the running one calls
+  [`finishForUpdate`](./device.md#constraints). The player's fight ends, no other starts, and the
+  newer app then opens. When the game was closed in between, the older app opens again and calls it
+  first. The newer app plays the time away that is left, however long.
 
 **The file:**
 
@@ -304,9 +316,9 @@ They prove that one file gives one answer, in each of these places:
 | A bare engine with only `TextEncoder` added   | Every PR that changes the file |
 | Hermes, the engine React Native uses          | Every PR that changes the file |
 
-- The chains cover a win, a defeat, a stage left before and after a cleared wave, a start over an
-  open stage, a close under another version, a level gained, lost progress, a first clear that opens
-  a neighbour, and each refusal.
+- The chains cover a win, a defeat after a kill in a wave that wasn't cleared, a stage left before
+  and after a cleared wave, a start over an open stage, a close under another version, a level
+  gained, lost progress, a first clear that opens a neighbour, and each refusal.
 - Beside them, the same places compare one hash of 2,000 drops and one of 8,000 map nodes.
 - For each version still taking entries, a new file starts from the last state that the old file's
   results recorded, and plays a start and a close. This fails when a stored shape changed and its
@@ -367,6 +379,9 @@ They prove that one file gives one answer, in each of these places:
 
 - **A change with no effect on results still makes a version,** such as a renamed variable. Devices
   download one more small file, and nothing else happens.
+- **A version made in the second that a dead disk loses is gone.** Whoever released or published it
+  sees that the live number went back, and does it again. A fight played under the lost number
+  waits, or is held if another version took that number, and an agent is told.
 
 ## Builder decides
 

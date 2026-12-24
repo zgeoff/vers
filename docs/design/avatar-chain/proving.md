@@ -26,8 +26,8 @@ entry is held, every later entry of that avatar waits.
 
 ### Playing one entry again
 
-The game reaches the checker through [the `Checker` port](./services.md). These are the types that
-the port passes:
+The game reaches the checker through [the `Checker` port](./service-calls.md). These are the types
+that the port passes:
 
 ```ts
 // modules/play
@@ -38,7 +38,7 @@ interface SettledState {
   readonly avatarID: AvatarID;
   readonly mapSeed: number;
   readonly core: Json | null; // null before the first entry, when createCore makes it
-  readonly records: Stated['puts']; // every node record
+  readonly records: Stated['puts']; // every node record. Only the rules know which ones an entry reads
   readonly xp: number;
   readonly level: number; // the rules work both out, because the game runs none
 }
@@ -127,7 +127,8 @@ refusal lists the avatars and versions that are.
 **What one settlement writes, in one transaction:**
 
 - The game writes nothing and answers `moved` when the last settled entry has moved, or a sign-out
-  has voided the entry while the checker played it.
+  has voided the entry while the checker played it. A takeover voids nothing, so an entry that was
+  stored before one is paid in the same pass.
 - It writes the core, the entry's node records, the avatar's XP and level, and the entry as settled.
   It drops the entry's `stated`, and the steps of the stage that it closed.
 - A close mints its drops in one [ledger](./ledger.md) batch, whose key is the entry's ID. The batch
@@ -136,7 +137,8 @@ refusal lists the avatars and versions that are.
   game reports the fault and tries again as after `stopped`.
 - A close adds one report, and no other entry does. `playedAtMs` is the entry's `deviceAtMs`, moved
   up to the avatar's last report when it is earlier, and down to the time the entry landed when it
-  is later. `worn` is the gear that the stage was opened with.
+  is later. A fight that landed before the player took a quest therefore never counts for it. `worn`
+  is the gear that the stage was opened with.
 
 **A held avatar:**
 
@@ -149,15 +151,28 @@ refusal lists the avatars and versions that are.
   never seen vers. Say in the help of `list` that many avatars held on one version point at its
   rules file.
 - The game answers `list` and `retry` on its services' port, to an operator's token alone.
-- Links go on landing while an avatar is held, and a replaced version's days don't run out for that
-  avatar. They start again when the hold ends, because links may still wait on the device.
+- Links go on landing while an avatar is held, up to the account's
+  [limit on unpaid play](./delivery.md#constraints). A replaced version's days don't run out for
+  that avatar. They start again when the hold ends, because links may still wait on the device.
   `goodForMs` counts from there too.
 
 **Keeping:**
 
 - The entries, revealed nodes and histories are kept until
-  [a wipe](./switch.md#wiping-saved-avatars), void ones included. With the rules files and the
-  content, they rebuild an avatar's core and any fight.
+  [a wipe](./switch.md#wiping-saved-avatars). A void entry keeps its row and not its contents. With
+  the rules files and the content, the rest rebuild an avatar's core and any fight.
+
+**Players who pick their fights:**
+
+- A player can leave each losing fight. With a changed device, they can also work out every fight
+  they could start, and start only the good ones. Both break no rule, and both make a build win more
+  often than it should.
+- One detector finds both. It takes an avatar's settled starts, builds each stage again with
+  `buildStageInput` under other start numbers, and plays those. That gives how often the build
+  should win, and the entries say how often it did.
+- It needs both entries of each stage, the revealed nodes, and each version's file and content. All
+  of them are kept.
+- Neither way shows a drop, because the device never has [its key](./formats.md#constraints).
 
 **Metrics and alerts:**
 
@@ -175,6 +190,7 @@ real code. Write these before the code that needs them:
   once.
 - A takeover lands while the checker plays. The stored entry pays once, in that pass or the next.
 - A sign-out voids an entry while the checker plays it. Nothing is paid.
+- A sign-out voids the entry that is held. The hold ends, and the avatar's next play pays.
 - Two settlements of one entry reach the owner. The second finds that the settled entry moved. Take
   that check out, and the blast fails.
 - An entry with the right `result` and a false `playedMs` is held.
@@ -186,6 +202,7 @@ real code. Write these before the code that needs them:
 - A retry by version releases every avatar held on it, and no other.
 - A report's time is never before the last one's, or after the entry landed, with a device clock
   that is wrong either way.
+- A fight lands, the player takes a quest, and then the fight settles. The quest doesn't count it.
 - The longest stage that the content allows is proved within 15 seconds.
 - The offline checker and the real one give the same proof for every
   [shared chain](./rules-versions.md#the-shared-chains).
@@ -193,14 +210,15 @@ real code. Write these before the code that needs them:
 ## Build steps
 
 1. **Prove and pay.** Add the checker, its adapters and the settlement, together with
-   [the first delivery step](./delivery.md#build-steps). A false result is held, and pays nothing.
+   [the first delivery step](./delivery.md#build-steps). The checker plays each entry once here. A
+   false result is held, and pays nothing.
 2. **Tell an agent about a hold.** Add the second run, the metrics, the alerts and `bun holds`. This
    lands before the live game moves over, where a hold would stop the owner's pay and tell nobody.
 
 ## Decisions
 
 - **A mismatch is a bug in vers until there are real players,** so nothing rejects play.
-- **Leaving a losing fight is allowed,** because a detector can find it later in the entries.
+- **A way to cheat is allowed when the server can detect it,** such as leaving each losing fight.
 
 ## Designer's calls and assumptions
 
@@ -209,6 +227,8 @@ real code. Write these before the code that needs them:
   seconds for each run.** The two counts bound a replay. In
   [the engine's build](./engine.md#build-steps), the builder plays the largest stage on the
   checker's own machine size, and lowers the limit it reached if that takes over 7 seconds.
+- **The game sends every node record with every entry.** Only a rules file knows which ones an entry
+  reads, and the game never runs one. A record is under 100 bytes, so 1,000 nodes add under 100 KB.
 - **No command plays a held fight again.** `fight explain` makes its own seed and plays the working
   copy's rules. `bun holds list` shows what differs, down to the step.
 
@@ -217,6 +237,8 @@ real code. Write these before the code that needs them:
 - **A bug in vers stops an avatar's pay until an agent fixes it.** The player sees that it is being
   checked, and plays on.
 - **While the checker is down, nobody is paid for a fight.** Play goes on, and pays when it is back.
+- **A fight played before a quest was taken can count for it,** when a changed device delivers it
+  afterwards with a false time. The fight was real, and it counts once.
 
 ## Builder decides
 
@@ -225,5 +247,5 @@ real code. Write these before the code that needs them:
 
 ## Out of scope
 
-- Rejecting a proven cheat, which comes with the first real players, along with the detector. The
-  kept entries, histories and holds, and `buildStageInput` in every rules file, make both possible.
+- Building [the detector](#constraints), and rejecting a proven cheat. Both come with the first real
+  players.

@@ -15,8 +15,9 @@ new game, and the five services run with their files, copies and alerts.
    the new core: the map, the start panel, the fight, its result, the rewards list, the avatar, the
    list of avatars, the shop, sign-in and sign-out. The rewards list reads
    [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
-3. Copy each account into `accounts.db` once. No avatar moves. `accounts.md` settles the copy.
-4. Delete the old services and their contracts, today's engine, `@vers/idle-client`, the Postgres
+3. [Copy each account](./accounts.md#copying-todays-accounts) into `accounts.db` once. No avatar
+   moves.
+4. Delete the `-old` services and their contracts, today's engine, `@vers/idle-client`, the Postgres
    code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
    the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
    too.
@@ -28,12 +29,15 @@ The old Postgres database stays as it is. The owner deletes it when they no long
 ## Wiping saved avatars
 
 Every avatar is disposable until the owner says that they're attached to one. A pull request that
-changes what stored play means wipes them all, with no approval and no command to run.
+changes what stored play means wipes them all, with no approval and no command to run. Each one is a
+deliberate change of a number, never a side effect.
 
 ```ts
 // replayed/rules. Raise it in each pull request that changes what stored play means: a core's or a
 // record's shape, an entry, a hash, a roll, a table of play or the device's store
 const PLAY_FORMAT = 1;
+// the owner alone sets it to true, once they are attached to an avatar. It then stays true
+const KEEPS_AVATARS = false;
 ```
 
 The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up:
@@ -45,7 +49,8 @@ The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up
   keeps its economy. `play_writers` keeps its sign-in numbers.
 - Add one to `features.db` that empties every table, because its rows name reports, items and holds
   that are gone.
-- Raise [`APP_NUMBER`](./delivery.md#delivering), so an old app can't send old play.
+- Raise [`APP_NUMBER` and `LOWEST_SENDING_APP`](./delivery.md#delivering), so an old app can't send
+  old play.
 - Start the description with "Wipes every avatar".
 
 Then:
@@ -54,14 +59,18 @@ Then:
   a fight until that version is there. Test a wipe with the file changed and unchanged.
 - The app [removes the play from the device's store](./device-store.md#constraints), and tells the
   player once: the game changed, and every avatar starts again.
-- To wipe with no change of format, such as to clear a stuck hold, raise both numbers and add the
-  migrations alone.
+- To wipe with no change of format, such as to clear a stuck hold, raise all three numbers and add
+  the migrations alone.
 - A completely offline save goes through the same migrations. While saves are disposable, the page
   of the offline game says so.
 
-**When the owner says that avatars matter,** make a raised `PLAY_FORMAT` fail the release unless its
-migrations convert every stored shape. [The SQLite design](./sqlite.md#constraints) says what then
-guards an offline save. Until then, build no reader of an older core, record or entry.
+**When `KEEPS_AVATARS` is true, no wipe can merge.** CI runs every migration that a pull request
+adds on a file with one avatar's play, goods and reports in it, and fails when any of them is gone.
+A raised `PLAY_FORMAT` then needs migrations that convert every stored shape. Write this check with
+the first wipe, and test it with the value set to true.
+[`walls.json`](./walls.md#clear-a-core-change) sends a change of the value to the owner.
+[The SQLite design](./sqlite.md#constraints) says what then guards an offline save. While it is
+false, build no reader of an older core, record or entry.
 
 ## Decisions
 

@@ -29,7 +29,7 @@ flowchart LR
 ```ts
 // modules/device. Adapters: IndexedDB in adapters/device-browser, and memory for the simulator
 
-await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → 'saved'
+await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → { kind: 'saved' }
 
 interface PlayStore {
   readonly readAccount: (accountID: string) => Promise<SavedAccount | undefined>;
@@ -77,7 +77,7 @@ interface PlayStore {
 }
 
 // 'moved': the avatar isn't at that point any more, or nowMs is before clockSeenMs. 'ended': endedBy or isLeaving is set
-type StoreAnswer = 'cannot-save' | 'ended' | 'moved' | 'saved';
+type StoreAnswer = { readonly kind: 'cannot-save' | 'ended' | 'moved' | 'saved' };
 
 interface PlayPoint {
   readonly avatarID: string;
@@ -219,8 +219,8 @@ landed therefore can't undo the reply.
 - While the account's `isLeaving` is set, every write to the account or its avatars answers `ended`,
   `writeBase` included.
 - Neither mark stops `writeSignIn`, `writeLeaving`, `writeClock` or a removal.
-- `'saved'` survives the game being killed. A power cut may lose the last writes, and never one from
-  the middle.
+- A write that answered `saved` survives the game being killed. A power cut may lose the last
+  writes, and never one from the middle.
 - `removeSent` never removes an unsent link or a step of an open stage. The delivery loop calls it
   once a day, with the time 3 days ago.
 - A content document stays while an open stage or a version that takes entries needs it.

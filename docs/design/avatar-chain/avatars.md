@@ -71,8 +71,12 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 - The player types the avatar's name, and the call carries it, so a tap on the wrong one deletes
   nothing. The screen warns that its items, its gold and its unsent play are lost.
-- One transaction sets `deleted_at_ms` and ends the history with `avatar-deleted`. Entries not yet
-  settled are never paid. A repeat answers `deleted`.
+- The call needs [a session that is live at that moment](./delivery.md#constraints).
+- One transaction sets `deleted_at_ms`, ends the history with `avatar-deleted` and calls the
+  ledger's `endAvatar`. Entries not yet settled [become void](./delivery.md#constraints), so they
+  are never paid. A repeat answers `deleted`.
+- From then on, the ledger refuses every move that would give the avatar anything. The one exception
+  is the gold of a sale from a listing that it had already.
 - No row is removed, so the owner can undo a deletion by hand. The name is free at once.
 - Its goods stay with it in the ledger, out of play. An item lent to it is no longer in use, so the
   feature that lent it can end the loan.
@@ -93,6 +97,9 @@ The ledger refuses each move between two economies, so no feature asks which way
 - A gift from a trade avatar to a self-found one of the same account is refused.
 - An avatar is deleted while the checker plays its fight. Nothing is paid.
 - An avatar is deleted with a borrowed sword. The lender gets it back.
+- A gift reaches the ledger just after its avatar was deleted. It is refused, and the giver keeps
+  it.
+- A replaced device deletes an avatar with a token that still works. It is refused.
 - One script makes, renames and deletes in both versions, and leaves the same rows.
 
 ## Build steps

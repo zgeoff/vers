@@ -43,6 +43,9 @@ await device.setAfterDefeat('retry');
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
 
+await device.sendAll(); // → { kind: 'sent' } once the game has every link saved before the call, or { kind: 'no-answer' }
+await device.finishForUpdate(); // → { kind: 'finished' }: nothing is open, and the game has settled all of it
+
 await device.signIn(); // the page calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
 await device.signOut({ unsentFights: 2 }); // the number that the player was shown and agreed to lose
 // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' } | { kind: 'more-unsent', unsent: LostPlay }
@@ -56,7 +59,7 @@ type DeviceRefusal =
   | 'no-time-left' // never offline
   | 'other-tab-plays' // another build's worker holds the lock
   | 'signed-out'
-  | 'update-needed' // every version that takes entries needs a newer app
+  | 'update-needed' // every version that takes entries needs a newer app, or one waits to open
   | 'waiting-for-server'; // the history has ended, or a sign-out waits for its answer
 
 // what a screen shows that the store can't tell it
@@ -154,7 +157,7 @@ interface AppUpdater {
 | `PlayStore`     | IndexedDB, through `runAtomicWrites`. The page asks for lasting storage at a player's first start, because a worker can't            |
 | `WriterLock`    | Today's Web Locks election, around a shared worker or one tab's worker                                                               |
 | `SessionSource` | IndexedDB. The page writes the account's ID from the signed-in user that the server gave it, and clears it after a finished sign-out |
-| `GameClient`    | `fetch` to the web service, which passes it on to the game, with [the player's token](./services.md#checking-the-caller)             |
+| `GameClient`    | `fetch` to the web service, which passes it on to the game, with [the player's token](./service-calls.md#checking-the-caller)        |
 | `WakeSource`    | `visibilitychange` and `online`, sent on by the page                                                                                 |
 | `ScreenFeed`    | `BroadcastChannel`                                                                                                                   |
 | `FaultReporter` | Today's report of a worker's fault                                                                                                   |
@@ -261,6 +264,14 @@ back by the same hour, so play goes on at once.
 - A day before a version with unsent play runs out, the screen warns the player. The device works
   out the time from `goodForMs` and `newsAtMs`.
 
+**Before an offline download or update:**
+
+- The offline app calls `sendAll` before it reads [the save's files](./sqlite.md#the-offline-save),
+  so the download holds every link saved until then, an open fight included. Play goes on meanwhile.
+  When the save is loaded, the avatar goes on from its last link, and the time since counts as away.
+- After `finishForUpdate`, the open stage plays to its end by the clock, and no other starts. A tap
+  gets `update-needed`. The plan stays saved, so the newer app goes on with it.
+
 **Loot:**
 
 - The device keeps no loot, and never says what dropped. A screen reads
@@ -345,6 +356,7 @@ Run each on real IndexedDB, and random orders of them in the simulator too.
 | A reply that ends the history lands, then the connection drops or the game restarts | Nothing new starts until the server's state is saved |
 | That reply lands while a save is under way                                          | The save writes nothing                              |
 | A sign-out's answer is lost, and the player stays                                   | No play after the mark is lost                       |
+| A sign-out's answer is lost, and the tab closes before the player signs in again    | No play from the history that ended comes back       |
 | A sign-out is refused because the player signed in again                            | The device keeps its play                            |
 | The tab closes during a sign-in                                                     | All of it is saved, or none                          |
 | The tab closes just before or just after a close is saved                           | The fight pays once                                  |
@@ -370,6 +382,10 @@ for the other.
 - A server restored without one avatar's history and with another's: both avatars' play lands.
 - A fight that closes between the sign-out warning and its turn: the player is asked again. They are
   also asked again when only a fight that just opened is unsent.
+- A download taken just after a fight closes, and one in the middle of a fight, each loaded in
+  another browser: neither lacks a link.
+- An update that arrives during a fight, with a plan that repeats and the game closed halfway: one
+  fight ends, the newer app opens, and it plays the rest of the time.
 - A fight taken up on a new device after a step at 10 minutes: it goes on from there, with no wait.
 - [The worked example](#time-by-example), a new account's first start, two avatars in turn, and a
   clock that jumps an hour back or forward, while playing and while closed.
@@ -415,7 +431,11 @@ browser's.
 - **A device with no connection plays on after its avatar was deleted, reset or taken over.** It
   can't know. At its next contact it says what was lost.
 - **With two tabs from different builds, the second waits for the first to close,** and says so.
-- **A browser that refuses lasting storage may delete unsent play.** The player isn't told.
+- **A browser that refuses lasting storage may delete unsent play.** This reaches an online player
+  with no connection, who finds the avatar where the server last had it. The offline game
+  [warns the player](./sqlite.md), because its whole save is there.
+- **Someone who uses the same browser profile can open the saved avatar,** as on any site that stays
+  signed in. Signing out clears it.
 
 ## Builder decides
 

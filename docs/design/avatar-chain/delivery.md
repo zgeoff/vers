@@ -74,7 +74,11 @@ interface DeliverReply {
 }
 
 // "Taking a request" says when each reason applies
-type WaitReason = 'not-enough-time' | 'server-catching-up' | 'version-not-known-yet';
+type WaitReason =
+  | 'not-enough-time'
+  | 'server-catching-up'
+  | 'too-much-unpaid'
+  | 'version-not-known-yet';
 type NeverReason =
   | 'fact-lost'
   | 'malformed'
@@ -101,7 +105,10 @@ interface Plan {
   readonly afterDefeat: 'retry' | 'stop';
 }
 
-const APP_NUMBER = 1; // raised with each breaking change to this contract or to the rules file's
+const APP_NUMBER = 1; // raised when this contract, or what a rules file needs from its app, changes
+// the server's own. Raised only when it stops taking calls in the shape that an older app sends
+const LOWEST_SENDING_APP = 1;
+const MAX_UNPAID_BYTES = 67_108_864; // 64 MiB for each account: about a week of short fights
 const MAX_STAGE_MS = 7_200_000;
 const MAX_STAGE_STEPS = 1_000;
 ```
@@ -111,7 +118,7 @@ const MAX_STAGE_STEPS = 1_000;
 ```ts
 // modules/play, in its contract
 
-const { signInNumber } = await game.createSignInNumber(); // higher than any the account had before
+const { signInNumber } = await game.createSignInNumber(); // higher than any this file has given out
 await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
 // → { kind: 'taken', timeLeftMs: 60_000 } | { kind: 'later-sign-in-won' }
 //   histories has every history saved on the device. afterID is the link that it began from
@@ -171,7 +178,19 @@ interface Reward {
 }
 ```
 
-[The ledger](./ledger.md) holds what the avatar owns now.
+```ts
+// modules/play, in its contract. What the avatar owns now, read from the ledger
+
+await game.readGoods({ avatarID, afterID: null }); // the player's own avatar alone
+// → { account: { economy: 'trade', money: […], changeNumber: 12 }, gear: [the first 500 rows] }
+
+interface OwnGoods {
+  readonly account: Account;
+  readonly gear: ReadonlyArray<GearRow>;
+}
+```
+
+`Account` and `GearRow` are [the ledger's](./ledger.md#reading).
 
 ### Who is calling
 
@@ -193,7 +212,8 @@ interface Player {
 play_writers (account_id PRIMARY KEY, device_id, sign_in_number INTEGER, -- the device that may write
   issued_number INTEGER,                      -- the last sign-in number given out
   time_left_ms INTEGER, time_left_at_ms INTEGER, -- time_left_ms is null with no limit
-  time_rate INTEGER)                          -- 1; 20 for a QA account
+  time_rate INTEGER,                          -- 1; 20 for a QA account
+  unpaid_bytes INTEGER)                       -- of its stored entries and steps, not settled and not void
 play_avatars (id PRIMARY KEY, account_id, name, way, request_id, map_seed INTEGER,
   created_at_ms INTEGER, deleted_at_ms INTEGER,
   xp INTEGER, level INTEGER,                  -- as the last settled entry left them
@@ -205,11 +225,12 @@ play_avatars (id PRIMARY KEY, account_id, name, way, request_id, map_seed INTEGE
 play_histories (id PRIMARY KEY, avatar_id, started_at_ms INTEGER,
   end_reason, ended_at_ms INTEGER)            -- a HistoryEnd
 play_entries (id PRIMARY KEY, avatar_id, history_id, position INTEGER, session_id,
-  entry_json, stated_json,                    -- entry_json leaves stated out. stated_json is null once settled
+  entry_json, stated_json,                    -- entry_json leaves stated out, and is null once void
+                                              -- stated_json is null once settled or void
   paid_xp INTEGER,                            -- null until settled
   landed_at_ms INTEGER, void_at_ms INTEGER)
 play_steps (history_id, id, PRIMARY KEY (history_id, id), -- a new history can hold the same step IDs
-  open_entry_id, position INTEGER, at_ms INTEGER, result, void_at_ms INTEGER)
+  open_entry_id, position INTEGER, at_ms INTEGER, result)
 play_records (avatar_id, kind, id, PRIMARY KEY (avatar_id, kind, id), value_json) -- settled ones
 play_revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed, contents_roll INTEGER)
 ```
@@ -220,8 +241,8 @@ play_revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed,
 
 | Check                                                                                                  | Answer                            |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| The app's number, in the `x-vers-app` header, is lower than the server's, or missing                   | `APP_OUTDATED`, status 426        |
-| It is higher                                                                                           | `SERVICE_UNAVAILABLE`             |
+| The app's number, in the `x-vers-app` header, is below `LOWEST_SENDING_APP`, or missing                | `APP_OUTDATED`, status 426        |
+| It is above the server's own `APP_NUMBER`                                                              | `SERVICE_UNAVAILABLE`             |
 | The caller's account never had this avatar                                                             | `NOT_FOUND`                       |
 | The avatar's `deleted_at_ms` is set                                                                    | `history-ended`, `avatar-deleted` |
 | The account has no `play_writers` row, or the history was never stored                                 | `history-unknown`                 |
@@ -234,16 +255,19 @@ play_revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed,
 It then lands the links after the last one it stored, one by one. It stops at the first that can't
 land, and keeps those before it:
 
-| Check on one link                                                                                                                                                                                                                                              | Answer                          |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| It isn't intact, or is over 32 KiB. An entry whose `previousID` isn't `tip_entry_id`. For an avatar's first entry, it must be the history's ID. A close with no open entry. A step that doesn't follow `tip_id`, or whose `atMs` is lower than the last step's | `never`, `malformed`            |
-| Its version has no row, as after a restore                                                                                                                                                                                                                     | `wait`, `version-not-known-yet` |
-| Its version is below the last entry's                                                                                                                                                                                                                          | `never`, `version-went-back`    |
-| [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                                                                                                                    | `never`, `version-expired`      |
-| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                                                                                                               | `never`, `stage-too-long`       |
-| A fact is missing, or its hash differs, while earlier play is unsettled                                                                                                                                                                                        | `wait`, `server-catching-up`    |
-| The same, with everything earlier settled                                                                                                                                                                                                                      | `never`, `fact-lost`            |
-| The account has less time left than the entry's `playedMs`                                                                                                                                                                                                     | `wait`, `not-enough-time`       |
+| Check on one link                                                                                                                                                    | Answer                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| It isn't intact, or is over 32 KiB. A `playedMs` or an `atMs` isn't a whole number from 0 up                                                                         | `never`, `malformed`            |
+| An entry names another avatar or history than the request does, or its `previousID` isn't `tip_entry_id`. For an avatar's first entry, that must be the history's ID | `never`, `malformed`            |
+| A close with no open entry. A step whose `openEntryID` isn't `open_entry_id`, that doesn't follow `tip_id`, or whose `atMs` is lower than the last step's            | `never`, `malformed`            |
+| It would take the account over `MAX_UNPAID_BYTES`                                                                                                                    | `wait`, `too-much-unpaid`       |
+| Its version has no row, as after a restore                                                                                                                           | `wait`, `version-not-known-yet` |
+| Its version is below the last entry's                                                                                                                                | `never`, `version-went-back`    |
+| [Its version takes no such entry any more](./rules-versions.md#constraints)                                                                                          | `never`, `version-expired`      |
+| The stage has over 1,000 steps, or the entry claims over 2 hours                                                                                                     | `never`, `stage-too-long`       |
+| A fact is missing, or its hash differs, while earlier play is unsettled                                                                                              | `wait`, `server-catching-up`    |
+| The same, with everything earlier settled                                                                                                                            | `never`, `fact-lost`            |
+| The account has less time left than the entry's `playedMs`                                                                                                           | `wait`, `not-enough-time`       |
 
 [The versions design](./rules-versions.md#the-bucket-and-the-table) has the tables of versions,
 rules files and content.
@@ -286,12 +310,22 @@ at most 500 links and 256 KiB of canonical JSON.
 - Online, each account has one meter of simulated time. It fills as fast as real time passes, up to
   the `dayLimitMs` that [the game was started with](./services.md#starting-and-stopping), and starts
   at one minute. With no limit, no entry is refused for its time. An entry's `playedMs` is taken off
-  as it lands. Steps cost nothing. `takeDevice` sets the rate to 20 when one of the account's
-  avatars is a QA one, and 1 otherwise.
+  as it lands, in the transaction that checks it, so no delivery ever adds time. Steps cost nothing.
+  `takeDevice` sets the rate to 20 when one of the account's avatars is a QA one, and 1 otherwise.
 - Play that is voided gives no time back.
+
+**Room:**
+
+- An account stores at most `MAX_UNPAID_BYTES` of play that isn't paid. The size of an entry or a
+  step is that of its canonical JSON. While an avatar is held, its play uses up that room, and the
+  rest waits on the device.
 
 **Who may write:**
 
+- `createSignInNumber`, `takeDevice` and [`deleteAvatar`](./avatars.md) need a session that is live
+  at that moment, and not a token alone.
+  [The game asks `accounts`](./service-calls.md#checking-the-caller) before the call takes its turn.
+  A device that was replaced therefore can't take the account back.
 - `takeDevice` gives each of the account's avatars a new random history, in one transaction. It
   keeps every stored link, and each new history goes on from the last one. A history that the device
   names goes on instead of a new one in two cases:
@@ -299,8 +333,9 @@ at most 500 links and 256 KiB of canonical JSON.
   - the server never stored it, as after a restore, and `afterID` is the avatar's last link. The
     server starts the avatar's chain there when it has none.
 - `takeDevice` works when its number is above the last one that took the account, or is that number
-  and the same device still holds it. Otherwise it answers `later-sign-in-won`. A number that was
-  never given out is bad input.
+  and the same device still holds it. That repeat changes no history, and answers `taken` with the
+  time left now. Otherwise it answers `later-sign-in-won`. A number that was never given out is bad
+  input.
 - `leaveDevice` sends the number that the device signed in with, and gets the first of these that
   applies:
   - `not-your-device`, when another device has taken the account with a higher number;
@@ -311,6 +346,9 @@ at most 500 links and 256 KiB of canonical JSON.
 - `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
   later one that has settled, and its own later links are void. A null `lastStoredID` means that
   none of its links was known to be stored. Leaving an avatar out of `keep` voids nothing.
+- When links are void, the same transaction moves the avatar's tip, open entry and link count back
+  to the last link that stayed, and lowers `unpaid_bytes`. It deletes the void steps and empties the
+  void entries, but keeps their rows. When the held entry is void, the hold ends.
 - `openAvatar` makes the first history of an avatar that has none.
 - Every other call for a deleted avatar answers `NOT_FOUND`. Its rows stay.
 
@@ -322,15 +360,17 @@ at most 500 links and 256 KiB of canonical JSON.
 
 Make each of these a test against the real handlers, on a file or in the play simulator.
 
-| Case                                                           | What must hold                                              |
-| -------------------------------------------------------------- | ----------------------------------------------------------- |
-| A reply is held, the tab closes, and another device takes over | The fight pays once, and nothing lands from the old device  |
-| A reveal is missing after good play                            | The entries before it land and pay                          |
-| A takeover meets a delivery on the same account                | The delivery lands whole before it, or gets `history-ended` |
-| A sign-out arrives after the same device signed in again       | `later-sign-in-won`, and no play is void                    |
-| A sign-out voids steps, and the same fight is played again     | The steps land                                              |
-| The old device opens an avatar after a takeover                | `not-your-device`                                           |
-| A paid fight's reply is lost, then the history ends            | `lastStoredID` or `storedIDs` names it                      |
+| Case                                                                        | What must hold                                              |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| A reply is held, the tab closes, and another device takes over              | The fight pays once, and nothing lands from the old device  |
+| A reveal is missing after good play                                         | The entries before it land and pay                          |
+| A takeover meets a delivery on the same account                             | The delivery lands whole before it, or gets `history-ended` |
+| A sign-out arrives after the same device signed in again                    | `later-sign-in-won`, and no play is void                    |
+| A sign-out voids steps, and the same fight is played again                  | The steps land                                              |
+| The old device opens an avatar after a takeover                             | `not-your-device`                                           |
+| The old device asks for a sign-in number with a token that still works      | It is refused, and the new device plays on                  |
+| The first reply to `takeDevice` is lost, from a device with no avatar saved | The repeat makes no second history                          |
+| A paid fight's reply is lost, then the history ends                         | `lastStoredID` or `storedIDs` names it                      |
 
 **Write these before the code that needs them:**
 
@@ -341,6 +381,10 @@ Make each of these a test against the real handlers, on a file or in the play si
   it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
 - The `keys` service is down: links that need no new reveal land, and the others wait.
 - With no limit, a month of play lands and pays.
+- An entry with a `playedMs` of -5,000 is refused, and the account's time doesn't change.
+- An entry for another of the account's avatars, or from an ended history, changes neither avatar.
+- An app one number behind a new rules file delivers and is paid under its older version.
+- A held avatar fills the account's room. The rest waits, and all of it pays after the hold ends.
 - `leaveDevice` gives each of its answers, and `left` names a later entry that stayed.
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
 - A server restored to before a takeover answers `history-unknown`, and then takes that history
@@ -351,13 +395,15 @@ Make each of these a test against the real handlers, on a file or in the play si
 
 1. **Take play from one device.** Add the contract, the tables, `openAvatar`, `revealNodes`,
    `createSignInNumber`, `takeDevice` and `deliver`, with `landed` and `resend`. Land it with
-   [the first proving step](./proving.md#build-steps), so that a fight sent twice pays once.
-2. **Refuse what can't land.** Add every check in the two tables above and the time meter, with a
-   test for each row.
+   [the first proving step](./proving.md#build-steps), so that a fight sent twice pays once. Start
+   the game with a `dayLimitMs` of null until step 2 adds the meter. Add `readRewards` and
+   `readGoods` too, so that a test can see what was paid.
+2. **Refuse what can't land.** Add every check in the two tables above, the time meter and the limit
+   on unpaid play, with a test for each row.
 3. **Change device.** Add histories that end, a takeover and `leaveDevice`.
 4. **Come back from a restore.** Test the restored servers above. A restored `game.db` can lack the
-   newest rules versions, so the restore adds each missing version, its file and its content before
-   the service starts, and leaves one version live.
+   newest rules versions. The restore reads them, with their files and content, from the newest copy
+   of `game.db`, adds them before the service starts, and leaves one version live.
 
 ## Decisions
 
@@ -370,7 +416,11 @@ Make each of these a test against the real handlers, on a file or in the play si
 - **The game service gives out sign-in numbers,** so `accounts` knows nothing of devices.
 - **The day's limit is a value that the game is started with.** Offline it is null, and no rule asks
   which version it runs in.
-- **The server takes one app number.** An older app keeps its play and updates.
+- **An app that is too old for the newest rules can still send.** It plays on under the last version
+  that it can load, until that one's days run out. Only a change to the calls themselves shuts it
+  out.
+- **The server checks who, what order and how much, and never what the choice says.** `body` and
+  `stated` stay plain JSON here, and the rules parse them when the entry is proved.
 - **A stage has 1,000 steps at most.** A wave takes about 12 seconds, so 2 hours holds about 600.
 
 ## Accepted risks

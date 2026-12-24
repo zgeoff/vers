@@ -31,10 +31,10 @@ flowchart LR
 ## Core packages and feature folders
 
 A folder in `modules/replayed`, `modules/solo` or `modules/online` is a feature's unless
-`walls.json` lists it under `core`. Everything in `libs`, `modules/ownership` and `modules/play` is
-core, and so is the kit, `@vers/feature`. `modules/accounts` and `modules/device` are neither.
-[The services design](./services.md) puts the game's own code in `modules/play`, and
-[the device's design](./device.md) puts the device's in `modules/device`.
+`walls.json` lists it under `core`. Everything in `libs`, `modules/ownership`, `modules/play`,
+`modules/checker` and `modules/keys` is core, and so is the kit, `@vers/feature`. `modules/accounts`
+and `modules/device` are neither. [The services design](./services.md) puts the game's own code in
+`modules/play`, and [the device's design](./device.md) puts the device's in `modules/device`.
 
 A feature is one folder, plus one folder of screens when a player sees it:
 
@@ -57,24 +57,20 @@ apps/web/src/features/quest/     its screens
 - Content belongs inside the one value. Content exported beside it would be loaded by nothing.
 
 ```ts
-// the features service, generated. An ID that isn't its folder's name fails the type check
+// the features service, generated. The kit's listFeature refuses an ID that isn't its folder's name
 export const features = [listFeature('quest', createQuest), listFeature('shop', createShop)];
-
-declare const listFeature: <const ID extends string, Row>(
-  folder: ID,
-  create: (deps: FeatureDeps<Row>) => Feature<NoInfer<ID>>, // the kit owns both types
-) => ListedFeature;
 ```
 
 `bun run walls --write` generates these lists, and nobody edits them:
 
-| List                     | In                                        | Holds                                        |
-| ------------------------ | ----------------------------------------- | -------------------------------------------- |
-| `effects`                | `modules/replayed/rules`                  | Every effect in `modules/replayed`           |
-| `soloFeatures`           | The features service, and the offline app | Every solo feature                           |
-| `features`               | The features service                      | Solo and online features                     |
-| `FigureName`, `StatName` | `libs/report`, `modules/replayed/stats`   | Each name in a folder's `figures` or `stats` |
-| `screens`                | `apps/web/src/shared`                     | Each folder of screens                       |
+| List                     | In                                        | Holds                                                                |
+| ------------------------ | ----------------------------------------- | -------------------------------------------------------------------- |
+| `effects`                | `modules/replayed/rules`                  | Every effect in `modules/replayed`                                   |
+| `soloFeatures`           | The features service, and the offline app | Every solo feature                                                   |
+| `features`               | The features service                      | Solo and online features                                             |
+| `faucets`, `retired`     | The game service, and the offline app     | [Each feature's limit](./features.md), and the names of removed ones |
+| `FigureName`, `StatName` | `libs/report`, `modules/replayed/stats`   | Each name in a folder's `figures` or `stats`                         |
+| `screens`                | `apps/web/src/shared`                     | Each folder of screens                                               |
 
 ## Lint rules
 
@@ -84,9 +80,10 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
 
 1. A file imports only what its area's row in
    [the page's table](./architecture.md#areas-by-what-a-mistake-costs) allows. Only the game service
-   and `apps/offline` import `modules/play`, except for its `contract.ts`. Only the web app and
-   `apps/offline` import `modules/device`. A file fails when it is in none of these areas, nor in
-   `testing/`, `scripts/` or `infra/`.
+   and `apps/offline` import `modules/play`, except for its `contract.ts`. Only their own services
+   import `modules/checker` and `modules/keys`. Only the web app and `apps/offline` import
+   `modules/device`. A file fails when it is in none of these areas, nor in `testing/`, `scripts/`
+   or `infra/`.
 2. A feature's folder never imports another feature's folder, whichever area each is in. Only a
    generated list imports every feature.
 3. A service imports no app and no other service. An app imports no service. The one import between
@@ -106,11 +103,12 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
 8. A file in `apps/web/src/features/<a>/` imports no contract but `@vers/<a>/contract`. A zone can't
    compare two folder names, so this rule needs its own code.
 9. In `modules/replayed`, no code uses:
-   - `Date`, `Intl`, `performance`, `crypto` or a timer;
+   - `Math.random`, `Date`, `Intl`, `performance`, `crypto` or a timer;
    - `async`, `await`, `Promise` or `fetch`;
    - `localeCompare`, a `toLocale…` method, or `sort` and `toSorted` without a comparator;
    - `WeakRef`, `FinalizationRegistry`, `globalThis`, `eval` or `Function`;
-   - arithmetic that `vers/no-unportable-math` refuses. That rule moves here as it stands;
+   - arithmetic that `vers/no-unportable-math` refuses. That rule moves here as it stands, and it
+     lets `Math.random` through;
    - a `let` or a mutable collection at the top level of a file, which would outlive a fight.
 10. A string that starts with `ledger_`, the prefix of each of the ledger's tables, appears only in
     `modules/ownership` and `libs/game-tables`, which holds its migrations.
@@ -137,13 +135,17 @@ allowed as well.
 5. **Outside packages are listed.** A package in `modules` or `libs` depends on no outside package
    but those under `outside` in `walls.json`. Each package that a file imports is in its own
    `package.json`.
-6. **A name belongs to its folder.** Each figure, stat and table that a folder declares starts with
-   the folder's name. Read the tables from a database with every migration run.
+6. **A name belongs to its folder.** Each figure and stat that a feature declares starts with its
+   folder's name, and each table that a package declares starts with its owner's. Read the tables
+   from a database with every migration run.
 7. **The server takes choices.** In each contract that a page can call, no part of an input, however
    deep, has a type that is assignable to an item, an affix, an avatar or a save. The compiler
    compares shapes, so a copy under another name fails too. No part is `any`, `unknown` or `Json`,
-   which could hide one. The one exception is an entry's `stated`, which the game
-   [compares and never pays by](./formats.md).
+   which could hide one, except in three places:
+   - an entry's `stated`, which the game [compares and never pays by](./formats.md);
+   - an entry's `body`, which each rules version shapes. The check reads the body type of every
+     entry rule in `replayed/rules` in its place;
+   - the `moves` that a player asks accounts to sign, which only the ledger acts on.
 8. **Screens match features.** Each folder in `apps/web/src/features` is named for a feature, or for
    a group of calls in the game's or accounts' contract. Each feature's contract has such a folder.
 9. **Any feature can go.** In a copy of the repo, delete the feature's folder, its screens, its
@@ -177,6 +179,8 @@ One committed file at the repo's root holds everything that only a core change m
     "values": { "dayLimitMs": null }
   },
   "outside": ["@orpc/contract", "ts-pattern", "zod"],
+  "carried": ["@vers/design-system", "@vers/panda-preset", "@vers/styled-system", "@vers/trace"],
+  "old": ["contracts", "services/activity", "services/keys-old", "libs/game", "apps/web/src/lib"],
   "types": {
     "fight/FightEvent[hit-finished].end": "\"avoided\" | \"intercepted\" | \"landed\"",
     "item/Item.affixes[].roll": "number",
@@ -249,7 +253,8 @@ type VersionDifference =
   the one that numbers its copies, isn't compared.
 - **Compare `passed`:** each report, each batch and its answer, each call's answer, and what the
   checker is sent and gives back. A field that one version always leaves empty shows here.
-- **Drop one value before comparing,** the signature inside a yes. The two signers differ by design.
+- **Drop two values before comparing,** which differ by design: the signature inside a yes, and
+  `news.timeLeftMs`, which must be a number online and null offline.
 - **Compare `branches`** over all examples together, in `modules/replayed`, `modules/solo` and
   `libs/report`. A branch that neither version runs is no fault here.
 - Count a `??`, a `?.`, a default value and each side of a condition as a branch. The same build
@@ -309,7 +314,7 @@ type CoreLine = { path: string; was: string | null; is: string | null; asks: 'ov
 
 - a new arm of `FightEvent`, `Move` or `Term`;
 - a new field on `Item` or on an affix;
-- any change to `offline`, or a new field on `GameParts`;
+- any change to `offline` or `KEEPS_AVATARS`, or a new field on `GameParts`;
 - a lint rule or a check that is removed, or that refuses less.
 
 **`core` is a status that one GitHub App alone can post.** The ruleset on `main` requires it from
@@ -328,7 +333,7 @@ Plant at least these:
 | The game service imports the signer that always says yes             | Rule 5     |
 | `shop`'s screen imports `quest`'s screen, its contract and its code  | Rules 7, 8 |
 | `quest`'s contract imports `./index`                                 | Rule 7     |
-| `Date.now()` in an effect                                            | Rule 9     |
+| `Date.now()` in an effect, and `Math.random()`                       | Rule 9     |
 | `guild` compares `report.stream` with `'quest'`                      | Rule 11    |
 | `new Set<string>(['fight/kils'])` in a feature                       | Rule 12    |
 | An `untilMs` on a `lend` term, and on an affix                       | Check 3    |
@@ -362,13 +367,31 @@ the messages.
 
 1. **With the new folders and services:** add every lint rule, checks 1 to 8 and 13, `--compare`,
    the `core` status, and a planted fault for each. Use a planted feature where a check needs one.
+   Check 7 must pass the real `deliver`. Declare the core's types as the designs show them, and let
+   a call that isn't built throw. Merge the command first. Once the overseer has posted `core` on
+   one pull request, add it to the ruleset in `infra/github.ts`. The overseer passes a type that a
+   merged design shows, with no new question to the owner.
 2. **With the first effect,** add checks 10 and 11. **With the first solo feature,** add check 9.
 3. **With the offline game,** add check 12.
 4. **At the switch,** delete the old packages, `bun run boundaries` and its tags.
 
-Until the switch, today's `contracts/`, services and grouped `libs/<domain>/` packages keep
-`bun run boundaries`, and their folders are listed under `old` in `walls.json`. The walls skip a
-listed folder. A file outside the list never imports one inside it, and the list only shrinks.
+Until the switch, today's code stays beside the new:
+
+- **Its folders are listed under `old` in `walls.json`,** and keep `bun run boundaries`:
+  `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder of today in
+  `apps/web/src`, `scripts/` and `testing/`. The walls skip a listed folder. A file outside the list
+  never imports one inside it, and the list only shrinks.
+- **New code imports four of today's packages,** listed under `carried`: the design system, its two
+  style packages and `@vers/trace`. They move out of their grouped folders at the switch.
+- **The telemetry code moves to `adapters/telemetry-otel` in this step:** logging, error reports,
+  and the export of traces and metrics, from `@vers/service-runtime` and `@vers/service-utils`.
+  Today's services import it from there. A module logs through LogTape and counts through
+  `@opentelemetry/api`, both listed under `outside`.
+- **When a new package needs a name that is taken, rename the old one** with `-old` at the end, its
+  folder and its package. `services/keys` becomes `services/keys-old`, for example. Its Fly app
+  keeps its name. The new code has its final names from the start.
+- **In `apps/web`, new code goes in `src/features`, `src/shared` and `src/fight`,** which don't
+  exist yet, and the old routes stay until the switch.
 
 ## Decisions
 
@@ -412,4 +435,4 @@ listed folder. A file outside the list never imports one inside it, and the list
 ## Open questions
 
 - **The owner:** the GitHub App for the overseer, and the change to the ruleset that requires it.
-  Until then the overseer posts `core` with the owner's login.
+  Until then the overseer posts `core` with the owner's login, and nothing requires it.

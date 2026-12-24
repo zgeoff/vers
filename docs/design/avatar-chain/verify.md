@@ -1,7 +1,7 @@
 # Break the core with `bun verify`
 
-An agent uses the core as a player would, and tries to lose something, from the day that a fight
-first pays. `bun verify` gets four targets for that:
+An agent uses the core as a player would, and tries to lose something, from the day that a device
+first plays a fight and is paid for it. `bun verify` gets four targets for that:
 
 | Target      | What it drives                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------- |
@@ -67,7 +67,7 @@ bun verify simulator blast --minutes 5
 - An offline world has one device and no connection. It refuses `set-connection`, `lose-reply`,
   `delay-reply`, `settle`, `sign-in`, `sign-out` and both backup commands, and its `call` reaches
   solo features alone.
-- The target's app is one process in `testing/play-simulator`, on this machine alone. It holds one
+- The target's app is one process in `testing/core-simulator`, on this machine alone. It holds one
   world, so the world lasts from `up` to `down`.
 - The registry of targets is in the web app, which can't import the simulator. The registry starts
   the process by its path and calls it over HTTP.
@@ -84,7 +84,7 @@ bun verify simulator blast --minutes 5
 ### The world
 
 ```ts
-// testing/play-simulator. It runs in a plain process and in a test, so it imports nothing from bun:test
+// testing/core-simulator. It runs in a plain process and in a test, so it imports nothing from bun:test
 
 // opens every file in memory, and starts the services with their own start functions
 const world = await createWorld({ kind: 'online', seed: 1 });
@@ -97,7 +97,8 @@ interface World {
   readonly runStep: (step: WorldStep) => Promise<WorldAnswer | null>; // null when the step isn't a player's
   readonly readPlayer: () => Promise<PlayerRecord>; // XP, clears, held fights, items and money
   readonly readDevice: (device: DeviceName) => Promise<DeviceView>;
-  // 'now' changes nothing. 'at-rest' first reconnects, opens a tab, stops the fight and settles
+  // 'now' changes nothing. 'at-rest' first reconnects, opens a tab, signs in again when the session has
+  // ended, stops the fight and settles
   readonly collectBrokenRules: (
     when: 'at-rest' | 'now',
   ) => Promise<ReadonlyArray<{ rule: PlayRule; detail: string }>>;
@@ -179,8 +180,8 @@ A saved file holds `{ kind, seed, broke, steps }`, where `kind` is the world's.
   [the game's copy is never the older one](./sqlite.md#constraints). A second one replaces the
   first.
 - `restore-backup` stops the services and puts all three back. It then does what
-  [a real restore does](./delivery.md#build-steps) before they start. The devices keep what they
-  hold.
+  [a real restore does](./delivery.md#build-steps) before they start, such as closing the listings
+  and ending the sessions. The devices keep what they hold, and have to sign in again.
 - The simulated clock is in the process, and in no file, so a restore doesn't turn it back.
 - Play that a device still holds lands again and is paid. The device tells the player of any other
   loss, so `loss-untold` holds after a restore too.
@@ -207,7 +208,7 @@ the app is stale.
 
 ```sh
 bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 sets where the runs begin
-# → { runs: 348, failed: 0, never: ['kill-tab > ship-update'], saved: [] }
+# → { runs: 348, failed: 0, never: ['restore-backup'], saved: [] }
 ```
 
 - Each run plays 8 to 30 random steps in a new world, over everything the commands above can do. Two
@@ -217,10 +218,11 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
   an example.
 - It checks the rules after every step, and at rest once the steps are done.
 - When a run fails, it shrinks the steps and saves them, as `save-steps` does.
-- It counts each kind of step, and each pair of kinds where one follows the other. Only a step that
-  took effect counts, so a start that was refused doesn't. A run of 9,000 fails when a kind or a
-  pair never happened. A short one fails for a missing kind alone. List a pair that can't happen in
-  the code, with the reason.
+- It counts each kind of step that took effect, so a start that was refused doesn't count. A blast
+  of 9,000 runs fails when a kind never happened. A shorter one only lists it, under `never`.
+- A race that the core must survive has a test of its own, in the doc that sets the rule, such as
+  [a sign-out during a check](./proving.md#tests). The blast looks for the ones that nobody thought
+  of, so it never stands in for such a test.
 
 | When                                   | Where                                       | How much                           |
 | -------------------------------------- | ------------------------------------------- | ---------------------------------- |
@@ -234,12 +236,11 @@ the job, and keep the 9,000. A new commit on the branch starts the count again.
 
 A failed night alerts as any failed `main.yml` does, and boxxy files a bug for it.
 
-**Prove that it can catch a fault.** Keep one small patch for each guard in the core, such as the
-check that the last settled entry hasn't moved, the check that a history is live, or a batch's key.
-Where two guards cover for each other, one patch removes both. Every night, apply each patch to a
-copy of the code and blast it until a rule breaks, for 1,000 runs at most. When no rule breaks, add
-the step or the rule that would show it, or delete the guard. A patch that no longer applies fails
-too.
+**Prove that a test notices each guard.** Keep one small patch for each guard in the core, such as
+the check that the last settled entry hasn't moved, the check that a history is live, or a batch's
+key. Beside it, name the test that needs that guard. Where two guards cover for each other, one
+patch removes both. Every night, apply each patch to a copy of the code and run its test. The job
+fails when the test still passes, or when the patch no longer applies.
 
 **On real processes,** add a `random` scenario to [the load harness](../../runbooks/load.md), which
 starts the services in containers and stops one part-way. It plays the blast's steps through real
@@ -248,7 +249,7 @@ rules.
 
 ## Before each merge
 
-From the first whole fight on, ask an agent that didn't build the change to attack its branch with
+From [step 2](#build-steps) on, ask an agent that didn't build the change to attack its branch with
 `bun verify`. It starts from what the change touched, and tries to lose play or be paid twice. It
 puts its verdict in the PR, and
 [each fault becomes a saved test](#what-an-agent-breaks-becomes-a-test) before the merge.
@@ -307,7 +308,7 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 - Each command gives the step that it names, and a refused tap gives the device's reason.
 - For each rule, a world with a fault that breaks it gives a saved file. Its test fails with the
   fault, and passes without it.
-- A blast fails when a kind of step is taken out of its list.
+- A blast of 9,000 runs fails when a kind of step never took effect, by its count alone.
 - A world plays the same steps to the same end twice, in both kinds.
 - The `offline` target fails when the page sends any request after `up`.
 
@@ -315,14 +316,15 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 
 1. **Add the `workshop` target** with [the workshop's first commands](./workshop.md#build-steps),
    and a feature map for them. An agent can then check the CLI.
-2. **Add the `simulator` target** with [the device's first step](./device.md#build-steps), when a
-   whole fight first plays and pays. Bring the rules, `save-steps`, the slow folder's job, and both
-   kinds of world. An agent attacks each change from here on.
+2. **Add the `simulator` target** with [the device's first step](./device.md#build-steps). Until
+   then, the tests of the services send entries that they make with the rules file. Bring the rules,
+   `save-steps`, the slow folder's job, and both kinds of world. An agent attacks each change from
+   here on.
 3. **Add the `offline` target** when the offline game plays a fight, loots and sells with the
    network off.
 4. **Add the blast** once a second device can take over and a fight that differs is held, with the
-   commands for changing device, the guards' patches and the CI runs. Ends when 9,000 runs pass and
-   each guard taken out is noticed.
+   commands for changing device, the guards' patches and the CI runs. Ends when 9,000 runs pass, and
+   the test named for each guard fails without it.
 5. **Add the `live` target, the agent after each release and the `random` scenario** straight after
    the live game moves to the core. Ends when a release that nobody played raises an alert.
 

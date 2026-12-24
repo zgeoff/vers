@@ -1,6 +1,14 @@
 # How vers fits together
 
-Read this page before any other design in this folder. Where one disagrees with it, follow this.
+vers is an idle game that a player's own device plays. The device records each choice, a server
+plays the fight again, and only a match pays XP, items and gold. This page says how the code is
+divided so that hundreds of agents can build it at once. Where another design disagrees with it,
+follow this.
+
+**No fight has run on this shape yet.** Steps 8 and 9 of
+[the build order](./README.md#the-build-order) prove it with one fight, one drop and one sale,
+online and then offline. The game that is live today runs on Postgres and stays playable until
+[the switch](./switch.md), which moves the accounts over and starts every avatar again.
 
 ## Three ways to play
 
@@ -13,19 +21,25 @@ Read this page before any other design in this folder. Where one disagrees with 
 
 ## Areas, by what a mistake costs
 
-| Area                | Owns                                                | A mistake                | May import                                |
-| ------------------- | --------------------------------------------------- | ------------------------ | ----------------------------------------- |
-| `modules/replayed`  | Fights, hits, stats, the avatar, what an item is    | Breaks old play for good | `replayed`, `libs`                        |
-| `modules/ownership` | The ledger: who has each item, all money, all holds | Can't be undone          | `item`, `libs`                            |
-| `modules/play`      | The game's own code: play, pay and reports          | Stops every player's pay | `replayed`, `ledger`, `libs`              |
-| `modules/device`    | Playing, saving and sending on the device           | Loses unsent play        | `replayed`, play's contract, `libs`       |
-| `modules/solo`      | Quests, crafting, a shop, and the kit for features  | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
-| `modules/online`    | The market, guilds, ladders                         | Is fixed tomorrow        | The same, and the kit                     |
-| `modules/accounts`  | Sign-in, sessions, signing a player's yes           | Is ordinary              | `libs`                                    |
-| `libs`              | Names, item classes, a signed yes, the report       | Reaches everyone         | `libs`                                    |
-| `adapters`          | One outside system each                             | Stays inside it          | The module that declares its port, `libs` |
-| `services`, `apps`  | Start-up code. The workshop is an app               | Stops one service        | Everything but each other                 |
-| `testing`           | The simulator of `bun verify`, and other test tools | Lets a fault through     | Everything, and only tests import it      |
+| Area                | Owns                                                 | A mistake                | May import                                |
+| ------------------- | ---------------------------------------------------- | ------------------------ | ----------------------------------------- |
+| `modules/replayed`  | Fights, hits, stats, the avatar, what an item is     | Breaks old play for good | `replayed`, `libs`                        |
+| `modules/ownership` | The ledger: who has each item, all money, all holds  | Can't be undone          | `item`, `libs`                            |
+| `modules/play`      | The game's own code: play, pay and reports           | Stops every player's pay | `replayed`, `ledger`, `libs`              |
+| `modules/checker`   | Playing a fight again, in a thread that can be ended | Stops every player's pay | `replayed`, `libs`                        |
+| `modules/keys`      | Making a loot key from the root                      | Gives away later drops   | `libs`                                    |
+| `modules/device`    | Playing, saving and sending on the device            | Loses unsent play        | `replayed`, `libs`                        |
+| `modules/solo`      | Quests, crafting, a shop, and the kit for features   | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
+| `modules/online`    | The market, guilds, ladders                          | Is fixed tomorrow        | The same, and the kit                     |
+| `modules/accounts`  | Sign-in, sessions, signing a player's yes            | Is ordinary              | `libs`                                    |
+| `libs`              | Names, exact JSON and hashes, a yes, the report      | Reaches everyone         | `libs`                                    |
+| `adapters`          | One outside system each                              | Stays inside it          | The module that declares its port, `libs` |
+| `services`, `apps`  | Start-up code. The workshop is an app                | Stops one service        | Everything but each other                 |
+| `testing`           | The simulator of `bun verify`, and other test tools  | Lets a fault through     | Everything, and only tests import it      |
+
+A **feature** is one folder that adds to the game, such as quests. The **kit** is the package that
+every solo or online feature is built on. The **ledger** is the one record of who owns what. Any
+area but `replayed`, `ownership` and `libs` may also import the types in the game's `contract.ts`.
 
 ## The services
 
@@ -37,9 +51,10 @@ page: screens, and a worker that plays fights   page: the same screens and fight
 game: play, loot, ledger ----- game.db          worker: the game's own code ------ game.db
   |-> checker: replays a fight    (no file)       |-> believes the fight it is sent
   |-> keys: the loot secrets      (no file)       |-> a random key, kept in save.db
+  |-> accounts: is this session live?             |-> signer: always yes
 features: solo and online ---- features.db      worker: solo features alone ------ features.db
   |-> game: pays, and reads reports               |-> the game's worker: the same
-accounts: sign-in, a yes ----- accounts.db      signer: always yes
+accounts: sign-in, a yes ----- accounts.db
   |-> game: whose avatar is it?
 ```
 
@@ -58,14 +73,18 @@ accounts: sign-in, a yes ----- accounts.db      signer: always yes
 
 ## One owner for each avatar
 
-An owner takes one avatar's requests in turn, and saves before it answers. The checker runs outside
-it, so no request waits for a fight. One transaction then pays:
+An **owner** is a few lines of code that take one avatar's requests in turn, and save before they
+answer. An **entry** is one thing that the avatar did, such as starting or finishing a stage of a
+fight. To **settle** an entry is to pay for it. The checker plays the entry again outside the owner,
+from the state that the last settled one left (`settled`) and the file of game rules that it was
+played under (`rulesFile`). No request waits for a fight. One transaction then pays:
 
 ```ts
 // modules/play. This entry closes a stage. Any other has no key, no items and no report
-const stageKey = await keys.readStageKey(avatarID, entry.id);
-const proof = await checker.play({ settled, entry, rulesFile, stageKey });
-if (proof.kind !== 'proved' && proof.kind !== 'differs') return proof; // it waits, and is tried again
+const loot = await keys.readStageKey(avatarID, entry.id); // what its drops are rolled from
+if (loot.kind === 'unknown') return loot; // no reply. It waits, and is tried again
+const proof = await checker.play({ settled, entry, rulesFile, stageKey: loot.key });
+if (proof.kind !== 'proved' && proof.kind !== 'differs') return proof; // it waits too
 return owners.run(avatarID, (tx) => {
   if (!tx.play.isNext(entry.id, settled.entryID)) return 'moved'; // settled, or voided by a sign-out
   if (proof.kind === 'differs') return tx.play.hold(entry, proof); // kept, and an agent is told
@@ -77,11 +96,25 @@ return owners.run(avatarID, (tx) => {
 });
 ```
 
-**Only a match pays.** A busy, stopped or silent checker makes the fight wait, and play goes on.
-Nothing runs between two lines of a SQLite transaction, so a sale needs no owner. Each copy of a
-service takes the next number when it starts, and every save refuses a copy with an old number.
+- **Only a match pays.** A busy, stopped or silent checker makes the fight wait, and play goes on.
+- **A fight that differs holds the avatar's pay,** and all that it plays later waits too. It means a
+  bug in vers, so an agent is told, fixes it, and pays everything with
+  [`bun holds retry`](./proving.md#held-avatars). The player sees that the fight is being checked.
+- **A sale needs no owner,** because nothing runs between two lines of a SQLite transaction.
+- **An old copy of a service can't save.** Each copy takes the next number when it starts, and every
+  save checks it.
+
+**One file stops being enough late.** Checking fights uses the most of a processor, and the checker
+can run as several copies. After it come saves: one desktop PC does about 200 a second when each is
+forced to the disk. Past that, saves share one write. Past that, ladders and market search read a
+copy of the file.
 
 ## Items and the ledger
+
+A feature sends the ledger a **batch** of **moves**, which all happen or none do. A **hold** keeps
+an item for a feature, such as a market listing, and its **terms** say who may buy or borrow it. A
+**yes** is a player's signed consent. Here Ada has listed a sword under the hold `listing-44`, and
+Bo buys it:
 
 ```ts
 // ownership/ledger. Each caller's ledger is bound to its name, so no batch names a feature
@@ -95,18 +128,26 @@ type Term = { to: 'anyone' | ReadonlyArray<AvatarID> } & (
   | { kind: 'sell'; for: Money }
 );
 // replayed/item. It never changes: a craft burns it and makes another. ItemClass is in libs/names
-type Item = { id: ItemID; base: Name; class: ItemClass; affixes: Affix[]; madeFrom: ItemID[] };
+type Item = {
+  id: ItemID; // the items design has what a base, a rarity and an affix are
+  base: Name;
+  class: ItemClass;
+  rarity: Name;
+  affixes: ReadonlyArray<Affix>;
+  madeFrom: ReadonlyArray<ItemID>;
+};
 ```
 
 - **An ID is used once, ever:** an item's, a hold's or a batch's key. A batch that was done gets its
   first answer when it is sent again. One that was refused can be tried again.
-- **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment. A
-  shop owns nothing, so it burns what it buys and pays with new gold.
+- **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.
+- **New gold comes from a feature's faucet,** which has a limit for each day and states a reason for
+  each grant. A shop owns nothing, so it burns what it buys and pays from its faucet.
 - **Goods leave a player only on their signed yes,** to that batch or the hold's terms. It runs out.
+- **A feature reads the goods of the player who called it,** and of no other avatar.
 - **Nobody wears their own item while it's listed.** A lent item can't be sold or released until its
   loan ends, and a loan can't end while the borrower's device may be playing with the item.
-- **An amount is a positive whole number.** The ledger refuses a balance over 1,000,000,000,000, and
-  stops each feature at its limit for the day.
+- **An amount is a positive whole number.** The ledger refuses a balance over 1,000,000,000,000.
 - **A self-found avatar has an economy of its own,** and no move crosses economies.
 
 ## Reports, and the five fight events
@@ -158,14 +199,22 @@ export const bleeding = defineEffect({
   },
 });
 
-export const createQuest = ({ rows, ledger }: FeatureDeps<QuestRow>): Feature<'quest'> => ({
+// contract and rowSchema say what its calls take and what a row of it holds
+export const createQuest = ({
+  ledger,
+}: FeatureDeps): Feature<'quest', QuestRow, typeof contract> => ({
   id: 'quest',
-  // counts a report once, and only when it was played after the player took the quest
-  onReport: (report) => rows.update(report.avatarID, (row) => addKills(row, report)),
+  contract,
+  rowSchema,
+  faucetPerDay: [{ currency: 'gold', amount: 1_000_000 }],
+  figures: ['quest/finished'],
+  // each report once. A fight that was stored before the player took the quest never counts
+  onReport: (report, { rows }) => rows.updateAll((row) => addKills(row, report)),
   calls: {
-    claim: async (player, questID) => {
-      const row = await rows.readFinished(player, questID);
-      return row === null ? { kind: 'not-finished' } : ledger.submit(buildReward(player, row));
+    claim: async (player, { questID }) => {
+      const row = player.rows.read(questID);
+      if (row === null || row.kills < 5) return { kind: 'not-finished' };
+      return ledger.submit(buildReward(player.avatarID, questID));
     },
   },
 });
@@ -200,7 +249,7 @@ another difference offline.
 ## Decisions
 
 - **Divide the project by what a mistake costs,** with hard walls, for hundreds of agents.
-- **Run plain SQLite on both sides,** with a small owner for each avatar and no hosted platform.
+- **Run plain SQLite on both sides,** with a small owner for each avatar and no hosted database.
 - **Keep the loot key roots in a service of their own,** because a leaked one predicts all drops.
 - **Keep screens in the web app,** and publish the code and the odds.
 - **A player who dies keeps all that the fight paid,** less the usual loss of XP.
@@ -211,14 +260,22 @@ another difference offline.
 - **Five services, each with one way to start, behind one public address.**
 - **One file for play and the ledger,** so a fight's XP and item land together.
 - **Offline saves are never wiped once players have them,** so migrations read every old save.
-- **Assumes the parts work together.** No fight has run on this shape. Test Safari, two tabs, a real
-  volume and a restore first. If one fails, correct this page.
+- **Assumes the parts work together.** Test Safari, two tabs, a real volume and a restore in the
+  build order's step 3, before anything is built on them. If one fails, correct this page.
+- **Assumes that one file is enough.** The figure for saves is from one PC. Step 3 measures a
+  volume.
 
 ## Accepted risks
 
 - **A deploy stops trading and sign-in for a moment,** and the web service's stops all calls. Fights
   go on, on the device.
-- **A dead disk loses about a second.** Devices send play again. A trade is undone for both sides.
+- **A dead disk loses about a second.** Devices send play again. A trade is undone for both sides,
+  and every listing closes and every session ends, so nothing that a player withdrew comes back.
+- **A player can try a fight on their device first,** and start only one that they'd win. It shows
+  in their record, by [the detector's comparison](./proving.md#constraints). They never see loot
+  early.
+- **A quest can count a fight from just before it was taken,** when the server hadn't stored that
+  fight yet. The fight was real.
 
 ## Builder decides
 

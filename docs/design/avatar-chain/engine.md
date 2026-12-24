@@ -86,7 +86,7 @@ interface StageOutcome {
   cause: 'death' | 'event-limit' | 'time-limit' | null; // of a defeat
   atMs: number; // when it ended, or the time it was asked to play to
   total: StageTally;
-  atLastWave: StageTally; // as it stood when the last wave was cleared; zeros before that
+  atLastWave: StageTally; // as it stood when a wave was last cleared, for leaving; zeros before that
 }
 interface StageTally {
   xp: number; // from kills alone; the avatar's rules add the rest
@@ -197,14 +197,17 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 1. effects' own timers wake first;
 2. then fight events reach the effects;
 3. then full timers use their skills;
-4. the stage's longest time comes last, so a win at that moment counts.
+4. the stage's longest time comes last, once the fight events set off at that moment are answered.
 
 Within the first and the third, the avatar's side goes before the enemies'. Then the one booked
 first runs first, and a use that is booked again counts from then.
 
 - A swing at the very moment that a buff ends never gets the buff, whichever was booked first.
-- A [fight event](./engine-effects.md#an-effect) reaches the effects 1 µs after it happened. Two
-  effects that set each other off therefore take turns, and the event limit counts every turn.
+- A [fight event](./engine-effects.md#an-effect) reaches the effects 1 µs after it happened, and
+  never later than the stage's longest time. Two effects that set each other off therefore take
+  turns, and the event limit counts every turn.
+- A last blow at the longest time therefore wins, unless what it sets off kills the avatar. The
+  clock never passes that time, and a timer booked for later never wakes.
 - When a timer is full, the loop books its next use first, and then plays this one.
 - When several uses are booked at once, take the avatar first, then the others on its side in the
   order they joined, then the enemies in order. Take each fighter's timers in order.
@@ -267,8 +270,9 @@ first runs first, and a use that is booked again counts from then.
 - One use takes three entries: itself, `skill-used` and `hit-finished`. At 40 a second, that is
   864,000 in the longest stage, so no timer reaches the first limit alone. When you lower that
   limit, lower the speed cap too.
-- Every defeat pays by the same rule. After `event-limit` or `time-limit`, the screen says that the
-  fight ran too long and was stopped. The content check fails on both, and names the cause.
+- Every defeat pays the same, whatever its `cause`. After `event-limit` or `time-limit`, the screen
+  says that the fight ran too long and was stopped. The content check fails on both, and names the
+  cause.
 
 **Faults:**
 
@@ -296,6 +300,9 @@ first runs first, and a use that is booked again counts from then.
 - **Every rule under "The order of the queue", "The end of a wave or a stage" and "The dead",** each
   with entries that fall on the same microsecond. Include an enemy whose dying blast kills the
   avatar, and a stun and a slow at the microsecond that a swing is due.
+- **The longest time:** a last blow at that microsecond wins, and the same blow loses when the dying
+  enemy's blast kills the avatar. Both end at `maximumMs`. A cleared wave with another to come ends
+  as `time-limit`.
 - **The limits:** one fighter at the speed cap reaches the longest time, and two reach the event
   limit.
 - **The count of work:** the engine counts its entries, its calls to effects, the stats it worked

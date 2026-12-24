@@ -1,8 +1,8 @@
 # The exact formats
 
 Use these formats for the entry, and for every hash, written ID, key and roll that the designs in
-this folder store or send. You need them to build `replayed/chain` and the rules, to reveal a node,
-to roll a drop and to craft.
+this folder store or send. You need them to build `libs/canonical-json`, `replayed/chain` and the
+rules, to reveal a node, to roll a drop, to craft and to sign a yes.
 
 An avatar's play is a chain of entries. An **entry** is one link: a stage opened, or a stage closed.
 A **step** marks a moment inside a stage, and hangs from the entry that opened it. A **fact** is
@@ -23,10 +23,27 @@ flowchart LR
 
 ## Contracts
 
+### Canonical JSON and hashes
+
+```ts
+// libs/canonical-json, so that the ledger, a signed yes and the chain share one form
+
+stringifyCanonical({ b: 1, a: [2] }); // → '{"a":[2],"b":1}'
+hashCanonical('crafted-item', { madeFrom: [burntItemID] }); // → 'ee98…', the new item's ID
+
+type Json =
+  | null
+  | boolean
+  | number
+  | string
+  | ReadonlyArray<Json>
+  | { readonly [key: string]: Json };
+```
+
 ### The entry's envelope
 
 ```ts
-// replayed/chain owns the envelope, its hashing and Json. It knows no kind of entry.
+// replayed/chain owns the envelope. It knows no kind of entry
 
 const entry = buildEntry({ ...draft, previousID: lastEntryID, stated });
 // → { id: '9f2c…', kind: 'close-stage', role: 'closes', version: 7, result: '41ab…', … }
@@ -36,15 +53,6 @@ hashStated(stated);
 hashStageState(state);
 buildStep({ openEntryID, previousID, atMs, result }); // → the step with its id
 isEntryIntact(entry); // → whether its id and result match what it holds
-stringifyCanonical(value);
-
-type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | ReadonlyArray<Json>
-  | { readonly [key: string]: Json };
 
 interface Entry {
   readonly id: string;
@@ -58,7 +66,7 @@ interface Entry {
   readonly role: 'closes' | 'opens' | 'other'; // of a stage
   readonly body: Json; // the player's choice
   readonly facts: ReadonlyArray<{ readonly id: string; readonly hash: string }>; // each one the rule read
-  readonly playedMs: number; // simulated time this entry claims
+  readonly playedMs: number; // simulated time this entry claims, a whole number from 0 up
   readonly result: string; // hash of stated
   readonly stated: Stated;
   readonly deviceAtMs: number; // evidence only
@@ -93,7 +101,7 @@ deriveNodeKey(root, avatarID, nodeID);
 type DeriveKey = (root: Uint8Array, avatarID: string, subjectID: string) => Uint8Array;
 ```
 
-The calls that carry a key are in [the services design](./services.md#calls-between-services).
+The calls that carry a key are in [the services design](./service-calls.md#calls-between-services).
 
 ## Formats
 
@@ -163,7 +171,8 @@ info.
 - A fight's roll starts a sequence. Each later roll with the same message is that RNG's next draw.
 - The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. A drop draws
   in the order that `rollItemInDrawOrder1` uses, whatever the content's version.
-- A node's difficulty is `getDifficulty`, and never below 1.
+- A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
+  use the raised number, as they do in today's `buildSimulationInput`.
 
 ### Examples
 
@@ -206,7 +215,7 @@ drop 1, and 76, 19 and 53 for the craft.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.
-- `replayed/chain` imports `@noble/hashes` and nothing else.
+- `libs/canonical-json` imports `@noble/hashes` alone, and `replayed/chain` imports those two alone.
 - Refuse to hash a number that isn't a safe integer, an `undefined`, or a string that isn't
   well-formed Unicode.
 - Adding a kind of entry never changes the envelope.

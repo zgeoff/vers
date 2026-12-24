@@ -180,7 +180,6 @@ interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number; // 5,000 to begin with
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
-  readonly diedKeeps: Kept; // 'everything'
   readonly leaving: LeavingPolicy;
 }
 
@@ -258,9 +257,9 @@ released file. When the core or a record gains a field or changes meaning, raise
 
 ## pickStagePay
 
-A win pays the XP of its kills and 25 for each point of difficulty. A defeat keeps what the
-activity's policy says, then loses a tenth of the progress into the level that XP reaches. The build
-that opened the fight decides the pay.
+A win pays the XP of its kills and 25 for each point of difficulty. A defeat keeps the XP of every
+kill and the drops of every cleared wave, then loses a tenth of the progress into the level that XP
+reaches. The build that opened the fight decides the pay.
 
 ## pickLeavingCost
 
@@ -290,11 +289,14 @@ at 0 ms, so it pays nothing.
   is open counts from the next one.
 - When the stage had ended by the claimed time, the close pays and charges by its real end.
   Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
-- Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts only
-  where the policy keeps `everything`. The figures follow `keeps` in the same way, so a quest counts
-  no kill that the player wasn't paid for.
+- Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts after
+  a defeat, and after leaving only where the policy keeps `everything`. The figures follow `keeps`
+  in the same way, so a quest counts no kill that the player wasn't paid for.
 - An open stage is never a reason to refuse `open-stage`. The rule leaves it by
   [`pickLeavingCost`](#the-rules-doc), and builds from the XP left. Both starts count.
+- Leaving in the middle of a stage closes that stage for good. A run of several stages is carried on
+  from the break between two of them, on any device: its next stage is another kind of `run` in
+  `open-stage`, beside `start`.
 - The rules count `startNumber`, `stageNumber` and the number of drops. No body carries one.
 
 **Loot:**
@@ -344,7 +346,7 @@ They need `replayed/chain` from [the formats](./formats.md) and the stage from
 - **Loot, XP and losses arrive only when a stage closes.**
 - **Active play is rewarded only through better choices.** The same choices pay the same.
 - **A player who dies keeps all that the fight paid, less the usual loss of XP.** That is every
-  cleared wave's drops and the XP of every kill, so `diedKeeps` is `everything`.
+  cleared wave's drops and the XP of every kill. No content can change it.
 - **One agent can change one rule from one module and its doc.**
 
 ## Designer's calls and assumptions
@@ -367,5 +369,6 @@ They need `replayed/chain` from [the formats](./formats.md) and the stage from
 
 ## Out of scope
 
+- Runs of more than one stage. Their design adds the `run` kind, and what is kept between stages.
 - Entries for gear and passives. Whoever designs them settles how the game service states that an
   avatar may wear an item, and how a report learns what was worn.

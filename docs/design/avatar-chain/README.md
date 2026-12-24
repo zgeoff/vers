@@ -10,26 +10,52 @@ or what a player can lose.
 
 ## The designs
 
-| Doc                                                  | Read it to build                                                              |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [How vers fits together](./architecture.md)          | Anything. It has the areas, the services and what holds each boundary         |
-| [Run the five services](./services.md)               | A service's start and stop, owners, calls between services, tokens or secrets |
-| [Open SQLite on both sides](./sqlite.md)             | A table, a migration, or the offline save                                     |
-| [Who owns what](./ledger.md)                         | Anything that moves an item or money                                          |
-| [Refuse a change that breaks a boundary](./walls.md) | A feature's folder, a lint rule or a check, and any change to the core        |
-| [An avatar from start to end](./avatars.md)          | Making, naming, listing, choosing or deleting an avatar                       |
-| [The avatar's rules](./avatar-rules.md)              | What starting and ending a fight does to an avatar                            |
-| [Versions and the rules file](./rules-versions.md)   | A rules change, its release, and how each side runs it                        |
-| [The exact formats](./formats.md)                    | An entry, and each hash, written ID, key and roll                             |
-| [Send play to the server](./delivery.md)             | What a device sends, and what the game checks and stores                      |
-| [Prove play and pay for it](./proving.md)            | How play is checked, paid and held                                            |
-| [The device's half](./device.md)                     | Playing, saving and sending on the device, and time away                      |
-| [What the device saves](./device-store.md)           | The device's storage                                                          |
-| [Play a fight event by event](./engine.md)           | The fight's clock, the order of events and how a fight ends                   |
-| [Hits, effects and stats](./engine-effects.md)       | A skill, an effect or a stat                                                  |
-| [Try content from the command line](./workshop.md)   | A tool that plays fights, or a content publish                                |
-| [Break the core](./verify.md)                        | An attack on the core, and the test it leaves behind                          |
-| [Move the live game over](./switch.md)               | The switch, and each later wipe of saved avatars                              |
+| Doc                                                    | Read it to build                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| [How vers fits together](./architecture.md)            | Anything. It has the areas, the services and what holds each boundary      |
+| [Run the five services](./services.md)                 | A service's start and stop, its owners, or the offline app's workers       |
+| [What the services ask each other](./service-calls.md) | A call between services, a token or a secret                               |
+| [Sign players in and sign their yes](./accounts.md)    | Sign-in, a session, a token, a player's yes, or the copy of the accounts   |
+| [What an item is](./items.md)                          | A base, an affix, a drop or a craft                                        |
+| [Build a feature](./features.md)                       | Anything in `modules/solo` or `modules/online`, with a shop as the example |
+| [Tell features what happened](./reports.md)            | What reads a report, or a new figure                                       |
+| [Open SQLite on both sides](./sqlite.md)               | A table, a migration, or the offline save                                  |
+| [Who owns what](./ledger.md)                           | Anything that moves an item or money                                       |
+| [Refuse a change that breaks a boundary](./walls.md)   | A feature's folder, a lint rule or a check, and any change to the core     |
+| [An avatar from start to end](./avatars.md)            | Making, naming, listing, choosing or deleting an avatar                    |
+| [The avatar's rules](./avatar-rules.md)                | What starting and ending a fight does to an avatar                         |
+| [Versions and the rules file](./rules-versions.md)     | A rules change, its release, and how each side runs it                     |
+| [The exact formats](./formats.md)                      | An entry, and each hash, written ID, key and roll                          |
+| [Send play to the server](./delivery.md)               | What a device sends, and what the game checks and stores                   |
+| [Prove play and pay for it](./proving.md)              | How play is checked, paid and held                                         |
+| [The device's half](./device.md)                       | Playing, saving and sending on the device, and time away                   |
+| [What the device saves](./device-store.md)             | The device's storage                                                       |
+| [Play a fight event by event](./engine.md)             | The fight's clock, the order of events and how a fight ends                |
+| [Hits, effects and stats](./engine-effects.md)         | A skill, an effect or a stat                                               |
+| [Try content from the command line](./workshop.md)     | A tool that plays fights, or a content publish                             |
+| [Break the core](./verify.md)                          | An attack on the core, and the test it leaves behind                       |
+| [Move the live game over](./switch.md)                 | The switch, and each later wipe of saved avatars                           |
+
+## The build order
+
+Build these ten steps in this order. Steps 3 to 7 can overlap where "After" allows it. A step's docs
+say what its tests must show.
+
+| Step                                                | After | Build steps of these docs                                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. The designs are merged                           |       |                                                                                                                                                                                                                                                                                                                                           |
+| 2. The areas and services exist, and the walls hold | 1     | [Services](./services.md#build-steps) 1, [walls](./walls.md#build-steps) 1, [items](./items.md#build-steps) 1                                                                                                                                                                                                                             |
+| 3. SQLite opens on both sides                       | 2     | [SQLite](./sqlite.md#build-steps) 1 to 3                                                                                                                                                                                                                                                                                                  |
+| 4. An avatar's play is a chain                      | 2     | [The formats](./formats.md), and [the avatar's rules](./avatar-rules.md#build-steps) 1                                                                                                                                                                                                                                                    |
+| 5. A fight plays event by event                     | 2     | [The engine](./engine.md#build-steps) 1 and 2, [walls](./walls.md#build-steps) 2                                                                                                                                                                                                                                                          |
+| 6. The rules are one file                           | 4, 5  | [The avatar's rules](./avatar-rules.md#build-steps) 2 and 3, [versions](./rules-versions.md#build-steps) 1 and 2, [items](./items.md#build-steps) 2                                                                                                                                                                                       |
+| 7. The ledger holds items and gold                  | 3     | [The ledger](./ledger.md#build-steps) 1 and 2                                                                                                                                                                                                                                                                                             |
+| 8. A fight is paid and its drop is sold, online     | 6, 7  | [Services](./services.md#build-steps) 2 and 3, [the ledger](./ledger.md#build-steps) 3, step 1 of [delivery](./delivery.md#build-steps), [proving](./proving.md#build-steps), [avatars](./avatars.md#build-steps) and [accounts](./accounts.md#build-steps), [versions](./rules-versions.md#build-steps) 3, and [the shop](./features.md) |
+| 9. The same works with no server                    | 8     | [Services](./services.md#build-steps) 4, [SQLite](./sqlite.md#build-steps) 4, [versions](./rules-versions.md#build-steps) 4, [walls](./walls.md#build-steps) 3                                                                                                                                                                            |
+| 10. Two agents who never saw this add two features  | 9     | An ailment and a quest, both at once, with no change to the core                                                                                                                                                                                                                                                                          |
+
+The offline game then goes up at an address of its own, so that people play it while the rest is
+built.
 
 ## Words
 
