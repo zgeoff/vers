@@ -46,6 +46,7 @@ interface Rules {
   // read what was stored. Both throw on another shape
   readonly readCore: (stored: Json) => AvatarCore;
   readonly readRecord: (key: RecordKey, stored: Json) => Json;
+  readonly pickLevel: (core: AvatarCore) => number; // from its XP, on this file's own level curve
 
   readonly pickEntryRole: (kind: string) => Entry['role'];
   readonly collectFacts: (core: AvatarCore, draft: EntryDraft) => ReadonlyArray<FactKey>;
@@ -143,7 +144,7 @@ const answer = await game.addVersion({ checkedAgainst: 7, rulesFile: null, conte
 // → { kind: 'added', number: 8, contentVersion: '12' }
 
 type AddVersion = (input: {
-  readonly checkedAgainst: number | null; // the live version its checks used. Null before the first, and offline
+  readonly checkedAgainst: number | null; // the live version its checks used. Null skips the check for 'stale'
   readonly rulesFile: BuiltRulesFile | null; // null keeps the live one
   readonly content: ContentDocument | null; // the same. The game gives a new one its number
 }) => Promise<
@@ -152,7 +153,7 @@ type AddVersion = (input: {
   | { readonly kind: 'not-checked' } // the checker was busy, stopped or silent. Call again
   | { readonly kind: 'stale'; readonly live: number } // another version went live since the checks
   | { readonly kind: 'unchanged'; readonly number: number } // the live version has all three already
->; // the file, the content and PLAY_FORMAT
+>; // the file, the content and PLAY_FORMAT. The content is compared without its contentVersion
 
 interface BuiltRulesFile {
   readonly hash: string;
@@ -261,10 +262,11 @@ version that went live, and the owner pulls the content and publishes again. A r
   `PLAY_FORMAT` in each PR that changes what stored play means: a core's or a record's `shape`, an
   entry, a hash or a roll.
 - A file reads its own `shape` alone.
-- **Online,** a raised number [wipes every avatar](./switch.md#wiping-saved-avatars), until the
-  owner says that saved avatars matter. Only a version whose `play_format` is the game's own number
-  takes play, so the wipe ends every older version at once, and the release always adds one.
-- **Offline,** once players have saves, nothing is wiped. A raised number then comes with
+- **While `KEEPS_AVATARS` is false,** a raised number
+  [wipes every avatar](./switch.md#wiping-saved-avatars), online and in an offline save. Only a
+  version whose `play_format` is the game's own number takes play, so the wipe ends every older
+  version at once, and the release always adds one.
+- **Once it is true,** nothing is wiped, on either side. A raised number then comes with
   [a migration](./sqlite.md) that turns each older core and record into the new shape.
 
 **The offline game:**
@@ -337,8 +339,10 @@ They prove that one file gives one answer, in each of these places:
    Add `rollDrops`, `bun run rules:record`, `LOWEST_APP_NUMBER` at 1 with its test, and the port
    with its contract tests, its disk adapter and its fake.
 3. **Hand the file to the checker,** with [proving's first step](./proving.md#build-steps). Add
-   `addVersion` and its tables. Until step 5, the game service has one version, which it adds from
-   its own image as the offline app does.
+   `addVersion` and its tables. Until step 5, the game service has one version. It adds that from
+   its own image at each start, with a `checkedAgainst` of null, as the offline app does. After
+   `not-checked`, it tries again with [the settler's waits](./services.md#constraints). Until a
+   version is there, `news.versions` is empty, and a delivery waits with `version-not-known-yet`.
 4. **Add the browser's adapter,** and the offline game's built-in file.
 5. **Store each release:** the bucket, the release's call and the days of a replaced version. Test
    that play under the old version is paid after a release. The owner makes the bucket and its
@@ -349,7 +353,7 @@ They prove that one file gives one answer, in each of these places:
 - **One built file for each version, loaded by both sides.** Keeping an old version alive then costs
   one stored file.
 - **The rules must run on any JavaScript engine,** because the game isn't bound to a browser.
-- **Online, no file or contract reads an old shape** until the owner says that saved avatars matter.
+- **No file or contract reads an old shape** until the owner says that saved avatars matter.
 - **The offline game keeps the newest rules version alone.**
 
 ## Designer's calls and assumptions

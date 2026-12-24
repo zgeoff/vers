@@ -63,14 +63,14 @@ export const features = [listFeature('quest', createQuest), listFeature('shop', 
 
 `bun run walls --write` generates these lists, and nobody edits them:
 
-| List                     | In                                        | Holds                                                                |
-| ------------------------ | ----------------------------------------- | -------------------------------------------------------------------- |
-| `effects`                | `modules/replayed/rules`                  | Every effect in `modules/replayed`                                   |
-| `soloFeatures`           | The features service, and the offline app | Every solo feature                                                   |
-| `features`               | The features service                      | Solo and online features                                             |
-| `faucets`, `retired`     | The game service, and the offline app     | [Each feature's limit](./features.md), and the names of removed ones |
-| `FigureName`, `StatName` | `libs/report`, `modules/replayed/stats`   | Each name in a folder's `figures` or `stats`                         |
-| `screens`                | `apps/web/src/shared`                     | Each folder of screens                                               |
+| List                     | In                                                          | Holds                                                                |
+| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| `effects`                | `modules/replayed/rules`                                    | Every effect in `modules/replayed`                                   |
+| `soloFeatures`           | The features service, and the offline app's features worker | Every solo feature                                                   |
+| `features`               | The features service                                        | Solo and online features                                             |
+| `faucets`, `retired`     | The game service, and the offline app's game worker         | [Each feature's limit](./features.md), and the names of removed ones |
+| `FigureName`, `StatName` | `libs/report`, `modules/replayed/stats`                     | Each name in a folder's `figures` or `stats`                         |
+| `screens`                | `apps/web/src/shared`                                       | Each folder of screens                                               |
 
 ## Lint rules
 
@@ -82,8 +82,8 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    [the page's table](./architecture.md#areas-by-what-a-mistake-costs) allows. Only the game service
    and `apps/offline` import `modules/play`, except for its `contract.ts`. Only their own services
    import `modules/checker` and `modules/keys`. Only the web app and `apps/offline` import
-   `modules/device`. A file fails when it is in none of these areas, nor in `testing/`, `scripts/`
-   or `infra/`.
+   `modules/device`. An adapter also imports the module whose port it fills. A file fails when it is
+   in none of these areas, nor in `testing/`, `scripts/` or `infra/`.
 2. A feature's folder never imports another feature's folder, whichever area each is in. Only a
    generated list imports every feature.
 3. A service imports no app and no other service. An app imports no service. Only the offline app
@@ -99,7 +99,7 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    folder and `apps/web/src/shared` alone import `modules/device`. A feature's `contract.ts` imports
    `libs` and listed outside packages alone, not even its own folder's code. Otherwise a screen
    would carry the kit and the ledger into the page. The game's own `contract.ts`, in
-   `modules/play`, may also import types from `modules/replayed`.
+   `modules/play`, may also import types from `modules/replayed` and `modules/ownership/ledger`.
 8. A file in `apps/web/src/features/<a>/` imports no contract but `@vers/<a>/contract`. A folder
    that is named for a group of calls, such as `avatars`, imports the contract that has the group,
    and no other. A feature's screen can therefore never ask accounts for a yes by itself. A zone
@@ -141,9 +141,10 @@ allowed as well.
    folder's name, and each table that a package declares starts with its owner's. Read the tables
    from a database with every migration run.
 7. **The server takes choices.** In each contract that a page can call, no part of an input, however
-   deep, has a type that is assignable to an item, an affix, an avatar or a save. The compiler
-   compares shapes, so a copy under another name fails too. No part is `any`, `unknown` or `Json`,
-   which could hide one, except in four places:
+   deep, has a type that is assignable to an item, an affix, an avatar or a save. An avatar is an
+   `AvatarCore`, a `SettledState` or an `OpenedAvatar`, and a save is a `SavedFile` or a
+   `SavedAvatar`. The compiler compares shapes, so a copy under another name fails too. No part is
+   `any`, `unknown` or `Json`, which could hide one, except in four places:
    - an entry's `stated`, which the game [compares and never pays by](./formats.md);
    - an entry's `body`, which each rules version shapes. The check reads the body type of every
      entry rule in `replayed/rules` in its place;
@@ -231,19 +232,20 @@ export const examples: ReadonlyArray<SoloExample> = [
     name: 'five rats pay for the cellar quest',
     steps: [
       { kind: 'call', feature: 'quest', name: 'take', sent: { questID: 'clear-the-cellar' } },
-      { kind: 'fight', stageID: 'cellar' },
+      { kind: 'fight', activityID: 'cellar', nodeID: '0_0' },
       { kind: 'pass-time', ms: 60_000 },
       { kind: 'call', feature: 'quest', name: 'claim', sent: { questID: 'clear-the-cellar' } },
     ],
   },
 ];
 
-// solo/feature. The runner plays the steps in order, for one new avatar
+// solo/feature. The runner plays the steps in order, for one new avatar. A fight is paid before the
+// next step. In `sent`, 'drop-0' stands for the ID of the avatar's first drop, and 'drop-1' the next
 interface SoloExample {
   readonly name: string;
   readonly steps: ReadonlyArray<
     | { kind: 'call'; feature: string; name: string; sent: Json } // it fills in `yes` itself
-    | { kind: 'fight'; stageID: string }
+    | { kind: 'fight'; activityID: string; nodeID: string }
     | { kind: 'pass-time'; ms: number }
   >;
 }
@@ -374,20 +376,25 @@ before the merge. Until the switch, the old lines stay beside them, marked for t
 | Run boundaries on a clean tree                                        | Delete it. Oxlint skips ignored output                                           |
 | A tool that imports `server-only` code gets its own package           | A tool that starts services goes in `testing/`. Nothing outside tests imports it |
 
-Add to `AGENTS.md`: the page's table of areas and its "When something is missing", the shape of a
-feature's folder, and "Run `bun run walls` before you push". The rules themselves stay here and in
-the messages.
+Rewrite its lines on the folder tree, package names, `createService` and env files too, because the
+folders make them wrong. Add to `AGENTS.md`: the page's table of areas and its "When something is
+missing", the shape of a feature's folder, and "Run `bun run walls` before you push". The rules
+themselves stay here and in the messages.
 
 ## Build steps
 
 1. **With the new folders and services:** add every lint rule, checks 1 to 8 and 13, `--compare`,
-   the `core` status, and a planted fault for each. Use a planted feature where a check needs one.
-   Check 7 must pass the real `deliver`. Declare the core's types as the designs show them, and let
-   a call that isn't built throw. Merge the command first. Once the overseer has posted `core` on
-   one pull request, add it to the ruleset in `infra/github.ts`. The overseer passes a type that a
-   merged design shows, with no new question to the owner.
-2. **With the first effect,** add checks 10 and 11. **With the first solo feature,** add check 9.
-3. **With the offline game,** add check 12.
+   and a planted fault for each. Use a planted feature where a check needs one. Check 7 must pass
+   the real `deliver`. Declare the core's types as the designs show them, and let a call that isn't
+   built throw. Write the type `ContentDocument` from today's content schema, with `activities`
+   added and [`items`](./items.md#what-the-content-says) in place of `loot`. The code that runs the
+   overseer and posts `core` lives in the overseer's own repo. Once it has posted `core` on one pull
+   request, make the check required, in a pull request that changes the ruleset in
+   `infra/github.ts`. The overseer passes a type that a merged design shows, with no new question to
+   the owner.
+2. **With the first effect,** add checks 10 and 11. **With the first solo feature,** add check 9,
+   and the half of the runner that plays examples online, which check 10 needs for a feature.
+3. **With the offline game,** add the runner's offline half and check 12.
 4. **At the switch,** delete the old packages, `bun run boundaries` and its tags.
 
 Until the switch, today's code stays beside the new:
@@ -403,10 +410,12 @@ Until the switch, today's code stays beside the new:
   Today's services import it from there. A module logs through LogTape and counts through
   `@opentelemetry/api`, both listed under `outside`.
 - **When a new package needs a name that is taken, rename the old package and its folder** with
-  `-old` at the end. `services/keys` becomes `services/keys-old`, for example. Its Fly app keeps its
-  name. The new code has its final names from the start.
-- **In `apps/web`, new code goes in `src/features`, `src/shared` and `src/fight`,** which don't
-  exist yet, and the old routes stay until the switch.
+  `-old` at the end. `services/keys` becomes `services/keys-old`, for example. Change its folder and
+  package in `deploy.config.ts` and in the image list of `main.yml` too. Its Fly app keeps its name.
+  The new code has its final names from the start.
+- **In `apps/web`, new code goes in `src/features`, `src/shared`, `src/fight` and
+  `src/forwarding`,** which don't exist yet. The last one passes calls on to the services. The old
+  routes stay until the switch, and no new screen has a route in the live app before then.
 
 ## Decisions
 

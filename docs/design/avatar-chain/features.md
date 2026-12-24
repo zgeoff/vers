@@ -45,7 +45,7 @@ export const contract = {
 
 | `sell` answers                    | When                                                        | The screen                                 |
 | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| `needs-yes`                       | No yes was sent, or it ran out, or the price moved          | Shows the moves, and asks                  |
+| `needs-yes`                       | No yes was sent, or the one sent no longer holds            | Shows the moves, and asks                  |
 | `done`                            | The item is burnt and the gold paid                         | Shows what moved                           |
 | `in-use`                          | A device may be fighting with the item                      | Says until when                            |
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
@@ -111,12 +111,13 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - A lost reply is safe. The screen sends the same yes, the row still holds the price it was given
   for, and the ledger gives its first answer.
 - When the price in the code changes, a yes for the old price still works until it runs out, because
-  the row holds the price that the player saw.
+  the row holds the price that the player saw. The shop asks for a new yes only when it is sent none
+  that still holds.
 
 ### Its screen
 
 ```ts
-// apps/web/src/features/shop, in index.ts. The page is at /shop
+// apps/web/src/features/shop, in index.ts. The page is at /shop from the switch on
 export const screen: FeatureScreen = { title: 'Shop', Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
@@ -295,8 +296,9 @@ interface FeatureScreen {
 **Money:**
 
 - `bun run walls --write` calls each `create` function with stand-ins, reads `faucetPerDay` and
-  `figures`, and writes the `faucets` list. The game service and the offline app start with that
-  list, as [`limits`](./services.md#starting-and-stopping), and load no feature's code.
+  `figures`, and writes the `faucets` list. The game service and the offline app's game worker start
+  with that list, as [`limits`](./services.md#starting-and-stopping), and load no feature's code.
+  The offline app's features worker loads the solo features.
 - A `create` function reads and writes nothing when it is called.
 
 **Faults:**
@@ -344,10 +346,13 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 ## Build steps
 
 1. **Serve calls.** Write the kit's types, rows, router and `submitWithYes`, on a planted feature.
-   This comes with the folders and the walls, but for the ledger.
+   This comes with the folders and the walls, but for the ledger. Test the rows on SQLite in memory,
+   until `libs/features-tables` comes with
+   [the SQLite design's third step](./sqlite.md#build-steps).
 2. **Add the shop,** with [reports](./reports.md#build-steps), when the online game first pays for a
-   fight. Its screen may be plain. Test it with a [test signer](./accounts.md). Plant an endless
-   loop in a copy of it.
+   fight. Its screen may be plain. Test it with stand-ins for the open avatar and the yes, and give
+   it no route in the live web app before [the switch](./switch.md). Test the calls with a
+   [test signer](./accounts.md). Give it an example. Plant an endless loop in a copy of it.
 3. **Play the shop offline,** with the same examples.
 4. **Release holds** of retired features and deleted avatars, with the first feature that holds an
    item.

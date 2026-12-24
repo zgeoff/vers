@@ -331,9 +331,10 @@ from [the engine](./engine.md#build-steps).
 
 1. **Add the state and the build:** the core, the node record, the level curve, the life for each
    level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
-2. **Add the content schema.** Take today's document, add `activities`, a list of `ActivityPolicy`
-   whose IDs are unique, and put [`items`](./items.md#what-the-content-says) in place of `loot`. The
-   rules answer `unknown-activity` for an activity that isn't there.
+2. **Add the content schema,** for the type that [the walls' first step](./walls.md#build-steps)
+   declares. Take today's document, add `activities`, a list of `ActivityPolicy` whose IDs are
+   unique, and put [`items`](./items.md#what-the-content-says) in place of `loot`. The rules answer
+   `unknown-activity` for an activity that isn't there.
 3. **Add the two rules and the table,** and the rules doc with its check. Compare the
    `not-reachable` refusal with today's `isNodeSelectable`, over the same maps.
 4. **Go on to [the rules file](./rules-versions.md#build-steps),** whose shared chains play both

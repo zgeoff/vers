@@ -81,8 +81,9 @@ The ledger refuses each move between two economies, so no feature asks which way
 - No row is removed, so the owner can undo a deletion by hand. The name is free at once.
 - Its goods stay with it in the ledger, out of play. An item lent to it is no longer in use, so the
   feature that lent it can end the loan.
-- Every other call for it answers `NOT_FOUND`, and `readAccountID` answers `not-found`. A feature
-  then ends that avatar's holds, such as its listings.
+- `deliver` for it answers `history-ended`, so that its device hears why. Every other call answers
+  `NOT_FOUND`, and `readAccountID` answers `not-found`. A feature then ends that avatar's holds,
+  such as its listings.
 
 **Completely offline:**
 

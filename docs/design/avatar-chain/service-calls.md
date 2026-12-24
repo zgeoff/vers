@@ -2,15 +2,15 @@
 
 This design sets out each call between [the services](./services.md), how a service knows who is
 calling, and which secrets each one holds. The game's `contract.ts`, in `modules/play`, has every
-type below but the caller's. Every other service may import it, and an adapter for each port sends
-the call over oRPC.
+type below but those marked `libs/caller`. Every other service may import it, and an adapter for
+each port sends the call over oRPC.
 
 ## Contracts
 
 ### Calls between services
 
 ```ts
-// no reply came, so the work may or may not have been done. Send the same call again
+// libs/caller. No reply came, so the work may or may not have been done. Send the same call again
 interface Unknown {
   readonly kind: 'unknown';
 }
@@ -53,6 +53,7 @@ interface LootKeys {
   readonly readNodeKey: (avatarID: AvatarID, nodeID: string) => Promise<KeyAnswer>; // to reveal it
 }
 
+// libs/caller, because the ledger's port gives it too
 type KeyAnswer = Unknown | { readonly kind: 'key'; readonly key: Uint8Array }; // 32 bytes
 
 // the game's link → accounts

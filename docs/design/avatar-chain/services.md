@@ -296,20 +296,28 @@ checker alone takes 35 seconds, and a `bun test` may take 5:
 
 1. **Start five services.** Add each `main.ts`, the start functions, settings, health calls and
    `libs/caller`, the web service's three paths, and the test that starts them all in one process,
-   on a simulated clock. Declare the types that `GameParts` names. A call whose design isn't built
-   yet throws. Plant a loop, and see the watching thread kill the service. The offline app is a
-   built page whose service worker keeps its files, so it starts with the network off after one
-   visit. It starts both workers with a made-up account and a loot root made at each start, and
-   saves neither.
-2. **Add owners and the process number,** on [the SQLite design's](./sqlite.md) opener. Test them on
-   a table of one number for each avatar, before any play exists.
+   on a simulated clock. The web service is today's `apps/web`. Its three paths are one handler in
+   `src/forwarding`, which the test runs without the rest of the app. Until the switch, the
+   addresses that it passes calls to are optional, and its `/health` keeps today's `ok` and `commit`
+   beside the fields of `Health`. Declare the types that `GameParts` names. A call whose design
+   isn't built yet throws. `verifyCaller` and the services' own tokens work from here on. Players'
+   tokens and yeses come with [accounts' first step](./accounts.md#build-steps), so the accounts
+   service starts with keys, passwords and mail that throw when they're used. Plant a loop, and see
+   the watching thread kill the service. The game, features and accounts services open their files
+   with [the SQLite design's first step](./sqlite.md#build-steps), and `process` is their only
+   table. The offline app is a built page whose service worker keeps its files, so it starts with
+   the network off after one visit. It starts both workers with a made-up account and a loot root
+   made at each start, and saves neither.
+2. **Add owners,** and stop a copy once a newer one has opened its file. Test both on a table of one
+   number for each avatar, before any play exists.
 3. **Settle play.** Add the settler, the checker and the keys service, with
    [proving's first step](./proving.md#build-steps). Run the tests that kill the game on real
    processes.
 4. **Play in the offline app,** with [the offline save](./sqlite.md#the-offline-save) in place of
    what step 1 made up.
 
-No new service deploys before [the switch](./switch.md), and `deploy.config.ts` stays as it is.
+None of these steps deploys a new service. `deploy.config.ts` gains no app, and changes only where
+[an old package is renamed](./walls.md#build-steps).
 
 ## Designer's calls and assumptions
 

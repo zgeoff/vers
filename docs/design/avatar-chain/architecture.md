@@ -261,7 +261,8 @@ another difference offline.
 
 - **Five services, each with one way to start, behind one public address.**
 - **One file for play and the ledger,** so a fight's XP and item land together.
-- **Offline saves are never wiped once players have them,** so migrations read every old save.
+- **An offline save can be wiped until the owner says that avatars are kept.** The page of the first
+  public offline game says so. From then on, migrations read every old save.
 - **Assumes the parts work together.** Test Safari, two tabs, a real volume and a restore in the
   build order's step 3, before anything is built on them. If one fails, correct this page.
 - **Assumes that one file is enough.** The figure for saves is from one PC. Step 3 measures a

@@ -308,7 +308,8 @@ at most 500 links and 256 KiB of canonical JSON.
   has `createSignInNumber`, `takeDevice` and `leaveDevice`, and says when a history ends and which
   links become void.
 - `openAvatar` makes the first history of an avatar that has none.
-- Every other call for a deleted avatar answers `NOT_FOUND`. Its rows stay.
+- For a deleted avatar, `deliver` answers `history-ended` with `avatar-deleted`, and
+  [every other call](./avatars.md#constraints) answers `NOT_FOUND`. Its rows stay.
 
 **Metrics:**
 

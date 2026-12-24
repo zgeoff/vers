@@ -339,8 +339,9 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 
 ## Build steps
 
-1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters, one table and the suite.
-   Playwright's WebKit needs its container image in CI.
+1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters and the suite, with the
+   `process` table alone. It comes with the services, which open their files with it. Playwright's
+   WebKit needs its container image in CI.
 2. **Measure the two places that no test here can stand in for,** and write the results in this doc:
    - a Fly volume: the time for each forced save, and 20 hard stops of the machine during saves;
    - Safari on an iPhone and a Mac: the suite, two tabs, 10 minutes in the background, and the app

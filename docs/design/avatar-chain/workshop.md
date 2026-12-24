@@ -41,7 +41,7 @@ bug.
 ### The procedures
 
 ```ts
-// libs/workshop-contract. The CLI's flags, help and exit codes all come from it
+// apps/workshop, in its contract. The CLI's flags, help and exit codes all come from it
 
 const answer = await workshop.fight.play({ content, build, pool: 'brawler-den', difficulty: 1 });
 // → { ran: { … }, figures: { wonPercent: { value: 87.2, margin: 2.1 }, … }, lookAt: { lost: [4, 17, 23], … } }
@@ -105,7 +105,7 @@ interface WorkshopBuild {
 ### The answers
 
 ```ts
-// libs/workshop-contract
+// apps/workshop, in its contract
 
 // in every fight answer: all that it takes to get the same answer again
 interface Ran {
@@ -224,8 +224,8 @@ Each one is a typed error of its procedure, with a message that says what to cha
 ### The port and the wiring
 
 ```ts
-// libs/workshop-contract owns the port. The CLI fills it with a client of the game service, and a test
-// with the game's own code on SQLite in memory
+// modules/play, in its contract, because the game answers it. The CLI fills it with a client of the
+// game service, and a test with the game's own code on SQLite in memory
 
 interface ContentStore {
   readonly readContent: (version: string | null) => Promise<ContentAnswer>; // null for the live one
@@ -267,8 +267,8 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 
 **The packages:**
 
-- The contract and its port are in `libs/workshop-contract`. The core and the CLI are in
-  `apps/workshop`, because only an app may import both the rules and an adapter. The root `workshop`
+- The CLI's contract, its core and its commands are in `apps/workshop`, because only an app may
+  import both the rules and an adapter. The port is in the game's `contract.ts`. The root `workshop`
   script runs the CLI.
 - The core has no fight logic, and none of the game's formulas or numbers. It calls the rules and
   the engine, and works out averages and margins.

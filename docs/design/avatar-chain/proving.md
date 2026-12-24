@@ -40,7 +40,7 @@ interface SettledState {
   readonly core: Json | null; // null before the first entry, when createCore makes it
   readonly records: Stated['puts']; // every node record. Only the rules know which ones an entry reads
   readonly xp: number;
-  readonly level: number; // the rules work both out, because the game runs none
+  readonly level: number; // from the rules file's pickLevel, because the game runs no rules
 }
 
 interface PlayedEntry extends Entry {
@@ -71,7 +71,8 @@ The CLI prints JSON, and a table with `--human`. Its exit codes are
 [the workshop's](./workshop.md#the-commands).
 
 ```ts
-// libs/holds-contract. The game service answers it. The CLI's flags, help and exit codes come from it
+// modules/play, in its contract. The game service answers it. The CLI's flags, help and exit codes
+// come from it
 
 const answer = await holds.list();
 // → { holds: [{ avatarID: 'avatar1', version: 8, othersOnVersion: 2,
@@ -115,6 +116,8 @@ refusal lists the avatars and versions that are.
 
 - An entry matches when its `result`, its `playedMs`, its role and its facts are the rules' own. A
   close must have each step of its stage match in order, and `lastStepID` must name the last.
+- When the rules refuse an entry, it differs. The one difference has the path `refused`, the rules'
+  reason as `proved`, and null as `sent`.
 - The steps of a stage that another start replaced aren't compared, because that stage pays nothing.
 - The checker plays an entry that differs once more, in a new thread, and answers `differs` only
   when the second run differs too.

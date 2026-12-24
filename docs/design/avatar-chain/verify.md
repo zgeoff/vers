@@ -55,7 +55,7 @@ bun verify simulator blast --minutes 5
 | `read-steps`, `save-steps --name x`           | Prints what was done so far, or saves it as a test                                        | The first world |
 | `lose-reply`, `delay-reply`                   | Loses the next reply, or holds it until the step after next                               | The first world |
 | `ship-update --part content`                  | Makes new content live, or new rules with `rules`                                         | The first world |
-| `blast --minutes 5`                           | Plays random orders of all of these, in worlds of its own                                 | The first world |
+| `blast --minutes 5`                           | Plays random orders of all of these, in worlds of its own                                 | The blast       |
 | `kill-tab --after-saves 2`                    | Ends the tab part-way through its work, during a save                                     | The first world |
 | `kill-service --service game --after-saves 2` | Ends a service in the same way, and starts another copy on its file                       | The first world |
 | `sign-in --device phone`                      | Takes over from the laptop, which ends the laptop's play                                  | Changing device |
@@ -63,8 +63,9 @@ bun verify simulator blast --minutes 5
 | `keep-backup`, `restore-backup`               | Copies the services' files, and later puts the copies back                                | Changing device |
 
 - "The first world" and "Changing device" are [the device's first step](./device.md#build-steps) and
-  [the change of device](./change-device.md#build-steps). A command is absent until its step lands.
-  Without `--device`, a command acts on the laptop.
+  [the change of device](./change-device.md#build-steps). "The blast" is
+  [the step below that adds it](#build-steps). A command is absent until its step lands. Without
+  `--device`, a command acts on the laptop.
 - An offline world has one device and no connection. It refuses `set-connection`, `lose-reply`,
   `delay-reply`, `settle`, `sign-in`, `sign-out` and both backup commands, and its `call` reaches
   solo features alone.

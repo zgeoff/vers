@@ -8,15 +8,16 @@ converted.
 ## The switch
 
 Merge it once [the blast](./verify.md#the-blast) has passed its bar, the owner would rather play the
-new game, and the five services run with their files, copies and alerts.
+new game, and the five services have been tried with their files, copies and alerts.
 
 1. Before the merge, the owner publishes the first content with activities, which today's game
    ignores.
-2. Point the web service at the `game`, `features` and `accounts` services. These screens work on
-   the new core: the map, the start panel, the fight, its result, the rewards list, the avatar, the
-   list of avatars, the shop, sign-in and sign-out. The rewards list reads
-   [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
-3. [Copy each account](#copying-todays-accounts) into `accounts.db` once. No avatar moves.
+2. [Copy each account](#copying-todays-accounts) into `accounts.db`, just before the accounts
+   service first starts on that file. No avatar moves.
+3. Start the five services, and point the web service at the `game`, `features` and `accounts`
+   services. These screens work on the new core: the map, the start panel, the fight, its result,
+   the rewards list, the avatar, the list of avatars, the shop, sign-in and sign-out. The rewards
+   list reads [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
 4. Delete the `-old` services and their contracts, today's engine, `@vers/idle-client`, the Postgres
    code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
    the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
@@ -28,8 +29,8 @@ The old Postgres database stays as it is. The owner deletes it when they no long
 
 ## Copying today's accounts
 
-A command in the accounts service's image copies the accounts once, during the switch, before the
-service first starts on its file.
+A command in the accounts service's image copies the accounts once, during the switch, just before
+the service first starts on its file.
 
 | Today, in Postgres                | In [`accounts.db`](./accounts.md#the-tables)              |
 | --------------------------------- | --------------------------------------------------------- |
@@ -84,8 +85,8 @@ Then:
   player once: the game changed, and every avatar starts again.
 - To wipe with no change of format, such as to clear a stuck hold, raise all three numbers and add
   the migrations alone.
-- A completely offline save goes through the same migrations. While saves are disposable, the page
-  of the offline game says so.
+- A completely offline save goes through the same migrations. While `KEEPS_AVATARS` is false, the
+  page of the offline game says that a save can be wiped, from its first public version.
 
 **When `KEEPS_AVATARS` is true, no wipe can merge.** CI runs every migration that a pull request
 adds on a file with one avatar's play, goods and reports in it, and fails when any of them is gone.
