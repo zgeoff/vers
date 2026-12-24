@@ -47,6 +47,8 @@ flowchart LR
 | [Send play to the server](./delivery.md)           | What the device sends, what the server checks and stores, and who may write           |
 | [Prove play and pay for it](./proving.md)          | How play is replayed, paid, held and rejected                                         |
 | [The device's half](./device.md)                   | How the device plays, sends and opens with no connection                              |
+| [Play a fight event by event](./engine.md)         | How the engine plays a stage: its clock, the order of events and how a fight ends     |
+| [Skills and effects](./engine-effects.md)          | What a fighter is, and where a new skill, effect or stat plugs in                     |
 | [What the device saves](./device-store.md)         | The device's storage port, and every row it holds                                     |
 
 Build them in this order:
@@ -63,10 +65,13 @@ Build them in this order:
    play simulator, on Postgres or in a test page.
    1. Delivery's second step, then proving's first, then the device's first. A whole fight now
       plays.
-   2. Proving's second step, and the device's second.
+   2. The third step of [the engine](./engine.md#build-steps), then proving's second and the
+      device's second.
    3. Each one's third step, in the order delivery, proving, device.
    4. Delivery's fourth step, and the device's fourth.
-6. [Switch the game over](#switching-the-game-over).
+6. [Switch the game over](#switching-the-game-over), which is the engine's fourth step too.
+
+The engine's first two steps wait for nothing, and run beside parts 1 to 4.
 
 **When the build shows that a design is wrong,** the builder corrects the doc in the same pull
 request. They may change tables, the lock order and internal names, and say so there. They ask
@@ -83,11 +88,11 @@ plays its branch on a local stack first.
 
 1. Point the web app at `@vers/play-client` and the `game` service. These work on the chain: the
    map, the start panel with auto-retry, the fight, its result, the rewards list, the avatar screen,
-   the roster, sign-in and sign-out. The rewards list reads `readGrants`. Remove the speed control
-   for QA.
+   the roster, sign-in and sign-out. The rewards list reads `readGrants`. The result says when a
+   fight ran too long. Remove the speed control for QA.
 2. Delete the activity and replay services, their contracts, the old worker and outbox, today's
-   simulator world, the checkpoint archive and the old deploy steps. Move the load harness, the QA
-   commands and the browser tests to the new calls.
+   simulator world and engine, the checkpoint archive and the old deploy steps. Move the load
+   harness, the QA commands and the browser tests to the new calls.
 3. Write one migration. It deletes every avatar and all its play, drops the old tables, the time
    meter and the auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
 4. Have the new app delete the old game's database in the browser. A tab from before the switch
@@ -162,6 +167,7 @@ interface Step {
 
 ```ts
 // @vers/avatar-rules owns these types, because its rules are the caller. @vers/idle-core implements them.
+// A name that ends in Milli counts thousandths of a point, so 220 life is 220,000.
 
 const stage = createStage(input);
 stage.advance(60_000); // → [{ atMs: 21_250, result: 'c07e…' }, …], the steps since the last call
@@ -185,20 +191,21 @@ interface StageInput {
 
 interface Build {
   readonly level: number;
-  readonly maxLife: number;
+  readonly maxLifeMilli: number;
   readonly weapon: {
-    readonly minDamage: number;
-    readonly maxDamage: number;
+    readonly minDamageMilli: number;
+    readonly maxDamageMilli: number;
     readonly speedPerMille: number;
   };
 }
 
 interface StageCondition {
-  readonly life: number;
+  readonly lifeMilli: number; // from 1 to the build's maxLifeMilli
 }
 
 interface StageOutcome {
   readonly end: 'defeated' | 'running' | 'won';
+  readonly cause: 'death' | 'event-limit' | 'time-limit' | null; // of a defeat
   readonly atMs: number; // when it ended, or the time it was asked to play to
   readonly total: StageTally;
   readonly atLastWave: StageTally; // as it stood when the last wave was cleared; zeros before that
@@ -210,7 +217,7 @@ interface StageTally {
 }
 ```
 
-`StageSnapshot` is today's `SimulationSnapshot`, moved to `@vers/avatar-rules`.
+`StageSnapshot` is in [the engine's design](./engine.md#contracts).
 
 A stage records a step at each cleared wave and one at its end. A win has both at the same `atMs`,
 the wave's first, with `running` as its `end`. The last step's `end` is `won`.
@@ -255,9 +262,7 @@ call no port. Their caller loads what they name, and passes it in.
   type's comment is narrower.
 - `createStage` is synchronous, and gives the same steps and outcome however its `advance` calls are
   cut.
-- `createStage` throws when `condition.life` isn't `build.maxLife`. Longer runs lift this.
-- When the time asked for falls between two of the engine's ticks, the outcome holds what happened
-  by the earlier one.
+- The outcome holds what happened up to the time asked for, that moment included.
 - The engine knows nothing of runs, avatars or chains.
 - A `rules` tag marks `@vers/chain`, `@vers/avatar-rules`, `@vers/idle-core`, `@vers/item-gen`,
   `@vers/worldmap-core`, `@vers/game-utils`, `@vers/roll-crypto` and `@vers/rules-bundle`. They
@@ -282,8 +287,3 @@ call no port. Their caller loads what they name, and passes it in.
 - **The stage's types belong to the rules, and the engine imports them.** The engine's progress
   records need the XP rules today, so types in the engine would make the two packages import each
   other. Turned down: types in `@vers/idle-core`.
-
-## Out of scope
-
-- The event-by-event engine. It ships as a new rules version behind
-  [the stage contract](#the-stage-that-the-engine-plays).

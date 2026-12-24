@@ -164,8 +164,9 @@ The commands read the database's address from 1Password.
 
 - It plays each activity through a start and a close, against each enemy pool, at the lowest and the
   highest difficulty. The avatar's level is the difficulty, and both contents use the same 20 seeds.
-- A failure is a start or a close that the rules refuse, a crash, or a fight that reaches the
-  activity's longest time. The check then skips the other seeds for that pool and difficulty.
+- A failure is a start or a close that the rules refuse, a crash, or a fight that ends at the
+  longest time or the event limit. The check then skips the other seeds for that pool and
+  difficulty.
 - A largest possible fight whose opening or closing entry would be over 32 KiB is a failure too.
 - Content with no activities passes with nothing played. When only the new content has activities,
   the check prints its side alone.
@@ -339,8 +340,8 @@ Main works after each step. The first five change today's model, and the sixth n
 - **The rules must run on any JavaScript engine,** because the game isn't bound to a browser. Which
   wrapper a phone or desktop app uses is settled elsewhere.
 - **No contract keeps an old shape,** because vers counts as having no users.
-- **The event-by-event engine ships apart from this work,** as a new version once the avatar's rules
-  have shipped.
+- **[The event-by-event engine](./engine.md) goes in before the game switches over,** so no real
+  play is ever stored under today's engine.
 
 ## Designer's calls and assumptions
 

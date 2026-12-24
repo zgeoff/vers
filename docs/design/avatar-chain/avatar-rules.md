@@ -197,7 +197,7 @@ rule.collectFacts(core, tap); // → [{ kind: 'revealed-node', id: '0_0' }]
 rule.collectReads(sources, core, tap); // → the node records of 0_0 and each neighbour
 
 const body = rule.completeBody(context, core, tap);
-// → { ...tap, build: { level: 2, maxLife: 220, weapon: { minDamage: 10, … } }, condition: { life: 220 } }
+// → { ...tap, build: { level: 2, maxLifeMilli: 220_000, weapon: { … } }, condition: { lifeMilli: 220_000 } }
 
 rule.apply(context, core, body);
 // → { kind: 'applied', playedMs: 5_000,
@@ -346,7 +346,7 @@ gives today's game an ordinary new version.
 4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
    synchronous. Compare it with every fight in today's corpus that ends, each started from the RNG
    state in its own `started` checkpoint. Check that the end, the last checkpoint's `time`, the kill
-   XP and the drop count are equal.
+   XP and the drop count are equal. [The new engine](./engine.md#build-steps) later replaces both.
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer
    `unknown-activity` when the field is missing. Publish nothing yet.
