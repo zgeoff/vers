@@ -150,7 +150,7 @@
       "pg-boss": "12.41.0",
       "playwright-core": "1.65.2",
       "postcss": "8.5.34",
-      "postgres": "3.4.10",
+      "postgres": "4.3.0",
       "pure-rand": "8.4.2",
       "qrcode": "1.5.4",
       "react": "19.3.1",
