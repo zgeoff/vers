@@ -197,8 +197,7 @@ interface FeatureCall {
 type FeatureCallAnswer =
   | Unknown // the game didn't answer. Send the same call again
   | { readonly kind: 'answered'; readonly answer: Json }
-  | { readonly kind: 'bad-input' | 'no-such-avatar' | 'no-such-call' }
-  | { readonly kind: 'off' }; // the kit has left this feature off
+  | { readonly kind: 'bad-input' | 'no-such-avatar' | 'no-such-call' };
 ```
 
 `Player` is [the account that the link found](./delivery.md#who-is-calling). Only the kit looks
@@ -301,9 +300,8 @@ interface FeatureScreen {
 **Faults:**
 
 - A call that throws is logged with the feature, the call and the avatar, and stops nothing else.
-- When the service is [killed for being stuck](./services.md#constraints) 3 times in a row while the
-  same feature reads a report, the kit leaves that feature off. It starts it again with the next
-  release. Its calls answer `off` until then, an agent is told, and its reports wait.
+- A feature that never returns gets the service [killed](./services.md#constraints), and an agent is
+  told each time. The kit builds nothing more for it.
 
 **Metrics:** count calls by feature, call and answer's `kind`, and time them.
 
@@ -335,7 +333,7 @@ The kit does the same every hour for each open hold whose owner was deleted. The
 | The features service is killed before and after the ledger's answer              | One sale, once the screen sends it again                   |
 | A player names an avatar of another account                                      | `no-such-avatar`, and the feature never ran                |
 | A row in an old shape                                                            | It reads as the new one                                    |
-| A feature loops for ever on one report                                           | Fights are paid, and from the fourth start the others work |
+| A feature loops for ever on one report                                           | Fights are paid, and an agent is told                      |
 | A feature with an open hold and one with a loan are removed                      | Each owner has the item back, the lent one after its fight |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
@@ -369,12 +367,13 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 
 - **A buggy feature can pay out up to its day's limit.** Each grant's reason is in the ledger, so an
   agent can find each one and take the gold back.
-- **A call that loops for ever restarts the features service each time it is made.** Every player's
-  quests and trades fail for some seconds, an agent is told, and a release fixes it. Fights go on.
+- **A feature that loops for ever stops every feature.** One that loops on a report does so at each
+  start, until a release fixes or removes it. Players see that quests and trades wait, an agent is
+  told, and nothing is lost. Fights go on.
 
 ## Builder decides
 
-- The texts on the shop's page, and how a stuck feature is noted.
+- The texts on the shop's page.
 
 ## Out of scope
 

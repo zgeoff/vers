@@ -100,8 +100,10 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    `libs` and listed outside packages alone, not even its own folder's code. Otherwise a screen
    would carry the kit and the ledger into the page. The game's own `contract.ts`, in
    `modules/play`, may also import types from `modules/replayed`.
-8. A file in `apps/web/src/features/<a>/` imports no contract but `@vers/<a>/contract`. A zone can't
-   compare two folder names, so this rule needs its own code.
+8. A file in `apps/web/src/features/<a>/` imports no contract but `@vers/<a>/contract`. A folder
+   that is named for a group of calls, such as `avatars`, imports the contract that has the group,
+   and no other. A feature's screen can therefore never ask accounts for a yes by itself. A zone
+   can't compare two folder names, so this rule needs its own code.
 9. In `modules/replayed`, no code uses:
    - `Math.random`, `Date`, `Intl`, `performance`, `crypto` or a timer;
    - `async`, `await`, `Promise` or `fetch`;
@@ -128,7 +130,7 @@ allowed as well.
 
 1. **Lists are fresh.** Each generated list equals what its script writes.
 2. **Nothing is left unloaded.** Each folder that isn't core exports exactly one value from
-   `src/index.ts`, and is in its area's list.
+   `src/index.ts`, and is in its area's list. No folder has a name in `retired`.
 3. **The core matches `walls.json`,** as [the next section](#wallsjson) says.
 4. **A joint folder has both halves.** `guild-and-market` fails without `guild` or `market`. No
    other folder's name holds `-and-`.
@@ -141,11 +143,13 @@ allowed as well.
 7. **The server takes choices.** In each contract that a page can call, no part of an input, however
    deep, has a type that is assignable to an item, an affix, an avatar or a save. The compiler
    compares shapes, so a copy under another name fails too. No part is `any`, `unknown` or `Json`,
-   which could hide one, except in three places:
+   which could hide one, except in four places:
    - an entry's `stated`, which the game [compares and never pays by](./formats.md);
    - an entry's `body`, which each rules version shapes. The check reads the body type of every
      entry rule in `replayed/rules` in its place;
-   - the `moves` that a player asks accounts to sign, which only the ledger acts on.
+   - the `moves` that a player asks accounts to sign, which only the ledger acts on;
+   - a feature call's `input`, which the kit checks against that feature's own contract. This check
+     reads that contract too.
 8. **Screens match features.** Each folder in `apps/web/src/features` is named for a feature, or for
    a group of calls in the game's or accounts' contract. Each feature's contract has such a folder.
 9. **Any feature can go.** In a copy of the repo, delete the feature's folder, its screens, its
@@ -184,6 +188,7 @@ One committed file at the repo's root holds everything that only a core change m
   "types": {
     "fight/FightEvent[hit-finished].end": "\"avoided\" | \"intercepted\" | \"landed\"",
     "item/Item.affixes[].roll": "number",
+    "item/Item.rarity": "string",
     "ledger/FeatureLedger.submit(0).moves[]": "Move",
     "ledger/Term[sell].for": "Money",
     "report/FigureName": "generated"

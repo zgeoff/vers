@@ -47,7 +47,7 @@ await ledger.submit({ key: 'shop-12', consents: [adasYes], moves: [burn, pay] })
 ```
 
 ```ts
-// ownership/ledger
+// libs/ledger-contract, as zod schemas. A feature's contract and a page import them, and libs alone
 interface Batch {
   key: string; // used once, ever, by this feature
   moves: ReadonlyArray<Move>; // 1 to 100, done in this order. Each sees those before it
@@ -111,7 +111,7 @@ type Economy = string; // 'trade', or 'own:' and the avatar's ID
 ### What the ledger answers
 
 ```ts
-// ownership/ledger
+// libs/ledger-contract
 type LedgerAnswer =
   | { kind: 'done'; moved: ReadonlyArray<Moved> }
   | { kind: 'in-use'; untilMs: number } // it works later: send it again then

@@ -122,6 +122,7 @@ const sale: Sell = { kind: 'sell', holdID: 'listing-44', itemID: sword, to: bo, 
 await ledger.submit({ key: 'order-81', consents: [bosYes], moves: [sale] });
 // → { kind: 'done', moved: [the sword to bo, 100 gold to ada] }
 //   | { kind: 'refused', why: 'terms-differ' } | { kind: 'in-use', untilMs } | { kind: 'unknown' }
+// libs/ledger-contract
 type Move = Burn | Craft | Give | HoldGoods | Lend | Release | Sell; // the game alone also has Mint
 type Term = { to: 'anyone' | ReadonlyArray<AvatarID> } & (
   | { kind: 'lend' }

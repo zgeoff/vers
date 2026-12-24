@@ -21,8 +21,9 @@ flowchart LR
 
 ## Contracts
 
-`ChainLink`, `Plan`, `News`, `LostPlay`, `DeliverReply` and `OpenedAvatar` are in
-[Send play to the server](./delivery.md#contracts). `Step` and `Stated` are in
+`ChainLink`, `Plan`, `News`, `DeliverReply` and `OpenedAvatar` are in
+[Send play to the server](./delivery.md#contracts), and `LostPlay` is in
+[Change device](./change-device.md#contracts). `Step` and `Stated` are in
 [the exact formats](./formats.md), and the readers and keys in
 [the avatar's rules](./avatar-rules.md).
 

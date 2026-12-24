@@ -26,14 +26,6 @@ flowchart LR
 4. The device sends the same four again. The server already holds link 14, stores nothing, charges
    nothing and answers `landed`.
 
-**A takeover.** The player signs in on a phone while a laptop has unsent play:
-
-1. The phone warns the player, gets a sign-in number and calls `takeDevice`. The server gives each
-   avatar a new history, and keeps every link it has.
-2. The phone opens the avatar, and plays on from the last link that the laptop delivered.
-3. The laptop's next request names the old history. It gets `history-ended` with `taken-over`, drops
-   its unsent play and tells the player what was lost.
-
 ## Contracts
 
 ### Delivering
@@ -113,22 +105,13 @@ const MAX_STAGE_MS = 7_200_000;
 const MAX_STAGE_STEPS = 1_000;
 ```
 
-### Signing in and out, and opening an avatar
+### Opening an avatar
 
 ```ts
-// modules/play, in its contract
-
-const { signInNumber } = await game.createSignInNumber(); // higher than any this file has given out
-await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
-// → { kind: 'taken', timeLeftMs: 60_000 } | { kind: 'later-sign-in-won' }
-//   histories has every history saved on the device. afterID is the link that it began from
+// modules/play, in its contract. unsentIDs names entries alone
 await game.openAvatar({ avatarID, deviceID, unsentIDs });
-await game.leaveDevice({ deviceID, signInNumber, keep: [{ avatarID, historyID, lastStoredID }] });
-// → { kind: 'left' | 'not-your-device', kept: [{ avatarID, lastEntryID }] }
-//   | { kind: 'later-sign-in-won' } | { kind: 'links-missing' }
-//   lastEntryID is the last entry of that history that stayed, which may be later than keep's. Null for none
 
-// what openAvatar answers, or { kind: 'not-your-device', storedIDs }. unsentIDs names entries alone
+// what it answers, or { kind: 'not-your-device', storedIDs }
 interface OpenedAvatar {
   readonly kind: 'opened';
   readonly name: string;
@@ -149,9 +132,6 @@ interface OpenedAvatar {
   readonly sinceLastLinkMs: number | null; // how long ago the last link landed
   readonly news: News;
 }
-
-// the stages whose close is lost, and an open one whose start is. playedMs is their time so far
-type LostPlay = { readonly fights: number; readonly playedMs: number };
 ```
 
 ### What the device reads
@@ -169,8 +149,8 @@ await game.readRulesFile({ fileHash }); // → { source }. It never changes, so 
 await game.readRewards({ avatarID, afterEntryID: null }); // 100 at most, in the order they were paid
 // → [{ entryID: '9f2c…', xp: 195, items: [the sword] }]
 
-// one for each paid close. Its items are those that the ledger moved under the batch with this entry's
-// ID as its key
+// one for each paid close. The items are those that the ledger made in the batch
+// with this entry's ID as its key
 interface Reward {
   readonly entryID: string;
   readonly xp: number; // the change, which can be below 0
@@ -322,33 +302,9 @@ at most 500 links and 256 KiB of canonical JSON.
 
 **Who may write:**
 
-- `createSignInNumber`, `takeDevice` and [`deleteAvatar`](./avatars.md) need a session that is live
-  at that moment, and not a token alone.
-  [The game asks `accounts`](./service-calls.md#checking-the-caller) before the call takes its turn.
-  A device that was replaced therefore can't take the account back.
-- `takeDevice` gives each of the account's avatars a new random history, in one transaction. It
-  keeps every stored link, and each new history goes on from the last one. A history that the device
-  names goes on instead of a new one in two cases:
-  - it is still the avatar's live one;
-  - the server never stored it, as after a restore, and `afterID` is the avatar's last link. The
-    server starts the avatar's chain there when it has none.
-- `takeDevice` works when its number is above the last one that took the account, or is that number
-  and the same device still holds it. That repeat changes no history, and answers `taken` with the
-  time left now. Otherwise it answers `later-sign-in-won`. A number that was never given out is bad
-  input.
-- `leaveDevice` sends the number that the device signed in with, and gets the first of these that
-  applies:
-  - `not-your-device`, when another device has taken the account with a higher number;
-  - `later-sign-in-won`, when this device signed in again since;
-  - `links-missing`, when the server lacks a link that `keep` names or never knew this sign-in, as
-    after a restore. Nothing changes;
-  - `left`, also for a repeat after it has left.
-- `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
-  later one that has settled, and its own later links are void. A null `lastStoredID` means that
-  none of its links was known to be stored. Leaving an avatar out of `keep` voids nothing.
-- When links are void, the same transaction moves the avatar's tip, open entry and link count back
-  to the last link that stayed, and lowers `unpaid_bytes`. It deletes the void steps and empties the
-  void entries, but keeps their rows. When the held entry is void, the hold ends.
+- A device writes only once it holds the account. [Change device](./change-device.md#constraints)
+  has `createSignInNumber`, `takeDevice` and `leaveDevice`, and says when a history ends and which
+  links become void.
 - `openAvatar` makes the first history of an avatar that has none.
 - Every other call for a deleted avatar answers `NOT_FOUND`. Its rows stay.
 
@@ -360,32 +316,20 @@ at most 500 links and 256 KiB of canonical JSON.
 
 Make each of these a test against the real handlers, on a file or in the play simulator.
 
-| Case                                                                        | What must hold                                              |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| A reply is held, the tab closes, and another device takes over              | The fight pays once, and nothing lands from the old device  |
-| A reveal is missing after good play                                         | The entries before it land and pay                          |
-| A takeover meets a delivery on the same account                             | The delivery lands whole before it, or gets `history-ended` |
-| A sign-out arrives after the same device signed in again                    | `later-sign-in-won`, and no play is void                    |
-| A sign-out voids steps, and the same fight is played again                  | The steps land                                              |
-| The old device opens an avatar after a takeover                             | `not-your-device`                                           |
-| The old device asks for a sign-in number with a token that still works      | It is refused, and the new device plays on                  |
-| The first reply to `takeDevice` is lost, from a device with no avatar saved | The repeat makes no second history                          |
-| A paid fight's reply is lost, then the history ends                         | `lastStoredID` or `storedIDs` names it                      |
+| Case                                | What must hold                     |
+| ----------------------------------- | ---------------------------------- |
+| A reveal is missing after good play | The entries before it land and pay |
 
 **Write these before the code that needs them:**
 
 - Two avatars of one account deliver at once, and can't spend the same time.
-- A late copy of `takeDevice` arrives after that device left, and changes nothing.
 - After a restore, an empty request gets `resend` when the server lacks `afterID`.
-- A laptop's open entry and steps land, and the reply is lost. A phone then closes that fight, and
-  it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
 - The `keys` service is down: links that need no new reveal land, and the others wait.
 - With no limit, a month of play lands and pays.
 - An entry with a `playedMs` of -5,000 is refused, and the account's time doesn't change.
 - An entry for another of the account's avatars, or from an ended history, changes neither avatar.
 - An app one number behind a new rules file delivers and is paid under its older version.
 - A held avatar fills the account's room. The rest waits, and all of it pays after the hold ends.
-- `leaveDevice` gives each of its answers, and `left` names a later entry that stayed.
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
 - A server restored to before a takeover answers `history-unknown`, and then takes that history
   whole. When it lacks one avatar's history and has another's, both go on.
@@ -400,8 +344,7 @@ Make each of these a test against the real handlers, on a file or in the play si
    `readGoods` too, so that a test can see what was paid.
 2. **Refuse what can't land.** Add every check in the two tables above, the time meter and the limit
    on unpaid play, with a test for each row.
-3. **Change device.** Add histories that end, a takeover and `leaveDevice`.
-4. **Come back from a restore.** Test the restored servers above. A restored `game.db` can lack the
+3. **Come back from a restore.** Test the restored servers above. A restored `game.db` can lack the
    newest rules versions. The restore reads them, with their files and content, from the newest copy
    of `game.db`, adds them before the service starts, and leaves one version live.
 
@@ -413,7 +356,6 @@ Make each of these a test against the real handlers, on a file or in the play si
 ## Designer's calls and assumptions
 
 - **Delivery runs no rules.** A false entry is caught when it is proved.
-- **The game service gives out sign-in numbers,** so `accounts` knows nothing of devices.
 - **The day's limit is a value that the game is started with.** Offline it is null, and no rule asks
   which version it runs in.
 - **An app that is too old for the newest rules can still send.** It plays on under the last version
@@ -425,10 +367,6 @@ Make each of these a test against the real handlers, on a file or in the play si
 
 ## Accepted risks
 
-- **Play made after a takeover, before the old device hears of it, is lost.** It reaches a player
-  who used both devices. The new device warns first, and the old one says what was lost.
-- **A sign-out can void a finished fight whose reply was lost.** The player is warned that play is
-  unsent before they sign out.
 - **A restored database can still lose play,** when the device no longer keeps the links it lacks.
   The device tells the player. A device replaced since the backup can write again until the newer
   one signs in.
@@ -441,6 +379,7 @@ Make each of these a test against the real handlers, on a file or in the play si
 
 ## Out of scope
 
+- [What a takeover and a sign-out do](./change-device.md).
 - [How an avatar is made, named and deleted](./avatars.md), and which economy it joins.
 - Gear. A worn item reaches the chain as a fact, as a revealed node does.
 

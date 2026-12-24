@@ -62,8 +62,9 @@ bun verify simulator blast --minutes 5
 | `sign-out`                                    | The same as a player, losing unsent play included                                         | Changing device |
 | `keep-backup`, `restore-backup`               | Copies the services' files, and later puts the copies back                                | Changing device |
 
-- "The first world" and "Changing device" are [device steps 1 and 2](./device.md#build-steps). A
-  command is absent until its step lands. Without `--device`, a command acts on the laptop.
+- "The first world" and "Changing device" are [the device's first step](./device.md#build-steps) and
+  [the change of device](./change-device.md#build-steps). A command is absent until its step lands.
+  Without `--device`, a command acts on the laptop.
 - An offline world has one device and no connection. It refuses `set-connection`, `lose-reply`,
   `delay-reply`, `settle`, `sign-in`, `sign-out` and both backup commands, and its `call` reaches
   solo features alone.
@@ -180,8 +181,8 @@ A saved file holds `{ kind, seed, broke, steps }`, where `kind` is the world's.
   [the game's copy is never the older one](./sqlite.md#constraints). A second one replaces the
   first.
 - `restore-backup` stops the services and puts all three back. It then does what
-  [a real restore does](./delivery.md#build-steps) before they start, such as closing the listings
-  and ending the sessions. The devices keep what they hold, and have to sign in again.
+  [a real restore does](./sqlite.md#constraints) before they start, such as closing the listings and
+  ending the sessions. The devices keep what they hold, and have to sign in again.
 - The simulated clock is in the process, and in no file, so a restore doesn't turn it back.
 - Play that a device still holds lands again and is paid. The device tells the player of any other
   loss, so `loss-untold` holds after a restore too.

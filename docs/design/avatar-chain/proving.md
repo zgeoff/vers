@@ -135,10 +135,8 @@ refusal lists the avatars and versions that are.
   may hold no item.
 - When the ledger answers anything but `done`, nothing is written. Only a bug can cause that, so the
   game reports the fault and tries again as after `stopped`.
-- A close adds one report, and no other entry does. `playedAtMs` is the entry's `deviceAtMs`, moved
-  up to the avatar's last report when it is earlier, and down to the time the entry landed when it
-  is later. A fight that landed before the player took a quest therefore never counts for it. `worn`
-  is the gear that the stage was opened with.
+- A close adds one report, and no other entry does. [The reports design](./reports.md#constraints)
+  says what time it carries.
 
 **A held avatar:**
 
@@ -192,7 +190,7 @@ real code. Write these before the code that needs them:
 - A sign-out voids an entry while the checker plays it. Nothing is paid.
 - A sign-out voids the entry that is held. The hold ends, and the avatar's next play pays.
 - Two settlements of one entry reach the owner. The second finds that the settled entry moved. Take
-  that check out, and the blast fails.
+  that check out, and this test fails.
 - An entry with the right `result` and a false `playedMs` is held.
 - An entry that differs in the first run alone is paid.
 - While one stage is held, a later one isn't paid. After the retry, both pay in the order they were
@@ -200,8 +198,6 @@ real code. Write these before the code that needs them:
 - A held avatar's play still lands after its version's days are up, and so does play that waited on
   the device until the hold ended.
 - A retry by version releases every avatar held on it, and no other.
-- A report's time is never before the last one's, or after the entry landed, with a device clock
-  that is wrong either way.
 - A fight lands, the player takes a quest, and then the fight settles. The quest doesn't count it.
 - The longest stage that the content allows is proved within 15 seconds.
 - The offline checker and the real one give the same proof for every

@@ -5,8 +5,9 @@ them to the game. It is one package, `modules/device`, which takes the place of
 `@vers/idle-client`'s worker and outbox. It reaches its platform only through ports, so the same
 code runs in a browser, in a phone or desktop app, and in the play simulator. It also runs unchanged
 in the completely offline game, where the `game` service is a second worker beside it.
-`DeliverReply`, `News`, `Plan`, `LostPlay` and the calls to the game are in
-[Send play to the server](./delivery.md#contracts), and the storage port is in
+`DeliverReply`, `News`, `Plan` and most calls to the game are in
+[Send play to the server](./delivery.md#contracts), `LostPlay` is in
+[Change device](./change-device.md#contracts), and the storage port is in
 [What the device saves](./device-store.md).
 
 ## Shape
@@ -291,44 +292,15 @@ back by the same hour, so play goes on at once.
 - After `history-unknown`, it signs in again.
 - After `app-outdated`, it asks for an update. It drops no play then, or after any `wait`.
 
-**When play is lost:**
+**Losing play, and signing in and out:**
 
-- **The device removes unsent play only when a sign-out finished, or when the server's own answer
-  refused that play or ended its history.** Those answers are `never`, `history-ended`, a `resend`
-  that it can't meet, and a sign-in that gives the avatar another history.
-- An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
-  the play, and asks for a sign-in when the session is gone.
-- When an answer ends a history, the device marks the avatar, opens it at once and saves the
-  server's state. The fight on screen may run on, unpaid and unsaved, until it ends or the player
-  starts another. A lost connection or a restart leaves the mark in place.
-- After `avatar-deleted`, `taken-over`, or `not-your-device` for a marked avatar, it removes that
-  avatar. `not-your-device` removes no other. The device sends every other avatar's next request at
-  once, and each answer decides for its own avatar. When none is left, it removes the account and
-  stops.
-- The notice is saved in the write that drops the play, and stays until a screen has shown it. It
-  counts the unsent entries that the server didn't store.
-- A late reply names its history, and changes nothing when the avatar has another.
-
-**Signing in and out:**
-
-- Signing in gets a number, takes the device with every saved history, opens each avatar saved here,
-  and saves it all in one write. A device with a session and no saved account signs in before it
-  plays.
-- An avatar that keeps its history keeps its play, and sends again from the server's last link. When
-  it's marked, or lacks the links after that one, the sign-in saves the server's state and a notice,
-  as for a new history. An avatar that is `not-found` counts all its play as unsent.
-- An open fight whose start isn't delivered counts as unsent play in every warning and notice.
-- Signing out waits its turn on every avatar. When more fights are unsent than the player was shown,
-  it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark and calls
-  `leaveDevice`. The web session ends after that. When only ending the web session fails, the form
-  says so, and the next page load signs the device in again.
-- After `left`, the device removes the account. The player agreed to lose what was unsent, so that
-  needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
-  When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers
-  `signed-in-since` and the web session stays.
-- After `links-missing`, it signs in again and answers `more-unsent`. With no answer, the player
-  tries again, or stays by signing in.
-- Each account's play is separate, and another account's sign-in or sign-out never touches it.
+- The device removes unsent play only when a sign-out finished, or when the server's own answer
+  refused that play or ended its history. [Change device](./change-device.md#constraints) says what
+  it does with each answer, and what `signIn` and `signOut` do.
+- A device with a session and no saved account signs in before it plays.
+- The device takes a player token only for the account that it plays. When another account has
+  signed in through another tab, it drops [that token](./accounts.md#the-player-token), and acts as
+  it does with no session.
 
 **Opening the online game with no connection:**
 
@@ -349,18 +321,10 @@ back by the same hour, so play goes on at once.
 
 Run each on real IndexedDB, and random orders of them in the simulator too.
 
-| Case                                                                                | What must hold                                       |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| The tab closes after a loss is saved and before it is shown                         | The next tab shows it                                |
-| Two tabs press start at once, or a dead tab's tap is sent again                     | One fight starts, and the other tap is refused       |
-| A reply that ends the history lands, then the connection drops or the game restarts | Nothing new starts until the server's state is saved |
-| That reply lands while a save is under way                                          | The save writes nothing                              |
-| A sign-out's answer is lost, and the player stays                                   | No play after the mark is lost                       |
-| A sign-out's answer is lost, and the tab closes before the player signs in again    | No play from the history that ended comes back       |
-| A sign-out is refused because the player signed in again                            | The device keeps its play                            |
-| The tab closes during a sign-in                                                     | All of it is saved, or none                          |
-| The tab closes just before or just after a close is saved                           | The fight pays once                                  |
-| A late reply arrives for an older history                                           | It changes nothing                                   |
+| Case                                                            | What must hold                                 |
+| --------------------------------------------------------------- | ---------------------------------------------- |
+| Two tabs press start at once, or a dead tab's tap is sent again | One fight starts, and the other tap is refused |
+| The tab closes just before or just after a close is saved       | The fight pays once                            |
 
 Remove the writer lock and the check of the avatar's point in one mutation test, because each covers
 for the other.
@@ -371,17 +335,10 @@ for the other.
 - An account with no limit: a month away is played whole, over three openings that each close in the
   middle of it. It ends as one opening would, and no start is refused.
 - One script of taps through both `GameClient` adapters: the store ends with the same rows.
-- Signing in with several avatars saved, and signing out with the last link that stayed.
 - A `resend` and a `history-unknown` that this device can meet, and ones that it can't.
 - A start over an open fight: the cleared waves pay, the new fight doesn't race to catch up, and a
   game closed in the middle has both entries or neither.
-- A takeover with unsent play: a sign-out, a delivery and the next sign-in each tell the player.
-- A session that expires, is replaced or is deleted by a restore: no play goes, and it lands after
-  the next sign-in.
-- A sign-out's late reply, after another tab signed in and played: it removes nothing.
 - A server restored without one avatar's history and with another's: both avatars' play lands.
-- A fight that closes between the sign-out warning and its turn: the player is asked again. They are
-  also asked again when only a fight that just opened is unsent.
 - A download taken just after a fight closes, and one in the middle of a fight, each loaded in
   another browser: neither lacks a link.
 - An update that arrives during a fight, with a plan that repeats and the game closed halfway: one
@@ -394,19 +351,19 @@ for the other.
 
 ## Build steps
 
-1. **Play, save and send in the simulator.** Add the package with memory ports, the play loop,
-   delivery, reveals and carrying on after a restart. It needs the game to
-   [take play](./delivery.md#build-steps) and [pay for it](./proving.md#build-steps). Add
-   [the simulator's world and the blast](./verify.md).
-2. **Change device and lose nothing.** Add signing in, taking over, signing out, notices with their
-   counts, a restored server and the version warning.
+1. **Play, save and send in the simulator.** Add the package with memory ports, the first sign-in,
+   the play loop, delivery, reveals, `sendAll`, `finishForUpdate` and carrying on after a restart.
+   It needs the game to [take play](./delivery.md#build-steps) and
+   [pay for it](./proving.md#build-steps). Add [the simulator's world and the blast](./verify.md).
+2. **[Change device](./change-device.md#build-steps).** Add a restored server and the version
+   warning with it.
 3. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
    no player can open.
 4. **Open the online game with no connection.** Add the service worker and its page. Test on real
    phones.
 
-The offline game adds its two adapters after step 1, with the memory store until step 3 gives it the
-browser's.
+The offline game adds its two adapters after step 1. It keeps unsent play in memory until step 3
+gives it the browser's store.
 
 ## Decisions
 
@@ -421,15 +378,12 @@ browser's.
 - **Room for a start counts the time that will pass during it,** so a new account can start.
 - **Assumes** the web app can serve its game page with no player's data. Check it first in step 4.
   If it can't, build a small page for this use alone.
-
 - **Assumes a month away catches up in minutes** on a phone. Nobody has measured it. Measure the
   play and the saves in step 3. If it takes over 10 minutes, settle several closes in one
   transaction.
 
 ## Accepted risks
 
-- **A device with no connection plays on after its avatar was deleted, reset or taken over.** It
-  can't know. At its next contact it says what was lost.
 - **With two tabs from different builds, the second waits for the first to close,** and says so.
 - **A browser that refuses lasting storage may delete unsent play.** This reaches an online player
   with no connection, who finds the avatar where the server last had it. The offline game

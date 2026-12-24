@@ -23,12 +23,12 @@ The completely offline game carries one file, the newest, inside the app.
 | Part            | Holds                                                                                          | A new version when      |
 | --------------- | ---------------------------------------------------------------------------------------------- | ----------------------- |
 | Rules file      | Engine, starting stats, encounter rolls, XP, avatar rules, drop rolls, map geometry and bodies | Its bytes change        |
-| Content version | Activities and their policies, enemies and loot                                                | A document is published |
+| Content version | Activities and their policies, enemies, items and crafts                                       | A document is published |
 
 These sit outside it, so changing them makes no version:
 
 - the device's plan, delivery, storage and screens;
-- crafts, prices and quests, which no replay plays. A craft has [a revision of its own](./items.md);
+- prices and quests, which no replay plays;
 - the loot key's root, because a device never sees what it rolls;
 - a node's contents, which are stored when the node is revealed and never change after that.
 
@@ -85,8 +85,8 @@ type EntryDraft = Pick<Entry, 'body' | 'kind'>; // before completeDraft, a start
 ```
 
 The types that this file passes through are in [the avatar's rules](./avatar-rules.md#contracts),
-[the engine](./engine.md) and [the formats](./formats.md#contracts). `Item` is in
-[the architecture](./architecture.md#items-and-the-ledger).
+[the engine](./engine.md) and [the formats](./formats.md#contracts). `Item` and the `rollItem` that
+`rollDrops` calls are in [the items design](./items.md).
 
 ### The port that gives a version's functions
 

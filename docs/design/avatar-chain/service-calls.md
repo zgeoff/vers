@@ -90,7 +90,8 @@ and tries background work again. [The formats](./formats.md#the-keys) say how ea
 
 ```ts
 // libs/caller. Tokens are signed with Ed25519 and checked with public keys, so no check needs a call.
-// accounts signs a player's, for 5 minutes. A service signs its own, for 1 minute and one other service
+// accounts signs a player's, for 5 minutes, and both game and features take it. A service signs its
+// own, for 1 minute and one other service
 const caller = await verifyCaller(request, { publicKeys, to: 'game', nowMs });
 
 type Caller =
@@ -130,10 +131,11 @@ interface PublicKeys {
 
 **Who may call:**
 
-- The players' port takes player tokens alone, and the services' port service tokens alone. Each
-  call from a service also lists who may make it. The checker and the keys service take `game`
-  alone. `accounts` takes `game` for `readSession`, and players for the rest. The game takes
-  `features`, and these for some calls alone:
+- The players' port of `game` and of `features` takes player tokens alone, and each services' port
+  takes service tokens alone. Each call from a service also lists who may make it. The checker and
+  the keys service take `game` alone. `accounts` takes `game` for `readSession`. Its players' port
+  takes the session's cookie, and never a token. The game takes `features`, and these for some calls
+  alone:
   - `accounts`, for `readAccountID`;
   - `operator`, for [the holds](./proving.md#held-avatars) and for reading content;
   - `publisher`, for [`publishContent`](./workshop.md#the-port-and-the-wiring);
@@ -145,15 +147,16 @@ interface PublicKeys {
   `/api/game/`, `/api/features/` and `/api/accounts/` each lead to that service's players' port, and
   the rest of the path goes on unchanged. The web service passes the call and its answer on
   unchanged. It checks no token, because each service does. It keeps today's limits on how many
-  calls one address makes in a minute, in memory. It never repeats a call. It passes the session's
-  cookie to `accounts` alone.
+  calls one address makes in a minute, in memory, and has [a lower one](./accounts.md#constraints)
+  for signing in. It never repeats a call. It passes the session's cookie to `accounts` alone.
 - `accounts` keeps the session in a cookie that page code can't read. A device swaps it for a player
   token, and asks for the next one a minute before that runs out.
 - A player's call names an avatar, and the service checks that the account in the token owns it. The
   game reads that from its own file. The features service asks `readAccountID`, and remembers the
   answer, because an avatar never changes account.
-- `accounts` signs a yes only for a live session, whose account owns the avatar. It learns the owner
-  as the features service does. [The ledger design](./ledger.md#a-players-yes) has what it signs.
+- `accounts` signs a yes only for a live session, whose account owns the avatar. It asks
+  `readAccountID` for every yes and remembers nothing, so a deleted avatar gets none.
+  [The ledger design](./ledger.md#a-players-yes) has what it signs.
 - `createSignInNumber`, `takeDevice` and `deleteAvatar` need a live session, and not only a token
   that hasn't run out. The game's link asks `readSession` before it passes the call on. It answers
   `UNAUTHORIZED` for an ended session, and `SERVICE_UNAVAILABLE` when no reply comes. An offline

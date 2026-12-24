@@ -275,8 +275,8 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - The core reaches the content through `ContentStore` alone. It imports nothing from Bun or Node, so
   a page could call it later. A test bundles it.
 - The fight commands and `content show` need no service, account or secret.
-- `content pull` and `content check` call the game as [`operator`](./services.md#constraints), with
-  the key that agents have.
+- `content pull` and `content check` call the game as [`operator`](./service-calls.md#constraints),
+  with the key that agents have.
 - `content publish` reads and checks as `operator`, then makes its one write as `publisher`. That
   caller has a key of its own, and can publish content and do nothing else. Its key is a 1Password
   item in a vault that no service account can read, so each publish waits for the owner's tap. The
@@ -349,6 +349,7 @@ meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
   check then gives no figures for that place.
 - It plays each fight through a start and a close. A refusal by the rules is a failure, and so are
   an opening or closing entry that could be over 32 KiB and content with no activities.
+- It refuses [what the items design lists](./items.md#constraints).
 - A release runs the core's check on the live content, with the rules file that it is about to ship.
 
 ## Commands that stay out

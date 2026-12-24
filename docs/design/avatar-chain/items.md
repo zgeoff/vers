@@ -294,8 +294,9 @@ Take the content above, with the whole list below, and the keys in
 2. **Roll drops,** with the rules file. Move today's `rollItemInDrawOrder1` in, and change it to the
    order above. Rename the content's `loot` to `items`, and give each base a class and its lines.
    Add the content check.
-3. **Make crafted items,** with the ledger's `craft` move. Fill the port in play, and test it with
-   one craft that only the tests' content has.
+3. **Make crafted items.** Fill the ledger's port in play, and test it with one craft that only the
+   tests' content has. Until this step, play's adapter answers `does-not-fit`, and no content has a
+   craft.
 4. **Offer crafts to players,** with the crafting feature, its prices and its screen.
 
 ## Designer's calls and assumptions

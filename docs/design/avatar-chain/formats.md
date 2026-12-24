@@ -169,8 +169,9 @@ info.
 - [The effects design](./engine-effects.md#constraints) says what fills the parts of a fight's roll.
   Its source is always the fighter that rolls.
 - A fight's roll starts a sequence. Each later roll with the same message is that RNG's next draw.
-- The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. A drop draws
-  in the order that `rollItemInDrawOrder1` uses, whatever the content's version.
+- The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. It is in
+  `replayed/chain`, with the RNG that a fight's rolls use. [The items design](./items.md) says in
+  what order a drop and a craft draw from it.
 - A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
   use the raised number, as they do in today's `buildSimulationInput`.
 

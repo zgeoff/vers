@@ -238,7 +238,7 @@ Play on the device never stops, for as long as [the day's limit](./delivery.md#c
 
 - A screen says which part waits, and never shows an empty list in its place.
 - A feature that throws is logged and tried again, and stops no other. One that never returns stops
-  the features service until the watching thread kills it, and stops no fight.
+  every feature, though the watching thread keeps starting the service again, and it stops no fight.
 
 ## Completely offline
 
@@ -275,7 +275,9 @@ await offlineGame.addVersion(builtInVersion); // the one rules file and content 
 ## Tests
 
 A small copy with a pretend fight was killed at random and replaced by a newer copy, and paid each
-entry once. The whole design has not run. Write these against the real services:
+entry once. The whole design has not run. Write these against the real services. A case that starts
+real processes runs from a script in a CI job of its own, because one silent checker alone takes 35
+seconds, and a `bun test` may take 5:
 
 | Case                                                                 | What must hold                                          |
 | -------------------------------------------------------------------- | ------------------------------------------------------- |

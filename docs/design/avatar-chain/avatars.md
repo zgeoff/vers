@@ -71,10 +71,10 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 - The player types the avatar's name, and the call carries it, so a tap on the wrong one deletes
   nothing. The screen warns that its items, its gold and its unsent play are lost.
-- The call needs [a session that is live at that moment](./delivery.md#constraints).
+- The call needs [a session that is live at that moment](./service-calls.md#constraints).
 - One transaction sets `deleted_at_ms`, ends the history with `avatar-deleted` and calls the
-  ledger's `endAvatar`. Entries not yet settled [become void](./delivery.md#constraints), so they
-  are never paid. A repeat answers `deleted`.
+  ledger's `endAvatar`. Entries not yet settled [become void](./change-device.md#constraints), so
+  they are never paid. A repeat answers `deleted`.
 - From then on, the ledger refuses every move that would give the avatar anything. The one exception
   is the gold of a sale from a listing that it had already.
 - No row is removed, so the owner can undo a deletion by hand. The name is free at once.
@@ -106,7 +106,7 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 1. **Make, list and choose,** with [delivery's first step](./delivery.md#build-steps), which needs
    an avatar to open.
-2. **Rename and delete,** with [delivery's third step](./delivery.md#build-steps), which adds
+2. **Rename and delete,** with [the change of device](./change-device.md#build-steps), which adds
    histories that end.
 
 ## Designer's calls and assumptions

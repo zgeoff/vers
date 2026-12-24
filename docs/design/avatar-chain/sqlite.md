@@ -34,9 +34,9 @@ flowchart LR
 - Only a start file, or an offline worker, calls an engine or `openFile`. It hands the open
   `SQLiteFile` to the module's create function, as [the services design](./services.md#contracts)
   shows.
-- A table's name starts with its owner: `ledger_`, `play_`, `reports_`. A tables package exports
-  each owner's row types from an entry of their own, and only that owner may import the entry.
-  [The walls](./walls.md) hold both rules.
+- A table's name starts with its owner: `ledger_`, `play_`, `reports_`, `feature_`, `accounts_`. A
+  tables package exports each owner's row types from an entry of their own, and only that owner may
+  import the entry. [The walls](./walls.md) hold both rules.
 
 ## Contracts
 
@@ -278,8 +278,8 @@ interface SaveHeader {
 - When a step before the third fails or the page closes, the old save is still the current one,
   whole.
 - An update keeps `playDatabase`. A load names a new one, so the device signs in to the loaded save
-  as a device that it has never seen, and [a takeover](./delivery.md) ends the history that the save
-  had open.
+  as a device that it has never seen, and [a takeover](./change-device.md) ends the history that the
+  save had open.
 - `load` checks the header, each length and each hash before it writes. It refuses a file with a
   wrong `application_id`, or a migration that this page doesn't know.
 - Only `apps/offline` has `load`. No service takes a file.
