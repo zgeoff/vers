@@ -4,7 +4,7 @@ The `game` service pays for a fight only once the `checker` service has played i
 the checker one entry at a time, in the order that [the device made them](./delivery.md), and
 settles each one that [matches](#constraints).
 [The architecture](./architecture.md#one-owner-for-each-avatar) shows the transaction that pays.
-This design says what goes into it, and what happens when a fight doesn't match.
+Read here what goes into it, and what happens when a fight doesn't match.
 
 ## Shape
 
@@ -118,17 +118,17 @@ refusal lists the avatars and versions that are.
 - The steps of a stage that another start replaced aren't compared, because that stage pays nothing.
 - The checker plays an entry that differs once more, in a new thread, and answers `differs` only
   when the second run differs too.
-- Each run has 15 seconds, so both end inside the 30 that one call has. The checker then stops the
-  thread and answers `stopped`.
+- Each run has 15 seconds, so both fit in the 30 seconds that one call has. When a run takes longer,
+  the checker stops its thread and answers `stopped`.
 - Offline, the checker compares nothing. It takes the entry's `stated` as true, and rolls the drops
-  with the stage key that the game hands it, made from the save's root. Its `stated.pay` holds how
-  many items dropped, and the figures.
+  with the stage key that the game hands it, made from the save's root. The entry's `stated.pay`
+  holds how many items dropped, and the figures.
 
 **What one settlement writes, in one transaction:**
 
 - The game writes nothing and answers `moved` when the last settled entry has moved, or a sign-out
   has voided the entry while the checker played it. A takeover voids nothing, so an entry that was
-  stored before one is paid in the same pass.
+  stored before a takeover is paid in the same pass.
 - It writes the core, the entry's node records, the avatar's XP and level, and the entry as settled.
   It drops the entry's `stated`, and the steps of the stage that it closed.
 - A close mints its drops in one [ledger](./ledger.md) batch, whose key is the entry's ID. The batch
@@ -157,8 +157,9 @@ refusal lists the avatars and versions that are.
 **Keeping:**
 
 - The entries, revealed nodes and histories are kept until
-  [a wipe](./switch.md#wiping-saved-avatars). A void entry keeps its row and not its contents. With
-  the rules files and the content, the rest rebuild an avatar's core and any fight.
+  [a wipe](./switch.md#wiping-saved-avatars). A void entry keeps its row and not its contents. What
+  remains, with the rules files and the content, is enough to rebuild an avatar's core and any
+  fight.
 
 **Players who pick their fights:**
 
@@ -166,9 +167,9 @@ refusal lists the avatars and versions that are.
   they could start, and start only the good or the fast ones. Both break no rule, and both make a
   build win more often, or earn more in an hour of play, than it should.
 - One detector finds both. It takes an avatar's settled starts, builds each stage again with
-  `buildStageInput` under other start numbers, and plays those. That gives how often the build
+  `buildStageInput` under other start numbers, and plays those. The results show how often the build
   should win, and how much XP and how many drops it should earn in each hour of play. The entries
-  say what it did.
+  show what the build did.
 - It needs both entries of each stage, the revealed nodes, and each version's file and content. All
   of them are kept.
 - Neither way shows a drop, because the device never has [its key](./formats.md#constraints).

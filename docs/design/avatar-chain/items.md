@@ -208,10 +208,10 @@ declare function craftItem(input: {
 ```
 
 A **revision** is [the hash](./formats.md#formats) of the `items` part of the content, which holds
-all that a craft reads. A number could be given again after a restore, and a hash can't match
-another recipe. A publish that changes the items between the player's yes and the batch therefore
-refuses the craft and burns nothing, and the page shows the recipe again. The saved batch names the
-revision, so anyone can later work out why a craft made what it made.
+all that a craft reads. After a restore, a version number could be given to a second recipe, but a
+hash can't match another recipe. A publish that changes the items between the player's yes and the
+batch therefore refuses the craft and burns nothing, and the page shows the recipe again. The saved
+batch names the revision, so anyone can later work out why a craft made what it made.
 
 ## Constraints
 
@@ -244,10 +244,10 @@ revision, so anyone can later work out why a craft made what it made.
   ledger doesn't check a price: the player's yes names the gold.
 - An online avatar crafts only with a connection, because the ledger is in the game service. The
   offline game runs the same code on its own save.
-- Breaking an item down for money or materials is no craft. It is a `burn` and a payment, as a
+- Breaking an item down for money or materials isn't a craft. It is a `burn` and a payment, as a
   shop's purchase is.
 
-**What the content check refuses,** beside a broken shape:
+**What the content check refuses,** besides a broken shape:
 
 - a name used twice in one list, or a base, affix or craft that names a rarity, class, affix or stat
   that doesn't exist. A class exists when a base has it, and a stat when it is a `StatName`;
@@ -284,7 +284,7 @@ Take the content above, with the whole list below, and the keys in
 - `it gives no lines for an affix that the content dropped, and still loads the item`
 - `it never gives an item two affixes of one group`, over 10,000 drops and crafts.
 - `it reaches both ends of an affix's range, and nothing outside it`
-- `it refuses a craft under an older revision and burns nothing`, also when a restore gave the
+- `it refuses a craft under an older revision and burns nothing`, even when a restore gave the
   content's number to another recipe
 - `it gives the same item when a craft is sent again under another key`
 - `it refuses a craft that would change nothing`
@@ -307,7 +307,8 @@ Take the content above, with the whole list below, and the keys in
 - **An item stores where each affix landed in its range, and not the amount.** One changed number in
   the content then corrects every item, and an item never needs rewriting. Turned down: storing the
   amount, which would keep an overpowered old item for good.
-- **An item stores its rarity.** Its affixes don't show it, and crafts depend on it.
+- **An item stores its rarity.** Nobody can tell the rarity from the affixes, and crafts depend on
+  it.
 - **Crafts live in the content, and the crafting feature holds only their prices.** The game service
   then makes the item from what was published, so a mistake in a feature can't invent one. Adding a
   craft makes a new rules version, which costs each device one small download.
@@ -322,8 +323,8 @@ Take the content above, with the whole list below, and the keys in
 
 - **A player's item can get weaker when the owner publishes a change.** They see the new numbers on
   the item, and another publish puts it back.
-- **An affix's name used again for something else changes old items that had it.** Their owners see
-  a stat that they didn't roll. Give one of the two another name.
+- **Reusing an affix's name for something else changes old items that had the affix.** Their owners
+  see a stat that they didn't roll. Give one of the two another name.
 
 ## Builder decides
 

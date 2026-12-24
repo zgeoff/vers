@@ -1,7 +1,8 @@
 # An avatar from start to end
 
-A player makes an avatar, picks how it plays for good, and may rename or delete it later. The game's
-own code in `modules/play` does all of this, so it works the same completely offline.
+A player makes an avatar and picks how it plays, which never changes. They may rename or delete it
+later. The game's own code in `modules/play` does all of this, so it works the same completely
+offline.
 
 ## Contracts
 
@@ -50,8 +51,8 @@ The ledger refuses each move between two economies, so no feature asks which way
   call takes either.
 - `way` and the economy never change.
 - An account has at most 5 avatars of each way. Deleted ones don't count.
-- Two avatars that aren't deleted never share a name, whichever way they play. The case of a letter
-  doesn't count. An index on the lowercase name holds this.
+- Two avatars that aren't deleted never share a name, whichever way they play. Names that differ
+  only in upper and lower case count as the same. An index on the lowercase name enforces this.
 - The avatar has no history until it is first [opened](./delivery.md#constraints).
 
 **Choosing:**
@@ -60,7 +61,7 @@ The ledger refuses each move between two economies, so no feature asks which way
   game service keeps no choice.
 - After `created`, the page chooses the avatar unless another one is playing.
 - Making, renaming and deleting need a connection to the game. Without one, the screen lists the
-  avatars saved on the device, and says why the rest is off.
+  avatars saved on the device, and says why the player can't do the rest.
 
 **Renaming:**
 
@@ -76,7 +77,7 @@ The ledger refuses each move between two economies, so no feature asks which way
   ledger's `endAvatar`. Entries not yet settled [become void](./change-device.md#constraints), so
   they are never paid. A repeat answers `deleted`.
 - From then on, the ledger refuses every move that would give the avatar anything. The one exception
-  is the gold of a sale from a listing that it had already.
+  is the gold from the sale of a listing that it already had.
 - No row is removed, so the owner can undo a deletion by hand. The name is free at once.
 - Its goods stay with it in the ledger, out of play. An item lent to it is no longer in use, so the
   feature that lent it can end the loan.
@@ -86,12 +87,13 @@ The ledger refuses each move between two economies, so no feature asks which way
 **Completely offline:**
 
 - The screens are the web app's. The offline app hands the form one way to offer, `self-found`, and
-  says nothing of trade.
+  never mentions trade.
 - Nothing moves an avatar from an offline save into an account. No call takes one.
 
 ## Tests
 
-- A lost reply to `createAvatar`, sent again, gives one avatar. So does a double tap on the button.
+- The reply to `createAvatar` is lost, and the call is sent again. That gives one avatar, and so
+  does a double tap on the button.
 - Two accounts ask for `Karnak` and `karnak` at once, and one gets `name-taken`.
 - A sixth trade avatar is refused, and a first self-found one isn't.
 - A gift from a trade avatar to a self-found one of the same account is refused.
@@ -111,8 +113,9 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 ## Designer's calls and assumptions
 
-- **Names, their length and 5 avatars of each way are today's rules.** The case of a letter stops
-  counting, so nobody can pass for another player in a trade.
+- **Names, their length and 5 avatars of each way are today's rules.** The one change is that names
+  that differ only in upper and lower case count as the same, so nobody can pass for another player
+  in a trade.
 - **A name is free once its avatar is deleted.** Turned down: keeping it taken, which would stop a
   player from using their own name again.
 - **An offline avatar has the self-found economy,** so the ledger needs no third kind.

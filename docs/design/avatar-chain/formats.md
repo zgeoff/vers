@@ -105,12 +105,12 @@ The calls that carry a key are in [the services design](./service-calls.md#calls
 
 ## Formats
 
-To change one, raise [`PLAY_FORMAT`](./rules-versions.md#constraints), because stored play can't be
-read under another. A test checks the examples below. Each hash, key and roll has a version in its
-prefix, so a later format takes a new one. A written ID has no version, so its parts never change.
-An avatar, activity, node or history ID uses only ASCII letters, digits, `_` and `-`. So does each
-ID and name in the message of a fight's roll. A content name, such as a craft's, may also use `/`.
-Numbers are written in base 10. Every hash is lowercase hex.
+To change a format, raise [`PLAY_FORMAT`](./rules-versions.md#constraints), because play stored
+under one format can't be read under another. A test checks the examples below. Each hash, key and
+roll has a version in its prefix, so a later format takes a new version. A written ID has no
+version, so its parts never change. An avatar, activity, node or history ID uses only ASCII letters,
+digits, `_` and `-`. So does each ID and name in the message of a fight's roll. A content name, such
+as a craft's, may also use `/`. Numbers are written in base 10. Every hash is lowercase hex.
 
 **Hashes** are SHA-256 over the UTF-8 bytes of `vers/<kind>/v1|` followed by the canonical JSON of a
 value. Canonical JSON has no spaces. It lists each object's keys sorted by UTF-16 code unit, so the
@@ -162,8 +162,8 @@ info.
 | A drop         | The stage key                 | `vers/drop-roll/v1\|<dropNumber>`                                               | All 32 bytes, into the roll stream               |
 | A craft        | The craft key                 | `vers/craft-roll/v1\|<craft>`, the craft's name in content                      | All 32 bytes, into the roll stream               |
 
-- A 16-byte result is the first 16 bytes. When those are all zero, which the RNG can't start from,
-  it is the next 16.
+- A 16-byte result is the first 16 bytes. When those are all zero, the result is the next 16,
+  because the RNG can't start from zeros.
 - The enemy pool is the one at `contentsRoll` modulo the number of pools, in the content's order.
 - A fight's seed is the key of the fight's rolls and the seed of `buildEncounter`. Each start
   therefore rolls new waves.
@@ -251,8 +251,8 @@ drop 1, and 76, 19 and 53 for the craft.
 ## Designer's calls and assumptions
 
 - **One root in use, with no version number in play.** Players never hold a key, so nothing played
-  depends on which root was in use. A leaked root is then useless the moment it is replaced, for
-  play still unsent too.
+  depends on which root was in use. A leaked root is then useless the moment it is replaced, even
+  for play that is still unsent.
 - **A dropped item's ID comes from its entry, and not from its place on the map.** A reset sets the
   counts of a node's starts back to 0, and the ledger refuses an item's ID that was used before.
 - **A reveal takes a key for its node alone,** so the game never holds what shows an avatar's whole

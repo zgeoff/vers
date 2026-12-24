@@ -2,9 +2,9 @@
 
 The device sends an avatar's entries and steps in order. The `game` service checks who may write,
 the order, the facts, the version and the time, and stores the entries and steps without running a
-rule. [It pays for them later](./proving.md). This design holds what a device may call on the
-service, and the tables of its play. The offline game runs the same code in a worker, on its own
-file.
+rule. [It pays for them later](./proving.md). This design has the calls that a device may make to
+the service, and the tables that hold its play. The offline game runs the same code in a worker, on
+its own file.
 
 ## Shape
 
@@ -273,12 +273,12 @@ at most 500 links and 256 KiB of canonical JSON.
 
 **Facts and steps:**
 
-- `revealNodes` gives a node when the settled clears allow it, by today's rule. Delivery makes a
-  missing reveal again by the same rule. A revealed node never changes, even after its root is
-  replaced. When the `keys` service doesn't answer, a link that needs a missing reveal gets `wait`,
-  with `server-catching-up`.
+- `revealNodes` gives a node when the settled clears allow it, by today's rule. When a reveal is
+  missing, delivery makes it again by the same rule. A revealed node never changes, even after its
+  root is replaced. When the `keys` service doesn't answer, a link that needs a missing reveal gets
+  `wait`, with `server-catching-up`.
 - The server stores the steps of an open stage so that the player's next device carries on from
-  them, and so that a fight that differs shows at which wave. They are deleted once the stage
+  them, and so that when a fight differs, they show at which wave. They are deleted once the stage
   settles, because a replay makes them again. The entries are enough to say what was stored: they
   are kept until a wipe, a stored close stands for every step before it, and lost play is counted in
   entries.
@@ -365,17 +365,17 @@ Make each of these a test against the real handlers, on a file or in the play si
 - **An app that is too old for the newest rules can still send.** It plays on under the last version
   that it can load, until that one's days run out. Only a change to the calls themselves shuts it
   out.
-- **The server checks who, what order and how much, and never what the choice says.** `body` and
-  `stated` stay plain JSON here, and the rules parse them when the entry is proved.
+- **The server checks who sends play, in what order and how much, and never what a choice says.**
+  `body` and `stated` stay plain JSON here, and the rules parse them when the entry is proved.
 - **A stage has 1,000 steps at most.** A wave takes about 12 seconds, so 2 hours holds about 600.
 
 ## Accepted risks
 
 - **The rows of void entries pile up until a wipe.** A row holds no contents once its entry is void,
   and the web service limits how many calls one address makes. An agent sees the file grow.
-- **A restored database can still lose play,** when the device no longer keeps the links it lacks.
-  The device tells the player. A device replaced since the backup can write again until the newer
-  one signs in.
+- **A restored database can still lose play,** when the device no longer keeps the links that the
+  database lacks. The device tells the player. A device replaced since the backup can write again
+  until the newer one signs in.
 
 ## Builder decides
 

@@ -207,7 +207,7 @@ The author of a change never picks a number, and never edits a released file.
 
 **The app number.** `replayed/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
 app can't use the file, because a function of `Rules` changed or it needs more from its host. A test
-fails when those functions change and the number doesn't. It never stops an older app from
+fails when those functions change and the number doesn't. The number never stops an older app from
 [sending what it played](./delivery.md#taking-a-request).
 
 **Undoing a bad rule.** The author reverts the rule in source. That makes a new file and a new
@@ -215,8 +215,8 @@ number, by the same steps. When the bad rule raised `PLAY_FORMAT`, the revert ra
 release never points a new number at an older file.
 
 **Publishing content** adds a version with the current file. A publish that gets `stale` prints the
-version that went live, and the owner pulls the content and publishes again. A release that gets it
-starts again from its content check.
+version that went live, and the owner pulls the content and publishes again. A release that gets
+`stale` starts again from its content check.
 
 ## How each side gets the functions
 
@@ -245,7 +245,7 @@ starts again from its content check.
 - A stage opens, plays, closes and rolls its loot under one version. Every other entry made while it
   is open uses that version too, except a start.
 - A start always uses the newest version that is ready on the device. Over an open stage, the close
-  uses the old version and the start after it the newest.
+  uses the old version, and the start after it uses the newest.
 - A version number never goes down along a chain.
 - A version's days start when another replaces it, so the live version never ends by its own date.
   They last `versionWindowDays`, which is 3.
@@ -275,12 +275,12 @@ starts again from its content check.
   because only the older file can play them on.
 - When a newer app has been downloaded, the running one calls
   [`finishForUpdate`](./device.md#constraints). The player's fight ends, no other starts, and the
-  newer app then opens. When the game was closed in between, the older app opens again and calls it
-  first. The newer app plays the time away that is left, however long.
+  newer app then opens. When the game was closed in between, the older app opens again and calls
+  `finishForUpdate` first. The newer app plays the time away that is left, however long.
 
 **The file:**
 
-- It is one ES module with no imports, built on one pinned Bun version. The name is the SHA-256 of
+- It is one ES module with no imports, built on one pinned Bun version. Its name is the SHA-256 of
   its bytes.
 - It is built once. Nobody rebuilds a released file, because another Bun version gives other bytes.
 - It is at most 48 KB compressed.
@@ -303,7 +303,8 @@ starts again from its content check.
 - When a device can't load an old file, everything already saved can still be sent. Only the open
   stage waits, and the player can start another.
 - Before the checker moves to a new Bun version, CI plays the chains stored with each file that
-  still takes entries, or that an open stage or unproved play names. It compares the stored results.
+  still takes entries, or that an open stage or unproved play names. It compares the results with
+  the stored ones.
 
 ## What the shared chains prove
 
@@ -321,8 +322,8 @@ They prove that one file gives one answer, in each of these places:
   gained, lost progress, a first clear that opens a neighbour, and each refusal.
 - Beside them, the same places compare one hash of 2,000 drops and one of 8,000 map nodes.
 - For each version still taking entries, a new file starts from the last state that the old file's
-  results recorded, and plays a start and a close. This fails when a stored shape changed and its
-  author forgot to raise `PLAY_FORMAT`. After a raise, no older version takes entries.
+  results recorded, and plays a start and a close. This check fails when a stored shape changed and
+  its author forgot to raise `PLAY_FORMAT`. After a raise, no older version takes entries.
 - They don't prove that a rule is right. The unit tests and the reviewer of the changed results do
   that.
 
@@ -354,7 +355,7 @@ They prove that one file gives one answer, in each of these places:
 ## Designer's calls and assumptions
 
 - **Play under a replaced version counts for 3 days,** as today. An app that waits for a store's
-  review needs more, and the number is one setting.
+  review needs more days, and the number is one setting.
 - **Content stays outside the file.** Publishing content then needs no build, and a content change
   is still a new version.
 - **The port returns functions, not bytes.** An app store may refuse downloaded code, and such an
@@ -367,13 +368,13 @@ They prove that one file gives one answer, in each of these places:
   stage that it can't read, or the player would lose the fight.
 - **Assumes** one file gives the same results everywhere. A 73 KB file with fights and XP matched
   across Bun, a compiled binary and the workers of Chromium, Firefox and Playwright's WebKit. Step 2
-  checks drops and map nodes there too. If a place differs, find the operation, ban it in the lint
-  rule that guards the engine's arithmetic, and use another.
+  checks drops and map nodes there too. If a place gives different results, find the operation that
+  causes them, ban it in the lint rule that guards the engine's arithmetic, and use another.
 - **Assumes** Hermes gives the same results. Today's 12 test fights, 2,000 item rolls and 8,405 map
   nodes matched Bun's in the Hermes 0.13 release, after their syntax was lowered and the two missing
   built-ins were added. No rules file has run there, and neither has the newer Hermes that current
-  React Native ships. Step 2 checks both. If it differs, no app ships on it until it matches, and
-  browsers aren't affected.
+  React Native ships. Step 2 checks both. If Hermes gives different results, no app ships on it
+  until they match, and browsers aren't affected.
 
 ## Accepted risks
 

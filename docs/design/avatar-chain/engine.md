@@ -172,15 +172,16 @@ interface PoolLoss {
 
 - Time is a whole number of microseconds since the stage opened. A stage is at most 7,200,000,000 µs
   long, so never use a bitwise operator on a time: those keep 32 bits.
-- Milliseconds appear only at the stage's edge. A step, an end and a snapshot round their time up,
-  so asking for a step's `atMs` always plays that step, and two steps can share one `atMs`.
+- Milliseconds appear only at the stage's edge. The time of a step, an end or a snapshot is rounded
+  up. Asking for a step's `atMs` therefore always plays that step, and two steps can share one
+  `atMs`.
 
 **Speed:**
 
 - A [timer](./engine-effects.md#a-skill-and-a-hit) fills, then uses a skill. A use needs
   1,000,000,000,000 units of progress, and each microsecond adds the fighter's `fight/speed`. The
-  use falls at the first microsecond that has enough, which is `ceil(units left ÷ speed)` ahead, and
-  any progress left over goes to the next use. Nothing is ever rounded away.
+  use falls at the first microsecond with enough progress, which is `ceil(units left ÷ speed)`
+  ahead. Any progress left over goes to the next use. Nothing is ever rounded away.
 - When the speed changes, the loop adds the progress made up to that microsecond at the old speed,
   and books the use again at the new one.
 - At speed 0, the loop books nothing and the progress waits, even when the timer is full. A full
@@ -199,8 +200,8 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 3. then full timers use their skills;
 4. the stage's longest time comes last, once the fight events set off at that moment are answered.
 
-Within the first and the third, the avatar's side goes before the enemies'. Then the one booked
-first runs first, and a use that is booked again counts from then.
+Within the first and the third, the avatar's side goes before the enemies'. On each side, the one
+booked first runs first, and a use that is booked again counts from its new booking.
 
 - A swing at the very moment that a buff ends never gets the buff, whichever was booked first.
 - A [fight event](./engine-effects.md#an-effect) reaches the effects 1 µs after it happened, and
@@ -211,7 +212,7 @@ first runs first, and a use that is booked again counts from then.
 - When a timer is full, the loop books its next use first, and then plays this one.
 - When several uses are booked at once, take the avatar first, then the others on its side in the
   order they joined, then the enemies in order. Take each fighter's timers in order.
-- An entry finishes before the next one begins. After it, the loop cuts each pool to a lower
+- An entry finishes before the next one begins. After it, the loop cuts each pool that is above its
   maximum, books the uses whose speed changed, and then looks for the end of the wave or the stage.
 
 **The end of a wave or a stage:**
@@ -237,15 +238,15 @@ first runs first, and a use that is booked again counts from then.
 
 **Points and thousandths:**
 
-- Every number in a stage is whole. [Stats](./engine-effects.md#constraints) have a unit each. XP
+- Every number in a stage is whole. Each [stat](./engine-effects.md#constraints) has a unit. XP
   stays in whole points, because players are paid in them.
 - Only the screen rounds to whole points. It rounds life up, so a living fighter never shows 0, and
   damage to the nearest point.
 
 **Steps, stopping and carrying on:**
 
-- A stage records a step at each cleared wave and one at its end. A win has both at the same `atMs`,
-  the wave's first, with `running` as its `end`. The last step's `end` is `won`.
+- A stage records a step at each cleared wave and one at its end. A win has both at the same `atMs`.
+  The wave's step comes first, with `running` as its `end`, and the last step's `end` is `won`.
 - A step's `result` is a hash of [the stage's state](./formats.md#formats). Its `rng` is the XOR of
   the present states of every [sequence of rolls](./engine-effects.md#constraints) that has begun,
   as 32 hex characters, and 32 zeros before any. The order in which they began doesn't matter.
@@ -292,9 +293,9 @@ first runs first, and a use that is booked again counts from then.
 - **Cutting the calls:** one call to the end, a call for each millisecond, and random cuts with
   snapshots at random moments give the same steps and outcome. Use fights where every sample effect
   runs, and where the maximum life drops and returns.
-- **Listening changes nothing:** the same fights with a listener and without give the same steps,
-  outcome and count of work. The avatar's life at the start, less what the moments say it lost and
-  plus what it recovered, is its life at the end.
+- **Listening changes nothing:** the same fights give the same steps, outcome and count of work with
+  a listener and without. The avatar's life at the start, less what the moments say it lost and plus
+  what it recovered, is its life at the end.
 - **Exact speed:** a skill at 9.999 a second is used 71,992 times in 2 hours, and one at 10 is used
   72,000 times. The slowed swing in the example under "Speed" lands at 1,400,000 µs.
 - **Every rule under "The order of the queue", "The end of a wave or a stage" and "The dead",** each
@@ -311,7 +312,8 @@ first runs first, and a use that is booked again counts from then.
   records them again.
 - **The time, measured once:** in step 2, the builder plays the largest stage for each limit on the
   machine that the checker will have: 1,000,000 entries, and 10,000,000 calls from 40 effects. When
-  either takes over [7 seconds](./proving.md#designers-calls-and-assumptions), lower that limit.
+  either takes more than [7 seconds](./proving.md#designers-calls-and-assumptions), lower that
+  limit.
 - [The shared chains](./rules-versions.md#what-the-shared-chains-prove) run in every place that the
   engine does.
 
@@ -323,8 +325,8 @@ first runs first, and a use that is booked again counts from then.
 2. **Add effects:** `defineEffect`, the hit steps that an effect may change, stat lines, pools, the
    limits, the listener and the count of work. Add `bleeding` in a folder of its own, with its
    example. Keep the sample effects of the tests in the tests.
-   - Ends when: a fight cut at random moments ends the same, a skill at 9.999 a second is used
-     71,992 times in 2 hours, and the bleeding example ends differently without bleeding.
+   - The step ends when a fight cut at random moments ends the same, a skill at 9.999 a second is
+     used 71,992 times in 2 hours, and the bleeding example ends differently without bleeding.
    - Ask the owner for the Fly machine that the timing run needs. Until then, the limits stand on
      the trial's numbers.
 3. **Go on to [the rules file](./rules-versions.md#build-steps),** which gives the engine its list
@@ -355,7 +357,7 @@ first runs first, and a use that is booked again counts from then.
 ## Accepted risks
 
 - **An unusual build can reach a limit and lose a fight that it was winning.** The screen says why.
-  A higher limit is one number and a new version.
+  Raising a limit takes one changed number and a new version.
 
 ## Builder decides
 

@@ -4,8 +4,8 @@ The workshop is a small tool that plays fights with the game's own rules. The ow
 it to see what a number does before players meet it: play a build a thousand times, compare two on
 the same luck, and see why one fight was lost. It also publishes the content they settle on.
 
-The workshop says whether content is any good. [`bun verify`](./verify.md) lets an agent use what
-was built, and try to break it. The test suite keeps what either one finds.
+Use the workshop to find out whether content is any good. An agent uses [`bun verify`](./verify.md)
+to try what was built, and to break it. The test suite keeps what either one finds.
 
 ## Shape
 
@@ -314,7 +314,7 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - Any other figure has no value when it rests on under two fights, or when every fight gave the
   same. Its change is then `too-little-to-say`, or `no-clear-change` when every pair was equal.
 - Every number in an answer carries its unit in its name or its description. Life and damage are in
-  points, and never in thousandths. The amount of a stat line alone is in the stat's own unit.
+  points, and never in thousandths. Only the amount of a stat line is in the stat's own unit.
 - In each command's description, say what comes back, when to use it, when to use another and its
   limits. An agent that has never seen vers needs nothing but `bun workshop --help`.
 - `ran.input`, given back through `--input-file` with the same content added, gives the same figures
@@ -332,8 +332,8 @@ change, and never overwrites one that the file's author didn't see.
 3. Run `bun workshop content check --content-file content.json`. Within 10 seconds, it prints each
    pool's figures beside the live ones, every failure, and whether its rules are live.
 4. Run `bun workshop content publish --content-file content.json`. The owner approves it in
-   1Password. It checks the file on what players have, makes it live under the next version number
-   and prints the number.
+   1Password. The command checks the file on what players have, makes it live under the next version
+   number and prints the number.
 5. Reload the game, wait for the map to refresh, and start a fight yourself, because auto-retry
    keeps the old content. The status line then shows the number that the publish printed, such as
    "Content 8". When it shows the older one, stop that fight and start another.
@@ -347,8 +347,8 @@ meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
   avatar's level is the difficulty, and both contents use the same 200 seeds.
 - A crash is a failure, and so is a fight that ends at the longest time or the event limit. The
   check then gives no figures for that place.
-- It plays each fight through a start and a close. A refusal by the rules is a failure, and so are
-  an opening or closing entry that could be over 32 KiB and content with no activities.
+- It plays each fight through a start and a close. A refusal by the rules is a failure. So is an
+  opening or closing entry that could be over 32 KiB, and so is content with no activities.
 - It refuses [what the items design lists](./items.md#constraints).
 - A release runs the core's check on the live content, with the rules file that it is about to ship.
 
@@ -374,11 +374,12 @@ command may touch a player.
 
 ## Build steps
 
-1. **Play, compare and explain** come once [the rules file](./rules-versions.md#build-steps) plays a
-   fight. An agent can then see why a build lost, hit by hit. Ends when a doubled life shows as a
-   clear difference, and one lost fight's hits add up.
-2. **Pull, check and publish** come once the game service pays for a fight. Ends when a changed
-   number shows in the next fight, and a stale file is refused. The owner makes the publisher's key.
+1. **Add play, compare and explain** once [the rules file](./rules-versions.md#build-steps) plays a
+   fight. An agent can then see why a build lost, hit by hit. The step ends when a doubled life
+   shows as a clear difference, and one lost fight's hits add up.
+2. **Add pull, check and publish** once the game service pays for a fight. The step ends when a
+   changed number shows in the next fight, and a stale file is refused. The owner makes the
+   publisher's key.
 3. **Add crafts, items and quests** with the design of each. Add another command only when someone
    needs it.
 
@@ -398,8 +399,8 @@ command may touch a player.
 - **A build starts halfway into its level.** At the start of the level, a defeat would cost nothing,
   and `xpPerHour` would flatter a build that loses.
 - **1,000 fights by default.** Near an even chance, the share won then has a margin of 3 points.
-- **A build's extra strength is stat lines,** as gear and passives are. Whatever an item can do to a
-  fight, the workshop can then try before the item exists.
+- **A build's extra strength is stat lines,** as gear and passives are. The workshop can then try
+  whatever an item can do to a fight, before the item exists.
 - **The publisher is a caller of its own.** Agents hold the operator's key, so a publish under it
   would wait for nobody.
 

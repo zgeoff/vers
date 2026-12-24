@@ -2,7 +2,7 @@
 
 The designs in this folder build one game that is played in three ways, and move the live game onto
 it. Read [how vers fits together](./architecture.md) first, then the design for the part that you
-build. The page wins where a design disagrees with it.
+build. Where a design disagrees with that page, follow the page.
 
 When the build shows that a design is wrong, correct the doc in the same pull request. You may
 change tables and internal names, and say so there. Ask the owner before you change a call, a reply
@@ -39,9 +39,9 @@ or what a player can lose.
 
 ## The build order
 
-Build these steps in this order. Steps that "After" allows can overlap. A step's docs say what its
-tests must show. Where one of those build steps names a part that comes later, the code throws or
-answers as that doc says, and nothing pretends to work.
+Build these steps in this order. Steps can overlap where the "After" column allows it. A step's docs
+say what its tests must show. When one of those build steps names a part that comes later, make the
+code throw or answer as that doc says. Never fake the part.
 
 | Step                                                | After | Build steps of these docs                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,7 +60,7 @@ answers as that doc says, and nothing pretends to work.
 The offline game then goes up at an address of its own, so that people play it while the rest is
 built.
 
-These steps leave out what the first fight and sale don't need. It comes after step 10:
+The first fight and sale don't need these parts, so build them after step 10:
 
 - the other checks on a delivery, and the time meter;
 - a second run of a fight that differs, and the commands for a held avatar;
@@ -101,8 +101,8 @@ say "activity" for a run and "checkpoint" for a step.
 
 **Owning:**
 
-- A **move** changes who has something, such as a sale. A **batch** is a list of moves that all
-  happen or don't.
+- A **move** changes who has something, such as a sale. A **batch** is a list of moves that either
+  all happen or all don't.
 - To **mint** is to make an item from a fight. A **faucet** is a feature's daily allowance of new
   gold.
 - A **hold** keeps an item for a feature, such as a listing in the market. A **term** in it says who

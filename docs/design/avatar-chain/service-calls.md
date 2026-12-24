@@ -1,6 +1,6 @@
 # What the services ask each other
 
-This design holds each call between [the services](./services.md), how a service knows who is
+This design sets out each call between [the services](./services.md), how a service knows who is
 calling, and which secrets each one holds. The game's `contract.ts`, in `modules/play`, has every
 type below but the caller's. Every other service may import it, and an adapter for each port sends
 the call over oRPC.
@@ -116,11 +116,11 @@ interface PublicKeys {
 
 - Every call between services is safe to send again. The ledger's batch key makes a payment happen
   once, and the others change nothing.
-- An adapter sends each call once and never retries. The loop that asked does, and a player's call
-  passes `unknown` back, so that the device sends the same key again.
-- An adapter gives up after 2 seconds with no reply from `keys`, 5 from the game and 35 from the
-  checker, and when it can't connect. The checker plays a fight that differs twice, and gives each
-  run 15 seconds.
+- An adapter sends each call once and never retries. The loop that asked retries, and a player's
+  call passes `unknown` back, so that the device sends the same key again.
+- An adapter gives up when it can't connect, and after 2 seconds with no reply from `keys`, 5 from
+  the game and 35 from the checker. The checker plays a fight that differs twice, and gives each run
+  15 seconds.
 - An adapter throws when the other service refuses its token or its input. That is a bug or a wrong
   setting, so an agent hears of it.
 - The checker loads a rules file only when its bytes match its hash, and keeps it for the next
@@ -134,8 +134,8 @@ interface PublicKeys {
 - The players' port of `game` and of `features` takes player tokens alone, and each services' port
   takes service tokens alone. Each call from a service also lists who may make it. The checker and
   the keys service take `game` alone. `accounts` takes `game` for `readSession`. Its players' port
-  takes the session's cookie, and never a token. The game takes `features`, and these for some calls
-  alone:
+  takes the session's cookie, and never a token. The game takes `features`, and takes these callers
+  for some calls alone:
   - `accounts`, for `readAccountID`;
   - `operator`, for [the holds](./proving.md#held-avatars) and for reading content;
   - `publisher`, for [`publishContent`](./workshop.md#the-port-and-the-wiring);
@@ -181,7 +181,7 @@ interface PublicKeys {
 
 ## Tests
 
-Run these against the real services, as the rest of [the services' tests](./services.md#tests):
+Run these against the real services, as with the rest of [the services' tests](./services.md#tests):
 
 | Case                                              | What must hold                                                         |
 | ------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -195,14 +195,15 @@ Run these against the real services, as the rest of [the services' tests](./serv
 
 - **Devices send every call through the web service,** so that one address is public, and no service
   needs rules for a browser on another site.
-- **A player token is checked with no call,** so `accounts` can restart unseen. The three calls that
-  can take an account away ask it, because an ended session could otherwise use them.
+- **A player token is checked with no call,** so `accounts` can restart unseen. The game asks
+  `accounts` before the three calls that can take an account away, because an ended session could
+  otherwise use them.
 - **The features service has one token, and states which feature pays.** All features share a
   process, so a token for each would protect nothing, and every new feature would need a secret.
 
 ## Accepted risks
 
-- **A session that was ended can still read, and send play, for up to 5 minutes.** It reaches a
+- **A session that was ended can still read, and send play, for up to 5 minutes.** This affects a
   player whose device was taken. It can't sign a yes, take the account or delete an avatar, and a
   takeover ends its play at once.
 

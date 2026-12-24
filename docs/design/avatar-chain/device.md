@@ -183,9 +183,10 @@ came, and the play not delivered yet.
 | 14:00, a tap  | The latest end is 14:30:05. By then, 2:30:05 would wait and 22:30:05 is covered, so the fight starts                   |
 | Tuesday 11:30 | 23:30 waits. A fight would bring it to 24:00:05, and 24 hours is the most an account can cover, so nothing starts      |
 
-Take the same Monday, with the game closed at 14:00 and opened on Thursday at 14:00, still with no
-connection. The account covers 24 hours, and 2 of them wait, so 22 can be played. The device moves
-`playedUntilMs` up to 22 hours ago, and plays from there to now. The first two days aren't played.
+Now suppose that, on the same Monday, the player closes the game at 14:00 and opens it on Thursday
+at 14:00, still with no connection. The account covers 24 hours, and 2 of them wait, so 22 can be
+played. The device moves `playedUntilMs` up to 22 hours ago, and plays from there to now. The first
+two days aren't played.
 
 Then the player sets the clock back an hour. The device moves `playedUntilMs` and the reply's time
 back by the same hour, so play goes on at once.
@@ -196,9 +197,9 @@ back by the same hour, so play goes on at once.
 
 - Each avatar has one queue. A tap, a step, a close, a reply and a sign-out each take a turn in it.
   A start and a choice of avatar take a turn on the account too.
-- A write that answers `moved` is worked out again from the new state. When the clock went back, the
-  device calls `writeClock` first.
-- Nothing is shown as done, sent or built on until it is saved.
+- When a write answers `moved`, the device works it out again from the new state. When the clock
+  went back, the device calls `writeClock` first.
+- The device shows nothing as done, sends nothing and builds on nothing until it is saved.
 - When a save fails, the device reports it, stops at the last saved link and says why. The next
   start tries again.
 
@@ -222,11 +223,12 @@ back by the same hour, so play goes on at once.
 - `playedUntilMs` goes up by each entry's `playedMs`, and play never passes the clock. A start's
   cost is therefore a wait before its fight begins. A tap with nothing playing starts from now.
 - The account covers `timeLeftMs` plus the time since `repliedAtMs`, and 24 hours at most. When
-  `timeLeftMs` is null it covers any time, so a start is never refused for it and play makes up all
-  of the time away. A loop that wakes late moves `playedUntilMs` up to now, minus the covered time
-  that isn't used yet. The used time is `undeliveredMs` plus the open stage's time so far.
-- A start needs its cost and `maximumMs` to fit in what the account covers by that stage's latest
-  end, beside `undeliveredMs`. A stage already open can always end.
+  `timeLeftMs` is null, the account covers any time. No start is then refused for lack of time, and
+  play makes up all of the time away. A loop that wakes late moves `playedUntilMs` up to now, minus
+  the covered time that isn't used yet. The used time is `undeliveredMs` plus the open stage's time
+  so far.
+- A start is allowed only when its cost, its `maximumMs` and `undeliveredMs` together fit in what
+  the account covers by that stage's latest end. A stage already open can always end.
 - When the clock reads earlier than `clockSeenMs`, every saved time
   [moves back with it](./device-store.md#which-write-owns-which-field). When it jumps forward, the
   play it allows waits on the device until the time has passed.
@@ -256,10 +258,10 @@ back by the same hour, so play goes on at once.
 **Versions and nodes:**
 
 - The device prepares the newest version when a reply names it, and uses it once its file and
-  content are saved. It skips one whose `lowestAppNumber` is above `APP_NUMBER`. An app too old for
-  the live version plays on under the last one it can load until that one's days run out. Every
-  start then answers `update-needed`, and the screen says to update.
-- After it opens an avatar and after each settlement, it asks to reveal every node that
+  content are saved. It skips a version whose `lowestAppNumber` is above `APP_NUMBER`. An app too
+  old for the live version plays on under the last version it can load, until that version's days
+  run out. Every start then answers `update-needed`, and the screen says to update.
+- After the device opens an avatar, and after each settlement, it asks to reveal every node that
   `isNodeRevealed` allows from the origin and the settled clears, and saves them.
 - An open stage keeps its version's row, file and content until it closes, on a new device too.
 - A day before a version with unsent play runs out, the screen warns the player. The device works
@@ -305,8 +307,8 @@ back by the same hour, so play goes on at once.
 **Opening the online game with no connection:**
 
 - A service worker in the web app saves the game's page and scripts as one set for each build, from
-  the first page a player loads. A set replaces the old one only when it is whole, and the old one
-  stays while a tab uses it. One setting removes the service worker from every browser.
+  the first page a player loads. A new set replaces the old one only when the new set is whole, and
+  the old one stays while a tab uses it. One setting removes the service worker from every browser.
 - The saved page holds no player's data. It fills itself from the store.
 - Online, the page comes from the server. With no answer in 5 seconds, the saved one opens for the
   account that last signed in here.
@@ -373,8 +375,8 @@ gives it the browser's store.
 
 ## Designer's calls and assumptions
 
-- **A start waits out its cost.** Taken from the day's limit instead, it would stop a player who
-  plays without a break after some days.
+- **A start waits out its cost.** If the cost came out of the day's limit instead, a player who
+  plays without a break would be stopped after some days.
 - **Room for a start counts the time that will pass during it,** so a new account can start.
 - **Assumes** the web app can serve its game page with no player's data. Check it first in step 4.
   If it can't, build a small page for this use alone.

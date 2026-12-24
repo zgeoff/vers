@@ -2,7 +2,8 @@
 
 One pull request moves the live game to the new core and deletes what it replaces, so the two never
 run side by side. Later changes to stored play wipe every avatar, until the owner says that they're
-attached to one. Vers counts as having no players, so nothing old is converted but accounts.
+attached to one. Vers counts as having no players, so accounts are the only old data that is
+converted.
 
 ## The switch
 
@@ -27,8 +28,8 @@ The old Postgres database stays as it is. The owner deletes it when they no long
 
 ## Copying today's accounts
 
-A command in the accounts service's image does it once, during the switch, before the service first
-starts on its file.
+A command in the accounts service's image copies the accounts once, during the switch, before the
+service first starts on its file.
 
 | Today, in Postgres                | In [`accounts.db`](./accounts.md#the-tables)              |
 | --------------------------------- | --------------------------------------------------------- |
@@ -77,7 +78,7 @@ The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up
 
 Then:
 
-- The release always adds a rules version, also when the rules file didn't change. Nobody can start
+- The release always adds a rules version, even when the rules file didn't change. Nobody can start
   a fight until that version is there. Test a wipe with the file changed and unchanged.
 - The app [removes the play from the device's store](./device-store.md#constraints), and tells the
   player once: the game changed, and every avatar starts again.
@@ -91,8 +92,8 @@ adds on a file with one avatar's play, goods and reports in it, and fails when a
 A raised `PLAY_FORMAT` then needs migrations that convert every stored shape. Write this check with
 the first wipe, and test it with the value set to true.
 [`walls.json`](./walls.md#clear-a-core-change) sends a change of the value to the owner.
-[The SQLite design](./sqlite.md#constraints) says what then guards an offline save. While it is
-false, build no reader of an older core, record or entry.
+[The SQLite design](./sqlite.md#constraints) says what then guards an offline save. While
+`KEEPS_AVATARS` is false, build no reader of an older core, record or entry.
 
 ## Decisions
 

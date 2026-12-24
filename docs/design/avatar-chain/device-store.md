@@ -1,8 +1,8 @@
 # What the device saves
 
-The device's half saves everything it plays through one port, `PlayStore`. In a browser that is
-IndexedDB, in the online game and the completely offline one alike. Find when each call is made in
-[The device's half](./device.md).
+The device's half saves everything it plays through one port, `PlayStore`. In a browser, the port
+saves to IndexedDB, in both the online game and the completely offline one. Find when each call is
+made in [The device's half](./device.md).
 
 The store holds play that the game hasn't stored yet, and what the device needs to go on. The game's
 own record of an avatar is in its SQLite files, which [an offline save holds too](./sqlite.md).
@@ -203,17 +203,17 @@ landed therefore can't undo the reply.
 | `undeliveredMs`              | The store, in each write that adds or drops links or moves `lastStoredID`. It adds or takes off those entries' `playedMs`. In `writeBase` and `writeSignIn`, it counts every entry again |
 | `clockSeenMs`                | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                                                                                        |
 
-- `writeBase` replaces one avatar's three parts, and `writeSignIn` those of each avatar in `bases`.
-  For an avatar in `kept`, `writeSignIn` changes `lastStoredID` alone.
+- `writeBase` replaces one avatar's three parts, and `writeSignIn` replaces those of each avatar in
+  `bases`. For an avatar in `kept`, `writeSignIn` changes `lastStoredID` alone.
 - A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing. The device then
   calls `writeClock`, which moves `playedUntilMs`, `newsAtMs`, `repliedAtMs` and `clockSeenMs` back
   by the same amount, and works the write out again.
 
 ## Constraints
 
-- Every write is one transaction over all it touches. It lands whole or not at all, also when the
-  code throws part of the way. IndexedDB commits what was put before a throw, so its adapter aborts,
-  as `runAtomicWrites` does today.
+- Every write is one transaction over all it touches. It lands whole or not at all, even when the
+  code throws partway through. IndexedDB commits what was put before a throw, so its adapter aborts
+  the transaction, as `runAtomicWrites` does today.
 - A reply may land while a save is under way, so `writeLinks` and `writeBase` check inside the
   transaction that the avatar is still at the point they were worked out from. If it isn't, they
   answer `moved`.
@@ -230,8 +230,8 @@ landed therefore can't undo the reply.
 - The store holds no item and no money. Screens read both from the game.
 - The browser may clear the store and leave an offline save, or the reverse. The device then signs
   in again, and goes on from what the game holds.
-- The adapter opens the database that it's given a name for. The online game has one name, apart
-  from today's game's. The offline game takes `playDatabase` from
+- The adapter is given the name of the database to open. The online game has one name, which differs
+  from the one that today's game uses. The offline game takes `playDatabase` from
   [its save](./sqlite.md#the-offline-save), because a loaded save needs a fresh one.
 - Online, when the store was written under another
   [`PLAY_FORMAT`](./switch.md#wiping-saved-avatars), the app deletes the play in it and saves a

@@ -127,10 +127,11 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   transaction saves the feature's rows, the reports that it sent and its cursor.
 - When `onReport` throws, the kit undoes the transaction. It then hands over the same reports one at
   a time, each in a transaction of its own, up to the one that throws.
-- That report is tried again after 1 second, then twice as long each time, up to 5 minutes. The
-  feature reads nothing past it, so no count is ever wrong. Other features read on.
+- The kit tries that report again after 1 second, then waits twice as long each time, up to 5
+  minutes. The feature reads nothing past it, so no count is ever wrong. Other features keep
+  reading.
 - Between two transactions, the kit lets waiting calls run.
-- A feature that is new starts after the last report there is.
+- A new feature starts after the last report that exists.
 - A feature gets every stream but its own. [A lint rule](./walls.md#lint-rules) keeps it from using
   another feature's, unless its folder is named for both.
 
@@ -178,7 +179,7 @@ Steps 1 and 2 come when the online game first pays for a fight.
   which needs a cursor for each avatar and feature. Nothing is lost, and the feature catches up once
   it is fixed.
 - **A feature reports only from `onReport`.** No feature yet reports something that no play caused.
-  The first one that does settles what its time and gear are.
+  The first feature that does must settle the time and gear of such a report.
 - **Assumes that asking every second is soon enough.** A quest's count then shows about a second
   after the fight is paid.
 

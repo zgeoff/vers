@@ -275,8 +275,8 @@ at 0 ms, so it pays nothing.
 
 - A rule reads its context, the core and its body. It has no storage, network, clock or random
   source.
-- This package wraps both readers. A read of a fact or a record that the rule didn't name throws,
-  and so does a stored record of another shape.
+- This package wraps both readers. They throw when a rule reads a fact or a record that it didn't
+  name, and when a stored record has another shape.
 - A missing fact is a refusal, `not-revealed`, and never a throw.
 - `apply` changes nothing it was given. The same entry on the same state gives the same answer,
   whatever was applied before it.
@@ -290,14 +290,15 @@ at 0 ms, so it pays nothing.
 - When the stage had ended by the claimed time, the close pays and charges by its real end.
   Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
 - Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts after
-  a defeat, and after leaving only where the policy keeps `everything`. The figures follow `keeps`
-  in the same way, so a quest counts no kill that the player wasn't paid for.
+  a defeat. After leaving, it counts only where the policy keeps `everything`. The figures follow
+  `keeps` in the same way, so a quest counts no kill that the player wasn't paid for.
 - An open stage is never a reason to refuse `open-stage`. The rule leaves it by
   [`pickLeavingCost`](#the-rules-doc), and builds from the XP left. Both starts count.
-- Leaving in the middle of a stage closes that stage for good. A run of several stages is carried on
-  from the break between two of them, on any device: its next stage is another kind of `run` in
-  `open-stage`, beside `start`.
-- The rules count `startNumber`, `stageNumber` and the number of drops. No body carries one.
+- Leaving in the middle of a stage closes that stage for good. A player can carry on a run of
+  several stages from the break between two of them, on any device. The run's next stage is another
+  kind of `run` in `open-stage`, beside `start`.
+- The rules count `startNumber`, `stageNumber` and the number of drops. An entry's body never
+  carries them.
 
 **Loot:**
 
@@ -325,14 +326,14 @@ at 0 ms, so it pays nothing.
 
 ## Build steps
 
-They need `libs/rolls` and `replayed/chain` from [the formats](./formats.md) and the stage from
-[the engine](./engine.md#build-steps).
+These steps need `libs/rolls` and `replayed/chain` from [the formats](./formats.md) and the stage
+from [the engine](./engine.md#build-steps).
 
 1. **Add the state and the build:** the core, the node record, the level curve, the life for each
    level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
 2. **Add the content schema.** Take today's document, add `activities`, a list of `ActivityPolicy`
    whose IDs are unique, and put [`items`](./items.md#what-the-content-says) in place of `loot`. The
-   rules answer `unknown-activity` for one that isn't there.
+   rules answer `unknown-activity` for an activity that isn't there.
 3. **Add the two rules and the table,** and the rules doc with its check. Compare the
    `not-reachable` refusal with today's `isNodeSelectable`, over the same maps.
 4. **Go on to [the rules file](./rules-versions.md#build-steps),** whose shared chains play both
@@ -342,8 +343,8 @@ They need `libs/rolls` and `replayed/chain` from [the formats](./formats.md) and
 
 - **Leaving a fight is cheap by default.** The owner accepts that a player can leave each losing
   fight.
-- **Every start costs a few seconds.** Starts can't be burned for free, and each leaves a count
-  behind.
+- **Every start costs a few seconds.** A player can't burn starts for free, and each start leaves a
+  count behind.
 - **Loot, XP and losses arrive only when a stage closes.**
 - **Active play is rewarded only through better choices.** The same choices pay the same.
 - **A player who dies keeps all that the fight paid, less the usual loss of XP.** That is every
@@ -356,13 +357,13 @@ They need `libs/rolls` and `replayed/chain` from [the formats](./formats.md) and
   Otherwise a player could watch a fight go badly, then take a passive that softens the loss.
 - **Figures follow what the policy keeps.** Otherwise a player could leave each fight early and
   still finish a quest that counts kills.
-- **Assumes** the reads named from the map seed and a node's ID give today's reachability. Step 3
-  checks it. If they differ, fix the rule.
+- **The design assumes** that the reads named from the map seed and a node's ID give today's
+  reachability. Step 3 checks it. If they differ, fix the rule.
 
 ## Accepted risks
 
-- **One wrong rule reaches the device and the checker alike,** so the player is paid by it. A new
-  version puts it right, and settled pay stays until the next wipe.
+- **One wrong rule reaches the device and the checker alike,** so the player is paid by the wrong
+  rule. A new version puts it right, and settled pay stays until the next wipe.
 
 ## Builder decides
 

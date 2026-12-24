@@ -4,7 +4,7 @@ Hundreds of agents change vers at once, and nobody reads most of what they write
 [the page](./architecture.md) is therefore a type, a lint rule or a check that fails with a message.
 The message names the rule and says what to do instead.
 
-The walls hold for every file in the new folders. No list of exceptions exists for them, and
+The walls hold for every file in the new folders. They have no list of exceptions, and
 [Build steps](#build-steps) says what holds the old packages until the switch.
 
 ## Shape
@@ -54,7 +54,7 @@ apps/web/src/features/quest/     its screens
 - When a feature needs an outside system, it declares a port, and one adapter fills it. Name the
   adapter `<feature>-<system>`. It imports that feature and `libs` alone, and the generated list
   hands it to that feature. It gets the feature's own settings, and never a file or `rows`.
-- Content belongs inside the one value. Content exported beside it would be loaded by nothing.
+- Content belongs inside the one value. Nothing would load content exported beside it.
 
 ```ts
 // the features service, generated. The kit's listFeature refuses an ID that isn't its folder's name
@@ -75,7 +75,7 @@ export const features = [listFeature('quest', createQuest), listFeature('shop', 
 ## Lint rules
 
 Rules 1 to 7 are entries of `zgeoff/import-zones`. It follows relative paths, re-exports, dynamic
-imports and type imports, so none of them is a way round. Rules 8 to 13 are in vers's own lint
+imports and type imports, so none of them gets round a rule. Rules 8 to 13 are in vers's own lint
 plugin. Lint sees one import at a time, so each folder on the way to a page has a rule of its own.
 
 1. A file imports only what its area's row in
@@ -86,12 +86,12 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    or `infra/`.
 2. A feature's folder never imports another feature's folder, whichever area each is in. Only a
    generated list imports every feature.
-3. A service imports no app and no other service. An app imports no service. The one import between
-   apps is the offline app's, of `@vers/web/screens`.
+3. A service imports no app and no other service. An app imports no service. Only the offline app
+   imports from another app, and it imports `@vers/web/screens` alone.
 4. In a service or an app, only `src/main.ts`, `src/start-*.ts` or a worker's entry file imports an
    adapter.
-5. The five adapters under `offline.adapters` in `walls.json` are imported by `apps/offline` alone.
-   The signer that always says yes can therefore never reach an online service.
+5. Only `apps/offline` imports the five adapters under `offline.adapters` in `walls.json`. The
+   signer that always says yes can therefore never reach an online service.
 6. Only the package that opens files imports `bun:sqlite` or SQLite's browser build.
 7. A file in `apps/web/src/features/<a>/` imports from its own folder, `apps/web/src/shared`, the
    design system, `libs` and contracts. `apps/web/src/shared` imports no feature's screens, except
@@ -268,8 +268,8 @@ type VersionDifference =
   the one that numbers its copies, isn't compared.
 - **Compare `passed`:** each report, each batch and its answer, each call's answer, and what the
   checker is sent and gives back. A field that one version always leaves empty shows here.
-- **Drop two values before comparing,** which differ by design: the signature inside a yes, and
-  `news.timeLeftMs`, which must be a number online and null offline.
+- **Drop two values before comparing,** because they differ by design: the signature inside a yes,
+  and `news.timeLeftMs`, which must be a number online and null offline.
 - **Compare `branches`** over all examples together, in `modules/replayed`, `modules/solo` and
   `libs/report`. A branch that neither version runs is no fault here.
 - Count a `??`, a `?.`, a default value and each side of a condition as a branch. The same build
@@ -280,8 +280,8 @@ type VersionDifference =
 **The five adapters.** Take each adapter that `apps/offline` imports and no online service or app
 does. That set must equal `offline.adapters` in `walls.json`, with one for each of five parts:
 `link`, `sqlite`, `checker`, `signer` and `keys`. An adapter's name starts with its part, and the
-signer is one too, however short. The device's two offline ports, its session and its calls to the
-game, are the page's end of `link-worker`.
+signer counts as an adapter, however short it is. The device's two offline ports, its session and
+its calls to the game, are the page's end of `link-worker`.
 
 **The one value.** `dayLimitMs` is null offline, so time away never runs out. A start function's
 other values must be the same on both sides, and `offline.values` lists each one that isn't. Lint
@@ -314,7 +314,7 @@ type CoreLine = { path: string; was: string | null; is: string | null; asks: 'ov
 ```
 
 1. The overseer is the agent that reviews pull requests for the owner. It runs `main`'s copy of the
-   command against the pull request, so that a change can't rewrite its own judge.
+   command against the pull request, so that a change can't rewrite the check that judges it.
 2. When the answer is `not-core`, it passes the `core` check at once.
 3. For a core change, it finds four answers in the pull request, and sends it back without them:
    - which feature needs this;
@@ -392,19 +392,19 @@ the messages.
 
 Until the switch, today's code stays beside the new:
 
-- **Its folders are listed under `old` in `walls.json`,** and keep `bun run boundaries`:
-  `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder of today in
-  `apps/web/src`, `scripts/` and `testing/`. The walls skip a listed folder. A file outside the list
-  never imports one inside it, and the list only shrinks.
+- **Its folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
+  them: `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder that
+  is in `apps/web/src`, `scripts/` and `testing/` today. The walls skip a listed folder. A file
+  outside the list never imports one inside it, and the list only shrinks.
 - **New code imports four of today's packages,** listed under `carried`: the design system, its two
   style packages and `@vers/trace`. They move out of their grouped folders at the switch.
 - **The telemetry code moves to `adapters/telemetry-otel` in this step:** logging, error reports,
   and the export of traces and metrics, from `@vers/service-runtime` and `@vers/service-utils`.
   Today's services import it from there. A module logs through LogTape and counts through
   `@opentelemetry/api`, both listed under `outside`.
-- **When a new package needs a name that is taken, rename the old one** with `-old` at the end, its
-  folder and its package. `services/keys` becomes `services/keys-old`, for example. Its Fly app
-  keeps its name. The new code has its final names from the start.
+- **When a new package needs a name that is taken, rename the old package and its folder** with
+  `-old` at the end. `services/keys` becomes `services/keys-old`, for example. Its Fly app keeps its
+  name. The new code has its final names from the start.
 - **In `apps/web`, new code goes in `src/features`, `src/shared` and `src/fight`,** which don't
   exist yet, and the old routes stay until the switch.
 
@@ -413,7 +413,7 @@ Until the switch, today's code stays beside the new:
 - Screens live in the web app, in a folder for each feature.
 - The overseer clears a core change. It asks the owner about each new event, ledger move or item
   field.
-- The owner alone allows another offline difference.
+- Only the owner can allow another offline difference.
 - CI plays every solo example both online and offline.
 
 ## Designer's calls and assumptions
@@ -425,7 +425,8 @@ Until the switch, today's code stays beside the new:
 - **`ItemClass` is in `libs`,** beside the IDs, because a report carries it and `libs` imports only
   `libs`.
 - **A weakened wall goes to the owner,** because it lets in everything that the wall refused.
-- **A feature reads another feature's figures only from a joint folder.** Anyone reads the core's.
+- **A feature reads another feature's figures only from a joint folder.** Any feature may read the
+  core's.
 - **Tested in a sketch:** `import-zones` refused 15 bad imports and passed 6 good ones, but let a
   screen import another feature's contract, so rule 8 exists. A zone needs the folder as well as
   `<folder>/**`, or it misses imports by package name. The compiler's view caught 12 planted changes

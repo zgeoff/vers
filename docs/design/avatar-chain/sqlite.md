@@ -203,10 +203,11 @@ interface SaveHeader {
 
 **A transaction:**
 
-- `run` never waits. While it did, another request's writes would join the same transaction. The
-  type refuses a promise, and `run` undoes the work and throws when it gets one anyway.
+- `run` never waits. If it did, another request's writes would join the same transaction. The type
+  refuses a promise, and `run` undoes the work and throws when it gets one anyway.
 - `run` throws when it is called inside another `run`, and a `tx` throws once its `run` has ended.
-- `run` first reads the number in the file, and throws `ReplacedError` when it isn't its own.
+- `run` first reads the process number in the file, and throws `ReplacedError` when it isn't its
+  own.
 - Every engine turns its own error for a full or failed disk into `StorageError`. Nothing was saved,
   and the next `run` may work.
 - `read` throws on anything but a select. It doesn't check the process number.
@@ -241,8 +242,8 @@ interface SaveHeader {
 - It then runs each missing migration in a transaction of its own. An old process is therefore
   refused before the first table changes.
 - The number lives in a table named `process`, which `openFile` makes. It is in no migration.
-- A release can't open a file that a later one has migrated. Undo a release that has migrated with a
-  new release, never with the old one.
+- A release can't open a file that a later one has migrated. To undo a release that has migrated a
+  file, deploy a new release, never the old one.
 
 **Migrations:**
 
@@ -275,7 +276,7 @@ interface SaveHeader {
 3. Write `CurrentSave` with the new folder, and the old one as `before`.
 4. Remove every folder but those two.
 
-- A start does this only when a file is `older`. A new save is made in the same way.
+- At a start, the page does this only when a file is `older`. A new save is made in the same way.
 - When a step before the third fails or the page closes, the old save is still the current one,
   whole.
 - An update keeps `playDatabase`. A load names a new one, so the device signs in to the loaded save
@@ -361,8 +362,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
   server's file is migrated in place, because its copies can be restored.
 - **Assumes the storage holds in real Safari.** The opener, WAL, the lock between two tabs, a copy
   to a second folder and a kill during saves all passed in Playwright's Chromium 159, Firefox 159
-  and WebKit 27.2 on Linux. SQLite lists Safari from 16.4. Step 2 checks it. If it fails, the page
-  is wrong, and the owner decides.
+  and WebKit 27.2 on Linux. SQLite lists Safari from 16.4. Step 2 checks it. If it fails,
+  [the architecture page](./architecture.md) is wrong, and the owner decides.
 - **Assumes a forced save is fast enough.** It took 5 to 8 ms in Bun and 9 to 11 ms in the browsers,
   on one desktop PC. If a Fly volume takes more than 20 ms, owners share one commit between the
   requests that wait, behind the same `run`.
@@ -373,7 +374,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
   plays, and closes it.
 - **An update needs room for a second copy of the save.** The player sees that there is no room, can
   download the save, and plays on once there is some.
-- **A dead disk on a server loses about the last second,** as the page accepts.
+- **A dead disk on a server loses about the last second,** as
+  [the architecture page](./architecture.md#accepted-risks) accepts.
 
 ## Builder decides
 

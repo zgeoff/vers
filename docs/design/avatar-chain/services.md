@@ -203,8 +203,8 @@ interface OwnerTransaction {
 **Owners:**
 
 - Only `run` and `runAll` write an avatar's play. Nothing else may, because the owner's memory would
-  then be old. Rules versions and an account's sign-in number belong to no avatar, and are written
-  with no owner.
+  then be out of date. Rules versions and an account's sign-in number belong to no avatar, and are
+  written with no owner.
 - An owner remembers play, and never anything in the ledger. A sale changes the ledger with no
   owner.
 - When `work` throws or the save is refused, nothing is saved, and the owner forgets what it knew.
@@ -216,9 +216,10 @@ interface OwnerTransaction {
 
 - A pass settles an avatar's next unpaid entry. One avatar has one pass at a time, and at most
   `fightsAtOnce` run. The avatar that has waited longest goes first.
-- The settler, in `modules/play`, runs the page's sketch as one pass. It starts one for every avatar
-  with an unpaid entry and no hold when the game starts, then only after a delivery, the end of a
-  hold or a timer. Nothing polls.
+- The settler, in `modules/play`, runs
+  [the page's sketch](./architecture.md#one-owner-for-each-avatar) as one pass. It starts one for
+  every avatar with an unpaid entry and no hold when the game starts, then only after a delivery,
+  the end of a hold or a timer. Nothing polls.
 - `busy` waits 1 second. `unknown` waits 10 seconds, then twice as long each time, up to 5 minutes.
   [The proving design](./proving.md#constraints) has the waits after `stopped`, and what a hold
   does.
@@ -238,14 +239,15 @@ Play on the device never stops, for as long as [the day's limit](./delivery.md#c
 
 - A screen says which part waits, and never shows an empty list in its place.
 - A feature that throws is logged and tried again, and stops no other. One that never returns stops
-  every feature, though the watching thread keeps starting the service again, and it stops no fight.
+  every feature, though the watching thread keeps starting the service again. It stops no fight.
 
 ## Completely offline
 
 The page starts two workers. Each one calls the same start function as a service, and gets its calls
 through a `MessagePort`.
 
-- The game's worker calls `startGame` on `game.db`, with the checker and the keys as adapters in it.
+- The game's worker calls `startGame` on `game.db`, with the checker and the keys as adapters inside
+  the worker.
 - The features worker calls `startFeatures` on `features.db`, with the solo features alone.
 - Fights run in the same fight worker as online. `signer-yes` has two ends: the page's gives every
   yes, and the game's accepts it.
@@ -274,10 +276,10 @@ await offlineGame.addVersion(builtInVersion); // the one rules file and content 
 
 ## Tests
 
-A small copy with a pretend fight was killed at random and replaced by a newer copy, and paid each
-entry once. The whole design has not run. Write these against the real services. A case that starts
-real processes runs from a script in a CI job of its own, because one silent checker alone takes 35
-seconds, and a `bun test` may take 5:
+A small version of this design, with a pretend fight, was killed at random and replaced by a newer
+copy. It paid each entry once. The whole design has not run. Write these against the real services.
+A case that starts real processes runs from a script in a CI job of its own, because one silent
+checker alone takes 35 seconds, and a `bun test` may take 5:
 
 | Case                                                                 | What must hold                                          |
 | -------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -317,8 +319,8 @@ No new service deploys before [the switch](./switch.md), and `deploy.config.ts` 
 - **The checker and the keys service have a module each,** so neither one's program holds the game's
   code.
 - **An owner is a memory of one avatar's play, and the one place that writes it.** SQLite runs each
-  transaction to its end, which alone takes requests in turn. `run` answers with a promise, so that
-  saves can later share one write to disk.
+  transaction to its end, and that alone takes requests in turn. `run` answers with a promise, so
+  that saves can later share one write to disk.
 - **Assumes Fly starts a machine again only after a failure code,** with its restart policy set to
   `on-failure`, as its documentation says. Before building on it, the builder ends a test machine
   with code 0 and then 1. If it restarts after 0, a replaced copy waits until it is stopped.

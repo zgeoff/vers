@@ -1,9 +1,9 @@
 # Change device and say what was lost
 
 One device plays an account at a time. When the player signs in on another one, the game moves the
-right to write there, and play goes on from the last link that it had stored. The old device drops
-what it never sent, and tells the player how much that was. This design has both halves: the calls
-that the game answers, and what the device does with each answer.
+right to write to that device, and play goes on from the last link that the game had stored. The old
+device drops what it never sent, and tells the player how much that was. This design has both
+halves: the calls that the game answers, and what the device does with each answer.
 
 [Send play to the server](./delivery.md) has the rest of the game's half, and
 [the device's half](./device.md) the rest of the device's.
@@ -59,22 +59,22 @@ The device calls these from `signIn` and `signOut`, which are in
 **Who may write:**
 
 - `createSignInNumber`, `takeDevice` and [`deleteAvatar`](./avatars.md) need a session that is live
-  at that moment, and not a token alone.
+  at that moment. A token alone isn't enough.
   [The game asks `accounts`](./service-calls.md#checking-the-caller) before the call takes its turn.
   It reads the account's `sign_in_number` before it asks. The call's own transaction answers
   `UNAUTHORIZED` when another number has taken the account since. The repeat of a `takeDevice` finds
   its own number there, and works. A device that was replaced therefore can't take the account back
   or delete an avatar, even with a call that had to wait.
 - `takeDevice` gives each of the account's avatars a new random history, in one transaction. It
-  keeps every stored link, and each new history goes on from the last one. A history that the device
-  names goes on instead of a new one in two cases:
+  keeps every stored link, and each new history goes on from the last one. In two cases, a history
+  that the device names goes on, and the avatar gets no new one:
   - it is still the avatar's live one;
   - the server never stored it, as after a restore, and `afterID` is the avatar's last link. The
     server starts the avatar's chain there when it has none.
-- `takeDevice` works when its number is above the last one that took the account, or is that number
-  and the same device still holds it. That repeat changes no history, and answers `taken` with the
-  time left now. Otherwise it answers `later-sign-in-won`. A number that was never given out is bad
-  input.
+- `takeDevice` works when its number is above the last one that took the account, or when it is that
+  number and the same device still holds the account. That repeat changes no history, and answers
+  `taken` with the time left now. Otherwise it answers `later-sign-in-won`. A number that was never
+  given out is bad input.
 - `leaveDevice` sends the number that the device signed in with, and gets the first of these that
   applies:
   - `not-your-device`, when another device has taken the account with a higher number;
@@ -83,8 +83,9 @@ The device calls these from `signIn` and `signOut`, which are in
     after a restore. Nothing changes;
   - `left`, also for a repeat after it has left.
 - `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
-  later one that has settled, and its own later links are void. A null `lastStoredID` means that
-  none of its links was known to be stored. Leaving an avatar out of `keep` voids nothing.
+  later one that has settled. The history's links after that point are void. A null `lastStoredID`
+  means that none of the history's links was known to be stored. Leaving an avatar out of `keep`
+  voids nothing.
 - When links are void, the same transaction moves the avatar's tip, open entry and link count back
   to the last link that stayed, and lowers `unpaid_bytes`. It deletes the void steps and empties the
   void entries, but keeps their rows. When the held entry is void, the hold ends.
@@ -100,9 +101,9 @@ The device calls these from `signIn` and `signOut`, which are in
   server's state. The fight on screen may run on, unpaid and unsaved, until it ends or the player
   starts another. A lost connection or a restart leaves the mark in place.
 - After `avatar-deleted`, `taken-over`, or `not-your-device` for a marked avatar, it removes that
-  avatar. `not-your-device` removes no other. The device sends every other avatar's next request at
-  once, and each answer decides for its own avatar. When none is left, it removes the account and
-  stops.
+  avatar. On `not-your-device`, it removes no other avatar. The device sends every other avatar's
+  next request at once, and each answer decides for its own avatar. When none is left, it removes
+  the account and stops.
 - The notice is saved in the write that drops the play, and stays until a screen has shown it. It
   counts the unsent entries that the server didn't store.
 - A late reply names its history, and changes nothing when the avatar has another.
@@ -114,7 +115,7 @@ The device calls these from `signIn` and `signOut`, which are in
   plays.
 - An avatar that keeps its history keeps its play, and sends again from the server's last link. When
   it's marked, or lacks the links after that one, the sign-in saves the server's state and a notice,
-  as for a new history. An avatar that is `not-found` counts all its play as unsent.
+  as for a new history. When an avatar is `not-found`, all its play counts as unsent.
 - When `restoredToMs` isn't null, the sign-in saves a notice that trades and sales after that moment
   were undone. Every player gets it, because [a restore](./sqlite.md#constraints) ends every
   session. The game sets the column back to null at the account's first `deliver` after that.
@@ -127,8 +128,8 @@ The device calls these from `signIn` and `signOut`, which are in
   needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
   When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers
   `signed-in-since` and the web session stays.
-- After `links-missing`, it signs in again and answers `more-unsent`. With no answer, the player
-  tries again, or stays by signing in.
+- After `links-missing`, it signs in again and answers `more-unsent`. When no answer comes, the
+  player tries again, or signs in to stay.
 - Each account's play is separate, and another account's sign-in or sign-out never touches it.
 
 ## Tests
@@ -178,7 +179,7 @@ The first sign-in on one device comes with [delivery's first step](./delivery.md
 [the device's](./device.md#build-steps). This design is one step after both:
 
 1. **Change device.** Add histories that end, a takeover, `leaveDevice`, notices with their counts,
-   and every test above. Ends when the first device is refused, and both say what was lost.
+   and every test above. The step ends when the first device is refused, and both say what was lost.
 
 ## Designer's calls and assumptions
 

@@ -139,9 +139,9 @@ type WorldStep =
   | { readonly kind: 'kill-service'; readonly service: ServiceName; readonly afterSaves: number };
 ```
 
-- A world differs from the released services in its links, its clock, its random bytes and its files
-  alone. It has no web service, because that one only passes calls on. It runs the real checker,
-  keys service and signer. An offline world is started as
+- A world differs from the released services only in its links, its clock, its random bytes and its
+  files. It has no web service, because the web service only passes calls on. It runs the real
+  checker, keys service and signer. An offline world is started as
   [the offline app](./services.md#completely-offline) is.
 - A killed service loses its memory and whatever it had not saved. Its file lives on in the world.
 - `kill-service` with `checker` or `keys` drops the call that is running, because neither has a
@@ -193,11 +193,11 @@ A saved file holds `{ kind, seed, broke, steps }`, where `kind` is the world's.
    signs the laptop in, as a random run does before its first step.
 2. `bun verify simulator save-steps --name lost-second-fight` plays the steps again in a new world
    with the same seed, and checks the rules at rest.
-3. When a rule breaks, it takes the first one in the table's order. It drops steps for as long as
-   that same rule breaks, and writes the file.
+3. When a rule breaks, the command takes the first broken one in the table's order. It drops steps
+   for as long as that same rule still breaks, and then writes the file.
 4. Each file has a test of its own, which expects every rule to hold, so it fails until the fault is
-   fixed. The file stays. A file that takes over 3 seconds to play goes to a slow folder. A job on
-   `main` alone runs its tests, outside the limit of 5 seconds for a test.
+   fixed. The file stays. A file that takes more than 3 seconds to play goes to a slow folder. Only
+   a job on `main` runs that folder's tests, outside the limit of 5 seconds for a test.
 5. When no rule breaks, the command writes nothing, and says so. The agent then adds the rule that
    is missing, or writes an ordinary test with the steps from `read-steps` and the result that
    should have held.
@@ -232,8 +232,8 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
 | Before the live game moves to the core | The same job, started by hand on the branch | 9,000 runs, with no failure        |
 
 **Why 9,000.** After 9,000 runs with no failure, you can be 95% sure that any fault left shows in
-fewer than 1 run in 3,000. Measure a run in the first world. If the 9,000 take over 2 hours, split
-the job, and keep the 9,000. A new commit on the branch starts the count again.
+fewer than 1 run in 3,000. Measure a run in the first world. If the 9,000 take more than 2 hours,
+split the job, and keep the 9,000. A new commit on the branch starts the count again.
 
 A failed night alerts as any failed `main.yml` does, and boxxy files a bug for it.
 
@@ -245,8 +245,8 @@ fails when the test still passes, or when the patch no longer applies.
 
 **On real processes,** add a `random` scenario to [the load harness](../../runbooks/load.md), which
 starts the services in containers and stops one part-way. It plays the blast's steps through real
-devices for 30 minutes a night, with real files, restarts services between them, and checks the same
-rules.
+devices for 30 minutes a night, with real files. It restarts services between the steps, and checks
+the same rules.
 
 ## Before each merge
 
@@ -264,7 +264,7 @@ wanders.
 two additions in the owner's `hq` repo: the event, because its feed reports only failing runs, and
 the item type. The agent runs on the owner's cloud host, in the same kind of machine as boxxy's
 other agents, whose image has Chromium. One item is open at a time, and it covers every commit since
-the last one that was played. When `/health` shows nothing new, it ends at once.
+the last one that was played. When `/health` shows nothing new, the agent ends at once.
 
 **What it may do.** The `prod` target stays read-only. The `live` target may write through the
 browser and the page alone:
@@ -318,16 +318,16 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 1. **Add the `workshop` target** with [the workshop's first commands](./workshop.md#build-steps),
    and a feature map for them. An agent can then check the CLI.
 2. **Add the `simulator` target** with [the device's first step](./device.md#build-steps). Until
-   then, the tests of the services send entries that they make with the rules file. Bring the rules,
-   `save-steps`, the slow folder's job, and both kinds of world. An agent attacks each change from
-   here on.
+   then, the tests of the services send entries that they make with the rules file. Include the
+   rules, `save-steps`, the slow folder's job, and both kinds of world. An agent attacks each change
+   from here on.
 3. **Add the `offline` target** when the offline game plays a fight, loots and sells with the
    network off.
-4. **Add the blast** once a second device can take over and a fight that differs is held, with the
-   commands for changing device, the guards' patches and the CI runs. Ends when 9,000 runs pass, and
-   the test named for each guard fails without it.
+4. **Add the blast** once a second device can take over and a fight that differs is held. Add the
+   commands for changing device, the guards' patches and the CI runs with it. The step ends when
+   9,000 runs pass, and the test named for each guard fails without it.
 5. **Add the `live` target, the agent after each release and the `random` scenario** straight after
-   the live game moves to the core. Ends when a release that nobody played raises an alert.
+   the live game moves to the core. The step ends when a release that nobody played raises an alert.
 
 ## Decisions
 
@@ -337,8 +337,8 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 
 ## Designer's calls and assumptions
 
-- **A process with HTTP, and no import.** The world has to last between commands, and the web app
-  may not import the simulator.
+- **The world runs in a process that answers over HTTP, and the web app doesn't import it.** The
+  world has to last between commands, and the web app may not import the simulator.
 - **One world has both kinds of play.** An offline world runs the same steps and rules, so the blast
   finds a fault in the offline adapters without a browser. The `offline` target covers what a world
   can't: the browser's storage, its workers and its tabs.
@@ -349,8 +349,8 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
   target with no endpoints ran `exec` and took a verdict.
 - **boxxy starts the agent after a release.** It already turns a failed `main.yml` into work, and
   records each try.
-- **Assumes** a world can stay open while an agent thinks. Check it in step 2. If a player's token
-  runs out, let the simulated clock alone decide its age.
+- **The design assumes** that a world can stay open while an agent thinks. Check it in step 2. If a
+  player's token runs out, let the simulated clock alone decide its age.
 
 ## Builder decides
 

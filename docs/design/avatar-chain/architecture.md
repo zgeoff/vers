@@ -1,9 +1,9 @@
 # How vers fits together
 
 vers is an idle game that a player's own device plays. The device records each choice, a server
-plays the fight again, and only a match pays XP, items and gold. This page says how the code is
-divided so that hundreds of agents can build it at once. Where another design disagrees with it,
-follow this.
+plays the fight again, and the game pays XP, items and gold only when the two match. This page says
+how the code is divided so that hundreds of agents can build it at once. Where another design
+disagrees with it, follow this page.
 
 **No fight has run on this shape yet.** Steps 8 and 9 of
 [the build order](./README.md#the-build-order) prove it with one fight, one drop and one sale,
@@ -17,7 +17,7 @@ online and then offline. The game that is live today runs on Postgres and stays 
 - **Completely offline** avatars have no server, and never come online. They craft and loot at once,
   and all their time away counts.
 
-**Could you do it alone on a plane?** Then it runs in all three. Anything else is online only.
+**Whatever you could do alone on a plane runs in all three.** Anything else is online only.
 
 ## Areas, by what a mistake costs
 
@@ -66,7 +66,7 @@ accounts: sign-in, a yes ----- accounts.db
 - **Only the keys service holds the loot key roots.** It gives the game a key for one stage, one
   craft or one node to reveal, so the game never holds a root.
 - **Offline runs the same code on SQLite's browser build.** Five adapters differ (page link, file
-  opener, checker, signer, loot key), and one value: the day's limit on play, which is none.
+  opener, checker, signer, loot key), and so does one value: offline has no day's limit on play.
 - **Screens live in the web app,** in a folder for each feature. A screen imports the design system
   and its feature's contract, never another feature's screens or any server code. The offline app
   shows the same ones, through the one import allowed between apps, `@vers/web/screens`.
@@ -104,10 +104,10 @@ return owners.run(avatarID, (tx) => {
 - **An old copy of a service can't save.** Each copy takes the next number when it starts, and every
   save checks it.
 
-**One file stops being enough late.** Checking fights uses the most of a processor, and the checker
-can run as several copies. After it come saves: one desktop PC does about 200 a second when each is
-forced to the disk. Past that, saves share one write. Past that, ladders and market search read a
-copy of the file.
+**One file is enough until late.** Checking fights uses the most processor time, and the checker can
+run as several copies. Saves are the next limit: one desktop PC does about 200 a second when each is
+forced to the disk. Past that, saves share one write. When that isn't enough either, ladders and
+market search read a copy of the file.
 
 ## Items and the ledger
 
@@ -139,12 +139,13 @@ type Item = {
 };
 ```
 
-- **An ID is used once, ever:** an item's, a hold's or a batch's key. A batch that was done gets its
-  first answer when it is sent again. One that was refused can be tried again.
+- **An item's ID, a hold's ID and a batch's key are each used once, ever.** A batch that was done
+  gets its first answer when it is sent again. One that was refused can be tried again.
 - **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.
 - **New gold comes from a feature's faucet,** which has a limit for each day and states a reason for
   each grant. A shop owns nothing, so it burns what it buys and pays from its faucet.
-- **Goods leave a player only on their signed yes,** to that batch or the hold's terms. It runs out.
+- **Goods leave a player only on their signed yes,** to that batch or the hold's terms. A yes runs
+  out.
 - **A feature reads the goods of the player who called it,** and of no other avatar.
 - **Nobody wears their own item while it's listed.** A lent item can't be sold or released until its
   loan ends, and a loan can't end while the borrower's device may be playing with the item.
@@ -268,14 +269,14 @@ another difference offline.
 
 ## Accepted risks
 
-- **A deploy stops trading and sign-in for a moment,** and the web service's stops all calls. Fights
-  go on, on the device.
+- **A deploy stops trading and sign-in for a moment,** and a deploy of the web service stops all
+  calls. Fights go on, on the device.
 - **A dead disk loses about a second.** Devices send play again. A trade is undone for both sides,
   and each player is told once. Every listing closes and every session ends, so nothing that a
   player withdrew comes back.
-- **A player can try a fight on their device first,** and start only one that they'd win. It shows
-  in their record, by [the detector's comparison](./proving.md#constraints). They never see loot
-  early.
+- **A player can try a fight on their device first,** and start only one that they'd win.
+  [The detector's comparison](./proving.md#constraints) shows it in their record. They never see
+  loot early.
 - **A quest can count a fight from just before it was taken,** when the server hadn't stored that
   fight yet. The fight was real.
 

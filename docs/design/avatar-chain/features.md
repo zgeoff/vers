@@ -20,7 +20,7 @@ flowchart LR
 
 [The walls](./walls.md#core-packages-and-feature-folders) say which files the folder holds. To add a
 feature, write those files and its screen, then run `bun run walls --write`. That command adds it to
-every list, so nothing else changes.
+every list, so you change nothing else.
 
 ## The shop, as a whole feature
 
@@ -126,8 +126,8 @@ const answer = await payWithYes('shop', (yes) => shop.sell({ itemID, yes }));
 ```
 
 The page lists each offer with its price and a Sell button, and says so when there's nothing to
-sell. It reads the list again after each answer. It needs a connection in an online game, and says
-why it is off without one.
+sell. It reads the list again after each answer. In an online game it needs a connection, and
+without one it says why it is off.
 
 ## Contracts of the kit
 
@@ -170,7 +170,7 @@ interface ReportedAvatar<Row, ID extends string> {
 ```
 
 A solo feature gets rows and goods only through `player` or a report, so it can't reach another
-avatar's. `ledger` moves goods, and reads what is no secret: the feature's own holds and purses, and
+avatar's. `ledger` moves goods, and reads what isn't secret: the feature's own holds and purses, and
 an item by its ID.
 
 ### The list and the link
@@ -280,7 +280,7 @@ interface FeatureScreen {
   and throws on every other answer that isn't `answered`, so the page's error screen shows.
 - A call that waits, such as for the ledger, reads its rows again afterwards. `update` always gets
   the row as it is now.
-- Paying comes before the note that it was paid. Use a key that a second try makes again, such as
+- Pay first, then save the note that it was paid. Use a key that a second try makes again, such as
   the quest's ID with the avatar's.
 
 **Rows:**
@@ -312,8 +312,8 @@ interface FeatureScreen {
 1. When the feature keeps goods in a purse, give them back in an earlier release. Its own design
    says to whom.
 2. Delete its folder, its screen, its adapters and each joint folder that names it.
-3. Run `bun run walls --write`. It moves the name to the `retired` list, beside `faucets`. That list
-   gives the name a faucet of nothing, so it can still end its holds.
+3. Run `bun run walls --write`. It moves the name to the `retired` list, beside `faucets`. A name on
+   that list has a faucet that makes no money, so its holds can still be ended.
 
 At each start, and then every hour, the kit works through each retired name. It ends its loans,
 releases its holds, and then removes its rows and its unread reports. A loan that is `in-use` waits

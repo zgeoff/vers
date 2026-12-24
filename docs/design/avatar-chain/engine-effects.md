@@ -269,8 +269,8 @@ type ExampleFight = { name: string; input: StageInput };
 **When an effect takes part:**
 
 - An effect joins a stage once a line of any fighter there names one of its stats. Every fighter
-  then gets a copy, at `start`. Until then its code never runs, so a new effect can't change an old
-  fight or slow it down.
+  then gets a copy of its own, in its `start` state. Until then its code never runs, so a new effect
+  can't change an old fight or slow it down.
 - The effects of one fighter run in the order of their IDs. An effect in `replayed` that needs
   another order goes at another step.
 
@@ -296,10 +296,10 @@ type ExampleFight = { name: string; input: StageInput };
 **Stats:**
 
 - **This formula is a draft, which the owner hasn't confirmed.** That blocks no build step. A stat
-  is `flat × (1,000 + the sum of increased) ÷ 1,000`, where `flat` is the sum of the flat lines, and
-  then times `(1,000 + amount) ÷ 1,000` for each `more`. Round to a whole number after each
-  multiplication. Take each `more` from the lowest to the highest, so the order that a player gained
-  them in never matters.
+  is `flat × (1,000 + the sum of increased) ÷ 1,000`, where `flat` is the sum of the flat lines.
+  Then multiply it by `(1,000 + amount) ÷ 1,000` for each `more`. Round to a whole number after each
+  multiplication. Take each `more` from the lowest to the highest, so the order in which a player
+  gained them never matters.
 - A stat stops at 1,000,000,000,000, which is a billion points. A factor, as `1,000 + …`, is kept
   between 0 and 1,000,000. Apply these limits after each step, the flat sum included.
 - An amount is a whole number from -1,000,000,000,000 to 1,000,000,000,000. The engine refuses any
@@ -307,14 +307,15 @@ type ExampleFight = { name: string; input: StageInput };
 - Multiply as `floor(a ÷ 1,000) × factor + round((a mod 1,000) × factor ÷ 1,000)`. At those limits,
   every part is then a safe integer.
 - When `fight/min-damage` is above `fight/max-damage`, both are the maximum.
-- When a pool's maximum falls, what is above it is cut as that entry of the queue finishes, whether
-  or not anything reads the stat. When it rises, the pool stays.
+- When a pool's maximum falls, the loop cuts whatever is above it as that entry of the queue
+  finishes, whether or not anything reads the stat. When the maximum rises, the pool stays as it is.
 - A stat is worked out at the first read after a line changed, and never at each event.
 
 **Rolls:**
 
-- Each roll has its own sequence, by [the format for a fight's rolls](./formats.md#formats), which
-  has an example. Fill its five parts so:
+- Each roll has its own sequence, which follows
+  [the format for a fight's rolls](./formats.md#formats). That format has an example. Fill in its
+  five parts like this:
 
 | Part       | In an effect                                                                | The engine's damage roll |
 | ---------- | --------------------------------------------------------------------------- | ------------------------ |
@@ -327,7 +328,7 @@ type ExampleFight = { name: string; input: StageInput };
 - No effect may have the ID `hit`, and no skill the ID `none`.
 - The avatar's third swing at an enemy therefore has the same luck whatever came before it, and a
   new skill, effect or roll never moves the luck of another. An enemy's ID is its place in the wave,
-  so one put earlier in the content takes the luck of the one that stood there.
+  so an enemy put earlier in the content takes the luck of the enemy that stood there.
 - A sequence begins from the first 16 bytes of an HMAC, which are the starting state of today's RNG.
   A roll always draws, even when its two ends are equal.
 

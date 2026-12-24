@@ -1,6 +1,6 @@
 # Who owns what, and how it moves
 
-The ledger is the one place that says who has each item and how much money. The game and every
+The ledger is the only record of who has each item and who has how much money. The game and every
 feature send it batches of moves, and it does all of a batch or none of it. It checks each batch
 against what the players agreed to, so a mistake in a feature can't take anyone's goods.
 
@@ -192,8 +192,9 @@ type GearRow = { item: Item } & (
 type Lender = { feature: string; holdID: string; owner: Party };
 ```
 
-These say what is true now. To learn what an avatar wore when it played, read the report. A player's
-page reads its goods with the game's own [`readGoods`](./delivery.md#what-the-device-reads).
+These reads give what is true now. To learn what an avatar wore when it played, read the report. A
+player's page reads its goods with the game's own
+[`readGoods`](./delivery.md#what-the-device-reads).
 
 ### What the game's own code gets
 
@@ -309,11 +310,13 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, currency TEXT NOT NULL,
 - A term that names an avatar which isn't in the ledger, or is in another economy, refuses the
   `hold`.
 - `burn`, `give`, `craft` and `hold` answer `in-use` for a free item that its owner's device may be
-  playing with. `lend` with null does the same for the borrower's. Each move checks this itself, so
-  ending a loan and lending again in one batch can't slip past.
+  playing with. `lend` with null answers `in-use` for an item that the borrower's device may be
+  playing with. Each move checks this itself, so ending a loan and lending again in one batch can't
+  slip past.
 - A lent hold is never lent, sold or released. End the loan in an earlier move or batch. Ending a
-  loan that isn't there is `done`, and moves nothing.
-- `readRight` gives a null `lentBy` for an owner's own item. A held item gives its owner null.
+  loan that doesn't exist answers `done`, and moves nothing.
+- `readRight` gives a null `lentBy` for an owner's own item. For a held item, it answers the owner
+  with null.
 - Play sets each `untilMs`, and refuses a stage opened under a right that has ended.
   `avatar-build.md` settles how long a right lasts, and how an avatar takes an item off.
 
@@ -324,9 +327,9 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, currency TEXT NOT NULL,
 - A day runs from midnight to midnight UTC. A limit covers all the players of a feature together.
 - A feature with no entry in `FeatureLimits` can't call the ledger: opening its ledger throws. One
   with an empty entry can move goods and make no money. The features service refuses to start when
-  one of its features has none.
-- A move that names a deleted avatar is `no-such-party`. Two still work: a `sell` from a hold that
-  it owned, which pays it, and a `release`.
+  one of its features has no entry.
+- A move that names a deleted avatar is `no-such-party`. Two moves still work on a hold that it
+  owned: a `sell`, which pays the deleted avatar, and a `release`.
 - An avatar's economy never changes. A self-found avatar and a completely offline one each have
   their own.
 - A purse belongs to one economy. The same ID in another economy is another purse.
@@ -334,14 +337,14 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, currency TEXT NOT NULL,
 - When a mint answers anything but `done`, settling throws and the whole transaction is undone. No
   XP is paid without its item, and an alert is raised.
 - A craft makes one item, with `madeFrom` set to the burnt one. [The items design](./items.md) makes
-  it from the burnt item, so sending the craft under a new key can't roll again. An item that the
-  same batch brought in is `not-yours` to a craft, because its key is read before the batch starts.
+  it from the burnt item, so sending the craft under a new key can't roll again. A craft of an item
+  that the same batch brought in is refused with `not-yours`, because the craft key is read before
+  the batch starts.
 
-**After a restore,** and before the game starts, the terms of every open hold that an avatar owns
-are emptied, in one statement that [`onRestore`](./sqlite.md#the-tables-of-one-file) runs. A player
-may have withdrawn a listing in the time that was lost, and nobody can know. The item stays held,
-and a loan runs on, until the feature that sees the empty terms releases it. A listing then needs a
-new yes.
+**After a restore,** and before the game starts, [`onRestore`](./sqlite.md#the-tables-of-one-file)
+runs one statement that empties the terms of every open hold that an avatar owns. A player may have
+withdrawn a listing in the time that was lost, and nobody can know. The item stays held, and a loan
+runs on, until the feature that sees the empty terms releases it. A listing then needs a new yes.
 
 **Metrics:** count each answer by feature and refusal, and the money that each faucet makes. Alert
 on every `over-daily-limit`, because it means that a limit is too low or a feature pays too much.
@@ -384,14 +387,15 @@ Write each of these before the rule it covers.
 
 - Each item has one owner or is burnt, and has one open hold at most.
 - All the gold equals what the faucets made, less what was burnt.
-- Nobody's goods went down without their live yes to that batch or an open hold's term.
+- Nobody lost goods without their live yes to that batch or a term of an open hold.
 - A refused batch changed nothing, and a repeated one gave the first answer.
 
 These checks are a package in `testing/`, because [the blast](./verify.md) runs them too. The
 batches mix sales, gifts and refunds in one batch, with bad prices, used IDs, two economies, two
 features, lent and worn items, and the turn of a day. Draw most items, owners and holds from those
-that exist, and require 1,500 batches to succeed: a run that is mostly refused misses a missing
-rule. Then take each rule out in turn. The run or a named test must fail for every one.
+that exist, and require 1,500 batches to succeed, because a run of mostly refused batches doesn't
+catch a missing rule. Then take out each rule in turn, and check that the run or a named test fails
+each time.
 
 ## Build steps
 
@@ -412,7 +416,7 @@ rule. Then take each rule out in turn. The run or a named test must fail for eve
 - **A `lend` term has no price.** No feature rents yet.
 - **A shop's purchase is a burn and a payment from its faucet,** because a shop owns nothing.
 - **Assumes that `game.db` holds every batch for good.** Measure a row in step 2. When a year of
-  play would pass 10 GB, move old rows to a second file, and keep their keys.
+  play would take more than 10 GB, move old rows to a second file, and keep their keys.
 
 ## Accepted risks
 
