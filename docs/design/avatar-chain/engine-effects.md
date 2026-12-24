@@ -175,8 +175,8 @@ next skill.
 - A stat is worked out at the first read after something it depends on changed, and never at each
   event. Every such change goes through `Fight` or a modifier's end, which marks the fighter. After
   each event, the loop reads the speed and the maximum life of the marked fighters. Today only
-  modifiers mark one. The first condition, such as "below half life", makes `applyDamage` mark it
-  too.
+  modifiers mark one. The first condition on a modifier, such as "below half life", makes
+  `applyDamage` mark it too.
 
 **Rolls:**
 
@@ -195,7 +195,8 @@ next skill.
 
 ## Proof that new mechanics fit
 
-Each of these adds what its row says. None is built until a skill, an enemy or an item needs it.
+Each mechanic adds what its row says. Build none of them until a skill, an enemy or an item needs
+it.
 
 | Mechanic                       | What it adds                                                                                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -214,8 +215,9 @@ Each of these adds what its row says. None is built until a skill, an enemy or a
 | Auras                          | An effect with `react` that calls `addModifiers` on `met`, and one on `died` that replaces that key with no modifiers                                                                |
 
 A trial added the last seven together. In 3,000 fights that use none of them, every step, roll and
-event count stayed the same. Each was then played in 200 fights that use it, and all of them at
-once, with the calls cut at random and snapshots between. Every fight ended the same as in one call.
+event count stayed the same. The trial then played each one in 200 fights that use it, and all of
+them at once, with the calls cut at random and snapshots between. Every fight ended the same as when
+one call played it.
 
 The order in which enemies pick a target matters once there are minions: `first-enemy` always takes
 the avatar. Give an enemy that should attack minions a target rule of its own.
@@ -240,9 +242,9 @@ the avatar. Give an enemy that should attack minions a target rule of its own.
 
 - **Each roll has its own sequence, and the target is part of its name.** One change then moves one
   thing, so two versions of a build can be compared with the same luck. Adding the target later
-  would change every roll. It costs about half a millisecond in the heaviest fight, which begins 72
-  sequences in place of 37. Turned down: one shared sequence, where one more roll changes every roll
-  after it.
+  would change every roll. Naming the target costs about half a millisecond in the heaviest fight,
+  which begins 72 sequences in place of 37. Turned down: one shared sequence, where one more roll
+  changes every roll after it.
 - **Timers are separate from skills.** With a timer inside each skill, two skills on one fighter
   would swing at once, and a triggered skill would also start by itself.
 - **Reactions are in the first version, with nothing using them.** The loop alone knows when a

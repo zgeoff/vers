@@ -75,24 +75,24 @@ An enemy of `EncounterDefinition` has `lifeMilli`, and its attack has `minDamage
   long, so never use a bitwise operator on a time: those keep 32 bits.
 - Milliseconds appear only at the stage's edge. `advance(untilMs)` plays every event up to and
   including that millisecond. A step, an end and a snapshot round their time up, so asking for a
-  step's `atMs` always plays that step, and two steps can share one.
+  step's `atMs` always plays that step, and two steps can share one `atMs`.
 
 **Speed:**
 
 - A [timer](./engine-effects.md#a-fighter) fills, then uses a skill. A use needs 1,000,000,000,000
   units of progress, and each microsecond adds the fighter's `speedPerMillion`. The use falls at the
-  first microsecond that has enough, which is `ceil(units left ÷ speed)` ahead, and what is over
-  goes to the next use. Nothing is ever rounded away.
+  first microsecond that has enough, which is `ceil(units left ÷ speed)` ahead, and any progress
+  left over goes to the next use. Nothing is ever rounded away.
 - When the speed changes, the loop adds the progress made up to that microsecond at the old speed,
   and books the use again at the new one.
 - At speed 0, the loop books nothing and the progress waits, even when the timer is full. A full
   timer lands its use at the microsecond that the speed returns.
 - When a full timer's speed changes to another speed above 0, its use still lands at that same
   microsecond, as the last one booked.
-- Speed counts up to 100 uses a second, whatever the stat says. That is 720,000 uses in the longest
-  stage, so no timer reaches the limit of 1,000,000 events alone. When you lower that limit to
-  720,000 or less, lower this one too. The stat keeps its value, and the loop books again only when
-  the capped speed changes.
+- The loop caps speed at 100 uses a second, however high the stat is. That is 720,000 uses in the
+  longest stage, so no timer reaches the limit of 1,000,000 events alone. When you lower that limit
+  to 720,000 or less, lower the speed cap too. The stat keeps its value, and the loop books again
+  only when the capped speed changes.
 
 For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins at 500,000 µs, with
 400,000,000,000 units made, and lasts 300,000 µs, which add 120,000,000,000. The other
@@ -121,7 +121,7 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 **The dead:**
 
 - A dead fighter begins no use. When it dies during its own use, that use still finishes.
-- An event on a dead target is dropped, and so are the effects left on that target in a use.
+- The loop drops an event on a dead target, and the effects left on that target in a use.
 - An effect that a fighter booked before it died still runs, so a poison outlives the enemy that
   caused it, into the next wave.
 
@@ -143,8 +143,8 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 - A step's `result` keeps its fields, and its `life` is in thousandths. Its `rng` is the XOR of the
   present states of every [sequence of rolls](./engine-effects.md#constraints) that has begun, as 32
   hex characters, and 32 zeros before any. The order in which they began doesn't matter.
-- A stage stops when nobody calls `advance`, and carries on at the next call. How the calls are cut
-  never changes a step or the outcome.
+- A stage stops when nobody calls `advance`, and carries on at the next call. However the calls are
+  cut, the steps and the outcome stay the same.
 - `readSnapshot` and `readOutcome` change nothing in the fight. The screen takes snapshots and the
   prover takes none, and both must see the same fight.
 - No engine state is ever saved. After a restart, a device or the prover makes the stage again and
@@ -155,7 +155,7 @@ For example, a swing at 0.8 a second takes 1,250,000 µs. A slow of 50% begins a
 - A stage plays at most 1,000,000 events. Every entry taken from the queue counts, the dropped ones
   and the replaced ones included. The last one plays, and a win or a death on it stands. Otherwise
   the stage ends there as a defeat, with `event-limit` as its cause.
-- Any defeat pays by the same rule. After `event-limit` or `time-limit`, the screen says that the
+- Every defeat pays by the same rule. After `event-limit` or `time-limit`, the screen says that the
   fight ran too long and was stopped. The content check fails on both, and names the cause.
 
 **Faults:**
@@ -183,7 +183,7 @@ milliseconds, whole points and one shared sequence of rolls, as today's has:
 - 25 defeats paid for one enemy fewer. Today an avatar that dies can still land a swing in the same
   50 ms, and here it can't.
 
-Three changes then apply once, when the engine goes in:
+These changes then apply once, when the engine goes in:
 
 - **Luck:** each roll gets a sequence of its own. With the next change, 53 of the 3,000 fights get
   another winner.
@@ -203,14 +203,14 @@ Three changes then apply once, when the engine goes in:
   72,000 times. The slowed swing in the example under "Speed" lands at 1,400,000 µs.
 - **Every rule under "The order of events" and "The dead",** each with events that fall on the same
   microsecond. Include a stun and a slow at the microsecond that a swing is due.
-- **Work, in place of time:** the engine counts its events, the stats it worked out and the
-  sequences it began. A test records the three counts for the heaviest fight in today's content and
-  for one with 60 modifiers, poison and a slow. It fails on any change until the author records them
-  again. It also fails when the second fight works out more stats than it has events. It runs with
-  the other `bun test` files, on any machine.
-- **Time, once:** in step 3, the builder plays a stage of 1,000,000 events with 60 modifiers on
-  Fly's smallest machine. When its CPU time times 16 is over 15 seconds, lower the limit. The 16 is
-  for a machine with no burst left, and 15 seconds is half of
+- **The count of work:** the engine counts its events, the stats it worked out and the sequences it
+  began. A test records the three counts for the heaviest fight in today's content and for one with
+  60 modifiers, poison and a slow. It fails on any change until the author records them again. It
+  also fails when the second fight works out more stats than it has events. It runs with the other
+  `bun test` files, on any machine.
+- **The time, measured once:** in step 3, the builder plays a stage of 1,000,000 events with 60
+  modifiers on Fly's smallest machine. When its CPU time times 16 is over 15 seconds, lower the
+  limit. The 16 is for a machine with no burst left, and 15 seconds is half of
   [the prover's deadline](./proving.md#designers-calls-and-assumptions). Repeat it when gear raises
   the number of modifiers.
 - [The shared chains](./rules-versions.md#what-the-shared-chains-prove) and this engine's corpus run
@@ -227,9 +227,9 @@ Main works after each step, and players see none of it until the switch.
 2. **Add stats, modifiers and reactions,** the test that adds kinds, the count of work, and a corpus
    of its own: each fight in today's, played once as a stage.
 3. **Put it behind `createStage`,** with the snapshot, the outcome's cause, and thousandths in
-   `Build` and the encounter. Make the content check fail on `event-limit`. Ask the owner for the
-   Fly machine for the timing run when you reach it. Until then, the event limit stands on the
-   trial's numbers.
+   `Build` and the encounter. Make the content check fail on `event-limit`. When you reach the
+   timing run, ask the owner for the Fly machine. Until then, the event limit stands on the trial's
+   numbers.
    - Wait for every step of [the avatar's rules](./avatar-rules.md#build-steps), because this one
      records the shared chains again. It replaces that design's comparison of `createStage` with
      today's corpus.
@@ -240,7 +240,7 @@ Main works after each step, and players see none of it until the switch.
 4. **Delete today's engine** and its corpus in the pull request that
    [switches the game over](./README.md#switching-the-game-over).
 
-Until step 4, today's game goes on playing `createSimulation`, its corpus still guards it, and
+Until step 4, today's game goes on playing `createSimulation`, its corpus still tests it, and
 `buildSimulationInput` turns the encounter back into whole points.
 
 **This engine lands before the switch,** so players' fights change once, the screens are built once,
@@ -258,22 +258,23 @@ which builds the first screen. The first whole fight, in the simulator, waits fo
 
 - **Modifiers end before anything else at the same microsecond.** This adds a line to the order that
   the owner decided. Without it, a buff on the enemy that ends as the avatar swings would still
-  count, and one on the avatar would count or not by which was booked first.
+  count, and one on the avatar would count or not depending on which was booked first.
 - **Thousandths of a point, and microseconds.** Turned down: whole points, where 1% more on 10
   damage rounds to nothing, and milliseconds, which hide half a percent at 10 attacks a second.
-- **Progress, and not a time to rescale.** A short slow in a long swing then delays it by exactly
-  its share. Turned down: a change that waits for the next use.
-- **A limit on events, not only on time,** because one skill can book many. In the trial, 1,000,000
+- **A timer counts progress, and never rescales a time.** A short slow in a long swing then delays
+  it by exactly its share. Turned down: a change that waits for the next use.
+- **A limit on events as well as on time,** because one skill can book many. In the trial, 1,000,000
   events took 0.8 to 1.0 seconds of CPU with 60 modifiers on the avatar, poison and slows, and 1.2
   to 1.4 with 200. Times 16, the first is 13 to 16 seconds, so the run on Fly may lower the limit.
 - **The heaviest fight costs about what it does today.** It had 340 events and took 1.5 ms of CPU,
-  against 1.3 on today's engine. With 60 modifiers, poison and a slow it had 1,891 and took 2.5.
+  against 1.3 ms on today's engine. With 60 modifiers, poison and a slow, it had 1,891 events and
+  took 2.5 ms.
 
 ## Accepted risks
 
 - **An unusual build can reach the event limit and lose a fight that it was winning.** The screen
-  says why. In 2 hours, the longest stage, the loaded fight above would book about 154,000. A higher
-  limit is one number and a new version.
+  says why. In 2 hours, the longest stage, the loaded fight above would book about 154,000 events. A
+  higher limit is one number and a new version.
 
 ## Builder decides
 

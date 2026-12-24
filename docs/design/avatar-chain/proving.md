@@ -183,10 +183,10 @@ for leasing, settling, holding and rejecting to `@vers/game-store`.
 
 - **One service with two processes.** Turned down: two services, which would share every table.
 - **A stage lasts 2 hours and 1,000,000 events at most, and the prover gives it 30 seconds.** The
-  event limit is what bounds a replay. [The engine's third step](./engine.md#build-steps) plays the
-  largest stage on Fly's smallest machine, and lowers the event limit if that takes over 15 seconds
-  with no burst left. Turned down: stages of up to a day that the prover stops and resumes, which
-  needs a saved engine state.
+  event limit bounds a replay. In [the engine's third step](./engine.md#build-steps), the builder
+  plays the largest stage on Fly's smallest machine, and lowers the event limit if that takes over
+  15 seconds with no burst left. Turned down: stages of up to a day that the prover stops and
+  resumes, which needs a saved engine state.
 - **Records are rows of JSON, read through the rules.** A new system then needs no migration.
 
 ## Accepted risks
