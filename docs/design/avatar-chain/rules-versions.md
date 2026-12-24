@@ -266,8 +266,8 @@ version that went live, and the owner pulls the content and publishes again. A r
   [wipes every avatar](./switch.md#wiping-saved-avatars), online and in an offline save. Only a
   version whose `play_format` is the game's own number takes play, so the wipe ends every older
   version at once, and the release always adds one.
-- **Once it is true,** nothing is wiped, on either side. A raised number then comes with
-  [a migration](./sqlite.md) that turns each older core and record into the new shape.
+- **Once `KEEPS_AVATARS` is true,** nothing is wiped, on either side. A raised number then comes
+  with [a migration](./sqlite.md) that turns each older core and record into the new shape.
 
 **The offline game:**
 
@@ -339,8 +339,8 @@ They prove that one file gives one answer, in each of these places:
    Add `rollDrops`, `bun run rules:record`, `LOWEST_APP_NUMBER` at 1 with its test, and the port
    with its contract tests, its disk adapter and its fake.
 3. **Hand the file to the checker,** with [proving's first step](./proving.md#build-steps). Add
-   `addVersion` and its tables. Until step 5, the game service has one version. It adds that from
-   its own image at each start, with a `checkedAgainst` of null, as the offline app does. After
+   `addVersion` and its tables. Until step 5, the game service has one version. The service adds it
+   from its own image at each start, with a `checkedAgainst` of null, as the offline app does. After
    `not-checked`, it tries again with [the settler's waits](./services.md#constraints). Until a
    version is there, `news.versions` is empty, and a delivery waits with `version-not-known-yet`.
 4. **Add the browser's adapter,** and the offline game's built-in file.

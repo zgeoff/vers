@@ -82,8 +82,8 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    [the page's table](./architecture.md#areas-by-what-a-mistake-costs) allows. Only the game service
    and `apps/offline` import `modules/play`, except for its `contract.ts`. Only their own services
    import `modules/checker` and `modules/keys`. Only the web app and `apps/offline` import
-   `modules/device`. An adapter also imports the module whose port it fills. A file fails when it is
-   in none of these areas, nor in `testing/`, `scripts/` or `infra/`.
+   `modules/device`. An adapter may also import the module whose port it fills. A file fails when it
+   is in none of these areas, nor in `testing/`, `scripts/` or `infra/`.
 2. A feature's folder never imports another feature's folder, whichever area each is in. Only a
    generated list imports every feature.
 3. A service imports no app and no other service. An app imports no service. Only the offline app
@@ -376,10 +376,10 @@ before the merge. Until the switch, the old lines stay beside them, marked for t
 | Run boundaries on a clean tree                                        | Delete it. Oxlint skips ignored output                                           |
 | A tool that imports `server-only` code gets its own package           | A tool that starts services goes in `testing/`. Nothing outside tests imports it |
 
-Rewrite its lines on the folder tree, package names, `createService` and env files too, because the
-folders make them wrong. Add to `AGENTS.md`: the page's table of areas and its "When something is
-missing", the shape of a feature's folder, and "Run `bun run walls` before you push". The rules
-themselves stay here and in the messages.
+Rewrite the lines of `AGENTS.md` on the folder tree, package names, `createService` and env files
+too, because the new folders make them wrong. Add to `AGENTS.md`: the page's table of areas and its
+"When something is missing", the shape of a feature's folder, and "Run `bun run walls` before you
+push". The rules themselves stay here and in the messages.
 
 ## Build steps
 

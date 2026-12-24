@@ -111,8 +111,8 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - A lost reply is safe. The screen sends the same yes, the row still holds the price it was given
   for, and the ledger gives its first answer.
 - When the price in the code changes, a yes for the old price still works until it runs out, because
-  the row holds the price that the player saw. The shop asks for a new yes only when it is sent none
-  that still holds.
+  the row holds the price that the player saw. The shop asks for a new yes only when no yes was
+  sent, or the one sent no longer holds.
 
 ### Its screen
 
@@ -352,7 +352,8 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 2. **Add the shop,** with [reports](./reports.md#build-steps), when the online game first pays for a
    fight. Its screen may be plain. Test it with stand-ins for the open avatar and the yes, and give
    it no route in the live web app before [the switch](./switch.md). Test the calls with a
-   [test signer](./accounts.md). Give it an example. Plant an endless loop in a copy of it.
+   [test signer](./accounts.md). Give the shop an example. Plant an endless loop in a copy of the
+   shop.
 3. **Play the shop offline,** with the same examples.
 4. **Release holds** of retired features and deleted avatars, with the first feature that holds an
    item.

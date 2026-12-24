@@ -85,8 +85,8 @@ Then:
   player once: the game changed, and every avatar starts again.
 - To wipe with no change of format, such as to clear a stuck hold, raise all three numbers and add
   the migrations alone.
-- A completely offline save goes through the same migrations. While `KEEPS_AVATARS` is false, the
-  page of the offline game says that a save can be wiped, from its first public version.
+- A completely offline save goes through the same migrations. While `KEEPS_AVATARS` is false, say on
+  the page of the offline game, from its first public version on, that a save can be wiped.
 
 **When `KEEPS_AVATARS` is true, no wipe can merge.** CI runs every migration that a pull request
 adds on a file with one avatar's play, goods and reports in it, and fails when any of them is gone.

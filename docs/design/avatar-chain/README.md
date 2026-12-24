@@ -58,7 +58,7 @@ code throw or answer as that doc says. Never fake the part.
 | 10. Two agents who never saw this add two features  | 9     | An ailment and a quest, both at once, with no change to the core. [Reports](./reports.md#build-steps) 3 comes with the quest                                                                                                                                                                                                                                                                                                                                                 |
 
 The offline game then goes up at an address of its own, so that people play it while the rest is
-built. Its page says that [a save can be wiped](./switch.md#wiping-saved-avatars).
+built. Say on its page that [a save can be wiped](./switch.md#wiping-saved-avatars).
 
 The first fight and sale don't need these parts, so build them after step 10:
 

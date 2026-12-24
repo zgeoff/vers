@@ -298,13 +298,13 @@ checker alone takes 35 seconds, and a `bun test` may take 5:
    `libs/caller`, the web service's three paths, and the test that starts them all in one process,
    on a simulated clock. The web service is today's `apps/web`. Its three paths are one handler in
    `src/forwarding`, which the test runs without the rest of the app. Until the switch, the
-   addresses that it passes calls to are optional, and its `/health` keeps today's `ok` and `commit`
-   beside the fields of `Health`. Declare the types that `GameParts` names. A call whose design
-   isn't built yet throws. `verifyCaller` and the services' own tokens work from here on. Players'
-   tokens and yeses come with [accounts' first step](./accounts.md#build-steps), so the accounts
-   service starts with keys, passwords and mail that throw when they're used. Plant a loop, and see
-   the watching thread kill the service. The game, features and accounts services open their files
-   with [the SQLite design's first step](./sqlite.md#build-steps), and `process` is their only
+   addresses that the web service passes calls to are optional, and its `/health` keeps today's `ok`
+   and `commit` beside the fields of `Health`. Declare the types that `GameParts` names. A call
+   whose design isn't built yet throws. `verifyCaller` and the services' own tokens work from here
+   on. Players' tokens and yeses come with [accounts' first step](./accounts.md#build-steps), so the
+   accounts service starts with keys, passwords and mail that throw when they're used. Plant a loop,
+   and see the watching thread kill the service. The game, features and accounts services open their
+   files with [the SQLite design's first step](./sqlite.md#build-steps), and `process` is their only
    table. The offline app is a built page whose service worker keeps its files, so it starts with
    the network off after one visit. It starts both workers with a made-up account and a loot root
    made at each start, and saves neither.
