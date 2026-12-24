@@ -345,8 +345,8 @@ gives today's game an ordinary new version.
    exists.
 4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
    synchronous. Compare it with every fight in today's corpus that ends, each started from the RNG
-   state in its own `started` checkpoint. Check that the end, the last checkpoint's `time`, the kill
-   XP and the drop count are equal. [The new engine](./engine.md#build-steps) later replaces both.
+   state in its own `started` checkpoint. Check the end, last checkpoint `time`, kill XP and drop
+   count. [The new engine](./engine.md#build-steps) replaces `createSimulation` and this check.
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer
    `unknown-activity` when the field is missing. Publish nothing yet.

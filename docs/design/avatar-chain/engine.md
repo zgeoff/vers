@@ -185,8 +185,8 @@ milliseconds, whole points and one shared sequence of rolls, as today's has:
 
 These changes then apply once, when the engine goes in:
 
-- **Luck:** each roll gets a sequence of its own. With the next change, 53 of the 3,000 fights get
-  another winner.
+- **Luck:** each roll gets a sequence of its own. This change and the next one together give 53 of
+  the 3,000 fights another winner.
 - **Damage:** a roll from 10 to 20 can be 14.372. A hit seldom equals the life left, so some kills
   take one more swing. Over 20,000 fights, the avatar won 15.4% in place of 16.1%.
 - **Small gains:** 1% more weapon damage took that 15.4% to 15.7%. In whole points it does nothing.

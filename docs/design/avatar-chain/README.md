@@ -94,7 +94,7 @@ plays its branch on a local stack first.
 2. Delete the activity and replay services, their contracts, the old worker and outbox, today's
    simulator world and engine, the checkpoint archive and the old deploy steps. Move the load
    harness, the QA commands and the browser tests to the new calls. `qa:reset` ends each avatar's
-   history, so an open tab is told.
+   history, so a tab that is still open tells the player that its unsent play was lost.
 3. Write one migration. It deletes every avatar and all its play, drops the old tables, the time
    meter and the auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
 4. Have the new app delete the old game's database in the browser. A tab from before the switch
