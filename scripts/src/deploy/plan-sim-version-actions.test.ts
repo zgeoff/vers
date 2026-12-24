@@ -13,6 +13,7 @@ test('it provisions everything for a fresh engine hash', () => {
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -58,6 +59,7 @@ test('it carries the declared region on a fresh provision', () => {
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -85,6 +87,7 @@ test('it takes no action when the registry row is current and the machine runs t
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -113,6 +116,7 @@ test('it recreates the provider app and refreshes the row when the app is missin
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -161,6 +165,7 @@ test('it only refreshes the registry row when the fleet digest has drifted from 
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -201,6 +206,7 @@ test('it only refreshes the registry row when the bundled max content version ha
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -232,6 +238,47 @@ test('it only refreshes the registry row when the bundled max content version ha
   ]);
 });
 
+test('it writes the registry row again when a deploy brings back an unchanged older version', () => {
+  const fleetImage: FleetImage = {
+    digest: 'sha256:current',
+    repository: 'registry.fly.io/vers-service-replay',
+    tag: 'deployment-current',
+  };
+
+  const actions = planSimVersionActions({
+    bunVersion: '1.4.3',
+    currentEngineHash: 'f'.repeat(64),
+    engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
+    fleetImage,
+    maxContentVersion: '2',
+    providerAppExists: true,
+    providerMachineExists: true,
+    providerMachineID: 'machine-1',
+    providerMachineImageDigest: fleetImage.digest,
+    providerMachineRegion: 'syd',
+    region: 'syd',
+    registryRow: createMockSimVersionRow({
+      imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
+      maxContentVersion: '2',
+    }),
+    retentionDays: 3,
+  });
+
+  expect(actions).toStrictEqual([
+    {
+      input: {
+        bunVersion: '1.4.3',
+        engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
+        imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
+        maxContentVersion: '2',
+        providerURL: 'http://vers-replay-a1b2c3d4e5f6.flycast',
+        retentionDays: 3,
+      },
+      kind: 'upsert-registry-row',
+    },
+  ]);
+});
+
 test('it relaunches only the machine when the app survives but its machine is gone', () => {
   const fleetImage: FleetImage = {
     digest: 'sha256:current',
@@ -241,6 +288,7 @@ test('it relaunches only the machine when the app survives but its machine is go
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -287,6 +335,7 @@ test('it replaces a running machine whose image digest has drifted from the flee
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -334,6 +383,7 @@ test('it replaces a running machine sitting outside the declared region even whe
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -381,6 +431,7 @@ test('it refreshes only the row when the app and machine exist but the row is mi
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -418,6 +469,7 @@ test('it launches the provider machine by the digest it records', () => {
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -445,6 +497,7 @@ test('it replaces the provider machine by the digest it records', () => {
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -472,6 +525,7 @@ test('it derives the provider app name and flycast URL from the first 12 hex cha
 
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage,
     maxContentVersion: '2',
@@ -499,6 +553,7 @@ test('it derives the provider app name and flycast URL from the first 12 hex cha
 test('it takes no action when the fleet has no single resolved image', () => {
   const actions = planSimVersionActions({
     bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
     fleetImage: null,
     maxContentVersion: '2',

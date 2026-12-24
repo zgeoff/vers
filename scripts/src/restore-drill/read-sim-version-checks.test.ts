@@ -72,7 +72,10 @@ test('it reports unverified work on an unregistered, pruned, or expired sim vers
     status: 'pruned',
   });
 
+  await seedSimVersion(ctx, { deployedAt: new Date(), engineHash: 'engine-running' });
+
   const expiredEngine = await seedSimVersion(ctx, {
+    deployedAt: new Date('2026-10-20T09:00:00Z'),
     engineHash: 'engine-expired',
     retainedUntil: new Date(Date.now() - 60_000),
     status: 'active',
@@ -145,15 +148,15 @@ test('it accepts unverified work on the running engine whatever its registry row
   });
 });
 
-test('it reports work on the newest registered engine once it expires and the fleet runs another', async () => {
+test('it accepts work on the current engine past its own date while the fleet runs another', async () => {
   await using ctx = await setupTest();
 
   const user = await createTestUser(ctx.db);
   const avatar = await createAvatarRow(ctx.db, { userId: user.user.id });
 
-  const newestEngine = await seedSimVersion(ctx, {
+  const currentEngine = await seedSimVersion(ctx, {
     deployedAt: new Date('2026-10-20T09:00:00Z'),
-    engineHash: 'engine-newest-registered',
+    engineHash: 'engine-current',
     retainedUntil: new Date(Date.now() - 60_000),
     status: 'active',
   });
@@ -162,8 +165,7 @@ test('it reports work on the newest registered engine once it expires and the fl
     appendedHead: 2,
     avatarId: avatar.id,
     contentVersion: '1',
-    id: 'act_on_newest',
-    simVersion: newestEngine.engineHash,
+    simVersion: currentEngine.engineHash,
   });
 
   const checks = await readSimVersionChecks(ctx.db, 'engine-running');
@@ -171,7 +173,7 @@ test('it reports work on the newest registered engine once it expires and the fl
   expect(checks[0]).toStrictEqual({
     area: 'retained-sim-versions',
     name: 'unverified work pins a retained sim version',
-    violations: ['activity act_on_newest on sim version engine-newest-registered'],
+    violations: [],
   });
 });
 

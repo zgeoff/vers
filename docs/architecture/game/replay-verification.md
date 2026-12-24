@@ -102,15 +102,17 @@ that row supports.
 
 ### Retention sweep
 
-A registry row's retention deadline is when its version stops being a valid cross-version replay
-target, not when it disappears. The deploy manifest sets the retention window, and a scheduled
-workflow runs the sweep. Each retained version keeps its own provider app.
+The current version is the `active` row deployed last, and it never expires. Its retention window
+starts when another version replaces it. A replaced row's retention deadline is when its version
+stops being a valid cross-version replay target, not when it disappears. The deploy manifest sets
+the retention window, and a scheduled workflow runs the sweep. Each retained version keeps its own
+provider app.
 
 The sweep tombstones each `active` row past its retention deadline to `pruned`, and it never
 tombstones the current version. It never deletes a registry row, because admission tells an expired
-version from an unknown one by the row. A version that is past its retention deadline, or whose row
-is `pruned`, is expired: admission refuses a start under it, and the client must reload to get the
-current version, while the verifier parks an activity already pinned to it if replay needs a
+version from an unknown one by the row. A replaced version past its retention deadline, or one whose
+row is `pruned`, is expired: admission refuses a start under it, and the client must reload to get
+the current version, while the verifier parks an activity already pinned to it if replay needs a
 provider. A sim version with no row is unknown (`SIM_VERSION_UNKNOWN`), and an activity that needs
 it for cross-version replay parks until the version is registered and the activity is unparked.
 

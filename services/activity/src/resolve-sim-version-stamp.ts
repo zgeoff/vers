@@ -1,6 +1,6 @@
 import type { DB } from '@vers/db';
 import type { SimVersionRow } from '@vers/sim-registry';
-import { readCurrentSimVersion, readSimVersion } from '@vers/sim-registry';
+import { isSimVersionEnded, readCurrentSimVersion, readSimVersion } from '@vers/sim-registry';
 import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';
 import { recordContentIncompatibleRejection } from './metrics/record-content-incompatible-rejection';
@@ -17,16 +17,20 @@ export async function resolveSimVersionStamp(
   contentVersion: string,
   errors: SimVersionStampErrors,
 ): Promise<string> {
-  if (requested === undefined) {
-    const current = await readCurrentSimVersion(db);
+  // read before the requested row: a deploy that lands between the two reads restarts the replaced
+  // version's days, so a start under either version still passes
+  const current = await readCurrentSimVersion(db);
 
+  const currentSimVersion = current?.engineHash ?? null;
+
+  if (requested === undefined) {
     if (current === undefined) {
-      throw errors.SIM_VERSION_UNKNOWN({ data: { currentSimVersion: null } });
+      throw errors.SIM_VERSION_UNKNOWN({ data: { currentSimVersion } });
     }
 
     if (!isContentVersionSupported(current, contentVersion)) {
       recordContentIncompatibleRejection('fallback');
-      throw errors.SIM_VERSION_EXPIRED({ data: { currentSimVersion: current.engineHash } });
+      throw errors.SIM_VERSION_EXPIRED({ data: { currentSimVersion } });
     }
 
     return current.engineHash;
@@ -34,29 +38,20 @@ export async function resolveSimVersionStamp(
 
   const version = await readSimVersion(db, requested);
 
-  if (version !== undefined && version.status === 'active' && version.retainedUntil > new Date()) {
-    if (!isContentVersionSupported(version, contentVersion)) {
-      recordContentIncompatibleRejection('requested');
-
-      const current = await readCurrentSimVersion(db);
-
-      throw errors.SIM_VERSION_EXPIRED({
-        data: { currentSimVersion: current?.engineHash ?? null },
-      });
-    }
-
-    return requested;
-  }
-
-  const current = await readCurrentSimVersion(db);
-
-  const currentSimVersion = current?.engineHash ?? null;
-
   if (version === undefined) {
     throw errors.SIM_VERSION_UNKNOWN({ data: { currentSimVersion } });
   }
 
-  throw errors.SIM_VERSION_EXPIRED({ data: { currentSimVersion } });
+  if (isSimVersionEnded(version, { currentEngineHash: current?.engineHash, now: new Date() })) {
+    throw errors.SIM_VERSION_EXPIRED({ data: { currentSimVersion } });
+  }
+
+  if (!isContentVersionSupported(version, contentVersion)) {
+    recordContentIncompatibleRejection('requested');
+    throw errors.SIM_VERSION_EXPIRED({ data: { currentSimVersion } });
+  }
+
+  return requested;
 }
 
 function isContentVersionSupported(row: SimVersionRow, contentVersion: string): boolean {

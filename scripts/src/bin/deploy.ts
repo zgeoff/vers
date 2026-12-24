@@ -33,10 +33,11 @@ import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-ac
 import { planSimVersionActions } from '../deploy/plan-sim-version-actions';
 import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
+import { readCommitRelation } from '../deploy/read-commit-relation';
 import { readFleetImage } from '../deploy/read-fleet-image';
 import { readIPList } from '../deploy/read-ip-list';
 import { readProviderAppState } from '../deploy/read-provider-app-state';
-import { readSimVersionRow } from '../deploy/read-sim-version-row';
+import { readSimVersionRows } from '../deploy/read-sim-version-rows';
 import { runPreflight } from '../deploy/run-preflight';
 import { runProbes } from '../deploy/run-probes';
 import { runSweepReplay } from '../deploy/run-sweep-replay';
@@ -251,6 +252,17 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
   );
 
   await runScheduledMachineReconcile(staleness.target);
+
+  const deployedSHA = staleness.state.deployedSHA;
+
+  // a rerun of an older release holds an older engine than the fleet runs, and registering it would
+  // start the retention days of the engine in service
+  if (deployedSHA !== null && (await readCommitRelation(deployedSHA)) === 'descendant') {
+    console.log(`${staleness.target.app} runs a newer commit — leaving the sim-version registry`);
+
+    return;
+  }
+
   await runSimVersionReconcile(staleness.target);
 }
 
@@ -425,13 +437,14 @@ async function runSimVersionReconcile(target: DeployTarget): Promise<void> {
 
   const providerApp = buildProviderAppName(engineHash);
 
-  const [registryRow, providerAppState] = await Promise.all([
-    readSimVersionRow(engineHash),
+  const [registryRows, providerAppState] = await Promise.all([
+    readSimVersionRows(engineHash),
     readProviderAppState(providerApp),
   ]);
 
   const actions = planSimVersionActions({
     bunVersion: PINNED_BUN_VERSION,
+    currentEngineHash: registryRows.current?.engineHash,
     engineHash,
     fleetImage,
     maxContentVersion: BUNDLED_CONTENT_VERSION,
@@ -441,7 +454,7 @@ async function runSimVersionReconcile(target: DeployTarget): Promise<void> {
     providerMachineImageDigest: providerAppState.machineImageDigest,
     providerMachineRegion: providerAppState.machineRegion,
     region: target.simVersionProvider.region,
-    registryRow,
+    registryRow: registryRows.registered,
     retentionDays: target.simVersionProvider.retentionDays,
   });
 

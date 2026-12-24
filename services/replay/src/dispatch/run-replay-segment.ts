@@ -9,7 +9,7 @@ import type {
 import type { DB } from '@vers/db';
 import { createServiceToken } from '@vers/service-auth';
 import { makeTracingInterceptor } from '@vers/service-utils/orpc';
-import { readSimVersion } from '@vers/sim-registry';
+import { isSimVersionEnded, readCurrentSimVersion, readSimVersion } from '@vers/sim-registry';
 import type { CryptoKey } from 'jose';
 import type { Kysely } from 'kysely';
 import { runReplaySimulation } from '../handlers/run-replay-simulation';
@@ -40,13 +40,16 @@ export async function runReplaySegment(
     return { kind: 'replayed', output: await runReplaySimulation(job) };
   }
 
+  // read before the job's own row: a deploy that lands between the two reads restarts the replaced
+  // version's days, so neither version reads as ended
+  const current = await readCurrentSimVersion(deps.db);
   const version = await readSimVersion(deps.db, job.simVersion);
 
   if (version === undefined) {
     return { kind: 'unknownVersion' };
   }
 
-  if (version.status === 'pruned' || version.retainedUntil < new Date()) {
+  if (isSimVersionEnded(version, { currentEngineHash: current?.engineHash, now: new Date() })) {
     return { kind: 'expired' };
   }
 
