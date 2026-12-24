@@ -1,16 +1,17 @@
 # Prove play and pay for it
 
-The prover is the `game` service's second process. It takes one avatar at a time, plays the entries
-that [the play process stored](./delivery.md) with the rules file they were played under, and pays
-for each one that [matches](#constraints). A slow replay never delays a player, because the two
-processes share only the tables.
+The `game` service pays for a fight only once the `checker` service has played it again. It sends
+the checker one entry at a time, in the order that [the device made them](./delivery.md), and
+settles each one that [matches](#constraints).
+[The architecture](./architecture.md#one-owner-for-each-avatar) shows the transaction that pays.
+This design says what goes into it, and what happens when a fight doesn't match.
 
 ## Shape
 
 ```mermaid
 stateDiagram-v2
   [*] --> unsettled: an entry lands
-  unsettled --> settled: it matches, and the prover pays
+  unsettled --> settled: it matches, and the game pays
   unsettled --> held: it differs twice
   held --> unsettled: an agent runs retry
   unsettled --> void: a sign-out left it out
@@ -18,45 +19,36 @@ stateDiagram-v2
   void --> [*]
 ```
 
-An entry stays unsettled after a crash or a deadline, and the prover tries it again later. When one
+An entry stays unsettled after a crash or a deadline, and the game tries it again later. When one
 entry is held, every later entry of that avatar waits.
 
 ## Contracts
 
-### Playing entries in a thread
+### Playing one entry again
 
-The threads keep [the contract in the versions design](./rules-versions.md#the-servers-threads).
+The game reaches the checker through [the `Checker` port](./services.md). These are the types that
+the port passes:
 
 ```ts
-// the game service, on its threads. foldEntries is the service's own code
-// in the thread. It calls the rules file's functions, so no rules file holds it
+// modules/play
 
-await rulesThreads.run({ fileHash, call: 'foldEntries', input, deadlineMs: 30_000, onProved });
-// → { kind: 'done', output: { kind: 'all-proved' } | { kind: 'mismatch', entryID, proved } }
-//   | { kind: 'stopped', reason: 'crashed' | 'deadline' | 'file-missing' }
-// proved is the state, playedMs and step results that the rules gave
-
-interface FoldInput {
-  readonly mode: AvatarCore['mode'];
-  readonly rollID: string;
+// the avatar as its last settled entry left it. A proof gives the next one
+interface SettledState {
+  readonly entryID: string | null; // null before the first
+  readonly avatarID: AvatarID;
   readonly mapSeed: number;
-  readonly core: Json | null; // settled
+  readonly core: Json | null; // null before the first entry, when createCore makes it
   readonly records: Stated['puts']; // every node record
-  readonly facts: ReadonlyArray<RevealedNode>; // those the entries name
-  readonly content: ContentDocument;
-  readonly lootKey: Uint8Array;
-  readonly links: ReadonlyArray<Link>; // of one version, with no stated
+  readonly xp: number;
+  readonly level: number; // the rules work both out, because the game runs none
 }
 
-// onProved gets one as each entry is proved, so a crash loses only the entry it was on
-interface ProvedEntry {
-  readonly entryID: string;
-  readonly core: Json;
-  readonly puts: Stated['puts'];
-  readonly drops: ReadonlyArray<ItemRecord>; // what the close dropped, opened with openDrops
+interface PlayedEntry extends Entry {
+  readonly steps: ReadonlyArray<Step>; // of the stage that it closes, in order
+  readonly nodes: ReadonlyArray<RevealedNode>; // those that its facts name
+  readonly content: ContentDocument; // that its version names
 }
 
-// the prover works these out from proved, the entry's stored stated and its steps
 interface Difference {
   readonly path: string; // 'core.xp', or 'steps.2.result'
   readonly proved: Json;
@@ -71,7 +63,7 @@ stops that avatar's pay, keeps its play and tells an agent.
 
 ```sh
 bun holds list                     # each held avatar, the oldest hold first
-bun holds retry --avatar avatar1   # prove its play again, from the entry that differed
+bun holds retry --avatar avatar1   # play its entry again, from the one that differed
 bun holds retry --version 8        # the same, for every avatar held on version 8
 ```
 
@@ -79,27 +71,27 @@ The CLI prints JSON, and a table with `--human`. Its exit codes are
 [the workshop's](./workshop.md#the-commands).
 
 ```ts
-// @vers/contract-holds. The CLI's flags, help and exit codes all come from it
+// libs/holds-contract. The game service answers it. The CLI's flags, help and exit codes come from it
 
 const answer = await holds.list();
 // → { holds: [{ avatarID: 'avatar1', version: 8, othersOnVersion: 2,
 //     differences: [{ path: 'core.xp', proved: 1200, sent: 1450 }], … }] }
 
 interface Holds {
-  readonly list: () => { readonly holds: ReadonlyArray<Hold> };
-  readonly retry: (input: RetryInput) => { readonly retried: ReadonlyArray<string> }; // avatar IDs
+  readonly list: () => Promise<{ readonly holds: ReadonlyArray<HeldAvatar> }>;
+  readonly retry: (input: RetryInput) => Promise<{ readonly retried: ReadonlyArray<AvatarID> }>;
 }
 
-type RetryInput = { readonly avatar: string } | { readonly version: number };
+type RetryInput = { readonly avatar: AvatarID } | { readonly version: number };
 
-interface Hold {
-  readonly avatarID: string;
+interface HeldAvatar {
+  readonly avatarID: AvatarID;
   readonly entryID: string;
   readonly entryKind: Entry['kind'];
   readonly version: number; // the rules version it was played under
   readonly othersOnVersion: number; // other avatars held on it now
   readonly differences: ReadonlyArray<Difference>;
-  readonly heldSince: string; // ISO 8601, in UTC
+  readonly heldSinceMs: number;
   readonly waitingEntries: number; // later ones that wait behind it
 }
 ```
@@ -109,25 +101,42 @@ refusal lists the avatars and versions that are.
 
 ## Constraints
 
-**Proving one avatar:**
+**When the game settles:**
 
-1. The prover leases one avatar that is due, for 5 minutes, in a short transaction.
-2. It reads up to 200 entries, with their steps and facts, in one snapshot.
-3. It plays them with no transaction open. An entry matches when its `result`, its `playedMs`, its
-   role and its facts are the rules' own. A close also needs each step of its stage to match in
-   order, and `lastStepID` to name the last.
-4. It writes what was proved in one transaction, whatever stopped the thread: core, records, opened
-   drops, and the XP and level in the `avatars` row. It deletes the settled stages' steps. The write
-   is dropped unless the lease, the history and the last settled entry are the ones it began from.
-5. When an entry differs, it plays that entry once more. When it differs again, the avatar is held.
-6. After a crash, a deadline or a missing file there is no verdict. It tries again after 1 minute,
-   then doubles the wait up to an hour.
+- The game starts on an avatar when an entry lands, when a hold ends, and when the service starts,
+  for each avatar with an unsettled entry and no hold. It goes on until nothing is unsettled.
+- It plays one entry of an avatar at a time, and entries of different avatars side by side.
+- [The services design](./services.md) says how passes share the checker, and how long the game
+  waits when the checker is busy or doesn't answer.
+- After `stopped`, the game tries again after 1 minute, then doubles the wait up to an hour. A
+  restart tries again at once.
 
-- The deadline runs from the last entry proved, so it limits one stage and never a long backlog.
-  After 2 minutes the prover stops the thread and settles what it has, so the lease never runs out
-  under it.
+**What matches:**
+
+- An entry matches when its `result`, its `playedMs`, its role and its facts are the rules' own. A
+  close must have each step of its stage match in order, and `lastStepID` must name the last.
 - The steps of a stage that another start replaced aren't compared, because that stage pays nothing.
-- A close with no drops makes no grant.
+- The checker plays an entry that differs once more, in a new thread, and answers `differs` only
+  when the second run differs too.
+- Each run has 15 seconds, so both end inside the 30 that one call has. The checker then stops the
+  thread and answers `stopped`.
+- Offline, the checker compares nothing. It takes the entry's `stated` as true, and rolls the drops
+  with the stage key that the game hands it, made from the save's root. Its `stated.pay` holds how
+  many items dropped, and the figures.
+
+**What one settlement writes, in one transaction:**
+
+- The game writes nothing and answers `moved` when the last settled entry has moved, or a sign-out
+  has voided the entry while the checker played it.
+- It writes the core, the entry's node records, the avatar's XP and level, and the entry as settled.
+  It drops the entry's `stated`, and the steps of the stage that it closed.
+- A close mints its drops in one [ledger](./ledger.md) batch, whose key is the entry's ID. The batch
+  may hold no item.
+- When the ledger answers anything but `done`, nothing is written. Only a bug can cause that, so the
+  game reports the fault and tries again as after `stopped`.
+- A close adds one report, and no other entry does. `playedAtMs` is the entry's `deviceAtMs`, moved
+  up to the avatar's last report when it is earlier, and down to the time the entry landed when it
+  is later. `worn` is the gear that the stage was opened with.
 
 **A held avatar:**
 
@@ -135,15 +144,11 @@ refusal lists the avatars and versions that are.
   that waited is paid. Neither command needs approval, because a retry only runs the check again.
 - A retry can't help when the bug is in a released rules file, or in what the device saved, because
   neither one changes. Reset a test avatar with `bun run qa:reset`. For any other account, fix the
-  bug and [wipe](./README.md#wiping-saved-avatars).
+  bug and [wipe](./switch.md#wiping-saved-avatars).
 - Describe each command as [the workshop does](./workshop.md#constraints), for an agent that has
   never seen vers. Say in the help of `list` that many avatars held on one version point at its
   rules file.
-- `list` uses the read-only database address that the repo's scripts have. `retry` uses a second
-  one, kept beside it, for a role that can end a hold and nothing more.
-- `@vers/contract-holds` and `@vers/holds-cli` are `server-only`, and apart from
-  [the workshop](./workshop.md#commands-that-stay-out). The CLI's procedures call
-  `@vers/game-store`, in the CLI's own process. The root `holds` script runs it by its path.
+- The game answers `list` and `retry` on its services' port, to an operator's token alone.
 - Links go on landing while an avatar is held, and a replaced version's days don't run out for that
   avatar. They start again when the hold ends, because links may still wait on the device.
   `goodForMs` counts from there too.
@@ -151,50 +156,46 @@ refusal lists the avatars and versions that are.
 **Keeping:**
 
 - The entries, revealed nodes and histories are kept until
-  [a wipe](./README.md#wiping-saved-avatars), void ones included. They, the rules files and the
-  content rebuild a Trade avatar's state, and any fight.
+  [a wipe](./switch.md#wiping-saved-avatars), void ones included. With the rules files and the
+  content, they rebuild an avatar's core and any fight.
 
 **Metrics and alerts:**
 
-- Count each hold, by rules version, and each retry, by reason. Gauge the unsettled entries, the age
+- Count each hold by rules version, and each retry by reason. Gauge the unsettled entries, the age
   of the oldest and the held avatars.
-- Alert an agent on a held avatar and on a fifth failure in a row. In the alert for a hold, give the
-  avatar, the version and what differs.
+- Alert an agent on a held avatar, and on a fifth failure in a row for one avatar. In the alert for
+  a hold, give the avatar, the version and what differs.
 
 ## Tests
 
-These two cases passed on real Postgres, in a small copy of this design. Make each one a test
-against the real prover.
+[The blast](./verify.md) runs random orders of taps, lost replies, closed tabs and takeovers on the
+real code. Write these before the code that needs them:
 
-| Case                                                             | What must hold                                                  |
-| ---------------------------------------------------------------- | --------------------------------------------------------------- |
-| A takeover lands while the prover plays                          | The settlement is dropped, and done again under the new history |
-| Two provers hold one avatar, the first with a lease that ran out | One pays                                                        |
-
-Random orders of taps, lost replies, closed tabs and takeovers passed too, and
-[the blast](./verify.md#the-blast) runs them on the real code. Remove the lease and the check of the
-last settled entry together there. Each covers for the other, and with both gone a fight paid twice.
-
-**No run has tested these rules. Write their tests before the code that needs them:**
-
+- An entry is delivered twice, and the game is killed at each point of a settlement. The fight pays
+  once.
+- A takeover lands while the checker plays. The stored entry pays once, in that pass or the next.
+- A sign-out voids an entry while the checker plays it. Nothing is paid.
+- Two settlements of one entry reach the owner. The second finds that the settled entry moved. Take
+  that check out, and the blast fails.
 - An entry with the right `result` and a false `playedMs` is held.
+- An entry that differs in the first run alone is paid.
+- While one stage is held, a later one isn't paid. After the retry, both pay in the order they were
+  played.
 - A held avatar's play still lands after its version's days are up, and so does play that waited on
   the device until the hold ended.
 - A retry by version releases every avatar held on it, and no other.
-- `retry` pays all that waited, once the fault is fixed. The role for it can't change anything else.
-- The longest stage that the content allows is proved within the deadline.
+- A report's time is never before the last one's, or after the entry landed, with a device clock
+  that is wrong either way.
+- The longest stage that the content allows is proved within 15 seconds.
+- The offline checker and the real one give the same proof for every
+  [shared chain](./rules-versions.md#the-shared-chains).
 
 ## Build steps
 
-They follow the second step of [the delivery design](./delivery.md#build-steps). Add the functions
-for leasing, settling and holding to `@vers/game-store`.
-
-1. **Prove, pay and hold.** Add the prover process, its threads and settlement, the second run, the
-   hold, the metrics and the alerts. The threads load the rules file in the service's own binary.
-   With the device's first step, the simulator then plays a whole fight, and an agent drives it with
-   [`bun verify`](./verify.md#the-commands). The hold can't wait for the live game, where a mismatch
-   would stop the owner's pay and tell nobody.
-2. **Add `bun holds`,** on the live game.
+1. **Prove and pay.** Add the checker, its adapters and the settlement, together with
+   [the first delivery step](./delivery.md#build-steps). A false result is held, and pays nothing.
+2. **Tell an agent about a hold.** Add the second run, the metrics, the alerts and `bun holds`. This
+   lands before the live game moves over, where a hold would stop the owner's pay and tell nobody.
 
 ## Decisions
 
@@ -203,29 +204,26 @@ for leasing, settling and holding to `@vers/game-store`.
 
 ## Designer's calls and assumptions
 
-- **One service with two processes.** Turned down: two services, which would share every table.
-- **A stage lasts 2 hours and 1,000,000 events at most, and the prover gives it 30 seconds.** The
-  event limit bounds a replay. In [the engine's third step](./engine.md#build-steps), the builder
-  plays the largest stage on Fly's smallest machine, and lowers the event limit if that takes over
-  15 seconds with no burst left. Turned down: stages of up to a day that the prover stops and
-  resumes, which needs a saved engine state.
+- **The second run is the checker's.** The game then settles or holds on one answer.
+- **A stage lasts 2 hours, 1,000,000 events and 10,000,000 calls of effects at most, and gets 15
+  seconds for each run.** The two counts bound a replay. In
+  [the engine's build](./engine.md#build-steps), the builder plays the largest stage on the
+  checker's own machine size, and lowers the limit it reached if that takes over 7 seconds.
 - **No command plays a held fight again.** `fight explain` makes its own seed and plays the working
-  copy's rules, and a released rules file reports no hits. `bun holds list` shows what differs, down
-  to the step.
-- **Records are rows of JSON, read through the rules.** A new system then needs no migration.
+  copy's rules. `bun holds list` shows what differs, down to the step.
 
 ## Accepted risks
 
 - **A bug in vers stops an avatar's pay until an agent fixes it.** The player sees that it is being
   checked, and plays on.
+- **While the checker is down, nobody is paid for a fight.** Play goes on, and pays when it is back.
 
 ## Builder decides
 
-- How the processes start and scale, and how one wakes the other. The prover also looks for due
-  avatars once a minute, so a lost wake costs only a wait.
+- Whether the game's adapter leaves out a rules file or content that the checker already has. A day
+  of play is thousands of calls, and nearly all use the same ones.
 
 ## Out of scope
 
 - Rejecting a proven cheat, which comes with the first real players, along with the detector. The
-  kept entries, histories and mismatches, and `buildStageInput` in every rules file, make both
-  possible later.
+  kept entries, histories and holds, and `buildStageInput` in every rules file, make both possible.

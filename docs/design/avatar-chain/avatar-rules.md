@@ -1,9 +1,15 @@
 # The avatar's rules
 
-The rules for what each kind of entry does to an avatar are in one pure package,
-`@vers/avatar-rules`. The first version has two kinds, `open-stage` and `close-stage`, which carry
-today's one-stage fight. The [overview](./README.md) defines the words, the entry and
-[the stage that the engine plays](./README.md#the-stage-that-the-engine-plays).
+The rules for what each kind of entry does to an avatar are in one pure package, `replayed/avatar`.
+The first version has two kinds, `open-stage` and `close-stage`: they start a fight and end it.
+[The formats](./formats.md) define an entry, a step and a fact. [The engine](./engine.md) owns the
+stage that a rule plays.
+
+An activity run is one attempt at an activity, made of **stages**. The first version's runs have one
+stage. The **core** is the small part of an avatar's play that is always loaded, and a **record** is
+one row of the rest, such as a node.
+
+Items, money and holds are never part of an avatar's play. [The ledger](./ledger.md) owns them.
 
 ## Shape
 
@@ -14,8 +20,8 @@ flowchart LR
   C --> L["caller loads only those"]
   L --> A["apply"]
   A -->|plays the stage| G["engine"]
-  A --> K["pickStagePay, pickLeavingCost, pickCraftAnswer"]
-  A --> R["new core and changed records, or a refusal"]
+  A --> K["pickStagePay, pickLeavingCost"]
+  A --> R["new core, changed records and pay, or a refusal"]
 ```
 
 ## Contracts
@@ -23,19 +29,18 @@ flowchart LR
 ### The avatar's state
 
 ```ts
-// @vers/avatar-rules
+// replayed/avatar
 
 // small, and always loaded; anything that grows is a record
 interface AvatarCore {
   readonly shape: number; // goes up when the core or any record gains a field or changes meaning
-  readonly mode: 'self_found' | 'trade'; // spelled as the avatar's row spells it today
   readonly xp: number; // the level is always worked out from it
   readonly playedMs: number; // all the simulated time this chain has claimed
   readonly openStage: OpenStage | null;
 }
 
 // before an avatar's first entry
-createCore('trade'); // → { shape: 1, mode: 'trade', xp: 0, playedMs: 0, openStage: null }
+createCore(); // → { shape: 1, xp: 0, playedMs: 0, openStage: null }
 
 interface OpenStage {
   readonly id: string; // written from the place; the entry's own ID hashes this core, so it can't be used
@@ -47,42 +52,38 @@ interface OpenStage {
 }
 
 interface StagePlace {
-  readonly rollID: string;
+  readonly avatarID: string;
   readonly nodeID: string;
   readonly startNumber: number; // the node's starts before this one, so 0 for the first
   readonly stageNumber: number; // 0 for a run's first stage
 }
 
-type RecordKey =
-  | { readonly kind: 'item'; readonly id: string }
-  | { readonly kind: 'node'; readonly id: string };
+type RecordKey = { readonly kind: 'node'; readonly id: string };
 
 interface NodeRecord {
   readonly shape: number;
   readonly starts: number;
   readonly isCleared: boolean;
 }
-
-interface ItemRecord {
-  readonly shape: number;
-  readonly id: string; // keeps the finder's avatar ID, whoever owns it later
-  readonly nodeID: string;
-  readonly rolledUnder: number; // the rules version, whose content gives each roll's range
-  readonly craftNumber: number;
-  readonly contents: ItemContents | null; // null while sealed: the server alone can open it
-}
-
-interface ItemContents {
-  readonly baseID: string;
-  readonly rarityID: string;
-  readonly affixes: ReadonlyArray<{ readonly affixID: string; readonly value: number }>;
-}
 ```
+
+### The build
+
+```ts
+// replayed/avatar. Build is the engine's: a level, stat lines, skills and timers
+
+const build = pickBuild(content, core.xp);
+// → { level: 2, lines: [{ stat: 'fight/life', how: 'flat', amount: 220_000 }, …], skills: […], timers: […] }
+```
+
+Everything that makes an avatar stronger reaches a fight as [stat lines](./engine-effects.md). The
+first version has two sources, the level and the starting weapon. Gear and passives each add their
+own lines in `pickBuild`, and nothing else in a fight knows where a line came from.
 
 ### One rule
 
 ```ts
-// @vers/avatar-rules: one file for each kind, and one table that must name them all
+// replayed/avatar: one file for each kind, and one table that must name them all
 
 // Tap is what the player's choice gives, and Body is what the entry stores
 interface EntryRule<Tap, Body extends Tap> {
@@ -118,8 +119,7 @@ interface Sources {
 }
 
 interface RuleContext extends Sources {
-  readonly avatarID: string; // for item IDs
-  readonly rollID: string; // for rolls
+  readonly avatarID: string; // for a fight's seed
   readonly version: number;
   readonly records: RecordReader;
   readonly playStage: (input: StageInput, untilMs: number) => StageOutcome;
@@ -131,8 +131,15 @@ type RuleAnswer =
       readonly core: AvatarCore;
       readonly puts: ReadonlyArray<{ readonly key: RecordKey; readonly value: Json | null }>;
       readonly playedMs: number;
+      readonly pay: StagePay | null; // null when the entry closes no stage
     }
   | { readonly kind: 'refused'; readonly reason: RefusalReason };
+
+// the entry states it, and only a settled one is paid
+interface StagePay {
+  readonly drops: number; // places to roll an item, and never the items
+  readonly figures: ReadonlyArray<Figure>; // for the report
+}
 
 // a rule gives the first that fits, in this order
 type RefusalReason =
@@ -149,7 +156,7 @@ type RefusalReason =
 ### The first version's entries
 
 ```ts
-// @vers/avatar-rules
+// replayed/avatar
 
 interface OpenStageTap {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
@@ -163,7 +170,7 @@ interface OpenStageBody extends OpenStageTap {
 
 interface CloseStageBody {
   readonly stageID: string;
-  readonly lastStepID: string | null; // the prover checks the steps; the rule never reads this
+  readonly lastStepID: string | null; // the checker compares the steps; the rule never reads this
   readonly end: 'ended' | 'left';
   readonly atMs: number;
 }
@@ -173,11 +180,11 @@ interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number; // 5,000 to begin with
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
-  readonly diedKeeps: Kept;
+  readonly diedKeeps: Kept; // 'everything'
   readonly leaving: LeavingPolicy;
 }
 
-// "The rules doc" below says what each field does. Cheap, the default: up-to-last-wave, 0, no-loss.
+// the rules doc says what each field does. Cheap, the default: up-to-last-wave, 0, no-loss.
 // Strict: nothing, a usual defeat's length, as-defeat
 interface LeavingPolicy {
   readonly keeps: Kept;
@@ -191,16 +198,16 @@ type Kept = 'everything' | 'nothing' | 'up-to-last-wave';
 A player with 120 XP taps the origin for the first time:
 
 ```ts
-const tap = { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' } };
+const tap = { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' } } as const;
 
 rule.collectFacts(core, tap); // → [{ kind: 'revealed-node', id: '0_0' }]
-rule.collectReads(sources, core, tap); // → the node records of 0_0 and each neighbour
+rule.collectReads(context, core, tap); // → the node records of 0_0 and each neighbour
 
 const body = rule.completeBody(context, core, tap);
-// → { ...tap, build: { level: 2, maxLifeMilli: 220_000, weapon: { … } }, condition: { lifeMilli: 220_000 } }
+// → { ...tap, build: { level: 2, lines: […], … }, condition: { lifeMilli: 220_000 } }
 
 rule.apply(context, core, body);
-// → { kind: 'applied', playedMs: 5_000,
+// → { kind: 'applied', playedMs: 5_000, pay: null,
 //     core: { ...core, playedMs: core.playedMs + 5_000, openStage: { id: '0_0:0:0', … } },
 //     puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared: false } }] }
 ```
@@ -208,30 +215,15 @@ rule.apply(context, core, body);
 ### What several rules share
 
 ```ts
-// @vers/avatar-rules
+// replayed/avatar
 
 // what a close pays: a win, a defeat, or pickLeavingCost when the outcome is still running
-const pay = pickStagePay(content, core.openStage, core.xp, outcome);
-// → { chargedMs: 55_000, xp: 195, drops: 14 }; xp is the change, and can be below 0
+const pay = pickStagePay(content, openStage, core.xp, outcome);
+// → { chargedMs: 55_000, xp: 195, drops: 14, figures: […] }; xp is the change, and can be below 0
 
 // a player who leaves and a start over an open stage both call it
-const cost = pickLeavingCost(core.openStage, core.xp, atMs);
+const cost = pickLeavingCost(openStage, core.xp, atMs);
 // → { chargedMs: 21_250, keeps: 'up-to-last-wave', lostXP: 0 }
-
-// every rule about a craft: who may make it, the item, the recipe, the price and the roll's place.
-// The Self-Found entry and the server's answer to a Trade craft both call it. It comes with crafts
-const answer = pickCraftAnswer(content, request);
-// → { kind: 'change', takes, gives } or { kind: 'refused', reason: 'too-little-money' }
-
-interface CraftRequest {
-  readonly madeBy: 'device' | 'server'; // must fit the mode
-  readonly mode: AvatarCore['mode'];
-  readonly item: ItemRecord | undefined;
-  readonly isWorn: boolean;
-  readonly money: ReadonlyArray<{ readonly id: string; readonly amount: number }>;
-  readonly recipeID: string;
-  readonly key: Uint8Array | null;
-}
 ```
 
 ## The rules doc
@@ -299,63 +291,49 @@ at 0 ms, so it pays nothing.
 - When the stage had ended by the claimed time, the close pays and charges by its real end.
   Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
 - Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts only
-  where the policy keeps `everything`. XP never goes below 0.
+  where the policy keeps `everything`. The figures follow `keeps` in the same way, so a quest counts
+  no kill that the player wasn't paid for.
 - An open stage is never a reason to refuse `open-stage`. The rule leaves it by
   [`pickLeavingCost`](#the-rules-doc), and builds from the XP left. Both starts count.
-- The rules count `startNumber`, `stageNumber`, the drop's number and `craftNumber`. No body carries
-  one.
+- The rules count `startNumber`, `stageNumber` and the number of drops. No body carries one.
+
+**Loot:**
+
+- A rule says how many drops a stage pays, and never what they are.
+  [The rules file's](./rules-versions.md#contracts) `rollDrops` makes the items once the stage is
+  proved, with that stage's key.
+- No rule reads the way an avatar is played: trade, self-found or completely offline. The ledger
+  keeps a self-found avatar's goods apart.
+
+**The state:**
+
+- XP stays from 0 to 1,000,000,000,000. Every other number is a safe integer of at least 0, except
+  where a type's comment is narrower.
+- The core never gains a field for one system, such as a quest or a class. A new system adds its own
+  kind of record, and its own kind of entry when the player makes a choice.
 
 **The package:**
 
 - The schema of a content document has one definition, in an entry point of its own,
-  `@vers/avatar-rules/content`. Today's activity contract imports it from there. The rules import
-  only its type, so the schema stays out of the rules file.
+  `replayed/avatar/content`. The rules import only its type, so the schema stays out of the rules
+  file.
+- Entry bodies use `zod/mini`. A small schema bundles to 8 KB compressed, against 31 KB with `zod`.
 - A kind with no rule fails the type check. A kind or a shared function with no section in the rules
   doc fails a test, and so does a section that names neither.
 
-## Proof that later systems fit
-
-To add a system, add what its row lists to this package. Adding one never changes the envelope or
-the port.
-
-| System            | Entries                                         | State                                                                    | Shared code                                                          |
-| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Gear              | `equip`, and `accept` for what the server gives | `equipped` in the core, a record for each accepted grant                 | A line in the function that works out a build                        |
-| Self-Found loot   | None                                            | None                                                                     | The context gains the loot key, and the close opens Self-Found drops |
-| Self-Found crafts | `craft`                                         | A record for each kind of money                                          | `pickCraftAnswer`                                                    |
-| Trade crafts      | None: the server's grant is placed by `accept`  | None                                                                     | `pickCraftAnswer`, called by the server                              |
-| Passives          | `allocate-passive`                              | `passives` in the core                                                   | A line in the function that works out a build                        |
-| Selling           | `offer`, which takes the item off the avatar    | None                                                                     | None                                                                 |
-| Longer runs       | None: `run` gains `{ kind: 'continue', runID }` | A record for each run: its node, next stage and what the last stage left | The policy gains its stages, `carries` and `whilePaused`             |
-
 ## Build steps
 
-**Step 3, `@vers/chain`, can start at once.** Every other step waits for "Make the rules portable"
-in [the versions design](./rules-versions.md#build-steps). Main works after each step, and players
-play by none of it before the switch. A changed engine file is a new version.
+They need `replayed/chain` from [the formats](./formats.md) and the stage from
+[the engine](./engine.md#build-steps).
 
-1. **Move the XP rules.** Create `@vers/avatar-rules` with the level curve, life for each level, the
-   starting weapon, the XP for a win and the loss on a defeat. Every caller imports them from there.
-   The functions that read today's checkpoints stay in `@vers/idle-core`.
-2. **Add the `rules` tag** to the packages that exist, and remove the one import that breaks it,
-   `@vers/utils` in `@vers/idle-core`.
-3. **Add `@vers/chain`:** the envelope, canonical JSON, hashing and the examples. Run its fixture in
-   Bun, and in each place that "Make the rules portable" has set up. Tag it `rules` once that
-   exists.
-4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
-   synchronous. Take life and damage in thousandths, and convert them inside it. Give the outcome
-   its `cause`, `death` or `time-limit`. Compare it with every fight in today's corpus that ends,
-   from the RNG state in its `started` checkpoint. Check the end, last checkpoint `time`, kill XP
-   and drop count. Give the snapshot that the fight's screen draws. After the switch,
-   [another engine](./engine.md#build-steps) replaces `createSimulation` and this check.
-5. **Move the content schema** here, and add an optional `activities` field to it, a list of
-   policies with unique IDs. Documents already stored still parse. The rules answer
-   `unknown-activity` when the field is missing. Publish nothing yet.
-6. **Add the two rules and the table,** and the rules doc with its check.
-7. **Add `@vers/rules-bundle`:** the `Rules` functions, every
-   [shared chain](./rules-versions.md#what-the-shared-chains-prove) with its recorded results, and
-   `bun run rules:record`. Set `LOWEST_APP_NUMBER` to 1, and add its test. Run the chains in Bun;
-   the versions design adds the other engines and the size check.
+1. **Add the state and the build:** the core, the node record, the level curve, the life for each
+   level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
+2. **Add the content schema,** with a list of activities whose IDs are unique. The rules answer
+   `unknown-activity` for one that isn't there.
+3. **Add the two rules and the table,** and the rules doc with its check. Compare the
+   `not-reachable` refusal with today's `isNodeSelectable`, over the same maps.
+4. **Go on to [the rules file](./rules-versions.md#build-steps),** whose shared chains play both
+   rules from start to end.
 
 ## Decisions
 
@@ -363,38 +341,31 @@ play by none of it before the switch. A changed engine file is a new version.
   fight.
 - **Every start costs a few seconds.** Starts can't be burned for free, and each leaves a count
   behind.
-- **Loot, XP and losses arrive only when a stage closes.** In a trial, a server that paid part of a
-  fight early paid that part again when the fight ended.
-- **Self-Found avatars will find, craft and equip offline, and never trade. Trade loot stays hidden
-  until the play behind it settles.**
+- **Loot, XP and losses arrive only when a stage closes.**
 - **Active play is rewarded only through better choices.** The same choices pay the same.
+- **A player who dies keeps all that the fight paid, less the usual loss of XP.** That is every
+  cleared wave's drops and the XP of every kill, so `diedKeeps` is `everything`.
 - **One agent can change one rule from one module and its doc.**
 
 ## Designer's calls and assumptions
 
 - **A change made during a fight counts from the next one, for pay as well as for the fight.**
   Otherwise a player could watch a fight go badly, then take a passive that softens the loss.
-- **The first version seals drops in both modes.** Nothing can be worn yet, so the Self-Found key
-  would have no use on the device.
-- **An item stores its values and the version that rolled them.** That version's content gives each
-  range, so moving owned items to a new range stays possible.
-- **Entry bodies use `zod/mini`.** A small schema bundles to 8 KB compressed, against 31 KB with
-  `zod`.
-- **Assumes** the reads named from the map seed and a node's ID give today's reachability. Compare
-  the rule with `isNodeSelectable` in step 6. If they differ, fix the rule.
+- **Figures follow what the policy keeps.** Otherwise a player could leave each fight early and
+  still finish a quest that counts kills.
+- **Assumes** the reads named from the map seed and a node's ID give today's reachability. Step 3
+  checks it. If they differ, fix the rule.
 
 ## Accepted risks
 
-- **One wrong rule reaches the device and the prover alike,** so the player is paid by it. A new
+- **One wrong rule reaches the device and the checker alike,** so the player is paid by it. A new
   version puts it right, and settled pay stays until the next wipe.
 
 ## Builder decides
 
 - The file layout, how the types above fit `Json`, and how the table avoids a type assertion.
 
-## Open questions
+## Out of scope
 
-- **The owner: what does a player keep after dying?** Until then `diedKeeps` is `everything`, as
-  today.
-- **The owner: does a new Self-Found avatar get a fresh future, or one for each account and
-  ladder?** Until then `rollID` is the avatar's ID. The answer applies to avatars made after it.
+- Entries for gear and passives. Whoever designs them settles how the game service states that an
+  avatar may wear an item, and how a report learns what was worn.

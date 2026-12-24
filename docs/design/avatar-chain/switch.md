@@ -1,0 +1,74 @@
+# Move the live game over
+
+One pull request moves the live game to the new core and deletes what it replaces, so the two never
+run side by side. Later changes to stored play wipe every avatar, until the owner says that they're
+attached to one. Vers counts as having no players, so nothing old is converted but accounts.
+
+## The switch
+
+Merge it once [the blast](./verify.md#the-blast) has passed its bar, the owner would rather play the
+new game, and the five services run with their files, copies and alerts.
+
+1. Before the merge, the owner publishes the first content with activities, which today's game
+   ignores.
+2. Point the web service at the `game`, `features` and `accounts` services. These screens work on
+   the new core: the map, the start panel, the fight, its result, the rewards list, the avatar, the
+   list of avatars, the shop, sign-in and sign-out. The rewards list reads
+   [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
+3. Copy each account into `accounts.db` once. No avatar moves. `accounts.md` settles the copy.
+4. Delete the old services and their contracts, today's engine, `@vers/idle-client`, the Postgres
+   code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
+   the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
+   too.
+5. Have the new app delete the old game's database in the browser.
+6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
+
+The old Postgres database stays as it is. The owner deletes it when they no longer want it.
+
+## Wiping saved avatars
+
+Every avatar is disposable until the owner says that they're attached to one. A pull request that
+changes what stored play means wipes them all, with no approval and no command to run.
+
+```ts
+// replayed/rules. Raise it in each pull request that changes what stored play means: a core's or a
+// record's shape, an entry, a hash, a roll, a table of play or the device's store
+const PLAY_FORMAT = 1;
+```
+
+The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up:
+
+- Add [a migration](./sqlite.md#constraints) to `game.db` that empties every `play_`, `ledger_` and
+  `reports_` table but three. `play_avatars` keeps who each avatar is, at level 1 with no XP and no
+  history. `ledger_avatars` keeps its economy. `play_writers` keeps its sign-in numbers.
+- Add one to `features.db` that empties every table, because its rows name reports, items and holds
+  that are gone.
+- Raise [`APP_NUMBER`](./delivery.md#delivering), so an old app can't send old play.
+- Start the description with "Wipes every avatar".
+
+Then:
+
+- The release always adds a rules version, also when the rules file didn't change. Nobody can start
+  a fight until that version is there. Test a wipe with the file changed and unchanged.
+- The app [removes the play from the device's store](./device-store.md#constraints), and tells the
+  player once: the game changed, and every avatar starts again.
+- To wipe with no change of format, such as to clear a stuck hold, raise both numbers and add the
+  migrations alone.
+- A completely offline save goes through the same migrations. While saves are disposable, the page
+  of the offline game says so.
+
+**When the owner says that avatars matter,** make a raised `PLAY_FORMAT` fail the release unless its
+migrations convert every stored shape. [The SQLite design](./sqlite.md#constraints) says what then
+guards an offline save. Until then, build no reader of an older core, record or entry.
+
+## Decisions
+
+- **The game switches over in one step,** and no contract keeps an old shape.
+- **Saved avatars are disposable** until the owner is attached to one.
+
+## Accepted risks
+
+- **A tab from before the switch takes the missing service for a lost connection,** and plays on
+  unpaid until it reloads. It reaches the owner alone, who sees the old screens.
+- **The live game is down while the switch deploys.** Everyone notices, and it ends with the
+  release.

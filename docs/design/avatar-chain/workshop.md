@@ -14,8 +14,8 @@ flowchart LR
   O["owner or agent"] --> C["CLI, generated from the contract"]
   C -->|a call in the same process| K["workshop core"]
   K --> R["rules and engine, from the working copy"]
-  K -->|content commands alone| S["ContentStore port"]
-  S --> D["database"]
+  K -->|pull, check and publish| S["ContentStore port"]
+  S --> D["game service, or game.db in memory"]
 ```
 
 ## The commands
@@ -33,14 +33,15 @@ bun workshop content publish --content-file content.json
 ```
 
 The CLI prints JSON, and a table with `--human`. The generator sets the exit codes: 0 for an answer,
-1 for a refusal, 2 for bad input, 3 when the database or 1Password can't be reached and 4 for a bug.
+1 for a refusal, 2 for bad input, 3 when the game service or 1Password can't be reached and 4 for a
+bug.
 
 ## Contracts
 
 ### The procedures
 
 ```ts
-// @vers/contract-workshop. The CLI's flags, help and exit codes all come from it
+// libs/workshop-contract. The CLI's flags, help and exit codes all come from it
 
 const answer = await workshop.fight.play({ content, build, pool: 'brawler-den', difficulty: 1 });
 // → { ran: { … }, figures: { wonPercent: { value: 87.2, margin: 2.1 }, … }, lookAt: { lost: [4, 17, 23], … } }
@@ -66,7 +67,7 @@ interface FightInput extends ContentInput {
   readonly build: WorkshopBuild;
   readonly pool: string; // the enemy pool's ID
   readonly difficulty: number; // a whole number, 1 to 100
-  readonly activity?: string; // later: whose policy sets the pay and the longest time. The first one by default
+  readonly activity?: string; // whose policy sets the pay and the longest time. The first one by default
   readonly seed?: string; // '1' by default. The same seed gives the same luck
 }
 
@@ -82,31 +83,34 @@ interface CompareInput extends PlayInput {
 
 interface ExplainInput extends FightInput {
   readonly fight: number; // counted from 0, as the other answers number them
-  readonly moments?: number; // later: how many of the last ones to list: 50 by default, 10,000 at most
+  readonly moments?: number; // how many of the last ones to list: 50 by default, 10,000 at most
 }
 
-// in points and in uses a second, with up to three decimals. The rules fill in what is left out
+// the rules give the level's own lines, the starting weapon and its skill
 interface WorkshopBuild {
   readonly level: number;
   // how far into the level its XP starts, from 0 to 99. 50 by default. A defeat costs a tenth of the
   // progress it reaches, with the fight's XP added
   readonly intoLevelPercent?: number;
-  readonly maxLife?: number;
-  readonly weapon?: { minDamage: number; maxDamage: number; usesPerSecond: number };
+  // added to the rules' own, in each stat's unit, as { stat: 'fight/life', how: 'flat', amount: 50_000 }
+  readonly lines?: ReadonlyArray<StatLine>;
+  // both in place of the rules' own. Give both, or neither
+  readonly skills?: ReadonlyArray<Skill>;
+  readonly timers?: ReadonlyArray<Timer>;
 }
 ```
 
-Leave out a field marked "later" until [its build step](#build-steps).
+`StatLine`, `Skill` and `Timer` are [the engine's](./engine-effects.md#contracts).
 
 ### The answers
 
 ```ts
-// @vers/contract-workshop
+// libs/workshop-contract
 
 // in every fight answer: all that it takes to get the same answer again
 interface Ran {
   readonly command: string; // 'fight play'
-  // the whole input without the content, with its defaults and the build's life, weapon and XP filled in
+  // the whole input without the content, with its defaults filled in
   readonly input: Json;
   readonly rulesHash: string; // of the built rules and engine that played, uncommitted changes included
   readonly commit: string | null; // null when the working copy has changes of its own
@@ -115,32 +119,31 @@ interface Ran {
 
 // the true value lies within the margin of this one, about 95 times in 100. When the fights are too few
 // or too alike to give a margin, there is no value either
-type Figure =
+type Estimate =
   | { readonly value: number; readonly margin: number }
   | { readonly value: null; readonly reason: string }; // 'under two fights were won'
 
 interface Figures {
-  readonly wonPercent: Figure;
-  readonly secondsToWin: Figure; // of the fights won
-  readonly lifeLeftPercent: Figure; // the same
-  // of the time charged, with the start's cost once activities have one. A defeat's loss of XP counts
-  readonly xpPerHour: Figure;
-  readonly dropsPerHour: Figure;
-  // later
-  readonly damagePerFight: ReadonlyArray<Damage<Figure>>;
+  readonly wonPercent: Estimate;
+  readonly secondsToWin: Estimate; // of the fights won
+  readonly lifeLeftPercent: Estimate; // the same
+  // of the time charged, with the start's cost. A defeat's loss of XP counts
+  readonly xpPerHour: Estimate;
+  readonly dropsPerHour: Estimate;
+  readonly damagePerFight: ReadonlyArray<DamageDone<Estimate>>;
 }
 
-interface Damage<Points> {
-  readonly by: string; // 'avatar', or an enemy's name in the content. The rest is damage to the other side
-  readonly skill: string;
-  readonly effect: string;
-  readonly points: Points;
+interface DamageDone<Points> {
+  readonly by: string; // 'avatar', or an enemy's kind. The rest is damage to the other side
+  readonly from: string; // the skill of a hit, or the effect that hurt
+  readonly type: DamageType;
+  readonly points: Points; // the barrier and life that it took
 }
 
 interface PlayAnswer {
   readonly ran: Ran;
   readonly figures: Figures;
-  readonly ends: Readonly<Record<'death' | 'event-limit' | 'time-limit' | 'won', number>>; // event-limit is later
+  readonly ends: Readonly<Record<'death' | 'event-limit' | 'time-limit' | 'won', number>>;
   // up to three fights of each kind, for explain
   readonly lookAt: { readonly lost: ReadonlyArray<number>; readonly won: ReadonlyArray<number> };
 }
@@ -154,7 +157,7 @@ interface CompareAnswer {
   // second minus first
   readonly changes: ReadonlyArray<{
     readonly figure: string;
-    readonly difference: Figure;
+    readonly difference: Estimate;
     readonly verdict: 'higher' | 'lower' | 'no-clear-change' | 'too-little-to-say';
   }>;
   // fights that only one side won: how many, and up to five to explain
@@ -169,9 +172,10 @@ interface ExplainAnswer {
   readonly end: 'death' | 'event-limit' | 'time-limit' | 'won';
   readonly seconds: number;
   readonly waves: ReadonlyArray<{ clearedAtSeconds: number | null; lifeLeft: number }>;
-  // later, down to momentsLeftOut
-  readonly damage: ReadonlyArray<Damage<number>>;
-  readonly moments: ReadonlyArray<Moment>; // the last of the engine's FightMoments, in points and seconds
+  readonly damage: ReadonlyArray<DamageDone<number>>;
+  // the last of what the engine tells a listener, in points and seconds. A hit's shows what each
+  // effect left of it
+  readonly moments: ReadonlyArray<ExplainedMoment>;
   readonly momentsLeftOut: number;
 }
 
@@ -195,7 +199,7 @@ interface CheckAnswer {
     readonly where: Place;
     readonly live: Figures | null; // null when that content has no such place, or fails there
     readonly checked: Figures | null; // the same
-    readonly wonChange: Figure | null; // null when either side is
+    readonly wonChange: Estimate | null; // null when either side is
   }>;
 }
 
@@ -206,79 +210,84 @@ type Place = { activity: string; pool: string; difficulty: number };
 
 Each one is a typed error of its procedure, with a message that says what to change.
 
-| Code               | When                                                                                       | Data                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
-| `POOL_UNKNOWN`     | The content has no such pool                                                               | The IDs of the pools                                         |
-| `ACTIVITY_UNKNOWN` | The content has activities, and not this one                                               | The IDs of the activities                                    |
-| `FIGHT_REFUSED`    | An enemy or the build has numbers that the engine can't play, such as life under one point | The reason                                                   |
-| `SIDES_EQUAL`      | `fight compare` got no second content or build                                             | None                                                         |
-| `VERSION_UNKNOWN`  | `content pull` asked for a version that was never published                                | The live version                                             |
-| `CONTENT_BROKEN`   | `content publish` found failures in its check                                              | The failures                                                 |
-| `CONTENT_STALE`    | Another content went live since the file was pulled. Pull again                            | The version it has, and the live one                         |
-| `RULES_NOT_LIVE`   | `content publish` ran before the switch, from a checkout whose rules aren't live           | The commands that publish the same file from the live commit |
-| `VERSION_REPLACED` | A release or a new key went live during the publish. Run it again                          | The live version                                             |
+| Code               | When                                                                                       | Data                                 |
+| ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `POOL_UNKNOWN`     | The content has no such pool                                                               | The IDs of the pools                 |
+| `ACTIVITY_UNKNOWN` | The content has activities, and not this one                                               | The IDs of the activities            |
+| `FIGHT_REFUSED`    | An enemy or the build has numbers that the engine can't play, such as life under one point | The reason                           |
+| `SIDES_EQUAL`      | `fight compare` got no second content or build                                             | None                                 |
+| `VERSION_UNKNOWN`  | `content pull` asked for a version that was never published                                | The live version                     |
+| `CONTENT_BROKEN`   | `content publish` found failures in its check                                              | The failures                         |
+| `CONTENT_STALE`    | Another content went live since the file was pulled. Pull again                            | The version it has, and the live one |
+| `VERSION_REPLACED` | A release went live during the publish. Run it again                                       | The live version                     |
 
 ### The port and the wiring
 
 ```ts
-// @vers/workshop owns the port. Adapters: Postgres, in the CLI's package, and a fake for tests
+// libs/workshop-contract owns the port. The CLI fills it with a client of the game service, and a test
+// with the game's own code on SQLite in memory
 
 interface ContentStore {
   readonly readContent: (version: string | null) => Promise<ContentDocument | 'not-found'>; // null for the live one
   readonly readLive: () => Promise<LiveVersion>;
   readonly publishContent: (
     content: ContentDocument,
-    checkedUnder: LiveVersion,
-  ) => Promise<
-    | { readonly kind: 'published'; readonly version: string }
-    | { readonly kind: 'replaced'; readonly live: LiveVersion } // not what was checked
-    | { readonly kind: 'stale'; readonly live: string } // another content went live
-  >;
+    checkedAgainst: number, // the live rules version that the check used
+  ) => Promise<PublishAnswer>;
 }
 
-// the live row of rules_versions, and of today's sim_versions until the switch
-type LiveVersion = { readonly id: string; readonly fileHash: string };
+type PublishAnswer =
+  | { readonly kind: 'published'; readonly version: string }
+  | { readonly kind: 'replaced'; readonly live: LiveVersion } // not what was checked
+  | { readonly kind: 'stale'; readonly live: string }; // another content went live
 
-// @vers/workshop-cli: no server starts, and nothing listens
+interface LiveVersion {
+  readonly number: number;
+  readonly fileHash: string;
+  readonly contentVersion: string;
+}
+
+// apps/workshop: no server starts, and nothing listens
 // code holds the commit and its hashes, and loadRulesFile fetches a released file by its hash
 const router = createWorkshopRouter({ code, loadRulesFile, openContentStore });
 const client = createRouterClient(router);
 process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, io });
 ```
 
+The game service has a command for each of the three calls. `publishContent` adds a rules version,
+and the content's next number, with [`addVersion`](./rules-versions.md#the-bucket-and-the-table).
+
 ## Constraints
 
 **The packages:**
 
-- The packages are the contract, `@vers/contract-workshop`, the core, `@vers/workshop` in
-  `libs/game/`, and the CLI, `@vers/workshop-cli` in `apps/`. The root `workshop` script runs the
-  CLI.
+- The contract and its port are in `libs/workshop-contract`. The core and the CLI are in
+  `apps/workshop`, because only an app may import both the rules and an adapter. The root `workshop`
+  script runs the CLI.
 - The core has no fight logic, and none of the game's formulas or numbers. It calls the rules and
   the engine, and works out averages and margins.
-- The core reaches the database through `ContentStore` alone. It imports no `server-only` package
-  and nothing from Bun or Node, so a page could call it later. A test bundles it.
-- The fight commands and `content show` need no database, account or secret.
-- `content pull` and `content check` use the read-only 1Password item that the repo's scripts have.
-  `content publish` alone opens an item of its own, for a database role that can add a version and
-  make it live, and nothing more. The owner makes both, in a vault that no service account can read,
-  so each publish waits for the owner's tap.
+- The core reaches the content through `ContentStore` alone. It imports nothing from Bun or Node, so
+  a page could call it later. A test bundles it.
+- The fight commands and `content show` need no service, account or secret.
+- `content pull` and `content check` call the game as [`operator`](./services.md#constraints), with
+  the key that agents have.
+- `content publish` reads and checks as `operator`, then makes its one write as `publisher`. That
+  caller has a key of its own, and can publish content and do nothing else. Its key is a 1Password
+  item in a vault that no service account can read, so each publish waits for the owner's tap. The
+  game refuses a publish from `operator`.
 - Every command comes from the contract, through `@zgeoff/orpc-cli`. Commit the CLI's snapshot, with
   the test that fails when it is stale.
 
 **What it plays:**
 
 - Fight commands play the rules in the working copy, so a changed rule shows before it is released.
-  They come from an entry point that only the workshop may import: `@vers/idle-core/workshop` for
-  today's fight, and `@vers/rules-bundle/workshop` from
-  [the switch](./README.md#switching-the-game-over). The second pays by the avatar's rules, and
-  exports what `buildStageInput` calls once it knows the pool and the difficulty, so both build a
-  fight by the same code.
+  They come from `replayed/rules/workshop`, an entry point that
+  [only the workshop may import](./rules-versions.md#constraints). It exports what `buildStageInput`
+  calls once it knows the pool and the difficulty, so both build a fight by the same code. It also
+  exports the engine's `createStage` with every effect, which takes a listener.
 - `content check` plays the rules in the working copy, released or not.
-- `content publish` runs the same check on the rules that players have, and writes only when it
-  passes. From the switch, it plays the released file, so it works from any checkout.
-- Until the switch, `content publish` refuses from a checkout whose rules aren't live. It reads the
-  live commit from the web app's `/health`. It then prints the commands that make a worktree at that
-  commit, install it, publish the same file by its full path and remove the worktree.
+- `content publish` runs the same check on the released file that players have, from any checkout,
+  and writes only when it passes.
 - Any build may fight, even one that no avatar could have. Whether an avatar may use a build is
   [the avatar's rules'](./avatar-rules.md) to say.
 - An unknown ID or an extra field is refused, in the content too, and never replaced by a default.
@@ -298,8 +307,8 @@ process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, i
   drops over the hours played.
 - Any other figure has no value when it rests on under two fights, or when every fight gave the
   same. Its change is then `too-little-to-say`, or `no-clear-change` when every pair was equal.
-- Every number carries its unit in its name or its description. Life and damage are in points, and
-  never in thousandths.
+- Every number in an answer carries its unit in its name or its description. Life and damage are in
+  points, and never in thousandths. The amount of a stat line alone is in the stat's own unit.
 - In each command's description, say what comes back, when to use it, when to use another and its
   limits. An agent that has never seen vers needs nothing but `bun workshop --help`.
 - `ran.input`, given back through `--input-file` with the same content added, gives the same figures
@@ -317,7 +326,7 @@ when `--version` gave it an older one's numbers.
    pool's figures beside the live ones, every failure, and whether its rules are live.
 4. Run `bun workshop content publish --content-file content.json`. The owner approves it in
    1Password. It checks the file on what players have, makes it live under the next version number
-   and prints the number. When it refuses because of the checkout, run the commands it prints.
+   and prints the number.
 5. Reload the game, wait for the map to refresh, and start a fight yourself, because auto-retry
    keeps the old content. The status line then shows the number that the publish printed, such as
    "Content 8". When it shows the older one, stop that fight and start another.
@@ -331,16 +340,14 @@ meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
   avatar's level is the difficulty, and both contents use the same 200 seeds.
 - A crash is a failure, and so is a fight that ends at the longest time or the event limit. The
   check then gives no figures for that place.
-- With today's rules, it plays today's fight as the activity `map-fight`, whatever activities the
-  content has. With the avatar's rules, it plays each fight through a start and a close. A refusal
-  by the rules, and an opening or closing entry that could be over 32 KiB, are then failures too. So
-  is content with no activities, once the switch is done.
+- It plays each fight through a start and a close. A refusal by the rules is a failure, and so are
+  an opening or closing entry that could be over 32 KiB and content with no activities.
 - A release runs the core's check on the live content, with the rules file that it is about to ship.
 
 ## Commands that stay out
 
-`bun holds` has [a contract and a CLI of its own](./proving.md#held-avatars), both `server-only`,
-because no workshop command may touch a player.
+`bun holds` has [a contract and a CLI of its own](./proving.md#held-avatars), because no workshop
+command may touch a player.
 
 ## Tests
 
@@ -351,21 +358,20 @@ because no workshop command may touch a player.
 - Play a build that never wins 100 times, and expect 0% with a margin of 3 points. Slow every win
   and lose the slowest one, and expect both `secondsToWin` and its change to read as slower.
 - Reach each refusal through the CLI, and check its exit code and its data.
-- Publish from a checkout ahead of the live version, before the switch and after it. Expect the
-  Postgres store to answer `stale` and `replaced`, and a read-only address to be refused.
+- Publish from a checkout ahead of the live version. Run the port's tests on the game's own code:
+  `stale`, `replaced`, and a publish from `operator` that is refused.
+- Explain a fight that was lost, and add up what its moments say the avatar lost and recovered.
+  Expect the life it had at the end.
 
 ## Build steps
 
-1. **The first commands** come with
-   [the versions design's first step](./rules-versions.md#build-steps), on today's fight, with none
-   of the fields marked "later". A fight stops at 30 minutes of play, and pays as a defeat there. A
-   start costs nothing, and life and damage are whole points. Today's engine shares one sequence of
-   rolls, so changing one number moves the rest of a fight's luck, and margins are wider.
-2. **The avatar's rules and `activity`** come with
-   [the switch](./README.md#switching-the-game-over). An agent can then see what an activity's
-   policy pays.
-3. **The other fields** come with [the event-by-event engine](./engine.md#build-steps). An agent can
-   then see why a build lost, hit by hit. Add another command only when someone needs it.
+1. **Play, compare and explain** come once [the rules file](./rules-versions.md#build-steps) plays a
+   fight. An agent can then see why a build lost, hit by hit. Ends when a doubled life shows as a
+   clear difference, and one lost fight's hits add up.
+2. **Pull, check and publish** come once the game service pays for a fight. Ends when a changed
+   number shows in the next fight, and a stale file is refused. The owner makes the publisher's key.
+3. **Add crafts, items and quests** with the design of each. Add another command only when someone
+   needs it.
 
 ## Decisions
 
@@ -376,14 +382,17 @@ because no workshop command may touch a player.
 
 ## Designer's calls and assumptions
 
-- **Every command but `content pull` takes whole content.** A page has no files, and an edited file
-  has no version yet. The CLI's `--content-file` reads it.
+- **Every command but `content pull` takes whole content,** because an edited file has no version
+  yet.
 - **The CLI calls the router in its own process, and a page can come later.** In a trial, the CLI
   ran with no server, and a page in Chromium called the same router inside itself and over HTTP.
 - **A build starts halfway into its level.** At the start of the level, a defeat would cost nothing,
   and `xpPerHour` would flatter a build that loses.
-- **1,000 fights by default.** They took 0.4 seconds on the trial engine. Near an even chance, they
-  give the share won a margin of about 3 points.
+- **1,000 fights by default.** Near an even chance, the share won then has a margin of 3 points.
+- **A build's extra strength is stat lines,** as gear and passives are. Whatever an item can do to a
+  fight, the workshop can then try before the item exists.
+- **The publisher is a caller of its own.** Agents hold the operator's key, so a publish under it
+  would wait for nobody.
 
 ## Builder decides
 

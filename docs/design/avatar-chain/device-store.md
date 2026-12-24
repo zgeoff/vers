@@ -1,8 +1,11 @@
 # What the device saves
 
-The device's half saves everything it plays through one port, `PlayStore`. Each call is a whole
-operation, because the storage under it can be IndexedDB, a SQLite file or memory. Find when each is
-called in [The device's half](./device.md).
+The device's half saves everything it plays through one port, `PlayStore`. In a browser that is
+IndexedDB, in the online game and the completely offline one alike. Find when each call is made in
+[The device's half](./device.md).
+
+The store holds play that the game hasn't stored yet, and what the device needs to go on. The game's
+own record of an avatar is in its SQLite files, which [an offline save holds too](./sqlite.md).
 
 ## Shape
 
@@ -18,13 +21,13 @@ flowchart LR
 
 ## Contracts
 
-`Link`, `Plan`, `News`, `LostPlay`, `DeliverReply` and `OpenedAvatar` are in
-[Send play to the server](./delivery.md#contracts). `Step` and `Stated` are in the
-[overview](./README.md#the-entrys-envelope), and the readers and keys in
-[the avatar's rules](./avatar-rules.md#one-rule).
+`ChainLink`, `Plan`, `News`, `LostPlay`, `DeliverReply` and `OpenedAvatar` are in
+[Send play to the server](./delivery.md#contracts). `Step` and `Stated` are in
+[the exact formats](./formats.md), and the readers and keys in
+[the avatar's rules](./avatar-rules.md).
 
 ```ts
-// @vers/play-client. Adapters: IndexedDB in @vers/play-client-browser, and memory for the simulator
+// modules/device. Adapters: IndexedDB in adapters/device-browser, and memory for the simulator
 
 await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → 'saved'
 
@@ -37,7 +40,7 @@ interface PlayStore {
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
   // the open stage's steps in order, sent ones and those from openAvatar included
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
-  readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<Link>>; // the next request's worth
+  readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>; // the next request's worth
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
 
@@ -83,7 +86,7 @@ interface PlayPoint {
 }
 
 interface LinksWrite {
-  readonly links: ReadonlyArray<Link>; // two when a start closes the open fight first
+  readonly links: ReadonlyArray<ChainLink>; // in order. Several when a start closes a fight, or in a catch-up
   readonly nowMs: number;
   readonly play: SavedPlay; // as it is after the last link
   readonly puts: Stated['puts']; // node records alone are kept
@@ -100,7 +103,7 @@ interface BaseWrite {
   readonly identity: SavedIdentity;
   readonly play: SavedPlay;
   readonly sent: SavedSent;
-  readonly timeLeftMs: number;
+  readonly timeLeftMs: number | null;
   readonly nowMs: number;
   readonly steps: ReadonlyArray<Step>; // the open stage's
   readonly records: Stated['puts']; // from readRecords
@@ -110,7 +113,7 @@ interface BaseWrite {
 interface SignInWrite {
   readonly accountID: string;
   readonly signInNumber: number;
-  readonly timeLeftMs: number; // from takeDevice
+  readonly timeLeftMs: number | null; // from takeDevice. Null: no limit
   readonly nowMs: number;
   readonly bases: ReadonlyArray<Omit<BaseWrite, 'nowMs' | 'timeLeftMs'>>;
   readonly kept: ReadonlyArray<{
@@ -124,7 +127,7 @@ interface SavedAccount {
   readonly accountID: string;
   readonly signInNumber: number;
   readonly playingAvatarID: string | null; // what the loop plays after a restart
-  readonly timeLeftMs: number; // from the last answer that gave it
+  readonly timeLeftMs: number | null; // from the last answer that gave it. Null: no limit
   readonly repliedAtMs: number; // when that answer came
   readonly undeliveredMs: number; // playedMs of every entry after its avatar's lastStoredID
   readonly clockSeenMs: number; // the latest clock reading saved
@@ -140,8 +143,8 @@ interface SavedAvatar {
 interface SavedIdentity {
   readonly avatarID: string;
   readonly accountID: string;
-  readonly mode: AvatarCore['mode'];
-  readonly rollID: string;
+  readonly name: string; // with way, for the list of avatars when there is no connection
+  readonly way: OpenedAvatar['way'];
   readonly mapSeed: number;
   readonly historyID: string;
   readonly historyAfterID: string | null; // the link that this history began from
@@ -221,19 +224,23 @@ landed therefore can't undo the reply.
 - `removeSent` never removes an unsent link or a step of an open stage. The delivery loop calls it
   once a day, with the time 3 days ago.
 - A content document stays while an open stage or a version that takes entries needs it.
-- The device keeps no item records, because no rule reads one until gear. Screens read opened drops
-  through `readGrants`.
-- The browser's database is a new one, with a name of its own.
-- When the store was written under another [`PLAY_FORMAT`](./README.md#wiping-saved-avatars), the
-  app deletes the play in it and saves a notice that every avatar starts again. The sign-in stays.
+- The store holds no item and no money. Screens read both from the game.
+- The browser may clear the store and leave an offline save, or the reverse. The device then signs
+  in again, and goes on from what the game holds.
+- The adapter opens the database that it's given a name for. The online game has one name, apart
+  from today's game's. The offline game takes `playDatabase` from
+  [its save](./sqlite.md#the-offline-save), because a loaded save needs a fresh one.
+- Online, when the store was written under another
+  [`PLAY_FORMAT`](./switch.md#wiping-saved-avatars), the app deletes the play in it and saves a
+  notice that every avatar starts again. The sign-in stays. Offline, an update never meets unsent
+  play, because [it waits](./rules-versions.md#constraints) until all of it is settled.
 
 ## Tests
 
 One shared suite holds these promises, and every adapter passes it. It runs on memory in `bun test`,
 and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It covers:
 
-- a throw after the first put, which undoes the whole write. This one passed in a trial on real
-  IndexedDB;
+- a throw after the first put, which undoes the whole write;
 - each answer of each write, with an old point, an ended history and a sign-out under way;
 - each field in [the table above](#which-write-owns-which-field), against every write that doesn't
   own it;
@@ -252,11 +259,12 @@ Open a store with an older `PLAY_FORMAT`, and check that its play goes and the n
 
 ## Build steps
 
-1. Try the ownership table in code first, on real IndexedDB, with "Try the risky parts" from
-   [the delivery design](./delivery.md#build-steps). No trial has run it.
+1. Try [the ownership table](#which-write-owns-which-field) in throwaway code on real IndexedDB,
+   with replies, links and clock changes for two avatars in random orders. Correct this doc from
+   what it finds.
 2. Write the port, the memory adapter and the suite, with
    [the device's first step](./device.md#build-steps).
-3. Write the IndexedDB adapter with its second step.
+3. Write the IndexedDB adapter, with the step that runs the device in a browser.
 
 ## Designer's calls and assumptions
 

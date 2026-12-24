@@ -1,26 +1,27 @@
 # Send play to the server
 
-The device sends an avatar's entries and steps in order. The server checks who may write, the order,
-the facts, the version and the time, and stores the entries and steps without running a rule. This
-design holds the `game` service's contract and tables. The service takes the place of today's
-activity and replay services. Its second process [proves the play and pays for it](./proving.md).
+The device sends an avatar's entries and steps in order. The `game` service checks who may write,
+the order, the facts, the version and the time, and stores the entries and steps without running a
+rule. [It pays for them later](./proving.md). This design holds what a device may call on the
+service, and the tables of its play. The offline game runs the same code in a worker, on its own
+file.
 
 ## Shape
 
 ```mermaid
 flowchart LR
-  D["device"] -->|"links in order"| P["play process"]
-  P -->|"checks, in one transaction"| S[("game tables")]
-  S -->|"unsettled entries"| V["prover process"]
-  V -->|"settled state, drops, pay"| S
-  S -->|"news in each reply"| D
+  D["device"] -->|"links in order"| O["the avatar's owner"]
+  O -->|"checks, in one transaction"| S[("game.db")]
+  O -->|"wakes"| P["settling"]
+  P -->|"XP, loot, a report"| S
+  O -->|"news in each reply"| D
 ```
 
 **A normal delivery.** The device knows that link 10 is stored, and has played a fight:
 
 1. It sends links 11 to 14 after link 10: the start, two steps and the close.
-2. The server locks the avatar, sees that link 10 is its last, checks each link and stores all four.
-   It takes 60 seconds of play off the account's time.
+2. The avatar's owner sees that link 10 is the last one, checks each link and stores all four. It
+   takes 60 seconds of play off the account's time.
 3. It answers `landed`, with link 14 as the last one stored. The reply gets lost.
 4. The device sends the same four again. The server already holds link 14, stores nothing, charges
    nothing and answers `landed`.
@@ -38,12 +39,12 @@ flowchart LR
 ### Delivering
 
 ```ts
-// @vers/contract-game
+// modules/play, in its contract
 
 await game.deliver({ avatarID, deviceID, historyID, afterID: '77ab…', links, plan: null });
 // → { lastStoredID: '9f2c…', planNumber: 3, news, outcome: { kind: 'landed' } }
 
-type Link =
+type ChainLink =
   | { readonly kind: 'entry'; readonly entry: Entry }
   | { readonly kind: 'step'; readonly step: Step };
 
@@ -52,7 +53,7 @@ interface DeliverInput {
   readonly deviceID: string;
   readonly historyID: string;
   readonly afterID: string | null; // the last link this device knows is stored; null before the first
-  readonly links: ReadonlyArray<Link>; // in the order they were made
+  readonly links: ReadonlyArray<ChainLink>; // in the order they were made
   readonly plan: Plan | null; // when it changed since the server last had it
 }
 
@@ -73,15 +74,22 @@ interface DeliverReply {
 }
 
 // "Taking a request" says when each reason applies
+type WaitReason = 'not-enough-time' | 'server-catching-up' | 'version-not-known-yet';
+type NeverReason =
+  | 'fact-lost'
+  | 'malformed'
+  | 'stage-too-long'
+  | 'version-expired'
+  | 'version-went-back';
 type HistoryEnd = 'avatar-deleted' | 'reset' | 'signed-out' | 'taken-over'; // qa:reset makes a 'reset'
 
 // deliver and openAvatar carry it
 interface News {
-  readonly settledID: string | null; // the last entry that is proved and paid
-  readonly newestGrantNumber: number; // 0 for none
+  // the last entry that is proved and paid. When it moves, a screen reads rewards and goods again
+  readonly settledID: string | null;
   // those that take new entries, the newest first. The live one's goodForMs is the full window
   readonly versions: ReadonlyArray<RulesVersion>;
-  readonly timeLeftMs: number; // simulated time that the account could deliver now
+  readonly timeLeftMs: number | null; // play that the account could deliver now. Null: no limit
   readonly isHeld: boolean; // an entry differed, so pay waits for a fix
   readonly askAgainMs: number | null; // null when nothing here can change without the device
 }
@@ -101,7 +109,7 @@ const MAX_STAGE_STEPS = 1_000;
 ### Signing in and out, and opening an avatar
 
 ```ts
-// @vers/contract-game
+// modules/play, in its contract
 
 const { signInNumber } = await game.createSignInNumber(); // higher than any the account had before
 await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
@@ -116,8 +124,8 @@ await game.leaveDevice({ deviceID, signInNumber, keep: [{ avatarID, historyID, l
 // what openAvatar answers, or { kind: 'not-your-device', storedIDs }. unsentIDs names entries alone
 interface OpenedAvatar {
   readonly kind: 'opened';
-  readonly mode: AvatarCore['mode'];
-  readonly rollID: string;
+  readonly name: string;
+  readonly way: 'self-found' | 'trade'; // in the avatars design
   readonly mapSeed: number;
   readonly historyID: string;
   readonly historyAfterID: string | null; // the link that this history began from
@@ -142,7 +150,7 @@ type LostPlay = { readonly fights: number; readonly playedMs: number };
 ### What the device reads
 
 ```ts
-// @vers/contract-game
+// modules/play, in its contract
 
 await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node records alone
 // as they are after lastStoredID: the settled ones, with each unsettled entry's puts laid over them
@@ -150,44 +158,60 @@ await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node recor
 //   | { kind: 'moved' }, when lastStoredID is no longer the last link
 await game.revealNodes({ avatarID, nodeIDs }); // → the RevealedNode of each one the avatar may see
 await game.readContent({ contentVersion }); // → ContentDocument
-await game.readGrants({ avatarID, afterNumber: 0 }); // → 100 at most, in number order
+await game.readRulesFile({ fileHash }); // → { source }. It never changes, so a browser may keep it
+await game.readRewards({ avatarID, afterEntryID: null }); // 100 at most, in the order they were paid
+// → [{ entryID: '9f2c…', xp: 195, items: [the sword] }]
 
-interface Grant {
-  readonly number: number; // counts up from 1 for each avatar
-  readonly id: string;
-  readonly kind: 'drop';
-  readonly items: ReadonlyArray<ItemRecord>; // opened
+// one for each paid close. Its items are those that the ledger moved under the batch with this entry's
+// ID as its key
+interface Reward {
+  readonly entryID: string;
+  readonly xp: number; // the change, which can be below 0
+  readonly items: ReadonlyArray<Item>;
+}
+```
+
+[The ledger](./ledger.md) holds what the avatar owns now.
+
+### Who is calling
+
+```ts
+// modules/play. PlayerCalls is every call above and those for avatars, each with a Player in front of
+// its input. The link fills it in, and no input names an account
+
+interface Player {
+  readonly accountID: AccountID; // online, from the player's token. Offline, made with the save
+  readonly sessionID: string | null; // evidence for a detector. Null offline
 }
 ```
 
 ### The tables
 
 ```sql
--- schema game. Only @vers/game-store opens it. IDs are text
-writers (account_id PRIMARY KEY, device_id, sign_in_number integer, -- the device that may write
-  issued_number integer,                      -- the last sign-in number given out
-  time_left_ms bigint, time_left_at timestamptz,
-  time_rate integer)                          -- 1; 20 for a QA account, as today
-chains (avatar_id PRIMARY KEY, account_id, roll_id, history_id,
-  tip_id, tip_entry_id, open_entry_id, link_count bigint,
-  settled_entry_id, settled_core jsonb, plan jsonb, grant_count integer,
-  last_link_at timestamptz,
-  due_at timestamptz,                         -- null when there's nothing to prove
-  lease_id, lease_until timestamptz, retry_count integer,
-  held_since timestamptz, hold_ended_at timestamptz) -- held_since is null when not held. The end stays
-histories (id PRIMARY KEY, avatar_id, started_at timestamptz,
-  end_reason, ended_at timestamptz)           -- a HistoryEnd
-entries (id PRIMARY KEY, avatar_id, history_id, position bigint, session_id,
-  entry jsonb, stated jsonb,                  -- entry leaves stated out. stated is null once settled
-  server_at timestamptz, void_at timestamptz)
-steps (history_id, id, PRIMARY KEY (history_id, id), -- a new history can hold the same step IDs
-  open_entry_id, position bigint, at_ms bigint, result, void_at timestamptz)
-records (avatar_id, kind, id, PRIMARY KEY (avatar_id, kind, id), value jsonb) -- settled ones
-grants (avatar_id, number integer, PRIMARY KEY (avatar_id, number), id UNIQUE, kind, items jsonb)
-revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed, contents_roll bigint)
-mismatches (id PRIMARY KEY, avatar_id, entry_id, differences jsonb, proved jsonb,
-  found_at timestamptz)
-format (number integer)                       -- the PLAY_FORMAT of what is stored
+-- in game.db, written by the owners in modules/play alone. IDs are TEXT, and other columns too unless
+-- they say. A name that ends in _json holds canonical JSON, and every table is STRICT
+play_writers (account_id PRIMARY KEY, device_id, sign_in_number INTEGER, -- the device that may write
+  issued_number INTEGER,                      -- the last sign-in number given out
+  time_left_ms INTEGER, time_left_at_ms INTEGER, -- time_left_ms is null with no limit
+  time_rate INTEGER)                          -- 1; 20 for a QA account
+play_avatars (id PRIMARY KEY, account_id, name, way, request_id, map_seed INTEGER,
+  created_at_ms INTEGER, deleted_at_ms INTEGER,
+  xp INTEGER, level INTEGER,                  -- as the last settled entry left them
+  history_id, tip_id, tip_entry_id, open_entry_id, link_count INTEGER,
+  settled_entry_id, settled_core_json, plan_json,
+  last_link_at_ms INTEGER,
+  held_at_ms INTEGER, hold_ended_at_ms INTEGER, -- held_at_ms is null when not held. The end stays
+  hold_json)                                  -- the entry that differed, and its differences
+play_histories (id PRIMARY KEY, avatar_id, started_at_ms INTEGER,
+  end_reason, ended_at_ms INTEGER)            -- a HistoryEnd
+play_entries (id PRIMARY KEY, avatar_id, history_id, position INTEGER, session_id,
+  entry_json, stated_json,                    -- entry_json leaves stated out. stated_json is null once settled
+  paid_xp INTEGER,                            -- null until settled
+  landed_at_ms INTEGER, void_at_ms INTEGER)
+play_steps (history_id, id, PRIMARY KEY (history_id, id), -- a new history can hold the same step IDs
+  open_entry_id, position INTEGER, at_ms INTEGER, result, void_at_ms INTEGER)
+play_records (avatar_id, kind, id, PRIMARY KEY (avatar_id, kind, id), value_json) -- settled ones
+play_revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed, contents_roll INTEGER)
 ```
 
 ## Taking a request
@@ -198,9 +222,9 @@ format (number integer)                       -- the PLAY_FORMAT of what is stor
 | ------------------------------------------------------------------------------------------------------ | --------------------------------- |
 | The app's number, in the `x-vers-app` header, is lower than the server's, or missing                   | `APP_OUTDATED`, status 426        |
 | It is higher                                                                                           | `SERVICE_UNAVAILABLE`             |
-| The session's account never had this avatar                                                            | `NOT_FOUND`                       |
-| The avatar's row in `avatars` is gone                                                                  | `history-ended`, `avatar-deleted` |
-| The account has no `writers` row, or the history was never stored                                      | `history-unknown`                 |
+| The caller's account never had this avatar                                                             | `NOT_FOUND`                       |
+| The avatar's `deleted_at_ms` is set                                                                    | `history-ended`, `avatar-deleted` |
+| The account has no `play_writers` row, or the history was never stored                                 | `history-unknown`                 |
 | The history has ended                                                                                  | `history-ended`, with its reason  |
 | Another device holds the account                                                                       | `history-ended`, `taken-over`     |
 | The request has no links, and the server holds `afterID`                                               | `landed`                          |
@@ -221,23 +245,32 @@ land, and keeps those before it:
 | The same, with everything earlier settled                                                                                                                                                                                                                      | `never`, `fact-lost`            |
 | The account has less time left than the entry's `playedMs`                                                                                                                                                                                                     | `wait`, `not-enough-time`       |
 
+[The versions design](./rules-versions.md#the-bucket-and-the-table) has the tables of versions,
+rules files and content.
+
 `fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. A plan is
 stored when its number is higher than the stored one, whether or not the links land. A request holds
 at most 500 links and 256 KiB of canonical JSON.
 
 ## Constraints
 
-**Locks:**
+**Writing:**
 
-- Every write locks the `chains` rows it needs in order of avatar ID, then the `writers` row, then
-  the `avatars` row. It reads the time left only after its lock on `writers`.
-- No lock is held during a replay, or during a call to another service.
+- `deliver`, `openAvatar` and `revealNodes` each take one turn on
+  [the avatar's owner](./services.md), and save before they answer. `takeDevice` and `leaveDevice`
+  take a turn on every avatar of the account at once, in one transaction.
+- The time left and the device that may write belong to the account, so no avatar's owner remembers
+  them. Each transaction reads them from `play_writers`, so two avatars can't spend the same time.
+- Before its turn, a call reads which revealed nodes it needs, and asks the `keys` service for their
+  keys. In its turn, it checks again that the settled clears allow each one.
+- When an entry lands, the call wakes [settling](./proving.md#constraints) for that avatar.
 
 **Facts and steps:**
 
 - `revealNodes` gives a node when the settled clears allow it, by today's rule. Delivery makes a
-  missing reveal again by the same rule. A revealed node never changes, even after its secret is
-  replaced.
+  missing reveal again by the same rule. A revealed node never changes, even after its root is
+  replaced. When the `keys` service doesn't answer, a link that needs a missing reveal gets `wait`,
+  with `server-catching-up`.
 - The server stores the steps of an open stage so that the player's next device carries on from
   them, and so that a fight that differs shows at which wave. They are deleted once the stage
   settles, because a replay makes them again. The entries are enough to say what was stored: they
@@ -250,10 +283,11 @@ at most 500 links and 256 KiB of canonical JSON.
 
 **Time:**
 
-- Each account has one meter of simulated time. It fills as fast as real time passes, up to 24
-  hours, and starts at one minute. An entry's `playedMs` is taken off as it lands. Steps cost
-  nothing. `takeDevice` sets the rate to 20 when one of the account's avatars is a QA one, and 1
-  otherwise.
+- Online, each account has one meter of simulated time. It fills as fast as real time passes, up to
+  the `dayLimitMs` that [the game was started with](./services.md#starting-and-stopping), and starts
+  at one minute. With no limit, no entry is refused for its time. An entry's `playedMs` is taken off
+  as it lands. Steps cost nothing. `takeDevice` sets the rate to 20 when one of the account's
+  avatars is a QA one, and 1 otherwise.
 - Play that is voided gives no time back.
 
 **Who may write:**
@@ -263,7 +297,7 @@ at most 500 links and 256 KiB of canonical JSON.
   names goes on instead of a new one in two cases:
   - it is still the avatar's live one;
   - the server never stored it, as after a restore, and `afterID` is the avatar's last link. The
-    server makes the chain if there's none.
+    server starts the avatar's chain there when it has none.
 - `takeDevice` works when its number is above the last one that took the account, or is that number
   and the same device still holds it. Otherwise it answers `later-sign-in-won`. A number that was
   never given out is bad input.
@@ -277,8 +311,8 @@ at most 500 links and 256 KiB of canonical JSON.
 - `leaveDevice` ends every history of the account. One in `keep` ends at the link named, or at a
   later one that has settled, and its own later links are void. A null `lastStoredID` means that
   none of its links was known to be stored. Leaving an avatar out of `keep` voids nothing.
-- `openAvatar` makes the chain and first history of an avatar that has none.
-- Every other call for a deleted avatar answers `NOT_FOUND`. The `game` rows stay.
+- `openAvatar` makes the first history of an avatar that has none.
+- Every other call for a deleted avatar answers `NOT_FOUND`. Its rows stay.
 
 **Metrics:**
 
@@ -286,27 +320,27 @@ at most 500 links and 256 KiB of canonical JSON.
 
 ## Tests
 
-Every case in this table passed on real IndexedDB and Postgres, in a small copy of this design. Make
-each one a test against the real handlers, in the play simulator or on Postgres.
+Make each of these a test against the real handlers, on a file or in the play simulator.
 
-| Case                                                           | What must hold                                             |
-| -------------------------------------------------------------- | ---------------------------------------------------------- |
-| A reply is held, the tab closes, and another device takes over | The fight pays once, and nothing lands from the old device |
-| A reveal is missing after good play                            | The entries before it land and pay                         |
-| A takeover meets a delivery on the same account                | Both finish, with no deadlock                              |
-| A sign-out arrives after the same device signed in again       | `later-sign-in-won`, and no play is void                   |
-| A sign-out voids steps, and the same fight is played again     | The steps land                                             |
-| The old device opens an avatar after a takeover                | `not-your-device`                                          |
-| A paid fight's reply is lost, then the history ends            | `lastStoredID` or `storedIDs` names it                     |
+| Case                                                           | What must hold                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------- |
+| A reply is held, the tab closes, and another device takes over | The fight pays once, and nothing lands from the old device  |
+| A reveal is missing after good play                            | The entries before it land and pay                          |
+| A takeover meets a delivery on the same account                | The delivery lands whole before it, or gets `history-ended` |
+| A sign-out arrives after the same device signed in again       | `later-sign-in-won`, and no play is void                    |
+| A sign-out voids steps, and the same fight is played again     | The steps land                                              |
+| The old device opens an avatar after a takeover                | `not-your-device`                                           |
+| A paid fight's reply is lost, then the history ends            | `lastStoredID` or `storedIDs` names it                      |
 
-**No run has tested these rules. Write their tests before the code that needs them:**
+**Write these before the code that needs them:**
 
 - Two avatars of one account deliver at once, and can't spend the same time.
 - A late copy of `takeDevice` arrives after that device left, and changes nothing.
 - After a restore, an empty request gets `resend` when the server lacks `afterID`.
 - A laptop's open entry and steps land, and the reply is lost. A phone then closes that fight, and
   it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
-- Settling and opening an avatar keep the lock order.
+- The `keys` service is down: links that need no new reveal land, and the others wait.
+- With no limit, a month of play lands and pays.
 - `leaveDevice` gives each of its answers, and `left` names a later entry that stayed.
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
 - A server restored to before a takeover answers `history-unknown`, and then takes that history
@@ -315,43 +349,29 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 
 ## Build steps
 
-1. **Try the risky parts.** Write throwaway code for the time meter and the lock order, on real
-   Postgres and a simulated clock. Run two avatars delivering at once, with takeovers, sign-outs and
-   settlements in random orders, and the [device's worked example](./device.md#time-by-example). On
-   real IndexedDB, try
-   [which write owns which field](./device-store.md#which-write-owns-which-field), with replies,
-   links and clock changes for two avatars in random orders. Correct these docs from what it finds.
-   The tables are settled only then.
-2. **Take play.** Add the contract, the tables, `@vers/game-store`, and the `game` service with its
-   play process and every call but `leaveDevice`. Test what is stored and voided, and leave what is
-   paid to the prover's steps. The tables reach production empty, and the service stays out of
-   `deploy.config.ts` until [the switch](./README.md#switching-the-game-over). Only tests and the
-   simulator call it, and an agent drives it once [the device's first step](./device.md#build-steps)
-   lands.
-3. **End histories.** Add `leaveDevice`, and test its handler directly.
-4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
-   lease, copy in each `content_versions` row that the backup lacks, and replace the whole
-   `rules_versions` table, so that one version is live. Take both from the database as it was before
-   the restore, which the runbook keeps. When the backup is from before a wipe, run the `migrate`
-   job again, which wipes the old play.
+1. **Take play from one device.** Add the contract, the tables, `openAvatar`, `revealNodes`,
+   `createSignInNumber`, `takeDevice` and `deliver`, with `landed` and `resend`. Land it with
+   [the first proving step](./proving.md#build-steps), so that a fight sent twice pays once.
+2. **Refuse what can't land.** Add every check in the two tables above and the time meter, with a
+   test for each row.
+3. **Change device.** Add histories that end, a takeover and `leaveDevice`.
+4. **Come back from a restore.** Test the restored servers above. A restored `game.db` can lack the
+   newest rules versions, so the restore adds each missing version, its file and its content before
+   the service starts, and leaves one version live.
 
 ## Decisions
 
-- **Whatever the server gives is a grant, and it counts only when the device accepts it.** Later
-  play then never depends on something the device hasn't seen.
+- **The device writes the chain, and the server adds nothing to it.** Later play then never depends
+  on something the device hasn't seen.
 
 ## Designer's calls and assumptions
 
-- **Delivery runs no rules.** A false entry is caught at proving instead of at the door. Turned
-  down: checking builds on arrival, which today rebuilds the avatar in a second place.
-- **The game service gives out sign-in numbers.** Turned down: the session service, which would then
-  need to know about devices.
-- **The server takes one app number.** An older app keeps its play and updates. Turned down: support
-  for older apps, which keeps old shapes alive.
-- **`openAvatar` sends no item records.** No rule reads one until gear, and a day's play can drop
-  thousands. The server stores them all.
-- **A stage has 1,000 steps at most.** Today's waves take about 12 seconds each, so 2 hours holds
-  about 600.
+- **Delivery runs no rules.** A false entry is caught when it is proved.
+- **The game service gives out sign-in numbers,** so `accounts` knows nothing of devices.
+- **The day's limit is a value that the game is started with.** Offline it is null, and no rule asks
+  which version it runs in.
+- **The server takes one app number.** An older app keeps its play and updates.
+- **A stage has 1,000 steps at most.** A wave takes about 12 seconds, so 2 hours holds about 600.
 
 ## Accepted risks
 
@@ -365,20 +385,15 @@ each one a test against the real handlers, in the play simulator or on Postgres.
 
 ## Builder decides
 
-- The indexes, column nullability, page sizes, and how the tables' rows are typed. No `game` table
-  cascades from `avatars` or `users`.
+- The indexes, column nullability, page sizes, and how the tables' rows are typed. Deleting an
+  avatar deletes no row.
 - The value of `askAgainMs` while play is unsettled, within 1 to 10 seconds, and of `retryAfterMs`.
 
 ## Out of scope
 
-- Gear, crafts, selling and gifts. Each adds a kind of grant and uses an `accept` entry, which
-  refuses a grant already accepted. A paid craft must reach the device before waiting drops do.
+- [How an avatar is made, named and deleted](./avatars.md), and which economy it joins.
+- Gear. A worn item reaches the chain as a fact, as a revealed node does.
 
 ## Open questions
 
-Each is for the owner, when its part is built.
-
-- **Does a Trade craft wait for all unsettled play, or only what it touches?** No crafts until then.
-- **Can a Self-Found avatar discover map offline?** Until then the settled clears decide each
-  reveal.
-- **Must loot be claimed in town?** Until then nothing claims it, and no item can be used.
+None.
