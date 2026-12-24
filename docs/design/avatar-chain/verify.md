@@ -5,8 +5,9 @@ agent still has to use it as a player would, and try to lose something. `bun ver
 two more targets: `simulator`, which holds the new core and needs no browser, and `workshop`, for
 [the workshop's CLI](./workshop.md).
 
-`bun verify` finds faults and keeps none. Whatever an agent breaks becomes a test, as
-[the steps below](#what-an-agent-breaks-becomes-a-test) say.
+Turn whatever an agent breaks into a test, by
+[the steps below](#what-an-agent-breaks-becomes-a-test). A verdict from `bun verify` proves nothing
+later.
 
 ## Shape
 
@@ -57,7 +58,7 @@ bun verify simulator read-player
 - The target gives no driver a config, so the browser, database and game commands refuse on it. Its
   own commands refuse on every other target.
 - Add one feature map to the `verify` skill for each part that lands, such as playing with no
-  connection. A map says how to reach the part. It never lists results to check.
+  connection. In a map, say how to reach the part, and list no results to check.
 
 ## Contracts
 
@@ -97,7 +98,7 @@ interface DeviceView {
 }
 
 type Step =
-  // …existing kinds, which every command but these two maps to
+  // …existing kinds, one or more for each other command that changes the world
   { readonly kind: 'keep-backup' } | { readonly kind: 'restore-backup' };
 ```
 
@@ -145,8 +146,8 @@ A saved file holds `{ seed, broke, steps }`.
 3. When a rule breaks, it takes the first one in the table's order. It drops steps for as long as
    that same rule breaks, and writes the file.
 4. Each file has a test of its own, which expects every rule to hold, so it fails until the fault is
-   fixed. The file stays. A file that takes over 3 seconds to play goes to a slow folder, whose
-   tests run on `main` alone, outside the limit of 5 seconds for a test.
+   fixed. The file stays. A file that takes over 3 seconds to play goes to a slow folder. A job on
+   `main` alone runs its tests, outside the limit of 5 seconds for a test.
 5. When no rule breaks, the command writes nothing, and says so. The agent then adds the rule that
    is missing, or writes an ordinary test with the steps from `read-steps` and the result that
    should have held.

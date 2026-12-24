@@ -2,8 +2,8 @@
 
 A rules version is everything that can change a result, under one number. Its code is one built file
 that never changes, and the device and the server run the same rules from it. Read here how a
-version is made and kept, and how each side runs it. [The workshop](./workshop.md) covers how the
-owner changes a number in the content. Find the entry and the `RulesFiles` port in the
+version is made and kept, and how each side runs it. To change a number in the content, use
+[the workshop](./workshop.md). Find the entry and the `RulesFiles` port in the
 [overview](./README.md).
 
 ## Shape
@@ -169,7 +169,7 @@ new number at an older file.
 - Each one reads the live row before its checks. In one transaction, it then sets `replaced_at` on
   that row and inserts the next number. When that row is no longer live, it writes nothing.
 - A release that loses says so in its log, and starts again from its fourth action.
-- A publish names the live row that its check used. One that loses prints the version that went
+- A publish names the live rows that its check used. One that loses prints the version that went
   live, and the owner runs it again.
 - A pulled file names the content version that was live when it was pulled, even when it holds an
   older one's content. When another publish has replaced that live version, the publish refuses the
@@ -279,9 +279,9 @@ Main works after each step. The first five change today's model, and the sixth n
      of recorded item rolls and node contents takes its place.
    - Add [the workshop](./workshop.md#build-steps), with its fight commands, and with its content
      commands in place of today's `content:publish`. Publishing numbers the version, and refuses a
-     stale file in the transaction that moves today's pointer. Until the switch, the check plays
-     today's fight, and stops each one at 30 minutes of play. The owner makes the database role and
-     the 1Password item that a publish needs.
+     stale file in the transaction that moves today's pointer. The check plays today's fight, and
+     stops each one at 30 minutes of play. The owner makes the database role and the 1Password item
+     that a publish needs.
    - Add [the `workshop` target](./verify.md#check-the-workshop) to `bun verify`.
    - Show the running fight's content version in the status line that says what is saved, from the
      fight's first moment. Take it from the fight's own activity, never from the map or the live
@@ -296,15 +296,17 @@ Main works after each step. The first five change today's model, and the sixth n
    bundle. Run today's corpus, the item rolls and the map nodes in every place in the table above,
    and `@vers/chain`'s fixture of entries once that package exists.
 4. **Build and store a file** from today's entry point. Its hash becomes the `sim_versions` value,
-   in place of the hash of a second build. Provider apps still replay old versions.
+   in place of the hash of a second build. Provider apps still replay old versions. The file also
+   exports the function that plays one whole fight for
+   [the publish's check](./workshop.md#constraints), which plays the stored file from here on.
 5. **Load files in today's checker.** Run each replay in a thread, from the bucket's file. Then
    delete the provider apps, their deploy step and their contract. The replay stays inside today's
    transaction until today's path is deleted.
 6. **Ship the avatar's rules.** Build the file from `@vers/rules-bundle`, add `rules_versions`, and
-   play the shared chains in every place in the table. The release now runs the content check with
-   the rules file, and a publish moves today's content pointer in the same transaction as the row.
-   The owner publishes the first content with activities. Nothing plays under it until
-   [the game switches over](./README.md#switching-the-game-over).
+   play the shared chains in every place in the table. The release and a publish now run the content
+   check with the rules file too, and a publish moves today's content pointer in the same
+   transaction as the row. The owner publishes the first content with activities. Nothing plays
+   under it until [the game switches over](./README.md#switching-the-game-over).
 7. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
    device design wires them in.
 
