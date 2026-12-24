@@ -343,9 +343,10 @@ play by none of it before the switch. A changed engine file is a new version.
    Bun, and in each place that "Make the rules portable" has set up. Tag it `rules` once that
    exists.
 4. **Add `createStage`** to `@vers/idle-core`, on `createSimulation`, whose `run` call is
-   synchronous. Compare it with every fight in today's corpus that ends, each started from the RNG
-   state in its own `started` checkpoint. Check the end, last checkpoint `time`, kill XP and drop
-   count. Give the snapshot that the fight's screen draws. After the switch,
+   synchronous. Take life and damage in thousandths, and convert them inside it. Give the outcome
+   its `cause`, `death` or `time-limit`. Compare it with every fight in today's corpus that ends,
+   from the RNG state in its `started` checkpoint. Check the end, last checkpoint `time`, kill XP
+   and drop count. Give the snapshot that the fight's screen draws. After the switch,
    [another engine](./engine.md#build-steps) replaces `createSimulation` and this check.
 5. **Move the content schema** here, and add an optional `activities` field to it, a list of
    policies with unique IDs. Documents already stored still parse. The rules answer

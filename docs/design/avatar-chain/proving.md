@@ -25,7 +25,7 @@ entry is held, every later entry of that avatar waits.
 
 ### Playing entries in a thread
 
-The threads are [the ones that the versions design adds](./rules-versions.md#the-servers-threads).
+The threads keep [the contract in the versions design](./rules-versions.md#the-servers-threads).
 
 ```ts
 // the game service, on its threads. foldEntries is the service's own code
@@ -190,9 +190,10 @@ They follow the second step of [the delivery design](./delivery.md#build-steps).
 for leasing, settling and holding to `@vers/game-store`.
 
 1. **Prove, pay and hold.** Add the prover process, its threads and settlement, the second run, the
-   hold, the metrics and the alerts. With the device's first step, the simulator then plays a whole
-   fight, and an agent drives it with [`bun verify`](./verify.md#the-commands). The hold can't wait
-   for the live game, where a mismatch would stop the owner's pay and tell nobody.
+   hold, the metrics and the alerts. The threads load the rules file in the service's own binary.
+   With the device's first step, the simulator then plays a whole fight, and an agent drives it with
+   [`bun verify`](./verify.md#the-commands). The hold can't wait for the live game, where a mismatch
+   would stop the owner's pay and tell nobody.
 2. **Add `bun holds`,** on the live game.
 
 ## Decisions

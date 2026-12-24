@@ -1,8 +1,8 @@
 # Break the new core with `bun verify`
 
-The new core has no screen until late in the build, and players never reach it before the switch. An
-agent still has to use it as a player would, and try to lose something. `bun verify` therefore gets
-two more targets: `simulator`, which holds the new core and needs no browser, and `workshop`, for
+The new core has no screen until just before the switch. An agent still has to use it as a player
+would, and try to lose something. `bun verify` therefore gets two more targets before the switch:
+`simulator`, which holds the new core and needs no browser, and `workshop`, for
 [the workshop's CLI](./workshop.md).
 
 Turn whatever an agent breaks into a test, by
@@ -37,23 +37,23 @@ bun verify simulator read-player
 bun verify simulator blast --minutes 5
 ```
 
-| Command                             | What it does                                                             | Lands with    |
-| ----------------------------------- | ------------------------------------------------------------------------ | ------------- |
-| `open-tab`, `close-tab`             | The same as a player                                                     | device step 1 |
-| `start-fight`, `leave-fight`        | The same as a player, and prints the device's answer, a refusal included | device step 1 |
-| `set-connection --to off`           | Cuts the device's connection, or brings it back with `on`                | device step 1 |
-| `pass-time --minutes 30`            | Moves the clock, for the devices and the server                          | device step 1 |
-| `settle`                            | Lets the prover check and pay for what has landed                        | device step 1 |
-| `read-player`                       | Prints what the server paid, and what each device shows and has said     | device step 1 |
-| `read-steps`, `save-steps --name x` | Prints what was done so far, or saves it as a test                       | device step 1 |
-| `lose-reply`, `delay-reply`         | Loses the next reply, or holds it until the step after next              | device step 1 |
-| `ship-update --part content`        | Makes new content live, or new rules with `rules`                        | device step 1 |
-| `settle --provers 2`                | Runs two provers at once                                                 | device step 1 |
-| `blast --minutes 5`                 | Plays random orders of all of these, in worlds of its own                | device step 1 |
-| `kill-tab --after-saves 2`          | Ends the tab part-way through its work, during a save                    | device step 1 |
-| `sign-in --device phone`            | Takes over from the laptop, which ends the laptop's play                 | device step 1 |
-| `sign-out`                          | The same as a player                                                     | device step 3 |
-| `keep-backup`, `restore-backup`     | Copies the server's database, and later puts the copy back               | device step 3 |
+| Command                             | What it does                                                             | Lands with                                       |
+| ----------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
+| `open-tab`, `close-tab`             | The same as a player                                                     | device step 1                                    |
+| `start-fight`, `leave-fight`        | The same as a player, and prints the device's answer, a refusal included | device step 1                                    |
+| `set-connection --to off`           | Cuts the device's connection, or brings it back with `on`                | device step 1                                    |
+| `pass-time --minutes 30`            | Moves the clock, for the devices and the server                          | device step 1                                    |
+| `settle`                            | Lets the prover check and pay for what has landed                        | device step 1                                    |
+| `read-player`                       | Prints what the server paid, and what each device shows and has said     | device step 1                                    |
+| `read-steps`, `save-steps --name x` | Prints what was done so far, or saves it as a test                       | device step 1                                    |
+| `lose-reply`, `delay-reply`         | Loses the next reply, or holds it until the step after next              | device step 1                                    |
+| `ship-update --part content`        | Makes new content live, or new rules with `rules`                        | device step 1                                    |
+| `settle --provers 2`                | Runs two provers at once                                                 | device step 1                                    |
+| `blast --minutes 5`                 | Plays random orders of all of these, in worlds of its own                | device step 1                                    |
+| `kill-tab --after-saves 2`          | Ends the tab part-way through its work, during a save                    | device step 1                                    |
+| `sign-in --device phone`            | Takes over from the laptop, which ends the laptop's play                 | device step 1                                    |
+| `sign-out`                          | The same as a player                                                     | device step 1; losing unsent play, device step 3 |
+| `keep-backup`, `restore-backup`     | Copies the server's database, and later puts the copy back               | device step 3                                    |
 
 - A command is absent until its step lands. Without `--device`, a command acts on the laptop.
 - The target's app is one process in `@vers/play-simulator`, on this machine alone. It holds one

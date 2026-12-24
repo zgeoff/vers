@@ -245,8 +245,8 @@ back by the same hour, so play goes on at once.
 **When play is lost:**
 
 - **The device removes unsent play only when a sign-out finished, or when the server's own answer
-  ended that history.** Those answers are `never`, `history-ended`, a `resend` that it can't meet,
-  and a sign-in that gives the avatar another history.
+  refused that play or ended its history.** Those answers are `never`, `history-ended`, a `resend`
+  that it can't meet, and a sign-in that gives the avatar another history.
 - An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
   the play, and asks for a sign-in when the session is gone.
 - When an answer ends a history, the device marks the avatar, opens it at once and saves the
@@ -348,11 +348,12 @@ Players get the first two steps at [the switch](./README.md#switching-the-game-o
    It needs the server to [take play](./delivery.md#build-steps) and
    [pay for it](./proving.md#build-steps). Until step 3:
    - When the server ends a history, save the mark, open the avatar again and go on from the
-     server's state. Tell the player that unsent play was lost, with no count.
+     server's state. Save a notice that unsent play was lost, with no count.
    - Sign out only once everything is sent. With no connection, say that signing out has to wait.
 2. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
    no player can open. It plays against a mock `game` service, with one test through the web app's
-   proxy, which gains `game`. The switch comes next.
+   proxy, which gains `game`. The service's address stays optional there until the switch, which
+   comes next.
 3. **Lose nothing,** on the live game. Add notices with their counts, `leaveDevice`, a restored
    server and the version warning, with the cases above. Add each call of today's world that has a
    match here, with its [`bun verify` command](./verify.md#the-commands), and run today's scenarios

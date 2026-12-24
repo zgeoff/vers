@@ -241,7 +241,7 @@ at most 500 links and 256 KiB of canonical JSON.
 - The server stores the steps of an open stage so that the player's next device carries on from
   them, and so that a fight that differs shows at which wave. They are deleted once the stage
   settles, because a replay makes them again. The entries are enough to say what was stored: they
-  are kept for good, a stored close stands for every step before it, and lost play is counted in
+  are kept until a wipe, a stored close stands for every step before it, and lost play is counted in
   entries.
 - `isCleared` stays in every shape of a node's record, because `revealNodes` reads it without the
   rules.
@@ -324,13 +324,16 @@ each one a test against the real handlers, in the play simulator or on Postgres.
    The tables are settled only then.
 2. **Take play.** Add the contract, the tables, `@vers/game-store`, and the `game` service with its
    play process and every call but `leaveDevice`. Test what is stored and voided, and leave what is
-   paid to the prover's steps. Only tests and the simulator call it, and an agent drives it once
-   [the device's first step](./device.md#build-steps) lands.
+   paid to the prover's steps. The tables reach production empty, and the service stays out of
+   `deploy.config.ts` until [the switch](./README.md#switching-the-game-over). Only tests and the
+   simulator call it, and an agent drives it once [the device's first step](./device.md#build-steps)
+   lands.
 3. **End histories.** Add `leaveDevice`, and test its handler directly.
 4. **Recover.** Add these to the database restore runbook, before the service starts: clear every
    lease, copy in each `content_versions` row that the backup lacks, and replace the whole
    `rules_versions` table, so that one version is live. Take both from the database as it was before
-   the restore, which the runbook keeps.
+   the restore, which the runbook keeps. When the backup is from before a wipe, run the `migrate`
+   job again, which wipes the old play.
 
 ## Decisions
 

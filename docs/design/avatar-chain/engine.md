@@ -285,14 +285,14 @@ Main works after each step, and players see none of it until the third.
    needs nothing that isn't on main, so it can start at once.
 2. **Add stats, modifiers and reactions,** [the report](#the-report-of-a-fight), the test that adds
    kinds, the count of work, and a corpus of its own: each fight in today's, played once as a stage.
-3. **Put it behind `createStage`, in place of today's engine,** with the outcome's cause, and
-   thousandths in `Build` and the encounter. Make the content check fail on `event-limit`. Add the
-   fields that need the report to [the workshop](./workshop.md#build-steps), so an agent can ask why
-   a build lost, hit by hit. When you reach the timing run, ask the owner for the Fly machine. Until
-   then, the event limit stands on the trial's numbers.
+3. **Put it behind `createStage`, in place of today's engine,** with `event-limit` as a third cause.
+   Make the content check fail on `event-limit`. Add the fields that need the report to
+   [the workshop](./workshop.md#build-steps), so an agent can ask why a build lost, hit by hit. When
+   you reach the timing run, ask the owner for the Fly machine. Until then, the event limit stands
+   on the trial's numbers.
    - This step ships to the live game, after [the switch](./README.md#switching-the-game-over).
-   - Raise the core's `shape` and [`PLAY_FORMAT`](./README.md#wiping-saved-avatars), because an open
-     stage's life changes its unit. The release then wipes every avatar.
+   - Raise the core's `shape` and [`PLAY_FORMAT`](./README.md#wiping-saved-avatars), because hits
+     and rolls change, so an open stage can't go on. The release then wipes every avatar.
    - Record the shared chains again. This replaces the avatar's rules' comparison of `createStage`
      with today's corpus.
    - Raise `LOWEST_APP_NUMBER` if its test asks.

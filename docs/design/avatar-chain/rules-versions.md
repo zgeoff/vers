@@ -96,6 +96,7 @@ CREATE TABLE rules_versions (
   content_version   text NOT NULL,
   key_version       integer NOT NULL,
   lowest_app_number integer NOT NULL,    -- from the file's results
+  play_format       integer NOT NULL,    -- it takes play only while the format table holds this number
   created_at        timestamptz NOT NULL,
   replaced_at       timestamptz          -- null for the current one
 );
@@ -146,11 +147,14 @@ The author of a change never picks a number, and never edits a released file.
 1. In the PR, CI builds the file and plays the shared chains with it. A chain whose recorded result
    or refusal differs fails the check, until the author runs `bun run rules:record` and commits the
    new results.
-2. On main, the release builds the file once. When its hash is the current one, it stops here.
+2. On main, the release builds the file once. When its hash and
+   [`PLAY_FORMAT`](./README.md#wiping-saved-avatars) are those of the live row, it stops here.
 3. It uploads the file and its results to the bucket, under the hash.
 4. The server loads the file from the bucket, and plays the shared chains in its own binary.
 5. The release runs [the content check](./workshop.md#changing-a-number-in-the-content) on the live
-   content with the new file, and then adds a row. The version is now live. Until
+   content with the new file. Everything up to here runs before the `migrate` job, so a failure
+   stops the release before a wipe.
+6. Once the new apps are deployed, the release adds a row. The version is now live. Until
    [the switch](./README.md#switching-the-game-over), the release adds no row.
 
 **The app number.** `@vers/rules-bundle` holds `LOWEST_APP_NUMBER`. The author raises it when an
@@ -158,8 +162,8 @@ older app can't use the file, because a function of `Rules` changed or it needs 
 A test fails when those functions change and the number doesn't. The release copies it to the row.
 
 **Undoing a bad rule.** The author reverts the rule in source. That makes a new file and a new
-number, by the same five actions. When the bad rule raised `PLAY_FORMAT`, the revert raises it
-again. The release never points a new number at an older file.
+number, by the same actions. When the bad rule raised `PLAY_FORMAT`, the revert raises it again. The
+release never points a new number at an older file.
 
 **Publishing content or replacing a key** adds a row alone, with the current file.
 
@@ -167,7 +171,7 @@ again. The release never points a new number at an older file.
 
 - Each one reads the live row before its checks. In one transaction, it then sets `replaced_at` on
   that row and inserts the next number. When that row is no longer live, it writes nothing.
-- A release that loses says so in its log, and starts again from its fourth action.
+- A release that loses says so in its log, and starts again from its content check.
 - A publish names the live row that its check used. One that loses prints the version that went
   live, and the owner runs it again.
 - A pulled file names the content version that was live when it was pulled, even when it holds an
@@ -203,6 +207,8 @@ again. The release never points a new number at an older file.
   [`PLAY_FORMAT`](./README.md#wiping-saved-avatars) and a wipe.
 - A version's days start when another replaces it, so the live version never ends by its own date.
   They last `versionWindowDays`, which is 3.
+- Only a version whose `play_format` is the stored number takes play, so
+  [a wipe](./README.md#wiping-saved-avatars) ends every older one at once.
 - After its days are up, a version opens no new stage and takes no other new entry. The steps and
   the close of a stage that opened in time are still taken, proved and paid. For a held avatar, the
   days [don't run out](./proving.md#constraints).
@@ -261,8 +267,7 @@ They prove that one file gives one answer, in each of these places:
 Main works after each step. The first two change today's game, and the third needs every step of
 [the avatar's rules](./avatar-rules.md#build-steps).
 
-1. **Publish content without a release.** This needs only the fix that keeps the live version from
-   ending by its date, and may stack on that fix's pull request. Today's code refuses content newer
+1. **Publish content without a release.** This waits for nothing. Today's code refuses content newer
    than a constant that each release copies, and rolls items from a table with a line for each
    content version.
    - Use the one draw order for every content version, and delete that table.
@@ -287,8 +292,9 @@ Main works after each step. The first two change today's game, and the third nee
    bundle. Run today's corpus, the item rolls and the map nodes in every place in the table above,
    and `@vers/chain`'s fixture of entries once that package exists.
 3. **Build the avatar's rules into a file** from `@vers/rules-bundle`, and play the shared chains in
-   every place in the table. The release stores the file in the bucket and loads it in the server's
-   binary. Add the threads, and `rules_versions`, which stays empty until
+   every place in the table. The release stores the file in the bucket, and plays the chains in a
+   small compiled test binary until [the prover's first step](./proving.md#build-steps) adds the
+   threads. Add `rules_versions`, which stays empty until
    [the game switches over](./README.md#switching-the-game-over).
 4. **Add the `RulesFiles` port,** its contract tests and its adapters for disk and the browser. The
    device design wires them in.
@@ -330,8 +336,8 @@ Main works after each step. The first two change today's game, and the third nee
   map nodes matched Bun's in the Hermes 0.13 release, after their syntax was lowered and the two
   missing built-ins were added. No released file, avatar rule or schema has run there, and neither
   has the newer Hermes that current React Native ships. Check today's rules on a build of that newer
-  engine in "Make the rules portable", and the shared chains in "Ship the avatar's rules". If it
-  differs, no app ships on it until it matches, and browsers aren't affected.
+  engine in "Make the rules portable", and the shared chains in "Build the avatar's rules into a
+  file". If it differs, no app ships on it until it matches, and browsers aren't affected.
 
 ## Accepted risks
 

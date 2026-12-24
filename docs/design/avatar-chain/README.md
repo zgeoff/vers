@@ -69,7 +69,7 @@ Build them in this order:
 8. The rest, on the live game:
    1. [The agent that plays after each release](./verify.md#after-each-release), then proving's
       second step.
-   2. Delivery's third step, the device's third and delivery's fourth.
+   2. Delivery's third and fourth steps, then the device's third.
    3. The device's fourth step, which opens the game with no connection.
    4. [The engine's](./engine.md#build-steps) third step. Its first two wait for nothing, and can
       run beside any part above.
@@ -92,13 +92,29 @@ can be wiped. Merge it once [the blast](./verify.md#the-blast) has passed its ba
    the roster, sign-in and sign-out. The rewards list reads `readGrants`. After a run ends with no
    connection, the list says that rewards wait for a connection, and tries again when the connection
    returns. The result says when a fight ran too long. Remove the speed control for QA.
-2. Delete the activity and replay services, their contracts, the old worker and outbox, today's
-   simulator world and engine, the checkpoint archive and the old deploy steps. Move the load
-   harness, the QA commands and the browser tests to the new calls. `qa:reset` ends each avatar's
-   history, so a tab that is still open tells the player that its unsent play was lost. The workshop
-   now plays the avatar's rules. The release starts adding rows to `rules_versions`.
-3. Write one migration. It wipes every avatar, drops the old tables, the time meter and the
-   auto-retry column on `avatars`, and widens `avatars.xp` to `bigint`. Accounts stay.
+2. Delete the activity and replay services, their contracts, the old worker and outbox, the
+   checkpoint archive, both daily retention sweeps and the old deploy steps. Keep
+   `createSimulation`, which `createStage` runs on until the engine's third step. In the simulator,
+   delete only the world that runs the old services. Keep its interface and scenarios until the
+   device's third step has moved them, and keep the chaos steps and the shrinking. Move the load
+   harness, the restore drill, the QA commands, the call that makes a QA account and the browser
+   tests to the new calls. `qa:reset` ends each avatar's history, so a tab that is still open tells
+   the player that its unsent play was lost. The workshop now plays the avatar's rules. The release
+   and each publish start adding rows to `rules_versions`.
+3. Write one migration, and add [the wipe](#wiping-saved-avatars) to the `migrate` job. No number is
+   stored yet, so this release wipes every avatar. Accounts stay. The game is down from the
+   migration until the release adds the first row to `rules_versions`.
+   - **Drop** `activities`, `activity_chains`, `activity_checkpoints`, `avatar_grants`,
+     `avatar_items`, `sim_versions` and `content_current`. Drop `sim_budget_ms`, `sim_metered_at`
+     and `failure_action` from `avatars`, and widen `avatars.xp` to `bigint`.
+   - **Keep** `avatars`, `active_avatars`, `content_versions`, `releases`, `users`, `sessions`,
+     `verifications`, `pending_transactions`, `consumed_transaction_tokens` and `step_up_grants`.
+     `rules_versions` and [the `game` tables](./delivery.md#the-tables) are there already, and
+     empty.
+   - The first row of `rules_versions` takes the newest row of `content_versions`. That is the live
+     content, because every publish adds one.
+   - Let the role that publishes add to `rules_versions`, and let the read-only role read the `game`
+     tables. Today it reads `public` alone.
 4. Have the new app delete the old game's database in the browser. A tab from before the switch
    takes the missing service for a lost connection, and plays on unpaid until it reloads. That's
    accepted, because vers has no players yet.
@@ -133,14 +149,19 @@ const PLAY_FORMAT = 1;
 
 - The release's `migrate` job compares it with the number in
   [the `format` table](./delivery.md#the-tables). When the code's is higher, it empties every other
-  `game` table but `writers`, sets every avatar to level 1 with no XP, ends the days of every older
-  version and stores the number, in one transaction. A lower number fails the release.
+  `game` table but `writers`, sets every avatar to level 1 with no XP and stores the number, in one
+  transaction. A lower number fails the release.
+- Each row of [`rules_versions`](./rules-versions.md#the-bucket-and-the-table) holds the
+  `PLAY_FORMAT` that it was made under, and takes play only while that is the stored number. A wipe
+  therefore ends every older version at once. The release then always adds a row, also when the
+  rules file didn't change, so exactly one version takes starts. Nobody can start a fight until that
+  row is added. Test a wipe with the file changed and unchanged.
 - The `game` service answers `SERVICE_UNAVAILABLE` to every call while the stored number isn't its
   own. The old service then can't write into the new tables.
 - Raise `APP_NUMBER` with it, so an old app can't send old play. A test fails when only
   `PLAY_FORMAT` goes up.
-- The new app [empties the device's store](./device-store.md#constraints), and tells the player
-  once: the game changed, and every avatar starts again.
+- The new app [removes the play from the device's store](./device-store.md#constraints), and tells
+  the player once: the game changed, and every avatar starts again.
 - To wipe with no change of format, such as to clear a stuck hold, raise both numbers alone.
 - Start the PR's description with "Wipes every avatar".
 

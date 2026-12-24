@@ -171,7 +171,7 @@ interface PlayNotice {
   readonly accountID: string;
   readonly avatarID: string;
   readonly reason: string;
-  readonly lost: LostPlay;
+  readonly lost: LostPlay | null; // null when nothing was counted
 }
 ```
 
