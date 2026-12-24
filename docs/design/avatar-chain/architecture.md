@@ -43,6 +43,8 @@ game: play, loot, ledger ----- game.db          worker: the game's own code ----
 - **Offline runs the same code on SQLite's browser build.** Five things differ: the link to the
   page, the file opener, the checker, the signer, and the loot key, which the save holds.
 - **Each service has one way to start.** The web app only serves the page, and holds no data.
+- **Screens live in the web app,** in a folder for each feature. A screen imports the design system
+  and its feature's contract, never another feature's screens or any server code.
 
 ## One owner for each avatar
 
@@ -177,6 +179,7 @@ sixth difference offline.
 - **Offer three ways to play,** with public code and odds. Neither online way crafts offline.
 - **Keep the loot key roots in a service of their own,** as today. A leaked root predicts every
   later drop.
+- **Keep screens in the web app,** and not in the feature's folder.
 - **Keep fight events few.** Saved avatars are disposable until the owner is attached to one.
 
 ## Designer's calls and assumptions
@@ -198,4 +201,4 @@ sixth difference offline.
 
 ## Open questions
 
-- **For the owner: does a screen live in its feature's folder?** Until then it's in the web app.
+None.
