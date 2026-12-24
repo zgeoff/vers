@@ -98,7 +98,8 @@ interface Plan {
 }
 
 const APP_NUMBER = 1; // raised when this contract, or what a rules file needs from its app, changes
-// the server's own. Raised only when it stops taking calls in the shape that an older app sends
+// the server's own. Raised only when it stops taking calls in the shape that an older app sends, and
+// by each wipe
 const LOWEST_SENDING_APP = 1;
 const MAX_UNPAID_BYTES = 67_108_864; // 64 MiB for each account: about a week of short fights
 const MAX_STAGE_MS = 7_200_000;
@@ -193,6 +194,7 @@ play_writers (account_id PRIMARY KEY, device_id, sign_in_number INTEGER, -- the 
   issued_number INTEGER,                      -- the last sign-in number given out
   time_left_ms INTEGER, time_left_at_ms INTEGER, -- time_left_ms is null with no limit
   time_rate INTEGER,                          -- 1; 20 for a QA account
+  restored_to_ms INTEGER,                     -- the player hasn't been told of this restore. Null: none
   unpaid_bytes INTEGER)                       -- of its stored entries and steps, not settled and not void
 play_avatars (id PRIMARY KEY, account_id, name, way, request_id, map_seed INTEGER,
   created_at_ms INTEGER, deleted_at_ms INTEGER,
@@ -333,6 +335,8 @@ Make each of these a test against the real handlers, on a file or in the play si
 - A server restored from a backup answers `resend`, takes the play again and pays it once.
 - A server restored to before a takeover answers `history-unknown`, and then takes that history
   whole. When it lacks one avatar's history and has another's, both go on.
+- A copy from before two publishes of content alone is restored, and a newer copy of `game.db` has
+  both. Both versions come back with their own content, and play under each is paid.
 - Each row of the two tables above.
 
 ## Build steps
@@ -367,6 +371,8 @@ Make each of these a test against the real handlers, on a file or in the play si
 
 ## Accepted risks
 
+- **The rows of void entries pile up until a wipe.** A row holds no contents once its entry is void,
+  and the web service limits how many calls one address makes. An agent sees the file grow.
 - **A restored database can still lose play,** when the device no longer keeps the links it lacks.
   The device tells the player. A device replaced since the backup can write again until the newer
   one signs in.

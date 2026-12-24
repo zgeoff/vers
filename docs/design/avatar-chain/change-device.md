@@ -39,7 +39,8 @@ The player signs in on a phone while a laptop has unsent play:
 
 const { signInNumber } = await game.createSignInNumber(); // higher than any this file has given out
 await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
-// → { kind: 'taken', timeLeftMs: 60_000 } | { kind: 'later-sign-in-won' }
+// → { kind: 'taken', timeLeftMs: 60_000, restoredToMs: null } | { kind: 'later-sign-in-won' }
+//   restoredToMs is the moment that a restore went back to, when this player hasn't been told of it
 //   histories has every history saved on the device. afterID is the link that it began from
 await game.leaveDevice({ deviceID, signInNumber, keep: [{ avatarID, historyID, lastStoredID }] });
 // → { kind: 'left' | 'not-your-device', kept: [{ avatarID, lastEntryID }] }
@@ -60,7 +61,10 @@ The device calls these from `signIn` and `signOut`, which are in
 - `createSignInNumber`, `takeDevice` and [`deleteAvatar`](./avatars.md) need a session that is live
   at that moment, and not a token alone.
   [The game asks `accounts`](./service-calls.md#checking-the-caller) before the call takes its turn.
-  A device that was replaced therefore can't take the account back.
+  It reads the account's `sign_in_number` before it asks. The call's own transaction answers
+  `UNAUTHORIZED` when another number has taken the account since. The repeat of a `takeDevice` finds
+  its own number there, and works. A device that was replaced therefore can't take the account back
+  or delete an avatar, even with a call that had to wait.
 - `takeDevice` gives each of the account's avatars a new random history, in one transaction. It
   keeps every stored link, and each new history goes on from the last one. A history that the device
   names goes on instead of a new one in two cases:
@@ -111,6 +115,9 @@ The device calls these from `signIn` and `signOut`, which are in
 - An avatar that keeps its history keeps its play, and sends again from the server's last link. When
   it's marked, or lacks the links after that one, the sign-in saves the server's state and a notice,
   as for a new history. An avatar that is `not-found` counts all its play as unsent.
+- When `restoredToMs` isn't null, the sign-in saves a notice that trades and sales after that moment
+  were undone. Every player gets it, because [a restore](./sqlite.md#constraints) ends every
+  session. The game sets the column back to null at the account's first `deliver` after that.
 - An open fight whose start isn't delivered counts as unsent play in every warning and notice.
 - Signing out waits its turn on every avatar. When more fights are unsent than the player was shown,
   it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark and calls
@@ -149,6 +156,8 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
 
 **Write these before the code that needs them:**
 
+- A takeover and a delete each pass the session check, then wait while another device takes the
+  account. Both are refused, and nothing changes.
 - A late copy of `takeDevice` arrives after that device left, and changes nothing.
 - A laptop's open entry and steps land, and the reply is lost. A phone then closes that fight, and
   it settles. The laptop learns that its open entry was stored, and counts none of it as lost.
@@ -157,6 +166,8 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
 - A takeover with unsent play: a sign-out, a delivery and the next sign-in each tell the player.
 - A session that expires, is replaced or is deleted by a restore: no play goes, and it lands after
   the next sign-in.
+- After a restore, a player whose device kept its histories signs in, loses the first reply, and
+  signs in again. They are told once that trades and sales were undone, and not at the next sign-in.
 - A sign-out's late reply, after another tab signed in and played: it removes nothing.
 - A fight that closes between the sign-out warning and its turn: the player is asked again. They are
   also asked again when only a fight that just opened is unsent.

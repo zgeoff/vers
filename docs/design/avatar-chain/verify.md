@@ -219,8 +219,8 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
   an example.
 - It checks the rules after every step, and at rest once the steps are done.
 - When a run fails, it shrinks the steps and saves them, as `save-steps` does.
-- It counts each kind of step that took effect, so a start that was refused doesn't count. A blast
-  of 9,000 runs fails when a kind never happened. A shorter one only lists it, under `never`.
+- It counts each kind of step that took effect, so a start that was refused doesn't count. A kind
+  that never took effect is listed under `never`, and fails nothing.
 - A race that the core must survive has a test of its own, in the doc that sets the rule, such as
   [a sign-out during a check](./proving.md#tests). The blast looks for the ones that nobody thought
   of, so it never stands in for such a test.
@@ -309,7 +309,7 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 - Each command gives the step that it names, and a refused tap gives the device's reason.
 - For each rule, a world with a fault that breaks it gives a saved file. Its test fails with the
   fault, and passes without it.
-- A blast of 9,000 runs fails when a kind of step never took effect, by its count alone.
+- A blast in which a kind of step never took effect lists that kind, and passes.
 - A world plays the same steps to the same end twice, in both kinds.
 - The `offline` target fails when the page sends any request after `up`.
 

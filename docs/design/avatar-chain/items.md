@@ -178,7 +178,7 @@ const craft: Craft = {
   by: ada,
   itemID: sword,
   craft: 'crafting/sharpen',
-  revision: '12', // the content version whose recipe the player saw
+  revision: 'c41b…', // the hash of the content whose recipe the player saw
 };
 await ledger.submit({ key: 'craft-9', consents: [adasYes], moves: [pay, craft] });
 // → { kind: 'done', moved: [50 gold burnt, the old sword burnt, the new sword to ada] }
@@ -207,9 +207,11 @@ declare function craftItem(input: {
 }): Item | null;
 ```
 
-A **revision** is the live content's version number. A publish between the player's yes and the
-batch therefore refuses the craft and burns nothing, and the page shows the recipe again. The saved
-batch names the revision, so anyone can later work out why a craft made what it made.
+A **revision** is [the hash](./formats.md#formats) of the `items` part of the content, which holds
+all that a craft reads. A number could be given again after a restore, and a hash can't match
+another recipe. A publish that changes the items between the player's yes and the batch therefore
+refuses the craft and burns nothing, and the page shows the recipe again. The saved batch names the
+revision, so anyone can later work out why a craft made what it made.
 
 ## Constraints
 
@@ -282,7 +284,8 @@ Take the content above, with the whole list below, and the keys in
 - `it gives no lines for an affix that the content dropped, and still loads the item`
 - `it never gives an item two affixes of one group`, over 10,000 drops and crafts.
 - `it reaches both ends of an affix's range, and nothing outside it`
-- `it refuses a craft under an older revision and burns nothing`
+- `it refuses a craft under an older revision and burns nothing`, also when a restore gave the
+  content's number to another recipe
 - `it gives the same item when a craft is sent again under another key`
 - `it refuses a craft that would change nothing`
 - One test for each line of what the content check refuses.
@@ -308,8 +311,8 @@ Take the content above, with the whole list below, and the keys in
 - **Crafts live in the content, and the crafting feature holds only their prices.** The game service
   then makes the item from what was published, so a mistake in a feature can't invent one. Adding a
   craft makes a new rules version, which costs each device one small download.
-- **The whole content's version is the revision.** Turned down: a hash of each recipe, which would
-  spare a player one more yes when an unrelated number was published in the same minutes.
+- **The revision is a hash of all the items' content.** Turned down: a hash of each recipe, which
+  would spare a player one more yes when another item was changed in the same minutes.
 - **Two kinds of change are enough to start.** A third is a member of `change` and a branch of
   `craftItem`, in a pull request for the core.
 - **Assumes that one line for each affix is enough.** When an affix first needs two, make `line` a

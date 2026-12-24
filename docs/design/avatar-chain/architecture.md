@@ -271,7 +271,8 @@ another difference offline.
 - **A deploy stops trading and sign-in for a moment,** and the web service's stops all calls. Fights
   go on, on the device.
 - **A dead disk loses about a second.** Devices send play again. A trade is undone for both sides,
-  and every listing closes and every session ends, so nothing that a player withdrew comes back.
+  and each player is told once. Every listing closes and every session ends, so nothing that a
+  player withdrew comes back.
 - **A player can try a fight on their device first,** and start only one that they'd win. It shows
   in their record, by [the detector's comparison](./proving.md#constraints). They never see loot
   early.

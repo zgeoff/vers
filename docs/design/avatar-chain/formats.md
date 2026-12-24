@@ -126,6 +126,7 @@ number-like keys first, in number order.
 | `Step.id`            | `step`         | Every field except `id`                                                 |
 | `Step.result`        | `stage-state`  | `{ atMs, drops, end, life, rng, waves, xp }`                            |
 | A crafted item's ID  | `crafted-item` | `{ madeFrom }`, a list with the burnt item's ID                         |
+| A craft's `revision` | `item-content` | The content's [`items`](./items.md#what-the-content-says)               |
 
 In a stage's state, `rng` is [worked out from every sequence of rolls](./engine.md#constraints) as
 32 hex characters, `life` is the avatar's in thousandths of a point, `waves` counts the cleared

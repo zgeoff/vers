@@ -100,7 +100,7 @@ export const gameShape: FileShape = {
   name: 'game.db',
   applicationID: 0x76670001,
   migrations: [createLedger, createPlay, createReports],
-  onRestore: closeListings, // the ledger design's
+  onRestore: closeListingsAndMark, // marks each account as not yet told of the restore
 };
 
 // libs/sqlite
@@ -108,8 +108,9 @@ interface FileShape {
   readonly name: 'accounts.db' | 'features.db' | 'game.db' | 'save.db';
   readonly applicationID: number; // SQLite's application_id. Each file has its own, for good
   readonly migrations: ReadonlyArray<Migration>; // numbered 1, 2, 3, with no gap
-  // what a restore changes in a server's file. lostMs is how far the copy is behind the loss
-  readonly onRestore: ((all: Engine['all'], lostMs: number) => void) | null;
+  // what a restore changes in a server's file. copiedAtMs is the moment that the copy was made, and
+  // lostMs is how far that is behind the loss
+  readonly onRestore: ((all: Engine['all'], copiedAtMs: number, lostMs: number) => void) | null;
 }
 
 interface Migration {
@@ -308,11 +309,11 @@ interface SaveHeader {
 transaction, and only then starts the service. It ends what a player may have withdrawn since the
 copy was made:
 
-| File          | `onRestore`                                                              |
-| ------------- | ------------------------------------------------------------------------ |
-| `game.db`     | [Empties the terms of every avatar's open hold](./ledger.md#constraints) |
-| `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)   |
-| `features.db` | Nothing                                                                  |
+| File          | `onRestore`                                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `game.db`     | [Empties the terms of every avatar's open hold](./ledger.md#constraints), and sets `restored_to_ms` for every account, so that [each player is told](./change-device.md#constraints) |
+| `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)                                                                                                               |
+| `features.db` | Nothing                                                                                                                                                                              |
 
 An offline save has none, because loading a save isn't a restore.
 

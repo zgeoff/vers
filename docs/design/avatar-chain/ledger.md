@@ -61,7 +61,7 @@ type Craft = {
   by: AvatarID;
   itemID: ItemID; // had before this batch, and burnt by it
   craft: Name;
-  revision: string; // the content version whose recipe the player was shown
+  revision: string; // the hash of the content whose recipe the player was shown
 };
 type Faucet = { kind: 'faucet'; reason: string }; // why it pays: 1 to 200 characters, for an agent to read
 type Give = {
@@ -420,7 +420,9 @@ rule. Then take each rule out in turn. The run or a named test must fail for eve
   asked for exactly that, and sees it in their goods.
 - **A buggy feature can spend its purses and its day's limit.** Below the limit, nothing raises an
   alert. A graph shows what each faucet makes, and each grant keeps its reason in `ledger_batches`,
-  so an agent can find the bad ones. A migration takes them back.
+  so an agent can find the bad ones. A migration takes back what each player still has, and never
+  takes a balance below zero. Gold that was already spent is lost to vers, and whoever got it in a
+  trade keeps it.
 
 ## Builder decides
 

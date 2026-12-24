@@ -418,8 +418,9 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   sign-in, and a new password ends it.
 - **A stranger can use up the tries of a sign-up code,** or make an email arrive each minute. The
   person asks for another code.
-- **A password changed in the last minute before a dead disk is the old one again.** The player sees
-  that the new one fails, and sets it once more.
+- **A password changed in the last minute before a dead disk is the old one again.** Until then,
+  somebody who knew the old one can sign in with it. The player sees that the new one fails, and
+  sets it once more.
 - **When a sign-in's reply is lost, the next try asks about another device,** which is this one. The
   player goes on, and it works.
 

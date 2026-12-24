@@ -163,11 +163,12 @@ refusal lists the avatars and versions that are.
 **Players who pick their fights:**
 
 - A player can leave each losing fight. With a changed device, they can also work out every fight
-  they could start, and start only the good ones. Both break no rule, and both make a build win more
-  often than it should.
+  they could start, and start only the good or the fast ones. Both break no rule, and both make a
+  build win more often, or earn more in an hour of play, than it should.
 - One detector finds both. It takes an avatar's settled starts, builds each stage again with
   `buildStageInput` under other start numbers, and plays those. That gives how often the build
-  should win, and the entries say how often it did.
+  should win, and how much XP and how many drops it should earn in each hour of play. The entries
+  say what it did.
 - It needs both entries of each stage, the revealed nodes, and each version's file and content. All
   of them are kept.
 - Neither way shows a drop, because the device never has [its key](./formats.md#constraints).

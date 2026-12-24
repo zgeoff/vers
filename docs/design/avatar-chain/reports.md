@@ -26,7 +26,7 @@ const onReport = (
   { rows, sendReport }: ReportedAvatar<QuestRow, 'quest'>,
 ): undefined => {
   rows.updateAll((row, questID) => {
-    if (report.stream !== 'play' || report.playedAtMs < row.takenAtMs) return row;
+    if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
     const kills = row.kills + sumFigures(report, 'fight/kills', 'rat');
     if (row.kills < 5 && kills >= 5) {
       sendReport([{ name: 'quest/finished', subject: questID, amount: 1 }]);
@@ -107,8 +107,9 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - Settling an entry that closes a stage adds one report. No other entry adds one.
 - `playedAtMs` is the entry's `deviceAtMs`. When it is before the avatar's last report, take that
   one's time. When it is after the time that the entry landed, take the time that it landed.
-- A quest compares `playedAtMs` with the time that it was taken. A fight that the server had stored
-  before then never counts, because its time is no later than when it landed.
+- A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
+  that the server had stored before then never counts, because its time is no later than when it
+  landed.
 - A report says what was true when the stage was played. A reader never asks the ledger what is true
   now to make sense of one.
 
@@ -147,17 +148,17 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 
 ## Tests
 
-| Case                                                          | What must hold                                                             |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The features service is killed at each save of a pass         | Each report counts once                                                    |
-| A page's reply is lost, and the page comes again              | The same                                                                   |
-| `onReport` throws on the third of 100 reports                 | The first two count, the third waits, and other features go on             |
-| A quest finishes in the same batch as five more fights        | One `quest/finished`, with the time and gear of the fight that finished it |
-| A device's clock is a day ahead, then a day behind            | Times never go back, and none is after the fight landed                    |
-| A fight is stored, then the quest is taken                    | The fight never counts                                                     |
-| `features.db` is restored from an hour earlier than `game.db` | Every quest ends as it would have                                          |
-| Two features and a joint one read one fight                   | The joint one sees play's report before the feature's                      |
-| The same examples run online and offline                      | The reports and rows are equal                                             |
+| Case                                                               | What must hold                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| The features service is killed at each save of a pass              | Each report counts once                                                    |
+| A page's reply is lost, and the page comes again                   | The same                                                                   |
+| `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on             |
+| A quest finishes in the same batch as five more fights             | One `quest/finished`, with the time and gear of the fight that finished it |
+| A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
+| A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
+| `features.db` is restored from an hour earlier than `game.db`      | Every quest ends as it would have                                          |
+| Two features and a joint one read one fight                        | The joint one sees play's report before the feature's                      |
+| The same examples run online and offline                           | The reports and rows are equal                                             |
 
 ## Build steps
 

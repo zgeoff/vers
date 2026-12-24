@@ -122,6 +122,7 @@ interface SignInWrite {
     historyID: string;
     lastStoredID: string | null;
   }>;
+  readonly notices: ReadonlyArray<PlayNotice>; // about the account, such as a restore
 }
 
 interface SavedAccount {
@@ -170,10 +171,11 @@ interface SavedSent {
 }
 
 interface PlayNotice {
-  // the ended history's ID, or the first lost link's when the history goes on. Saving it twice keeps one
+  // the ended history's ID, or the first lost link's when the history goes on. For a restore, its
+  // moment. Saving it twice keeps one
   readonly id: string;
   readonly accountID: string;
-  readonly avatarID: string;
+  readonly avatarID: string | null; // null when it's about the whole account
   readonly reason: string;
   readonly lost: LostPlay | null; // null when nothing was counted
 }
