@@ -24,7 +24,8 @@ Read this page before any other design in this folder. Where one disagrees with 
 | `modules/accounts`  | Sign-in, sessions, signing a player's yes           | Is ordinary              | `libs`                                    |
 | `libs`              | Names, item classes, a signed yes, the report       | Reaches everyone         | `libs`                                    |
 | `adapters`          | One outside system each                             | Stays inside it          | The module that declares its port, `libs` |
-| `services`, `apps`  | Start-up code                                       | Stops one service        | Everything but each other                 |
+| `services`, `apps`  | Start-up code. The workshop is an app               | Stops one service        | Everything but each other                 |
+| `testing`           | The simulator of `bun verify`, and other test tools | Lets a fault through     | Everything, and only tests import it      |
 
 ## The services
 

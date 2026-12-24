@@ -337,7 +337,8 @@ through a `MessagePort`.
 
 - The game's worker calls `startGame` on `game.db`, with the checker and the keys as adapters in it.
 - The features worker calls `startFeatures` on `features.db`, with the solo features alone.
-- Fights run in the same fight worker as online. A signer in the page answers every yes.
+- Fights run in the same fight worker as online. `signer-yes` has two ends: the page's gives every
+  yes, and the game's accepts it.
 
 ```ts
 // apps/offline, in the game's worker. Its five adapters and its day's limit are all that differs

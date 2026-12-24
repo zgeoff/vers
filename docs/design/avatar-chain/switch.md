@@ -38,9 +38,11 @@ const PLAY_FORMAT = 1;
 
 The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up:
 
-- Add [a migration](./sqlite.md#constraints) to `game.db` that empties every `play_`, `ledger_` and
-  `reports_` table but three. `play_avatars` keeps who each avatar is, at level 1 with no XP and no
-  history. `ledger_avatars` keeps its economy. `play_writers` keeps its sign-in numbers.
+- Add [a migration](./sqlite.md#constraints) to `game.db` that empties the `play_`, `ledger_` and
+  `reports_` tables. It keeps the rules versions, their files and the content, because the next
+  version is made from them, and an older version takes no play once the number is raised.
+  `play_avatars` keeps who each avatar is, at level 1 with no XP and no history. `ledger_avatars`
+  keeps its economy. `play_writers` keeps its sign-in numbers.
 - Add one to `features.db` that empties every table, because its rows name reports, items and holds
   that are gone.
 - Raise [`APP_NUMBER`](./delivery.md#delivering), so an old app can't send old play.
