@@ -60,20 +60,21 @@ type EnemyDrop = {
 } & ({ kind: 'item' } | { kind: 'count'; least: number; most: number });
 ```
 
-A mark is any counted thing that a drop needs. Nothing else sets it apart. Neither the ledger nor
-the simulation knows what a quest is, or that one gave the mark.
+A mark is any counted thing that a drop needs. Nothing else sets it apart. In a start, it comes with
+the [`grantID`](./ledger.md#reading) that the ledger gave the avatar's balance of it, so that nobody
+can name a mark before they have it. Neither the ledger nor the simulation knows what a quest is, or
+that one gave the mark.
 
 ### Rolling them
 
 ```ts
 // simulation/item. The rules file's rollDrops gives these to the game with the proof
-type Drop = { needs: Name | null } & (
-  | { kind: 'item'; item: Item }
-  | { kind: 'count'; count: Count }
-);
+type Drop = {
+  needs: Mark | null; // as the start named it
+} & ({ kind: 'item'; item: Item } | { kind: 'count'; count: Count });
 
-// modules/play. In the transaction that settles the fight. It leaves out each drop whose mark the
-// avatar no longer has, and adds up the counts of one name
+// modules/play. In the transaction that settles the fight. It leaves out each drop whose mark,
+// with that grantID, the avatar no longer has. It adds up the counts of one name
 declare function pickPaidDrops(
   drops: ReadonlyArray<Drop>,
   account: Account,
@@ -129,11 +130,13 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 **A mark:**
 
 - A device names in each start the marks of its last [news](./delivery.md#delivering). The game puts
-  there each counted thing that the avatar has and that a drop in the live content needs, sorted.
+  there each counted thing that the avatar has and that a drop in the live content needs, sorted by
+  name, each with its `grantID`.
 - [The rule](./avatar-rules.md) copies the marks to the open stage, and refuses over 20, one named
   twice, or a list out of order. It can't tell whether the avatar has them.
-- A marked drop pays only when the start named the mark, and the ledger still has it for the avatar
-  in the transaction that settles the fight.
+- A marked drop pays only when the start named the mark, and the avatar's balance of it still has
+  the same `grantID` in the transaction that settles the fight. A guessed or an older one gives
+  nothing.
 - A missing mark never refuses, holds or delays a fight. The XP and every other drop are paid.
 - The fight itself, its steps and its result are the same with a mark and without. The device never
   learns what dropped until it is paid.
@@ -150,25 +153,29 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 
 - a name used twice among the counted things and the bases, or one used twice in an enemy's list;
 - a line, an enemy or a `needs` that names nothing;
-- a `least` below 1 or over its `most`, or either over the thing's own `most`;
+- a `least` below 1 or over its `most`, or a `most` over the thing's own or over 1,000,000;
+- a mark that trades, or a drop with a mark that is an item or that trades;
 - over 20 different marks;
+- a counted thing that trades and didn't in the live content. Give the new one another name, because
+  players may have some of the old;
 - a document that lacks a thing which [a feature's faucet](./features.md#a-feature) makes. Take the
   feature out first, and then its content.
 
 ## What happens when
 
-| Case                                                             | What the player gets                                                                                                      |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| They take the hunt while a fight runs                            | That fight gives no head, because its start didn't name the mark. The next one can. A build changes in the same way       |
-| They hand in while fights wait to be proved                      | Those fights pay everything but a head. The mark is gone                                                                  |
-| They take the hunt online, then play with no connection          | Each start names the mark, because the device saved the news. The heads are paid once the fights are sent                 |
-| Two wolves of one hunt would each give a head                    | One head. A wolf head's `most` is 1, and handing in burns the head and the mark together, so none is left for a next hunt |
-| They play completely offline                                     | The same. The game's worker gives the news, and checks the mark when it settles                                           |
-| They give up the hunt                                            | The quest burns the mark, and the head if there is one, with their yes                                                    |
-| They take the hunt and lose the connection before the news comes | The fights give no head until the device has asked again. The quest's screen says so                                      |
+| Case                                                               | What the player gets                                                                                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| They take the hunt while a fight runs                              | That fight gives no head, because its start didn't name the mark. The next one can. A build changes in the same way       |
+| They hand in while fights wait to be proved                        | Those fights pay everything but a head. The mark is gone                                                                  |
+| They take the hunt online, then play with no connection            | Each start names the mark, because the device saved the news. The heads are paid once the fights are sent                 |
+| Two wolves of one hunt would each give a head                      | One head. A wolf head's `most` is 1, and handing in burns the head and the mark together, so none is left for a next hunt |
+| They play completely offline                                       | The same. The game's worker gives the news, and checks the mark when it settles                                           |
+| They take the hunt, and a fight starts before the news of it comes | That fight gives no head. The quest's screen says that the hunt has begun once the saved news holds the mark              |
+| They take the hunt and lose the connection before the news comes   | The fights give no head until the device is connected and has asked again. The quest's screen says so                     |
 
 A page that gets `done` from a feature's call has the device
-[ask for news at once](./device.md#playing), so the next fight names a new mark.
+[ask for news at once](./device.md#playing), so a fight that starts after the reply names a new
+mark.
 
 ## Worked example
 
@@ -190,12 +197,15 @@ A fight with all six wolves therefore pays 7 claws, a sword, two vests and one h
 - `it rolls the worked example`, in every engine that runs the rules file.
 - One test for each row of [the cases](#what-happens-when), online and offline.
 - `it pays a fight whole but for the head when the mark is burnt between the proof and the pay`
-- `it gives no head to a start that names a mark the avatar never had`
+- `it gives no head to a start that names a mark the avatar never had, or an earlier hunt's`
+- `it names the mark in the first start after the news`, with the reply to the take delayed past an
+  automatic start, and with the connection lost right after the take.
 - `it leaves no head and no mark after a hand-in that meets a fight being paid`, with the two in
   each order.
 - `it keeps every other drop the same when a line is added`
-- Take the claw, the head and the mark out of a copy of the content and the quest out of the
-  features, and every other test passes.
+- Take the wolf, its drops, the counted things but for gold, and all four quests out of a copy of
+  the repo, and put one other enemy in. Every core test passes with no change to the core. In
+  [the simulator](./verify.md), a new avatar then fights the other enemy, and is paid.
 - One test for each line of what the content check refuses.
 
 ## Build steps
@@ -205,16 +215,19 @@ A fight with all six wolves therefore pays 7 claws, a sword, two vests and one h
    vest, and no mark.
 2. **Pay them,** with [the first settled fight](./proving.md#build-steps): `pickPaidDrops`, the
    counts in a mint, and the marks in the news.
-3. **Add the wolf hunt,** with the first quests, and the tests of the cases above.
+3. **Add the four quests,** with the tests of the cases above. The two that count kills
+   [read reports](./reports.md#reading-one), and the other two take claws and a head.
 
 ## Decisions
 
 - **One enemy, a wolf, and four quests are enough to test this:** kill 5, hand in 5 claws, kill 10,
   and hand in a head that drops only while its quest is active. All of it is a placeholder, and
-  taking it out is a test.
+  taking it out is a test. Each quest is done once, and none can be given up.
 
 ## Designer's calls and assumptions
 
+- **A mark is proved by an ID that the ledger makes, and not by a time.** A device can claim any
+  time, and can't guess the ID.
 - **Claws and marks are counts in the ledger, as gold is.** A quest then takes claws in the batch
   that pays for them, and nothing new keeps a mark.
 - **A wolf head is a count too.** An item would need a base, a class and slots that a head has no
@@ -227,10 +240,10 @@ A fight with all six wolves therefore pays 7 claws, a sword, two vests and one h
 
 ## Accepted risks
 
-- **A changed device can name a mark before the player takes the hunt.** Fights that it played
-  before then, and sent after, can give the one head. The fights were real, the head can't be
-  traded, and the hunt pays once. [A quest that counts kills](./reports.md#accepted-risks) has the
-  same gap.
+- **A changed device can use up time from before the hunt on fights that name its mark.** It can
+  make those fights only once the ledger has given the mark, and within
+  [the account's time](./delivery.md#constraints). It gains one head a little sooner, and the head
+  can't be traded.
 - **A player who hands in early loses the heads of fights still being checked.** The hunt had no
   more use for them.
 

@@ -100,6 +100,7 @@ type AvatarID = string;
 type AccountID = string;
 type ItemID = string;
 type Name = string; // of something in content, such as 'rusty-sword', 'gold' or 'crafting/sharpen'
+type Mark = { name: Name; grantID: string }; // a counted thing that a drop needs, as the ledger gave it
 type ItemClass = Name; // such as 'sword'. A report carries it, so it's here and not with the item
 type Party =
   | { kind: 'avatar'; avatarID: AvatarID }
@@ -181,9 +182,11 @@ interface Hold {
 }
 interface Account {
   economy: Economy;
-  counts: ReadonlyArray<Count>; // those above 0, sorted by name
+  counts: ReadonlyArray<HeldCount>; // those above 0, sorted by name
   changeNumber: number; // goes up by one with each batch that changes what these two reads give
 }
+// grantID is random, and new each time that the balance goes up from 0. A mark is proved by it
+type HeldCount = Count & { grantID: string };
 type GearRow = { item: Item } & (
   | { kind: 'free' }
   | { kind: 'held'; feature: string; holdID: string; lentTo: AvatarID | null }
@@ -228,6 +231,7 @@ interface LedgerPorts {
   // the rows among these that a device may be playing with. Play fills it
   readInUse(itemIDs: ReadonlyArray<ItemID>): ReadonlyArray<{ itemID: ItemID; untilMs: number }>;
   readCraftKey(avatarID: AvatarID, itemID: ItemID): Promise<KeyAnswer>; // from the keys service
+  createGrantID(): string; // 16 random bytes, as 32 hex characters
   readCounted(name: Name): CountedContent | null; // in the live content. Play fills it
   makeCrafted: MakeCrafted; // the items design's. It makes the new item from the live content
   isSigned(consent: Consent, text: string): Promise<boolean>; // offline it always says yes
@@ -270,7 +274,7 @@ CREATE TABLE ledger_items (id TEXT PRIMARY KEY, item TEXT NOT NULL,
   owner TEXT) STRICT;                        -- null once burnt. The row stays, so the ID stays used
 CREATE TABLE ledger_balances (owner TEXT NOT NULL, name TEXT NOT NULL,
   amount INTEGER NOT NULL CHECK (amount BETWEEN 0 AND 1000000000000),
-  PRIMARY KEY (owner, name)) STRICT;
+  grant_id TEXT NOT NULL, PRIMARY KEY (owner, name)) STRICT;
 CREATE TABLE ledger_holds (feature TEXT NOT NULL, id TEXT NOT NULL,
   item_id TEXT NOT NULL REFERENCES ledger_items (id), owner TEXT NOT NULL, terms TEXT NOT NULL,
   lent_to TEXT, ended_at_ms INTEGER, PRIMARY KEY (feature, id),
@@ -338,6 +342,8 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
   through a batch.
 - A `give` that would pass the `most` is `too-much`. A `mint` fills up to it, and `moved` says what
   was added.
+- A balance keeps its `grantID` while it is above 0. One that goes up from 0 gets a new one, even in
+  the middle of a batch.
 - One that the live content no longer has can be burnt, and nothing else. A `mint` leaves it out.
   When the content lowers a `most`, whoever has more keeps it, and gets no more.
 
@@ -378,6 +384,7 @@ Write each of these before the rule it covers.
 | Gold vanished when a balance passed the largest exact number              | `it refuses a gift over the most and moves nothing`             |
 | A loan ended, sold and lent again in one batch, while the borrower played | `it keeps a loan in use when one batch ends it and lends again` |
 | A full pocket of claws stopped an avatar's pay                            | `it mints up to the most and leaves out the rest`               |
+| A device named the mark of a hunt that hadn't begun                       | `it gives a new grant ID each time a balance leaves zero`       |
 | A quest's mark was sold to another player                                 | `it refuses to trade a thing that does not trade`               |
 | Taking claws out of the content stopped old fights from being paid        | `it leaves out a minted thing that the content dropped`         |
 | A day's limit never came back                                             | `it gives a feature its whole limit on the next day`            |

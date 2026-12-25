@@ -176,7 +176,8 @@ interface LifeLoss {
 4. the stage's longest time comes last, once the fight events set off at that moment are answered.
 
 Within the first and the third, the avatars' side goes before the enemies'. On each side, the one
-booked first runs first.
+booked first runs first. Within the second, fight events go in the order that they happened, and the
+moves of one answer happen in their order.
 
 - A wound that hurts at the moment of a swing hurts first, whichever was booked first.
 - A [fight event](./engine-effects.md#an-effect) reaches the effects 1 µs after it happened, and

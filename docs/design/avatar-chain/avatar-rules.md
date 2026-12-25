@@ -48,7 +48,7 @@ interface OpenStage {
   readonly activityID: string;
   readonly place: StagePlace;
   readonly input: StageInput; // all that anyone needs to play the stage again
-  readonly marks: ReadonlyArray<Name>; // that the start named. A drop may need one
+  readonly marks: ReadonlyArray<Mark>; // that the start named. A drop may need one
 }
 
 interface StagePlace {
@@ -138,7 +138,7 @@ type RuleAnswer =
 // the entry states it, and only a settled one is paid
 interface StagePay {
   readonly drops: StageTally['drops']; // the enemies that may drop something, and never what they drop
-  readonly marks: ReadonlyArray<Name>; // the open stage's
+  readonly marks: ReadonlyArray<Mark>; // the open stage's
   readonly figures: ReadonlyArray<Figure>; // for the report
 }
 
@@ -161,7 +161,7 @@ type RefusalReason =
 
 interface OpenStageTap {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
-  readonly marks: ReadonlyArray<Name>; // from the device's last news. 20 at most, sorted
+  readonly marks: ReadonlyArray<Mark>; // from the device's last news. 20 at most, sorted by name
 }
 
 // the rule works these two fields out again, and refuses a body that differs

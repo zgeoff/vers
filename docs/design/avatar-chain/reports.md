@@ -21,6 +21,7 @@ flowchart LR
 
 ```ts
 // solo/quest. Kills count when the report is from after the player took the quest
+const goals: Readonly<Record<string, number>> = { 'five-wolves': 5, 'ten-wolves': 10 };
 const onReport = (
   report: Report,
   { rows, sendReport }: ReportedAvatar<QuestRow, 'quest'>,
@@ -28,7 +29,8 @@ const onReport = (
   rows.updateAll((row, questID) => {
     if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
     const kills = row.kills + sumFigures(report, 'fight/kills', 'wolf');
-    if (row.kills < 5 && kills >= 5) {
+    const goal = goals[questID] ?? 0;
+    if (row.kills < goal && kills >= goal) {
       sendReport([{ name: 'quest/finished', subject: questID, amount: 1 }]);
     }
     return { ...row, kills };

@@ -87,7 +87,7 @@ interface News {
   readonly versions: ReadonlyArray<RulesVersion>;
   readonly timeLeftMs: number | null; // play that the account could deliver now. Null: no limit
   // each counted thing that the avatar has and that a drop in the live content needs, sorted
-  readonly marks: ReadonlyArray<Name>;
+  readonly marks: ReadonlyArray<Mark>;
   readonly isHeld: boolean; // an entry differed, so pay waits for a fix
   readonly askAgainMs: number | null; // null when nothing here can change without the device
 }

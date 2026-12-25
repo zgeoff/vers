@@ -215,8 +215,9 @@ Three things can still differ, and each is settled:
   online game plays on for as long as it can send its play. A closed one makes up the last 24 hours,
   and the screen says how much it didn't play. Completely offline, nothing is lost.
 - **When the pay comes.** An open online game is paid a moment after each fight, and a closed one
-  once it is opened. The pay is the same, because a fight's loot
-  [is rolled from its entry](./formats.md#the-keys), and not from the time.
+  once it is opened. A fight's loot [is rolled from its entry](./formats.md#the-keys), and not from
+  the time. The pay is therefore the same, unless the avatar's counts or the live content change
+  before then, as when a quest is handed in.
 - **A new rules version.** Each start uses the newest one that the device has. An open game gets it
   sooner than a closed one.
 
@@ -363,12 +364,13 @@ for the other.
 
 **Write these before the code that needs them:**
 
-- **Eight hours in each of the three ways.** One avatar, with the same first tap, IDs, start time
-  and rules version, plays for 8 hours: watched; with a loop that wakes once a minute and freezes
-  for an hour in the middle; and with the game closed in the middle of the first fight and opened at
-  the end. Use a build that loses some fights, once with `retry` and once with `stop`. Every entry,
-  step and record is the same but for `deviceAtMs`, and so is all that the ledger holds once it is
-  paid. Run it with both `GameClient` adapters.
+- **Eight hours in each of the three ways.** One avatar, with the same first tap, start time, rules
+  version and IDs, the ledger's included, plays for 8 hours: watched; with a loop that wakes once a
+  minute and freezes for an hour in the middle; and with the game closed in the middle of the first
+  fight and opened at the end. Use a build that loses some fights, once with `retry` and once with
+  `stop`. Every entry, step and record is the same but for `deviceAtMs`, and so is all that the
+  ledger holds once it is paid. Run it with both `GameClient` adapters, on the browser's store, with
+  a link unsent as the game closes. No quest is handed in and no content published meanwhile.
 - A mark that arrives while a fight runs: the next start names it, and so does every start with no
   connection after that.
 - The 15-second limit on a request.

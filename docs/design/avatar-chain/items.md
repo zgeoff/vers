@@ -47,8 +47,8 @@ const jagged: Item = {
 };
 readItemLines(jagged, items);
 // → [{ stat: 'fight/damage', amount: 2_000 },     from the base
-//    { stat: 'fight/life', amount: 8_722 },       from sturdy
-//    { stat: 'bleeding/chance', amount: 94_900 }] from jagged
+//    { stat: 'fight/life', amount: 8_730 },       from sturdy
+//    { stat: 'bleeding/chance', amount: 94_945 }] from jagged
 
 interface Item {
   id: ItemID; // the formats design makes it, for a drop and for a craft
@@ -197,7 +197,8 @@ batch names the revision, so anyone can later work out why a craft made what it 
 - Its fields never change once it's made. A feature keeps anything else that it knows about an item
   in its own rows, under the item's ID.
 - `readItemLines` gives the base's lines, then one line for each affix, in the item's order.
-- An affix's amount is `least + ⌊roll × (most − least + 1) ÷ 1,000⌋`, in whole numbers.
+- An affix's amount is `least + roll × (most − least) ÷ 999`, to the nearest whole number. Work the
+  second part out as `⌊(2 × roll × (most − least) + 999) ÷ 1,998⌋`.
 - Changing a number in the content changes every item that has it. A fight reads the content of its
   own rules version, so an old fight still plays the same.
 - A base or an affix that the content no longer has gives no lines, and never throws. The item
@@ -219,7 +220,7 @@ batch names the revision, so anyone can later work out why a craft made what it 
   ledger doesn't check a price: the player's yes names it. A price can be gold, claws or both.
 - An online avatar crafts only with a connection, because the ledger is in the game service. The
   offline game runs the same code on its own save.
-- Breaking an item down for money or materials isn't a craft. It is a `burn` and a payment, as a
+- Breaking an item down for gold or materials isn't a craft. It is a `burn` and a payment, as a
   shop's purchase is.
 
 **What the content check refuses,** besides a broken shape:
@@ -244,7 +245,7 @@ in [the formats' examples](./formats.md#examples).
 | Affix | `sturdy`           | Sword or body armour, 1,000 to 10,000 `fight/life` |
 | Craft | `crafting/sharpen` | Sword, adds `jagged` or `keen`                     |
 
-- Wolf 0 drops a rusty sword with `sturdy` at 858, which gives 8,722 life.
+- Wolf 0 drops a rusty sword with `sturdy` at 858, which gives 8,730 life.
 - Wolf 7 drops a rusty sword with no affixes.
 - Sharpening wolf 0's sword makes the item at the top of [An item](#an-item).
 
@@ -313,7 +314,9 @@ Each of these is a core change of its own, when content first needs it.
 ## Out of scope
 
 - Which bases, affixes and crafts the game has, their odds and their prices.
-- Wearing an item, slots, and what a base asks of an avatar's position belong to `avatar-build.md`.
+- Wearing an item belongs to `avatar-build.md`. An avatar has one slot for a weapon and one for a
+  body armour. Until then, every avatar fights with
+  [the starting weapon](./avatar-rules.md#the-build).
 - Drops that depend on the place. They need the place in the input of `rollDrops`, with
   `world-map.md`.
 
