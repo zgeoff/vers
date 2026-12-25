@@ -57,19 +57,21 @@ code throw or answer as that doc says. Never fake the part.
 | 8a. The device plays, saves and sends               | 8     | [The device](./device.md#build-steps) 1, [its store](./device-store.md#build-steps) 1 and 2, [`bun verify`](./verify.md#build-steps) 2                                                                                                                                                                                                                                                                                                                                                                          |
 | 9. The same works with no server                    | 8a    | [Services](./services.md#build-steps) 4, [SQLite](./sqlite.md#build-steps) 4, [versions](./rules-versions.md#build-steps) 4, [features](./features.md#build-steps) 3, [walls](./walls.md#build-steps) 3, [`bun verify`](./verify.md#build-steps) 3                                                                                                                                                                                                                                                              |
 | 10. Two agents who never saw this add two features  | 9     | An ailment and a quest, both at once, with no change to the core. [Reports](./reports.md#build-steps) 3 comes with the quest                                                                                                                                                                                                                                                                                                                                                                                    |
-| 11. The first content is whole, and comes out again | 10    | [Drops](./drops.md#build-steps) 3, [items](./items.md#build-steps) 3 and 4: a sword, a vest, a craft and four quests                                                                                                                                                                                                                                                                                                                                                                                            |
 
 The offline game then goes up at an address of its own, so that people play it while the rest is
 built. Say on its page that [a save can be wiped](./switch.md#wiping-saved-avatars).
 
-The first fight and sale don't need these parts, so build them after step 11:
+The first fight and sale don't need these parts, so build them after step 10:
 
 - the other checks on a delivery, and the time meter;
 - a second run of a fight that differs, and the commands for a held avatar;
 - a second device, and renaming or deleting an avatar;
 - the device's play in IndexedDB, and an online game that opens with no connection. The offline game
   keeps the device's unsent play in memory until then, so closing it can lose the last moment;
-- real sign-in, the bucket for rules files, and publishing content.
+- real sign-in, the bucket for rules files, and publishing content;
+- the rest of the first content: [crafts](./items.md#build-steps), and
+  [the four quests](./drops.md#build-steps) with the drop that needs a mark. The core is done once
+  all of it has been taken out again and nothing else broke.
 
 ## Words
 
