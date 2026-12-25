@@ -1,7 +1,7 @@
 # Prove play and pay for it
 
-The `game` service pays for a fight only once the `checker` service has played it again. It sends
-the checker one entry at a time, in the order that [the device made them](./delivery.md), and
+The `game` service pays for a fight only once the `replay` service has played it again. It sends the
+replay service one entry at a time, in the order that [the device made them](./delivery.md), and
 settles each one that [matches](#constraints).
 [The architecture](./architecture.md#one-owner-for-each-avatar) shows the transaction that pays.
 Read here what goes into it, and what happens when a fight doesn't match.
@@ -26,8 +26,8 @@ entry is held, every later entry of that avatar waits.
 
 ### Playing one entry again
 
-The game reaches the checker through [the `Checker` port](./service-calls.md). These are the types
-that the port passes:
+The game reaches the replay service through [the `Replay` port](./service-calls.md). These are the
+types that the port passes:
 
 ```ts
 // modules/play
@@ -107,8 +107,8 @@ refusal lists the avatars and versions that are.
 - The game starts on an avatar when an entry lands, when a hold ends, and when the service starts,
   for each avatar with an unsettled entry and no hold. It goes on until nothing is unsettled.
 - It plays one entry of an avatar at a time, and entries of different avatars side by side.
-- [The services design](./services.md) says how passes share the checker, and how long the game
-  waits when the checker is busy or doesn't answer.
+- [The services design](./services.md) says how passes share the replay service, and how long the
+  game waits when the replay service is busy or doesn't answer.
 - After `stopped`, the game tries again after 1 minute, then doubles the wait up to an hour. A
   restart tries again at once.
 
@@ -119,19 +119,19 @@ refusal lists the avatars and versions that are.
 - When the rules refuse an entry, it differs. The one difference has the path `refused`, the rules'
   reason as `proved`, and null as `sent`.
 - The steps of a stage that another start replaced aren't compared, because that stage pays nothing.
-- The checker plays an entry that differs once more, in a new thread, and answers `differs` only
-  when the second run differs too.
+- The replay service plays an entry that differs once more, in a new thread, and answers `differs`
+  only when the second run differs too.
 - Each run has 15 seconds, so both fit in the 30 seconds that one call has. When a run takes longer,
-  the checker stops its thread and answers `stopped`.
-- Offline, the checker compares nothing. It takes the entry's `stated` as true, and rolls the drops
-  with the stage key that the game hands it, made from the save's root. The entry's `stated.pay`
-  holds how many items dropped, and the figures.
+  the replay service stops its thread and answers `stopped`.
+- Offline, the replay adapter compares nothing. It takes the entry's `stated` as true, and rolls the
+  drops with the stage key that the game hands it, made from the save's root. The entry's
+  `stated.pay` holds how many items dropped, and the figures.
 
 **What one settlement writes, in one transaction:**
 
 - The game writes nothing and answers `moved` when the last settled entry has moved, or a sign-out
-  has voided the entry while the checker played it. A takeover voids nothing, so an entry that was
-  stored before a takeover is paid in the same pass.
+  has voided the entry while the replay service played it. A takeover voids nothing, so an entry
+  that was stored before a takeover is paid in the same pass.
 - It writes the core, the entry's node records, the avatar's XP and level, and the entry as settled.
   It drops the entry's `stated`, and the steps of the stage that it closed.
 - A close mints its drops in one [ledger](./ledger.md) batch, whose key is the entry's ID. The batch
@@ -191,8 +191,9 @@ real code. Write these before the code that needs them:
 
 - An entry is delivered twice, and the game is killed at each point of a settlement. The fight pays
   once.
-- A takeover lands while the checker plays. The stored entry pays once, in that pass or the next.
-- A sign-out voids an entry while the checker plays it. Nothing is paid.
+- A takeover lands while the replay service plays. The stored entry pays once, in that pass or the
+  next.
+- A sign-out voids an entry while the replay service plays it. Nothing is paid.
 - A sign-out voids the entry that is held. The hold ends, and the avatar's next play pays.
 - Two settlements of one entry reach the owner. The second finds that the settled entry moved. Take
   that check out, and this test fails.
@@ -205,14 +206,14 @@ real code. Write these before the code that needs them:
 - A retry by version releases every avatar held on it, and no other.
 - A fight lands, the player takes a quest, and then the fight settles. The quest doesn't count it.
 - The longest stage that the content allows is proved within 15 seconds.
-- The offline checker and the real one give the same proof for every
+- The offline replay adapter and the real service give the same proof for every
   [shared chain](./rules-versions.md#the-shared-chains).
 
 ## Build steps
 
-1. **Prove and pay.** Add the checker, its adapters and the settlement, together with
-   [the first delivery step](./delivery.md#build-steps). The checker plays each entry once here. A
-   false result is held, and pays nothing.
+1. **Prove and pay.** Add the replay service, its adapters and the settlement, together with
+   [the first delivery step](./delivery.md#build-steps). The replay service plays each entry once
+   here. A false result is held, and pays nothing.
 2. **Tell an agent about a hold.** Add the second run, the metrics, the alerts and `bun holds`. This
    lands before the live game moves over, where a hold would stop the owner's pay and tell nobody.
 
@@ -223,11 +224,11 @@ real code. Write these before the code that needs them:
 
 ## Designer's calls and assumptions
 
-- **The second run is the checker's.** The game then settles or holds on one answer.
+- **The replay service does the second run.** The game then settles or holds on one answer.
 - **A stage lasts 2 hours, 1,000,000 events and 10,000,000 calls of effects at most, and gets 15
-  seconds for each run.** The two counts bound a replay. In
-  [the engine's build](./engine.md#build-steps), the builder plays the largest stage on the
-  checker's own machine size, and lowers the limit it reached if that takes over 7 seconds.
+  seconds for each run.** The two counts bound a run. In
+  [the engine's build](./engine.md#build-steps), the builder plays the largest stage on the replay
+  service's own machine size, and lowers the limit it reached if that takes over 7 seconds.
 - **The game sends every node record with every entry.** Only a rules file knows which ones an entry
   reads, and the game never runs one. A record is under 100 bytes, so 1,000 nodes add under 100 KB.
 - **No command plays a held fight again.** `fight explain` makes its own seed and plays the working
@@ -237,14 +238,15 @@ real code. Write these before the code that needs them:
 
 - **A bug in vers stops an avatar's pay until an agent fixes it.** The player sees that it is being
   checked, and plays on.
-- **While the checker is down, nobody is paid for a fight.** Play goes on, and pays when it is back.
+- **While the replay service is down, nobody is paid for a fight.** Play goes on, and pays when it
+  is back.
 - **A fight played before a quest was taken can count for it,** when a changed device delivers it
   afterwards with a false time. The fight was real, and it counts once.
 
 ## Builder decides
 
-- Whether the game's adapter leaves out a rules file or content that the checker already has. A day
-  of play is thousands of calls, and nearly all use the same ones.
+- Whether the game's adapter leaves out a rules file or content that the replay service already has.
+  A day of play is thousands of calls, and nearly all use the same ones.
 
 ## Out of scope
 

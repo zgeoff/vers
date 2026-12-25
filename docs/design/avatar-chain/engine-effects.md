@@ -28,7 +28,7 @@ flowchart LR
 ## Contracts
 
 Every field is readonly in the code. The sketches leave the word out. All of it is in
-`replayed/fight`.
+`simulation/fight`.
 
 ### A skill and a hit
 
@@ -93,7 +93,7 @@ critical. Every other hit ends as `landed`.
 ### An effect
 
 ```ts
-// replayed/bleeding, in src/index.ts. A hit may open a wound that hurts every half second for four seconds
+// simulation/bleeding, in src/index.ts. A hit may open a wound that hurts every half second for four seconds
 type Wound = { by: FighterID; tickMilli: number; ticksLeft: number };
 const noWound: Wound = { by: '', tickMilli: 0, ticksLeft: 0 };
 
@@ -186,7 +186,7 @@ type NameIn<Folder extends string> = `${Folder}/${string}`;
 ### Changing a step
 
 ```ts
-// replayed/critical, in src/index.ts
+// simulation/critical, in src/index.ts
 step: {
   at: 'critical',
   change: (state, { by, left }, view) =>
@@ -245,7 +245,7 @@ These five names and the ones that effects list make up `StatName`, which
 ### An example fight
 
 ```ts
-// replayed/bleeding, in src/examples.ts
+// simulation/bleeding, in src/examples.ts
 export const examples: ReadonlyArray<ExampleFight> = [
   buildExampleFight({
     name: 'a wolf bleeds out before the last blow',
@@ -271,7 +271,7 @@ type ExampleFight = { name: string; input: StageInput };
 - An effect joins a stage once a line of any fighter there names one of its stats. Every fighter
   then gets a copy of its own, in its `start` state. Until then its code never runs, so a new effect
   can't change an old fight or slow it down.
-- The effects of one fighter run in the order of their IDs. An effect in `replayed` that needs
+- The effects of one fighter run in the order of their IDs. An effect in `simulation` that needs
   another order goes at another step.
 
 **Fight events:**

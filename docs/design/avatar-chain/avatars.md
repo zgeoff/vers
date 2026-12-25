@@ -98,7 +98,7 @@ The ledger refuses each move between two economies, so no feature asks which way
 - Two accounts ask for `Karnak` and `karnak` at once, and one gets `name-taken`.
 - A sixth trade avatar is refused, and a first self-found one isn't.
 - A gift from a trade avatar to a self-found one of the same account is refused.
-- An avatar is deleted while the checker plays its fight. Nothing is paid.
+- An avatar is deleted while the replay service plays its fight. Nothing is paid.
 - An avatar is deleted with a borrowed sword. The lender gets it back.
 - A gift reaches the ledger just after its avatar was deleted. It is refused, and the giver keeps
   it.

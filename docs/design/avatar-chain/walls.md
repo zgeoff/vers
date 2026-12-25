@@ -30,9 +30,9 @@ flowchart LR
 
 ## Core packages and feature folders
 
-A folder in `modules/replayed`, `modules/solo` or `modules/online` is a feature's unless
+A folder in `modules/simulation`, `modules/solo` or `modules/online` is a feature's unless
 `walls.json` lists it under `core`. Everything in `libs`, `modules/ownership`, `modules/play`,
-`modules/checker` and `modules/keys` is core, and so is the kit, `@vers/feature`. `modules/accounts`
+`modules/replay` and `modules/keys` is core, and so is the kit, `@vers/feature`. `modules/accounts`
 and `modules/device` are neither. [The services design](./services.md) puts the game's own code in
 `modules/play`, and [the device's design](./device.md) puts the device's in `modules/device`.
 
@@ -46,7 +46,7 @@ modules/solo/quest/
 apps/web/src/features/quest/     its screens
 ```
 
-- An effect's folder in `modules/replayed` has the same shape, with no contract. Its one value is
+- An effect's folder in `modules/simulation` has the same shape, with no contract. Its one value is
   its `defineEffect`.
 - **A feature has no start file.** Its service starts every feature in one loop, over a generated
   list. The service binds `rows` and `ledger` to the folder's name, so no feature's code can hold
@@ -65,11 +65,11 @@ export const features = [listFeature('quest', createQuest), listFeature('shop', 
 
 | List                     | In                                                          | Holds                                                                |
 | ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| `effects`                | `modules/replayed/rules`                                    | Every effect in `modules/replayed`                                   |
+| `effects`                | `modules/simulation/rules`                                  | Every effect in `modules/simulation`                                 |
 | `soloFeatures`           | The features service, and the offline app's features worker | Every solo feature                                                   |
 | `features`               | The features service                                        | Solo and online features                                             |
 | `faucets`, `retired`     | The game service, and the offline app's game worker         | [Each feature's limit](./features.md), and the names of removed ones |
-| `FigureName`, `StatName` | `libs/report`, `modules/replayed/stats`                     | Each name in a folder's `figures` or `stats`                         |
+| `FigureName`, `StatName` | `libs/report`, `modules/simulation/stats`                   | Each name in a folder's `figures` or `stats`                         |
 | `screens`                | `apps/web/src/shared`                                       | Each folder of screens                                               |
 
 ## Lint rules
@@ -81,7 +81,7 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
 1. A file imports only what its area's row in
    [the page's table](./architecture.md#areas-by-what-a-mistake-costs) allows. Only the game service
    and `apps/offline` import `modules/play`, except for its `contract.ts`. Only their own services
-   import `modules/checker` and `modules/keys`. Only the web app and `apps/offline` import
+   import `modules/replay` and `modules/keys`. Only the web app and `apps/offline` import
    `modules/device`. An adapter may also import the module whose port it fills. A file fails when it
    is in none of these areas, nor in `testing/`, `scripts/` or `infra/`.
 2. A feature's folder never imports another feature's folder, whichever area each is in. Only a
@@ -95,16 +95,16 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
 6. Only the package that opens files imports `bun:sqlite` or SQLite's browser build.
 7. A file in `apps/web/src/features/<a>/` imports from its own folder, `apps/web/src/shared`, the
    design system, `libs` and contracts. `apps/web/src/shared` imports no feature's screens, except
-   in the generated `screens` list. Only the fight worker's folder imports `modules/replayed`. That
-   folder and `apps/web/src/shared` alone import `modules/device`. A feature's `contract.ts` imports
-   `libs` and listed outside packages alone, not even its own folder's code. Otherwise a screen
-   would carry the kit and the ledger into the page. The game's own `contract.ts`, in
-   `modules/play`, may also import types from `modules/replayed` and `modules/ownership/ledger`.
+   in the generated `screens` list. Only the fight worker's folder imports `modules/simulation`.
+   That folder and `apps/web/src/shared` alone import `modules/device`. A feature's `contract.ts`
+   imports `libs` and listed outside packages alone, not even its own folder's code. Otherwise a
+   screen would carry the kit and the ledger into the page. The game's own `contract.ts`, in
+   `modules/play`, may also import types from `modules/simulation` and `modules/ownership/ledger`.
 8. A file in `apps/web/src/features/<a>/` imports no contract but `@vers/<a>/contract`. A folder
    that is named for a group of calls, such as `avatars`, imports the contract that has the group,
    and no other. A feature's screen can therefore never ask accounts for a yes by itself. A zone
    can't compare two folder names, so this rule needs its own code.
-9. In `modules/replayed`, no code uses:
+9. In `modules/simulation`, no code uses:
    - `Math.random`, `Date`, `Intl`, `performance`, `crypto` or a timer;
    - `async`, `await`, `Promise` or `fetch`;
    - `localeCompare`, a `toLocale…` method, or `sort` and `toSorted` without a comparator;
@@ -147,7 +147,7 @@ allowed as well.
    `any`, `unknown` or `Json`, which could hide one, except in four places:
    - an entry's `stated`, which the game [compares and never pays by](./formats.md);
    - an entry's `body`, which each rules version shapes. The check reads the body type of every
-     entry rule in `replayed/rules` in its place;
+     entry rule in `simulation/rules` in its place;
    - the `moves` that a player asks accounts to sign, which only the ledger acts on;
    - a feature call's `input`, which the kit checks against that feature's own contract. This check
      reads that contract too.
@@ -178,14 +178,14 @@ One committed file at the repo's root holds everything that only a core change m
 
 ```json
 {
-  "core": ["modules/replayed/fight", "modules/replayed/item", "modules/ownership/ledger"],
+  "core": ["modules/simulation/fight", "modules/simulation/item", "modules/ownership/ledger"],
   "offline": {
-    "adapters": ["checker-trusting", "keys-saved", "link-worker", "signer-yes", "sqlite-browser"],
+    "adapters": ["keys-saved", "link-worker", "replay-trusting", "signer-yes", "sqlite-browser"],
     "values": { "dayLimitMs": null }
   },
   "outside": ["@orpc/contract", "ts-pattern", "zod"],
   "carried": ["@vers/design-system", "@vers/panda-preset", "@vers/styled-system", "@vers/trace"],
-  "old": ["contracts", "services/activity", "services/keys-old", "libs/game", "apps/web/src/lib"],
+  "old": ["contracts", "services/activity", "services/replay-old", "libs/game", "apps/web/src/lib"],
   "types": {
     "fight/FightEvent[hit-finished].end": "\"avoided\" | \"intercepted\" | \"landed\"",
     "item/Item.affixes[].roll": "number",
@@ -269,10 +269,10 @@ type VersionDifference =
 - **Compare `rows`** for each table that a module declares. A table of the service's own, such as
   the one that numbers its copies, isn't compared.
 - **Compare `passed`:** each report, each batch and its answer, each call's answer, and what the
-  checker is sent and gives back. A field that one version always leaves empty shows here.
+  replay service is sent and gives back. A field that one version always leaves empty shows here.
 - **Drop two values before comparing,** because they differ by design: the signature inside a yes,
   and `news.timeLeftMs`, which must be a number online and null offline.
-- **Compare `branches`** over all examples together, in `modules/replayed`, `modules/solo` and
+- **Compare `branches`** over all examples together, in `modules/simulation`, `modules/solo` and
   `libs/report`. A branch that neither version runs is no fault here.
 - Count a `??`, a `?.`, a default value and each side of a condition as a branch. The same build
   step must add the counters to both versions, so that the names agree.
@@ -281,7 +281,7 @@ type VersionDifference =
 
 **The five adapters.** Take each adapter that `apps/offline` imports and no online service or app
 does. That set must equal `offline.adapters` in `walls.json`, with one for each of five parts:
-`link`, `sqlite`, `checker`, `signer` and `keys`. An adapter's name starts with its part, and the
+`link`, `sqlite`, `replay`, `signer` and `keys`. An adapter's name starts with its part, and the
 signer counts as an adapter, however short it is. The device's two offline ports, its session and
 its calls to the game, are the page's end of `link-worker`.
 
@@ -410,9 +410,10 @@ Until the switch, today's code stays beside the new:
   Today's services import it from there. A module logs through LogTape and counts through
   `@opentelemetry/api`, both listed under `outside`.
 - **When a new package needs a name that is taken, rename the old package and its folder** with
-  `-old` at the end. `services/keys` becomes `services/keys-old`, for example. Change its folder and
-  package in `deploy.config.ts` and in the image list of `main.yml` too. Its Fly app keeps its name.
-  The new code has its final names from the start.
+  `-old` at the end. `services/keys` becomes `services/keys-old`, and `services/replay` becomes
+  `services/replay-old`. Change the folder and the package wherever today's code names them, such as
+  `deploy.config.ts`, the image list of `main.yml` and `testing/play-simulator`. Its Fly app keeps
+  its name. The new code has its final names from the start.
 - **In `apps/web`, new code goes in `src/features`, `src/shared`, `src/fight` and
   `src/forwarding`,** which don't exist yet. The last one passes calls on to the services. The old
   routes stay until the switch, and no new screen has a route in the live app before then.

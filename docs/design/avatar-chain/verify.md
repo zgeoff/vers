@@ -124,7 +124,7 @@ interface DeviceView {
 }
 
 type DeviceName = 'laptop' | 'phone';
-type ServiceName = 'accounts' | 'checker' | 'features' | 'game' | 'keys';
+type ServiceName = 'accounts' | 'features' | 'game' | 'keys' | 'replay';
 
 // one or more kinds for each command that changes the world, such as
 type WorldStep =
@@ -142,11 +142,10 @@ type WorldStep =
 
 - A world differs from the released services only in its links, its clock, its random bytes and its
   files. It has no web service, because the web service only passes calls on. It runs the real
-  checker, keys service and signer. An offline world is started as
+  replay service, keys service and signer. An offline world is started as
   [the offline app](./services.md#completely-offline) is.
 - A killed service loses its memory and whatever it had not saved. Its file lives on in the world.
-- `kill-service` with `checker` or `keys` drops the call that is running, because neither has a
-  file.
+- `kill-service` with `replay` or `keys` drops the call that is running, because neither has a file.
 
 ### The rules that always hold
 

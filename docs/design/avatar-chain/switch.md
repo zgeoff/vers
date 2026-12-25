@@ -57,7 +57,7 @@ changes what stored play means wipes them all, with no approval and no command t
 deliberate change of a number, never a side effect.
 
 ```ts
-// replayed/rules. Raise it in each pull request that changes what stored play means: a core's or a
+// simulation/rules. Raise it in each pull request that changes what stored play means: a core's or a
 // record's shape, an entry, a hash, a roll, a table of play or the device's store
 const PLAY_FORMAT = 1;
 // the owner alone sets it to true, once they are attached to an avatar. It then stays true

@@ -73,7 +73,7 @@ or to keep the best one.
 interface ReportsTransaction {
   readonly add: (settled: {
     readonly entry: PlayedEntry;
-    readonly figures: ReadonlyArray<Figure>; // the checker's, never the device's
+    readonly figures: ReadonlyArray<Figure>; // the replay service's, never the device's
   }) => void;
 }
 ```

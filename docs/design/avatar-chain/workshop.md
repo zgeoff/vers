@@ -287,7 +287,7 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 **What it plays:**
 
 - Fight commands play the rules in the working copy, so a changed rule shows before it is released.
-  They come from `replayed/rules/workshop`, an entry point that
+  They come from `simulation/rules/workshop`, an entry point that
   [only the workshop may import](./rules-versions.md#constraints). It exports what `buildStageInput`
   calls once it knows the pool and the difficulty, so both build a fight by the same code. It also
   exports the engine's `createStage` with every effect, which takes a listener.

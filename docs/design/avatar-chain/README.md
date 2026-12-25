@@ -89,11 +89,13 @@ say "activity" for a run and "checkpoint" for a step.
 - The **rules file** is the one built file that holds the rules and the engine. A **rules version**
   is that file and the content, under one number.
 - An **effect** is a folder of code that changes fights, such as bleeding.
+- The **simulation** is the code in `modules/simulation` that every fight plays by. The
+  **simulator** is a test tool that plays a whole game in one process.
 
 **Paying:**
 
-- The checker **proves** an entry when it plays it again and gets the same result. The game then
-  **settles** it, which pays for it.
+- The replay service **proves** an entry when it plays it again and gets the same result. The game
+  then **settles** it, which pays for it.
 - A **held avatar** has an entry that didn't match. Its pay waits for an agent.
 - A **report** says what one settled fight did, as **figures**, such as three wolves killed.
 - An **owner**, in code, takes one avatar's requests in turn. "The owner" in prose is the person who

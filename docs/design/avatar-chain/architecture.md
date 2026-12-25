@@ -21,25 +21,25 @@ online and then offline. The game that is live today runs on Postgres and stays 
 
 ## Areas, by what a mistake costs
 
-| Area                | Owns                                                   | A mistake                | May import                                |
-| ------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------- |
-| `modules/replayed`  | Fights, hits, stats, the avatar, what an item is       | Breaks old play for good | `replayed`, `libs`                        |
-| `modules/ownership` | The ledger: who has each item, all money, all holds    | Can't be undone          | `item`, `libs`                            |
-| `modules/play`      | The game's own code: play, pay and reports             | Stops every player's pay | `replayed`, `ledger`, `libs`              |
-| `modules/checker`   | Playing a fight again, in a thread that can be ended   | Stops every player's pay | `replayed`, `libs`                        |
-| `modules/keys`      | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
-| `modules/device`    | Playing, saving and sending on the device              | Loses unsent play        | `replayed`, `libs`                        |
-| `modules/solo`      | Quests, crafting, a shop, and the kit for features     | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
-| `modules/online`    | The market, guilds, ladders                            | Is fixed tomorrow        | The same, and the kit                     |
-| `modules/accounts`  | Sign-in, sessions, signing a player's yes              | Is ordinary              | `libs`                                    |
-| `libs`              | Names, exact JSON, hashes and rolls, a yes, the report | Reaches everyone         | `libs`                                    |
-| `adapters`          | One outside system each                                | Stays inside it          | The module that declares its port, `libs` |
-| `services`, `apps`  | Start-up code. The workshop is an app                  | Stops one service        | Everything but each other                 |
-| `testing`           | The simulator of `bun verify`, and other test tools    | Lets a fault through     | Everything, and only tests import it      |
+| Area                 | Owns                                                   | A mistake                | May import                                |
+| -------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------- |
+| `modules/simulation` | Fights, hits, stats, the avatar, what an item is       | Breaks old play for good | `simulation`, `libs`                      |
+| `modules/ownership`  | The ledger: who has each item, all money, all holds    | Can't be undone          | `item`, `libs`                            |
+| `modules/play`       | The game's own code: play, pay and reports             | Stops every player's pay | `simulation`, `ledger`, `libs`            |
+| `modules/replay`     | Playing a fight again, in a thread that can be ended   | Stops every player's pay | `simulation`, `libs`                      |
+| `modules/keys`       | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
+| `modules/device`     | Playing, saving and sending on the device              | Loses unsent play        | `simulation`, `libs`                      |
+| `modules/solo`       | Quests, crafting, a shop, and the kit for features     | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
+| `modules/online`     | The market, guilds, ladders                            | Is fixed tomorrow        | The same, and the kit                     |
+| `modules/accounts`   | Sign-in, sessions, signing a player's yes              | Is ordinary              | `libs`                                    |
+| `libs`               | Names, exact JSON, hashes and rolls, a yes, the report | Reaches everyone         | `libs`                                    |
+| `adapters`           | One outside system each                                | Stays inside it          | The module that declares its port, `libs` |
+| `services`, `apps`   | Start-up code. The workshop is an app                  | Stops one service        | Everything but each other                 |
+| `testing`            | The simulator of `bun verify`, and other test tools    | Lets a fault through     | Everything, and only tests import it      |
 
 A **feature** is one folder that adds to the game, such as quests. The **kit** is the package that
 every solo or online feature is built on. The **ledger** is the one record of who owns what. Any
-area but `replayed`, `ownership` and `libs` may also import the types in the game's `contract.ts`.
+area but `simulation`, `ownership` and `libs` may also import the types in the game's `contract.ts`.
 
 ## The services
 
@@ -49,7 +49,7 @@ page: screens, and a worker that plays fights   page: the same screens and fight
   |-> web: passes each call on    (no file)       |-> calls the two workers itself
         |-> game, features or accounts
 game: play, loot, ledger ----- game.db          worker: the game's own code ------ game.db
-  |-> checker: replays a fight    (no file)       |-> believes the fight it is sent
+  |-> replay: plays it again      (no file)       |-> believes the fight it is sent
   |-> keys: the loot secrets      (no file)       |-> a random key, kept in save.db
   |-> accounts: is this session live?             |-> signer: always yes
 features: solo and online ---- features.db      worker: solo features alone ------ features.db
@@ -62,11 +62,11 @@ accounts: sign-in, a yes ----- accounts.db
   game, features or accounts, which stay on the private network. It holds no data.
 - **Solo features run in the features service,** or in a worker of their own offline. They read
   reports from the game, and pay through the ledger. A quest that loops forever never stops a fight.
-- **The checker is handed everything,** the rules file included, and keeps no secret.
+- **The replay service is handed everything,** the rules file included, and keeps no secret.
 - **Only the keys service holds the loot key roots.** It gives the game a key for one stage, one
   craft or one node to reveal, so the game never holds a root.
 - **Offline runs the same code on SQLite's browser build.** Five adapters differ (page link, file
-  opener, checker, signer, loot key), and so does one value: offline has no day's limit on play.
+  opener, replay, signer, loot key), and so does one value: offline has no day's limit on play.
 - **Screens live in the web app,** in a folder for each feature. A screen imports the design system
   and its feature's contract, never another feature's screens or any server code. The offline app
   shows the same ones, through the one import allowed between apps, `@vers/web/screens`.
@@ -75,15 +75,15 @@ accounts: sign-in, a yes ----- accounts.db
 
 An **owner** is a few lines of code that take one avatar's requests in turn, and save before they
 answer. An **entry** is one thing that the avatar did, such as starting or finishing a stage of a
-fight. To **settle** an entry is to pay for it. The checker plays the entry again outside the owner,
-from the state that the last settled one left (`settled`) and the file of game rules that it was
-played under (`rulesFile`). No request waits for a fight. One transaction then pays:
+fight. To **settle** an entry is to pay for it. The replay service plays the entry again outside the
+owner, from the state that the last settled one left (`settled`) and the file of game rules that it
+was played under (`rulesFile`). No request waits for a fight. One transaction then pays:
 
 ```ts
 // modules/play. This entry closes a stage. Any other has no key, no items and no report
 const loot = await keys.readStageKey(avatarID, entry.id); // what its drops are rolled from
 if (loot.kind === 'unknown') return loot; // no reply. It waits, and is tried again
-const proof = await checker.play({ settled, entry, rulesFile, stageKey: loot.key });
+const proof = await replay.play({ settled, entry, rulesFile, stageKey: loot.key });
 if (proof.kind !== 'proved' && proof.kind !== 'differs') return proof; // it waits too
 return owners.run(avatarID, (tx) => {
   if (!tx.play.isNext(entry.id, settled.entryID)) return 'moved'; // settled, or voided by a sign-out
@@ -96,7 +96,8 @@ return owners.run(avatarID, (tx) => {
 });
 ```
 
-- **Only a match pays.** A busy, stopped or silent checker makes the fight wait, and play goes on.
+- **Only a match pays.** A busy, stopped or silent replay service makes the fight wait, and play
+  goes on.
 - **A fight that differs holds the avatar's pay,** and all that it plays later waits too. It means a
   bug in vers, so an agent is told, fixes it, and pays everything with
   [`bun holds retry`](./proving.md#held-avatars). The player sees that the fight is being checked.
@@ -104,10 +105,10 @@ return owners.run(avatarID, (tx) => {
 - **An old copy of a service can't save.** Each copy takes the next number when it starts, and every
   save checks it.
 
-**One file is enough until late.** Checking fights uses the most processor time, and the checker can
-run as several copies. Saves are the next limit: one desktop PC does about 200 a second when each is
-forced to the disk. Past that, saves share one write. When that isn't enough either, ladders and
-market search read a copy of the file.
+**One file is enough until late.** Checking fights uses the most processor time, and the replay
+service can run as several copies. Saves are the next limit: one desktop PC does about 200 a second
+when each is forced to the disk. Past that, saves share one write. When that isn't enough either,
+ladders and market search read a copy of the file.
 
 ## Items and the ledger
 
@@ -128,7 +129,7 @@ type Term = { to: 'anyone' | ReadonlyArray<AvatarID> } & (
   | { kind: 'lend' }
   | { kind: 'sell'; for: Money }
 );
-// replayed/item. It never changes: a craft burns it and makes another. ItemClass is in libs/names
+// simulation/item. It never changes: a craft burns it and makes another. ItemClass is in libs/names
 type Item = {
   id: ItemID; // the items design has what a base, a rarity and an affix are
   base: Name;
@@ -165,7 +166,7 @@ interface Report {
   readonly worn: ReadonlyArray<{ itemID: ItemID; class: ItemClass; lentBy: Lender | null }>;
 }
 type Figure = { name: FigureName; subject: string; amount: number }; // a misspelt name won't compile
-// replayed/fight
+// simulation/fight
 type FightEvent =
   | { kind: 'died'; who: FighterID; by: FighterID }
   | { kind: 'hit-finished'; hit: Hit; end: 'avoided' | 'intercepted' | 'landed'; dealt: Damage }
@@ -183,7 +184,7 @@ type FightEvent =
 
 ## Write a feature
 
-Make one folder: an ailment's in `replayed`, a quest's in `solo`. Ship an example that needs it.
+Make one folder: an ailment's in `simulation`, a quest's in `solo`. Ship an example that needs it.
 
 ```ts
 export const bleeding = defineEffect({
@@ -224,19 +225,19 @@ export const createQuest = ({
 
 ## What holds each wall
 
-| Wall                                                  | Held by                                                                                                                    |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Imports follow the table, never across features       | Lint                                                                                                                       |
-| Replayed code has no clock, wait or random call       | Lint                                                                                                                       |
-| Only the ledger writes ownership                      | Lint, and one package that opens each file. SQLite has no logins                                                           |
-| A feature sees only its own state and rows            | Type                                                                                                                       |
-| A quest can't stop a fight, or a replay read a secret | Separate services                                                                                                          |
-| The server takes choices, never results               | Check: no call's input holds an item, an avatar or a save. A played entry states its result, and the game never pays by it |
-| Any feature can go, and none is left unloaded         | Check: CI deletes each in turn, and a script lists every folder                                                            |
-| The core doesn't grow unseen                          | Check: `walls.json` lists its public types, down to each field                                                             |
+| Wall                                                   | Held by                                                                                                                    |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Imports follow the table, never across features        | Lint                                                                                                                       |
+| Simulation code has no clock, wait or random call      | Lint                                                                                                                       |
+| Only the ledger writes ownership                       | Lint, and one package that opens each file. SQLite has no logins                                                           |
+| A feature sees only its own state and rows             | Type                                                                                                                       |
+| A quest can't stop a fight, and replay reads no secret | Separate services                                                                                                          |
+| The server takes choices, never results                | Check: no call's input holds an item, an avatar or a save. A played entry states its result, and the game never pays by it |
+| Any feature can go, and none is left unloaded          | Check: CI deletes each in turn, and a script lists every folder                                                            |
+| The core doesn't grow unseen                           | Check: `walls.json` lists its public types, down to each field                                                             |
 
 **CI plays every solo example both online and offline,** and expects the same rows. It fails when
-only one version uses a field or branch of `replayed`, `solo` or a report. The owner alone allows
+only one version uses a field or branch of `simulation`, `solo` or a report. The owner alone allows
 another difference offline.
 
 ## When something is missing
