@@ -17,9 +17,12 @@ interface Unknown {
 
 // modules/play → replay
 interface Replay {
-  readonly play: (fight: FightToCheck) => Promise<Proof>;
+  readonly play: (fight: FightToReplay) => Promise<Proof>;
   // plays a new file's shared chains before any player gets it
-  readonly playChains: (source: string, chains: FileResults['chains']) => Promise<ChainsAnswer>;
+  readonly playChains: (
+    rulesFile: RulesSource,
+    chains: FileResults['chains'],
+  ) => Promise<ChainsAnswer>;
 }
 
 type ChainsAnswer =
@@ -27,10 +30,15 @@ type ChainsAnswer =
   | { readonly kind: 'busy' | 'match' | 'stopped' }
   | { readonly kind: 'differs'; readonly chain: string }; // its name
 
-interface FightToCheck {
+interface RulesSource {
+  readonly hash: string; // of the source
+  readonly source: string;
+}
+
+interface FightToReplay {
   readonly settled: SettledState; // the avatar after the last settled entry
   readonly entry: PlayedEntry; // with its steps and the facts it names
-  readonly rulesFile: { readonly hash: string; readonly source: string };
+  readonly rulesFile: RulesSource;
   readonly stageKey: Uint8Array | null; // null unless the entry closes a stage
 }
 

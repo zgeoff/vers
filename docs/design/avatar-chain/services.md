@@ -113,7 +113,7 @@ interface ReplayParts {
   readonly clock: Clock;
 }
 interface FightThread {
-  readonly play: (fight: FightToCheck) => Promise<Proof>; // one at a time
+  readonly play: (fight: FightToReplay) => Promise<Proof>; // one at a time
   readonly end: () => void; // also in the middle of a fight
 }
 
@@ -246,8 +246,8 @@ Play on the device never stops, for as long as [the day's limit](./delivery.md#c
 The page starts two workers. Each one calls the same start function as a service, and gets its calls
 through a `MessagePort`.
 
-- The game's worker calls `startGame` on `game.db`, with replay and the keys as adapters inside the
-  worker.
+- The game's worker calls `startGame` on `game.db`, with the trusting replay adapter and the saved
+  keys inside the worker.
 - The features worker calls `startFeatures` on `features.db`, with the solo features alone.
 - Fights run in the same fight worker as online. `signer-yes` has two ends: the page's gives every
   yes, and the game's accepts it.
@@ -340,8 +340,8 @@ None of these steps deploys a new service. `deploy.config.ts` gains no app, and 
 
 - **While the web service restarts, no call lands.** Players see that trade and loot wait. Fights go
   on, and devices send their play once it is back.
-- **A fight that kills the whole replay service takes the others in flight with it.** They are tried
-  again, and their avatars' pay comes late.
+- **A fight that kills a copy of the replay service takes that copy's other fights with it.** They
+  are tried again, and their avatars' pay comes late.
 
 ## Builder decides
 

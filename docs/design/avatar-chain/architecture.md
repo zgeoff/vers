@@ -62,11 +62,13 @@ accounts: sign-in, a yes ----- accounts.db
   game, features or accounts, which stay on the private network. It holds no data.
 - **Solo features run in the features service,** or in a worker of their own offline. They read
   reports from the game, and pay through the ledger. A quest that loops forever never stops a fight.
-- **The replay service is handed everything,** the rules file included, and keeps no secret.
+- **The game hands the replay service everything,** the rules file included. The replay service
+  keeps no secret.
 - **Only the keys service holds the loot key roots.** It gives the game a key for one stage, one
   craft or one node to reveal, so the game never holds a root.
 - **Offline runs the same code on SQLite's browser build.** Five adapters differ (page link, file
-  opener, replay, signer, loot key), and so does one value: offline has no day's limit on play.
+  opener, trusting replay, signer, loot key), and so does one value: offline has no day's limit on
+  play.
 - **Screens live in the web app,** in a folder for each feature. A screen imports the design system
   and its feature's contract, never another feature's screens or any server code. The offline app
   shows the same ones, through the one import allowed between apps, `@vers/web/screens`.
@@ -225,16 +227,16 @@ export const createQuest = ({
 
 ## What holds each wall
 
-| Wall                                                   | Held by                                                                                                                    |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Imports follow the table, never across features        | Lint                                                                                                                       |
-| Simulation code has no clock, wait or random call      | Lint                                                                                                                       |
-| Only the ledger writes ownership                       | Lint, and one package that opens each file. SQLite has no logins                                                           |
-| A feature sees only its own state and rows             | Type                                                                                                                       |
-| A quest can't stop a fight, and replay reads no secret | Separate services                                                                                                          |
-| The server takes choices, never results                | Check: no call's input holds an item, an avatar or a save. A played entry states its result, and the game never pays by it |
-| Any feature can go, and none is left unloaded          | Check: CI deletes each in turn, and a script lists every folder                                                            |
-| The core doesn't grow unseen                           | Check: `walls.json` lists its public types, down to each field                                                             |
+| Wall                                                               | Held by                                                                                                                    |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Imports follow the table, never across features                    | Lint                                                                                                                       |
+| Simulation code has no clock, wait or random call                  | Lint                                                                                                                       |
+| Only the ledger writes ownership                                   | Lint, and one package that opens each file. SQLite has no logins                                                           |
+| A feature sees only its own state and rows                         | Type                                                                                                                       |
+| A quest can't stop a fight, and the replay service keeps no secret | Separate services                                                                                                          |
+| The server takes choices, never results                            | Check: no call's input holds an item, an avatar or a save. A played entry states its result, and the game never pays by it |
+| Any feature can go, and none is left unloaded                      | Check: CI deletes each in turn, and a script lists every folder                                                            |
+| The core doesn't grow unseen                                       | Check: `walls.json` lists its public types, down to each field                                                             |
 
 **CI plays every solo example both online and offline,** and expects the same rows. It fails when
 only one version uses a field or branch of `simulation`, `solo` or a report. The owner alone allows

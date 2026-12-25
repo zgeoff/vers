@@ -83,7 +83,8 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    and `apps/offline` import `modules/play`, except for its `contract.ts`. Only their own services
    import `modules/replay` and `modules/keys`. Only the web app and `apps/offline` import
    `modules/device`. An adapter may also import the module whose port it fills. A file fails when it
-   is in none of these areas, nor in `testing/`, `scripts/` or `infra/`.
+   is in none of these areas, nor in `testing/`, `scripts/` or `infra/`. Rules 1 and 5 let code in
+   `testing/` import anything, because the simulator starts every service.
 2. A feature's folder never imports another feature's folder, whichever area each is in. Only a
    generated list imports every feature.
 3. A service imports no app and no other service. An app imports no service. Only the offline app
@@ -95,11 +96,12 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
 6. Only the package that opens files imports `bun:sqlite` or SQLite's browser build.
 7. A file in `apps/web/src/features/<a>/` imports from its own folder, `apps/web/src/shared`, the
    design system, `libs` and contracts. `apps/web/src/shared` imports no feature's screens, except
-   in the generated `screens` list. Only the fight worker's folder imports `modules/simulation`.
-   That folder and `apps/web/src/shared` alone import `modules/device`. A feature's `contract.ts`
-   imports `libs` and listed outside packages alone, not even its own folder's code. Otherwise a
-   screen would carry the kit and the ledger into the page. The game's own `contract.ts`, in
-   `modules/play`, may also import types from `modules/simulation` and `modules/ownership/ledger`.
+   in the generated `screens` list. In `apps/web`, only the fight worker's folder imports
+   `modules/simulation`. That folder and `apps/web/src/shared` alone import `modules/device`. A
+   feature's `contract.ts` imports `libs` and listed outside packages alone, not even its own
+   folder's code. Otherwise a screen would carry the kit and the ledger into the page. The game's
+   own `contract.ts`, in `modules/play`, may also import types from `modules/simulation` and
+   `modules/ownership/ledger`.
 8. A file in `apps/web/src/features/<a>/` imports no contract but `@vers/<a>/contract`. A folder
    that is named for a group of calls, such as `avatars`, imports the contract that has the group,
    and no other. A feature's screen can therefore never ask accounts for a yes by itself. A zone
@@ -185,7 +187,14 @@ One committed file at the repo's root holds everything that only a core change m
   },
   "outside": ["@orpc/contract", "ts-pattern", "zod"],
   "carried": ["@vers/design-system", "@vers/panda-preset", "@vers/styled-system", "@vers/trace"],
-  "old": ["contracts", "services/activity", "services/replay-old", "libs/game", "apps/web/src/lib"],
+  "old": [
+    "contracts",
+    "services/activity",
+    "services/keys-old",
+    "services/replay-old",
+    "libs/game",
+    "apps/web/src/lib"
+  ],
   "types": {
     "fight/FightEvent[hit-finished].end": "\"avoided\" | \"intercepted\" | \"landed\"",
     "item/Item.affixes[].roll": "number",
@@ -411,9 +420,11 @@ Until the switch, today's code stays beside the new:
   `@opentelemetry/api`, both listed under `outside`.
 - **When a new package needs a name that is taken, rename the old package and its folder** with
   `-old` at the end. `services/keys` becomes `services/keys-old`, and `services/replay` becomes
-  `services/replay-old`. Change the folder and the package wherever today's code names them, such as
-  `deploy.config.ts`, the image list of `main.yml` and `testing/play-simulator`. Its Fly app keeps
-  its name. The new code has its final names from the start.
+  `services/replay-old`. Change the folder and the package wherever today's code names them:
+  `deploy.config.ts`, `SERVICE` in the image list of `main.yml`, in `fly.toml` and in the Compose
+  files, and imports, such as those of `testing/play-simulator`. The Fly app and the Compose service
+  keep their names, and `contracts/replay` stays today's contract. The new code has its final names
+  from the start.
 - **In `apps/web`, new code goes in `src/features`, `src/shared`, `src/fight` and
   `src/forwarding`,** which don't exist yet. The last one passes calls on to the services. The old
   routes stay until the switch, and no new screen has a route in the live app before then.

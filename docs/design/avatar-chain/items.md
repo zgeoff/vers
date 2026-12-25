@@ -20,8 +20,8 @@ flowchart LR
 ```
 
 A fight's drops roll inside [the rules file](./rules-versions.md#the-rules-file), under the version
-that the fight was played on. A craft runs in the game service on the live content, because no
-replay ever plays one.
+that the fight was played on. A craft runs in the game service on the live content, and the replay
+service never plays it.
 
 ## Contracts
 

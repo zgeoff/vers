@@ -282,7 +282,7 @@ booked first runs first, and a use that is booked again counts from its new book
   nothing, and on what [the other doc](./engine-effects.md#constraints) refuses in a fighter. The
   content check then stops the publish.
 - When an effect asks for something that is refused, the engine throws. The replay service then
-  gives no verdict, and an agent is told.
+  gives no verdict, and [the game tries again before it tells an agent](./proving.md#constraints).
 
 **The package:**
 

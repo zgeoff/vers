@@ -231,7 +231,7 @@ real code. Write these before the code that needs them:
   service's own machine size, and lowers the limit it reached if that takes over 7 seconds.
 - **The game sends every node record with every entry.** Only a rules file knows which ones an entry
   reads, and the game never runs one. A record is under 100 bytes, so 1,000 nodes add under 100 KB.
-- **No command plays a held fight again.** `fight explain` makes its own seed and plays the working
+- **The workshop can't play a held fight.** `fight explain` makes its own seed and plays the working
   copy's rules. `bun holds list` shows what differs, down to the step.
 
 ## Accepted risks
