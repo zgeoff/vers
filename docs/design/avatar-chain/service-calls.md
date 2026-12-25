@@ -15,11 +15,14 @@ interface Unknown {
   readonly kind: 'unknown';
 }
 
-// modules/play → checker
-interface Checker {
-  readonly play: (fight: FightToCheck) => Promise<Proof>;
+// modules/play → replay
+interface Replay {
+  readonly play: (fight: FightToReplay) => Promise<Proof>;
   // plays a new file's shared chains before any player gets it
-  readonly playChains: (source: string, chains: FileResults['chains']) => Promise<ChainsAnswer>;
+  readonly playChains: (
+    rulesFile: RulesSource,
+    chains: FileResults['chains'],
+  ) => Promise<ChainsAnswer>;
 }
 
 type ChainsAnswer =
@@ -27,10 +30,15 @@ type ChainsAnswer =
   | { readonly kind: 'busy' | 'match' | 'stopped' }
   | { readonly kind: 'differs'; readonly chain: string }; // its name
 
-interface FightToCheck {
+interface RulesSource {
+  readonly hash: string; // of the source
+  readonly source: string;
+}
+
+interface FightToReplay {
   readonly settled: SettledState; // the avatar after the last settled entry
   readonly entry: PlayedEntry; // with its steps and the facts it names
-  readonly rulesFile: { readonly hash: string; readonly source: string };
+  readonly rulesFile: RulesSource;
   readonly stageKey: Uint8Array | null; // null unless the entry closes a stage
 }
 
@@ -120,12 +128,12 @@ interface PublicKeys {
 - An adapter sends each call once and never retries. The loop that asked retries, and a player's
   call passes `unknown` back, so that the device sends the same key again.
 - An adapter gives up when it can't connect, and after 2 seconds with no reply from `keys`, 5 from
-  the game and 35 from the checker. The checker plays a fight that differs twice, and gives each run
-  15 seconds.
+  the game and 35 from the replay service. The replay service plays a fight that differs twice, and
+  gives each run 15 seconds.
 - An adapter throws when the other service refuses its token or its input. That is a bug or a wrong
   setting, so an agent hears of it.
-- The checker loads a rules file only when its bytes match its hash, and keeps it for the next
-  fight. A thread that crashed or passed its deadline is never used again.
+- The replay service loads a rules file only when its bytes match its hash, and keeps it for the
+  next fight. A thread that crashed or passed its deadline is never used again.
 - Every call carries the trace header, so one trace covers a tap and all that it caused.
 - The game and the features service are built with the same list of features. The game refuses a
   feature that isn't in its list, so a release starts the game first.
@@ -133,10 +141,10 @@ interface PublicKeys {
 **Who may call:**
 
 - The players' port of `game` and of `features` takes player tokens alone, and each services' port
-  takes service tokens alone. Each call from a service also lists who may make it. The checker and
-  the keys service take `game` alone. `accounts` takes `game` for `readSession`. Its players' port
-  takes the session's cookie, and never a token. The game takes `features`, and takes these callers
-  for some calls alone:
+  takes service tokens alone. Each call from a service also lists who may make it. The replay
+  service and the keys service take `game` alone. `accounts` takes `game` for `readSession`. Its
+  players' port takes the session's cookie, and never a token. The game takes `features`, and takes
+  these callers for some calls alone:
   - `accounts`, for `readAccountID`;
   - `operator`, for [the holds](./proving.md#held-avatars) and for reading content;
   - `publisher`, for [`publishContent`](./workshop.md#the-port-and-the-wiring);
@@ -171,12 +179,12 @@ interface PublicKeys {
 | `features` | Its signing key, the bucket's key, and any key that one feature needs for an outside system        |
 | `accounts` | Three signing keys, for player tokens, a yes and its own calls, the bucket's key and the email key |
 | `keys`     | The loot key roots                                                                                 |
-| `checker`  | None                                                                                               |
+| `replay`   | None                                                                                               |
 | `web`      | None                                                                                               |
 
 - Each service reads only its own secrets, apart from its settings. A public key is a setting.
-- Every service but the checker, `web` included, also holds the key that sends its telemetry. The
-  checker writes its log to standard output, and the game counts its answers.
+- Every service but the replay service, `web` included, also holds the key that sends its telemetry.
+  The replay service writes its log to standard output, and the game counts its answers.
 - To replace a signing key, add the new public key everywhere, change the private one, then remove
   the old public key.
 
@@ -184,13 +192,13 @@ interface PublicKeys {
 
 Run these against the real services, as with the rest of [the services' tests](./services.md#tests):
 
-| Case                                              | What must hold                                                         |
-| ------------------------------------------------- | ---------------------------------------------------------------------- |
-| Every pair of caller and service                  | A token for another service, a player's token or an old one is refused |
-| A player names another account's avatar           | Both `game` and `features` refuse                                      |
-| The checker's environment and files are listed    | They hold no secret                                                    |
-| A session has ended, and its token hasn't run out | It can't get a sign-in number, take the account or delete an avatar    |
-| A reply to each call is lost                      | The next try gives the same result, and nothing is paid twice          |
+| Case                                                  | What must hold                                                         |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| Every pair of caller and service                      | A token for another service, a player's token or an old one is refused |
+| A player names another account's avatar               | Both `game` and `features` refuse                                      |
+| The replay service's environment and files are listed | They hold no secret                                                    |
+| A session has ended, and its token hasn't run out     | It can't get a sign-in number, take the account or delete an avatar    |
+| A reply to each call is lost                          | The next try gives the same result, and nothing is paid twice          |
 
 ## Designer's calls
 
@@ -210,4 +218,4 @@ Run these against the real services, as with the rest of [the services' tests](.
 
 ## Builder decides
 
-- How the game picks a checker, and the oRPC paths.
+- How the game picks a copy of the replay service, and the oRPC paths.

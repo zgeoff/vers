@@ -20,8 +20,8 @@ flowchart LR
 ```
 
 A fight's drops roll inside [the rules file](./rules-versions.md#the-rules-file), under the version
-that the fight was played on. A craft runs in the game service on the live content, because no
-replay ever plays one.
+that the fight was played on. A craft runs in the game service on the live content, and the replay
+service never plays it.
 
 ## Contracts
 
@@ -30,7 +30,7 @@ Every field is readonly in the code. The sketches leave the word out.
 ### An item
 
 ```ts
-// replayed/item
+// simulation/item
 const jagged: Item = {
   id: 'ee9828916a956c8e7420786b7c03f10fea930f36ca685f722f9965a1c02fc8f0',
   base: 'rusty-sword',
@@ -65,7 +65,7 @@ in `libs/names`.
 ### What the content says
 
 ```ts
-// replayed/item. It is the `items` part of a ContentDocument
+// simulation/item. It is the `items` part of a ContentDocument
 const items: ItemContent = {
   rarities: [
     { name: 'common', title: 'Common', weight: 70, least: 0, most: 0 },
@@ -149,7 +149,7 @@ what make it unique, and they can use any effect's stats.
 ### Rolling a drop
 
 ```ts
-// replayed/item. The rules file's rollDrops calls it once for each drop
+// simulation/item. The rules file's rollDrops calls it once for each drop
 declare function rollItem(input: {
   id: ItemID;
   content: ItemContent; // of the version that the stage was played under
@@ -186,7 +186,7 @@ await ledger.submit({ key: 'craft-9', consents: [adasYes], moves: [pay, craft] }
 ```
 
 ```ts
-// ownership/ledger, one of its ports. Play fills it with the live content and replayed/item's
+// ownership/ledger, one of its ports. Play fills it with the live content and simulation/item's
 // craftItem. The ledger calls it inside the transaction, so it never waits
 type MakeCrafted = (input: {
   item: Item; // that the ledger holds, and burns
@@ -198,7 +198,7 @@ type MakeCrafted = (input: {
   | { kind: 'does-not-fit' } // no such craft, or not for this item. It refuses with no-such-craft
   | { kind: 'made'; item: Item };
 
-// replayed/item. Null when the craft doesn't exist or doesn't fit
+// simulation/item. Null when the craft doesn't exist or doesn't fit
 declare function craftItem(input: {
   item: Item;
   craft: Name;
@@ -222,7 +222,7 @@ batch names the revision, so anyone can later work out why a craft made what it 
 - `readItemLines` gives the base's lines, then one line for each affix, in the item's order.
 - An affix's amount is `least + ⌊roll × (most − least + 1) ÷ 1,000⌋`, in whole numbers.
 - Changing a number in the content changes every item that has it. A fight reads the content of its
-  own rules version, so an old fight still replays the same.
+  own rules version, so an old fight still plays the same.
 - A base or an affix that the content no longer has gives no lines, and never throws. The item
   stays, and can be sold, listed and burnt. Screens show its name in place of a title.
 - An affix that the content no longer has fills no group. It still counts toward `most`.
@@ -293,7 +293,7 @@ Take the content above, with the whole list below, and the keys in
 ## Build steps
 
 1. **Declare the item** with the folders and walls: `Item`, `Affix`, `ItemContent` and
-   `readItemLines` in `replayed/item`. The ledger needs only the types.
+   `readItemLines` in `simulation/item`. The ledger needs only the types.
 2. **Roll drops,** with the rules file. Move today's `rollItemInDrawOrder1` in, and change it to the
    order above. Rename the content's `loot` to `items`, and give each base a class and its lines.
    Add the content check.

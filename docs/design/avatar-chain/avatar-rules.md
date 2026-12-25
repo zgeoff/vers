@@ -1,9 +1,9 @@
 # The avatar's rules
 
-The rules for what each kind of entry does to an avatar are in one pure package, `replayed/avatar`.
-The first version has two kinds, `open-stage` and `close-stage`: they start a fight and end it.
-[The formats](./formats.md) define an entry, a step and a fact. [The engine](./engine.md) owns the
-stage that a rule plays.
+The rules for what each kind of entry does to an avatar are in one pure package,
+`simulation/avatar`. The first version has two kinds, `open-stage` and `close-stage`: they start a
+fight and end it. [The formats](./formats.md) define an entry, a step and a fact.
+[The engine](./engine.md) owns the stage that a rule plays.
 
 An activity run is one attempt at an activity, made of **stages**. The first version's runs have one
 stage. The **core** is the small part of an avatar's play that is always loaded, and a **record** is
@@ -29,7 +29,7 @@ flowchart LR
 ### The avatar's state
 
 ```ts
-// replayed/avatar
+// simulation/avatar
 
 // small, and always loaded; anything that grows is a record
 interface AvatarCore {
@@ -70,7 +70,7 @@ interface NodeRecord {
 ### The build
 
 ```ts
-// replayed/avatar. Build is the engine's: a level, stat lines, skills and timers
+// simulation/avatar. Build is the engine's: a level, stat lines, skills and timers
 
 const build = pickBuild(content, core.xp);
 // → { level: 2, lines: [{ stat: 'fight/life', how: 'flat', amount: 220_000 }, …], skills: […], timers: […] }
@@ -83,7 +83,7 @@ own lines in `pickBuild`, and nothing else in a fight knows where a line came fr
 ### One rule
 
 ```ts
-// replayed/avatar: one file for each kind, and one table that must name them all
+// simulation/avatar: one file for each kind, and one table that must name them all
 
 // Tap is what the player's choice gives, and Body is what the entry stores
 interface EntryRule<Tap, Body extends Tap> {
@@ -156,7 +156,7 @@ type RefusalReason =
 ### The first version's entries
 
 ```ts
-// replayed/avatar
+// simulation/avatar
 
 interface OpenStageTap {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
@@ -170,7 +170,7 @@ interface OpenStageBody extends OpenStageTap {
 
 interface CloseStageBody {
   readonly stageID: string;
-  readonly lastStepID: string | null; // the checker compares the steps; the rule never reads this
+  readonly lastStepID: string | null; // replay compares the steps; the rule never reads this
   readonly end: 'ended' | 'left';
   readonly atMs: number;
 }
@@ -214,7 +214,7 @@ rule.apply(context, core, body);
 ### What several rules share
 
 ```ts
-// replayed/avatar
+// simulation/avatar
 
 // what a close pays: a win, a defeat, or pickLeavingCost when the outcome is still running
 const pay = pickStagePay(content, openStage, core.xp, outcome);
@@ -318,7 +318,7 @@ at 0 ms, so it pays nothing.
 **The package:**
 
 - The schema of a content document has one definition, in an entry point of its own,
-  `replayed/avatar/content`. The rules import only its type, so the schema stays out of the rules
+  `simulation/avatar/content`. The rules import only its type, so the schema stays out of the rules
   file.
 - Entry bodies use `zod/mini`. A small schema bundles to 8 KB compressed, against 31 KB with `zod`.
 - A kind with no rule fails the type check. A kind or a shared function with no section in the rules
@@ -326,7 +326,7 @@ at 0 ms, so it pays nothing.
 
 ## Build steps
 
-These steps need `libs/rolls` and `replayed/chain` from [the formats](./formats.md) and the stage
+These steps need `libs/rolls` and `simulation/chain` from [the formats](./formats.md) and the stage
 from [the engine](./engine.md#build-steps).
 
 1. **Add the state and the build:** the core, the node record, the level curve, the life for each
@@ -363,8 +363,8 @@ from [the engine](./engine.md#build-steps).
 
 ## Accepted risks
 
-- **One wrong rule reaches the device and the checker alike,** so the player is paid by the wrong
-  rule. A new version puts it right, and settled pay stays until the next wipe.
+- **One wrong rule reaches the device and the replay service alike,** so the player is paid by the
+  wrong rule. A new version puts it right, and settled pay stays until the next wipe.
 
 ## Builder decides
 

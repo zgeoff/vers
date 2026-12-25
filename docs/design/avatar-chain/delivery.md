@@ -279,9 +279,9 @@ at most 500 links and 256 KiB of canonical JSON.
   `wait`, with `server-catching-up`.
 - The server stores the steps of an open stage so that the player's next device carries on from
   them, and so that when a fight differs, they show at which wave. They are deleted once the stage
-  settles, because a replay makes them again. The entries are enough to say what was stored: they
-  are kept until a wipe, a stored close stands for every step before it, and lost play is counted in
-  entries.
+  settles, because playing the entry again makes them again. The entries are enough to say what was
+  stored: they are kept until a wipe, a stored close stands for every step before it, and lost play
+  is counted in entries.
 - `isCleared` stays in every shape of a node's record, because `revealNodes` reads it without the
   rules.
 - The content check refuses an activity whose `maximumMs` is over 2 hours, or that can have over 999
@@ -317,7 +317,7 @@ at most 500 links and 256 KiB of canonical JSON.
 
 ## Tests
 
-Make each of these a test against the real handlers, on a file or in the play simulator.
+Make each of these a test against the real handlers, on a file or in [the simulator](./verify.md).
 
 | Case                                | What must hold                     |
 | ----------------------------------- | ---------------------------------- |
@@ -367,7 +367,8 @@ Make each of these a test against the real handlers, on a file or in the play si
   that it can load, until that one's days run out. Only a change to the calls themselves shuts it
   out.
 - **The server checks who sends play, in what order and how much, and never what a choice says.**
-  `body` and `stated` stay plain JSON here, and the rules parse them when the entry is proved.
+  `body` and `stated` stay plain JSON here, and [proving](./proving.md) works out what each one
+  means.
 - **A stage has 1,000 steps at most.** A wave takes about 12 seconds, so 2 hours holds about 600.
 
 ## Accepted risks

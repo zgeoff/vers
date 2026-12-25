@@ -3,8 +3,8 @@
 One worker on the device plays the avatar, saves each entry and step before it counts, and sends
 them to the game. It is one package, `modules/device`, which takes the place of
 `@vers/idle-client`'s worker and outbox. It reaches its platform only through ports, so the same
-code runs in a browser, in a phone or desktop app, and in the play simulator. It also runs unchanged
-in the completely offline game, where the `game` service is a second worker beside it.
+code runs in a browser, in a phone or desktop app, and in [the simulator](./verify.md). It also runs
+unchanged in the completely offline game, where the `game` service is a second worker beside it.
 `DeliverReply`, `News`, `Plan` and most calls to the game are in
 [Send play to the server](./delivery.md#contracts), `LostPlay` is in
 [Change device](./change-device.md#contracts), and the storage port is in

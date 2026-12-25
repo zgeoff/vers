@@ -4,7 +4,7 @@ The engine jumps from one event to the next, such as a swing or the end of a buf
 whole microseconds, and life and damage in thousandths of a point, so a gain of 1% always counts for
 1%.
 
-Read this doc to build the engine in `replayed/fight`. It covers the loop and the stage around it,
+Read this doc to build the engine in `simulation/fight`. It covers the loop and the stage around it,
 and holds the build steps for both engine docs. [Hits, effects and stats](./engine-effects.md)
 covers what the loop runs. [The avatar's rules](./avatar-rules.md) call the engine through the
 stage.
@@ -32,7 +32,7 @@ counts thousandths of a point, so 220 life is 220,000.
 ### The stage
 
 ```ts
-// replayed/fight. The rules file gives it every effect, so its own createStage takes the input alone
+// simulation/fight. The rules file gives it every effect, so its own createStage takes the input alone
 const stage = createStage(effects, input);
 stage.advance(60_000); // → [{ atMs: 21_250, result: 'c07e…' }, …], the steps since the last call
 stage.readOutcome(); // → { end: 'won', cause: null, atMs: 55_000, total: { xp: 170, drops: 14, … }, … }
@@ -40,7 +40,7 @@ stage.readSnapshot(); // → { atMs: 55_000, wave: 3, waves: 4, enemiesLeft: 0, 
 ```
 
 ```ts
-// replayed/fight
+// simulation/fight
 type CreateStage = (
   effects: ReadonlyArray<FightEffect>, // the order of the list never matters
   input: StageInput,
@@ -103,7 +103,7 @@ interface StageTally {
 ### The snapshot
 
 ```ts
-// replayed/fight
+// simulation/fight
 interface StageSnapshot {
   atMs: number;
   wave: number; // the current one, from 0. After a win, the last one
@@ -136,7 +136,7 @@ interface FighterSnapshot {
 read them too. No game code listens.
 
 ```ts
-// replayed/fight
+// simulation/fight
 interface StageOptions {
   onMoment?: (moment: FightMoment) => void;
 }
@@ -252,15 +252,16 @@ booked first runs first, and a use that is booked again counts from its new book
   as 32 hex characters, and 32 zeros before any. The order in which they began doesn't matter.
 - The steps and the outcome stay the same however the calls to `advance` are cut, and whether or not
   anyone reads a snapshot or listens. `advance` returns at once, and never waits.
-- No engine state is ever saved. After a restart, a device or the checker makes the stage again and
-  plays it from its start.
+- No engine state is ever saved. After a restart, a device or the replay service makes the stage
+  again and plays it from its start.
 
 **The listener:**
 
 - It gets plain data, in the fight's order, and can't reach the fight. When it throws, the error
   reaches whoever called `advance`. With no listener, the engine builds no moment.
 - The loop alone tells it, so an effect needs no code for it.
-- The rules file's `createStage` takes no listener, and neither the device nor the checker listens.
+- The rules file's `createStage` takes no listener, and neither the device nor the replay service
+  listens.
 
 **The limits:**
 
@@ -280,13 +281,13 @@ booked first runs first, and a use that is booked again counts from its new book
 - `createStage` throws on a value outside the ranges above, on a skill or a timer that names
   nothing, and on what [the other doc](./engine-effects.md#constraints) refuses in a fighter. The
   content check then stops the publish.
-- When an effect asks for something that is refused, the engine throws. The checker then gives no
-  verdict, and an agent is told.
+- When an effect asks for something that is refused, the engine throws. The replay service then
+  gives no verdict, and [the game tries again before it tells an agent](./proving.md#constraints).
 
 **The package:**
 
 - The loop names no effect. The engine draws from its own sequences alone, and never reads a clock.
-- `replayed/fight` imports nothing from the avatar's rules, which import it.
+- `simulation/fight` imports nothing from the avatar's rules, which import it.
 
 ## Tests
 
@@ -311,9 +312,9 @@ booked first runs first, and a use that is booked again counts from its new book
   content and for one where every sample effect runs. It fails on any change until the author
   records them again.
 - **The time, measured once:** in step 2, the builder plays the largest stage for each limit on the
-  machine that the checker will have: 1,000,000 entries, and 10,000,000 calls from 40 effects. When
-  either takes more than [7 seconds](./proving.md#designers-calls-and-assumptions), lower that
-  limit.
+  machine that the replay service will have: 1,000,000 entries, and 10,000,000 calls from 40
+  effects. When either takes more than [7 seconds](./proving.md#designers-calls-and-assumptions),
+  lower that limit.
 - [The shared chains](./rules-versions.md#what-the-shared-chains-prove) run in every place that the
   engine does.
 
@@ -352,7 +353,7 @@ booked first runs first, and a use that is booked again counts from its new book
   random moments, with a listener and with the effects listed in another order, ended the same as
   when one call played them. On a desktop PC, 1,000,000 entries took 0.5 to 1.4 seconds, and
   20,000,000 calls took 1.6. Its rolls weren't the real ones, it had no snapshot, and it hasn't run
-  in the checker.
+  in the replay service.
 
 ## Accepted risks
 

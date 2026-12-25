@@ -2,7 +2,7 @@
 
 Use these formats for the entry, and for every hash, written ID, key and roll that the designs in
 this folder store or send. You need them to build `libs/canonical-json`, `libs/rolls`,
-`replayed/chain` and the rules, to reveal a node, to roll a drop, to craft and to sign a yes.
+`simulation/chain` and the rules, to reveal a node, to roll a drop, to craft and to sign a yes.
 
 An avatar's play is a chain of entries. An **entry** is one link: a stage opened, or a stage closed.
 A **step** marks a moment inside a stage, and hangs from the entry that opened it. A **fact** is
@@ -43,7 +43,7 @@ type Json =
 ### The entry's envelope
 
 ```ts
-// replayed/chain owns the envelope. It knows no kind of entry
+// simulation/chain owns the envelope. It knows no kind of entry
 
 const entry = buildEntry({ ...draft, previousID: lastEntryID, stated });
 // → { id: '9f2c…', kind: 'close-stage', role: 'closes', version: 7, result: '41ab…', … }
@@ -212,13 +212,13 @@ drop 1, and 76, 19 and 53 for the craft.
 
 **The envelope:**
 
-- The game service never pays by `stated`. It compares the checker's own result with `result`, as
-  [proving](./proving.md) says.
+- Online, the game service never pays by `stated`. The replay service compares its own result with
+  `result`. [Proving](./proving.md#constraints) says what happens offline.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.
-- `libs/canonical-json` and `libs/rolls` import `@noble/hashes` alone. `replayed/chain` imports
-  `libs/canonical-json` alone. The keys service can therefore make a key with no replayed code.
+- `libs/canonical-json` and `libs/rolls` import `@noble/hashes` alone. `simulation/chain` imports
+  `libs/canonical-json` alone. The keys service can therefore make a key with no simulation code.
 - Refuse to hash a number that isn't a safe integer, an `undefined`, or a string that isn't
   well-formed Unicode.
 - Adding a kind of entry never changes the envelope.

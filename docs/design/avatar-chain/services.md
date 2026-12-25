@@ -15,17 +15,17 @@ flowchart LR
   W -->|"sign in, sign a yes"| A["accounts"]
   F -->|"pay, read reports"| G
   A -->|"whose avatar is it?"| G
-  G -->|"one fight"| C["checker"]
+  G -->|"one fight"| C["replay"]
   G -->|"one key"| K["keys"]
   G -->|"is this session live?"| A
 ```
 
 An arrow points from the caller to the service it calls. No other calls exist between them.
 
-`game`, `features` and `accounts` each run as one copy, because each has a file. `checker` and
-`keys` have none, so they can run as several. `web` has none either, and is the one public address.
-It serves the page, and passes a device's calls on to `game`, `features` and `accounts`. Devices
-can't reach `checker` or `keys` at all.
+The game, features and accounts services each run as one copy, because each has a file. The replay
+and keys services have none, so they can run as several. The web service has none either, and is the
+one public address. It serves the page, and passes a device's calls on to the game, features and
+accounts services. Devices can't reach the replay or keys service at all.
 
 ## Contracts
 
@@ -34,15 +34,15 @@ can't reach `checker` or `keys` at all.
 ```ts
 // services/game, in main.ts. Every service has this shape, and only main.ts builds adapters
 const settings = readGameSettings(environment);
-// → { kind: 'settings', … } | { kind: 'refused', field: 'CHECKER_URL', message: 'is not a URL' }
-const adapters = { link, file, checker, signer, keys };
+// → { kind: 'settings', … } | { kind: 'refused', field: 'REPLAY_URL', message: 'is not a URL' }
+const adapters = { link, file, replay, signer, keys };
 const service = await startGame({ ...adapters, limits, dayLimitMs, random, clock: systemClock });
 
 // modules/play: delivery, owners, settling and reports. The offline app calls startGame too
 interface GameParts {
   readonly link: Link<GameCalls>; // over HTTP, or to the page
   readonly file: SQLiteFile; // the SQLite design's, open and migrated
-  readonly checker: Checker;
+  readonly replay: Replay;
   readonly signer: Pick<LedgerPorts, 'isSigned'>; // whether accounts signed a yes
   readonly keys: LootKeys;
   readonly limits: FeatureLimits; // of every feature in this build
@@ -104,16 +104,16 @@ interface AccountsParts {
   readonly clock: Clock;
 }
 
-// modules/checker
-declare function startChecker(parts: CheckerParts): Promise<RunningService>;
-interface CheckerParts {
-  readonly link: Link<Checker>;
+// modules/replay
+declare function startReplay(parts: ReplayParts): Promise<RunningService>;
+interface ReplayParts {
+  readonly link: Link<Replay>;
   readonly threads: number; // at most this many fights at once
   readonly openThread: () => FightThread; // the adapter is fight-thread-bun
   readonly clock: Clock;
 }
 interface FightThread {
-  readonly play: (fight: FightToCheck) => Promise<Proof>; // one at a time
+  readonly play: (fight: FightToReplay) => Promise<Proof>; // one at a time
   readonly end: () => void; // also in the middle of a fight
 }
 
@@ -126,14 +126,14 @@ interface KeysParts {
 ```
 
 Settings hold the ports, the addresses of other services, the public keys, and `fightsAtOnce`, which
-is how many threads the checkers have between them.
+is how many threads the copies of the replay service have between them.
 
 ### The health call
 
 ```ts
 // libs/caller. The link answers it by itself, from the moment that it opens
 type Health = {
-  service: 'accounts' | 'checker' | 'features' | 'game' | 'keys' | 'web';
+  service: 'accounts' | 'features' | 'game' | 'keys' | 'replay' | 'web';
   release: string; // the commit it was built from
   startedAtMs: number;
 };
@@ -185,8 +185,8 @@ interface OwnerTransaction {
 
 - On a signal, a service refuses new calls, finishes those in flight, stops its loops and closes its
   file, within 10 seconds.
-- The game doesn't wait for a fight at the checker. Its entry stays unpaid, so the next copy finds
-  it.
+- The game doesn't wait for a fight at the replay service. Its entry stays unpaid, so the next copy
+  finds it.
 - A thread beside the main one kills the service when the main one hasn't moved for 10 seconds. The
   platform then starts it again. The thread begins its watch once the file is open.
 
@@ -231,7 +231,7 @@ Play on the device never stops, for as long as [the day's limit](./delivery.md#c
 | Down       | What waits                                                                    | What still works                                   | How it catches up                                       |
 | ---------- | ----------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
 | `game`     | Delivery, loot, crafting, reveals, a new yes and every payment                | Fights on revealed nodes, sign-in, reading a quest | Devices send unsent play, and features read on          |
-| `checker`  | XP, loot and reports                                                          | Delivery, sales, crafting                          | The settler tries each avatar again                     |
+| `replay`   | XP, loot and reports                                                          | Delivery, sales, crafting                          | The settler tries each avatar again                     |
 | `keys`     | The same, and crafting and reveals                                            | Delivery, sales                                    | The same                                                |
 | `features` | Quests, the market and guilds                                                 | Fights, delivery, pay                              | Each feature reads on from its last report              |
 | `accounts` | Sign-in, a takeover, a new yes, and every call once the player token runs out | Everything else, for up to 5 minutes               | Devices ask for a token again, then send what they hold |
@@ -246,8 +246,8 @@ Play on the device never stops, for as long as [the day's limit](./delivery.md#c
 The page starts two workers. Each one calls the same start function as a service, and gets its calls
 through a `MessagePort`.
 
-- The game's worker calls `startGame` on `game.db`, with the checker and the keys as adapters inside
-  the worker.
+- The game's worker calls `startGame` on `game.db`, with the trusting replay adapter and the saved
+  keys inside the worker.
 - The features worker calls `startFeatures` on `features.db`, with the solo features alone.
 - Fights run in the same fight worker as online. `signer-yes` has two ends: the page's gives every
   yes, and the game's accepts it.
@@ -257,7 +257,7 @@ through a `MessagePort`.
 const offlineGame = await startGame({
   link: pageLink, // names one account, made with the save, for every call
   file: browserFile,
-  checker: trustingChecker,
+  replay: trustingReplay,
   signer: yesSigner, // its isSigned is always true
   keys: savedKeys, // from the root in the save
   limits,
@@ -268,18 +268,19 @@ const offlineGame = await startGame({
 await offlineGame.addVersion(builtInVersion); // the one rules file and content that the app carries
 ```
 
-- [The proving design](./proving.md#constraints) says what the trusting checker takes as true.
+- [The proving design](./proving.md#constraints) says what the trusting replay adapter takes as
+  true.
 - The page asks each worker for its health. It ends a features worker that hasn't answered for 10
   seconds while the game's worker has, and starts another.
-- Only `apps/offline` imports these adapters, as [the walls](./walls.md#lint-rules) check. One of
-  them online would let a player claim anything.
+- No other app and no service imports these adapters, as [the walls](./walls.md#lint-rules) check.
+  One of them online would let a player claim anything.
 
 ## Tests
 
 A small version of this design, with a pretend fight, was killed at random and replaced by a newer
 copy. It paid each entry once. The whole design has not run. Write these against the real services.
 A case that starts real processes runs from a script in a CI job of its own, because one silent
-checker alone takes 35 seconds, and a `bun test` may take 5:
+replay service alone takes 35 seconds, and a `bun test` may take 5:
 
 | Case                                                                 | What must hold                                          |
 | -------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -310,7 +311,7 @@ checker alone takes 35 seconds, and a `bun test` may take 5:
    made at each start, and saves neither.
 2. **Add owners,** and stop a copy once a newer one has opened its file. Test both on a table of one
    number for each avatar, before any play exists.
-3. **Settle play.** Add the settler, the checker and the keys service, with
+3. **Settle play.** Add the settler, the replay service and the keys service, with
    [proving's first step](./proving.md#build-steps). Run the tests that kill the game on real
    processes.
 4. **Play in the offline app,** with [the offline save](./sqlite.md#the-offline-save) in place of
@@ -322,10 +323,10 @@ None of these steps deploys a new service. `deploy.config.ts` gains no app, and 
 ## Designer's calls and assumptions
 
 - **`modules/play` holds the game's own code.** The offline app can't import a service, so the code
-  can't live in `services/game`. It may import `replayed`, `ledger` and `libs`, and only the game
+  can't live in `services/game`. It may import `simulation`, `ledger` and `libs`, and only the game
   service and the offline app may import it.
-- **The checker and the keys service have a module each,** so neither one's program holds the game's
-  code.
+- **The replay service and the keys service have a module each,** so neither one's program holds the
+  game's code.
 - **An owner is a memory of one avatar's play, and the one place that writes it.** SQLite runs each
   transaction to its end, and that alone takes requests in turn. `run` answers with a promise, so
   that saves can later share one write to disk.
@@ -339,8 +340,8 @@ None of these steps deploys a new service. `deploy.config.ts` gains no app, and 
 
 - **While the web service restarts, no call lands.** Players see that trade and loot wait. Fights go
   on, and devices send their play once it is back.
-- **A fight that kills the whole checker takes the others in flight with it.** They are tried again,
-  and their avatars' pay comes late.
+- **A fight that kills a copy of the replay service takes that copy's other fights with it.** They
+  are tried again, and their avatars' pay comes late.
 
 ## Builder decides
 
