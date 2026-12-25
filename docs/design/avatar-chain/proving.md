@@ -1,6 +1,6 @@
 # Prove play and pay for it
 
-The `game` service pays for a fight only once the `replay` service has played it again. It sends the
+The game service pays for a fight only once the replay service has played it again. It sends the
 replay service one entry at a time, in the order that [the device made them](./delivery.md), and
 settles each one that [matches](#constraints).
 [The architecture](./architecture.md#one-owner-for-each-avatar) shows the transaction that pays.
@@ -206,8 +206,8 @@ real code. Write these before the code that needs them:
 - A retry by version releases every avatar held on it, and no other.
 - A fight lands, the player takes a quest, and then the fight settles. The quest doesn't count it.
 - The longest stage that the content allows is proved within 15 seconds.
-- The offline replay adapter and the real service give the same proof for every
-  [shared chain](./rules-versions.md#the-shared-chains).
+- The offline replay adapter and the real service give the same proof for each entry that the rules
+  accept in the [shared chains](./rules-versions.md#the-shared-chains).
 
 ## Build steps
 
@@ -238,8 +238,8 @@ real code. Write these before the code that needs them:
 
 - **A bug in vers stops an avatar's pay until an agent fixes it.** The player sees that it is being
   checked, and plays on.
-- **While the replay service is down, nobody is paid for a fight.** Play goes on, and pays when it
-  is back.
+- **While the replay service is down, nobody online is paid for a fight.** Play goes on, and pays
+  when it is back.
 - **A fight played before a quest was taken can count for it,** when a changed device delivers it
   afterwards with a false time. The fight was real, and it counts once.
 

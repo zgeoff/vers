@@ -22,10 +22,10 @@ flowchart LR
 
 An arrow points from the caller to the service it calls. No other calls exist between them.
 
-`game`, `features` and `accounts` each run as one copy, because each has a file. `replay` and `keys`
-have none, so they can run as several. `web` has none either, and is the one public address. It
-serves the page, and passes a device's calls on to `game`, `features` and `accounts`. Devices can't
-reach `replay` or `keys` at all.
+The game, features and accounts services each run as one copy, because each has a file. The replay
+and keys services have none, so they can run as several. The web service has none either, and is the
+one public address. It serves the page, and passes a device's calls on to the game, features and
+accounts services. Devices can't reach the replay or keys service at all.
 
 ## Contracts
 
@@ -272,8 +272,8 @@ await offlineGame.addVersion(builtInVersion); // the one rules file and content 
   true.
 - The page asks each worker for its health. It ends a features worker that hasn't answered for 10
   seconds while the game's worker has, and starts another.
-- Only `apps/offline` imports these adapters, as [the walls](./walls.md#lint-rules) check. One of
-  them online would let a player claim anything.
+- No other app and no service imports these adapters, as [the walls](./walls.md#lint-rules) check.
+  One of them online would let a player claim anything.
 
 ## Tests
 

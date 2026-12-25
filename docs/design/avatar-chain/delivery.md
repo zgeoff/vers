@@ -317,7 +317,7 @@ at most 500 links and 256 KiB of canonical JSON.
 
 ## Tests
 
-Make each of these a test against the real handlers, on a file or in the simulator.
+Make each of these a test against the real handlers, on a file or in [the simulator](./verify.md).
 
 | Case                                | What must hold                     |
 | ----------------------------------- | ---------------------------------- |

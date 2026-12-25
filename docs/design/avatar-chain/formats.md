@@ -212,8 +212,8 @@ drop 1, and 76, 19 and 53 for the craft.
 
 **The envelope:**
 
-- The game service never pays by `stated`. It compares the replay service's own result with
-  `result`, as [proving](./proving.md) says.
+- Online, the game service never pays by `stated`. The replay service compares its own result with
+  `result`. [Proving](./proving.md#constraints) says what happens offline.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.

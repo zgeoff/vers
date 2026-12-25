@@ -21,7 +21,8 @@ new game, and the five services have been tried with their files, copies and ale
 4. Delete the `-old` services and their contracts, today's engine, `@vers/idle-client`, the Postgres
    code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
    the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
-   too.
+   too. On Fly, destroy the old replay service's app with its hourly job, and each app that keeps an
+   older version of it.
 5. Have the new app delete the old game's database in the browser.
 6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 

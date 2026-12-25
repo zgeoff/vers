@@ -26,7 +26,7 @@ online and then offline. The game that is live today runs on Postgres and stays 
 | `modules/simulation` | Fights, hits, stats, the avatar, what an item is       | Breaks old play for good | `simulation`, `libs`                      |
 | `modules/ownership`  | The ledger: who has each item, all money, all holds    | Can't be undone          | `item`, `libs`                            |
 | `modules/play`       | The game's own code: play, pay and reports             | Stops every player's pay | `simulation`, `ledger`, `libs`            |
-| `modules/replay`     | Playing a fight again, in a thread that can be ended   | Stops every player's pay | `simulation`, `libs`                      |
+| `modules/replay`     | Playing a fight again, in a thread that can be ended   | Stops all pay online     | `simulation`, `libs`                      |
 | `modules/keys`       | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
 | `modules/device`     | Playing, saving and sending on the device              | Loses unsent play        | `simulation`, `libs`                      |
 | `modules/solo`       | Quests, crafting, a shop, and the kit for features     | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
@@ -62,8 +62,9 @@ accounts: sign-in, a yes ----- accounts.db
   game, features or accounts, which stay on the private network. It holds no data.
 - **Solo features run in the features service,** or in a worker of their own offline. They read
   reports from the game, and pay through the ledger. A quest that loops forever never stops a fight.
-- **The game hands the replay service everything,** the rules file included. The replay service
-  keeps no secret.
+- **The game hands the replay service
+  [all that a fight needs](./service-calls.md#calls-between-services),** the rules file included.
+  The replay service keeps no secret.
 - **Only the keys service holds the loot key roots.** It gives the game a key for one stage, one
   craft or one node to reveal, so the game never holds a root.
 - **Offline runs the same code on SQLite's browser build.** Five adapters differ (page link, file
@@ -227,20 +228,21 @@ export const createQuest = ({
 
 ## What holds each wall
 
-| Wall                                                               | Held by                                                                                                                    |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| Imports follow the table, never across features                    | Lint                                                                                                                       |
-| Simulation code has no clock, wait or random call                  | Lint                                                                                                                       |
-| Only the ledger writes ownership                                   | Lint, and one package that opens each file. SQLite has no logins                                                           |
-| A feature sees only its own state and rows                         | Type                                                                                                                       |
-| A quest can't stop a fight, and the replay service keeps no secret | Separate services                                                                                                          |
-| The server takes choices, never results                            | Check: no call's input holds an item, an avatar or a save. A played entry states its result, and the game never pays by it |
-| Any feature can go, and none is left unloaded                      | Check: CI deletes each in turn, and a script lists every folder                                                            |
-| The core doesn't grow unseen                                       | Check: `walls.json` lists its public types, down to each field                                                             |
+| Wall                                                               | Held by                                                                                                                           |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Imports follow the table, never across features                    | Lint                                                                                                                              |
+| Simulation code has no clock, wait or random call                  | Lint                                                                                                                              |
+| Only the ledger writes ownership                                   | Lint, and one package that opens each file. SQLite has no logins                                                                  |
+| A feature sees only its own state and rows                         | Type                                                                                                                              |
+| A quest can't stop a fight, and the replay service keeps no secret | Separate services                                                                                                                 |
+| The server never takes a result on the page's word                 | Check: no call's input holds an item, an avatar or a save. A played entry states its result, and the online game never pays by it |
+| Any feature can go, and none is left unloaded                      | Check: CI deletes each in turn, and a script lists every folder                                                                   |
+| The core doesn't grow unseen                                       | Check: `walls.json` lists its public types, down to each field                                                                    |
 
 **CI plays every solo example both online and offline,** and expects the same rows. It fails when
-only one version uses a field or branch of `simulation`, `solo` or a report. The owner alone allows
-another difference offline.
+only one version uses a field or branch of `simulation`, `solo` or a report, outside
+[the replay service's own playing](./walls.md#play-both-versions). The owner alone allows another
+difference offline.
 
 ## When something is missing
 

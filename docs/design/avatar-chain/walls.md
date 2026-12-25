@@ -91,8 +91,8 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    imports from another app, and it imports `@vers/web/screens` alone.
 4. In a service or an app, only `src/main.ts`, `src/start-*.ts` or a worker's entry file imports an
    adapter.
-5. Only `apps/offline` imports the five adapters under `offline.adapters` in `walls.json`. The
-   signer that always says yes can therefore never reach an online service.
+5. Of the services and apps, only `apps/offline` imports the five adapters under `offline.adapters`
+   in `walls.json`. The signer that always says yes can therefore never reach an online service.
 6. Only the package that opens files imports `bun:sqlite` or SQLite's browser build.
 7. A file in `apps/web/src/features/<a>/` imports from its own folder, `apps/web/src/shared`, the
    design system, `libs` and contracts. `apps/web/src/shared` imports no feature's screens, except
@@ -147,7 +147,7 @@ allowed as well.
    `AvatarCore`, a `SettledState` or an `OpenedAvatar`, and a save is a `SavedFile` or a
    `SavedAvatar`. The compiler compares shapes, so a copy under another name fails too. No part is
    `any`, `unknown` or `Json`, which could hide one, except in four places:
-   - an entry's `stated`, which the game [compares and never pays by](./formats.md);
+   - an entry's `stated`, which the online game [compares and never pays by](./formats.md);
    - an entry's `body`, which each rules version shapes. The check reads the body type of every
      entry rule in `simulation/rules` in its place;
    - the `moves` that a player asks accounts to sign, which only the ledger acts on;
@@ -277,12 +277,16 @@ type VersionDifference =
   Chromium with the network off. Hand both the same start time, IDs and stage keys.
 - **Compare `rows`** for each table that a module declares. A table of the service's own, such as
   the one that numbers its copies, isn't compared.
-- **Compare `passed`:** each report, each batch and its answer, each call's answer, and what the
-  `Replay` port is sent and gives back. A field that one version always leaves empty shows here.
+- **Compare `passed`:** each report, each batch and its answer, each call's answer, and, for each
+  settled entry, what `Replay.play` was sent and the proof it gave. A field that one version always
+  leaves empty shows here.
 - **Drop two values before comparing,** because they differ by design: the signature inside a yes,
   and `news.timeLeftMs`, which must be a number online and null offline.
 - **Compare `branches`** over all examples together, in `modules/simulation`, `modules/solo` and
-  `libs/report`. A branch that neither version runs is no fault here.
+  `libs/report`. Leave out those that run inside the replay service or the trusting replay adapter,
+  because only the service plays a fight again. The
+  [shared chains](./rules-versions.md#what-the-shared-chains-prove) test its playing. A branch that
+  neither version runs is no fault here.
 - Count a `??`, a `?.`, a default value and each side of a condition as a branch. The same build
   step must add the counters to both versions, so that the names agree.
 - **Record each request that the offline page makes, and send it to the online game.** The online
