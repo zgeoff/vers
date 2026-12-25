@@ -130,8 +130,9 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 **A mark:**
 
 - A device names in each start the marks of its last [news](./delivery.md#delivering). The game puts
-  there each counted thing that the avatar has and that a drop in the live content needs, sorted by
-  name, each with its `grantID`.
+  there each counted thing that the avatar has and that a drop needs in any version that still takes
+  play, sorted by name, each with its `grantID`. A version ignores a mark that none of its drops
+  needs.
 - [The rule](./avatar-rules.md) copies the marks to the open stage, and refuses over 20, one named
   twice, or a list out of order. It can't tell whether the avatar has them.
 - A marked drop pays only when the start named the mark, and the avatar's balance of it still has
@@ -155,9 +156,9 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 - a line, an enemy or a `needs` that names nothing;
 - a `least` below 1 or over its `most`, or a `most` over the thing's own or over 1,000,000;
 - a mark that trades, or a drop with a mark that is an item or that trades;
-- over 20 different marks;
-- a counted thing that trades and didn't in the live content. Give the new one another name, because
-  players may have some of the old;
+- over 20 different marks, counted over every version that still takes play;
+- a counted thing whose `trades`, or the mark that its drops need, differs from any earlier content.
+  Give the new one another name, because players may have some of the old;
 - a document that lacks a thing which [a feature's faucet](./features.md#a-feature) makes. Take the
   feature out first, and then its content.
 

@@ -86,7 +86,7 @@ interface News {
   // those that take new entries, the newest first. The live one's goodForMs is the full window
   readonly versions: ReadonlyArray<RulesVersion>;
   readonly timeLeftMs: number | null; // play that the account could deliver now. Null: no limit
-  // each counted thing that the avatar has and that a drop in the live content needs, sorted
+  // each that the avatar has and a drop needs in any version that still takes play, sorted
   readonly marks: ReadonlyArray<Mark>;
   readonly isHeld: boolean; // an entry differed, so pay waits for a fix
   readonly askAgainMs: number | null; // null when nothing here can change without the device
