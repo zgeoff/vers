@@ -36,6 +36,7 @@ await device.run(signal); // plays and sends until the signal. It returns when n
 //   the platform's adapter calls it again after a sign-in
 
 await device.chooseAvatar(avatarID); // → { kind: 'chosen' } | { kind: 'refused', reason }
+// the device adds the marks of its last news, which a drop may need.
 // leavesStageID is the open stage that the player's screen showed, such as '0_0:0:0', or null.
 await device.startStage({ run: { kind: 'start', activityID, nodeID }, leavesStageID: null });
 // → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
@@ -44,6 +45,7 @@ await device.setAfterDefeat('retry');
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
 
+await device.askForNews(); // a page calls it when a feature's call was done. An empty delivery gets the news
 await device.sendAll(); // → { kind: 'sent' } once the game has every link saved before the call, or { kind: 'no-answer' }
 await device.finishForUpdate(); // → { kind: 'finished' }: nothing is open, and the game has settled all of it
 
@@ -191,6 +193,33 @@ two days aren't played.
 Then the player sets the clock back an hour. The device moves `playedUntilMs` and the reply's time
 back by the same hour, so play goes on at once.
 
+## Watched, away or closed
+
+A player can be at the screen, away with the game open, or away with the game closed. To the player
+these are one thing: their avatar plays on. In the code they are one loop, which plays from where it
+stopped up to now.
+
+| The player is              | The loop                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Watching                   | Runs as the time passes                                                                                      |
+| Away, with the game open   | The same. When the browser slows or freezes a hidden page, or the computer sleeps, it catches up as it wakes |
+| Away, with the game closed | Doesn't run. The next opening [plays the time away](#constraints), to the same end                           |
+
+The plan is the same in all three. When a wolf kills the avatar at 2 in the morning and the player
+had chosen to continue, the next fight starts then, whether the game was open or not. When they had
+chosen to stop, the avatar stands still from then on.
+
+Three things can still differ, and each is settled:
+
+- **The day's limit.** Eight hours fit in it whichever way they pass. Beyond 24 hours, an open
+  online game plays on for as long as it can send its play. A closed one makes up the last 24 hours,
+  and the screen says how much it didn't play. Completely offline, nothing is lost.
+- **When the pay comes.** An open online game is paid a moment after each fight, and a closed one
+  once it is opened. The pay is the same, because a fight's loot
+  [is rolled from its entry](./formats.md#the-keys), and not from the time.
+- **A new rules version.** Each start uses the newest one that the device has. An open game gets it
+  sooner than a closed one.
+
 ## Constraints
 
 **Writing:**
@@ -205,8 +234,9 @@ back by the same hour, so play goes on at once.
 
 **Playing:**
 
-- One loop plays live, offline and time away. It plays the open stage up to now, saves each step as
-  it comes, closes the stage, and then starts what the plan repeats.
+- One loop plays live, offline and [time away](#watched-away-or-closed), and nothing in it asks
+  which. It plays the open stage up to now, saves each step as it comes, closes the stage, and then
+  starts what the plan repeats.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
   the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
   player's choice. A defeat that stops the plan sets it to repeat nothing.
@@ -333,6 +363,14 @@ for the other.
 
 **Write these before the code that needs them:**
 
+- **Eight hours in each of the three ways.** One avatar, with the same first tap, IDs, start time
+  and rules version, plays for 8 hours: watched; with a loop that wakes once a minute and freezes
+  for an hour in the middle; and with the game closed in the middle of the first fight and opened at
+  the end. Use a build that loses some fights, once with `retry` and once with `stop`. Every entry,
+  step and record is the same but for `deviceAtMs`, and so is all that the ledger holds once it is
+  paid. Run it with both `GameClient` adapters.
+- A mark that arrives while a fight runs: the next start names it, and so does every start with no
+  connection after that.
 - The 15-second limit on a request.
 - An account with no limit: a month away is played whole, over three openings that each close in the
   middle of it. It ends as one opening would, and no start is refused.
@@ -372,6 +410,7 @@ gives it the browser's store.
 - **The online game opens and plays with no connection.** Its loot waits until the server has
   checked the play.
 - **The same choices pay the same, watched or not,** so live play and time away share one loop.
+- **The choice to continue after a defeat holds with the game closed too.**
 
 ## Designer's calls and assumptions
 

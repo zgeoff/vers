@@ -97,7 +97,7 @@ declare function createWorld(input: { kind: 'offline' | 'online'; seed: number }
 
 interface World {
   readonly runStep: (step: WorldStep) => Promise<WorldAnswer | null>; // null when the step isn't a player's
-  readonly readPlayer: () => Promise<PlayerRecord>; // XP, clears, held fights, items and money
+  readonly readPlayer: () => Promise<PlayerRecord>; // XP, clears, held fights, items and counts
   readonly readDevice: (device: DeviceName) => Promise<DeviceView>;
   // 'now' changes nothing. 'at-rest' first reconnects, opens a tab, signs in again when the session has
   // ended, stops the fight and settles
@@ -150,14 +150,14 @@ type WorldStep =
 
 ### The rules that always hold
 
-| `PlayRule`                | What must hold                                                                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fight-paid-twice`        | Each fight adds its XP, clear and drops once at most                                                                                               |
-| `fight-half-paid`         | A paid fight has its XP, its items and its report, and an unpaid one has none of them                                                              |
-| `goods-wrong`             | [What the ledger's random run checks](./ledger.md#tests) after each batch: one owner for each item, no gold lost, and no goods taken without a yes |
-| `landed-on-ended-history` | The game stores nothing on a history after it ended                                                                                                |
-| `loss-untold`             | At rest, each fight that a device saved is paid, or a notice says that play was lost, or the player signed it away                                 |
-| `stuck`                   | At rest, no avatar is held and nothing waits to be proved                                                                                          |
+| `PlayRule`                | What must hold                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fight-paid-twice`        | Each fight adds its XP, clear and drops once at most                                                                                                       |
+| `fight-half-paid`         | A paid fight has its XP, its items and its report, and an unpaid one has none of them                                                                      |
+| `goods-wrong`             | [What the ledger's random run checks](./ledger.md#tests) after each batch: one owner for each item, nothing counted lost, and no goods taken without a yes |
+| `landed-on-ended-history` | The game stores nothing on a history after it ended                                                                                                        |
+| `loss-untold`             | At rest, each fight that a device saved is paid, or a notice says that play was lost, or the player signed it away                                         |
+| `stuck`                   | At rest, no avatar is held and nothing waits to be proved                                                                                                  |
 
 Check the first four after every step, and all six at rest. A hold breaks a rule, because every
 difference is a bug in vers. The process and the blast share this one list. Add a rule with the part

@@ -20,7 +20,7 @@ flowchart LR
   C --> L["caller loads only those"]
   L --> A["apply"]
   A -->|plays the stage| G["engine"]
-  A --> K["pickStagePay, pickLeavingCost"]
+  A --> K["pickStagePay"]
   A --> R["new core, changed records and pay, or a refusal"]
 ```
 
@@ -45,10 +45,10 @@ createCore(); // → { shape: 1, xp: 0, playedMs: 0, openStage: null }
 interface OpenStage {
   readonly id: string; // written from the place; the entry's own ID hashes this core, so it can't be used
   readonly version: number;
-  readonly activityID: string; // finds the activity's policy when the stage closes
+  readonly activityID: string;
   readonly place: StagePlace;
   readonly input: StageInput; // all that anyone needs to play the stage again
-  readonly leaving: LeavingPolicy; // copied, so a later version can end this stage
+  readonly marks: ReadonlyArray<Name>; // that the start named. A drop may need one
 }
 
 interface StagePlace {
@@ -70,10 +70,10 @@ interface NodeRecord {
 ### The build
 
 ```ts
-// simulation/avatar. Build is the engine's: a level, stat lines, skills and timers
+// simulation/avatar. Build is the engine's: a level, stat lines and skills
 
 const build = pickBuild(content, core.xp);
-// → { level: 2, lines: [{ stat: 'fight/life', how: 'flat', amount: 220_000 }, …], skills: […], timers: […] }
+// → { level: 2, lines: [{ stat: 'fight/life', amount: 220_000 }, …], skills: […] }
 ```
 
 Everything that makes an avatar stronger reaches a fight as [stat lines](./engine-effects.md). The
@@ -137,7 +137,8 @@ type RuleAnswer =
 
 // the entry states it, and only a settled one is paid
 interface StagePay {
-  readonly drops: number; // places to roll an item, and never the items
+  readonly drops: StageTally['drops']; // the enemies that may drop something, and never what they drop
+  readonly marks: ReadonlyArray<Name>; // the open stage's
   readonly figures: ReadonlyArray<Figure>; // for the report
 }
 
@@ -160,9 +161,10 @@ type RefusalReason =
 
 interface OpenStageTap {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
+  readonly marks: ReadonlyArray<Name>; // from the device's last news. 20 at most, sorted
 }
 
-// the rule works both fields out again, and refuses a body that differs
+// the rule works these two fields out again, and refuses a body that differs
 interface OpenStageBody extends OpenStageTap {
   readonly build: Build;
   readonly condition: StageCondition; // full life for a start
@@ -180,24 +182,13 @@ interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number; // 5,000 to begin with
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
-  readonly leaving: LeavingPolicy;
 }
-
-// the rules doc says what each field does. Cheap, the default: up-to-last-wave, 0, no-loss.
-// Strict: nothing, a usual defeat's length, as-defeat
-interface LeavingPolicy {
-  readonly keeps: Kept;
-  readonly leastMs: number;
-  readonly xp: 'as-defeat' | 'no-loss';
-}
-
-type Kept = 'everything' | 'nothing' | 'up-to-last-wave';
 ```
 
 A player with 120 XP taps the origin for the first time:
 
 ```ts
-const tap = { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' } } as const;
+const tap = { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' }, marks: [] } as const;
 
 rule.collectFacts(core, tap); // → [{ kind: 'revealed-node', id: '0_0' }]
 rule.collectReads(context, core, tap); // → the node records of 0_0 and each neighbour
@@ -216,13 +207,10 @@ rule.apply(context, core, body);
 ```ts
 // simulation/avatar
 
-// what a close pays: a win, a defeat, or pickLeavingCost when the outcome is still running
+// what a close pays: a win, a defeat, or what a player who leaves gets
 const pay = pickStagePay(content, openStage, core.xp, outcome);
-// → { chargedMs: 55_000, xp: 195, drops: 14, figures: […] }; xp is the change, and can be below 0
-
-// a player who leaves and a start over an open stage both call it
-const cost = pickLeavingCost(openStage, core.xp, atMs);
-// → { chargedMs: 21_250, keeps: 'up-to-last-wave', lostXP: 0 }
+// → { chargedMs: 55_000, xp: 195, drops: [{ enemy: 'wolf', count: 14 }], marks: [], figures: […] }
+//   xp is the change, and can be below 0
 ```
 
 ## The rules doc
@@ -242,15 +230,16 @@ released file. When the core or a record gains a field or changes meaning, raise
 ## open-stage
 
 - **For the player:** starts a fight at a node. The device closes an open fight first, if it can.
-- **Charges:** the activity's start cost, plus what `pickLeavingCost` gives for the open fight.
-- **Refuses:** an unknown activity, a node not revealed, a node with no cleared neighbour unless it
-  is cleared or the origin, and a build that isn't the avatar's own.
+- **Charges:** the activity's start cost. An open fight that it leaves pays nothing.
+- **Refuses:** a list of marks that is out of order or over 20, an unknown activity, a node not
+  revealed, a node with no cleared neighbour unless it is cleared or the origin, and a build that
+  isn't the avatar's own.
 - **Shown by:** the shared chains win, start-over and unreachable-node.
 
 ## close-stage
 
 - **For the player:** ends the fight, pays its XP and drops, and marks a won node as cleared.
-- **Charges:** the time the fight took, or what `pickLeavingCost` gives when the player leaves.
+- **Charges:** the time the fight took, or the time played when the player leaves.
 - **Refuses:** a fight that isn't open, one opened under another version, and a claimed end that the
   fight hasn't reached.
 - **Shown by:** the shared chains win, defeat, left-before-a-wave and left-after-a-wave.
@@ -259,14 +248,8 @@ released file. When the core or a record gains a field or changes meaning, raise
 
 A win pays the XP of its kills and 25 for each point of difficulty. A defeat keeps the XP of every
 kill and the drops of every cleared wave, then loses a tenth of the progress into the level that XP
-reaches. The build that opened the fight decides the pay.
-
-## pickLeavingCost
-
-A player who leaves is charged the time played, and at least the activity's `leastMs`. They keep the
-part of the fight's XP and drops that `keeps` names. Under `as-defeat`, they also lose a tenth of
-the progress into their level, before the fight's XP is added. A start over an open fight leaves it
-at 0 ms, so it pays nothing.
+reaches. A player who leaves keeps the XP, the drops and the figures up to the last cleared wave,
+and loses nothing. The build that opened the fight decides the pay.
 ```
 
 ## Constraints
@@ -288,23 +271,27 @@ at 0 ms, so it pays nothing.
 - The build that opened the stage decides its XP, its losses and its drops. A change made while it
   is open counts from the next one.
 - When the stage had ended by the claimed time, the close pays and charges by its real end.
-  Otherwise the body must say `left`, and [`pickLeavingCost`](#the-rules-doc) decides.
+  Otherwise the body must say `left`.
 - Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts after
-  a defeat. After leaving, it counts only where the policy keeps `everything`. The figures follow
-  `keeps` in the same way, so a quest counts no kill that the player wasn't paid for.
-- An open stage is never a reason to refuse `open-stage`. The rule leaves it by
-  [`pickLeavingCost`](#the-rules-doc), and builds from the XP left. Both starts count.
+  a defeat, and not after leaving. The figures follow what the fight pays, so a quest counts no kill
+  that the player wasn't paid for.
+- An open stage is never a reason to refuse `open-stage`. The rule leaves it with no pay, and both
+  starts count.
 - Leaving in the middle of a stage closes that stage for good. A player can carry on a run of
   several stages from the break between two of them, on any device. The run's next stage is another
   kind of `run` in `open-stage`, beside `start`.
+- Every stage that a rule opens has one avatar. The engine [takes a list](./engine.md#the-stage),
+  which has room for more later.
 - The rules count `startNumber`, `stageNumber` and the number of drops. An entry's body never
   carries them.
 
 **Loot:**
 
-- A rule says how many drops a stage pays, and never what they are.
-  [The rules file's](./rules-versions.md#contracts) `rollDrops` makes the items once the stage is
-  proved, with that stage's key.
+- A rule says which enemies may drop something, and never what they drop.
+  [The rules file's](./rules-versions.md#contracts) `rollDrops` rolls them once the stage is proved,
+  with that stage's key.
+- The rule can't tell whether the avatar has the marks that a start names. The game checks them
+  [when it pays](./drops.md#constraints).
 - No rule reads the way an avatar is played: trade, self-found or completely offline. The ledger
   keeps a self-found avatar's goods apart.
 
@@ -333,7 +320,9 @@ from [the engine](./engine.md#build-steps).
    level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
 2. **Add the content schema,** for the type that [the walls' first step](./walls.md#build-steps)
    declares. Take today's document, add `activities`, a list of `ActivityPolicy` whose IDs are
-   unique, and put [`items`](./items.md#what-the-content-says) in place of `loot`. The rules answer
+   unique, and put [`items`](./items.md#what-the-content-says) in place of `loot`. Add
+   [`counted` and `drops`](./drops.md#what-the-content-says). Give each enemy its life, its stat
+   lines and its skills, in place of today's damage range and speed. The rules answer
    `unknown-activity` for an activity that isn't there.
 3. **Add the two rules and the table,** and the rules doc with its check. Compare the
    `not-reachable` refusal with today's `isNodeSelectable`, over the same maps.
@@ -356,8 +345,10 @@ from [the engine](./engine.md#build-steps).
 
 - **A change made during a fight counts from the next one, for pay as well as for the fight.**
   Otherwise a player could watch a fight go badly, then take a passive that softens the loss.
-- **Figures follow what the policy keeps.** Otherwise a player could leave each fight early and
-  still finish a quest that counts kills.
+- **Every activity has the same rule for leaving.** A stricter one is a field on `ActivityPolicy`,
+  once an activity needs it. The open stage then keeps a copy, so a later version can end the stage.
+- **Figures follow what the fight pays.** Otherwise a player could leave each fight early and still
+  finish a quest that counts kills.
 - **The design assumes** that the reads named from the map seed and a node's ID give today's
   reachability. Step 3 checks it. If they differ, fix the rule.
 

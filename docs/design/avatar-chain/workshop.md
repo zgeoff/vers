@@ -92,15 +92,13 @@ interface WorkshopBuild {
   // how far into the level its XP starts, from 0 to 99. 50 by default. A defeat costs a tenth of the
   // progress it reaches, with the fight's XP added
   readonly intoLevelPercent?: number;
-  // added to the rules' own, in each stat's unit, as { stat: 'fight/life', how: 'flat', amount: 50_000 }
+  // added to the rules' own, in each stat's unit, as { stat: 'fight/life', amount: 50_000 }
   readonly lines?: ReadonlyArray<StatLine>;
-  // both in place of the rules' own. Give both, or neither
-  readonly skills?: ReadonlyArray<Skill>;
-  readonly timers?: ReadonlyArray<Timer>;
+  readonly skills?: ReadonlyArray<Skill>; // in place of the rules' own
 }
 ```
 
-`StatLine`, `Skill` and `Timer` are [the engine's](./engine-effects.md#contracts).
+`StatLine` and `Skill` are [the engine's](./engine-effects.md#contracts).
 
 ### The answers
 
@@ -129,15 +127,14 @@ interface Figures {
   readonly lifeLeftPercent: Estimate; // the same
   // of the time charged, with the start's cost. A defeat's loss of XP counts
   readonly xpPerHour: Estimate;
-  readonly dropsPerHour: Estimate;
+  readonly dropsPerHour: Estimate; // of items and counted things, by their chances, with no mark
   readonly damagePerFight: ReadonlyArray<DamageDone<Estimate>>;
 }
 
 interface DamageDone<Points> {
   readonly by: string; // 'avatar', or an enemy's kind. The rest is damage to the other side
   readonly from: string; // the skill of a hit, or the effect that hurt
-  readonly type: DamageType;
-  readonly points: Points; // the barrier and life that it took
+  readonly points: Points; // the life that it took
 }
 
 interface PlayAnswer {
@@ -173,8 +170,7 @@ interface ExplainAnswer {
   readonly seconds: number;
   readonly waves: ReadonlyArray<{ clearedAtSeconds: number | null; lifeLeft: number }>;
   readonly damage: ReadonlyArray<DamageDone<number>>;
-  // the last of what the engine tells a listener, in points and seconds. A hit's shows what each
-  // effect left of it
+  // the last of what the engine tells a listener, in points and seconds
   readonly moments: ReadonlyArray<ExplainedMoment>;
   readonly momentsLeftOut: number;
 }

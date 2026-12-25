@@ -71,7 +71,7 @@ The ledger refuses each move between two economies, so no feature asks which way
 **Deleting:**
 
 - The player types the avatar's name, and the call carries it, so a tap on the wrong one deletes
-  nothing. The screen warns that its items, its gold and its unsent play are lost.
+  nothing. The screen warns that everything it owns and its unsent play are lost.
 - The call needs [a session that is live at that moment](./service-calls.md#constraints).
 - One transaction sets `deleted_at_ms`, ends the history with `avatar-deleted` and calls the
   ledger's `endAvatar`. Entries not yet settled [become void](./change-device.md#constraints), so

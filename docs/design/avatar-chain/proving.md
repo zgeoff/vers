@@ -125,7 +125,7 @@ refusal lists the avatars and versions that are.
   the replay service stops its thread and answers `stopped`.
 - Offline, the replay adapter compares nothing. It takes the entry's `stated` as true, and rolls the
   drops with the stage key that the game hands it, made from the save's root. The entry's
-  `stated.pay` holds how many items dropped, and the figures.
+  `stated.pay` holds the enemies that may drop something, the marks and the figures.
 
 **What one settlement writes, in one transaction:**
 
@@ -134,8 +134,9 @@ refusal lists the avatars and versions that are.
   that was stored before a takeover is paid in the same pass.
 - It writes the core, the entry's node records, the avatar's XP and level, and the entry as settled.
   It drops the entry's `stated`, and the steps of the stage that it closed.
-- A close mints its drops in one [ledger](./ledger.md) batch, whose key is the entry's ID. The batch
-  may hold no item.
+- A close mints its items and its counts in one [ledger](./ledger.md) batch, whose key is the
+  entry's ID. The batch may hold nothing. A drop whose mark the avatar no longer has
+  [is left out](./drops.md#constraints), and the rest is paid.
 - When the ledger answers anything but `done`, nothing is written. Only a bug can cause that, so the
   game reports the fault and tries again as after `stopped`.
 - A close adds one report, and no other entry does. [The reports design](./reports.md#constraints)

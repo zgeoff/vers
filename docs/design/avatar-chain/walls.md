@@ -196,11 +196,11 @@ One committed file at the repo's root holds everything that only a core change m
     "apps/web/src/lib"
   ],
   "types": {
-    "fight/FightEvent[hit-finished].end": "\"avoided\" | \"intercepted\" | \"landed\"",
+    "fight/FightEvent[hit-finished].lostMilli": "number",
     "item/Item.affixes[].roll": "number",
-    "item/Item.rarity": "string",
+    "item/Item.class": "string",
     "ledger/FeatureLedger.submit(0).moves[]": "Move",
-    "ledger/Term[sell].for": "Money",
+    "ledger/Term[sell].for": "Count",
     "report/FigureName": "generated"
   }
 }
@@ -222,7 +222,7 @@ field then shows whichever way it arrives, through `extends`, an `&` or a type t
 - Cover every export of every core package: types, functions and constants.
 - Stop at a type that a core package exports, and write its name. It has lines of its own. Spell out
   any other type in place, down to its last field.
-- Write a union of literals in full, sorted, so that a new value of `Delivery` is a change.
+- Write a union of literals in full, sorted, so that a new value of `Refusal` is a change.
 - Write `generated` for a generated list. A feature can then add its own figure or stat without a
   core change.
 - Fail on `any`, and on a type more than 12 levels deep. Give the deep type a name.
@@ -238,12 +238,12 @@ the same clock. Everything they leave behind must be equal.
 // solo/quest, in src/examples.ts
 export const examples: ReadonlyArray<SoloExample> = [
   {
-    name: 'five rats pay for the cellar quest',
+    name: 'five wolves pay for the first quest',
     steps: [
-      { kind: 'call', feature: 'quest', name: 'take', sent: { questID: 'clear-the-cellar' } },
-      { kind: 'fight', activityID: 'cellar', nodeID: '0_0' },
+      { kind: 'call', feature: 'quest', name: 'take', sent: { questID: 'five-wolves' } },
+      { kind: 'fight', activityID: 'map-fight', nodeID: '0_0' },
       { kind: 'pass-time', ms: 60_000 },
-      { kind: 'call', feature: 'quest', name: 'claim', sent: { questID: 'clear-the-cellar' } },
+      { kind: 'call', feature: 'quest', name: 'claim', sent: { questID: 'five-wolves' } },
     ],
   },
 ];
@@ -357,23 +357,23 @@ Keep one small planted fault for each lint rule and each check. A test applies i
 repo and expects that rule's message. A rule or a check with no planted fault fails the same test.
 Plant at least these:
 
-| Planted fault                                                        | Refused by |
-| -------------------------------------------------------------------- | ---------- |
-| `quest` imports `shop`, by name and by relative path                 | Rule 2     |
-| The game service imports the signer that always says yes             | Rule 5     |
-| `shop`'s screen imports `quest`'s screen, its contract and its code  | Rules 7, 8 |
-| `quest`'s contract imports `./index`                                 | Rule 7     |
-| `Date.now()` in an effect, and `Math.random()`                       | Rule 9     |
-| `guild` compares `report.stream` with `'quest'`                      | Rule 11    |
-| `new Set<string>(['fight/kils'])` in a feature                       | Rule 12    |
-| An `untilMs` on a `lend` term, and on an affix                       | Check 3    |
-| A new event arm, `Delivery` value and refusal, and an optional field | Check 3    |
-| A field that arrives through `extends`                               | Check 3    |
-| Content exported beside `createQuest`                                | Check 2    |
-| A call that takes `{ base, affixes }`                                | Check 7    |
-| An effect whose example ends the same without it                     | Check 10   |
-| A solo feature that branches on a value only the offline game sends  | Check 12   |
-| A sixth adapter in the offline app, or a second value that differs   | Check 13   |
+| Planted fault                                                       | Refused by |
+| ------------------------------------------------------------------- | ---------- |
+| `quest` imports `shop`, by name and by relative path                | Rule 2     |
+| The game service imports the signer that always says yes            | Rule 5     |
+| `shop`'s screen imports `quest`'s screen, its contract and its code | Rules 7, 8 |
+| `quest`'s contract imports `./index`                                | Rule 7     |
+| `Date.now()` in an effect, and `Math.random()`                      | Rule 9     |
+| `guild` compares `report.stream` with `'quest'`                     | Rule 11    |
+| `new Set<string>(['fight/kils'])` in a feature                      | Rule 12    |
+| An `untilMs` on a `lend` term, and on an affix                      | Check 3    |
+| A new event arm, a new refusal, and an optional field               | Check 3    |
+| A field that arrives through `extends`                              | Check 3    |
+| Content exported beside `createQuest`                               | Check 2    |
+| A call that takes `{ base, affixes }`                               | Check 7    |
+| An effect whose example ends the same without it                    | Check 10   |
+| A solo feature that branches on a value only the offline game sends | Check 12   |
+| A sixth adapter in the offline app, or a second value that differs  | Check 13   |
 
 ## What replaces the old boundary rules
 
@@ -400,11 +400,11 @@ push". The rules themselves stay here and in the messages.
    and a planted fault for each. Use a planted feature where a check needs one. Check 7 must pass
    the real `deliver`. Declare the core's types as the designs show them, and let a call that isn't
    built throw. Write the type `ContentDocument` from today's content schema, with `activities`
-   added and [`items`](./items.md#what-the-content-says) in place of `loot`. The code that runs the
-   overseer and posts `core` lives in the overseer's own repo. Once it has posted `core` on one pull
-   request, make the check required, in a pull request that changes the ruleset in
-   `infra/github.ts`. The overseer passes a type that a merged design shows, with no new question to
-   the owner.
+   added, [`items`](./items.md#what-the-content-says) in place of `loot`, and
+   [`counted` and `drops`](./drops.md#what-the-content-says). The code that runs the overseer and
+   posts `core` lives in the overseer's own repo. Once it has posted `core` on one pull request,
+   make the check required, in a pull request that changes the ruleset in `infra/github.ts`. The
+   overseer passes a type that a merged design shows, with no new question to the owner.
 2. **With the first effect,** add checks 10 and 11. **With the first solo feature,** add check 9,
    and the half of the runner that plays examples online, which check 10 needs for a feature.
 3. **With the offline game,** add the runner's offline half and check 12.

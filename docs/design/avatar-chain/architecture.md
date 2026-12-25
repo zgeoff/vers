@@ -24,7 +24,7 @@ online and then offline. The game that is live today runs on Postgres and stays 
 | Area                 | Owns                                                   | A mistake                | May import                                |
 | -------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------- |
 | `modules/simulation` | Fights, hits, stats, the avatar, what an item is       | Breaks old play for good | `simulation`, `libs`                      |
-| `modules/ownership`  | The ledger: who has each item, all money, all holds    | Can't be undone          | `item`, `libs`                            |
+| `modules/ownership`  | The ledger: every item, every counted thing, all holds | Can't be undone          | `item`, `libs`                            |
 | `modules/play`       | The game's own code: play, pay and reports             | Stops every player's pay | `simulation`, `ledger`, `libs`            |
 | `modules/replay`     | Playing a fight again, in a thread that can be ended   | Stops all pay online     | `simulation`, `libs`                      |
 | `modules/keys`       | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
@@ -83,7 +83,7 @@ owner, from the state that the last settled one left (`settled`) and the file of
 was played under (`rulesFile`). No request waits for a fight. One transaction then pays:
 
 ```ts
-// modules/play. This entry closes a stage. Any other has no key, no items and no report
+// modules/play. This entry closes a stage. Any other has no key, no drops and no report
 const loot = await keys.readStageKey(avatarID, entry.id); // what its drops are rolled from
 if (loot.kind === 'unknown') return loot; // no reply. It waits, and is tried again
 const proof = await replay.play({ settled, entry, rulesFile, stageKey: loot.key });
@@ -92,7 +92,8 @@ return owners.run(avatarID, (tx) => {
   if (!tx.play.isNext(entry.id, settled.entryID)) return 'moved'; // settled, or voided by a sign-out
   if (proof.kind === 'differs') return tx.play.hold(entry, proof); // kept, and an agent is told
   tx.play.settle(entry, proof); // the entry, its XP and the level
-  const mint: Mint = { kind: 'mint', items: proof.items, to: avatarID };
+  const paid = pickPaidDrops(proof.drops, tx.ledger.readAccount(avatarID)); // without lost marks
+  const mint: Mint = { kind: 'mint', to: avatarID, ...paid };
   invariant(tx.ledger.submit({ key: entry.id, moves: [mint] }).kind === 'done'); // or undo it all
   tx.reports.add({ entry, figures: proof.figures }); // the game adds the time and the gear
   return 'settled';
@@ -130,14 +131,13 @@ await ledger.submit({ key: 'order-81', consents: [bosYes], moves: [sale] });
 type Move = Burn | Craft | Give | HoldGoods | Lend | Release | Sell; // the game alone also has Mint
 type Term = { to: 'anyone' | ReadonlyArray<AvatarID> } & (
   | { kind: 'lend' }
-  | { kind: 'sell'; for: Money }
+  | { kind: 'sell'; for: Count }
 );
 // simulation/item. It never changes: a craft burns it and makes another. ItemClass is in libs/names
 type Item = {
-  id: ItemID; // the items design has what a base, a rarity and an affix are
+  id: ItemID; // the items design has what a base and an affix are
   base: Name;
   class: ItemClass;
-  rarity: Name;
   affixes: ReadonlyArray<Affix>;
   madeFrom: ReadonlyArray<ItemID>;
 };
@@ -146,6 +146,9 @@ type Item = {
 - **An item's ID, a hold's ID and a batch's key are each used once, ever.** A batch that was done
   gets its first answer when it is sent again. One that was refused can be tried again.
 - **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.
+- **Gold, wolf claws and the mark of a hunt are counts,** each a name and a number. The content says
+  which of them can be traded. A drop can need a mark, and the core never learns that
+  [a quest gave it](./drops.md).
 - **New gold comes from a feature's faucet,** which has a limit for each day and states a reason for
   each grant. A shop owns nothing, so it burns what it buys and pays from its faucet.
 - **Goods leave a player only on their signed yes,** to that batch or the hold's terms. A yes runs
@@ -153,7 +156,7 @@ type Item = {
 - **A feature reads the goods of the player who called it,** and of no other avatar.
 - **Nobody wears their own item while it's listed.** A lent item can't be sold or released until its
   loan ends, and a loan can't end while the borrower's device may be playing with the item.
-- **An amount is a positive whole number.** The ledger refuses a balance over 1,000,000,000,000.
+- **An amount is a positive whole number,** and the content sets the most that one party can have.
 - **A self-found avatar has an economy of its own,** and no move crosses economies.
 
 ## Reports, and the five fight events
@@ -172,7 +175,7 @@ type Figure = { name: FigureName; subject: string; amount: number }; // a misspe
 // simulation/fight
 type FightEvent =
   | { kind: 'died'; who: FighterID; by: FighterID }
-  | { kind: 'hit-finished'; hit: Hit; end: 'avoided' | 'intercepted' | 'landed'; dealt: Damage }
+  | { kind: 'hit-finished'; hit: Hit; lostMilli: number }
   | { kind: 'skill-used'; by: FighterID; skill: string }
   | { kind: 'wave-started'; wave: number }
   | { kind: 'woke' }; // your own timer went off
@@ -180,10 +183,10 @@ type FightEvent =
 
 - **A feature never writes a time or what was worn.** It names the report that caused its own, and
   the service copies both, for the same avatar alone. Play settles in the order it was played.
-- **An effect acts through two moves,** `hurt` and `recover`, and through lines on its own stats.
-- **A hit takes the steps of the [damage model](../../game-design/attributes-damage-model.md),** and
-  an effect can change one. An avoided hit deals nothing, and an intercepted one may still hurt.
-  Damage over time isn't a hit.
+- **An effect acts through one move,** `hurt`, and reads stats of its own.
+- **The first engine has one kind of damage, one pool of life and stats that add up.** The game's
+  damage model has [a place to go](./engine-effects.md#where-later-mechanics-fit), and nothing of it
+  is built. Damage over time isn't a hit.
 
 ## Write a feature
 
@@ -196,8 +199,7 @@ export const bleeding = defineEffect({
   start: { by: '', tickMilli: 0, ticksLeft: 0 },
   react: (wound, event, view) => {
     if (event.kind === 'woke') return tick(wound, view); // hurts, then asks to wake again
-    if (event.kind !== 'hit-finished' || event.end === 'avoided') return null;
-    if (event.hit.to !== view.self) return null;
+    if (event.kind !== 'hit-finished' || event.hit.to !== view.self) return null;
     const { by } = event.hit; // whoever opened the wound gets the kill
     if (view.roll('open') >= view.readStat(by, 'bleeding/chance')) return null;
     const state = { by, tickMilli: view.readStat(by, 'bleeding/damage'), ticksLeft: 8 };
@@ -212,7 +214,7 @@ export const createQuest = ({
   id: 'quest',
   contract,
   rowSchema,
-  faucetPerDay: [{ currency: 'gold', amount: 1_000_000 }],
+  faucetPerDay: [{ name: 'gold', amount: 1_000_000 }],
   figures: ['quest/finished'],
   // each report once. A fight that was stored before the player took the quest never counts
   onReport: (report, { rows }) => rows.updateAll((row) => addKills(row, report)),

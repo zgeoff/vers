@@ -27,7 +27,7 @@ const onReport = (
 ): undefined => {
   rows.updateAll((row, questID) => {
     if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
-    const kills = row.kills + sumFigures(report, 'fight/kills', 'rat');
+    const kills = row.kills + sumFigures(report, 'fight/kills', 'wolf');
     if (row.kills < 5 && kills >= 5) {
       sendReport([{ name: 'quest/finished', subject: questID, amount: 1 }]);
     }
@@ -107,6 +107,7 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - Settling an entry that closes a stage adds one report. No other entry adds one.
 - `playedAtMs` is the entry's `deviceAtMs`. When it is before the avatar's last report, take that
   one's time. When it is after the time that the entry landed, take the time that it landed.
+- A report says nothing of marks or drops. [The drops design](./drops.md) has both.
 - A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
   that the server had stored before then never counts, because its time is no later than when it
   landed.

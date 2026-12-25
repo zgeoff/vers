@@ -16,7 +16,7 @@ flowchart LR
   R --> M["node key: one node of one avatar"]
   L --> S["stage key: one closing entry"]
   L --> C["craft key: one burnt item"]
-  S --> D["a roll for each drop"]
+  S --> D["a roll for each thing that an enemy can drop"]
   C --> N["the craft's roll"]
   M --> F["a node's seed and contents"]
 ```
@@ -76,7 +76,7 @@ interface Entry {
 interface Stated {
   readonly core: Json;
   readonly puts: ReadonlyArray<{ readonly key: Json; readonly value: Json | null }>; // null removes it
-  readonly pay: Json; // a StagePay: the number of drops and the figures of a stage that this entry closed, or null
+  readonly pay: Json; // a StagePay: what may drop, and the figures, of a stage that this entry closed. Or null
 }
 
 interface Step {
@@ -129,17 +129,18 @@ number-like keys first, in number order.
 | A craft's `revision` | `item-content` | The content's [`items`](./items.md#what-the-content-says)               |
 
 In a stage's state, `rng` is [worked out from every sequence of rolls](./engine.md#constraints) as
-32 hex characters, `life` is the avatar's in thousandths of a point, `waves` counts the cleared
-ones, and `end` is a `StageOutcome`'s. The engine's own bookkeeping stays out, so another engine can
-produce the same fields.
+32 hex characters. `life` is a list with each avatar's, in order, in thousandths of a point. `drops`
+is [the stage's](./engine.md#the-stage), `waves` counts the cleared ones, and `end` is a
+`StageOutcome`'s. The engine's own bookkeeping stays out, so another engine can produce the same
+fields.
 
 **Written IDs** join their parts with `:`.
 
-| ID                 | Parts                                                                     |
-| ------------------ | ------------------------------------------------------------------------- |
-| `Entry.facts[].id` | The fact's kind and ID, as in `revealed-node:0_1`. Facts are sorted by it |
-| Stage              | `nodeID`, `startNumber`, `stageNumber`                                    |
-| A dropped item     | The closing entry's ID, then `dropNumber`, from 0 across the stage        |
+| ID                 | Parts                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `Entry.facts[].id` | The fact's kind and ID, as in `revealed-node:0_1`. Facts are sorted by it              |
+| Stage              | `nodeID`, `startNumber`, `stageNumber`                                                 |
+| A dropped item     | The closing entry's ID, `dropNumber`, and the item's base, as in `9f2c…:3:rusty-sword` |
 
 **Keys** are 32 bytes of HKDF-SHA256, with no salt and with the UTF-8 bytes of a message as its
 info.
@@ -159,9 +160,10 @@ info.
 | Its contents   | The node key                  | `vers/worldmap-descriptor/v1\|<cx>\|<cy>\|<mapSeed>`, as today                  | The first 4 bytes, big-endian, as `contentsRoll` |
 | A fight's seed | The node's seed, as 16 bytes  | `vers/fight/v1\|<avatarID>\|<nodeID>\|<startNumber>\|<stageNumber>`             | 16 bytes, as 32 hex characters                   |
 | A fight's roll | The fight's seed, as 16 bytes | `vers/fight-roll/v1\|<sourceID>\|<skillID>\|<effectID>\|<targetID>\|<rollName>` | 16 bytes, as the RNG's starting state            |
-| A drop         | The stage key                 | `vers/drop-roll/v1\|<dropNumber>`                                               | All 32 bytes, into the roll stream               |
+| A drop         | The stage key                 | `vers/drop-roll/v1\|<dropNumber>\|<name>`, with the name of what may drop       | All 32 bytes, into the roll stream               |
 | A craft        | The craft key                 | `vers/craft-roll/v1\|<craft>`, the craft's name in content                      | All 32 bytes, into the roll stream               |
 
+- [The drops design](./drops.md#constraints) gives each enemy of a stage its `dropNumber`, from 0.
 - A 16-byte result is the first 16 bytes. When those are all zero, the result is the next 16,
   because the RNG can't start from zeros.
 - The enemy pool is the one at `contentsRoll` modulo the number of pools, in the content's order.
@@ -171,8 +173,8 @@ info.
   Its source is always the fighter that rolls.
 - A fight's roll starts a sequence. Each later roll with the same message is that RNG's next draw.
 - The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. It is in
-  `libs/rolls`, with the RNG that a fight's rolls use. [The items design](./items.md) says in what
-  order a drop and a craft draw from it.
+  `libs/rolls`, with the RNG that a fight's rolls use. [The drops design](./drops.md#constraints)
+  and [the items design](./items.md) say in what order a drop and a craft draw from it.
 - A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
   use the raised number, as they do in today's `buildSimulationInput`.
 
@@ -184,29 +186,29 @@ For the fact
 - Its hash is `d3c39b432af9fc214d39df0cc5fa822d79b26a9ecd515751b53021a27d50bd45`.
 - Avatar `avatar1` starts there for the first time. Its fight's seed is
   `6a4f12f57f350326fb569913988c2cfe`.
-- In that fight, the avatar's swings at the first enemy roll from
-  `vers/fight-roll/v1|avatar|weapon|hit|wave-0-enemy-0|damage`. The starting state is
-  `c8893299e06612fe47ba19a4d69286b6`. The first three rolls from 10,000 to 20,000 are 19,724, 18,426
-  and 17,638.
+- In that fight, the first enemy's bleeding rolls when the avatar's weapon hits it, from
+  `vers/fight-roll/v1|wave-0-enemy-0|weapon|bleeding|avatar-0|open`. The starting state is
+  `b3a22c56a17a3fbf624300da12d996d4`. The first three rolls from 0 to 999,999 are 909,651, 915,869
+  and 459,719.
 
 `{ 2: 'b', 10: 'a' }` is written `{"10":"a","2":"b"}`. Hashed as a `fact`, that gives
 `2b08b81d25891d6273a495f64bf07b63aea70afcb656f40b335d7bd35549f7c4`.
 
 For a root of 32 bytes of `01`, avatar `avatar1`, and a closing entry whose ID is 64 times `a`:
 
-| Value                                       | Result                                                             |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| The key of node `0_0`                       | `a9c7af0d7cacbbdffe5132e9ec142905e78fe830837f8610abf020dd3341429d` |
-| Loot key                                    | `d98f8b8f9c4c786d4a630b34d7ec080326c80880eba83a3899d6b1460932c514` |
-| Stage key                                   | `971bc4cfd811f0f2ffa41c3297743cd98e5c8e9ce1fae8405bf257f298a82d43` |
-| Drop 0's roll                               | `25f7b589d0cad4b816bc6a37c8fc49e2490d444aead27ec117e1c2aec0d29754` |
-| Drop 1's roll                               | `c514e2c9250a96bd436ba5b47dc673e309cf6909d454548c457e988db250e460` |
-| The ID of an item crafted from drop 0 alone | `ee9828916a956c8e7420786b7c03f10fea930f36ca685f722f9965a1c02fc8f0` |
-| That craft's key                            | `fa699950e78eae448f192c10b27c1b3469ef5786f7fbbc2422c6bef67ab41f07` |
-| Its roll, for `crafting/sharpen`            | `63844fdf00489339099130309e576021154937fc24efe75a975f9709261c43ec` |
+| Value                                           | Result                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------ |
+| The key of node `0_0`                           | `a9c7af0d7cacbbdffe5132e9ec142905e78fe830837f8610abf020dd3341429d` |
+| Loot key                                        | `d98f8b8f9c4c786d4a630b34d7ec080326c80880eba83a3899d6b1460932c514` |
+| Stage key                                       | `971bc4cfd811f0f2ffa41c3297743cd98e5c8e9ce1fae8405bf257f298a82d43` |
+| Drop 0's roll for `wolf-claw`                   | `acdfebceb25a4e39d950e614d90c5ce6fe867a3bb08624d20ea053063197a36d` |
+| Drop 0's roll for `rusty-sword`                 | `5157b1965a4bc5cfb153868fc1fef97f845142cd30a35dcd8ab0823573b1a35a` |
+| The ID of an item crafted from that sword alone | `e9d1cd37b4763adacf1397e1c65a0cfdf4a1584155eb74d0ba0ceb5c8aae725f` |
+| That craft's key                                | `887917aafab90e6f0a92fb2208ac47144f0196f9de3207efd908be5416ba4830` |
+| Its roll, for `crafting/sharpen`                | `a21e05629d36decd552e05c4e3e66e276ff771c721ee6affd2cc074ec0383974` |
 
-The first three draws from 0 to 99 in each stream are 15, 10 and 79 for drop 0, 35, 27 and 56 for
-drop 1, and 76, 19 and 53 for the craft.
+The first three draws from 0 to 99 in each stream are 18, 23 and 29 for the claw, 32, 17 and 14 for
+the sword, and 66, 54 and 74 for the craft.
 
 ## Constraints
 

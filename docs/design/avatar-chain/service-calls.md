@@ -50,7 +50,7 @@ type Proof =
       readonly kind: 'proved';
       readonly state: SettledState;
       readonly figures: ReadonlyArray<Figure>;
-      readonly items: ReadonlyArray<Item>; // rolled with the stage's key
+      readonly drops: ReadonlyArray<Drop>; // rolled with the stage's key. The game checks their marks
     }
   | { readonly kind: 'stopped'; readonly reason: 'crashed' | 'deadline' | 'file-broken' };
 
