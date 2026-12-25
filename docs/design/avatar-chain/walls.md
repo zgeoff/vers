@@ -278,7 +278,7 @@ type VersionDifference =
 - **Compare `rows`** for each table that a module declares. A table of the service's own, such as
   the one that numbers its copies, isn't compared.
 - **Compare `passed`:** each report, each batch and its answer, each call's answer, and what the
-  replay service is sent and gives back. A field that one version always leaves empty shows here.
+  `Replay` port is sent and gives back. A field that one version always leaves empty shows here.
 - **Drop two values before comparing,** because they differ by design: the signature inside a yes,
   and `news.timeLeftMs`, which must be a number online and null offline.
 - **Compare `branches`** over all examples together, in `modules/simulation`, `modules/solo` and

@@ -89,8 +89,9 @@ say "activity" for a run and "checkpoint" for a step.
 - The **rules file** is the one built file that holds the rules and the engine. A **rules version**
   is that file and the content, under one number.
 - An **effect** is a folder of code that changes fights, such as bleeding.
-- The **simulation** is `modules/simulation`, the code that has to give the same result each time a
-  fight is played. The **simulator** is a test tool that plays a whole game in one process.
+- The **simulation** is `modules/simulation`, the code whose results must come out the same each
+  time they're worked out: fights, the chain, the avatar's rules and items. The **simulator** is a
+  test tool that plays a whole game in one process.
 
 **Paying:**
 

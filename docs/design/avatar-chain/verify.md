@@ -145,7 +145,7 @@ type WorldStep =
   replay service, keys service and signer. An offline world is started as
   [the offline app](./services.md#completely-offline) is.
 - A killed service loses its memory and whatever it had not saved. Its file lives on in the world.
-- `kill-service` with `replay` or `keys` ignores `afterSaves` and drops the call that is running,
+- `kill-service` with `replay` or `keys` ignores `afterSaves` and drops every call that is running,
   because neither has a file.
 
 ### The rules that always hold

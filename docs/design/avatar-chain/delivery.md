@@ -367,7 +367,8 @@ Make each of these a test against the real handlers, on a file or in the simulat
   that it can load, until that one's days run out. Only a change to the calls themselves shuts it
   out.
 - **The server checks who sends play, in what order and how much, and never what a choice says.**
-  `body` and `stated` stay plain JSON here, and the rules parse them when the entry is proved.
+  `body` and `stated` stay plain JSON here, and [proving](./proving.md) works out what each one
+  means.
 - **A stage has 1,000 steps at most.** A wave takes about 12 seconds, so 2 hours holds about 600.
 
 ## Accepted risks
