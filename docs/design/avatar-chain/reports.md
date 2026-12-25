@@ -21,14 +21,16 @@ flowchart LR
 
 ```ts
 // solo/quest. Kills count when the report is from after the player took the quest
+const goals: Readonly<Record<string, number>> = { 'five-wolves': 5, 'ten-wolves': 10 };
 const onReport = (
   report: Report,
   { rows, sendReport }: ReportedAvatar<QuestRow, 'quest'>,
 ): undefined => {
   rows.updateAll((row, questID) => {
     if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
-    const kills = row.kills + sumFigures(report, 'fight/kills', 'rat');
-    if (row.kills < 5 && kills >= 5) {
+    const kills = row.kills + sumFigures(report, 'fight/kills', 'wolf');
+    const goal = goals[questID] ?? 0;
+    if (row.kills < goal && kills >= goal) {
       sendReport([{ name: 'quest/finished', subject: questID, amount: 1 }]);
     }
     return { ...row, kills };
@@ -107,6 +109,7 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - Settling an entry that closes a stage adds one report. No other entry adds one.
 - `playedAtMs` is the entry's `deviceAtMs`. When it is before the avatar's last report, take that
   one's time. When it is after the time that the entry landed, take the time that it landed.
+- A report says nothing of marks or drops. [The drops design](./drops.md) has both.
 - A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
   that the server had stored before then never counts, because its time is no later than when it
   landed.

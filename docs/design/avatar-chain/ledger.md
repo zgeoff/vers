@@ -1,8 +1,9 @@
 # Who owns what, and how it moves
 
-The ledger is the only record of who has each item and who has how much money. The game and every
-feature send it batches of moves, and it does all of a batch or none of it. It checks each batch
-against what the players agreed to, so a mistake in a feature can't take anyone's goods.
+The ledger is the only record of who has each item, and how much each has of every **counted
+thing**, such as gold, wolf claws or the mark of a hunt. The game and every feature send it batches
+of moves, and it does all of a batch or none of it. It checks each batch against what the players
+agreed to, so a mistake in a feature can't take anyone's goods.
 
 ## Shape
 
@@ -37,11 +38,11 @@ const sale: Sell = { kind: 'sell', holdID: 'listing-44', itemID: sword, to: bo, 
 const answer = await ledger.submit({ key: 'order-81', consents: [bosYes], moves: [sale] });
 // → { kind: 'done', moved: [
 //     { kind: 'item', itemID: sword, from: ada's party, to: bo's party },
-//     { kind: 'money', money: gold(100), from: bo's party, to: ada's party }] }
+//     { kind: 'count', count: gold(100), from: bo's party, to: ada's party }] }
 
 // a shop buys an item for new gold. The player's yes covers both moves
-const burn: Burn = { kind: 'burn', from: adasParty, goods: justItem(shield) };
-const fromShop: Faucet = { kind: 'faucet', reason: 'bought shield-9' };
+const burn: Burn = { kind: 'burn', from: adasParty, goods: justItem(vest) };
+const fromShop: Faucet = { kind: 'faucet', reason: 'bought vest-9' };
 const pay: Give = { kind: 'give', from: fromShop, to: adasParty, goods: justGold(20) };
 await ledger.submit({ key: 'shop-12', consents: [adasYes], moves: [burn, pay] });
 ```
@@ -66,7 +67,7 @@ type Craft = {
 type Faucet = { kind: 'faucet'; reason: string }; // why it pays: 1 to 200 characters, for an agent to read
 type Give = {
   kind: 'give';
-  from: Faucet | Party; // a faucet makes new money, and no items
+  from: Faucet | Party; // a faucet makes new counted things, and no items
   to: Party;
   goods: Goods;
 };
@@ -84,23 +85,23 @@ type Sell = {
   holdID: string;
   itemID: ItemID; // the hold's item, so that the buyer's yes names it
   to: AvatarID; // who pays, and gets the item
-  price: Money; // the same as a term's
+  price: Count; // the same as a term's
 };
 
 type Term = {
   to: 'anyone' | ReadonlyArray<AvatarID>; // 1 to 100 avatars
-} & ({ kind: 'lend' } | { kind: 'sell'; for: Money });
+} & ({ kind: 'lend' } | { kind: 'sell'; for: Count });
 
-type Money = { currency: Currency; amount: number };
-type Goods = { items: ReadonlyArray<ItemID>; money: ReadonlyArray<Money> };
+type Count = { name: Name; amount: number }; // of a counted thing: { name: 'wolf-claw', amount: 5 }
+type Goods = { items: ReadonlyArray<ItemID>; counts: ReadonlyArray<Count> };
 
 // libs/names
 type AvatarID = string;
 type AccountID = string;
 type ItemID = string;
-type Name = string; // of something in content, such as 'rusty-sword' or 'crafting/sharpen'
+type Name = string; // of something in content, such as 'rusty-sword', 'gold' or 'crafting/sharpen'
+type Mark = { name: Name; grantID: string }; // a counted thing that a drop needs, as the ledger gave it
 type ItemClass = Name; // such as 'sword'. A report carries it, so it's here and not with the item
-type Currency = 'gold'; // every currency is listed here
 type Party =
   | { kind: 'avatar'; avatarID: AvatarID }
   // goods that a feature keeps for a group, such as a guild's bank. Always the caller's own
@@ -121,7 +122,7 @@ type LedgerAnswer =
 // what the ledger did, in the order of the moves. Show a player this, never what was asked for
 type Moved =
   | { kind: 'item'; itemID: ItemID; from: Party | null; to: Party | null }
-  | { kind: 'money'; money: Money; from: Party | null; to: Party | null }
+  | { kind: 'count'; count: Count; from: Party | null; to: Party | null }
   | { kind: 'held' | 'released'; holdID: string; itemID: ItemID }
   | { kind: 'lent' | 'returned'; holdID: string; itemID: ItemID; avatarID: AvatarID };
 ```
@@ -131,6 +132,7 @@ A null `from` means new, and a null `to` means burnt. `Refusal` is a union of ex
 | Refusal            | When                                                                                          |
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | `already-theirs`   | A gift, a sale or a loan to the party that owns the goods                                     |
+| `cannot-trade`     | The thing doesn't trade, and a gift, a price or a purse names it                              |
 | `craft-changed`    | The craft's revision isn't the live content's. Show the player the recipe again               |
 | `held`             | The item is under a hold. Release it first                                                    |
 | `hold-ended`       | This feature's hold was sold or released                                                      |
@@ -142,12 +144,13 @@ A null `from` means new, and a null `to` means burnt. `Refusal` is a union of ex
 | `no-such-craft`    | Content has no such craft, or it doesn't fit the item                                         |
 | `no-such-hold`     | This feature never made that hold                                                             |
 | `no-such-party`    | The avatar isn't in the ledger or was deleted, or no avatar has the purse's economy           |
+| `no-such-thing`    | The live content has no counted thing by that name. A burn never gets this                    |
 | `not-yours`        | The party doesn't have the item                                                               |
 | `other-economy`    | The two sides are in different economies                                                      |
 | `over-daily-limit` | The feature's faucet has too little left today                                                |
 | `terms-differ`     | No term allows this avatar, this price or this item                                           |
-| `too-little`       | The party has too little money                                                                |
-| `too-much`         | A balance would pass 1,000,000,000,000                                                        |
+| `too-little`       | The party has too little of a counted thing                                                   |
+| `too-much`         | A balance would pass the thing's `most`                                                       |
 
 ### Reading
 
@@ -179,9 +182,11 @@ interface Hold {
 }
 interface Account {
   economy: Economy;
-  money: ReadonlyArray<Money>;
+  counts: ReadonlyArray<HeldCount>; // those above 0, sorted by name
   changeNumber: number; // goes up by one with each batch that changes what these two reads give
 }
+// grantID is random, and new each time that the balance goes up from 0. A mark is proved by it
+type HeldCount = Count & { grantID: string };
 type GearRow = { item: Item } & (
   | { kind: 'free' }
   | { kind: 'held'; feature: string; holdID: string; lentTo: AvatarID | null }
@@ -206,26 +211,33 @@ interface LedgerTransaction {
   // the same reads as an AvatarLedger's
   readAccount(avatarID: AvatarID): Account;
   listGear(avatarID: AvatarID, afterID: ItemID | null): ReadonlyArray<GearRow>;
-  // the entry's ID is the key. An empty list of items is fine
+  // the entry's ID is the key. Empty lists are fine
   submit(batch: MintBatch): Exclude<LedgerAnswer, { kind: 'unknown' }>;
-  // the items that the batch with this key made, burnt ones too. Null when no batch has it
-  readBatch(key: string): ReadonlyArray<Item> | null;
+  // what the batch with this key made, burnt items too. Null when no batch has it
+  readBatch(key: string): { items: ReadonlyArray<Item>; counts: ReadonlyArray<Count> } | null;
   // what this avatar may wear, and by whose leave. Null when it may not wear it
   readRight(avatarID: AvatarID, itemID: ItemID): { item: Item; lentBy: Lender | null } | null;
 }
 type MintBatch = { key: string; moves: ReadonlyArray<Mint> };
-type Mint = { kind: 'mint'; to: AvatarID; items: ReadonlyArray<Item> };
+type Mint = {
+  kind: 'mint';
+  to: AvatarID;
+  items: ReadonlyArray<Item>;
+  counts: ReadonlyArray<Count>; // each up to its `most`. The rest is left out
+};
 
 // ownership/ledger. Ports that the game's start-up code fills
 interface LedgerPorts {
   // the rows among these that a device may be playing with. Play fills it
   readInUse(itemIDs: ReadonlyArray<ItemID>): ReadonlyArray<{ itemID: ItemID; untilMs: number }>;
   readCraftKey(avatarID: AvatarID, itemID: ItemID): Promise<KeyAnswer>; // from the keys service
+  createGrantID(): string; // 16 random bytes, as 32 hex characters
+  readCounted(name: Name): CountedContent | null; // in the live content. Play fills it
   makeCrafted: MakeCrafted; // the items design's. It makes the new item from the live content
   isSigned(consent: Consent, text: string): Promise<boolean>; // offline it always says yes
 }
-// each feature that may call, with the most that its faucet makes in a day
-type FeatureLimits = Readonly<Record<string, ReadonlyArray<Money>>>;
+// each feature that may call, with the most that its faucet makes of each counted thing in a day
+type FeatureLimits = Readonly<Record<string, ReadonlyArray<Count>>>;
 ```
 
 ### A player's yes
@@ -260,9 +272,9 @@ CREATE TABLE ledger_avatars (avatar_id TEXT PRIMARY KEY, economy TEXT NOT NULL,
   change_number INTEGER NOT NULL DEFAULT 0, ended_at_ms INTEGER) STRICT;
 CREATE TABLE ledger_items (id TEXT PRIMARY KEY, item TEXT NOT NULL,
   owner TEXT) STRICT;                        -- null once burnt. The row stays, so the ID stays used
-CREATE TABLE ledger_balances (owner TEXT NOT NULL, currency TEXT NOT NULL,
+CREATE TABLE ledger_balances (owner TEXT NOT NULL, name TEXT NOT NULL,
   amount INTEGER NOT NULL CHECK (amount BETWEEN 0 AND 1000000000000),
-  PRIMARY KEY (owner, currency)) STRICT;
+  grant_id TEXT NOT NULL, PRIMARY KEY (owner, name)) STRICT;
 CREATE TABLE ledger_holds (feature TEXT NOT NULL, id TEXT NOT NULL,
   item_id TEXT NOT NULL REFERENCES ledger_items (id), owner TEXT NOT NULL, terms TEXT NOT NULL,
   lent_to TEXT, ended_at_ms INTEGER, PRIMARY KEY (feature, id),
@@ -271,8 +283,8 @@ CREATE UNIQUE INDEX ledger_holds_open ON ledger_holds (item_id) WHERE ended_at_m
 CREATE TABLE ledger_batches (feature TEXT NOT NULL, key TEXT NOT NULL, moves TEXT NOT NULL,
   consents TEXT NOT NULL, moved TEXT NOT NULL, done_at_ms INTEGER NOT NULL,
   PRIMARY KEY (feature, key)) STRICT;        -- the record of all that happened. Kept for good
-CREATE TABLE ledger_faucets (feature TEXT NOT NULL, currency TEXT NOT NULL,
-  day INTEGER NOT NULL, made INTEGER NOT NULL, PRIMARY KEY (feature, currency, day)) STRICT;
+CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
+  day INTEGER NOT NULL, made INTEGER NOT NULL, PRIMARY KEY (feature, name, day)) STRICT;
 ```
 
 ## Constraints
@@ -282,7 +294,7 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, currency TEXT NOT NULL,
 - The ledger works in this order: shape, key, yeses, moves, then items in use. It answers with the
   first refusal, and gives `in-use` only when nothing else refuses the batch.
 - Within a move, the order is: the parties, the hold or the item, who has it, its state, the terms,
-  the economies, then the money and the limit.
+  the economies, then the counted things and the limit.
 - Signatures and craft keys are read before the transaction. The key, each yes's time, and every
   other rule are checked inside it. When a craft key can't be read, the answer is `unknown`.
 - Only a `done` answer uses up a key, a hold's ID or an item's ID, and only `done` writes anything.
@@ -320,14 +332,27 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, currency TEXT NOT NULL,
 - Play sets each `untilMs`, and refuses a stage opened under a right that has ended.
   `avatar-build.md` settles how long a right lasts, and how an avatar takes an item off.
 
-**Money, items and economies:**
+**Counted things:**
 
-- An amount is a whole number from 1 to 1,000,000,000,000. The balance cap also holds halfway
+- [The content](./drops.md#what-the-content-says) names each one, with whether it `trades` and the
+  `most` of it that a party can have. The core names none, gold included.
+- One that doesn't trade never moves between two parties. A faucet or a mint makes it for an avatar,
+  and only a burn takes it away. Every other move that names it is `cannot-trade`.
+- An amount is a whole number from 1 to 1,000,000,000,000. A thing's `most` also holds halfway
   through a batch.
+- A `give` that would pass the `most` is `too-much`. A `mint` fills up to it, and `moved` says what
+  was added.
+- A balance keeps its `grantID` while it is above 0. One that goes up from 0 gets a new one, even in
+  the middle of a batch.
+- One that the live content no longer has can be burnt, and nothing else. A `mint` leaves it out.
+  When the content lowers a `most`, whoever has more keeps it, and gets no more.
+
+**Items, days and economies:**
+
 - A day runs from midnight to midnight UTC. A limit covers all the players of a feature together.
 - A feature with no entry in `FeatureLimits` can't call the ledger: opening its ledger throws. One
-  with an empty entry can move goods and make no money. The features service refuses to start when
-  one of its features has no entry.
+  with an empty entry can move goods and make none. The features service refuses to start when one
+  of its features has no entry.
 - A move that names a deleted avatar is `no-such-party`. Two moves still work on a hold that it
   owned: a `sell`, which pays the deleted avatar, and a `release`.
 - An avatar's economy never changes. A self-found avatar and a completely offline one each have
@@ -346,8 +371,8 @@ runs one statement that empties the terms of every open hold that an avatar owns
 withdrawn a listing in the time that was lost, and nobody can know. The item stays held, and a loan
 runs on, until the feature that sees the empty terms releases it. A listing then needs a new yes.
 
-**Metrics:** count each answer by feature and refusal, and the money that each faucet makes. Alert
-on every `over-daily-limit`, because it means that a limit is too low or a feature pays too much.
+**Metrics:** count each answer by feature and refusal, and what each faucet makes, by name. Alert on
+every `over-daily-limit`, because it means that a limit is too low or a feature pays too much.
 
 ## Tests
 
@@ -356,8 +381,12 @@ Write each of these before the rule it covers.
 | Without the rule                                                          | Test                                                            |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | Two mints under two keys gave one item two owners                         | `it refuses to mint an item ID that was ever used`              |
-| Gold vanished when a balance passed the largest exact number              | `it refuses a balance over the cap and moves nothing`           |
+| Gold vanished when a balance passed the largest exact number              | `it refuses a gift over the most and moves nothing`             |
 | A loan ended, sold and lent again in one batch, while the borrower played | `it keeps a loan in use when one batch ends it and lends again` |
+| A full pocket of claws stopped an avatar's pay                            | `it mints up to the most and leaves out the rest`               |
+| A device named the mark of a hunt that hadn't begun                       | `it gives a new grant ID each time a balance leaves zero`       |
+| A quest's mark was sold to another player                                 | `it refuses to trade a thing that does not trade`               |
+| Taking claws out of the content stopped old fights from being paid        | `it leaves out a minted thing that the content dropped`         |
 | A day's limit never came back                                             | `it gives a feature its whole limit on the next day`            |
 | An owner wore their own listed item, and the report called it borrowed    | `it never calls an owner's item borrowed`                       |
 | A price of −100 paid for a second item                                    | `it refuses an amount that is not a whole number above zero`    |
@@ -386,21 +415,23 @@ Write each of these before the rule it covers.
 **The random run** sends 10,000 batches over 100 seeds, and checks these after each one:
 
 - Each item has one owner or is burnt, and has one open hold at most.
-- All the gold equals what the faucets made, less what was burnt.
+- All of each counted thing equals what the faucets and the mints made, less what was burnt. Nobody
+  has more than its `most`.
+- A thing that doesn't trade is with the avatar that it was made for.
 - Nobody lost goods without their live yes to that batch or a term of an open hold.
 - A refused batch changed nothing, and a repeated one gave the first answer.
 
 These checks are a package in `testing/`, because [the blast](./verify.md) runs them too. The
-batches mix sales, gifts and refunds in one batch, with bad prices, used IDs, two economies, two
-features, lent and worn items, and the turn of a day. Draw most items, owners and holds from those
-that exist, and require 1,500 batches to succeed, because a run of mostly refused batches doesn't
-catch a missing rule. Then take out each rule in turn, and check that the run or a named test fails
-each time.
+batches mix sales, gifts and refunds in one batch, with several counted things, bad prices, used
+IDs, two economies, two features, lent and worn items, and the turn of a day. Draw most items,
+owners and holds from those that exist, and require 1,500 batches to succeed, because a run of
+mostly refused batches doesn't catch a missing rule. Then take out each rule in turn, and check that
+the run or a named test fails each time.
 
 ## Build steps
 
 1. **Decide.** Write the deciding function and the tests above on plain values. Until
-   [the items design](./items.md) is built, a stand-in fills `makeCrafted`.
+   [the items design](./items.md) is built, stand-ins fill `makeCrafted` and `readCounted`.
 2. **Store.** Add the tables and the package that reads and writes them, in the caller's
    transaction. Run the same tests and the random run on SQLite in Bun and in a browser.
 3. **Serve.** Add the network contract and the feature's side of it. Kill the game before and after
@@ -408,6 +439,10 @@ each time.
 
 ## Designer's calls and assumptions
 
+- **Gold, claws and marks are one kind of thing: a name and a number.** The ledger then needs no
+  code for the next one, and a player hands in claws in the batch that pays for them.
+- **A thing that doesn't trade never leaves its avatar, even for a feature's purse.** A purse would
+  be a way round.
 - **A refusal doesn't use up its key.** A feature can then retry a reward under one key for good.
 - **A held item can't be worn by its owner.** Every listed item can then be bought at once.
 - **One hold has one item.** No feature sells a bundle yet.

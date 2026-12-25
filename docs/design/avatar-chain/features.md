@@ -57,7 +57,7 @@ export const contract = {
 
 ```ts
 // solo/shop, in src/index.ts
-const prices: Readonly<Record<ItemClass, number>> = { shield: 15, sword: 20 };
+const prices: Readonly<Record<ItemClass, number>> = { 'body-armour': 15, sword: 20 };
 
 // one row for each item that a price was shown for. The row's ID is the item's
 const rowSchema = z.object({ price: z.number().int().positive() });
@@ -67,7 +67,7 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
   id: 'shop',
   contract,
   rowSchema,
-  faucetPerDay: [{ currency: 'gold', amount: 1_000_000 }],
+  faucetPerDay: [{ name: 'gold', amount: 1_000_000 }],
   figures: [],
   calls: {
     listOffers: async (player, { afterID }) =>
@@ -88,23 +88,23 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
 
 function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
   const player: Party = { kind: 'avatar', avatarID };
-  const gold: Money = { currency: 'gold', amount: price };
+  const gold: Count = { name: 'gold', amount: price };
   return {
     key: itemID, // an item is burnt once, so its own ID is the key
     moves: [
-      { kind: 'burn', from: player, goods: { items: [itemID], money: [] } },
+      { kind: 'burn', from: player, goods: { items: [itemID], counts: [] } },
       {
         kind: 'give',
         from: { kind: 'faucet', reason: `bought ${itemID}` },
         to: player,
-        goods: { items: [], money: [gold] },
+        goods: { items: [], counts: [gold] },
       },
     ],
   };
 }
 ```
 
-- The shop pays 20 gold for a sword and 15 for a shield, whatever its rarity.
+- The shop pays 20 gold for a sword and 15 for a body armour, whatever its affixes.
 - All players together can sell for 1,000,000 gold in a day.
 - `buildOffers` lists the player's `free` items of a class that has a price. `nextID` is the last ID
   that it read when `listGear` gave a full page, and null otherwise.
@@ -145,7 +145,8 @@ interface Feature<ID extends string, Row, Contract extends FeatureContract> {
   readonly id: ID; // its folder's name, for good. Batches and holds are stored under it
   readonly contract: Contract;
   readonly rowSchema: RowSchema<Row>; // checks a row each time that it is read
-  readonly faucetPerDay: ReadonlyArray<Money>; // the most new money in a day. [] makes none
+  // the most that it makes of each counted thing in a day. [] makes none
+  readonly faucetPerDay: ReadonlyArray<Count>;
   readonly figures: ReadonlyArray<`${ID}/${string}`>; // each figure that it reports
   // one report, once. It never waits, and it can't pay: let the player claim
   readonly onReport?: (report: Report, avatar: ReportedAvatar<Row, ID>) => undefined;
@@ -161,7 +162,7 @@ interface Feature<ID extends string, Row, Contract extends FeatureContract> {
 interface CallingAvatar<Row> {
   readonly avatarID: AvatarID;
   readonly rows: AvatarRows<Row>;
-  readonly goods: AvatarLedger; // the ledger design's: this avatar's items and gold alone
+  readonly goods: AvatarLedger; // the ledger design's: what this avatar has, and nobody else
 }
 
 interface ReportedAvatar<Row, ID extends string> {
@@ -264,8 +265,10 @@ interface FeatureScreen {
   it shows the same moves, and the signer agrees at once.
 - It asks twice at most for one press. After that, it shows a fault, because a yes that was just
   signed can't be refused twice.
-- On `unknown`, it sends the same yes after 1, 2 and 4 seconds. It then tells the player that the
-  answer isn't known yet.
+- When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing), so
+  that the next fight names a mark that the call gave.
+- On `unknown`, `payWithYes` sends the same yes after 1, 2 and 4 seconds. It then tells the player
+  that the answer isn't known yet.
 - Give the call's input a field named `yes`. A runner of examples and [`bun verify`](./verify.md)
   leave it out of what they are told to send, and fill it in the same way.
 
@@ -293,7 +296,7 @@ interface FeatureScreen {
   [wipe](./switch.md#wiping-saved-avatars) may be used in its place.
 - A row that `rowSchema` refuses makes the call or the report throw. The kit never drops it.
 
-**Money:**
+**What a feature makes:**
 
 - `bun run walls --write` calls each `create` function with stand-ins, reads `faucetPerDay` and
   `figures`, and writes the `faucets` list. The game service and the offline app's game worker start
@@ -315,7 +318,7 @@ interface FeatureScreen {
    says to whom.
 2. Delete its folder, its screen, its adapters and each joint folder that names it.
 3. Run `bun run walls --write`. It moves the name to the `retired` list, beside `faucets`. A name on
-   that list has a faucet that makes no money, so its holds can still be ended.
+   that list has a faucet that makes nothing, so its holds can still be ended.
 
 At each start, and then every hour, the kit works through each retired name. It ends its loans,
 releases its holds, and then removes its rows and its unread reports. A loan that is `in-use` waits

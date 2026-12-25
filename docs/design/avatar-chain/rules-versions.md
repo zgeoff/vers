@@ -23,7 +23,7 @@ The completely offline game carries one file, the newest, inside the app.
 | Part            | Holds                                                                                          | A new version when      |
 | --------------- | ---------------------------------------------------------------------------------------------- | ----------------------- |
 | Rules file      | Engine, starting stats, encounter rolls, XP, avatar rules, drop rolls, map geometry and bodies | Its bytes change        |
-| Content version | Activities and their policies, enemies, items and crafts                                       | A document is published |
+| Content version | Activities, enemies, drops, counted things, items and crafts                                   | A document is published |
 
 These sit outside it, so changing them makes no version:
 
@@ -60,7 +60,7 @@ interface Rules {
   readonly createStage: (input: StageInput) => Stage;
 
   // replay calls it once a closing entry is proved. An offline game calls it on the stated pay
-  readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Item>;
+  readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Drop>;
   // rebuilds a settled stage, so a later detector can play it past the point where the player left
   readonly buildStageInput: (
     sources: Sources,
@@ -75,10 +75,9 @@ interface ApplyInput extends Omit<RuleContext, 'playStage'> {
   readonly stage: Stage | null;
 }
 
-interface RollDropsInput {
+interface RollDropsInput extends Pick<StagePay, 'drops' | 'marks'> {
   readonly content: ContentDocument;
   readonly entryID: string; // the closing entry's. Each item's ID starts with it
-  readonly drops: number; // from the rule's pay
   readonly stageKey: Uint8Array;
 }
 
@@ -86,8 +85,8 @@ type EntryDraft = Pick<Entry, 'body' | 'kind'>; // before completeDraft, a start
 ```
 
 The types that this file passes through are in [the avatar's rules](./avatar-rules.md#contracts),
-[the engine](./engine.md) and [the formats](./formats.md#contracts). `Item` and the `rollItem` that
-`rollDrops` calls are in [the items design](./items.md).
+[the engine](./engine.md) and [the formats](./formats.md#contracts). `Drop` and how `rollDrops`
+works are in [the drops design](./drops.md).
 
 ### The port that gives a version's functions
 

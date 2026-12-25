@@ -86,6 +86,8 @@ interface News {
   // those that take new entries, the newest first. The live one's goodForMs is the full window
   readonly versions: ReadonlyArray<RulesVersion>;
   readonly timeLeftMs: number | null; // play that the account could deliver now. Null: no limit
+  // each that the avatar has and a drop needs in any version that still takes play, sorted
+  readonly marks: ReadonlyArray<Mark>;
   readonly isHeld: boolean; // an entry differed, so pay waits for a fix
   readonly askAgainMs: number | null; // null when nothing here can change without the device
 }
@@ -148,14 +150,15 @@ await game.revealNodes({ avatarID, nodeIDs }); // → the RevealedNode of each o
 await game.readContent({ contentVersion }); // → ContentDocument
 await game.readRulesFile({ fileHash }); // → { source }. It never changes, so a browser may keep it
 await game.readRewards({ avatarID, afterEntryID: null }); // 100 at most, in the order they were paid
-// → [{ entryID: '9f2c…', xp: 195, items: [the sword] }]
+// → [{ entryID: '9f2c…', xp: 195, items: [the sword], counts: [{ name: 'wolf-claw', amount: 2 }] }]
 
-// one for each paid close. The items are those that the ledger made in the batch
+// one for each paid close. The items and the counts are those that the ledger made in the batch
 // with this entry's ID as its key
 interface Reward {
   readonly entryID: string;
   readonly xp: number; // the change, which can be below 0
   readonly items: ReadonlyArray<Item>;
+  readonly counts: ReadonlyArray<Count>;
 }
 ```
 
@@ -163,7 +166,7 @@ interface Reward {
 // modules/play, in its contract. What the avatar owns now, read from the ledger
 
 await game.readGoods({ avatarID, afterID: null }); // the player's own avatar alone
-// → { account: { economy: 'trade', money: […], changeNumber: 12 }, gear: [the first 500 rows] }
+// → { account: { economy: 'trade', counts: […], changeNumber: 12 }, gear: [the first 500 rows] }
 
 interface OwnGoods {
   readonly account: Account;
@@ -282,6 +285,8 @@ at most 500 links and 256 KiB of canonical JSON.
   settles, because playing the entry again makes them again. The entries are enough to say what was
   stored: they are kept until a wipe, a stored close stands for every step before it, and lost play
   is counted in entries.
+- No check here looks at the marks that a start names. [Settling](./drops.md#constraints) does, so a
+  mark that is gone never stops play from landing.
 - `isCleared` stays in every shape of a node's record, because `revealNodes` reads it without the
   rules.
 - The content check refuses an activity whose `maximumMs` is over 2 hours, or that can have over 999

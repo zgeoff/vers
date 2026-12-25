@@ -227,7 +227,8 @@ landed therefore can't undo the reply.
 - `removeSent` never removes an unsent link or a step of an open stage. The delivery loop calls it
   once a day, with the time 3 days ago.
 - A content document stays while an open stage or a version that takes entries needs it.
-- The store holds no item and no money. Screens read both from the game.
+- The store holds no item and no count. Screens read both from the game. The saved `news` names the
+  avatar's marks, so a start with no connection can name them too.
 - The browser may clear the store and leave an offline save, or the reverse. The device then signs
   in again, and goes on from what the game holds.
 - The adapter is given the name of the database to open. The online game has one name, which differs
