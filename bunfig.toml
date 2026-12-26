@@ -37,28 +37,6 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/std",
   "@zgeoff/testing",
   "@zgeoff/umami-mcp",
-  # tsrs 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "tsrs",
-  # @tsrs/win32-x64 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/win32-x64",
-  # @tsrs/darwin-x64 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/darwin-x64",
-  # @tsrs/win32-arm64 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/win32-arm64",
-  # @tsrs/darwin-arm64 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/darwin-arm64",
-  # @tsrs/linux-x64-gnu 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/linux-x64-gnu",
-  # @tsrs/linux-x64-musl 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/linux-x64-musl",
-  # @tsrs/linux-arm64-gnu 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/linux-arm64-gnu",
-  # @tsrs/linux-arm64-musl 7.1.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@tsrs/linux-arm64-musl",
-  # bun-types 1.5.0 (published 2026-12-18) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "bun-types",
-  # @types/bun 1.5.0 (published 2026-12-19) ages past the gate ~2026-12-26 — remove then (audit-fix)
-  "@types/bun",
 ]
 
 [test]
