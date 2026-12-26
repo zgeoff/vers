@@ -1632,7 +1632,7 @@
     "react-icons": "5.7.0",
     "resend": "6.42.0",
     "size-limit": "14.3.0",
-    "srvx": "0.12.8",
+    "srvx": "1.0.11",
     "testcontainers": "12.2.2",
     "three": "0.187.0",
     "tiny-invariant": "1.3.3",
@@ -4595,7 +4595,7 @@
 
     "sql-escaper": ["sql-escaper@1.10.3", "", {}, "sha512-X0fuDP95fXheQgq5AH0QwMQi8gQzcxioWIYft3SJLvJaCdSNAHkHQ6pPEKYQc/F6BnJpz+ybPYMNBSFEM7V7sw=="],
 
-    "srvx": ["srvx@0.12.8", "", { "bin": { "srvx": "./bin/srvx.mjs" } }, "sha512-7k9HoDhluTlD7UJ+F+OopZoPZXB2J8f/5nW2VMLaB8KsSlZlRQxyyoX0hWEQCxB+F+3ZvB5QX3LqB6xSBRfxQQ=="],
+    "srvx": ["srvx@1.0.11", "", { "bin": { "srvx": "./bin/srvx.mjs" } }, "sha512-EiQ9BorpHby+cp3qjYhQ/zIV4TYW7MrFqj20c64nkpScOpSC5Vx66kvmonm61q4oWm3dlk94KpWFntbo9sLVmg=="],
 
     "ssh-config": ["ssh-config@5.0.3", "", {}, "sha512-E+u2sZZVSOqH8uXvp/4LeXXWV4EIcfeni6eZKCGSu4uXdb5uUtpdTrSvUFpOVbC67a+Rzfl2uqlUVDbci1t/tA=="],
 
