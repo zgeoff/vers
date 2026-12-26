@@ -20,7 +20,7 @@ x-db-env: &db-env
 
 services:
   postgres:
-    image: postgres:16.2-alpine3.19
+    image: postgres:16.6-alpine3.19
     environment:
       - POSTGRES_USER=admin
       - POSTGRES_PASSWORD=password
