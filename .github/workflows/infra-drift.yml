@@ -37,7 +37,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.23.0
+          node-version: 24.24.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -48,7 +48,7 @@ jobs:
 
       - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
         with:
-          pulumi-version: 3.279.0
+          pulumi-version: 3.281.0
 
       - name: Check for drift
         env:

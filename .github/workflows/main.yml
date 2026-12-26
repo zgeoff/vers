@@ -125,7 +125,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.23.0
+          node-version: 24.24.0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -417,7 +417,7 @@ jobs:
       - name: Setup flyctl
         uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         with:
-          version: 0.5.28
+          version: 0.5.38
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -464,7 +464,7 @@ jobs:
       - name: Setup flyctl
         uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         with:
-          version: 0.5.28
+          version: 0.5.38
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -710,7 +710,7 @@ jobs:
         if: ${{ join(fromJSON(needs.manifest.outputs.refs).stale) != '' }}
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.23.0
+          node-version: 24.24.0
 
       # the verify CLI's read-only doctor against versidle.com: the web app, the browser that loads
       # it, and the served commit against this run's main, by the rule `deploy verify` applies. It
@@ -792,7 +792,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.change.outputs.changed == 'true'
         with:
-          node-version: 24.23.0
+          node-version: 24.24.0
 
       - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
         if: steps.change.outputs.changed == 'true'
@@ -802,7 +802,7 @@ jobs:
       - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551 # v7.2.0
         if: steps.change.outputs.changed == 'true'
         with:
-          pulumi-version: 3.279.0
+          pulumi-version: 3.281.0
 
       # the last applied commit: any change its preview finds is drift, because the stack matches
       # that commit unless someone changed it by hand
