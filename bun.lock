@@ -1273,6 +1273,20 @@
         "typescript": "catalog:",
       },
     },
+    "modules/simulation/bleeding": {
+      "name": "@vers/bleeding",
+      "dependencies": {
+        "@vers/fight": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/simulation/chain": {
       "name": "@vers/chain",
       "dependencies": {
@@ -1324,6 +1338,7 @@
     "modules/simulation/rules": {
       "name": "@vers/rules",
       "dependencies": {
+        "@vers/bleeding": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/fight": "workspace:*",
@@ -3383,6 +3398,8 @@
     "@vers/accounts-tables": ["@vers/accounts-tables@workspace:libs/accounts-tables"],
 
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
+
+    "@vers/bleeding": ["@vers/bleeding@workspace:modules/simulation/bleeding"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
 
