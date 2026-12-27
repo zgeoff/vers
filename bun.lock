@@ -1273,6 +1273,21 @@
         "typescript": "catalog:",
       },
     },
+    "modules/simulation/avatar": {
+      "name": "@vers/avatar",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/fight": "workspace:*",
+        "@vers/rules": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/simulation/chain": {
       "name": "@vers/chain",
       "dependencies": {
@@ -3372,6 +3387,8 @@
     "@vers/accounts-tables": ["@vers/accounts-tables@workspace:libs/accounts-tables"],
 
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
+
+    "@vers/avatar": ["@vers/avatar@workspace:modules/simulation/avatar"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
 
