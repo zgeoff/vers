@@ -28,3 +28,8 @@
   once the network returns
 - [device-takeover](feature-device-takeover.md): Sign in on a second device while a run plays, and
   see the first device signed out
+
+## Workshop
+
+- [workshop-fights](feature-workshop-fights.md): Play a build, compare two sets of fights on the
+  same seeds and explain one fight

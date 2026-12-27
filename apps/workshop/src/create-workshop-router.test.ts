@@ -1,0 +1,193 @@
+import { expect, test } from 'bun:test';
+import { createRouterClient } from '@orpc/server';
+import invariant from 'tiny-invariant';
+import content from '../woods.json';
+import { createWorkshopRouter } from './create-workshop-router';
+
+function setupTest() {
+  const client = createRouterClient(
+    createWorkshopRouter({ commit: null, rulesHash: 'a'.repeat(64) }),
+  );
+
+  const input = { content, build: { level: 1 }, pool: 'woods', difficulty: 1 };
+
+  return { fight: client.fight, input };
+}
+
+test('it plays one thousand fights by default and lists numbers to replay', async () => {
+  const ctx = setupTest();
+
+  const play = await ctx.fight.play(ctx.input);
+
+  expect(play.ran).toStrictEqual({
+    command: 'fight play',
+    input: {
+      build: { level: 1, intoLevelPercent: 50, lines: [] },
+      activity: 'map-fight',
+      difficulty: 1,
+      pool: 'woods',
+      fights: 1000,
+      seed: '1',
+    },
+    commit: null,
+    rulesHash: 'a'.repeat(64),
+    contentHashes: ['a6b816496f45c3ec54940b470ebb1f3a9e37ff34f99904489570638d9bbc952b'],
+  });
+
+  expect(play.ends).toStrictEqual({ won: 703, death: 297, 'time-limit': 0, 'event-limit': 0 });
+  expect(play.lookAt).toStrictEqual({ won: [0, 1, 2], lost: [14, 17, 18] });
+});
+
+test('it shows a clear loss of wins after doubling the wolf life', async () => {
+  const ctx = setupTest();
+  const encounter = structuredClone(content.encounter);
+
+  for (const wolf of encounter.archetypes) {
+    wolf.baseLife *= 2;
+  }
+
+  const secondContent = { ...content, encounter };
+
+  const answer = await ctx.fight.compare({ ...ctx.input, secondContent });
+
+  expect(answer.changes).toContainEqual(
+    expect.objectContaining({ figure: 'wonPercent', verdict: 'lower' }),
+  );
+
+  expect(answer.onlyFirstWon.fights).toHaveLength(5);
+  expect(answer.onlySecondWon).toStrictEqual({ count: 0, fights: [] });
+});
+
+test('it reports no change for equal copies of content with reordered keys', async () => {
+  const ctx = setupTest();
+  const { drops, ...rest } = structuredClone(content);
+
+  const answer = await ctx.fight.compare({
+    ...ctx.input,
+    fights: 100,
+    secondContent: { drops, ...rest },
+  });
+
+  expect(answer.second).toStrictEqual(answer.first);
+  expect(answer.ran.contentHashes[0]).toBe(answer.ran.contentHashes[1]);
+
+  expect(answer.changes.map((change) => change.verdict)).toStrictEqual(
+    answer.changes.map(() => 'no-clear-change'),
+  );
+});
+
+test('it bounds win share and drop rate when every fight times out', async () => {
+  const ctx = setupTest();
+  const document = { ...content, activities: [{ id: 'short', startCostMs: 990, maximumMs: 10 }] };
+
+  const answer = await ctx.fight.play({ ...ctx.input, content: document, fights: 100 });
+
+  expect(answer.ends).toStrictEqual({ death: 0, 'time-limit': 100, 'event-limit': 0, won: 0 });
+
+  expect(answer.figures).toStrictEqual({
+    wonPercent: { value: 0, margin: 3 },
+    dropsPerHour: { value: 0, margin: 108 },
+    xpPerHour: { value: null, reason: expect.any(String) },
+    secondsToWin: { value: null, reason: expect.any(String) },
+    lifeLeftPercent: { value: null, reason: expect.any(String) },
+    damagePerFight: [],
+  });
+});
+
+test('it accounts for the last point lost in a numbered defeat', async () => {
+  const ctx = setupTest();
+
+  const play = await ctx.fight.play({ ...ctx.input, fights: 100 });
+
+  const [fight] = play.lookAt.lost;
+
+  invariant(fight !== undefined);
+
+  const answer = await ctx.fight.explain({ ...ctx.input, fight, moments: 10_000 });
+
+  const taken = answer.moments.flatMap((moment) =>
+    (moment.kind === 'hit-finished' && moment.hit.to === 'avatar-0') ||
+    (moment.kind === 'hurt' && moment.to === 'avatar-0')
+      ? [moment.lost.points]
+      : [],
+  );
+
+  expect({
+    end: answer.end,
+    omitted: answer.momentsLeftOut,
+    left: answer.waves.at(-1)?.lifeLeft,
+    total: taken.reduce((sum, points) => sum + points, 0),
+  }).toStrictEqual({ end: 'death', omitted: 0, left: 0, total: 200 });
+});
+
+test('it keeps only the requested tail without losing wave and damage totals', async () => {
+  const ctx = setupTest();
+
+  const input = {
+    ...ctx.input,
+    difficulty: 2,
+    build: {
+      level: 5,
+      intoLevelPercent: 10,
+      lines: [{ stat: 'fight/life', amount: 50_000 }],
+      skills: [{ id: 'jab', damageMilli: 30_000, attackMs: 1200 }],
+    },
+  };
+
+  const full = await ctx.fight.explain({ ...input, fight: 417, moments: 10_000 });
+  const short = await ctx.fight.explain({ ...input, fight: 417, moments: 2 });
+
+  expect(short).toStrictEqual({
+    ...full,
+    ran: { ...full.ran, input: { ...full.ran.input, moments: 2 } },
+    moments: full.moments.slice(-2),
+    momentsLeftOut: full.moments.length - 2,
+  });
+});
+
+test('it withholds comparisons of winning figures when neither build won', async () => {
+  const ctx = setupTest();
+  const document = { ...content, activities: [{ id: 'short', startCostMs: 990, maximumMs: 10 }] };
+
+  const answer = await ctx.fight.compare({
+    ...ctx.input,
+    content: document,
+    fights: 100,
+    secondBuild: { level: 2 },
+  });
+
+  expect(answer.bothWon).toBe(0);
+
+  for (const figure of ['secondsToWin', 'lifeLeftPercent']) {
+    expect(answer.changes).toContainEqual(
+      expect.objectContaining({ figure, verdict: 'too-little-to-say' }),
+    );
+  }
+});
+
+test('it refuses a rare enemy with no life even when no fight rolled that enemy', async () => {
+  const ctx = setupTest();
+  const [wolf] = content.encounter.archetypes;
+
+  invariant(wolf);
+
+  const rare = { ...wolf, id: 'rare', lines: [{ stat: 'fight/life', amount: -15_000 }] };
+
+  const encounter = {
+    ...content.encounter,
+    archetypes: [wolf, rare],
+    pools: [
+      {
+        id: 'woods',
+        entries: [
+          { archetypeID: 'wolf', weight: 1_000_000 },
+          { archetypeID: 'rare', weight: 1 },
+        ],
+      },
+    ],
+  };
+
+  await expect(
+    ctx.fight.play({ ...ctx.input, content: { ...content, encounter }, fights: 100 }),
+  ).rejects.toMatchObject({ code: 'FIGHT_REFUSED' });
+});

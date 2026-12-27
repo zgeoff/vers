@@ -3,7 +3,7 @@ import { buildContentSchema } from '@vers/avatar/content';
 import { buildContent } from './chains/build-content';
 import * as rules from './index';
 import type { FightSampleInput } from './types';
-import { buildFightSample } from './workshop/index';
+import { buildFightSample, runWorkshopSample } from './workshop/index';
 
 function setupTest() {
   const content = buildContent();
@@ -52,6 +52,63 @@ function setupTest() {
 
   return { content, input, buildDen };
 }
+
+test.each([1, 100] as const)(
+  'it matches the released sample with a listener at difficulty %i',
+  (difficulty) => {
+    const ctx = setupTest();
+    const input = { ...ctx.input, difficulty };
+    const moments: Array<string> = [];
+
+    const answer = runWorkshopSample(input, { level: difficulty }, (moment) => {
+      moments.push(moment.kind);
+    });
+
+    expect(answer).toStrictEqual(buildFightSample(input));
+    expect(moments).toContain('hit-finished');
+  },
+);
+
+test('it plays a custom build on the same intermediate difficulty with and without a listener', () => {
+  const ctx = setupTest();
+  const input = { ...ctx.input, difficulty: 3 };
+
+  const build = {
+    level: 2,
+    intoLevelPercent: 0,
+    lines: [{ stat: 'fight/life', amount: 10_000 }],
+    skills: [{ id: 'jab', damageMilli: 45_000, attackMs: 250 }],
+  } as const;
+
+  const answer = runWorkshopSample(input, build);
+  const moments: Array<string> = [];
+
+  const withListener = runWorkshopSample(input, build, (moment) => {
+    moments.push(moment.kind);
+  });
+
+  expect(withListener).toStrictEqual(answer);
+  expect(moments).toContain('hit-finished');
+
+  expect(answer).toMatchObject({
+    kind: 'played',
+    lifeMilli: 230_000,
+    chargedMs: 5501,
+    xpChange: 135,
+    damage: [{ by: 'avatar', from: 'jab', lostMilli: 90_000 }],
+  });
+});
+
+test('it uses the specified level progress for defeat loss', () => {
+  const ctx = setupTest();
+
+  const answer = runWorkshopSample(
+    { ...ctx.input, difficulty: 100 },
+    { level: 2, intoLevelPercent: 20 },
+  );
+
+  expect(answer).toMatchObject({ kind: 'played', xpChange: -6 });
+});
 
 test('it plays the released sample with the step 4 build and ordinary XP and drops', () => {
   const ctx = setupTest();
@@ -213,4 +270,16 @@ test('it accepts a complete document with a craft validated by the workshop', ()
     kind: 'played',
     xpChange: 45,
   });
+});
+
+test('it counts the original damage even if a listener rewrites its copy of the hit', () => {
+  const ctx = setupTest();
+
+  const result = runWorkshopSample(ctx.input, { level: 1 }, (moment) => {
+    if (moment.kind === 'hit-finished') {
+      Object.assign(moment.lost, { lostMilli: 0 });
+    }
+  });
+
+  expect(result).toStrictEqual(buildFightSample(ctx.input));
 });
