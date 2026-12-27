@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { readOptionalText } from '@zgeoff/std';
-import { fileShapes } from '../sqlite/constants';
 import { readRowTypes } from '../sqlite/read-row-types';
+import { fileShapes } from '../walls/constants';
 
 const values = parseArgs({ options: { write: { type: 'boolean' } } }).values;
 

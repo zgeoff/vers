@@ -3,7 +3,7 @@ import type { FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { format } from 'oxfmt';
 import { z } from 'zod';
-import { owners } from './constants';
+import { owners } from '../walls/constants';
 
 const types = {
   INTEGER: 'number',

@@ -1,7 +1,7 @@
 import { openFile } from '@vers/sqlite';
 import type { Engine, FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
-import { owners } from '../sqlite/constants';
+import { owners } from './constants';
 
 export function readTableFaults(shape: FileShape) {
   const engine = openBunEngine(':memory:');

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { join } from 'node:path';
 import { compareCore } from './compare-core';
 
 test('it asks the owner about additions and reports a mixed feature change', () => {
@@ -53,6 +54,33 @@ test('it sends a change that can relax a check to the owner', () => {
   expect(change).toMatchObject({
     kind: 'core',
     lines: [{ asks: 'owner', path: 'scripts/src/walls/check-walls.ts' }],
+  });
+});
+
+test.each([
+  { edit: 'reassigning save.db', from: "'save.db': ['device']", to: "'save.db': ['play']" },
+  { edit: 'dropping the save shape', from: '  save: saveShape,\n', to: '' },
+])('it asks the owner when $edit is the only change', async (scenario) => {
+  const path = 'scripts/src/walls/constants.ts';
+
+  const was = await Bun.file(join(import.meta.dir, '../../..', path)).text();
+
+  const is = was.replace(scenario.from, scenario.to);
+
+  expect(is).not.toBe(was);
+
+  const state = { core: [], old: [], outside: [], carried: [], types: {}, offline: null };
+
+  const change = compareCore(state, state, {
+    changed: [path],
+    added: [],
+    enforcement: { [path]: { was, is } },
+  });
+
+  expect(change).toStrictEqual({
+    kind: 'core',
+    newFeatureFiles: [],
+    lines: [{ path, was: 'previous rule', is: 'review enforcement', asks: 'owner' }],
   });
 });
 
