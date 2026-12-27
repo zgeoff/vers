@@ -2,15 +2,12 @@
 
 Use a clean cloud checkout and the Bun version in `.bun-version`. From the root, run
 `bun install --frozen-lockfile`, then `bun run rules:portable`. To check both Hermes runtimes, use
-Linux x86-64 with GNU tar, xz and coreutils. Set `runtime` to the directory with both archives. Copy
-the archive digest (`HERMES_V1_ARCHIVE_SHA256`) and executable digest (`HERMES_V1_SHA256`) from the
-separately reviewed build record.
+Linux x86-64 with GNU tar, xz and coreutils. Set `runtime` to the directory with both archives.
 
 ```sh
 set -eu
 export HERMES_013_ARCHIVE="$runtime/old.tar.gz" HERMES_013="$runtime/old/hermes"
 export HERMES_V1_ARCHIVE="$runtime/hermes-v260318099.0.9-linux-x64.tar.xz"
-export HERMES_V1_ARCHIVE_SHA256 HERMES_V1_SHA256
 echo "aead6eb0b8f563bb022354352eae32dad96c933330b6c1941b6db17674ca68ae  $HERMES_013_ARCHIVE" | sha256sum -c -
 mkdir -p "$runtime/old"
 tar -xzf "$HERMES_013_ARCHIVE" -C "$runtime/old" ./hermes
@@ -32,11 +29,8 @@ Bun compares the whole run with
 compare with Bun. Run `bun run rules:record` only to record an intended change. Review the inputs,
 refusals, fingerprints and final states together.
 
-- `compiled` builds a Bun test executable that calls the replay module's
-  [loader](../../modules/replay/src/read-replay-rules.ts) and
-  [chain player](../../modules/replay/src/create-chain-player.ts). It checks the file hash before
-  import, compares the full recording and plays the recorded chains. The service binary check
-  remains open.
+- For `compiled`, compare the Bun test executable's results with the full recording. Require `match`
+  for all 19 chains.
 - `bare` loads the module in a Node VM with only `TextEncoder` added. The VM disables code
   generation from strings and WebAssembly.
 - `chromium`, `firefox` and `webkit` each import the unchanged bytes in a module worker. For a
@@ -107,6 +101,11 @@ effect deals no damage. Expect drop chances only for lines from cleared waves th
 
 ## Check a pull request
 
+For [step 6](../design/avatar-chain/rules-versions.md#what-the-shared-chains-prove), run the checks
+in every runtime on the final commit. Require matching SHA-256 hashes for both builds and check the
+gzip size against the limit. Compare the chains, drop and map hashes and workshop samples with the
+recording. Run the contract tests for the [disk adapter and fake](#load-a-version-from-disk).
+
 1. Check the shared CI scripts for `rules:portable`. In `checks-web`, check the Bun, compiled replay
    and bare engine results against the recording. Both pull requests and main use
    `RULES_BASE=HEAD^1` to compare the compiler's type inventory and the previous saved states. The
@@ -117,66 +116,25 @@ effect deals no damage. Expect drop chances only for lines from cleared waves th
    commit with the verified binaries. Before merging, confirm that the commit and module hash match
    across runners.
 4. Record the cold build time separately from replay. Reuse only binaries from the checked
-   distributions. Keep the two-minute test budget. If a runtime is unavailable or the build exceeds
+   distributions. Keep the two-minute test budget. If a runtime is unavailable or the checks exceed
    the budget, report the missing proof and hold the merge.
+
+From step 8 onward, check that CI starts the compiled replay service at its normal entry point on
+every pull request and release. Verify the
+[chain, mismatch and retry cases](../design/avatar-chain/rules-versions.md#build-steps).
 
 ## Linux distributions
 
 Unpack
 [Hermes 0.13.0](https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz)
 under `old`. The published CLI prints `0.12.0`. The check requires HBC 96 and executable SHA-256
-`ae13b09993b46ae44d85880cc2adebf76290adb52ee0f7fad9f0dde270a2eb08`. For React Native 0.89.1 use
-[its pinned version](https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/sdks/.hermesv1version),
-`hermes-v260318099.0.9`. Check the
-[source archive](https://codeload.github.com/meta/hermes/tar.gz/68272abc6b3079246c1972be443f595be07dde08)
-before building. From the directory with both archives, run
+`ae13b09993b46ae44d85880cc2adebf76290adb52ee0f7fad9f0dde270a2eb08`. Record both CLI versions and the
+module hash with the result.
 
-```sh
-set -eu
-sha=68272abc6b3079246c1972be443f595be07dde08
-echo '537fb351b2e35ea530eaebaffae0bf20c351bb014ecdd36ca7fb7289bbdfb50e  modern.tar.gz' | sha256sum -c -
-echo 'aead6eb0b8f563bb022354352eae32dad96c933330b6c1941b6db17674ca68ae  old.tar.gz' | sha256sum -c -
-test "$(gzip -dc modern.tar.gz | git get-tar-commit-id)" = "$sha"
-```
-
-Build Hermes on `ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09`
-with one CPU, 1,600 MiB of memory and no swap. Install Clang 17, CMake, Ninja, ICU headers, Python 3
-and zlib headers. With the source unpacked in that environment, run
-
-```sh
-CC=clang-17 CXX=clang++-17 cmake -S "hermes-$sha" -B build -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS_RELEASE="-O0 -DNDEBUG" \
-  -DCMAKE_CXX_FLAGS_RELEASE="-O0 -DNDEBUG" -DCMAKE_UNITY_BUILD=OFF \
-  -DHERMES_RELEASE_VERSION=260318099.0.9 -DHERMES_ENABLE_TEST_SUITE=OFF \
-  -DHERMES_ENABLE_INTL=ON -DHERMES_USE_STATIC_ICU=ON
-cmake --build build --target hermes --parallel 1
-build/bin/hermes --version
-```
-
-Under `lib/VM`, change `-O0` to `-O2` in the compiler commands for `Interpreter.cpp`,
-`Interpreter-slowpaths.cpp`, `Operations.cpp`, `JSObject.cpp`, `Runtime.cpp`, `Callable.cpp`,
-`JSTypedArray.cpp` and `JSLib/TypedArray.cpp`. Keep the other flags. Relink and strip the
-executable. LLVM can print `DEBUG build` while Hermes reports `Release`. Record both CLI versions
-and the module hash with the result.
-
-## Check the V1 distribution
-
-Use a reviewed build outside pull requests. Check that each path below is a nonempty regular file in
-the archive.
-
-- Verify that `bin/hermes` is the Linux x86-64 runtime.
-- Check `BUILDINFO` for the source revision and digest, image, tools, linked libraries, build flags
-  and strip command.
-- Check `LICENSE` for the complete Hermes MIT license, including Meta's copyright.
-- Check `THIRD_PARTY_NOTICES` against the code in the binary. Check the link inputs and the exact
-  static ICU package and data. Include the LLVM and support library notices, the regex license and
-  the full Lucent notices from `dtoa.c` and `g_fmt.c`. Check Boost, Dragonbox, fast_float, AsmJit,
-  zip, miniz and zlib against the build. Keep any required change notices.
-
-Get approval before publishing the release. The proposed tag in `zgeoff/vers` is
-`hermes-v260318099.0.9-linux-x64-r1`. Keep each revision available for old checks. For a
-replacement, use a new revision tag and review both SHA-256 values again. A tag alone cannot
-identify the bytes.
+For React Native 0.89.1, use the reviewed [Linux build of Hermes V1](./hermes-runtime.md). Compare
+the [consumer pins](../../testing/rules-file/src/runtime/run-hermes.ts) with `archiveSHA256` and
+`runtimeSHA256` in the [build record](../../scripts/hermes/outputs.json). Verify both hashes even on
+cache hits. Use the embedded manifest for reference only.
 
 Before adding V1 to CI, check the approved asset from an empty cache on the reviewed commit. Time
 both downloads, verification, extraction and replay together. Require the whole run to finish within
