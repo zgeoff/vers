@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './test';
 
 test('both workers answer after one visit with the network off', async ({ page, context }) => {
   const errors: Array<string> = [];
@@ -41,7 +42,9 @@ test('the browser engine passes the shared file contract and reopens a checkpoin
           worker.terminate();
         });
 
-        worker.addEventListener('error', reject);
+        worker.addEventListener('error', (event) => {
+          reject(new Error(event.message));
+        });
       }),
   );
 
