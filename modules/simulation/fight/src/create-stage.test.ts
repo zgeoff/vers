@@ -86,3 +86,28 @@ test('it hashes the state after the avatar draws from its named wave roll', () =
     { atMs: 1000, result: hashStageState({ ...state, end: 'won' }) },
   ]);
 });
+
+test('it isolates each reading of the last cleared wave', () => {
+  const stage = createStage(
+    [],
+    buildExampleFight({
+      name: 'one wave',
+      avatar: [],
+      waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -90_000 }] }]],
+    }).input,
+  );
+
+  stage.advance(1001);
+
+  const first = stage.readOutcome().atLastWave;
+  const second = stage.readOutcome().atLastWave;
+
+  expect(second).toStrictEqual({
+    xp: 1,
+    drops: [{ enemy: 'wolf', count: 1 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+  });
+
+  expect(second.drops[0]).not.toBe(first.drops[0]);
+  expect(second.figures[0]).not.toBe(first.figures[0]);
+});

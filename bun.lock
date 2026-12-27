@@ -38,6 +38,17 @@
         "zod": "catalog:",
       },
     },
+    "adapters/device-disk": {
+      "name": "@vers/device-disk",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/keys-saved": {
       "name": "@vers/keys-saved",
       "dependencies": {
@@ -1217,6 +1228,7 @@
       "dependencies": {
         "@vers/canonical-json": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/rules": "workspace:*",
       },
       "devDependencies": {
         "typescript": "catalog:",
@@ -1268,8 +1280,10 @@
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/rules": "workspace:*",
       },
       "devDependencies": {
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1277,8 +1291,14 @@
       "name": "@vers/avatar",
       "dependencies": {
         "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
         "@vers/fight": "workspace:*",
-        "@vers/rules": "workspace:*",
+        "@vers/item": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/rolls": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1340,6 +1360,7 @@
       "name": "@vers/item",
       "dependencies": {
         "@vers/names": "workspace:*",
+        "@vers/rolls": "workspace:*",
         "@vers/stats": "workspace:*",
       },
       "devDependencies": {
@@ -1353,6 +1374,7 @@
     "modules/simulation/rules": {
       "name": "@vers/rules",
       "dependencies": {
+        "@vers/avatar": "workspace:*",
         "@vers/bleeding": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
@@ -1360,9 +1382,13 @@
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/names": "workspace:*",
-        "@vers/report": "workspace:*",
+        "@vers/rolls": "workspace:*",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1943,6 +1969,25 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "testing/rules-file": {
+      "name": "@vers/rules-file",
+      "dependencies": {
+        "@playwright/test": "catalog:",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
+        "@vers/device": "workspace:*",
+        "@vers/device-disk": "workspace:*",
+        "@vers/replay": "workspace:*",
+        "@vers/rules": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3456,6 +3501,8 @@
 
     "@vers/device": ["@vers/device@workspace:modules/device"],
 
+    "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
+
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
 
     "@vers/feature": ["@vers/feature@workspace:modules/solo/feature"],
@@ -3529,6 +3576,8 @@
     "@vers/rolls": ["@vers/rolls@workspace:libs/rolls"],
 
     "@vers/rules": ["@vers/rules@workspace:modules/simulation/rules"],
+
+    "@vers/rules-file": ["@vers/rules-file@workspace:testing/rules-file"],
 
     "@vers/save-tables": ["@vers/save-tables@workspace:libs/save-tables"],
 

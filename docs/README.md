@@ -53,6 +53,7 @@ What is designed and not built yet.
 
 Procedures an operator or an agent runs by hand.
 
+- [Rules file](./runbooks/rules-file.md) — play the same recorded chains on each engine
 - [SQLite trials](./runbooks/sqlite-trials.md) — time forced writes and check recovery on Fly and in
   Safari
 - [Provisioning](./runbooks/provisioning.md) — stand the Fly fleet, the Neon project, and agent

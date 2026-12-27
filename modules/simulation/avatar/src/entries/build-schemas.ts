@@ -1,0 +1,67 @@
+import type { StatName } from '@vers/stats';
+import { z } from 'zod/mini';
+import { findCoordinates } from '../map/find-coordinates';
+
+export function buildSchemas() {
+  const IDSchema = z.string().check(z.regex(/^[a-zA-Z0-9_-]+$/u));
+  const NodeSchema = z.string().check(z.refine((id) => findCoordinates(id) !== undefined));
+  const TimeSchema = z.int().check(z.minimum(0));
+  const StageIDSchema = z.string().check(z.refine(isStageID));
+
+  const MarkSchema = z.strictObject({
+    name: z.string().check(z.regex(/^[a-zA-Z0-9_/-]+$/u)),
+    grantID: z.string().check(z.minLength(1)),
+  });
+
+  const MarksSchema = z.array(MarkSchema).check(
+    z.maxLength(20),
+    z.refine((marks) =>
+      marks.every((mark, index) => index === 0 || (marks[index - 1]?.name ?? '') < mark.name),
+    ),
+  );
+
+  const SkillSchema = z.strictObject({
+    id: IDSchema,
+    damageMilli: TimeSchema,
+    attackMs: TimeSchema,
+  });
+
+  const LineSchema = z.strictObject({
+    stat: z.custom<StatName>(
+      (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/u.test(value),
+    ),
+    amount: z.int(),
+  });
+
+  const SetupShape = {
+    level: TimeSchema,
+    lines: z.array(LineSchema),
+    skills: z.array(SkillSchema),
+  };
+
+  const AvatarShape = {
+    build: z.strictObject(SetupShape),
+    condition: z.strictObject({ lifeMilli: TimeSchema }),
+  };
+
+  return { IDSchema, NodeSchema, TimeSchema, StageIDSchema, MarksSchema, SetupShape, AvatarShape };
+}
+
+function isStageID(id: string) {
+  const [node, start, stage] = id.split(':');
+
+  if (node === undefined || !findCoordinates(node)) {
+    return false;
+  }
+
+  const first = Number(start);
+  const next = Number(stage);
+
+  return (
+    Number.isSafeInteger(first) &&
+    first >= 0 &&
+    Number.isSafeInteger(next) &&
+    next >= 0 &&
+    id === `${node}:${first}:${next}`
+  );
+}

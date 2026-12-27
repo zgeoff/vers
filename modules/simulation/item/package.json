@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@vers/names": "workspace:*",
+    "@vers/rolls": "workspace:*",
     "@vers/stats": "workspace:*"
   },
   "devDependencies": {

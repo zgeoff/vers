@@ -1,0 +1,216 @@
+import { expect, test } from 'bun:test';
+import { buildContentSchema } from '@vers/avatar/content';
+import { buildContent } from './chains/build-content';
+import * as rules from './index';
+import type { FightSampleInput } from './types';
+import { buildFightSample } from './workshop/index';
+
+function setupTest() {
+  const content = buildContent();
+
+  const input: FightSampleInput = {
+    content,
+    activity: 'map-fight',
+    pool: 'woods',
+    difficulty: 1,
+    fightSeed: '000102030405060708090a0b0c0d0e0f',
+  };
+
+  const buildDen = (id: string, skill: string) => {
+    const [wolf] = content.encounter.archetypes;
+
+    if (!wolf) {
+      throw new Error('Missing wolf');
+    }
+
+    const document: FightSampleInput['content'] = {
+      ...content,
+      encounter: {
+        ...content.encounter,
+        archetypes: [
+          wolf,
+          {
+            ...wolf,
+            id,
+            skills: [{ id: skill, damageMilli: 10_000, attackMs: 1000 }],
+            baseLife: 30,
+            lines: [
+              { stat: 'bleeding/chance', amount: 1_000_000 },
+              { stat: 'bleeding/damage', amount: 1400 },
+            ],
+          },
+        ],
+        pools: [
+          ...content.encounter.pools,
+          { id: 'den', entries: [{ archetypeID: id, weight: 1 }] },
+        ],
+      },
+    };
+
+    return { ...input, content: buildContent(document), pool: 'den' };
+  };
+
+  return { content, input, buildDen };
+}
+
+test('it plays the released sample with the step 4 build and ordinary XP and drops', () => {
+  const ctx = setupTest();
+  const answer = rules.buildFightSample(ctx.input);
+
+  expect(buildFightSample).toBe(rules.buildFightSample);
+
+  expect(answer).toMatchObject({
+    kind: 'played',
+    outcome: { end: 'won', atMs: 2501, total: { xp: 20 } },
+    lifeMilli: 180_000,
+    maxLifeMilli: 200_000,
+    chargedMs: 7501,
+    xpChange: 45,
+    damage: [
+      { by: 'wolf', from: 'weapon', lostMilli: 20_000 },
+      { by: 'avatar', from: 'weapon', lostMilli: 30_000 },
+    ],
+    drops: [
+      { rolls: 2, chanceMillionths: 500_000, least: 1, most: 2 },
+      { rolls: 2, chanceMillionths: 100_000, least: 1, most: 1 },
+      { rolls: 2, chanceMillionths: 100_000, least: 1, most: 1 },
+    ],
+  });
+});
+
+test('it charges the halfway level 100 defeat loss and counts only life actually lost', () => {
+  const ctx = setupTest();
+  const result = rules.buildFightSample({ ...ctx.input, difficulty: 100 });
+
+  expect(result).toMatchObject({
+    kind: 'played',
+    outcome: { end: 'defeated', cause: 'death', atMs: 3001 },
+    chargedMs: 8001,
+    damage: [
+      { by: 'wolf', from: 'weapon', lostMilli: 2_180_000 },
+      { by: 'avatar', from: 'weapon', lostMilli: 30_000 },
+    ],
+    lifeMilli: 0,
+    maxLifeMilli: 2_180_000,
+    xpChange: -995,
+    drops: [],
+  });
+});
+
+test.each([
+  ['bear', 'weapon', 'bear', 'weapon'],
+  ['avatar', 'weapon', 'enemy/avatar', 'weapon'],
+  ['bear', 'bleeding', 'bear', 'skill/bleeding'],
+])(
+  'it separates avatar, enemy, hit and effect damage in the selected pool for %s using %s',
+  (enemy, skill, by, from) => {
+    const ctx = setupTest();
+    const input = ctx.buildDen(enemy, skill);
+    const result = rules.buildFightSample(input);
+
+    expect(result).toMatchObject({
+      kind: 'played',
+      damage: [
+        { by, from, lostMilli: 40_000 },
+        { by: 'avatar', from: 'weapon', lostMilli: 60_000 },
+        { by, from: 'bleeding', lostMilli: 11_200 },
+      ],
+      drops: [],
+    });
+  },
+);
+
+test('it reports an unknown activity', () => {
+  const ctx = setupTest();
+
+  expect(rules.buildFightSample({ ...ctx.input, activity: 'missing' })).toStrictEqual({
+    kind: 'refused',
+    reason: 'unknown-activity',
+  });
+});
+
+test.each([
+  { pool: 'missing' },
+  { extra: 1 },
+  { fightSeed: '00' },
+  { fightSeed: 'g'.repeat(32) },
+  { difficulty: 50 },
+  { content: null },
+])('it refuses malformed sample input %j', (change) => {
+  const ctx = setupTest();
+
+  expect(
+    Reflect.apply(rules.buildFightSample, undefined, [{ ...ctx.input, ...change }]),
+  ).toStrictEqual({ kind: 'refused', reason: 'malformed' });
+});
+
+test('it omits drops that need a mark', () => {
+  const ctx = setupTest();
+
+  const content: FightSampleInput['content'] = {
+    ...ctx.content,
+
+    counted: [
+      ...ctx.content.counted,
+      { name: 'hunt', title: 'Hunt', most: 1, trades: false },
+      { name: 'head', title: 'Head', most: 1, trades: false },
+    ],
+    drops: [
+      {
+        enemy: 'wolf',
+        gives: [
+          { kind: 'count', name: 'head', needs: 'hunt', least: 1, most: 1, chance: 1_000_000 },
+        ],
+      },
+    ],
+  };
+
+  expect(rules.buildFightSample({ ...ctx.input, content })).toMatchObject({
+    kind: 'played',
+    drops: [],
+  });
+});
+
+test('it charges for the selected activity on timeout', () => {
+  const ctx = setupTest();
+
+  const content = {
+    ...ctx.content,
+    activities: [...ctx.content.activities, { id: 'short', maximumMs: 100, startCostMs: 23 }],
+  };
+
+  expect(rules.buildFightSample({ ...ctx.input, content, activity: 'short' })).toMatchObject({
+    kind: 'played',
+    chargedMs: 123,
+    xpChange: -5,
+    outcome: { end: 'defeated', cause: 'time-limit' },
+  });
+});
+
+test('it accepts a complete document with a craft validated by the workshop', () => {
+  const ctx = setupTest();
+  const schema = buildContentSchema(['bleeding/chance', 'bleeding/damage'], ['crafting']);
+
+  const content = schema.parse(
+    {
+      ...ctx.content,
+      items: {
+        ...ctx.content.items,
+        crafts: [
+          {
+            name: 'crafting/sharpen',
+            title: 'Sharpen',
+            fits: ['sword'],
+            change: { kind: 'add', affixes: ['jagged'] },
+          },
+        ],
+      },
+    },
+    { jitless: true },
+  );
+
+  expect(rules.buildFightSample({ ...ctx.input, content })).toMatchObject({
+    kind: 'played',
+    xpChange: 45,
+  });
+});

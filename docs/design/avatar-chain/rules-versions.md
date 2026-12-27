@@ -58,6 +58,8 @@ interface Rules {
   readonly completeDraft: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => EntryDraft;
   readonly applyEntry: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => RuleAnswer;
   readonly createStage: (input: StageInput) => Stage;
+  // Only the workshop calls this method outside tests.
+  readonly buildFightSample: (input: FightSampleInput) => FightSample;
 
   // replay calls it once a closing entry is proved. An offline game calls it on the stated pay
   readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Drop>;
@@ -86,7 +88,8 @@ type EntryDraft = Pick<Entry, 'body' | 'kind'>; // before completeDraft, a start
 
 The types that this file passes through are in [the avatar's rules](./avatar-rules.md#contracts),
 [the engine](./engine.md) and [the formats](./formats.md#contracts). `Drop` and how `rollDrops`
-works are in [the drops design](./drops.md).
+works are in [the drops design](./drops.md). For publication checks, `buildFightSample` accepts
+difficulty 1 or 100.
 
 ### The port that gives a version's functions
 
@@ -284,7 +287,7 @@ version that went live, and the owner pulls the content and publishes again. A r
 - It is one ES module with no imports, built on one pinned Bun version. Its name is the SHA-256 of
   its bytes.
 - It is built once. Nobody rebuilds a released file, because another Bun version gives other bytes.
-- It is at most 48 KB compressed.
+- It is at most 48,000 bytes after gzip compression.
 - It uses the language and built-ins of ES2022, and one thing from its host, `TextEncoder`. A type
   check of `modules/simulation` with only the ES2022 library fails on anything newer.
 - It hashes with `@noble/hashes`, never with the host's `crypto`.
@@ -309,19 +312,24 @@ version that went live, and the owner pulls the content and publishes again. A r
 
 ## What the shared chains prove
 
-They prove that one file gives one answer, in each of these places:
+For [step 6 of the rebuild](https://github.com/zgeoff/vers/issues/1921), build the rules file twice
+from the final commit and require matching SHA-256 hashes. Check the same file against the recording
+in every runtime below.
 
-| Where                                         | When                           |
-| --------------------------------------------- | ------------------------------ |
-| Bun, and the replay service's compiled binary | Every PR; every release        |
-| Chromium, Firefox and WebKit, inside a worker | Every PR that changes the file |
-| A bare engine with only `TextEncoder` added   | Every PR that changes the file |
-| Hermes, the engine React Native uses          | Every PR that changes the file |
+| Where                                                       | When                                         |
+| ----------------------------------------------------------- | -------------------------------------------- |
+| Bun and a compiled executable that uses the replay module   | Every PR and release                         |
+| Chromium, Firefox and WebKit, inside a worker               | Every PR that changes the file or its inputs |
+| A bare engine with only `TextEncoder` added                 | Every PR that changes the file or its inputs |
+| Hermes 0.13.0 and the Hermes version pinned by React Native | Every PR that changes the file or its inputs |
 
+- The compiled executable passes the file's SHA-256 and byte-identical UTF-8 source to
+  `readReplayRules` and plays the 19 recorded chains through `createChainPlayer`.
 - The chains cover a win, a defeat after a kill in a wave that wasn't cleared, a stage left before
   and after a cleared wave, a start over an open stage, a close under another version, a level
   gained, lost progress, a first clear that opens a neighbour, and each refusal.
-- Beside them, the same places compare one hash of 2,000 drops and one of 8,000 map nodes.
+- In each runtime, compare the hash of 2,000 drops, the hash of 8,000 map nodes and the full
+  workshop sample results with the recording.
 - For each version still taking entries, a new file starts from the last state that the old file's
   results recorded, and plays a start and a close. This check fails when a stored shape changed and
   its author forgot to raise `PLAY_FORMAT`. After a wipe, no older version takes entries.
@@ -338,10 +346,19 @@ They prove that one file gives one answer, in each of these places:
    Add `rollDrops`, `bun run rules:record`, `LOWEST_APP_NUMBER` at 1 with its test, and the port
    with its contract tests, its disk adapter and its fake.
 3. **Hand the file to the replay service,** with [proving's first step](./proving.md#build-steps).
+   From rebuild step 8 onward, have CI start the compiled replay service at its sole normal entry
+   point on every PR and release. Send the step 6 file and all 19 recorded chains to the normal
+   [`playChains` handler](./service-calls.md#calls-between-services). Require the step 6 results.
+   When a chain result changes, require `playChains` to return `differs` with the chain name and
+   `addVersion` to return `chain-differs`. When replay answers `busy` or `stopped`, or a lost reply
+   gives the caller `unknown`, require `addVersion` to return `not-checked` and the game service to
+   retry.
+
    Add `addVersion` and its tables. Until step 5, the game service has one version. The service adds
    it from its own image at each start, with a `checkedAgainst` of null, as the offline app does.
    After `not-checked`, it tries again with [the settler's waits](./services.md#constraints). Until
    a version is there, `news.versions` is empty, and a delivery waits with `version-not-known-yet`.
+
 4. **Add the browser's adapter,** and the offline game's built-in file.
 5. **Store each release:** the bucket, the release's call and the days of a replaced version. Test
    that play under the old version is paid after a release. The owner makes the bucket and its
@@ -373,11 +390,9 @@ They prove that one file gives one answer, in each of these places:
   across Bun, a compiled binary and the workers of Chromium, Firefox and Playwright's WebKit. Step 2
   checks drops and map nodes there too. If a place gives different results, find the operation that
   causes them, ban it in the lint rule that guards the engine's arithmetic, and use another.
-- **Assumes** Hermes gives the same results. Today's 12 test fights, 2,000 item rolls and 8,405 map
-  nodes matched Bun's in the Hermes 0.13 release, after their syntax was lowered and the two missing
-  built-ins were added. No rules file has run there, and neither has the newer Hermes that current
-  React Native ships. Step 2 checks both. If Hermes gives different results, no app ships on it
-  until they match, and browsers aren't affected.
+- **Assumes** both Hermes runtimes match Bun after lowering the syntax and supplying the missing
+  built-ins. Run the [runtime checks](../../runbooks/rules-file.md) on the final commit and require
+  matching results before shipping an app on Hermes.
 
 ## Accepted risks
 

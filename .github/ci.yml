@@ -11,6 +11,7 @@ scripts:
   - typecheck
   - verify:lint
   - walls
+  - rules:portable
   - sqlite:rows
 node-version: 24.22.2
 timeout-minutes: 15

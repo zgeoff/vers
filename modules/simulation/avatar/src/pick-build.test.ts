@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { pickBuild } from './index';
+import { buildStarterContent } from './test-utils/build-starter-content';
 
 test.each([
   [0, 1, 200_000],
@@ -13,39 +14,7 @@ test.each([
 ])(
   'it matches the live level and life at %i XP and gives the fixed starter',
   (xp, level, amount) => {
-    const build = pickBuild(
-      {
-        contentVersion: '1',
-        encounter: {
-          contentVersion: '1',
-          archetypes: [
-            {
-              id: 'wolf',
-              name: 'Wolf',
-              baseLevel: 1,
-              baseLife: 30,
-              baseXP: 10,
-              attackMin: 1,
-              attackMax: 3,
-              attackSpeed: 0.5,
-            },
-          ],
-          pools: [{ id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] }],
-          tuning: {
-            waveCountMin: 1,
-            waveCountMax: 1,
-            waveSizeMin: 1,
-            waveSizeMax: 1,
-            difficultyScalingFactor: 1,
-          },
-        },
-        activities: [],
-        items: { bases: [], affixes: [], crafts: [] },
-        counted: [],
-        drops: [],
-      },
-      xp,
-    );
+    const build = pickBuild(buildStarterContent(), xp);
 
     expect(build).toStrictEqual({
       level,

@@ -57,6 +57,9 @@ playing. Every application table is accessed through Kysely and migrated by kyse
 
 ## Game layer
 
+The avatar chain rebuild keeps [avatar rules](./game/avatar-rules.md) in a separate file. The live
+game still uses the checkpoint simulation below.
+
 The simulation is deterministic. A seeded tick engine (`@vers/idle-core`) runs combat in a
 SharedWorker on the client and emits a stream of hash-chained checkpoints
 ([game simulation](./game/game-simulation.md)). Encounter derivation lives in shared libraries

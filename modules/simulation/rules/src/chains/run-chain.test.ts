@@ -1,0 +1,102 @@
+import { expect, test } from 'bun:test';
+import { buildContentSchema } from '@vers/avatar/content';
+import * as rules from '../index';
+import { buildChains } from './build-chains';
+import { runChain } from './run-chain';
+import { runReplay } from './run-replay';
+
+test.each([
+  ['win', 45, 7501, true],
+  ['starter', 35, 7501, true],
+  ['lost-progress', 89, 7001, false],
+  ['left-before-a-wave', 0, 5001, false],
+  ['left-after-a-wave', 10, 6500, false],
+  ['defeat', 54, 7001, false],
+  ['level-gained', 125, 7501, true],
+] as const)('it records the last state for %s', (name, xp, playedMs, isCleared) => {
+  const input = buildChains().find((chain) => chain.name === name);
+
+  if (!input) {
+    throw new Error(name);
+  }
+
+  const last = runChain(rules, input).last;
+
+  expect(last.core).toStrictEqual({ shape: 1, xp, playedMs, openStage: null });
+
+  expect(last.puts).toStrictEqual([
+    { key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared } },
+  ]);
+});
+
+test.each([
+  'malformed',
+  'unknown-activity',
+  'not-revealed',
+  'not-reachable',
+  'build-differs',
+  'stage-not-open',
+  'stage-version-differs',
+  'stage-not-over',
+])('it records the %s refusal', (reason) => {
+  const input = buildChains().find(
+    (chain) =>
+      chain.name === reason || (reason === 'not-reachable' && chain.name === 'unreachable-node'),
+  );
+
+  if (!input) {
+    throw new Error(reason);
+  }
+
+  expect(runChain(rules, input).result.at(-1)).toStrictEqual({ refused: reason });
+});
+
+test('it pays five XP at the cap after a ten XP kill and defeat in the same wave', () => {
+  const input = buildChains().find((chain) => chain.name === 'defeat-at-cap');
+
+  if (!input) {
+    throw new Error('Expected defeat fixture');
+  }
+
+  const last = runChain(rules, input).last;
+
+  expect(last).toStrictEqual({
+    core: { shape: 1, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared: false } }],
+    pay: { drops: [], marks: [], figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }] },
+  });
+});
+
+test('it checks the encounter against the opening entry size before making a stage', () => {
+  const chain = buildChains().find((item) => item.name === 'starter');
+
+  if (!chain) {
+    throw new Error('Missing starter');
+  }
+
+  const encounter = chain.content.encounter;
+  const schema = buildContentSchema(['bleeding/chance'], []);
+
+  const parse = (size: number) =>
+    schema.safeParse({
+      ...chain.content,
+      encounter: {
+        ...encounter,
+        tuning: { ...encounter.tuning, waveSizeMin: size, waveSizeMax: size },
+      },
+    });
+
+  const small = parse(3);
+
+  if (!small.success) {
+    throw small.error;
+  }
+
+  const replay = runReplay(rules, { ...chain, content: small.data });
+
+  expect(
+    rules.readCore(replay.opening.stated.core).openStage?.input.encounter.waves[0],
+  ).toHaveLength(3);
+
+  expect(parse(1000).success).toBe(false);
+});

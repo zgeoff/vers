@@ -1,5 +1,6 @@
 import type { Json } from '@vers/canonical-json';
 import type { News, OpenedAvatar, Plan, RulesVersion } from '@vers/play/contract';
+import type { Rules } from '@vers/rules';
 
 export interface SavedAvatar {
   readonly identity: SavedIdentity;
@@ -33,3 +34,14 @@ export interface SavedSent {
   readonly newsAtMs: number;
   readonly endedBy: string | null;
 }
+
+export interface RulesFiles {
+  readonly prepare: (
+    version: RulesVersion,
+  ) => Promise<{ readonly kind: 'not-available' | 'ready' }>;
+  readonly load: (versionNumber: number) => Promise<LoadedRules>;
+}
+
+export type LoadedRules =
+  | { readonly kind: 'loaded'; readonly rules: Rules }
+  | { readonly kind: 'not-here' };

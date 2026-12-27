@@ -1,6 +1,6 @@
 import type { Build } from '@vers/fight';
-import type { ContentDocument } from '@vers/rules';
 import { buildProgress } from './build-progress';
+import type { ContentDocument } from './types';
 
 export function pickBuild(_content: ContentDocument, xp: number): Build {
   const level = buildProgress(xp).level;

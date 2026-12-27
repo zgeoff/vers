@@ -3,9 +3,16 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts",
+    "./fixtures": "./src/chains/index.ts",
+    "./workshop": "./src/workshop/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/avatar": "workspace:*",
     "@vers/bleeding": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
@@ -13,9 +20,13 @@
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/names": "workspace:*",
-    "@vers/report": "workspace:*"
+    "@vers/rolls": "workspace:*"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"
   }
 }

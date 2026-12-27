@@ -12,3 +12,10 @@ export function buildProgress(xp: number, killXP = 0) {
     intoLevel: total - XP_THRESHOLD_BASE * levelsGained ** 2,
   };
 }
+
+export function buildHalfwayXP(level: 1 | 100) {
+  const start = XP_THRESHOLD_BASE * (level - 1) ** 2;
+  const next = XP_THRESHOLD_BASE * level ** 2;
+
+  return (start + next) / 2;
+}

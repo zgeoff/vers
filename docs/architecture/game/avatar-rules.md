@@ -1,0 +1,39 @@
+# Avatar rules
+
+A stage is one fight in an activity. The start fixes the version, build and encounter that decide
+the fight and its pay. A refusal leaves the avatar where it was. Only a close can pay for a stage.
+
+A rule change belongs with its tests and its section here. Run `bun run rules:record` and check each
+change in the [shared chains](../../design/avatar-chain/rules-versions.md#the-shared-chains). Keep
+released files intact and let the release assign the version. A new field or meaning in the core or
+a record requires a higher `shape` and `PLAY_FORMAT`.
+
+## open-stage
+
+A start at a revealed node costs the activity's start time. The node must be the origin, a cleared
+node or a neighbour of a cleared node. A start over an open stage leaves that stage unpaid. Both
+starts count, so the next fight gets its own seed.
+
+The rule refuses an unknown activity, a build or starting life that differs from the avatar's, and
+more than 20 marks. Marks must have distinct names in ascending order. The `win`, `start-over` and
+`unreachable-node` chains cover these starts.
+
+## close-stage
+
+The stage must still be open under the version that started it. A win clears the node. Closing
+removes the stage, so another close cannot pay it again.
+
+The charge stops at the actual end, even when the claim goes past it. If the fight is still running,
+only a leave can close it, and the charge stops when the player left. The `win`, `defeat`,
+`left-before-a-wave` and `left-after-a-wave` chains cover these outcomes.
+
+## pickStagePay
+
+A win pays kill XP plus 25 XP for each point of difficulty. A defeat counts every kill, then
+subtracts a tenth of the progress into the resulting level, rounded to the nearest whole XP. The
+loss comes before the XP cap. At 999,999,999,995 XP, ten more from kills leave five XP into the
+level. The loss rounds to one, and the cap limits the gain to five.
+
+Leaving counts only kills through the last cleared wave and costs no XP. The figures count the same
+kills as the XP. Only cleared waves earn drops, so a kill in an unfinished wave can earn XP on
+defeat without earning a drop.

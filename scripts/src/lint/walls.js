@@ -42,18 +42,6 @@ const rule = {
     const modules = rules.modules;
     const features = rules.features;
     const names = rules.names;
-    if (walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`))) {
-      return {};
-    }
-    const test = /\.(?:test|spec)\.[jt]sx?$/u.test(path);
-    const simulation = path.startsWith('modules/simulation/') && !test;
-    const offline = path.startsWith('apps/offline/') && !test;
-    const screen = /^apps\/web\/src\/features\/(?<folder>[^/]+)/u.exec(path)?.[1];
-    const folder = /^modules\/(?<area>simulation|online|solo)\/(?<folder>[^/]+)/u.exec(path)?.[2];
-    const core = walls.core.some((directory) => path.startsWith(`${directory}/`));
-    const generated = path.endsWith('.generated.ts');
-
-    const startName = /^start(?:Game|Features|Accounts|Keys|Replay)$/u;
     const definition = (node) => {
       if (node?.type !== 'Identifier') {
         return null;
@@ -66,6 +54,138 @@ const rule = {
       }
       return null;
     };
+    const sampleCaller =
+      path.startsWith('apps/workshop/') ||
+      path.startsWith('testing/') ||
+      /\.(?:test|spec)\.[jt]sx?$/u.test(path);
+    const resolveConstant = (node) => {
+      const seen = new Set();
+      let value = node;
+      while (value?.type === 'Identifier' && !seen.has(value)) {
+        seen.add(value);
+        const declaration = definition(value)?.node;
+        if (declaration?.parent?.kind !== 'const' || declaration.id?.type !== 'Identifier') {
+          break;
+        }
+        value = declaration.init;
+      }
+      return value;
+    };
+    const checkSampleAccess = (node) => {
+      if (sampleCaller) {
+        return;
+      }
+      const field = node.type === 'Property' ? node.key : node.property;
+      const key =
+        node.computed && field.type === 'Identifier'
+          ? resolveConstant(field)?.value
+          : (field.name ?? field.value);
+      if (key !== 'buildFightSample') {
+        return;
+      }
+      const receiver = node.type === 'Property' ? node.parent.parent.init : node.object;
+      const value = resolveConstant(receiver);
+      if (
+        value?.type === 'ObjectExpression' &&
+        value.properties.some(
+          (property) =>
+            property.type === 'Property' &&
+            !property.computed &&
+            (property.key.name ?? property.key.value) === key &&
+            ['FunctionExpression', 'ArrowFunctionExpression'].includes(property.value.type),
+        )
+      ) {
+        return;
+      }
+      if (
+        receiver?.type === 'Identifier' &&
+        !definition(receiver) &&
+        !/rules$/iu.test(receiver.name)
+      ) {
+        return;
+      }
+      context.report({ node, message: 'Only the workshop can call the fight sample.' });
+    };
+    const checkRulesImport = (node) => {
+      const name = node.source?.value;
+      if (typeof name !== 'string') {
+        return;
+      }
+      const target = name.startsWith('.')
+        ? relative(root, resolve(dirname(context.physicalFilename), name))
+        : name;
+      const source = 'modules/simulation/rules/src/';
+      const rulesEntry =
+        target === '@vers/rules' ||
+        /^modules\/simulation\/rules\/src(?:\/index(?:\.ts)?)?$/u.test(target);
+
+      if (
+        !path.startsWith('apps/workshop/') &&
+        path !== `${source}workshop/index.ts` &&
+        path !== `${source}run-fight-sample.test.ts` &&
+        !(
+          path === `${source}index.ts` &&
+          node.type === 'ExportNamedDeclaration' &&
+          target === `${source}run-fight-sample`
+        ) &&
+        (target === '@vers/rules/workshop' ||
+          (!sampleCaller &&
+            rulesEntry &&
+            node.exportKind !== 'type' &&
+            (node.type === 'ExportAllDeclaration' ||
+              node.specifiers?.some((part) => {
+                const field = part.imported ?? part.local;
+                return (field?.name ?? field?.value) === 'buildFightSample';
+              }))) ||
+          /^modules\/simulation\/rules\/src\/(?:workshop|run-fight-sample)(?:[./]|$)/u.test(target))
+      ) {
+        context.report({ node, message: 'Only the workshop can import the fight sample.' });
+      }
+      if (path.startsWith('modules/simulation/avatar/') || path === `${source}index.ts`) {
+        return;
+      }
+      const avatar =
+        target === '@vers/avatar' ||
+        /^modules\/simulation\/avatar\/src(?:\/index(?:\.ts)?)?$/u.test(target);
+      if (
+        /^modules\/simulation\/avatar\/src\/map\/build-(?:stage-input|encounter)(?:\.ts)?$/u.test(
+          target,
+        ) ||
+        (avatar &&
+          node.exportKind !== 'type' &&
+          node.importKind !== 'type' &&
+          (!node.specifiers ||
+            node.type === 'ExportAllDeclaration' ||
+            node.specifiers.some(
+              (part) =>
+                part.type === 'ImportNamespaceSpecifier' ||
+                (part.imported ?? part.local)?.name === 'buildStageInput' ||
+                (path !== `${source}run-fight-sample.ts` &&
+                  (part.imported ?? part.local)?.name === 'buildEncounter'),
+            )))
+      ) {
+        context.report({ node, message: 'Build a stage input through the versioned rules file.' });
+      }
+    };
+    if (walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`))) {
+      return {
+        'ObjectPattern > Property': checkSampleAccess,
+        MemberExpression: checkSampleAccess,
+        ImportDeclaration: checkRulesImport,
+        ExportNamedDeclaration: checkRulesImport,
+        ExportAllDeclaration: checkRulesImport,
+        ImportExpression: checkRulesImport,
+      };
+    }
+    const test = /\.(?:test|spec)\.[jt]sx?$/u.test(path);
+    const simulation = path.startsWith('modules/simulation/') && !test;
+    const offline = path.startsWith('apps/offline/') && !test;
+    const screen = /^apps\/web\/src\/features\/(?<folder>[^/]+)/u.exec(path)?.[1];
+    const folder = /^modules\/(?<area>simulation|online|solo)\/(?<folder>[^/]+)/u.exec(path)?.[2];
+    const core = walls.core.some((directory) => path.startsWith(`${directory}/`));
+    const generated = path.endsWith('.generated.ts');
+
+    const startName = /^start(?:Game|Features|Accounts|Keys|Replay)$/u;
     const imported = (node) => definition(node)?.type === 'ImportBinding';
     const fail = (node, number, message) => {
       context.report({ node, message: `wall ${number} — ${message}` });
@@ -78,6 +198,7 @@ const rule = {
       const target = specifier.startsWith('.')
         ? relative(root, resolve(dirname(context.physicalFilename), specifier))
         : specifier;
+      checkRulesImport(node);
       const name =
         /^@vers\/(?<folder>[^/]+)\/contract$|^modules\/(?:solo\/|online\/)?(?<relative>[^/]+)\/src\/contract(?:\.ts)?$/u.exec(
           target,
@@ -244,7 +365,9 @@ const rule = {
           banned(node);
         }
       },
+      'ObjectPattern > Property': checkSampleAccess,
       MemberExpression(node) {
+        checkSampleAccess(node);
         const name = node.property.name ?? node.property.value;
         if (
           name === 'random' ||

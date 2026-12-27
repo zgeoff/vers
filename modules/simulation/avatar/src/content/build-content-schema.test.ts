@@ -1,0 +1,267 @@
+import { expect, test } from 'bun:test';
+import { buildContent } from '../test-utils/build-content';
+import { buildContentSchema } from './build-content-schema';
+
+test('it accepts the versioned encounter and item tables', () => {
+  const content = buildContent();
+
+  expect(content).toStrictEqual(buildContentSchema([], []).parse(content));
+});
+
+function setupTest() {
+  const content = buildContent();
+  const activities = content.activities;
+  const items = content.items;
+  const counted = content.counted;
+  const drops = content.drops;
+  const encounter = content.encounter;
+  const drop = { kind: 'count', name: 'wolf-claw', needs: null, least: 1, most: 2, chance: 1 };
+
+  return [
+    { activities: [...activities, ...activities] },
+    { activities: [{ ...activities[0], maximumMs: 7_200_001 }] },
+    { encounter: { ...encounter, pools: [] } },
+    {
+      encounter: {
+        ...encounter,
+        archetypes: encounter.archetypes.map((enemy) => ({ ...enemy, baseXP: 45_035_996_273_704 })),
+      },
+    },
+    { encounter: { ...encounter, tuning: { ...encounter.tuning, waveCountMax: 1000 } } },
+    { items: { ...items, bases: [...items.bases, ...items.bases] } },
+    { items: { ...items, bases: [{ ...items.bases[0], slots: 11 }, items.bases[1]] } },
+    { items: { ...items, affixes: [{ ...items.affixes[0], fits: ['missing'] }] } },
+    {
+      items: {
+        ...items,
+        affixes: [{ ...items.affixes[0], line: { stat: 'missing', least: 1, most: 2 } }],
+      },
+    },
+    {
+      items: {
+        ...items,
+        affixes: [
+          { ...items.affixes[0], line: { stat: 'fight/life', least: -1, most: 1_000_000_000_000 } },
+        ],
+      },
+    },
+    { counted: [...counted, ...counted] },
+    { counted: [...counted, { ...counted[0], name: 'rusty-sword' }] },
+    { drops: [...drops, ...drops] },
+    { drops: [{ enemy: 'wolf', gives: [drop, drop] }] },
+    { drops: [{ enemy: 'missing', gives: [] }] },
+    { drops: [{ enemy: 'wolf', gives: [{ ...drop, needs: 'missing' }] }] },
+    { drops: [{ enemy: 'wolf', gives: [{ ...drop, needs: 'wolf-claw' }] }] },
+    { drops: [{ enemy: 'wolf', gives: [{ ...drop, most: 1_000_001 }] }] },
+    { drops: [{ enemy: 'wolf', gives: [{ ...drop, least: 3 }] }] },
+    { drops: [{ enemy: 'wolf', gives: [{ ...drop, chance: 0 }] }] },
+  ];
+}
+
+test.each(setupTest())('it refuses invalid content %j', (change) => {
+  expect(buildContentSchema([], []).safeParse({ ...buildContent(), ...change }).success).toBe(
+    false,
+  );
+});
+
+test('it rejects an item behind a mark even when the mark does not trade', () => {
+  const content = buildContent();
+  const counted = [...content.counted, { name: 'hunt', title: 'Hunt', most: 1, trades: false }];
+
+  const drops = [
+    { enemy: 'wolf', gives: [{ name: 'rusty-sword', kind: 'item', chance: 1, needs: 'hunt' }] },
+  ];
+
+  expect(buildContentSchema([], []).safeParse({ ...content, counted, drops }).success).toBe(false);
+});
+
+test('it refuses a craft whose feature is absent', () => {
+  const content = buildContent();
+
+  const craft = {
+    name: 'smith/sharpen',
+    title: 'Sharpen',
+    fits: ['sword'],
+    change: { kind: 'add', affixes: ['sturdy'] },
+  };
+
+  const items = { ...content.items, crafts: [craft] };
+
+  expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
+});
+
+test('it rejects more than twenty different marks', () => {
+  const content = buildContent();
+
+  const marks = Array.from({ length: 21 }, (_, index) => ({
+    name: `hunt-${index}`,
+    title: 'Hunt',
+    most: 1,
+    trades: false,
+  }));
+
+  const heads = marks.map((mark) => ({ ...mark, name: `head-${mark.name}` }));
+
+  const gives = marks.map((mark) => ({
+    kind: 'count',
+    name: `head-${mark.name}`,
+    needs: mark.name,
+    least: 1,
+    most: 1,
+    chance: 1,
+  }));
+
+  expect(
+    buildContentSchema([], []).safeParse({
+      ...content,
+      counted: [...heads, ...marks],
+      drops: [{ enemy: 'wolf', gives }],
+    }).success,
+  ).toBe(false);
+});
+
+test('it refuses an impossible wave or a stat total the fight cannot use', () => {
+  const content = buildContent();
+  const encounter = content.encounter;
+
+  const huge = {
+    ...encounter,
+    tuning: { ...encounter.tuning, waveSizeMin: 2 ** 32, waveSizeMax: 2 ** 32 },
+    archetypes: encounter.archetypes.map((enemy) => ({ ...enemy, baseXP: 0 })),
+  };
+
+  const extra = {
+    ...encounter,
+    archetypes: [
+      { ...encounter.archetypes[0], lines: [{ stat: 'fight/life', amount: 1_000_000_000_000 }] },
+    ],
+  };
+
+  for (const value of [huge, extra]) {
+    expect(buildContentSchema([], []).safeParse({ ...content, encounter: value }).success).toBe(
+      false,
+    );
+  }
+});
+
+test('it preserves trade and mark rules and counts from registered faucets', () => {
+  const content = buildContent();
+
+  const changed = {
+    ...content,
+    counted: content.counted.map((thing) => ({ ...thing, trades: false })),
+  };
+
+  const marked = {
+    ...changed,
+    counted: [...changed.counted, { name: 'hunt', title: 'Hunt', trades: false, most: 1 }],
+    drops: [
+      {
+        enemy: 'wolf',
+        gives: [{ name: 'wolf-claw', kind: 'count', needs: 'hunt', least: 1, most: 1, chance: 1 }],
+      },
+    ],
+  };
+
+  expect(
+    buildContentSchema([], [], { previous: [content], active: [], faucets: [] }).safeParse(changed)
+      .success,
+  ).toBe(false);
+
+  expect(
+    buildContentSchema([], [], { previous: [changed], active: [], faucets: [] }).safeParse(marked)
+      .success,
+  ).toBe(false);
+
+  expect(
+    buildContentSchema([], [], { previous: [], active: [], faucets: ['missing'] }).safeParse(
+      content,
+    ).success,
+  ).toBe(false);
+
+  expect(
+    buildContentSchema([], [], { previous: [], active: [], faucets: ['wolf-claw'] }).safeParse(
+      content,
+    ).success,
+  ).toBe(true);
+});
+
+test('it counts marks across all versions still taking play', () => {
+  const content = buildContent();
+
+  const buildHunts = (prefix: string) => {
+    const hunts = Array.from({ length: 11 }, (_, index) => ({
+      name: prefix + String(index),
+      title: 'Hunt',
+      most: 1,
+      trades: false,
+    }));
+
+    const heads = hunts.map((thing) => ({ ...thing, name: `${thing.name}-head` }));
+
+    const gives = hunts.map((thing) => ({
+      kind: 'count' as const,
+      name: `${thing.name}-head`,
+      needs: thing.name,
+      chance: 1,
+      least: 1,
+      most: 1,
+    }));
+
+    return { ...content, counted: [...hunts, ...heads], drops: [{ enemy: 'wolf', gives }] };
+  };
+
+  const previous = buildHunts('past');
+  const next = buildHunts('next');
+
+  expect(
+    buildContentSchema([], [], { previous: [previous], active: [previous], faucets: [] }).safeParse(
+      next,
+    ).success,
+  ).toBe(false);
+
+  expect(
+    buildContentSchema([], [], { previous: [previous], active: [], faucets: [] }).safeParse(next)
+      .success,
+  ).toBe(true);
+});
+
+test.each([
+  [
+    [
+      { archetypeID: 'wolf', weight: 1 },
+      { archetypeID: 'wolf', weight: 1 },
+    ],
+    true,
+  ],
+  [[], false],
+  [
+    [
+      { archetypeID: 'wolf', weight: 1 },
+      { archetypeID: 'unknown', weight: 1 },
+    ],
+    false,
+  ],
+  [
+    [
+      { archetypeID: 'wolf', weight: 1 },
+      { archetypeID: 'wolf', weight: 0 },
+    ],
+    false,
+  ],
+])('it checks the second pool with entries %j', (entries, expected) => {
+  const content = buildContent();
+  const encounter = content.encounter;
+  const [first] = encounter.pools;
+  const schema = buildContentSchema([], []);
+
+  const result = schema.safeParse(
+    {
+      ...content,
+      encounter: { ...encounter, pools: [first, { ...first, id: 'second', entries }] },
+    },
+    { jitless: true },
+  );
+
+  expect(result.success).toBe(expected);
+});

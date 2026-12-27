@@ -1,6 +1,6 @@
 import type { Json } from '@vers/canonical-json';
-import type { NodeRecord } from '@vers/rules';
 import { SHAPE } from './constants';
+import type { NodeRecord } from './types';
 
 export function parseNodeRecord(stored: Json | undefined): NodeRecord {
   if (stored === undefined) {

@@ -5,3 +5,6 @@ export { deriveCraftKey } from './keys/derive-craft-key';
 export { buildRollStream } from './build-roll-stream';
 export { buildFightRoll } from './rolls/build-fight-roll';
 export { createRNG } from './create-rng';
+export { buildEncounterStream } from './build-encounter-stream';
+export { buildDropRoll } from './rolls/build-drop-roll';
+export { buildFightSeed } from './rolls/build-fight-seed';

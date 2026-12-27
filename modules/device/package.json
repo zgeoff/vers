@@ -7,7 +7,8 @@
   },
   "dependencies": {
     "@vers/canonical-json": "workspace:*",
-    "@vers/play": "workspace:*"
+    "@vers/play": "workspace:*",
+    "@vers/rules": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"
