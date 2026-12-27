@@ -935,7 +935,7 @@
       // barrel never touch node:async_hooks at module evaluation; a named
       // import moves that access back to module scope under bundlers that
       // stub the builtin, silently reintroducing the browser throw
-      "files": ["**/libs/service/service-utils/src/**"],
+      "files": ["**/libs/service/service-utils/src/**", "**/adapters/telemetry-otel/src/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

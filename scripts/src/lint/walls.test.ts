@@ -25,7 +25,12 @@ function setupTest() {
 test('it identifies each planted lint fault in a copy of the workspace', async () => {
   const ctx = setupTest();
 
+  const namedImport =
+    "import { AsyncLocalStorage } from 'node:async_hooks'; export const storage = new AsyncLocalStorage();";
+
   const plants = {
+    'adapters/telemetry-otel/src/trace/adapter-trace.ts': namedImport,
+    'libs/service/service-utils/src/trace/service-trace.ts': namedImport,
     'modules/simulation/burn/src/scalar.ts': 'export const constant=Math.abs(-1)',
     'apps/offline/src/shadow.ts':
       "import {startGame} from '@vers/play';const start=startGame;{const start=()=>1;start()} const parts={dayLimitMs:1};start(parts)",
@@ -92,8 +97,16 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
 
   expect(exitCode).toBe(1);
 
-  const diagnostic = z.object({ filename: z.string(), message: z.string() });
+  const diagnostic = z.object({ filename: z.string(), message: z.string(), code: z.string() });
   const report = z.object({ diagnostics: z.array(diagnostic) }).parse(JSON.parse(output));
+
+  for (const file of ['adapter-trace.ts', 'service-trace.ts']) {
+    expect(
+      report.diagnostics
+        .filter((entry) => entry.filename.endsWith(file))
+        .map((entry) => entry.code),
+    ).toContainEqual(expect.stringContaining('no-restricted-imports'));
+  }
 
   expect(
     report.diagnostics.filter(
