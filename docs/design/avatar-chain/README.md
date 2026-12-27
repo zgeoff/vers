@@ -44,10 +44,10 @@ These milestones group the issue steps. Each design numbers its own build steps 
 
 1. Build the services, walls and storage. Build [avatar state](./avatar-rules.md#build-steps) and
    the fight engine independently in steps 4 and 5. Combine them in step 6.
-2. Start [step 22a](./web-app.md#build-steps) after 6 and 18. Connect the same view to settlement in
-   8a after 8 and 22a. Build offline play and durable saves alongside each other in 9 and 16. Until
-   the [device store](./device-store.md) saves unsent play, closing the offline game can lose the
-   most recent play.
+2. Start the [web preview](./web-app.md#build-steps) in step 22a after steps 6 and 18. In 8a,
+   connect the preview's fight view to settlement after steps 8 and 22a. Build offline play in 9 and
+   durable saves in 16 in parallel. Until the [device store](./device-store.md) saves unsent play,
+   closing the offline game can lose the most recent play.
 3. Add an ailment and a quest independently. Publish the offline game with the
    [warning about wipes](./switch.md#wiping-saved-avatars).
 4. Check recovery, delivery and replay before [the switch](./switch.md). Run the

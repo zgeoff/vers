@@ -2,12 +2,12 @@
 
 Open the existing Activity screen in a preview of `apps/web` and watch fight 14 from the workshop.
 The browser runs the released rules, shows life and waves, and ends in defeat. The sample saves and
-awards nothing. Keep that view as the device takes over and the same fight, rewards and shop screens
-reach the completely offline game.
+awards nothing. Reuse the fight view when play runs through the device. Share the fight, rewards and
+shop screens with the completely offline game.
 
-Start 22a now. Step 8a needs both the sample and step 8 settlement. Steps 9 and 16 then run in
-parallel. Finish 22 and 23 independently and check them together before 25. See the
-[milestone prerequisites](#build-steps).
+Start [step 22a](#build-steps) now that steps 6 and 18 are complete. Step 8a needs both the sample
+and step 8 settlement. Steps 9 and 16 then run in parallel. Finish 22 and 23 independently and check
+them together before 25.
 
 ## Shape
 
@@ -28,9 +28,9 @@ flowchart LR
 
 ### Fight 14 in step 22a
 
-Pin [the woods fixture](https://github.com/zgeoff/vers/blob/5cf5acea/apps/workshop/woods.json) and
-observations to `5cf5acea`. Compare the file byte for byte before running this command from the
-preview revision's root. Stop on drift in content or results and review the difference before
+Use [the woods fixture](https://github.com/zgeoff/vers/blob/5cf5acea/apps/workshop/woods.json) and
+expected results from `5cf5acea`. Compare the file byte for byte before running this command from
+the preview revision's root. If the fixture or results differ, stop and review the difference before
 changing either reference.
 
 ```sh
@@ -41,9 +41,8 @@ bun workshop fight explain --content-file apps/workshop/woods.json \
 
 Build the release-format file locally with
 [the pinned rules builder](../../../testing/rules-file/src/run-rules-build.ts) on that revision. Run
-the builder as a separate build step, outside the web dependency graph. Pin its output hash with the
-input. The workshop reports its own bundle hash. Compare behaviour across those builds, never their
-hashes.
+the builder as a separate build step, outside the web dependency graph. Pin the release file's hash
+with the input. The workshop reports its own bundle hash. Compare the fight results across builds.
 
 Prepare one `StageInput` at build time in the preview build script. Read the same unmodified JSON as
 data. Run the fixture producer outside the app in build tooling with the public avatar helpers from
@@ -71,33 +70,33 @@ const input: StageInput = {
   14 is zero-based.
 - Advance in simulation time from zero. Draw snapshots as the fight runs. Display wave numbers from
   one and life in points. Stop on the outcome. A rerun starts a fresh stage.
-- Keep the trace in tests. On the workshop side check all 77 moments with none omitted. Sum the 20
-  incoming hits of 10 points and compare life after each group of hits with the worker snapshot at
-  the same millisecond (round hit times up before grouping). Check all five wave starts and the
-  final outcome against the trace. The worker exposes snapshots and outcome only. Several hits can
-  share a frame.
+- Keep the trace in tests. Check all 77 moments in the workshop trace with none omitted. Round hit
+  times up to whole milliseconds before grouping hits. Sum the 20 incoming hits of 10 points and
+  compare life after each group of hits with the worker snapshot at the same millisecond. Check all
+  five wave starts and the final outcome against the trace. The worker exposes snapshots and outcome
+  only. Several hits can share a frame.
 - Expect 200 life lost across five waves and defeat at 12.251 seconds. The last hit at 12.250004
   seconds precedes the rounded stage end. Exclude the five-second start cost.
 - Never play back recorded frames. Keep workshop code, the trace and test helpers out of the
   browser. In application code only the workshop calls `buildFightSample`. Keep the released file at
   most 48,000 gzip bytes with its existing 13 exports and no imports.
-- On a missing input, a rules hash mismatch or a failed worker, show the failure and stop. Never
-  start the live game as a fallback.
+- If the input is missing, the rules hash differs or the worker fails, show the failure and stop.
+  Never start the live game as a fallback.
 
 ### From a sample to a saved fight
 
-In 22a leave the empty registry alone. From 8a register the fight, rewards and shop through the
-generated [screen list](./walls.md#lint-rules). Keep the existing `FeatureScreen` title and `Page`
-shape. Each host mounts those pages in its router and handles navigation. Bind the
+In 22a keep the screen registry empty. From 8a register the fight, rewards and shop through the
+generated [screen list](./walls.md#lint-rules). Keep `FeatureScreen.title` and a `Page` that takes
+no arguments. Each host mounts those pages in its router and handles navigation. Bind the
 [shared helpers](./features.md#asking-for-a-yes-and-the-screens-side) at startup to the host's
 device connection, feature client and signer. Keep those bindings inside each build. Offline imports
 only `@vers/web/screens`. The sample uses the same fight presentation directly inside web. Add no
 public host interface. Keep account routes outside the list. The
-[generator](../../../scripts/src/walls/build-lists.ts) exports one registry. Each shared `Page`
-takes no arguments. The shop uses the same `useFeature` and `payWithYes` helpers in both builds. The
-offline router reads the registry and mounts the page without importing web startup code. Check the
-built import graph in 9. If the bindings require another export or pull online-only code into
-offline, stop for [core review](./walls.md#clear-a-core-change).
+[generator](../../../scripts/src/walls/build-lists.ts) exports one registry. The shop uses the same
+`useFeature` and `payWithYes` helpers in both builds. The offline router reads the registry and
+mounts the page without importing web startup code. Check the built import graph in 9. If the
+bindings require another export or pull online-only code into offline, stop for
+[core review](./walls.md#clear-a-core-change).
 
 Use [the device calls and feed](./device.md#playing) for both games. Start, leave and retry through
 the device. Draw frames from its feed and read saved state again on change. Stop subscriptions on
@@ -114,13 +113,13 @@ unmount. Discard late frames and answers for a previous account, avatar or run.
 
 ### Returning after time away
 
-Show only progress, drops and kills. Group closes by absence. Keep this bookkeeping outside the play
-loop so watching never changes the chain.
+Show only progress, drops and kills. Group closes by absence. Record summary membership outside the
+play loop so visibility never changes the chain.
 
 - Start a group when the last visible game tab hides. Continue it through hidden play and catch-up.
   If the app closed without that signal, group only the catch-up since the last saved point.
-- On return, capture the device's time once. Include closes through that point as the device catches
-  up. Exclude watched closes. A later absence starts a separate group even if the first still awaits
+- On return, capture the device's time once. Include closes through that saved cutoff. Exclude
+  watched closes. A later absence starts a separate group even if the first still awaits
   acknowledgement or payment.
 
 ```text
@@ -131,9 +130,9 @@ Device store, per account (or offline save), avatar and close entry ID
   seen        player acknowledged this close
 ```
 
-- Take both provisional values from [stage pay](./avatar-rules.md#what-several-rules-share). A leave
-  while running uses the last cleared wave's tally. A defeat uses the final tally. Never count
-  deaths from rendered frames.
+- Take both provisional values from [stage pay](./avatar-rules.md#what-several-rules-share). If the
+  player leaves a running fight, use the last cleared wave's tally. A defeat uses the final tally.
+  Never count deaths from rendered frames.
 - Save membership with each qualifying close. Merge by ID on retry. Acknowledge only displayed
   closes. Keep each through compaction until both seen and resolved by payment or explicit loss.
   Then discard it permanently. Never reconstruct groups from reward history.
@@ -142,26 +141,25 @@ Device store, per account (or offline save), avatar and close entry ID
   Show `news.isHeld` for the avatar without attributing it to a particular close. Show provisional
   progress and kills separately. Hide unverified drops.
 - Page through [paid rewards](./delivery.md#what-the-device-reads) from the beginning, 100 at a
-  time. Match retained entry IDs. Count signed XP changes, minted items, counts and the
+  time. Match retained entry IDs. Count XP gained or lost, minted items, counts and the
   corresponding kills once per paid close. Use current goods for spending.
 - On `restoredToMs` at sign-in, invalidate totals and recompute for retained groups from
   authoritative payments. A missing payment stays pending until repaid or explicitly lost. Exclude
   voided play and show the device's loss notice. Repayment never reopens an acknowledged summary.
-  Finish the pinned scan even if new payments arrive. Read those next. On an invalid cursor,
-  restore, session change or resend discard the partial result and restart from the beginning with
-  fresh news. A missing row alone never proves loss. Use the device's reconciliation of discarded
-  links.
+  Read through the scan's original cutoff. Pick up new payments on the next scan. On an invalid
+  cursor, restore, session change or resend discard the partial result and restart from the
+  beginning with fresh news. Use the device's reconciliation of discarded links.
 
 ## Constraints
 
 - Extract the TanStack router setup and scroll restoration from
-  [the web router](../../../apps/web/src/router.tsx). Share the
-  [game layout's](../../../apps/web/src/routes/_game.tsx) visual frame and outlet and the
-  [Activity child's](../../../apps/web/src/routes/_game/activity.tsx) presentation at `/activity`.
-  Select a preview-only router entry in the web build. Give it a separate route tree that mounts
-  those pieces with the sample. Exclude the production router entry, generated live tree and live
-  route modules from its import graph. That keeps RPC, query broadcasts, scene transitions, loaders
-  and live forwarding out before startup.
+  [the web router](../../../apps/web/src/router.tsx). Share the visual frame and outlet from the
+  [game layout](../../../apps/web/src/routes/_game.tsx). At `/activity`, reuse the presentation from
+  the [Activity child route](../../../apps/web/src/routes/_game/activity.tsx). Select a preview-only
+  router entry in the web build. Give it a separate route tree that mounts those pieces with the
+  sample. Exclude the production router entry, generated live tree and live route modules from its
+  import graph. That keeps RPC, query broadcasts, scene transitions, loaders and live forwarding out
+  before startup.
 - Keep the production tree's auth and active-avatar loaders unchanged. Verify that an anonymous
   visit to production Activity still requires sign-in. The connected build uses those checks with
   its own account and avatar services from 21. In 8a use only the test harness identity.
@@ -169,9 +167,10 @@ Device store, per account (or offline save), avatar and close entry ID
   Mount no old simulation, canvas, scene sync, idle actions, QA controls, save status or
   welcome-back subscriptions. Make no account, avatar, storage or settlement writes.
 - In the built preview, open and reload `/activity`, return to a preview-only index and follow its
-  Activity link back, then rerun. Verify one simulation at a time, no live flags, auth, QA, avatar
-  or activity requests, no redirect to Explore and no writes. Offer no links to live destinations.
-  Stop the worker when leaving the sample.
+  Activity link back, then rerun. Check that only one simulation runs at a time. Verify that the
+  preview makes no live flags, auth, QA, avatar or activity requests, writes nothing and never
+  redirects to Explore. Offer no links to live destinations. Stop the worker when leaving the
+  sample.
 - Inspect the production routes and bundles for sample code, fixture data and test controls. None
   may ship. A URL, cookie or runtime flag cannot enable the sample.
 - Move reusable presentation out of
@@ -196,9 +195,10 @@ provisioning. Include `preview/compose.yaml` in the vers revision to preview.
 - Use the published port and health path, `PREVIEW_URL` for the isolated origin and `PREVIEW_COMMIT`
   for the revision. Check the served revision, HTTPS, worker loading and browser storage isolation.
   Test storage in a separate probe.
-- Treat [the link](https://github.com/zgeoff/stickybeak/blob/main/docs/architecture/access.md) as
+- Treat
+  [the preview URL](https://github.com/zgeoff/stickybeak/blob/main/docs/architecture/access.md) as
   readable by anyone who can reach it. Use disposable data, host-only cookies and no live
-  credentials or endpoints. Check sleep and wake separately from redeployment, which clears the
+  credentials or endpoints. Check sleep and resume separately from redeployment, which clears the
   stack's own volumes.
 - If Stickybeak is unavailable, get approval for an isolated cloud origin serving the same web
   build. An offline page can exercise the view. Only a working web preview link completes 22a.
@@ -210,7 +210,7 @@ provisioning. Include `preview/compose.yaml` in the vers revision to preview.
 | 22a first      | 6 and 18                        | Watch [fight 14](#fight-14-in-step-22a) at the preview link. Verify the [extracted layout and reload](#constraints). Keep Fly and Safari trials open.                                                                                                                                                |
 | 7 and 8        | 7 follows 3. 8 follows 6 and 7. | Prove the ledger, replay and shop in real processes, including process stops, retries and holds.                                                                                                                                                                                                     |
 | 8a             | 8 and 22a                       | In an isolated browser harness, disconnect a disposable avatar mid-fight. See pending rewards, reconnect and sell a verified drop. Repeat delivery and sale. Count one XP grant, one drop and one payment. Restart the device on the retained memory store. Only the harness starts the test signer. |
-| 9              | 8a                              | Fight, loot, sell and reopen in three browsers without a network. Compare rows on identical luck. Publish at the owner's separate offline address in 11 after 10.                                                                                                                                    |
+| 9              | 8a                              | Fight, loot, sell and reopen in three browsers without a network. Compare rows using identical random inputs. Publish at the owner's separate offline address in 11 after 10.                                                                                                                        |
 | 16 alongside 9 | 8a                              | Compare [eight hours watched, away and closed](./device.md#watched-away-or-closed). Kill a browser during a write. Keep crash controls private.                                                                                                                                                      |
 | 17             | 16 and 24                       | Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                                                                                                           |
 | 21             | 8                               | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                                                                                                |
@@ -229,8 +229,8 @@ Step 13 follows 8a, 9 and 12. Step 23 follows 13 and 21. Steps 22 and 23 can fin
 Before 25, repeat the [summary check](./tests.md#carry-the-old-regressions-forward) after the
 restore drill.
 
-At each milestone give the owner a link or reproducible journey, the revision, remaining limits,
-decisions changed and code retained or retired. Review the integrated app together before
+At each milestone, give the owner the revision and a link or steps to reproduce the result. List any
+limits, decisions that changed and code kept or removed. Review the integrated app together before
 [step 25](./switch.md#the-switch).
 
 ## Decisions
@@ -245,8 +245,8 @@ decisions changed and code retained or retired. Review the integrated app togeth
   and progress. Compare with the workshop before changing a display that disagrees. Take game
   changes to the owner.
 - Assume the existing stage interface suffices. If a required observation is missing, report it to
-  the lead and follow [core review](./walls.md#clear-a-core-change) separately. Never widen the
-  interface for a trace.
+  the lead and follow [core review](./walls.md#clear-a-core-change) separately. Keep trace-only
+  observations out of the stage interface.
 
 ## Builder decides
 

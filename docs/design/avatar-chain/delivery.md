@@ -162,12 +162,11 @@ interface Reward {
 }
 ```
 
-In step 8, pin the settled prefix when a reward scan begins. Read only that prefix through its last
-page, even as later payments arrive. Fetch later payments on the next scan. An invalid cursor or
-restore must explicitly tell the reader to discard the partial scan and restart. Never treat either
-as an empty final page. Test more than 100 payments with appends between pages and a restore during
-a scan. The array example above shows the rows only. Confirm the signatures here before building
-step 8. Use this test sequence to check the behaviour independently of the wire format.
+In step 8, fix the last settled close when the reward scan starts. Read through that close, then
+pick up later payments on the next scan. If the cursor is invalid or a restore interrupts the scan,
+explicitly tell the reader to discard the partial result and restart. Never return an empty final
+page for either case. The array above shows the reward rows. Confirm the paging signatures before
+building step 8. Test the chosen response format with this sequence.
 
 ```text
 101 settled closes → read rows 1–100 → append close 102 → read row 101 → end

@@ -267,11 +267,11 @@ With **step 9**, run [SQLite's cases](./sqlite.md#tests),
 [the takeover test](./change-device.md#build-steps) and
 [the portable save tests](#portable-save-tests) on
 [the shared fight, rewards and shop screens](./web-app.md#build-steps) through `@vers/web/screens`.
-Keep account imports out. In Chromium, Firefox and WebKit, exercise download, load and the update
-checks on two local builds. Follow [the row comparison](./walls.md#play-both-versions) in each
-browser. Give both runs identical IDs, keys, choices and times, with the day limit disabled. Keep
-the separate Chromium coverage check. Step 11 publishes at the owner's offline address. Step 26
-proves upgrades and the complete solo screens on published builds.
+Keep account imports out. In Chromium, Firefox and WebKit, test downloading and loading a save and
+upgrading across two local builds. Follow [the row comparison](./walls.md#play-both-versions) in
+each browser. Give both runs identical IDs, keys, choices and times, with the day limit disabled.
+Keep the separate Chromium coverage check. Publish at the owner's offline address in step 11. In
+step 26, test upgrades and the complete solo screens on published builds.
 
 1. **Step 11, after 10.** Before publishing, run [the update tests](#update-tests) with the first
    build and a local successor. Publish step 9's shared views with step 10's placeholders, the
@@ -300,11 +300,11 @@ proves upgrades and the complete solo screens on published builds.
      Reconnect and reload. In Playwright, also drop the reply after the server stores the links and
      retry them. In every run check one reward, one XP grant and the expected goods per close.
 
-3. **Step 26, after 11, 17 and 22.** Publish the remaining shared solo screens. Repeat the step 9
-   save and update journeys on those screens. Use step 16's IndexedDB adapter for unsent play in the
-   first offline build published after step 16 and every later build. If step 11 used memory, open
-   its save from the game's last stored link. Repeat the update and portable save tests with the
-   published builds and run [the device cases](./device.md#tests).
+3. **Step 26, after 11, 17 and 22.** Publish the remaining shared solo screens. Use step 16's
+   IndexedDB adapter for unsent play in the first offline build published after step 16 and every
+   later build. If step 11 used memory, open its save from the game's last stored link. Repeat the
+   step 9 portable save and update tests on the published builds with all shared solo screens. Run
+   [the device cases](./device.md#tests).
 
 ### Update tests
 

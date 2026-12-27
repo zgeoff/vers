@@ -211,12 +211,12 @@ landed therefore can't undo the reply.
 
 ## Constraints
 
-In 8a one device writer owns absence boundaries and acknowledgements. The browser adapter reports
-visibility for the active avatar. Count only attached visible tabs. On reopening without a
-visibility signal, use the saved play point. Preserve each unresolved close ID through compaction,
-even for watched play. Mark a close lost only when reconciliation explicitly discards its play. A
-missing reward never proves loss. Confirm the local writer signatures here before implementing
-memory. Run the same tests in IndexedDB at 16.
+In 8a, use one device writer to record when the player leaves, returns and acknowledges a summary.
+The browser adapter reports visibility for the active avatar. Count only attached visible tabs. On
+reopening without a visibility signal, use the saved play point. Preserve each unresolved close ID
+through compaction, even for watched play. Mark a close lost only when reconciliation explicitly
+discards its play. A missing reward never proves loss. Confirm the local writer signatures here
+before implementing memory. Run the same tests in IndexedDB at 16.
 
 ```text
 last visible tab hides → save absence start
@@ -229,18 +229,17 @@ Keep acknowledgement separate from `dismissNotice`.
 
 - When the last visible tab hides, the writer starts an absence for the saved avatar. Repeated hide
   signals keep the same group. On return, persist one cutoff before catch-up. Include closes through
-  that cutoff. Resume with that cutoff after a crash. Without a hide signal, start at the last saved
-  point.
+  that cutoff. Resume with that cutoff after a crash.
 - Read retained groups with the avatar. Mark only displayed close IDs seen, even if another absence
-  has started. Repeating that write changes nothing. Keep loss notices independent.
+  has started. Make acknowledgement safe to retry. Keep loss notices independent.
 - Apply delivery and loss with `writeReply` or `writeBase`. Invalidate payment reads on restore with
-  `writeSignIn`. Test a compacted close acknowledged before payment, then restored and paid. It
-  stays out of the next summary and leaves storage once resolved.
+  `writeSignIn`. Acknowledge a compacted close before payment, then restore and pay it. Verify that
+  it stays out of the next summary and that the store drops its membership after payment.
 
 Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each close
-during an absence. Preserve it through delivery and compaction until seen and resolved. Scope it to
-the active save and clear it on a wipe. Test a crash on both sides of the write and a second opening
-before settlement.
+during an absence. Preserve it through delivery and compaction until seen and resolved. Store
+membership with the active save and clear it when that save is wiped. Test a crash on both sides of
+the write and a second opening before settlement.
 
 - Every write is one transaction over all it touches. It lands whole or not at all, even when the
   code throws partway through. IndexedDB commits what was put before a throw, so its adapter aborts

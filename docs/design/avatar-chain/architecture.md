@@ -8,13 +8,13 @@ disagree.
 ## Bring the game into vers
 
 Start [the web preview](./web-app.md) with fight 14 in step 22a after 6 and 18. Keep the same web
-app through settlement, offline play and [the switch](./switch.md). Step 3 still gates the ledger in
-step 7. The sample needs neither storage nor the hardware trials.
+app through settlement, offline play and [the switch](./switch.md). Build the ledger in step 7 after
+step 3. Build the preview independently of storage and the hardware trials.
 
-For each affected journey, compare the working behaviour and tests with the replacement in its
-owning design. Keep existing player decisions. Identify the requirement behind each change and any
-effect on players. Moving [accounts](./accounts.md) to one service and SQLite preserves sign-in and
-recovery. The player token and signed yes cover game calls and consent.
+For each affected player flow, use its design to compare the current and replacement behaviour and
+tests. Keep existing player decisions. Identify the requirement behind each change and any effect on
+players. Moving [accounts](./accounts.md) to one service and SQLite preserves sign-in and recovery.
+The player token and signed yes cover game calls and consent.
 
 ## What the examples prove
 

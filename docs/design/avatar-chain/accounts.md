@@ -1,9 +1,9 @@
 # Sign players in and sign their yes
 
-The accounts service in [the page](./architecture.md#the-services) knows who a player is. It keeps
-their credentials and at most one verified session, hands their device a token for the other
-services, and signs the yes that lets goods leave their avatar. It knows nothing of devices, play or
-goods. The completely offline game has no accounts.
+The [accounts service](./architecture.md#the-services) identifies players. It keeps their
+credentials and at most one verified session per account, issues a player token for the other
+services and signs consent to move goods out of an avatar. Keep device, play and goods state outside
+accounts. The completely offline game has no accounts.
 
 ## Signing in, and selling an item
 
@@ -36,7 +36,7 @@ the web service sends it to accounts alone.
 | Finishing login                      | The pending cookie identifies the challenge through the code and takeover checks.           |
 | Returning to a signed-in page        | Accounts checks the verified session's access token and uses the refresh token to renew it. |
 | Playing                              | The device presents the five-minute game token.                                             |
-| Changing a protected account setting | The verified session presents a one-use grant for that action and target.                   |
+| Changing a protected account setting | The caller presents a verified session and a one-use grant for the action and target.       |
 | Selling                              | The feature submits the signed yes for the exact moves the player approved.                 |
 
 ## Contracts
@@ -162,9 +162,9 @@ type EmailAnswer =
   | { readonly kind: 'changed' | 'code-gone' | 'code-wrong' | 'email-taken' };
 ```
 
-On a gated mutation without a valid grant, return the pending transaction ID. Resubmit only that
-mutation with the grant. Only accounts can issue a grant. Derive the acting account from the
-verified cookie.
+If a protected change lacks a required grant, return the pending transaction ID. Resubmit only that
+change with the grant. Only accounts can issue a grant. Derive the acting account from the verified
+cookie.
 
 ### The player token
 
@@ -352,12 +352,12 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 
 ### Sign-in and session takeover
 
-- Keep [the login handler](../../../apps/web/src/routes/-login/run-login.ts),
+- Match the behaviour of [the login handler](../../../apps/web/src/routes/-login/run-login.ts),
   [code completion](../../../apps/web/src/routes/-verify-otp/run-2fa.ts) and
-  [the takeover decision](../../../apps/web/src/lib/auth/run-session-sign-in.ts) as the behavioural
-  reference. Bind the pending cookie to the session secret, challenge stage and account. Keep the
-  validated return path in the web flow. Rotate the secret on verification. Keep pending and
-  verified cookies separate.
+  [the takeover decision](../../../apps/web/src/lib/auth/run-session-sign-in.ts). Bind the pending
+  cookie to the session secret, challenge stage and account. Keep the validated return path in the
+  web handler. Rotate the secret on verification. Use separate cookies for pending and verified
+  sessions.
 - Generate a random 32-byte session secret and store its hash. Use a separate random ID in tokens.
   Never log the secret. Clear the cookie and delete the row on sign-out.
 - Set `__Host-session` with `HttpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Keep the current
@@ -366,9 +366,10 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - Start a pending session after a correct password. Preserve remember-me expiry (24 hours or 7 days)
   and the safe return path. For an account with two-factor authentication, ask for the code alone.
   Reject reused codes and missing, expired or mismatched pending state.
-- After proof, check for any other session row, including pending rows. Ask before takeover. Cancel
-  clears this pending sign-in, returns `cancelled` and sends the player home. On success, verify and
-  evict every other row for this account in one transaction. Reject stale or repeated completions.
+- After proof, check for any other session row, including pending rows. Ask before takeover. If the
+  player cancels, clear this pending sign-in, return `cancelled` and send the player home. On
+  confirmation, mark this session verified and delete every other session row for the account in one
+  transaction. Reject stale or repeated completions.
 - Keep
   [cookie sealing, refresh rotation, grace and expiry](../../architecture/services/auth.md#session-lifecycle).
   Only a live verified session gets a profile, player token or yes. A pending sign-in cannot
@@ -389,12 +390,12 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   handler. Never accept an absolute return URL.
 - Preserve the browser origin for mutations. Use the configured page origin for server-only loader
   reads. Strip caller-supplied IP overrides. Pass the trusted request IP from the edge in private
-  request metadata. Count each request once against the same form budget however it reaches the
-  handler.
+  request metadata. Use one [form budget](../../../apps/web/src/lib/auth/limit-account-form.ts) for
+  both forwarding paths. Charge each request once.
 - On a protected call, accounts verifies its own session access token and current row. Refresh the
   pair on expiry using the existing rotation and grace rules. On failed authentication clear the
-  cookie, return `signed-out` and redirect protected pages to login. A service outage remains an
-  error.
+  cookie, return `signed-out` and redirect protected pages to login. Propagate a service outage as
+  an error.
 
 - Every call is a `POST` of JSON. Accounts answers 403 unless the `Origin` header is the page's
   address, which is a setting, so no other site can use a player's cookie.
@@ -413,9 +414,8 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   checks the login code only for the pending sign-in after password verification. Keep
   [the replay check](../../../services/verification/src/handlers/verify-code.ts) for the last
   accepted code.
-- After five wrong login authenticator codes in a row, none of the account's codes work for 15
-  minutes for sign-in. A right code outside the wait clears the count. A password reset clears the
-  wait.
+- After five consecutive wrong login authenticator codes, reject login codes for that account for 15
+  minutes. Clear the count on a correct code outside the wait. Clear the wait on password reset.
 - An emailed code has 6 characters, letters and digits with no `0`, `O` or `I`. A reset link holds a
   random token of 32 bytes. Both last 10 minutes and work once, and the fifth wrong try ends them.
 - An email address gets at most one email of each purpose a minute. A sooner call answers
@@ -435,17 +435,15 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - An email change and a new password each send a message to the address that the account had before.
 
 Keep the
-[email-change link and code journey](../../../apps/web/src/routes/-account-change-email/run-change-email.ts).
+[email-change link and verification code](../../../apps/web/src/routes/-account-change-email/run-change-email.ts).
 On completion,
 [update the signed-in account](../../../apps/web/src/routes/-verify-otp/run-change-email.ts) only
-after verification. Enforce email uniqueness at the write. A losing claim returns `email-taken` and
-leaves the old address intact. For onboarding, reject a missing verification session or an address
-that differs from its verified address. Only the trusted web edge supplies the client address.
-Confirm the private transport and proof signatures before implementing 21. The
-[form limiter](../../../apps/web/src/lib/auth/limit-account-form.ts) shares a count across forms.
-Verify one charge per request through both paths. Reject mutations without a trusted origin. Test
-interrupted verification against the existing handlers and recheck the session after a lost reply.
-Never promote a pending cookie on its own.
+after verification. Enforce email uniqueness at the write. If another account has claimed the
+address, return `email-taken` and keep the current address. For onboarding, reject a missing
+verification session or an address that differs from its verified address. Confirm the private
+transport and proof signatures before implementing 21. Verify one charge per request through both
+paths. Reject mutations without a trusted origin. Test interrupted verification against the existing
+handlers and recheck the session after a lost reply. Never promote a pending cookie on its own.
 
 ### Step-up for account changes
 
@@ -466,11 +464,12 @@ Never promote a pending cookie on its own.
 - Reserve one of five attempts atomically before checking each code, even on concurrent submissions.
   Check no code after exhaustion. A correct fifth attempt can succeed. A failed check still costs
   its attempt.
-- Consume the unexpired pending transaction once. Match action, target, IP and session. A mismatch
-  at consumption burns the transaction. Issue a grant in the same transaction on success alone.
+- Consume the unexpired pending transaction once. Match action, target, IP and session. If a field
+  mismatches at consumption, discard the pending transaction. Issue the grant in the same database
+  transaction only on successful verification with every field matching.
 - Redeem by hash, action, target and session before expiry. One matching request deletes the grant.
-  A mismatch leaves it available. Revoke pending transactions and grants with their session. Keep
-  the
+  Leave the grant available when a request fails to match. Revoke pending transactions and grants
+  with their session. Keep the
   [current password check](../../../apps/web/src/routes/-account-change-password/run-change-password.ts)
   before redemption. A wrong password leaves the grant available. Redemption precedes the mutation
   and a later failure never restores the grant. After a lost response, reread the settings. If the
@@ -517,8 +516,8 @@ Never promote a pending cookie on its own.
 
 ## Tests
 
-Carry these cases to the replacement handlers before retiring their callers. Run the same journeys
-against the existing forms and the isolated accounts service.
+Carry these cases to the replacement handlers. Run the existing form journeys against the isolated
+accounts service before retiring the old handlers.
 
 | Existing suite                                                                         | What to preserve                                                                |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -584,8 +583,8 @@ Add the following cases for the game and the move to SQLite.
 
 - Somebody with the password can block login codes for 15 minutes. The player sees the wait and can
   reset the password.
-- A stranger can exhaust the attempts on a sign-up code. Request another code after the one-minute
-  wait.
+- A stranger can exhaust the attempts on a sign-up code. The player can request another code after
+  one minute.
 - **When the disk dies within a minute of a password change, the old password works again.**
   Somebody who knew it can sign in with it until the player sees that the new one fails, and sets it
   once more.

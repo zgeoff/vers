@@ -316,9 +316,9 @@ keeps an item whose agent failed to start, and Stu sees it. A missed run stops n
 
 ## Check the workshop
 
-Compare [fight 14](./web-app.md#fight-14-in-step-22a) in the browser against the command output in
-22a. Keep the simulator checks from 8a onward. Test the actual page separately because the simulator
-omits web forwarding and rendering.
+In step 22a, compare the browser run of [fight 14](./web-app.md#fight-14-in-step-22a) with the
+workshop command output. Keep the simulator checks from 8a onward. Test the actual page separately
+because the simulator omits web forwarding and rendering.
 
 ```sh
 bun verify use --target workshop

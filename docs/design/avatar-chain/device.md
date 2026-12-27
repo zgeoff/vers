@@ -420,14 +420,15 @@ for the other.
 In 8, implement [sign-in numbers and first attachment](./change-device.md#contracts) for a fresh
 account on one device. In 8a, `signIn` calls `createSignInNumber` then `takeDevice` with empty
 histories on first use. Retry the same attachment with the same number. Refuse competing devices
-until 13. In 21 the same first attachment works with real accounts independently of 13.
+until step 13. In step 21, test first attachment with real accounts independently of step 13.
 
 - In 8a the harness retains the memory store. Stop the device loop, release the writer and recreate
-  the device on that store. Reload durability comes in 16.
+  the device on that store. Test persistence across browser reloads in step 16.
 - Scope the page adapter's subscriptions and pending reads to the account, avatar, history, open
   stage and a fresh local generation on every switch or rerun. Serialize updates on the writer's
-  port. Drop earlier generations, including a late reply after switching back. Reconnect and reread
-  status before showing frames. Keep these tags local to the adapter.
+  port. Discard frames and replies from earlier generations, even after switching back to the same
+  avatar. Reconnect and reread status before showing frames. Keep these identifiers local to the
+  adapter.
 
 ## Build steps
 

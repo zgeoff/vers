@@ -43,7 +43,7 @@ export const contract = {
 
 | `sell` answers                    | When                                                        | The screen                                 |
 | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| `needs-yes`                       | An unpaid sale needs consent                                | Shows the moves, and asks                  |
+| `needs-yes`                       | The sale is unpaid and requires valid consent               | Shows the moves, and asks                  |
 | `done`                            | The item is burnt and the gold paid                         | Shows what moved                           |
 | `in-use`                          | A device may be fighting with the item                      | Says until when                            |
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
@@ -117,17 +117,18 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 
 ### Its screen
 
-- Save the first offer before asking. Cancel leaves that price in place and sends no yes. Keep the
-  [same retry schedule](#asking-for-a-yes-and-the-screens-side) on a lost reply.
+- Save the first offer before asking for consent. If the player cancels, keep the saved price and
+  request no signature. If a reply is lost, retry on the
+  [shared schedule](#asking-for-a-yes-and-the-screens-side).
 - Before submitting, remember the unresolved item ID and terms for this avatar within its account or
   offline save. Tabs with the same pending item use the same key. Keep the record in the retained
-  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. The saved price
-  reconstructs the original batch. The
-  [ledger checks the key before consent](./ledger.md#constraints), so empty consents can recover a
-  completed reply but cannot authorize a new burn. Keep an unknown result pending. Never infer
-  success from a missing item. On session expiry wait for the same account. After restore refresh
-  goods and reconcile outstanding offers before asking again. Never replay a completed sale
-  automatically.
+  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. Rebuild the
+  original batch from the saved price. The
+  [ledger checks the key before consent](./ledger.md#constraints), so an empty consent list can
+  recover a completed reply. A new burn still requires consent. Keep an unknown result pending.
+  Never infer success from a missing item. If the session expires, wait for the player to sign back
+  in to the same account. After restore refresh goods and reconcile outstanding offers before asking
+  again. Never replay a completed sale automatically.
 - On `done`, clear the pending sale and refresh goods. Otherwise require confirmation of the current
   terms before any fresh attempt. Test cancellation, exhausted retries and reopening after both a
   committed sale and a request that never arrived. Expect one payment even if a late request races

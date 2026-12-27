@@ -409,7 +409,7 @@ Plant at least these:
 ## What replaces the old boundary rules
 
 These lines of `AGENTS.md` change in the pull request that adds the folders. The owner reads them
-before the merge. Keep the old rules while any package still needs them.
+before the merge. Keep the old rules until the last legacy package retires.
 
 | Today                                                                 | Becomes                                                                          |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -441,8 +441,6 @@ push". The rules themselves stay here and in the messages.
 3. **With the offline game,** add the runner's offline half and check 12.
 4. **At the switch,** check [remaining callers](./switch.md#retiring-a-path). Remove
    `bun run boundaries`, its tags and CI job only after the last legacy package retires.
-
-Keep these rules while migrating existing code.
 
 - **Legacy folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
   them: `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder that
