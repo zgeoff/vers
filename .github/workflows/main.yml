@@ -112,7 +112,10 @@ jobs:
       - name: Install Dependencies
         run: bun install --frozen-lockfile
 
+      - run: mkdir -m 700 /tmp/offline-home
+
       - name: Check offline workers and SQLite
+        env: { HOME: /tmp/offline-home }
         run: bun run --cwd apps/offline test:offline
 
   e2e:
