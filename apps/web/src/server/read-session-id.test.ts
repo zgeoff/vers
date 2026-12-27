@@ -19,6 +19,18 @@ test('it reads the session id out of a sealed session cookie', async () => {
   ).resolves.toBe('sess-1');
 });
 
+test('it reads the superseded session id out of a cookie that holds the superseded marker', async () => {
+  const sealed = await sealSessionCookie({ supersededSessionID: 'sess-evicted' });
+
+  const request = new Request('https://example.test/api/rpc/activity/trackActivityProgress', {
+    headers: { cookie: `en_session=${sealed}` },
+  });
+
+  await expect(
+    readSessionID(request, readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS)),
+  ).resolves.toBe('sess-evicted');
+});
+
 test('it misses when the request carries no session cookie', async () => {
   const request = new Request('https://example.test/api/rpc/user/getCurrentUser');
 

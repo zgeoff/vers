@@ -9,7 +9,11 @@ export async function readSessionID(
   // the jar only reads here: no session is saved, so nothing lands on the throwaway headers
   const session = await getIronSession(webCookies(request, new Headers()), config);
 
-  const sessionID = parseAuthSessionData(session).sessionID;
+  const data = parseAuthSessionData(session);
+
+  // a superseded browser keeps its old session's bucket, so the worker that has yet to hear of the
+  // takeover never lands in the shared address bucket
+  const sessionID = data.sessionID ?? data.supersededSessionID;
 
   return sessionID === undefined || sessionID === '' ? null : sessionID;
 }

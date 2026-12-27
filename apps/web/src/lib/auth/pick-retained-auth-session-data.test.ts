@@ -10,14 +10,8 @@ test.each([
       sessionID: 'session-1',
       userID: 'user-1',
     },
-    expected: { expires: '2027-01-01T00:00:00.000Z' },
-    name: 'drops the live session and keeps its expiry for a superseded marker',
-    update: { supersededSessionID: 'session-1' },
-  },
-  {
-    current: { accessToken: 'access-1', sessionID: 'session-1' },
     expected: {},
-    name: 'keeps nothing for a superseded marker over a session with no stored expiry',
+    name: 'drops the whole live session, expiry included, for a superseded marker',
     update: { supersededSessionID: 'session-1' },
   },
   {

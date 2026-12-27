@@ -53,22 +53,24 @@ by its own short lifetime, so the edge re-confirms the session still exists when
 caller with a fresh access token. An evicted device reads as superseded from the next time the edge
 resolves its session.
 
-A session row gone before its expiry marks the session superseded. The edge answers that call with a
-401 and the `x-session-superseded` header, and seals a marker into the cookie in place of the
-session id and the tokens. The edge reads the marker before any token, so it answers every later
-proxied call from that browser the same way, from a tab or the writer worker. The marker lasts until
-a new sign-in replaces the cookie or the session's stored expiry clears it, and the logout path that
-a redirect to login runs leaves it in place. Every reader other than the edge's session check sees a
-browser with a marker as signed out.
+When the session row is gone before its expiry, the edge marks the session superseded. It answers
+the call that found the row gone with a 401 and the `x-session-superseded` header, and seals a
+marker into the cookie in place of the session id and the tokens. The edge reads the marker before
+any token, so it answers every later proxied call from that browser the same way, from a tab or the
+writer worker. The marker drops the session's stored expiry, so the edge seals it for the cookie's
+default lifetime of 30 days from the takeover. It lasts until a new sign-in replaces the cookie or
+that lifetime ends, and the logout path that the edge runs before a redirect to login leaves it in
+place. The rate limiter keys a browser with a marker by the superseded session id. Every other
+reader sees a browser with a marker as signed out.
 
 The session cookie is httpOnly, same-site lax, secure in production, and sealed by an app secret
 with iron-session. Each write seals the cookie for the time left until the session's stored expiry,
 so a later write never extends it, and a write after that expiry clears the cookie instead. An
-unseal failure never throws, and an absent token with no superseded marker is how the edge observes
-"signed out". The edge logs a warning for a cookie that fails to unseal for any reason other than
-its expiry, because that is the only sign of a tampered cookie or a changed secret. A partial
-session, one missing any of the session id, access token, or refresh token, reads the same way. The
-edge runs the logout path before it redirects to login. A service's defined `UNAUTHORIZED` caught by
+unseal failure never throws, and the edge reads an absent token with no superseded marker as signed
+out. The edge logs a warning for a cookie that fails to unseal for any reason other than its expiry,
+because that is the only sign of a tampered cookie or a changed secret. A partial session, one
+missing any of the session id, access token, or refresh token, reads the same way. The edge runs the
+logout path before it redirects to login. A service's defined `UNAUTHORIZED` caught by
 `withRequiredSession` takes the same logout path and redirect.
 
 ## Step-up authorization
