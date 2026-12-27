@@ -205,6 +205,7 @@
     "codegen:styles": "turbo run codegen",
     "codegen:types": "turbo run typegen",
     "checkpoints:archive": "bun scripts/src/bin/checkpoint-archive.ts",
+    "ci:build-hermes": "bun scripts/src/bin/build-hermes.ts",
     "ci:discord-alert": "bun scripts/src/bin/write-discord-alert.ts",
     "ci:infra-change": "bun scripts/src/bin/infra-change.ts",
     "ci:infra-record-applied": "bun scripts/src/bin/infra-record-applied.ts",
