@@ -351,7 +351,9 @@ Make each of these a test against the real handlers, on a file or in [the simula
    `createSignInNumber`, `takeDevice` and `deliver`, with `landed` and `resend`. Land it with
    [the first proving step](./proving.md#build-steps), so that a fight sent twice pays once. Start
    the game with a `dayLimitMs` of null until step 2 adds the meter. Add `readRewards` and
-   `readGoods` too, so that a test can see what was paid.
+   `readGoods` too, so that a test can see what was paid. Start with the first sign-in.
+   [Change device](./change-device.md#build-steps) adds the shared takeover for Load in step 9 and
+   online switching in step 13.
 2. **Refuse what can't land.** Add every check in the two tables above, the time meter and the limit
    on unpaid play, with a test for each row.
 3. **Come back from a restore.** Test the restored servers above. A restored `game.db` can lack the

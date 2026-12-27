@@ -176,10 +176,18 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
 ## Build steps
 
 The first sign-in on one device comes with [delivery's first step](./delivery.md#build-steps) and
-[the device's](./device.md#build-steps). This design is one step after both:
+[the device's](./device.md#build-steps).
 
-1. **Change device.** Add histories that end, a takeover, `leaveDevice`, notices with their counts,
-   and every test above. The step ends when the first device is refused, and both say what was lost.
+**Step 9, with [SQLite's Load](./sqlite.md#build-steps).** Build just the shared part of
+`takeDevice` that a fresh device needs. With no saved histories, end the existing histories and give
+each avatar a new one after its last stored link, in one transaction. Keep all stored links. The
+same game code runs on both sides. Test a load with several avatars. Lose the reply after commit and
+retry with the same device and sign-in number. Repeat after a crash
+[before sign-in is saved](./offline-game.md#loading-the-copy). The histories change only once.
+
+1. **Switch devices online in step 13.** Use that same transaction. Add switching between devices,
+   the old device's refusal, `leaveDevice`, notices with their counts and the tests for switching
+   and signing out. The step ends when the first device is refused and both say what was lost.
 
 ## Designer's calls and assumptions
 

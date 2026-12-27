@@ -266,19 +266,18 @@ version that went live, and the owner pulls the content and publishes again. A r
   [wipes every avatar](./switch.md#wiping-saved-avatars), online and in an offline save. Only a
   version whose `play_format` is the game's own number takes play, so the wipe ends every older
   version at once, and the release always adds one.
-- **Once `KEEPS_AVATARS` is true,** nothing is wiped, on either side. A raised number then comes
-  with [a migration](./sqlite.md) that turns each older core and record into the new shape.
+- **Once `KEEPS_AVATARS` is true,** add no wipe. [Convert old saves](./offline-game.md#old-saves)
+  and block incompatible changes until [online delivery](./device-store.md#tests) passes.
 
 **The offline game:**
 
 - It carries the newest file and content alone, and calls `addVersion` with them each time it
   starts. Its replay adapter answers `match` without playing the chains, because CI played them.
-- An app with another rules file waits until no stage is open and the game has settled every entry,
-  because only the older file can play them on.
-- When a newer app has been downloaded, the running one calls
-  [`finishForUpdate`](./device.md#constraints). The player's fight ends, no other starts, and the
-  newer app then opens. When the game was closed in between, the older app opens again and calls
-  `finishForUpdate` first. The newer app plays the time away that is left, however long.
+- Settle [a portable copy](./offline-game.md#a-portable-download) under the exporting rules. Omit
+  the unfinished activity there. The next build opens it idle with its own file alone.
+- For [an update](./offline-game.md#an-offline-update), the old build calls `finishForUpdate` first,
+  even after a restart. It finishes the fight, starts none and settles every entry. The new build
+  then plays all remaining time away.
 
 **The file:**
 

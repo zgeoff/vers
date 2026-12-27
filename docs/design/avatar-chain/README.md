@@ -32,6 +32,7 @@ or what a player can lose.
 | [Prove play and pay for it](./proving.md)              | How play is checked, paid and held                                         |
 | [The device's half](./device.md)                       | Playing, saving and sending on the device, and time away                   |
 | [What the device saves](./device-store.md)             | The device's storage                                                       |
+| [Play without a connection](./offline-game.md)         | The offline build and saves, or opening the online game in flight mode     |
 | [Play a fight event by event](./engine.md)             | The fight's clock, the order of events and how a fight ends                |
 | [Hits, effects and stats](./engine-effects.md)         | A skill, an effect or a stat                                               |
 | [Try content from the command line](./workshop.md)     | A tool that plays fights, or a content publish                             |
@@ -55,7 +56,7 @@ code throw or answer as that doc says. Never fake the part.
 | 7. The ledger holds items and counted things        | 3     | [The ledger](./ledger.md#build-steps) 1 and 2                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 8. A fight is paid and its drop is sold, online     | 6, 7  | [Services](./services.md#build-steps) 2 and 3, [the ledger](./ledger.md#build-steps) 3, [drops](./drops.md#build-steps) 2, [versions](./rules-versions.md#build-steps) 3, [reports](./reports.md#build-steps) 1 and 2, [features](./features.md#build-steps) 2, [walls](./walls.md#build-steps) 2, for check 9 and the examples online, and step 1 of [delivery](./delivery.md#build-steps), [proving](./proving.md#build-steps), [avatars](./avatars.md#build-steps) and [accounts](./accounts.md#build-steps) |
 | 8a. The device plays, saves and sends               | 8     | [The device](./device.md#build-steps) 1, [its store](./device-store.md#build-steps) 1 and 2, [`bun verify`](./verify.md#build-steps) 2                                                                                                                                                                                                                                                                                                                                                                          |
-| 9. The same works with no server                    | 8a    | [Services](./services.md#build-steps) 4, [SQLite](./sqlite.md#build-steps) 4, [versions](./rules-versions.md#build-steps) 4, [features](./features.md#build-steps) 3, [walls](./walls.md#build-steps) 3, [`bun verify`](./verify.md#build-steps) 3                                                                                                                                                                                                                                                              |
+| 9. The same works with no server                    | 8a    | [Services](./services.md#build-steps) 4, [SQLite](./sqlite.md#build-steps) 4 with [takeover for Load](./change-device.md#build-steps), [versions](./rules-versions.md#build-steps) 4, [features](./features.md#build-steps) 3, [walls](./walls.md#build-steps) 3, [`bun verify`](./verify.md#build-steps) 3                                                                                                                                                                                                     |
 | 10. Two agents who never saw this add two features  | 9     | An ailment and a quest, both at once, with no change to the core. [Reports](./reports.md#build-steps) 3 comes with the quest                                                                                                                                                                                                                                                                                                                                                                                    |
 
 The offline game then goes up at an address of its own, so that people play it while the rest is
@@ -65,7 +66,7 @@ The first fight and sale don't need these parts, so build them after step 10:
 
 - the other checks on a delivery, and the time meter;
 - a second run of a fight that differs, and the commands for a held avatar;
-- a second device, and renaming or deleting an avatar;
+- switching devices online, and renaming or deleting an avatar;
 - the device's play in IndexedDB, and an online game that opens with no connection. The offline game
   keeps the device's unsent play in memory until then, so closing it can lose the last moment;
 - real sign-in, the bucket for rules files, and publishing content;
