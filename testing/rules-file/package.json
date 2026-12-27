@@ -1,0 +1,22 @@
+{
+  "name": "@vers/rules-file",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@playwright/test": "catalog:",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
+    "@vers/rules": "workspace:*",
+    "@vers/service-replay": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

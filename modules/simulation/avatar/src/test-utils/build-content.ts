@@ -1,0 +1,53 @@
+import type { ContentDocument } from '../types';
+
+export function buildContent(): ContentDocument {
+  return {
+    contentVersion: '1',
+    activities: [{ id: 'map-fight', startCostMs: 5000, maximumMs: 1_800_000 }],
+    encounter: {
+      contentVersion: '1',
+      archetypes: [
+        {
+          id: 'wolf',
+          name: 'Wolf',
+          baseLevel: 1,
+          baseLife: 15,
+          baseXP: 10,
+          lines: [],
+          skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+        },
+      ],
+      pools: [{ id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] }],
+      tuning: {
+        waveCountMin: 2,
+        waveCountMax: 2,
+        waveSizeMin: 1,
+        waveSizeMax: 1,
+        difficultyScalingFactor: 1,
+      },
+    },
+    items: {
+      bases: [
+        {
+          name: 'rusty-sword',
+          title: 'Sword',
+          class: 'sword',
+          slots: 2,
+          lines: [{ stat: 'fight/damage', amount: 2000 }],
+        },
+        { name: 'vest', title: 'Vest', class: 'vest', slots: 1, lines: [] },
+      ],
+      affixes: [
+        { name: 'sturdy', fits: ['sword'], line: { stat: 'fight/life', least: 0, most: 1 } },
+      ],
+      crafts: [],
+    },
+    counted: [{ name: 'wolf-claw', title: 'Claw', trades: true, most: 1_000_000 }],
+    drops: [
+      {
+        enemy: 'wolf',
+        gives: [{ kind: 'count', name: 'wolf-claw', needs: null, least: 1, most: 2, chance: 1 }],
+      },
+    ],
+  };
+}

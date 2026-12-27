@@ -29,6 +29,13 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
     "import { AsyncLocalStorage } from 'node:async_hooks'; export const storage = new AsyncLocalStorage();";
 
   const plants = {
+    'modules/play/src/directory.ts': "import {buildStageInput} from '../../simulation/avatar/src'",
+    'modules/play/src/bypass.ts': "import {buildStageInput} from '@vers/avatar'",
+    'modules/simulation/rules/src/bypass.ts':
+      "import {buildFightSample} from '@vers/rules/workshop'",
+    'modules/play/src/sample.ts': "export * from '@vers/rules/workshop'",
+    'apps/offline/src/sample.ts': "import('../../../modules/simulation/rules/src/workshop/index')",
+    'apps/workshop/src/sample.ts': "import {buildFightSample} from '@vers/rules/workshop'",
     'modules/play/src/foreign.ts': "import type {LedgerTables} from '@vers/game-tables/ledger'",
     'modules/solo/quest/src/rows.ts':
       "export * from '../../../../libs/features-tables/src/feature.generated'",
@@ -127,6 +134,24 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
       .map((entry) => entry.filename)
       .toSorted(),
   ).toStrictEqual(['modules/play/src/foreign.ts', 'modules/solo/quest/src/rows.ts']);
+
+  expect(
+    report.diagnostics
+      .filter((entry) => entry.message.includes('Only the workshop'))
+      .map((entry) => entry.filename)
+      .toSorted(),
+  ).toStrictEqual([
+    'apps/offline/src/sample.ts',
+    'modules/play/src/sample.ts',
+    'modules/simulation/rules/src/bypass.ts',
+  ]);
+
+  expect(
+    report.diagnostics
+      .filter((entry) => entry.message.includes('stage input'))
+      .map((entry) => entry.filename)
+      .toSorted(),
+  ).toStrictEqual(['modules/play/src/bypass.ts', 'modules/play/src/directory.ts']);
 
   const oldImports = report.diagnostics.filter(
     (entry) =>

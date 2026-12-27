@@ -5,7 +5,7 @@ import { isHash } from './is-hash';
 import { sortUnique } from './sort-unique';
 import type { Entry } from './types';
 
-const MAX_ENTRY_BYTES = 32 * 1024;
+export const MAX_ENTRY_BYTES = 32 * 1024;
 
 export function buildEntry(draft: Omit<Entry, 'id' | 'result'>): Entry {
   if (

@@ -37,6 +37,7 @@
     },
     "adapters/telemetry-otel": { "entry": ["src/test-utils/setup.ts"] },
     "apps/offline": { "entry": ["src/main.ts", "src/*-worker.ts"] },
+    "testing/rules-file": { "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts"] },
     "testing/sqlite-test": {
       "entry": ["src/sqlite-worker.ts", "src/measure-volume.ts", "src/browser/*.ts"]
     },

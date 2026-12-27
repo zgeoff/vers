@@ -9,5 +9,11 @@ export function buildTotalXP(xp: number, killXP: number): number {
     throw new RangeError('Invalid kill XP');
   }
 
-  return xp + Math.min(killXP, MAX_XP - xp);
+  const total = xp + killXP;
+
+  if (!Number.isSafeInteger(total)) {
+    throw new RangeError('Inexact XP total');
+  }
+
+  return total;
 }

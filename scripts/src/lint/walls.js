@@ -42,8 +42,53 @@ const rule = {
     const modules = rules.modules;
     const features = rules.features;
     const names = rules.names;
+    const checkRulesImport = (node) => {
+      const name = node.source?.value;
+      if (typeof name !== 'string') {
+        return;
+      }
+      const target = name.startsWith('.')
+        ? relative(root, resolve(dirname(context.physicalFilename), name))
+        : name;
+      const source = 'modules/simulation/rules/src/';
+      if (
+        !path.startsWith('apps/workshop/') &&
+        path !== `${source}workshop/index.ts` &&
+        path !== `${source}run-fight-sample.test.ts` &&
+        (target === '@vers/rules/workshop' ||
+          /^modules\/simulation\/rules\/src\/(?:workshop|run-fight-sample)(?:[./]|$)/u.test(target))
+      ) {
+        context.report({ node, message: 'Only the workshop can import the fight sample.' });
+      }
+      if (path.startsWith('modules/simulation/avatar/') || path === `${source}index.ts`) {
+        return;
+      }
+      const avatar =
+        target === '@vers/avatar' ||
+        /^modules\/simulation\/avatar\/src(?:\/index(?:\.ts)?)?$/u.test(target);
+      if (
+        /^modules\/simulation\/avatar\/src\/map\/build-stage-input(?:\.ts)?$/u.test(target) ||
+        (avatar &&
+          node.exportKind !== 'type' &&
+          node.importKind !== 'type' &&
+          (!node.specifiers ||
+            node.type === 'ExportAllDeclaration' ||
+            node.specifiers.some(
+              (part) =>
+                part.type === 'ImportNamespaceSpecifier' ||
+                (part.imported ?? part.local)?.name === 'buildStageInput',
+            )))
+      ) {
+        context.report({ node, message: 'Build a stage input through the versioned rules file.' });
+      }
+    };
     if (walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`))) {
-      return {};
+      return {
+        ImportDeclaration: checkRulesImport,
+        ExportNamedDeclaration: checkRulesImport,
+        ExportAllDeclaration: checkRulesImport,
+        ImportExpression: checkRulesImport,
+      };
     }
     const test = /\.(?:test|spec)\.[jt]sx?$/u.test(path);
     const simulation = path.startsWith('modules/simulation/') && !test;
@@ -78,6 +123,7 @@ const rule = {
       const target = specifier.startsWith('.')
         ? relative(root, resolve(dirname(context.physicalFilename), specifier))
         : specifier;
+      checkRulesImport(node);
       const name =
         /^@vers\/(?<folder>[^/]+)\/contract$|^modules\/(?:solo\/|online\/)?(?<relative>[^/]+)\/src\/contract(?:\.ts)?$/u.exec(
           target,

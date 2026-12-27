@@ -1,0 +1,144 @@
+{
+  "effectStats": ["bleeding/chance", "bleeding/damage"],
+  "content": {
+    "contentVersion": "1",
+    "activities": [
+      {
+        "id": "map-fight",
+        "startCostMs": 5000,
+        "maximumMs": 1800000
+      }
+    ],
+    "encounter": {
+      "contentVersion": "1",
+      "archetypes": [
+        {
+          "id": "wolf",
+          "name": "Wolf",
+          "baseLevel": 1,
+          "baseLife": 15,
+          "baseXP": 10,
+          "lines": [],
+          "skills": [
+            {
+              "id": "weapon",
+              "damageMilli": 10000,
+              "attackMs": 1000
+            }
+          ]
+        }
+      ],
+      "pools": [
+        {
+          "id": "woods",
+          "entries": [
+            {
+              "archetypeID": "wolf",
+              "weight": 1
+            }
+          ]
+        }
+      ],
+      "tuning": {
+        "waveCountMin": 2,
+        "waveCountMax": 2,
+        "waveSizeMin": 1,
+        "waveSizeMax": 1,
+        "difficultyScalingFactor": 1
+      }
+    },
+    "items": {
+      "bases": [
+        {
+          "name": "rusty-sword",
+          "title": "Rusty sword",
+          "class": "sword",
+          "slots": 2,
+          "lines": [
+            {
+              "stat": "fight/damage",
+              "amount": 2000
+            }
+          ]
+        },
+        {
+          "name": "leather-vest",
+          "title": "Leather vest",
+          "class": "body-armour",
+          "slots": 2,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 5000
+            }
+          ]
+        }
+      ],
+      "affixes": [
+        {
+          "name": "jagged",
+          "fits": ["sword"],
+          "line": {
+            "stat": "bleeding/chance",
+            "least": 50000,
+            "most": 100000
+          }
+        },
+        {
+          "name": "keen",
+          "fits": ["sword"],
+          "line": {
+            "stat": "fight/damage",
+            "least": 500,
+            "most": 1000
+          }
+        },
+        {
+          "name": "sturdy",
+          "fits": ["sword", "body-armour"],
+          "line": {
+            "stat": "fight/life",
+            "least": 1000,
+            "most": 10000
+          }
+        }
+      ],
+      "crafts": []
+    },
+    "counted": [
+      {
+        "name": "wolf-claw",
+        "title": "Wolf claw",
+        "trades": true,
+        "most": 1000000
+      }
+    ],
+    "drops": [
+      {
+        "enemy": "wolf",
+        "gives": [
+          {
+            "kind": "count",
+            "name": "wolf-claw",
+            "chance": 500000,
+            "least": 1,
+            "most": 2,
+            "needs": null
+          },
+          {
+            "kind": "item",
+            "name": "rusty-sword",
+            "chance": 100000,
+            "needs": null
+          },
+          {
+            "kind": "item",
+            "name": "leather-vest",
+            "chance": 100000,
+            "needs": null
+          }
+        ]
+      }
+    ]
+  }
+}

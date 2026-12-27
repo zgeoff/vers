@@ -1,0 +1,5348 @@
+{
+  "playFormat": 1,
+  "results": {
+    "shape": 1,
+    "lowestAppNumber": 1,
+    "chains": [
+      {
+        "input": {
+          "name": "win",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+          },
+          {
+            "result": "a377aab9d747047648be2f93b7f9a81b33d3bd7e0c18f042d4b02edd6476cc65"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "weighted",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                },
+                {
+                  "id": "bear",
+                  "name": "Bear",
+                  "baseLevel": 1,
+                  "baseLife": 30,
+                  "baseXP": 12,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 3
+                    },
+                    {
+                      "archetypeID": "bear",
+                      "weight": 2
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 4,
+                "waveSizeMin": 1,
+                "waveSizeMax": 3,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "40740365c4b6ad5104a602ebff7ecc3512784b4c4778d0e13964056fbfa522df"
+          },
+          {
+            "result": "a9fc2a56374a70789757b3117e9dfbcbdec6b39f69bc304a813ceeca850be35b"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "defeat-at-cap",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "attackMs": 1000,
+                      "damageMilli": 700000000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 2,
+                "waveSizeMax": 2,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 999999999995,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "de2095b51daeb9dc5cabd56ec3fa592755726238d9c73109c2c91d0e816defd0"
+          },
+          {
+            "result": "3650736493366cdceb18286273ec85c8659e34c235bba757ca09d2e6147a0ad9"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "starter",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 30,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 1,
+                "waveCountMax": 1,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "kind": "item",
+                    "name": "rusty-sword",
+                    "needs": null,
+                    "chance": 1000000
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "2578e6b15817d6322765aebb100dc0402ef7b72cbc59ab4ffe80c4ce8b9c3730"
+          },
+          {
+            "result": "cf41775161e9bb1f75892874efd5546c40fa5c8f0d90e98337923d0ad8255b36"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "lost-progress",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 1,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "attackMs": 1000,
+                      "damageMilli": 70000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 2,
+                "waveSizeMax": 2,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 98,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45727f68be0bfa21f005c5f1a2b41ae884f81168dcce6bf31247cf5603b94073"
+          },
+          {
+            "result": "7cfe94add60184594d64219233fd850ac87815e676a6bc2fbdaf03a0fb810070"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "defeat",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "attackMs": 1000,
+                      "damageMilli": 70000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 2,
+                "waveSizeMax": 2,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 50,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "d548f2aca66a06132599c31fb2e063198c098c8ed5ad3ae569e1c5af89d42703"
+          },
+          {
+            "result": "9f5d201e1ab815365e59a3db9e70b8a968f54acd848604cb9cad410c5d5cc960"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "left-before-a-wave",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "left",
+                "atMs": 1
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+          },
+          {
+            "result": "b7bb4c08d86f192b27d4e55ae3ab4dd5ba8d7e14f9a4edc80388de7b4d3fc3d8"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "left-after-a-wave",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "left",
+                "atMs": 1500
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+          },
+          {
+            "result": "ea159601abf76e856aca5f43fad455eed212749ab2267bb80ec30425ad41a63f"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "start-over",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:1:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+          },
+          {
+            "result": "8a1b9cce55f0e6d429cc360736d98009e2c52027e43fdf584daedb87231f7e2d"
+          },
+          {
+            "result": "5d2e0fe380f6c6a5d7c9c7eb816260170a144a368312125778aa0026615f006b"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "level-gained",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 80,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "a2ce7dd8892af9822164ab5c653cd4bddfcc6471cc4bc7237185864197eac613"
+          },
+          {
+            "result": "01de84d10cb133e29d379380b351d04a996e847d454c9c7a46c7791dc87cc7d5"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "first-clear",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            },
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "1_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+          },
+          {
+            "result": "a377aab9d747047648be2f93b7f9a81b33d3bd7e0c18f042d4b02edd6476cc65"
+          },
+          {
+            "result": "52427d5e326565878a20a0ad1b89cf269738ca984da813a80a18dbe0f03a62c5"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "malformed",
+          "drafts": [
+            {
+              "kind": "other",
+              "body": null
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "malformed"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "unknown-activity",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "missing"
+                },
+                "marks": []
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "unknown-activity"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "not-revealed",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": []
+        },
+        "result": [
+          {
+            "refused": "not-revealed"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "unreachable-node",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "1_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "not-reachable"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "build-differs",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": [],
+                "build": {
+                  "level": 1,
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 15000,
+                      "attackMs": 1250
+                    }
+                  ],
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 200000
+                    }
+                  ]
+                },
+                "condition": {
+                  "lifeMilli": 1
+                }
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "build-differs"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "stage-not-open",
+          "drafts": [
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "stage-not-open"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "stage-not-over",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": "d57fd73040bae41f1a6c85f63b17ad9cfa517cb0e9fa6fb394b949ae08b9e9c1",
+                "end": "ended",
+                "atMs": 1200
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+          },
+          {
+            "refused": "stage-not-over"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "stage-version-differs",
+          "drafts": [
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 8,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000
+              }
+            ],
+            "items": {
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 5000,
+              "openStage": {
+                "id": "0_0:0:0",
+                "version": 7,
+                "activityID": "map-fight",
+                "marks": [],
+                "place": {
+                  "avatarID": "avatar1",
+                  "nodeID": "0_0",
+                  "startNumber": 0,
+                  "stageNumber": 0
+                },
+                "input": {
+                  "avatars": [
+                    {
+                      "build": {
+                        "level": 1,
+                        "lines": [
+                          {
+                            "stat": "fight/life",
+                            "amount": 200000
+                          }
+                        ],
+                        "skills": [
+                          {
+                            "id": "weapon",
+                            "damageMilli": 15000,
+                            "attackMs": 1250
+                          }
+                        ]
+                      },
+                      "condition": {
+                        "lifeMilli": 200000
+                      }
+                    }
+                  ],
+                  "seed": "6a4f12f57f350326fb569913988c2cfe",
+                  "maximumMs": 1800000,
+                  "encounter": {
+                    "waves": [
+                      [
+                        {
+                          "kind": "wolf",
+                          "level": 1,
+                          "xp": 10,
+                          "lines": [
+                            {
+                              "stat": "fight/life",
+                              "amount": 15000
+                            }
+                          ],
+                          "skills": [
+                            {
+                              "id": "weapon",
+                              "damageMilli": 10000,
+                              "attackMs": 1000
+                            }
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                }
+              }
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "refused": "stage-version-differs"
+          }
+        ]
+      }
+    ],
+    "lastStates": {
+      "win": {
+        "core": {
+          "shape": 1,
+          "xp": 45,
+          "playedMs": 7501,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "weighted": {
+        "core": {
+          "shape": 1,
+          "xp": 61,
+          "playedMs": 19251,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "bear",
+              "count": 4
+            },
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "bear",
+              "amount": 4
+            },
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "defeat-at-cap": {
+        "core": {
+          "shape": 1,
+          "xp": 1000000000000,
+          "playedMs": 7001,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "starter": {
+        "core": {
+          "shape": 1,
+          "xp": 35,
+          "playedMs": 7501,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "lost-progress": {
+        "core": {
+          "shape": 1,
+          "xp": 89,
+          "playedMs": 7001,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "defeat": {
+        "core": {
+          "shape": 1,
+          "xp": 54,
+          "playedMs": 7001,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "left-before-a-wave": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 5001,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [],
+          "marks": [],
+          "figures": []
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "left-after-a-wave": {
+        "core": {
+          "shape": 1,
+          "xp": 10,
+          "playedMs": 6500,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "start-over": {
+        "core": {
+          "shape": 1,
+          "xp": 45,
+          "playedMs": 12501,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 2,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "level-gained": {
+        "core": {
+          "shape": 1,
+          "xp": 125,
+          "playedMs": 7501,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "first-clear": {
+        "core": {
+          "shape": 1,
+          "xp": 45,
+          "playedMs": 12501,
+          "openStage": {
+            "id": "1_0:0:0",
+            "place": {
+              "avatarID": "avatar1",
+              "nodeID": "1_0",
+              "startNumber": 0,
+              "stageNumber": 0
+            },
+            "version": 7,
+            "activityID": "map-fight",
+            "input": {
+              "avatars": [
+                {
+                  "build": {
+                    "level": 1,
+                    "lines": [
+                      {
+                        "stat": "fight/life",
+                        "amount": 200000
+                      }
+                    ],
+                    "skills": [
+                      {
+                        "id": "weapon",
+                        "damageMilli": 15000,
+                        "attackMs": 1250
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "lifeMilli": 200000
+                  }
+                }
+              ],
+              "encounter": {
+                "waves": [
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              "seed": "d76a43d6ef0a78cc94d8af6ed07e0934",
+              "maximumMs": 1800000
+            },
+            "marks": []
+          }
+        },
+        "pay": null,
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": true
+            }
+          },
+          {
+            "key": {
+              "kind": "node",
+              "id": "1_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "malformed": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "unknown-activity": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "not-revealed": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "unreachable-node": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "build-differs": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "stage-not-open": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 0,
+          "openStage": null
+        },
+        "puts": [],
+        "pay": null
+      },
+      "stage-not-over": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 5000,
+          "openStage": {
+            "id": "0_0:0:0",
+            "place": {
+              "avatarID": "avatar1",
+              "nodeID": "0_0",
+              "startNumber": 0,
+              "stageNumber": 0
+            },
+            "version": 7,
+            "activityID": "map-fight",
+            "input": {
+              "avatars": [
+                {
+                  "build": {
+                    "level": 1,
+                    "lines": [
+                      {
+                        "stat": "fight/life",
+                        "amount": 200000
+                      }
+                    ],
+                    "skills": [
+                      {
+                        "id": "weapon",
+                        "damageMilli": 15000,
+                        "attackMs": 1250
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "lifeMilli": 200000
+                  }
+                }
+              ],
+              "encounter": {
+                "waves": [
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              "seed": "6a4f12f57f350326fb569913988c2cfe",
+              "maximumMs": 1800000
+            },
+            "marks": []
+          }
+        },
+        "pay": null,
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "stage-version-differs": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 5000,
+          "openStage": {
+            "id": "0_0:0:0",
+            "version": 7,
+            "activityID": "map-fight",
+            "marks": [],
+            "place": {
+              "avatarID": "avatar1",
+              "nodeID": "0_0",
+              "startNumber": 0,
+              "stageNumber": 0
+            },
+            "input": {
+              "avatars": [
+                {
+                  "build": {
+                    "level": 1,
+                    "lines": [
+                      {
+                        "stat": "fight/life",
+                        "amount": 200000
+                      }
+                    ],
+                    "skills": [
+                      {
+                        "id": "weapon",
+                        "damageMilli": 15000,
+                        "attackMs": 1250
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "lifeMilli": 200000
+                  }
+                }
+              ],
+              "seed": "6a4f12f57f350326fb569913988c2cfe",
+              "maximumMs": 1800000,
+              "encounter": {
+                "waves": [
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "damageMilli": 10000,
+                          "attackMs": 1000
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              }
+            }
+          }
+        },
+        "puts": [],
+        "pay": null
+      }
+    }
+  },
+  "wolves": [
+    {
+      "kind": "count",
+      "needs": null,
+      "count": {
+        "name": "wolf-claw",
+        "amount": 2
+      }
+    },
+    {
+      "kind": "item",
+      "needs": null,
+      "item": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0:rusty-sword",
+        "base": "rusty-sword",
+        "class": "sword",
+        "baseLines": [
+          {
+            "stat": "fight/damage",
+            "amount": 2000
+          }
+        ],
+        "affixes": [
+          {
+            "affix": "sturdy",
+            "roll": 858,
+            "line": {
+              "stat": "fight/life",
+              "amount": 8730
+            }
+          }
+        ],
+        "madeFrom": []
+      }
+    },
+    {
+      "kind": "count",
+      "needs": null,
+      "count": {
+        "name": "wolf-claw",
+        "amount": 1
+      }
+    },
+    {
+      "kind": "count",
+      "needs": {
+        "name": "wolf-hunt",
+        "grantID": "grant"
+      },
+      "count": {
+        "name": "wolf-head",
+        "amount": 1
+      }
+    },
+    {
+      "kind": "count",
+      "needs": null,
+      "count": {
+        "name": "wolf-claw",
+        "amount": 2
+      }
+    },
+    {
+      "kind": "item",
+      "needs": null,
+      "item": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:4:leather-vest",
+        "base": "leather-vest",
+        "class": "body-armour",
+        "baseLines": [
+          {
+            "stat": "fight/life",
+            "amount": 5000
+          }
+        ],
+        "affixes": [
+          {
+            "affix": "sturdy",
+            "roll": 112,
+            "line": {
+              "stat": "fight/life",
+              "amount": 2009
+            }
+          }
+        ],
+        "madeFrom": []
+      }
+    },
+    {
+      "kind": "count",
+      "needs": {
+        "name": "wolf-hunt",
+        "grantID": "grant"
+      },
+      "count": {
+        "name": "wolf-head",
+        "amount": 1
+      }
+    },
+    {
+      "kind": "count",
+      "needs": null,
+      "count": {
+        "name": "wolf-claw",
+        "amount": 2
+      }
+    },
+    {
+      "kind": "item",
+      "needs": null,
+      "item": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:5:leather-vest",
+        "base": "leather-vest",
+        "class": "body-armour",
+        "baseLines": [
+          {
+            "stat": "fight/life",
+            "amount": 5000
+          }
+        ],
+        "affixes": [
+          {
+            "affix": "sturdy",
+            "roll": 126,
+            "line": {
+              "stat": "fight/life",
+              "amount": 2135
+            }
+          }
+        ],
+        "madeFrom": []
+      }
+    }
+  ],
+  "starter": {
+    "opening": {
+      "avatarID": "avatar1",
+      "historyID": "history1",
+      "previousID": "history1",
+      "version": 7,
+      "kind": "open-stage",
+      "role": "opens",
+      "body": {
+        "run": {
+          "kind": "start",
+          "activityID": "map-fight",
+          "nodeID": "0_0"
+        },
+        "marks": [],
+        "build": {
+          "level": 1,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 200000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "damageMilli": 15000,
+              "attackMs": 1250
+            }
+          ]
+        },
+        "condition": {
+          "lifeMilli": 200000
+        }
+      },
+      "facts": [
+        {
+          "id": "revealed-node:0_0",
+          "hash": "d3c39b432af9fc214d39df0cc5fa822d79b26a9ecd515751b53021a27d50bd45"
+        }
+      ],
+      "playedMs": 5000,
+      "result": "2578e6b15817d6322765aebb100dc0402ef7b72cbc59ab4ffe80c4ce8b9c3730",
+      "id": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+      "stated": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 5000,
+          "openStage": {
+            "id": "0_0:0:0",
+            "place": {
+              "avatarID": "avatar1",
+              "nodeID": "0_0",
+              "startNumber": 0,
+              "stageNumber": 0
+            },
+            "version": 7,
+            "activityID": "map-fight",
+            "input": {
+              "avatars": [
+                {
+                  "build": {
+                    "level": 1,
+                    "lines": [
+                      {
+                        "stat": "fight/life",
+                        "amount": 200000
+                      }
+                    ],
+                    "skills": [
+                      {
+                        "id": "weapon",
+                        "damageMilli": 15000,
+                        "attackMs": 1250
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "lifeMilli": 200000
+                  }
+                }
+              ],
+              "encounter": {
+                "waves": [
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 30000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              "seed": "6a4f12f57f350326fb569913988c2cfe",
+              "maximumMs": 1800000
+            },
+            "marks": []
+          }
+        },
+        "pay": null,
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "deviceAtMs": 12345
+    },
+    "steps": [
+      {
+        "openEntryID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+        "previousID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+        "atMs": 2501,
+        "result": "6c1a2f4ee2f0e19bf04dedc6894dd41a0e1d28e1b394e59cc6c1b4503a900a4b",
+        "id": "63d8e26c1eb67b8e7fc55a0eaeccea10a03f03f887d7aa9f1768b6077182b1f2"
+      },
+      {
+        "openEntryID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+        "previousID": "63d8e26c1eb67b8e7fc55a0eaeccea10a03f03f887d7aa9f1768b6077182b1f2",
+        "atMs": 2501,
+        "result": "dfe1441d4b36a90babc6f826a4e0fc52802f607525cb92272b45b427537ffa47",
+        "id": "ceea92faa9d561badd62b753d86bcc12fe18345d380b31f6a583b33dfcf3dc6c"
+      }
+    ],
+    "closing": {
+      "avatarID": "avatar1",
+      "historyID": "history1",
+      "previousID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+      "version": 7,
+      "kind": "close-stage",
+      "role": "closes",
+      "body": {
+        "stageID": "0_0:0:0",
+        "lastStepID": "ceea92faa9d561badd62b753d86bcc12fe18345d380b31f6a583b33dfcf3dc6c",
+        "end": "ended",
+        "atMs": 7200000
+      },
+      "facts": [],
+      "playedMs": 2501,
+      "result": "cf41775161e9bb1f75892874efd5546c40fa5c8f0d90e98337923d0ad8255b36",
+      "id": "7604c2fdf39ffe9721948a28eac8fdcbbe36335e2c41a9b32174b0ccd3cc9197",
+      "stated": {
+        "core": {
+          "shape": 1,
+          "xp": 35,
+          "playedMs": 7501,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "deviceAtMs": 13545
+    },
+    "drops": [
+      {
+        "kind": "item",
+        "needs": null,
+        "item": {
+          "id": "7604c2fdf39ffe9721948a28eac8fdcbbe36335e2c41a9b32174b0ccd3cc9197:0:rusty-sword",
+          "base": "rusty-sword",
+          "class": "sword",
+          "baseLines": [
+            {
+              "stat": "fight/damage",
+              "amount": 2000
+            }
+          ],
+          "affixes": [
+            {
+              "affix": "jagged",
+              "roll": 558,
+              "line": {
+                "stat": "bleeding/chance",
+                "amount": 77928
+              }
+            },
+            {
+              "affix": "sturdy",
+              "roll": 559,
+              "line": {
+                "stat": "fight/life",
+                "amount": 6036
+              }
+            }
+          ],
+          "madeFrom": []
+        }
+      }
+    ]
+  },
+  "weighted": {
+    "opening": {
+      "avatarID": "avatar1",
+      "historyID": "history1",
+      "previousID": "history1",
+      "version": 7,
+      "kind": "open-stage",
+      "role": "opens",
+      "body": {
+        "run": {
+          "kind": "start",
+          "activityID": "map-fight",
+          "nodeID": "0_0"
+        },
+        "marks": [],
+        "build": {
+          "level": 1,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 200000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "damageMilli": 15000,
+              "attackMs": 1250
+            }
+          ]
+        },
+        "condition": {
+          "lifeMilli": 200000
+        }
+      },
+      "facts": [
+        {
+          "id": "revealed-node:0_0",
+          "hash": "d3c39b432af9fc214d39df0cc5fa822d79b26a9ecd515751b53021a27d50bd45"
+        }
+      ],
+      "playedMs": 5000,
+      "result": "40740365c4b6ad5104a602ebff7ecc3512784b4c4778d0e13964056fbfa522df",
+      "id": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+      "stated": {
+        "core": {
+          "shape": 1,
+          "xp": 0,
+          "playedMs": 5000,
+          "openStage": {
+            "id": "0_0:0:0",
+            "place": {
+              "avatarID": "avatar1",
+              "nodeID": "0_0",
+              "startNumber": 0,
+              "stageNumber": 0
+            },
+            "version": 7,
+            "activityID": "map-fight",
+            "input": {
+              "avatars": [
+                {
+                  "build": {
+                    "level": 1,
+                    "lines": [
+                      {
+                        "stat": "fight/life",
+                        "amount": 200000
+                      }
+                    ],
+                    "skills": [
+                      {
+                        "id": "weapon",
+                        "damageMilli": 15000,
+                        "attackMs": 1250
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "lifeMilli": 200000
+                  }
+                }
+              ],
+              "encounter": {
+                "waves": [
+                  [
+                    {
+                      "kind": "bear",
+                      "level": 1,
+                      "xp": 12,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 30000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "kind": "bear",
+                      "level": 1,
+                      "xp": 12,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 30000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "kind": "bear",
+                      "level": 1,
+                      "xp": 12,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 30000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "bear",
+                      "level": 1,
+                      "xp": 12,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 30000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "kind": "wolf",
+                      "level": 1,
+                      "xp": 10,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 15000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "bear",
+                      "level": 1,
+                      "xp": 12,
+                      "lines": [
+                        {
+                          "stat": "fight/life",
+                          "amount": 30000
+                        }
+                      ],
+                      "skills": [
+                        {
+                          "id": "weapon",
+                          "attackMs": 1000,
+                          "damageMilli": 10000
+                        }
+                      ]
+                    }
+                  ]
+                ]
+              },
+              "seed": "6a4f12f57f350326fb569913988c2cfe",
+              "maximumMs": 1800000
+            },
+            "marks": []
+          }
+        },
+        "pay": null,
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "deviceAtMs": 12345
+    },
+    "steps": [
+      {
+        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+        "previousID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+        "atMs": 2501,
+        "result": "e0371b35092ead7cf59fd9f6f2627ec2a1ba2c8953bfb60c621da0159d960f26",
+        "id": "ba41cec7e022b3bead07b9bc0a7d261dd26b2a12f034fedcca468316fa464651"
+      },
+      {
+        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+        "previousID": "ba41cec7e022b3bead07b9bc0a7d261dd26b2a12f034fedcca468316fa464651",
+        "atMs": 5001,
+        "result": "0c0ee848d5692f0c248149d23c9c9961f46e7f04476e23f73f0b9ef4169bdab4",
+        "id": "9eb33d42b107d9a1871ef1602dd2c2ea94926a961ed9d40912fbb1d143e1df43"
+      },
+      {
+        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+        "previousID": "9eb33d42b107d9a1871ef1602dd2c2ea94926a961ed9d40912fbb1d143e1df43",
+        "atMs": 11251,
+        "result": "f12f2bbeb5cce737da512643fdbada29b9a9f40e97ce91751566bd3bfc683883",
+        "id": "a443a2f689a325604b2114a5f4f8a8599e52010d4cf9aebc095d5a1688583d2e"
+      },
+      {
+        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+        "previousID": "a443a2f689a325604b2114a5f4f8a8599e52010d4cf9aebc095d5a1688583d2e",
+        "atMs": 14251,
+        "result": "3987e761897aad68f140c73f4cc27f4c3d3125eb3fe071acc8a24d2952cfbfa1",
+        "id": "3debc3b0287966a15033425b5b8e07542f2b8475a270e3946ae4c3c63c76b129"
+      }
+    ],
+    "closing": {
+      "avatarID": "avatar1",
+      "historyID": "history1",
+      "previousID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+      "version": 7,
+      "kind": "close-stage",
+      "role": "closes",
+      "body": {
+        "stageID": "0_0:0:0",
+        "lastStepID": "3debc3b0287966a15033425b5b8e07542f2b8475a270e3946ae4c3c63c76b129",
+        "end": "ended",
+        "atMs": 7200000
+      },
+      "facts": [],
+      "playedMs": 14251,
+      "result": "a9fc2a56374a70789757b3117e9dfbcbdec6b39f69bc304a813ceeca850be35b",
+      "id": "6ada274d5bef82771b80c2bc73f694881be0d25e7e19e10f6e81224285c74596",
+      "stated": {
+        "core": {
+          "shape": 1,
+          "xp": 61,
+          "playedMs": 19251,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "bear",
+              "count": 4
+            },
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "bear",
+              "amount": 4
+            },
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": []
+      },
+      "deviceAtMs": 13545
+    },
+    "drops": []
+  },
+  "effectSteps": [
+    {
+      "atMs": 2501,
+      "result": "aa67b32fc32fb7e5c63c6f210201e64f1489bf5882f53867ea79a63b62f029bd"
+    },
+    {
+      "atMs": 5001,
+      "result": "f38993d80dc4521429431fdf85362be42c2594d07ae16a993a4fe9591f45739d"
+    },
+    {
+      "atMs": 11251,
+      "result": "57afab8ef9a4374e61b5a8a3274ac121a6c0db172c94247885f6ff86301a8588"
+    },
+    {
+      "atMs": 12251,
+      "result": "881a21ef619bd32391e1bb201c803a8021ba5710adbee6a519bd24cbbc0d84cb"
+    }
+  ],
+  "effectOutcome": {
+    "end": "defeated",
+    "cause": "death",
+    "atMs": 12251,
+    "total": {
+      "xp": 58,
+      "drops": [
+        {
+          "enemy": "bear",
+          "count": 4
+        },
+        {
+          "enemy": "wolf",
+          "count": 1
+        }
+      ],
+      "figures": [
+        {
+          "name": "fight/kills",
+          "subject": "bear",
+          "amount": 4
+        },
+        {
+          "name": "fight/kills",
+          "subject": "wolf",
+          "amount": 1
+        }
+      ]
+    },
+    "atLastWave": {
+      "xp": 58,
+      "drops": [
+        {
+          "enemy": "bear",
+          "count": 4
+        },
+        {
+          "enemy": "wolf",
+          "count": 1
+        }
+      ],
+      "figures": [
+        {
+          "name": "fight/kills",
+          "subject": "bear",
+          "amount": 4
+        },
+        {
+          "name": "fight/kills",
+          "subject": "wolf",
+          "amount": 1
+        }
+      ]
+    }
+  },
+  "dropHash": "7bf62809a40fa499dfb0575172351f3c73b120215d9bef3eff43ea3bfafe6ee5",
+  "mapHash": "af282986d1145249394ebe9d0bf0976d2e1b2cd9920ba343e07118a5d3492cce"
+}

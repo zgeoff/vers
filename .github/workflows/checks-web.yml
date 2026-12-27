@@ -110,6 +110,11 @@ jobs:
       - name: Check Content Digest
         run: bun run content:check-digest --base HEAD^1
 
+      - name: Compare the rules in Bun, compiled replay and a bare engine
+        env:
+          RULES_BASE: HEAD^1
+        run: bun run rules:check compiled bare
+
       - name: Install shfmt and shellcheck
         run: bash scripts/install-shell-tools.sh
 

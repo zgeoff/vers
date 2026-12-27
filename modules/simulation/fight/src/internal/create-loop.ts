@@ -498,7 +498,15 @@ export function createLoop(
       cause,
       atMs: toMs(atUs),
       total: tally.read(),
-      atLastWave: structuredClone(atLastWave),
+      atLastWave: {
+        xp: atLastWave.xp,
+        drops: atLastWave.drops.map((drop) => ({ enemy: drop.enemy, count: drop.count })),
+        figures: atLastWave.figures.map((figure) => ({
+          name: figure.name,
+          subject: figure.subject,
+          amount: figure.amount,
+        })),
+      },
     }),
     readSnapshot: () => ({
       atMs: toMs(atUs),
