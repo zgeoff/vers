@@ -46,9 +46,9 @@ modules/solo/quest/
 apps/web/src/features/quest/     its screens
 ```
 
-- An effect's folder in `modules/simulation` has the same shape, with no contract. Its one export
-  from `src/index.ts` is a factory that calls [defineEffect](./engine-effects.md#an-effect). Call
-  `examples()` from `src/examples.ts` to build fresh example fights.
+- An effect's folder in `modules/simulation` has the same shape, with no contract. Export a factory
+  that calls [`defineEffect`](./engine-effects.md#an-effect) as the only value from `src/index.ts`.
+  Call `examples()` from `src/examples.ts` to build fresh example fights.
 - **A feature has no start file.** Its service starts every feature in one loop, over a generated
   list. The service binds `rows` and `ledger` to the folder's name, so no feature's code can hold
   another's rows.
@@ -312,15 +312,14 @@ A pull request is a core change when it touches any of these, tests and docs asi
 - the walls themselves: the lint config and plugin, the scripts behind `bun run walls` and
   `bun run versions`, or a workflow.
 
-The generated effect list includes the matching `workspace:*` dependencies in
-`modules/simulation/rules/package.json`. Run `bun run walls --write` when an effect joins or leaves.
-The comparison checks the registered folders, effect list and stat names in both revisions. Only the
-exact dependency additions and removals for those folders count as generated. A stale list, a change
-to the rest of the manifest or a change the comparison can't verify needs core clearance. The usual
-import and dependency checks still apply.
+It adds no file to a feature's folder or its screens. It may edit files that are there, because a
+changed type can break them.
 
-A core change adds no file to a feature's folder or its screens. It may edit files that are there,
-because a changed type can break them.
+The generated effect list includes the matching `workspace:*` dependencies in
+`modules/simulation/rules/package.json`. The comparison checks the registered folders, effect list
+and stat names in both revisions. Only the exact dependency additions and removals for those folders
+count as generated. A stale list, a change to the rest of the manifest or a change the comparison
+can't verify needs core clearance.
 
 ```ts
 // scripts. bun run walls --compare origin/main
