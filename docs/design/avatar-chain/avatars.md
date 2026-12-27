@@ -76,19 +76,19 @@ economy from the page.
 
 **Deleting:**
 
-- The player types the avatar's name, and the call carries it, so a tap on the wrong one deletes
-  nothing. The screen warns that everything it owns and its unsent play are lost.
+- Require the player to type the avatar's name and send it with the deletion request to prevent
+  accidental deletion. Warn that deleting the avatar takes its goods out of play and discards unsent
+  play.
 - The call needs [a session that is live at that moment](./service-calls.md#constraints).
 - One transaction sets `deleted_at_ms`, ends the history with `avatar-deleted` and calls the
-  ledger's `endAvatar`. Entries not yet settled [become void](./change-device.md#constraints), so
-  they are never paid. A repeat answers `deleted`.
-- From then on, the ledger refuses every move that would give the avatar anything. The one exception
-  is the gold from the sale of a listing that it already had.
-- No row is removed, so the owner can undo a deletion by hand. The name is free at once.
+  ledger's `endAvatar`. [Void unsettled entries](./change-device.md#constraints).
+- The ledger refuses incoming goods for a deleted avatar. It still credits gold from a listing that
+  the avatar opened before deletion.
+- Keep the rows so the owner can reverse a deletion by hand. Free the name immediately.
 - Its goods stay with it in the ledger, out of play.
-- `deliver` for it answers `history-ended`, so that its device hears why. Every other call answers
-  `NOT_FOUND`, and `readAccountID` answers `not-found`. A feature then ends that avatar's holds,
-  such as its listings.
+- A repeat of `deleteAvatar` returns `deleted`. The device learns why play stopped when `deliver`
+  returns `history-ended`. A feature ends the avatar's holds when `readAccountID` returns
+  `not-found`. Other calls for that avatar return `NOT_FOUND`.
 
 **Completely offline:**
 
@@ -138,4 +138,5 @@ economy from the page.
 
 ## Out of scope
 
-- An avatar's class, which `avatar-build.md` adds to the form and to this call.
+- Defer classes and class selection until after the
+  [owner audit](./architecture.md#how-the-rebuild-ends).

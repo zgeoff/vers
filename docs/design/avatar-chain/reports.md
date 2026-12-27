@@ -2,7 +2,8 @@
 
 When the game pays for a stage, it records what happened, when the avatar played and what it wore.
 Quests count kills from these reports. One online XP board ranks avatars from settled reports alone.
-The kit delivers each report once to each reader in play order for that avatar.
+The kit commits each report's effects once per reader, in play order for each avatar, even when it
+retries a handler.
 
 ## Shape
 
@@ -65,8 +66,7 @@ interface Worn {
 type OwnFigure<ID extends string> = Figure & { readonly name: `${ID}/${string}` };
 ```
 
-A figure is one number about something that happened. Its reader decides whether to add amounts up
-or to keep the best one.
+A figure records one number. A quest adds kills across reports. The XP board keeps the latest total.
 
 ### Writing one
 
@@ -130,7 +130,7 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - One transaction saves the page and moves `play`. A page that comes twice is therefore saved once.
 - On `unknown`, the kit waits 1 second, then twice as long each time, up to 1 minute.
 
-**Reading once:**
+**Committing each report once**
 
 - The kit hands a feature up to 100 reports in one transaction, in order of position. That
   transaction saves the feature's rows, the reports that it sent and its cursor.
@@ -161,20 +161,20 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 | Case                                                               | What must hold                                                             |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | The features service is killed at each save of a pass              | Each report counts once                                                    |
-| A page's reply is lost, and the page comes again                   | The same                                                                   |
+| A page's reply is lost, and the page comes again                   | Each report counts once                                                    |
 | `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on             |
 | A quest finishes in the same batch as five more fights             | One `quest/finished`, with the time and gear of the fight that finished it |
 | A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
 | A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
-| `features.db` is restored from an hour earlier than `game.db`      | Every quest ends as it would have                                          |
+| `features.db` is restored from an hour earlier than `game.db`      | Every quest reaches the same state as without the restore                  |
 | Two test features and a joint fixture read one fight               | The joint one sees play's report before the feature's                      |
 | The same solo examples run online and offline                      | The reports and rows are equal                                             |
 
 ## Build steps
 
-1. **Write play's reports,** in the transaction that settles a stage, and serve `readReports`.
-2. **Copy and hand over,** with the kit and a planted feature that counts kills.
-3. **Let features report,** with the first quest and a joint folder used only in tests.
+1. Write play's reports in the stage settlement transaction. Serve `readReports`.
+2. Copy and deliver reports through the kit. Use a test feature that counts kills.
+3. Add feature reports with the first quest and a joint folder used only in tests.
 
 Steps 1 and 2 come when the online game first pays for a fight.
 

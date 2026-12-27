@@ -1,7 +1,7 @@
 # The new core of vers
 
-Start with [how vers fits together](./architecture.md). Follow its boundaries and proof requirements
-wherever the designs disagree. Build the mechanisms with
+Follow the boundaries and proof requirements in [how vers fits together](./architecture.md) wherever
+the designs disagree. Build the mechanisms with
 [small, removable examples](./architecture.md#what-the-examples-prove). The owner designs the game
 by playing it after [the audit](./architecture.md#how-the-rebuild-ends).
 
@@ -43,7 +43,7 @@ by playing it after [the audit](./architecture.md#how-the-rebuild-ends).
    chain and fights.
 2. In steps 8 and 9, pay for one fight and sell its drop to the shop, first online and then
    completely offline. Until the [device store](./device-store.md) saves unsent play, closing the
-   offline game can lose the last moment.
+   offline game can lose the most recent play.
 3. Add an ailment and a quest independently. Publish the offline game with the
    [warning about wipes](./switch.md#wiping-saved-avatars).
 4. Check recovery, delivery and replay before [the switch](./switch.md). Run the
@@ -51,5 +51,5 @@ by playing it after [the audit](./architecture.md#how-the-rebuild-ends).
    core and tools.
 
 Write each part's tests first. Correct a design in the same pull request when the build proves it
-wrong. Ask the owner before changing a call, a reply or what a player can lose. When a later step
-owns a missing part, make the call throw unless its design specifies an answer.
+wrong. Ask the owner before changing a call, a reply or what a player can lose. For a call scheduled
+in a later step, throw unless its design specifies a reply.

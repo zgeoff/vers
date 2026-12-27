@@ -1,9 +1,8 @@
 # Add a feature that players use
 
-A feature is one folder that adds something to the game, such as quests or a shop. The kit,
-`@vers/feature`, does the work that every feature shares. It checks who is calling, stores rows,
-hands over each [report](./reports.md) once, and asks the player before goods leave them. A feature
-that a player could use alone goes in `modules/solo`, and any other in `modules/online`.
+Put features a player can use alone in `modules/solo` and the rest in `modules/online`. Keep each
+feature's calls, rows and examples together. The kit, `@vers/feature`, checks callers, saves rows,
+applies [reports](./reports.md) and collects consent.
 
 ## Shape
 
@@ -19,7 +18,7 @@ flowchart LR
 ```
 
 Add the [feature files and screen](./walls.md#core-packages-and-feature-folders). Register the
-workspace dependencies and run `bun run walls --write`.
+workspace dependencies. Run `bun run walls --write`.
 
 ## The shop, as a whole feature
 
@@ -107,11 +106,10 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - All players together can sell for 1,000,000 gold in a day.
 - `buildOffers` lists the player's `free` items of a class that has a price. `nextID` is the last ID
   that it read when `listGear` gave a full page, and null otherwise.
-- A lost reply is safe. The screen sends the same yes, the row still holds the price it was given
-  for, and the ledger gives its first answer.
-- When the price in the code changes, a yes for the old price still works until it runs out, because
-  the row holds the price that the player saw. The shop asks for a new yes only when no yes was
-  sent, or the one sent no longer holds.
+- After a lost reply, send the same yes for the saved price. The ledger returns the recorded answer
+  for a completed sale and checks a refused batch again.
+- A price change leaves the saved offer intact. Ask for a new yes only when consent is missing or
+  invalid.
 
 ### Its screen
 
@@ -147,7 +145,7 @@ interface Feature<ID extends string, Row, Contract extends FeatureContract> {
   // the most that it makes of each counted thing in a day. [] makes none
   readonly faucetPerDay: ReadonlyArray<Count>;
   readonly figures: ReadonlyArray<`${ID}/${string}`>; // each figure that it reports
-  // one report, once. It never waits, and it can't pay: let the player claim
+  // the kit commits the effects once, even on retry. The handler never waits or pays
   readonly onReport?: (report: Report, avatar: ReportedAvatar<Row, ID>) => undefined;
   readonly calls: {
     readonly [Name in keyof Contract]: (
@@ -170,18 +168,18 @@ interface ReportedAvatar<Row, ID extends string> {
 }
 ```
 
-A solo feature reads rows and goods only for its caller or the avatar in a report. The feature's
-ledger can move goods, read its own holds and look up an item by ID.
+A solo call reads its caller's rows and goods. A report handler gets the reported avatar's rows. Use
+the feature's ledger to move goods, read the feature's own holds and look up items by ID.
 
 ### Shared rows online
 
-Before step 34, specify step 35's shared row interface in `trading.md`. Bind the kit's row
-operations to the online feature across callers. After a crash, rebuild listings from open holds.
-Require one sale among 1,000 buyers and one winner when a purchase races withdrawal.
+Before step 34, specify step 35's shared rows in `trading.md`. The kit shares rows across callers
+within one online feature. Rebuild listings from open holds after a crash. Test that 1,000 buyers
+get one sale and that a purchase racing a withdrawal has one winner.
 
-For step 36, define permissions in `guilds.md` first. Reuse those operations on separate guild rows.
+Define permissions in `guilds.md` before step 36. Use the same interface for separate guild rows.
 Check authority and update the roster in one transaction. Both players see the same members after
-reopening. Declining grants no membership. A former leader loses the leader's powers.
+reopening. Declining leaves the roster unchanged. A former leader loses leader permissions.
 
 ### The list and the link
 
@@ -330,26 +328,26 @@ interface FeatureScreen {
    lists. The name moves to `retired` beside `faucets`.
 
 At each start and every hour, the kit releases each retired feature's holds, then removes its rows
-and unread reports. Its faucet makes nothing. Never reuse a retired name because its keys and hold
-IDs stay used.
+and unread reports. Retired faucets stop issuing grants. Reserve retired names because their batch
+keys and hold IDs remain in use.
 
-The kit releases a deleted owner's holds every hour. The feature then sees `hold-ended`, and drops
-its row. A feature that holds items also releases each hold whose terms
+The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
+the feature's row. A feature that holds items also releases each hold whose terms
 [a restore emptied](./ledger.md#constraints), and tells the owner to list it again.
 
 ## Tests
 
-| Case                                                                             | What must hold                                             |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| The shop buys a drop, online and offline                                         | One item is burnt, 20 gold is paid, and the rows are equal |
-| The reply to a sale is lost, the price in the code changes, and it is sent again | The first answer comes back, and nothing is paid twice     |
-| A yes for another item, another price or another feature                         | `needs-yes`, and nothing moves                             |
-| The day's gold runs out in the middle of two sales                               | The second is refused, and its item stays                  |
-| The features service is killed before and after the ledger's answer              | One sale, once the screen sends it again                   |
-| A player names an avatar of another account                                      | `no-such-avatar`, and the feature never ran                |
-| A row in an old shape                                                            | It reads as the new one                                    |
-| A feature loops for ever on one report                                           | Fights are paid, and an agent is told                      |
-| The market is removed with an unsold listing                                     | The hold ends and the seller can use the item again        |
+| Case                                                                     | What must hold                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| The shop buys a drop, online and offline                                 | One item is burnt, 20 gold is paid, and the rows are equal |
+| The reply to a completed sale is lost and the price changes before retry | The first answer comes back, and nothing is paid twice     |
+| A yes for another item, another price or another feature                 | `needs-yes`, and nothing moves                             |
+| The day's gold runs out in the middle of two sales                       | The second is refused, and its item stays                  |
+| The features service is killed before and after the ledger's answer      | One sale, once the screen sends it again                   |
+| A player names an avatar of another account                              | `no-such-avatar`, and the feature never ran                |
+| A row in an old shape                                                    | It reads as the new one                                    |
+| A feature loops for ever on one report                                   | Fights are paid, and an agent is told                      |
+| The market is removed with an unsold listing                             | The hold ends and the seller can use the item again        |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
 figure under another feature's name, `listGear` on `ledger`, and an `onReport` that waits.
@@ -365,7 +363,7 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
    it no route in the live web app before [the switch](./switch.md). Test the calls with a
    [test signer](./accounts.md). Give the shop an example. Plant an endless loop in a copy of the
    shop.
-3. **Play the shop offline,** with the same examples.
+3. Run the same shop examples offline.
 4. **Add shared rows for listings.** Release holds of retired features and deleted avatars with the
    first market listing.
 

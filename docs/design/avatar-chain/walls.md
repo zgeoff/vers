@@ -116,9 +116,9 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    - a `let` or a mutable collection at the top level of a file, which would outlive a fight.
 10. A string that starts with `ledger_`, the prefix of each of the ledger's tables, appears only in
     `modules/ownership` and `libs/game-tables`, which holds its migrations.
-11. In a feature's folder, no string equals another feature's folder name or starts with that name
-    and a `/`. A joint folder named for two features may name those two. In a core package, no
-    string names any feature, outside a generated list.
+11. In a feature folder, reject strings equal to another feature's folder name or starting with that
+    name followed by `/`. Allow a joint folder to reference the two features it is named for. Allow
+    feature names in core packages only in generated lists.
 12. A string of the form `<module folder>/<word>` is a `FigureName` or a `StatName`. The type check
     misses a wrong name that sits in a `Set<string>` or a constant typed `string`.
 13. In `apps/offline`, each part handed to a start function is an imported name, a call of one, or a
@@ -134,8 +134,8 @@ allowed as well.
 2. **Nothing is left unloaded.** Each folder that isn't core exports exactly one value from
    `src/index.ts`, and is in its area's list. No folder has a name in `retired`.
 3. **The core matches `walls.json`,** as [the next section](#wallsjson) says.
-4. **A joint folder has both halves.** A test folder `a-and-b` fails without `a` or `b`. No other
-   folder's name holds `-and-`.
+4. Require both `a` and `b` for a joint folder `a-and-b`, including test folders. Reserve `-and-`
+   for joint folder names.
 5. **Outside packages are listed.** A package in `modules` or `libs` depends on no outside package
    but those under `outside` in `walls.json`. Each package that a file imports is in its own
    `package.json`.
@@ -148,16 +148,16 @@ allowed as well.
    `SavedAvatar`. The compiler compares shapes, so a copy under another name fails too. No part is
    `any`, `unknown` or `Json`, which could hide one, except in four places:
    - an entry's `stated`, which the online game [compares and never pays by](./formats.md);
-   - an entry's `body`, which each rules version shapes. The check reads the body type of every
-     entry rule in `simulation/rules` in its place;
+   - an entry's `body`, which each rules version shapes. The check reads each entry's body type
+     through the `Entries` export of `simulation/rules`;
    - the `moves` that a player asks accounts to sign, which only the ledger acts on;
    - a feature call's `input`, which the kit checks against that feature's own contract. This check
      reads that contract too.
 8. **Screens match features.** Each folder in `apps/web/src/features` is named for a feature, or for
    a group of calls in the game's or accounts' contract. Each feature's contract has such a folder.
-9. **Any feature can go.** [Remove it](./features.md#remove-a-feature) in a copy of the repo. Check
-   the generated lists, including screens and service registration. Run the type check and the tests
-   of the services, apps and core. Fail if unrelated files need edits.
+9. [Remove the feature](./features.md#remove-a-feature) in a copy of the repo. Check the generated
+   lists, including screens and service registration. Run the type check and the tests of the
+   services, apps and core. Fail if unrelated files need edits.
 10. **An example needs its feature.** Each effect has an example fight whose end or length differs
     without that effect, and one that differs when each of its stats reads 0. Each solo or online
     feature has an example that writes a row of its own.
@@ -176,10 +176,10 @@ still gives its hash, and the file's own hash never changes.
 
 ## Remove the examples
 
-In [step 41](./architecture.md#how-the-rebuild-ends), run check 9 each night on a fresh copy for
-each example. Use independent test content for the core. After each removal, verify the updated
-registration with a clean `bun install --frozen-lockfile`. Start the services, pay XP for a test
-fight and check [what still works](./architecture.md#what-the-examples-prove).
+Starting in [step 41](./architecture.md#how-the-rebuild-ends), run check 9 nightly in a fresh copy
+of the repo for each example. Use independent test content for the core. After each removal, verify
+the updated registration with a clean `bun install --frozen-lockfile`. Start the services, pay XP
+for a test fight and check [what still works](./architecture.md#what-the-examples-prove).
 
 - Remove guilds, including their screens and registration. Have two players trade. Leave the market,
   combat, ledger and avatar lifecycle untouched.
@@ -430,8 +430,8 @@ Until the switch, today's code stays beside the new:
 
 - **Its folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
   them: `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder that
-  is in `apps/web/src`, `scripts/` and `testing/` today. The walls skip a listed folder. A file
-  outside the list never imports one inside it, and the list only shrinks.
+  is in `apps/web/src`, `scripts/` and `testing/` today. The walls skip listed folders. The list
+  only shrinks. Imports from outside it are limited to the packages under `carried`.
 - **New code imports four of today's packages,** listed under `carried`: the design system, its two
   style packages and `@vers/trace`. They move out of their grouped folders at the switch.
 - **The telemetry code moves to `adapters/telemetry-otel` in this step:** logging, error reports,
@@ -455,7 +455,7 @@ Until the switch, today's code stays beside the new:
 - The overseer clears a core change. It asks the owner about each new event, ledger move or item
   field.
 - Only the owner can allow another offline difference.
-- CI plays every solo example both online and offline.
+- When [check 12 runs](#checks), CI plays every solo example both online and offline.
 
 ## Designer's calls and assumptions
 

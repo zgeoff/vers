@@ -134,7 +134,7 @@ A null `from` means new, and a null `to` means burnt. These refusals apply to th
 | ------------------ | --------------------------------------------------------------------------------------------- |
 | `already-theirs`   | A gift or a sale to the party that owns the goods                                             |
 | `cannot-trade`     | The thing doesn't trade, and a gift or a price names it                                       |
-| `craft-changed`    | The craft's revision isn't the live content's. Show the player the recipe again               |
+| `craft-changed`    | The craft revision differs from live content. Show the current recipe again                   |
 | `held`             | The item is under a hold. Release it first                                                    |
 | `hold-ended`       | This feature's hold was sold or released                                                      |
 | `id-used`          | An item or a hold had this ID before                                                          |
@@ -164,7 +164,7 @@ interface FeatureLedger {
   readItems(itemIDs: ReadonlyArray<ItemID>): Promise<ReadonlyArray<Item>>;
 }
 
-// bound to one avatar. The kit makes it for the player who called, or for the avatar of a report
+// bound to the calling avatar. Report handlers receive rows only
 interface AvatarLedger {
   readAccount(): Promise<Account>;
   // owned items, held ones included. In order of item ID, 500 at most
@@ -192,9 +192,8 @@ type GearRow = { item: Item } & (
 );
 ```
 
-These reads give what is true now. To learn what an avatar wore when it played, read the report. A
-player's page reads its goods with the game's own
-[`readGoods`](./delivery.md#what-the-device-reads).
+Read the report for gear worn during a stage. On a player's page, call the game's
+[`readGoods`](./delivery.md#what-the-device-reads) for current holdings.
 
 ### What the game's own code gets
 
@@ -283,25 +282,25 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
 
 ## Constraints
 
-**One batch:**
+**Checking a batch**
 
-- The ledger works in this order: shape, key, yeses, moves, then items in use. It answers with the
-  first refusal, and gives `in-use` only when nothing else refuses the batch.
-- Within a move, the order is: the parties, the hold or the item, who has it, its state, the terms,
-  the economies, then the counted things and the limit.
-- Signatures and craft keys are read before the transaction. The key, each yes's time, and every
-  other rule are checked inside it. When a craft key can't be read, the answer is `unknown`.
+- Check the batch shape, key, consents, moves and item use in that order. Return the first refusal.
+  Return `in-use` only after all other checks pass.
+- For each move, check the parties, hold or item, ownership, state, terms, economies, counted things
+  and limit in that order.
+- Read signatures and craft keys before the transaction. Inside it, check the batch key, consent
+  expiry and all remaining rules. Return `unknown` if reading a craft key fails.
 - Only a `done` answer uses up a key, a hold's ID or an item's ID, and only `done` writes anything.
   A quest refused by today's limit can then send the same batch tomorrow.
-- A repeat is the same key with moves whose canonical JSON is the same. Its yeses may differ, or
-  have run out.
+- Treat a batch as a repeat when its key and the canonical JSON of its moves match, even if the
+  consents differ or have expired.
 - A batch with a field that the ledger doesn't know is `malformed`, at any depth.
-- One function decides a batch from plain values: what the ledger holds, the time, and the results
-  of the ports. The tests and both ways of running the game use that function.
+- Use one function to decide a batch from ledger state, the time and port results. Call it from the
+  tests and both versions of the game.
 
-**A yes:**
+**Consent**
 
-- A yes is needed from the avatar in `burn.from`, `give.from`, `craft.by`, `hold.owner` and
+- Require consent from the avatar in `burn.from`, `give.from`, `craft.by`, `hold.owner` and
   `sell.to`. A `release` returns the item to its owner and needs no new yes.
 - The owner's yes to a `hold` is a yes to its terms, until the hold ends or a restore empties them.
 
@@ -316,10 +315,10 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
 - `readRight` returns null for a held item and for an item the avatar doesn't own.
 - Play sets each `untilMs` and refuses a stage opened under a right that has ended.
 
-**Counted things:**
+**Counted things**
 
-- [The content](./drops.md#what-the-content-says) names each one, with whether it `trades` and the
-  `most` of it that a party can have. The core names none, gold included.
+- Define each counted thing in [content](./drops.md#what-the-content-says), including gold. Set
+  whether it `trades` and the `most` a party can hold.
 - One that doesn't trade never moves between two parties. A faucet or a mint makes it for an avatar,
   and only a burn takes it away. Every other move that names it is `cannot-trade`.
 - An amount is a whole number from 1 to 1,000,000,000,000. A thing's `most` also holds halfway
@@ -331,7 +330,7 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
 - One that the live content no longer has can be burnt, and nothing else. A `mint` leaves it out.
   When the content lowers a `most`, whoever has more keeps it, and gets no more.
 
-**Items, days and economies:**
+**Items, days and economies**
 
 - A day runs from midnight to midnight UTC. A limit covers all the players of a feature together.
 - A feature with no entry in `FeatureLimits` can't call the ledger: opening its ledger throws. One
@@ -390,16 +389,16 @@ Write each of these before the rule it covers.
 | A recipe changed between the yes and the craft                           | `it refuses a craft under an older revision`                                      |
 | A player's own listed sword vanished from their inventory                | `it lists an owner's held items`                                                  |
 
-**The random run** sends 10,000 batches over 100 seeds, and checks these after each one:
+Send 10,000 batches over 100 seeds. After each batch, check these invariants.
 
 - Each item has one owner or is burnt, and has one open hold at most.
-- All of each counted thing equals what the faucets and the mints made, less what was burnt. Nobody
-  has more than its `most`.
+- For each counted thing, total balances equal faucet grants and mints minus burns. A balance never
+  rises past its `most`. A balance above a lowered limit can only fall or stay unchanged.
 - A thing that doesn't trade is with the avatar that it was made for.
 - Nobody lost goods without their live yes to that batch or a term of an open hold.
-- A refused batch changed nothing, and a repeated one gave the first answer.
+- A refusal changes nothing. A repeated batch returns the recorded reply if it already completed.
 
-These checks are a package in `testing/`, because [the blast](./verify.md) runs them too. The
+Put these checks in a package in `testing/` so [the blast](./verify.md) can run them too. The
 batches mix sales, gifts and refunds in one batch, with several counted things, bad prices, used
 IDs, two economies, two features, held and worn items, and the turn of a day. Draw most items,
 owners and holds from those that exist, and require 1,500 batches to succeed, because a run of
@@ -443,7 +442,7 @@ the run or a named test fails each time.
 
 - Orders, fees and transfers between economies. The market example sells one named item at a fixed
   price.
-- Releasing a feature's holds once it is deleted belongs to [the features design](./features.md).
+- See [feature removal](./features.md#remove-a-feature) for releasing a deleted feature's holds.
 
 ## Open questions
 
