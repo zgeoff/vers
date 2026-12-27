@@ -420,11 +420,14 @@ for the other.
 1. **Play, save and send in the simulator.** Add the package with memory ports, the first sign-in,
    the play loop, delivery, reveals, `sendAll`, `finishForUpdate` and carrying on after a restart.
    It needs the game to [take play](./delivery.md#build-steps) and
-   [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps).
+   [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps). In
+   step 8a connect the memory ports to [the browser journey](./web-app.md#build-steps) with a
+   disposable identity.
 2. **[Switch devices online](./change-device.md#build-steps).** Add switching and the version
    warning in step 13. Add support for the restored server in step 23.
-3. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
-   no player can open.
+3. **Run in a browser.** In step 16 alongside 9, run the worker and IndexedDB adapter with the
+   shared screens in isolated Playwright tests. Compare eight hours watched, away and closed.
+   Exclude crash controls from public builds.
 4. **Open the online game with no connection.** Add the service worker and its page. Test on real
    phones.
 

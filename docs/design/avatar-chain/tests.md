@@ -300,6 +300,12 @@ step 21. Use these paths in named tests before adding both backup commands to ra
 
 ### Carry the old regressions forward
 
+Pair the [web journeys](./web-app.md#build-steps) with the existing browser cases. In 8a test a lost
+delivery reply and a lost sale reply separately. At 16 span more than 100 closes and reopen before
+payment. At 22 acknowledge some and repeat payment reads. Test a server restore and repayment in 23.
+Check pending and paid totals by close ID across each transition. Run the
+[account cases](./accounts.md#tests) with real sign-in in 21.
+
 In step 8a, record the named test for each old case and its variants, what changed, and which step
 will add any missing test. Keep the earlier evidence until the replacement runs. An old simulator
 test may have passed with its guard missing. In step 15, pair each core guard with the assertion

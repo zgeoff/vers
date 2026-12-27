@@ -211,6 +211,11 @@ landed therefore can't undo the reply.
 
 ## Constraints
 
+Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each
+close. Preserve it through delivery and compaction until seen and resolved. Scope it to the active
+save and clear it on a wipe. Test a crash on both sides of the write and a second opening before
+settlement.
+
 - Every write is one transaction over all it touches. It lands whole or not at all, even when the
   code throws partway through. IndexedDB commits what was put before a throw, so its adapter aborts
   the transaction, as `runAtomicWrites` does today.

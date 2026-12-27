@@ -1,32 +1,43 @@
 # Move the live game over
 
-One pull request moves the live game to the new core and deletes what it replaces, so the two never
-run side by side. Later changes to stored play wipe every avatar, until the owner says that they're
-attached to one. Vers counts as having no players, so accounts are the only old data that is
-converted.
+Move the existing web app to the new core in one owner-approved release. Carry accounts across and
+start avatars again. Keep the production database untouched.
+
+## Retiring a path
+
+Prove the replacement with its [player journey](./web-app.md#build-steps) and carry its tests
+forward. Check imports, generated lists, running clients, deployment jobs and recovery procedures.
+Remove a path only when no caller or rollback needs it. Record what remains and why.
+
+Keep releases and CI for deployed paths until the owner authorizes a freeze or the switch. Add no
+deployment before the trial in step 24. Keep live gameplay unchanged. Review the integrated app with
+the owner before step 25.
 
 ## The switch
 
-Merge it once [the blast](./verify.md#the-blast) has passed its bar, the owner would rather play the
-new game, and the five services have been tried with their files, copies and alerts.
+After steps 15, 17, 19, 20, 22, 23 and 24, run [the blast](./verify.md#the-blast) on the final
+commit. Require 9,000 passing runs and the owner's explicit approval to merge the switch pull
+request.
 
 1. Before the merge, the owner publishes the first content with activities, which today's game
    ignores.
-2. [Copy each account](#copying-todays-accounts) into `accounts.db`, just before the accounts
-   service first starts on that file. No avatar moves.
+2. Stop account writes during the switch. [Copy each account](#copying-todays-accounts) into
+   `accounts.db`, just before the accounts service first starts on that file. If verification fails,
+   stop before routing traffic.
 3. Start the five services, and point the web service at the `game`, `features` and `accounts`
    services. These screens work on the new core: the map, the start panel, the fight, its result,
    the rewards list, the avatar, the list of avatars, the shop, sign-in and sign-out. The rewards
    list reads [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
-4. Delete the `-old` services and their contracts, today's engine, `@vers/idle-client`, the Postgres
-   code and the old deploy steps. Move the load harness, the QA commands and the browser tests to
-   the new calls. Delete [the old boundary rules](./walls.md#what-replaces-the-old-boundary-rules)
-   too. On Fly, destroy the old replay service's app with its hourly job, and each app that keeps an
-   older version of it.
+4. Move the load harness, QA commands and browser tests to the new calls. Apply
+   [the retirement check](#retiring-a-path) to remaining old services, contracts, idle code,
+   Postgres clients, deploy steps and
+   [boundary checks](./walls.md#what-replaces-the-old-boundary-rules).
 5. Have the new app delete the old game's database in the browser.
 6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 
-The old Postgres database stays as it is. The owner deletes it when they no longer want it.
+After release, sign in with a copied account and a new account. Fight, sell and reload with each.
+Check that no caller uses a retired path. Fix failures with another release. Removing
+infrastructure, including replay apps and jobs, requires separate owner approval.
 
 ## Copying today's accounts
 

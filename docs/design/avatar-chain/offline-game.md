@@ -32,7 +32,7 @@ flowchart LR
 - Keep the previous save and its device play together for recovery. Apply already released wipes to
   a copy. Once preservation starts, add no new wipe.
 - Follow the [wipe rule](./switch.md#wiping-saved-avatars) on both sides. Only the owner sets
-  `KEEPS_AVATARS`. Publishing the real screens changes nothing about that choice.
+  `KEEPS_AVATARS`.
 
 ## Contracts
 
@@ -161,7 +161,7 @@ record to select the build that opens the save, even after a service worker chan
 - Stop repeats, advancing the plan number when it changes. Preserve the player's choice after a
   defeat. Checkpoint the finished copy before computing
   [the file lengths and hashes](./sqlite.md#the-offline-save). Keep the same gzip format from the
-  first plain page. Only `ready` gives the page a file.
+  first shared build. Only `ready` gives the page a file.
 - Start a deadline on the tap, before any queue or write. On expiry at any point, `no-answer`, a
   failed copy or unconfirmed settlement, return `refused`. Tell the player the backup failed and
   offer Retry. Give no file, discard the attempt's copies and ignore late replies to that attempt.
@@ -265,11 +265,12 @@ including workers started later. Check that no request reaches the server.
 
 With **step 9**, run [SQLite's cases](./sqlite.md#tests),
 [the takeover test](./change-device.md#build-steps) and
-[the portable save tests](#portable-save-tests) on the plain page. Use two local builds to test
-upgrades.
+[the portable save tests](#portable-save-tests) on
+[the shared fight, rewards and shop screens](./web-app.md#build-steps) through `@vers/web/screens`.
+Keep account imports out. Use two local builds to test upgrades.
 
 1. **Step 11, after 10.** Before publishing, run [the update tests](#update-tests) with the first
-   build and a local successor. Publish step 9's plain page with step 10's placeholders, the
+   build and a local successor. Publish step 9's shared views with step 10's placeholders, the
    warnings, [save controls](#loading-the-copy) and [update checks](#an-offline-update). Run
    [the offline target](./verify.md#the-commands). Visit the published address once in a fresh
    profile. Wait for the whole build, close the browser, cut the network and reopen. Create a
@@ -295,11 +296,11 @@ upgrades.
      Reconnect and reload. In Playwright, also drop the reply after the server stores the links and
      retry them. In every run check one reward, one XP grant and the expected goods per close.
 
-3. **Step 26, after 11, 17 and 22.** Put step 22's solo screens in the offline app through
-   `@vers/web/screens`. Connect the save controls and updates. Use step 16's IndexedDB adapter for
-   unsent play in the first offline build published after step 16 and every later build. If step 11
-   used memory, open its save from the game's last stored link. Repeat the update and portable save
-   tests with the published builds and run [the device cases](./device.md#tests).
+3. **Step 26, after 11, 17 and 22.** Publish the remaining shared solo screens. Connect the save
+   controls and updates. Use step 16's IndexedDB adapter for unsent play in the first offline build
+   published after step 16 and every later build. If step 11 used memory, open its save from the
+   game's last stored link. Repeat the update and portable save tests with the published builds and
+   run [the device cases](./device.md#tests).
 
 ### Update tests
 

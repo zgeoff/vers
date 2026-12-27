@@ -409,7 +409,7 @@ Plant at least these:
 ## What replaces the old boundary rules
 
 These lines of `AGENTS.md` change in the pull request that adds the folders. The owner reads them
-before the merge. Until the switch, the old lines stay beside them, marked for the old packages.
+before the merge. Keep the old rules while any package still needs them.
 
 | Today                                                                 | Becomes                                                                          |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -439,11 +439,12 @@ push". The rules themselves stay here and in the messages.
 2. **With the first effect,** add checks 10 and 11. **With the first solo feature,** add check 9,
    and the half of the runner that plays examples online, which check 10 needs for a feature.
 3. **With the offline game,** add the runner's offline half and check 12.
-4. **At the switch,** delete the old packages, `bun run boundaries` and its tags.
+4. **At the switch,** check [remaining callers](./switch.md#retiring-a-path). Remove
+   `bun run boundaries`, its tags and CI job only after the last legacy package retires.
 
 Until the switch, today's code stays beside the new:
 
-- **Its folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
+- **Legacy folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
   them: `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder that
   is in `apps/web/src`, `scripts/` and `testing/` today. The walls skip listed folders. The list
   only shrinks. Imports from outside it are limited to the packages under `carried`.
@@ -461,8 +462,10 @@ Until the switch, today's code stays beside the new:
   keep their names, and `contracts/replay` stays today's contract. The new code has its final names
   from the start.
 - **In `apps/web`, new code goes in `src/features`, `src/shared`, `src/fight` and
-  `src/forwarding`,** which don't exist yet. The last one passes calls on to the services. The old
-  routes stay until the switch, and no new screen has a route in the live app before then.
+  `src/forwarding`.** Keep [preview selection](./web-app.md#constraints) in web startup. Move
+  reusable views into checked folders before sharing them. Never extend `old` or `carried` for a
+  preview. The web app imports neither the workshop nor testing code. Keep live routes on the
+  deployed game until the switch.
 
 ## Decisions
 

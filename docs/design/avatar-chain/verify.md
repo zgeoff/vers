@@ -316,6 +316,10 @@ keeps an item whose agent failed to start, and Stu sees it. A missed run stops n
 
 ## Check the workshop
 
+Compare [fight 14](./web-app.md#fight-14-in-step-22a) in the browser against the command output in
+22a. Keep the simulator checks from 8a onward. Test the actual page separately because the simulator
+omits web forwarding and rendering.
+
 ```sh
 bun verify use --target workshop
 bun verify attach
