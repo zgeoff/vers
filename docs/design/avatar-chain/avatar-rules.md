@@ -77,9 +77,10 @@ const build = pickBuild(content, core.xp);
 ```
 
 In step 4, `pickBuild` combines the level's [stat lines](./engine-effects.md) with the starting
-weapon's lines and skill from the avatar rules. Keep these defaults together in replaceable data.
-The starting weapon has no ledger item or item definition. Core tests supply their own defaults. In
-step 29, use [stored lines](./architecture.md#items-and-the-ledger) for equipped gear.
+weapon's lines and skill. Keep these replaceable defaults inside the
+[versioned rules](./rules-versions.md#what-a-version-covers). The starter needs no ledger item or
+content field. Core tests supply their own defaults. In step 29, use
+[stored lines](./architecture.md#items-and-the-ledger) for equipped gear.
 
 ### One rule
 
@@ -149,8 +150,8 @@ type RefusalReason =
   | 'unknown-activity'
   | 'not-revealed'
   | 'not-reachable'
-  | 'build-differs' // the build or the condition
-  | 'stage-not-open'
+  | 'build-differs' // compare build and condition as canonical JSON, including array order
+  | 'stage-not-open' // no open stage or the wrong stageID
   | 'stage-version-differs'
   | 'stage-not-over';
 ```
@@ -276,8 +277,8 @@ and loses nothing. The build that opened the fight decides the pay.
 - A stage pays once. Only `close-stage` pays, and it clears `openStage`.
 - The build that opened the stage decides its XP, its losses and its drops. A change made while it
   is open counts from the next one.
-- When the stage had ended by the claimed time, the close pays and charges by its real end.
-  Otherwise the body must say `left`.
+- When the stage has ended by the claimed time, charge and pay at its actual end, even if the claim
+  goes past `maximumMs`. Otherwise the body must say `left`.
 - Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts after
   a defeat, and not after leaving. The figures follow what the fight pays, so a quest counts no kill
   that the player wasn't paid for.
@@ -304,8 +305,10 @@ and loses nothing. The build that opened the fight decides the pay.
 
 **The state:**
 
-- XP stays from 0 to 1,000,000,000,000. Every other number is a safe integer of at least 0, except
-  where a type's comment is narrower.
+- Limit stored XP to 0 through 1,000,000,000,000. On defeat, add kill XP and subtract the rounded
+  loss before applying the limit. Starting 5 XP below the cap, earning 10 and losing 1 leaves the
+  avatar at the cap.
+- Every other number is a safe integer of at least 0, except where a type's comment is narrower.
 - The core never gains a field for one system, such as a quest or a class. A new system adds its own
   kind of record, and its own kind of entry when the player makes a choice.
 
@@ -368,6 +371,8 @@ from [the formats](./formats.md) without waiting for the stage. Integrate
 ## Builder decides
 
 - The file layout, how the types above fit `Json`, and how the table avoids a type assertion.
+- Use the [example fight](./engine-effects.md#an-example-fight) for test attacks. Keep each
+  placeholder's damage and interval on its skill. Leave tuning for the owner.
 
 ## Out of scope
 

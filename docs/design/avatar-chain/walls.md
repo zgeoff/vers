@@ -182,6 +182,9 @@ of the repo for each example. Use independent test content for the core. After e
 the updated registration with a clean `bun install --frozen-lockfile`. Start the services, pay XP
 for a test fight and check [what still works](./architecture.md#what-the-examples-prove).
 
+- Remove the shop after the first online and offline sales in step 9. Check XP and drops in both
+  games. Repeat this check in the nightly run.
+- Remove the board. Verify that play still pays XP and quests count kills.
 - Remove guilds, including their screens and registration. Have two players trade. Leave the market,
   combat, ledger and avatar lifecycle untouched.
 - Remove the market in another copy. Invite a player to a guild and accept the invitation.

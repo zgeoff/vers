@@ -233,7 +233,8 @@ CREATE TABLE feature_rows (feature TEXT NOT NULL, avatar_id TEXT NOT NULL, id TE
   row TEXT NOT NULL, PRIMARY KEY (feature, avatar_id, id)) STRICT;
 ```
 
-A feature writes no SQL and no migration, so two agents never edit one list of migrations.
+Only the kit writes SQL or migrations. Keep shared rows separate from every avatar's private rows,
+even when their IDs match.
 
 ### Asking for a yes, and the screen's side
 
@@ -342,7 +343,7 @@ the feature's row. A feature that holds items also releases each hold whose term
 | Case                                                                | What must hold                                             |
 | ------------------------------------------------------------------- | ---------------------------------------------------------- |
 | The shop buys a drop, online and offline                            | One item is burnt, 20 gold is paid, and the rows are equal |
-| A second tab asks at a new price before retry of a completed sale   | The first answer comes back, and nothing is paid twice     |
+| A sale reply is lost. A second tab asks after a price change        | Retry returns the first answer without paying again        |
 | A yes for another item, another price or another feature            | `needs-yes`, and nothing moves                             |
 | The day's gold runs out in the middle of two sales                  | The second is refused, and its item stays                  |
 | The features service is killed before and after the ledger's answer | One sale, once the screen sends it again                   |

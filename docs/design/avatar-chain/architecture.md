@@ -1,8 +1,9 @@
 # How vers fits together
 
-The player's device plays the game and records each choice. Online, the server replays each fight
-and pays only for a match. Build the mechanisms and tools that keep play reproducible, ownership
-exact and features independent. Follow this page wherever the designs disagree.
+The player's device plays the game and records each choice. Online, the [server](#the-services)
+replays each fight and pays only for a match. Build the mechanisms and tools that keep play
+reproducible, ownership exact and features independent. Follow this page wherever the designs
+disagree.
 
 ## What the examples prove
 
@@ -11,21 +12,21 @@ it. Keep placeholder names, numbers and game choices in the feature or replaceab
 code only when a current example needs it. Keep existing core types and operations until the owner
 audits them, even when an example leaves them unused.
 
-| Mechanism                             | Smallest example                                                                                         | After removal                                                                |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Effects react to fight events         | Make one wolf bleed. Add another ailment independently in step 10.                                       | Each effect works without the other. Plain hits still land.                  |
-| A signed batch pays once              | Sell a drop to the shop for gold online and completely offline.                                          | Fights still pay XP and mint drops.                                          |
-| Content sets skill timing and damage  | Give a fighter two skills that take turns and a wolf one of them.                                        | A fighter with one skill still attacks on time.                              |
-| Build choices reach replay            | Equip a sword and body armour, choose one skill and change gear mid-fight while disconnected.            | The starting build still fights and earns XP.                                |
-| A craft replaces an item once         | Pay to add one modifier in an empty slot. Retry the craft.                                               | Existing gear keeps its stats and can change hands.                          |
-| Quests read settled reports           | Count 5 kills for one quest and 10 for another.                                                          | Settlement still writes reports.                                             |
-| Consent covers a whole hand-in        | Turn in 5 settled wolf claws once. Refuse 4 or an unverified drop.                                       | Other counts still drop and move.                                            |
-| A mark controls a drop                | Take the hunt, then hand in one wolf head and burn the mark with it.                                     | Ordinary drops still pay.                                                    |
-| A run carries progress between stages | Fight three stages with more wolves each time. Change weapons at a break and continue on another device. | One-stage fights still settle once.                                          |
-| Players transfer ownership by consent | Give another player one settled item. Refuse self-found avatars and unsettled loot.                      | The shop still buys items.                                                   |
-| A hold settles competing claims       | List one item at a fixed price, browse and buy it, or withdraw it unsold.                                | Guild invitations still work.                                                |
-| Members share state and permissions   | Create a guild, invite, decline or accept, list members, transfer leadership, leave and disband.         | Two players still trade. Combat and avatar creation and deletion still work. |
-| Reports reproduce a ranking           | Rank avatars on one XP board. Rebuild the same order from settled reports alone.                         | XP still settles and quests still count kills.                               |
+| Mechanism                             | Smallest example                                                                                           | After removal                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Effects react to fight events         | Make one wolf bleed. Add another ailment independently in step 10.                                         | Each effect works without the other. Plain hits still land.                  |
+| A signed batch pays once              | Sell a drop to the shop for gold online and completely offline.                                            | Fights still pay XP and mint drops.                                          |
+| Content sets skill timing and damage  | Give a fighter two skills that take turns and a wolf one of them.                                          | A fighter with one skill still attacks on time.                              |
+| Build choices reach replay            | In step 29, equip a sword and body armour, choose one skill and change gear offline mid-fight.             | The starting build still fights and earns XP.                                |
+| A craft replaces an item once         | Pay to add one modifier in an empty slot. Retry the craft.                                                 | Existing gear keeps its stats and can change hands.                          |
+| Quests read settled reports           | Count 5 kills for one quest and 10 for another.                                                            | Settlement still writes reports.                                             |
+| Consent covers a whole hand-in        | Turn in 5 settled wolf claws once. Refuse 4 or an unverified drop.                                         | Other counts still drop and move.                                            |
+| A mark controls a drop                | Take the hunt, then hand in one wolf head and burn the mark with it.                                       | Ordinary drops still pay.                                                    |
+| A run carries progress between stages | Step 33 adds three stages with more wolves each time. Change weapons at a break. Resume on another device. | One-stage fights still settle once.                                          |
+| Players transfer ownership by consent | Give another player one settled item. Refuse self-found avatars and unsettled loot.                        | The shop still buys items.                                                   |
+| A hold settles competing claims       | List one item at a fixed price, browse and buy it, or withdraw it unsold.                                  | Guild invitations still work.                                                |
+| Members share state and permissions   | Create a guild, invite, decline or accept, list members, transfer leadership, leave and disband.           | Two players still trade. Combat and avatar creation and deletion still work. |
+| Reports reproduce a ranking           | Rebuild one [XP board](./reports.md#the-xp-trial) from the trial's captured play reports.                  | XP still settles and quests still count kills.                               |
 
 - Define the weapon and body armour slots in replaceable content. Keep layout and fit rules outside
   the fight engine, ledger and replay. Both sides use the chosen skill and
@@ -139,6 +140,8 @@ if (proof.kind !== 'proved' && proof.kind !== 'differs') return proof; // it wai
 return owners.run(avatarID, (tx) => {
   if (!tx.play.isNext(entry.id, settled.entryID)) return 'moved'; // settled, or voided by a sign-out
   if (proof.kind === 'differs') return tx.play.hold(entry, proof); // kept, and an agent is told
+  const fault = checkReportFigures(proof.figures);
+  if (fault) return tx.play.hold(entry, fault); // keep the entry unpaid for repair
   const worn = readWorn(settled); // gear at stage open, empty until step 29
   tx.play.settle(entry, proof); // the entry, its XP and the level
   const paid = pickPaidDrops(proof.drops, tx.ledger.readAccount(avatarID)); // without lost marks
@@ -235,8 +238,8 @@ type FightEvent =
   | { kind: 'woke' }; // your own timer went off
 ```
 
-- Each feature report names its triggering report. Only the service sets the time and gear, which it
-  copies for the same avatar. Play settles in the order the avatar played.
+- A feature report copies the triggering report's avatar, time and gear. Play settles in the order
+  the avatar played.
 - **An effect acts through one move,** `hurt`, and reads stats of its own.
 - **The first engine has one kind of damage, one pool of life and stats that add up.** Defer the
   [full damage model](./engine-effects.md#where-later-mechanics-fit). Damage over time does not

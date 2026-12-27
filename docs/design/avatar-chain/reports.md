@@ -108,8 +108,10 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 **When a report is written:**
 
 - Settling an entry that closes a stage adds one report. No other entry adds one.
-- `playedAtMs` is the entry's `deviceAtMs`. When it is before the avatar's last report, take that
-  one's time. When it is after the time that the entry landed, take the time that it landed.
+- Record landing times in order per avatar, even across restarts. If the clock moves back, reuse the
+  last landing time until it catches up. Clamp `deviceAtMs` between the previous play report's time
+  and this entry's landing time to get `playedAtMs`. Keep the last play report's number and time
+  after pruning.
 - Leave [marks and drops](./drops.md) out of reports.
 - A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
   that the server had stored before then never counts, because its time is no later than when it
@@ -123,20 +125,29 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - In the settlement transaction, copy all proof figures in order into a new array. Append one
   `play/xp` figure with the avatar's settled XP total as `amount` and its immutable economy from the
   ledger account as `subject`. Leave the proof unchanged.
-- If a proof exceeds the limit or includes `play/xp`, roll back settlement and report the fault.
-  [Retry on the same schedule as a stopped replay](./proving.md#constraints). Never truncate the
-  figures.
-- Before step 37, specify the trial in `ladders-and-seasons.md`. In the board's
+- Check a proof only while its entry is still next. If it exceeds the limit or includes `play/xp`,
+  [hold the entry](./proving.md#held-avatars) before paying or writing a report. Never truncate the
+  figures. Record the figure fault and alert the operator. After repair, `bun holds retry` rechecks
+  the entry. Keep the unpaid entry on a failed retry.
+
+### The XP trial
+
+- Before step 37, specify the board's feature ID, route and screen in `ladders-and-seasons.md`. Show
+  the order returned by `listScores()`. In the board's
   [shared rows](./features.md#shared-rows-online), save one score per reporting avatar, keyed by ID.
   Use only `play/xp` from the `play` stream. Keep the economy and total from the highest report
-  number, even after a loss or a fall to zero. Never sum the totals.
+  number, even after a loss or a fall to zero. Never sum the totals. A missing or duplicate XP
+  figure in a play report is a fault. Throw before advancing the cursor.
 - For the trial, `listScores()` returns all `{ avatarID, xp }` pairs in the calling avatar's ledger
   economy, highest XP first, then avatar ID in ascending byte order. Include every reporting ID,
   even after deletion. Neither arrival time nor current profile data affects ties or membership. A
-  self-found avatar sees only its own score.
+  self-found avatar sees only its own score. Use the [two-economy fixture](./avatars.md#its-economy)
+  in step 38.
 - Start the board before the first test fight. Capture its input reports in the test before pruning.
   Replay them into an empty board and compare the order and scores, including a dormant avatar, a
   tie, a defeat and late play. Leave production retention unchanged.
+
+### Delivery and retention
 
 **Copying from the game:**
 
@@ -180,12 +191,13 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 | Case                                                               | What must hold                                                             |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | 199 proof figures and a settled total of zero                      | All 199 in order, then one zero XP figure. The proof is unchanged          |
-| 200 proof figures or a proof containing `play/xp`                  | Settlement fails visibly. No writes or changes to the proof                |
+| 200 proof figures or a proof containing `play/xp`                  | Hold before payment. After repair, retry pays once. Keep the proof intact  |
 | No proof figures                                                   | The report contains only the settled XP figure                             |
 | Reports 1, 2 and 3 have equal times and XP totals of 8, 5 and 0    | The score falls to 5, then 0. Rebuilding gives the same result             |
 | The features service is killed at each save of a pass              | Each report counts once                                                    |
 | A page's reply is lost, and the page comes again                   | Each report counts once                                                    |
 | `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on             |
+| The game restarts with its clock behind after pruning              | Landing and report times stay in order. Report numbers continue            |
 | A quest finishes in the same batch as five more fights             | One `quest/finished`, with the time and gear of the fight that finished it |
 | A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
 | A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
@@ -196,11 +208,11 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 
 ## Build steps
 
-1. Write play's reports in the stage settlement transaction. Serve `readReports`.
+1. From the first settlement in step 8, write `play/xp` in every play report. Serve `readReports`.
 2. Copy and deliver reports through the kit. Use a test feature that counts kills.
 3. Add feature reports with the first quest and a joint folder used only in tests.
 
-Steps 1 and 2 come when the online game first pays for a fight.
+Build the reader in step 8 alongside the first shop sale.
 
 ## Designer's calls and assumptions
 
