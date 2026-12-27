@@ -6,6 +6,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@vers/bleeding": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/fight": "workspace:*",
