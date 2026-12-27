@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'bun:test';
+import { ORPCError } from '@orpc/client';
 import { createId } from '@paralleldrive/cuid2';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { sessionContract } from '@vers/contract-session';
@@ -7,8 +8,10 @@ import * as db from '@vers/mock-services/db';
 import * as jose from 'jose';
 import type { HttpResponseResolver } from 'msw';
 import { HttpResponse, http } from 'msw';
+import invariant from 'tiny-invariant';
 import { network } from '../../mocks/network';
 import { withRequestContext } from '../../test-utils/with-request-context';
+import { readAuthSession } from '../auth/read-auth-session';
 import { loadSessionActor } from './load-session-actor';
 import { SERVICE_URLS } from './service-urls';
 
@@ -149,6 +152,8 @@ test('it signs out for an expired access token whose subject is not the cookie u
 test('it reports superseded for a fresh access token whose session row is gone, and keeps only a record of that session in the cookie', async () => {
   const userID = createId();
 
+  const expires = new Date(Date.now() + 60_000).toISOString();
+
   const accessToken = await createTestAccessToken(userID);
 
   const outcome = await withRequestContext(
@@ -156,6 +161,33 @@ test('it reports superseded for a fresh access token whose session row is gone, 
       cookies: {
         en_session: {
           accessToken,
+          expires,
+          refreshToken: 'refresh-1',
+          sessionID: 'evicted-session',
+          userID,
+        },
+      },
+    },
+    async () => [await loadSessionActor(), await readAuthSession()] as const,
+  );
+
+  expect(outcome.value).toStrictEqual([
+    { kind: 'superseded' },
+    { expires, supersededSessionID: 'evicted-session' },
+  ]);
+});
+
+test('it seals the record of a taken-over session for no longer than the session had left', async () => {
+  const userID = createId();
+
+  const accessToken = await createTestAccessToken(userID);
+
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken,
+          expires: new Date(Date.now() + 60_000).toISOString(),
           refreshToken: 'refresh-1',
           sessionID: 'evicted-session',
           userID,
@@ -165,8 +197,11 @@ test('it reports superseded for a fresh access token whose session row is gone, 
     () => loadSessionActor(),
   );
 
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+  const maxAge = outcome.setCookies.get('en_session')?.options?.maxAge;
+
+  invariant(maxAge !== undefined, 'the record is sealed with a lifetime');
+
+  expect(maxAge).toBeLessThanOrEqual(60);
 });
 
 test('it reports superseded with no network call for a cookie that holds only a taken-over session', async () => {
@@ -176,11 +211,14 @@ test('it reports superseded with no network call for a cookie that holds only a 
 
   const outcome = await withRequestContext(
     { cookies: { en_session: { supersededSessionID: 'evicted-session' } } },
-    () => loadSessionActor(),
+    async () => [await loadSessionActor(), await readAuthSession()] as const,
   );
 
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+  expect(outcome.value).toStrictEqual([
+    { kind: 'superseded' },
+    { supersededSessionID: 'evicted-session' },
+  ]);
+
   expect(resolver).not.toHaveBeenCalled();
 });
 
@@ -300,14 +338,34 @@ test('it reports superseded when the refresh finds no row to rotate', async () =
         },
       },
     },
-    () => loadSessionActor(),
+    async () => [await loadSessionActor(), await readAuthSession()] as const,
   );
 
-  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
+  expect(outcome.value).toStrictEqual([
+    { kind: 'superseded' },
+    { supersededSessionID: 'session-with-no-matching-row' },
+  ]);
+});
 
-  expect(outcome.cookies['en_session']).toStrictEqual({
-    supersededSessionID: 'session-with-no-matching-row',
-  });
+test('it signs out without superseding when the refresh finds no row once the stored expiry has passed', async () => {
+  const staleAccessToken = await createTestAccessToken('some-user', '-1s');
+
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken: staleAccessToken,
+          expires: new Date(Date.now() - 1000).toISOString(),
+          refreshToken: 'refresh-1',
+          sessionID: 'session-an-expiry-removed',
+          userID: 'some-user',
+        },
+      },
+    },
+    async () => [await loadSessionActor(), await readAuthSession()] as const,
+  );
+
+  expect(outcome.value).toStrictEqual([{ kind: 'signed-out' }, {}]);
 });
 
 test('it signs out without superseding when the session reached its own expiry', async () => {
@@ -334,6 +392,40 @@ test('it signs out without superseding when the session reached its own expiry',
 
   expect(outcome.value).toStrictEqual({ kind: 'signed-out' });
   expect(outcome.cookies['en_session']).toBeUndefined();
+});
+
+test('it signs out without superseding when the refresh finds the refresh token reused', async () => {
+  const session = await db.sessionCollection.create({ refreshToken: 'refresh-2' });
+  const staleAccessToken = await createTestAccessToken(session.userID, '-1s');
+
+  const mockSession = buildContractMock({
+    baseUrl: SERVICE_URLS.session,
+    contract: sessionContract,
+    resolveContext: resolveSessionContext,
+  });
+
+  network.use(
+    mockSession.refreshTokens.handler(() => {
+      throw new ORPCError('REFRESH_TOKEN_REUSED', { data: {} });
+    }),
+  );
+
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken: staleAccessToken,
+          expires: new Date(Date.now() + 60_000).toISOString(),
+          refreshToken: 'refresh-1',
+          sessionID: session.id,
+          userID: session.userID,
+        },
+      },
+    },
+    async () => [await loadSessionActor(), await readAuthSession()] as const,
+  );
+
+  expect(outcome.value).toStrictEqual([{ kind: 'signed-out' }, {}]);
 });
 
 test('it fails the call and keeps the cookie when the refresh errors without a verdict on the session', async () => {

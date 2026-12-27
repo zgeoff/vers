@@ -51,10 +51,14 @@ publishes both, and a refresh token is matched against the session row rather th
 signature, so a rotation never invalidates a live session. A service token can outlive its session
 by its own short lifetime, so the edge re-confirms the session still exists when resolving the
 caller with a fresh access token, and an evicted device is signed out the next time the edge
-resolves its session. The edge then replaces the cookie's tokens with the id of the evicted session,
-and answers every later RPC call from that browser, the tab's and the writer worker's alike, with
-the session-superseded header. A redirect to login keeps that record. The next sign-in's tokens
-replace it, and a deliberate sign-out clears it.
+resolves its session.
+
+When the edge finds a session's row gone before the session's stored expiry, it replaces the
+cookie's tokens with the id of the evicted session, and answers every later RPC call from that
+browser, the tab's and the writer worker's alike, with the session-superseded header. The record
+lives no longer than the session it replaces. A redirect to login keeps it, the next sign-in's
+tokens replace it, and a deliberate sign-out clears it. A reused refresh token and a row gone after
+the stored expiry both read as signed out, with no record and no header.
 
 The session cookie is httpOnly, same-site lax, secure in production, and sealed by an app secret
 with iron-session. Each write seals the cookie for the time left until the session's stored expiry,

@@ -21,13 +21,13 @@ export async function updateAuthSession(
     readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS),
   );
 
-  // the record of a taken-over session goes with any write: a write stores a live session's tokens,
-  // and a stale record would read a later expiry of that session as another takeover
   const { supersededSessionID: _superseded, ...current } = parseAuthSessionData(session);
   const expires = opts?.expiresAt?.toISOString() ?? current.expires;
 
+  // a record of a taken-over session replaces the session's tokens, and a write of tokens drops the
+  // record, so the cookie never holds a live session and a takeover at once
   const data: AuthSessionData = {
-    ...current,
+    ...(update.supersededSessionID === undefined && current),
     ...update,
     ...(expires !== undefined && { expires }),
   };

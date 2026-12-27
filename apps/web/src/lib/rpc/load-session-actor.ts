@@ -3,7 +3,6 @@ import { getRequest } from '@tanstack/react-start/server';
 import { readAuthSession } from '../auth/read-auth-session';
 import { removeAuthSession } from '../auth/remove-auth-session';
 import { updateAuthSession } from '../auth/update-auth-session';
-import { writeSupersededAuthSession } from '../auth/write-superseded-auth-session';
 import { sessionExistenceClient } from './clients/session-existence-client';
 import { sessionRefreshClient } from './clients/session-refresh-client';
 import { verifyAccessToken } from './verify-access-token';
@@ -43,9 +42,7 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
     // the row is gone while the token this call carries is still valid: only a deletion does that,
     // never an expiry, which leaves the row in place for the refresh path below to judge
     if (!stillExists) {
-      await writeSupersededAuthSession(session.sessionID);
-
-      return { kind: 'superseded' };
+      return updateSupersededSession(session.sessionID);
     }
 
     return { kind: 'actor', sessionID: session.sessionID, userID: session.userID };
@@ -60,9 +57,7 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
   }
 
   if (refreshed === 'superseded') {
-    await writeSupersededAuthSession(session.sessionID);
-
-    return { kind: 'superseded' };
+    return updateSupersededSession(session.sessionID);
   }
 
   await updateAuthSession({
@@ -101,6 +96,15 @@ async function readSessionStillExists(sessionID: string, userID: string): Promis
   );
 
   return row !== null && row.userID === userID;
+}
+
+// the tab and the worker share the cookie, so clearing it told only the first call of a takeover;
+// the record in its place marks each later call from the browser too. A row gone once the stored
+// expiry has passed, where the update keeps nothing, may be one an expiry removed: signed out.
+async function updateSupersededSession(sessionID: string): Promise<SessionActorOutcome> {
+  const stored = await updateAuthSession({ supersededSessionID: sessionID });
+
+  return stored.supersededSessionID === undefined ? { kind: 'signed-out' } : { kind: 'superseded' };
 }
 
 interface RefreshedTokens {
@@ -147,8 +151,10 @@ async function runRefresh(
     return tokens;
   }
 
+  // only a missing row reads as a takeover: a reused refresh token revokes a session this browser
+  // still held, such as one whose rotation answer was lost, so its offline work is kept
   if (isDefinedError(error)) {
-    return error.code === 'SESSION_EXPIRED' ? 'expired' : 'superseded';
+    return error.code === 'NOT_FOUND' ? 'superseded' : 'expired';
   }
 
   throw error;
