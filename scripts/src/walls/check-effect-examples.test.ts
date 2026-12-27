@@ -108,3 +108,45 @@ test.each([0, 1, 2])(
     });
   },
 );
+
+test.each([
+  { ids: ['a', 'b'], changed: 'ba', traceOnly: true },
+  { ids: ['a', 'b', 'c', 'd'], changed: 'bdac', traceOnly: true },
+  { ids: ['a', 'b', 'c', 'd', 'e'], changed: 'acbde', traceOnly: false },
+  { ids: ['a', 'b', 'c', 'd', 'e'], changed: 'abdce', traceOnly: false },
+  { ids: ['a', 'b', 'c', 'd', 'e', 'f'], changed: 'acdbef', traceOnly: true },
+])('it detects a change confined to $changed', (row) => {
+  const example = buildExampleFight({
+    name: 'order',
+    avatar: [],
+    waves: [[{ kind: 'wolf', lines: [] }]],
+  });
+
+  const groups = row.ids.map((id) => ({
+    effect: defineEffect({ id, stats: [`${id}/damage`], start: 0, react: () => null }),
+    examples: id === 'a' ? [example] : [],
+  }));
+
+  const faults = checkEffectExamples(groups, (effects, input, options) => {
+    const swapped = effects.map((effect) => effect.id).join('') === row.changed;
+
+    const stage = createStage(effects, input, {
+      onMoment: (moment) => {
+        const observed = swapped && row.traceOnly ? { ...moment, atUs: moment.atUs + 1 } : moment;
+
+        options?.onMoment?.(observed);
+      },
+    });
+
+    return {
+      ...stage,
+      readOutcome: () =>
+        swapped && !row.traceOnly ? { ...stage.readOutcome(), atMs: 1 } : stage.readOutcome(),
+    };
+  });
+
+  expect(faults).toContainEqual({
+    check: 11,
+    message: 'a example "order" changed when the effects were shuffled. Sort by effect ID.',
+  });
+});

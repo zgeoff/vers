@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { CreateStage, FightEffect, FighterSetup, StageInput } from '@vers/fight';
+import type { CreateStage, FightEffect, FightMoment, FighterSetup, StageInput } from '@vers/fight';
 import type { EffectExamples, Fault } from './types';
 
 export function checkEffectExamples(
@@ -11,10 +11,17 @@ export function checkEffectExamples(
   const faults: Array<Fault> = [];
 
   const play = (list: ReadonlyArray<FightEffect>, input: StageInput) => {
-    const stage = createStage(list, input);
+    const moments: Array<FightMoment> = [];
+
+    const stage = createStage(list, input, {
+      onMoment: (moment) => {
+        moments.push(moment);
+      },
+    });
+
     const steps = stage.advance(input.maximumMs);
 
-    return { steps, outcome: stage.readOutcome(), snapshot: stage.readSnapshot() };
+    return { moments, steps, outcome: stage.readOutcome(), snapshot: stage.readSnapshot() };
   };
 
   for (const group of groups) {
@@ -28,16 +35,22 @@ export function checkEffectExamples(
     for (const example of group.examples) {
       const original = play(effects, example.input);
 
-      const differs = (result: ReturnType<typeof play>) =>
-        result.outcome.end !== original.outcome.end ||
-        result.outcome.atMs !== original.outcome.atMs;
+      const differs = (list: ReadonlyArray<FightEffect>, input: StageInput) => {
+        const stage = createStage(list, input);
 
-      if (differs(play(without, example.input))) {
+        stage.advance(input.maximumMs);
+
+        const outcome = stage.readOutcome();
+
+        return outcome.end !== original.outcome.end || outcome.atMs !== original.outcome.atMs;
+      };
+
+      if (differs(without, example.input)) {
         needed = true;
       }
 
       for (const stat of unused) {
-        if (differs(play(effects, zeroStat(example.input, stat)))) {
+        if (differs(effects, zeroStat(example.input, stat))) {
           unused.delete(stat);
         }
       }
@@ -69,19 +82,47 @@ export function checkEffectExamples(
 }
 
 function buildOrders(effects: Array<FightEffect>): Array<Array<FightEffect>> {
-  if (effects.length > 4) {
-    return [effects.toReversed(), [...effects.slice(1), ...effects.slice(0, 1)]];
+  const fourth = effects.at(3);
+
+  if (effects.length === 4 && fourth) {
+    return buildOrders(effects.slice(0, 3)).flatMap((order) =>
+      [0, 1, 2, 3].map((index) => order.toSpliced(index, 0, fourth)),
+    );
   }
 
-  if (effects.length < 2) {
-    return [effects];
-  }
-
-  const orders: Array<Array<FightEffect>> = [];
+  const orders = [effects];
 
   for (const [index, effect] of effects.entries()) {
-    for (const order of buildOrders(effects.toSpliced(index, 1))) {
-      orders.push([effect, ...order]);
+    const next = effects[index + 1];
+
+    if (next) {
+      orders.push(effects.toSpliced(index, 2, next, effect));
+    }
+  }
+
+  if (effects.length >= 3) {
+    orders.push(
+      effects.toReversed(),
+      [...effects.slice(1), ...effects.slice(0, 1)],
+      [...effects.slice(-1), ...effects.slice(0, -1)],
+    );
+  }
+
+  if (effects.length > 4) {
+    let seed = 42;
+
+    for (let sample = 0; sample < 8; sample++) {
+      const ranked = [];
+
+      for (const effect of effects) {
+        seed = (seed * 48_271) % 2_147_483_647;
+
+        ranked.push({ effect, rank: seed });
+      }
+
+      orders.push(
+        ranked.toSorted((left, right) => left.rank - right.rank).map((entry) => entry.effect),
+      );
     }
   }
 
