@@ -211,14 +211,21 @@ landed therefore can't undo the reply.
 
 ## Constraints
 
-Use the same `PlayStore` in 9 and 16. Run the same contract tests against memory and IndexedDB. The
-writer keeps the active absence and its return cutoff across interrupted catch-up. In both adapters,
-include the retained groups in the local `readAvatar` result. Use the device's `dismissNotice` path
-to acknowledge displayed close IDs through the writer. Keep acknowledgements independent of loss
-notices. Make a repeated acknowledgement harmless. Apply delivery and loss decisions with
-`writeReply` or `writeBase`, and invalidate payment reads on restore with `writeSignIn`. Keep these
-details local to device storage. If a shared type must change, clear it through
-[core review](./walls.md#clear-a-core-change) first.
+In 8a one device writer owns absence boundaries and acknowledgements. Specify the writer inputs and
+retained state here before implementing memory, then run the same contract tests in IndexedDB at 16.
+Acknowledge the displayed IDs in one transaction, separately from `dismissNotice`. Before
+implementation settle how tabs report visibility and disappear, how the writer identifies lost
+closes and which pending IDs survive compaction. A delivery cursor alone cannot list them.
+
+- When the last visible tab hides, the writer starts an absence for the saved avatar. Repeated hide
+  signals keep the same group. On return, persist one cutoff before catch-up. Include closes through
+  that cutoff. Resume with that cutoff after a crash. Without a hide signal, start at the last saved
+  point.
+- Read retained groups with the avatar. Mark only displayed close IDs seen, even if another absence
+  has started. Repeating that write changes nothing. Keep loss notices independent.
+- Apply delivery and loss with `writeReply` or `writeBase`. Invalidate payment reads on restore with
+  `writeSignIn`. Test a compacted close acknowledged before payment, then restored and paid. It
+  stays out of the next summary and leaves storage once resolved.
 
 Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each close
 during an absence. Preserve it through delivery and compaction until seen and resolved. Scope it to

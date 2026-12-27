@@ -5,6 +5,10 @@ The browser runs the released rules, shows life and waves, and ends in defeat. T
 awards nothing. Keep that view as the device takes over and the same fight, rewards and shop screens
 reach the completely offline game.
 
+Start 22a now. Step 8a needs both the sample and step 8 settlement. Steps 9 and 16 then run in
+parallel. Finish 22 and 23 independently and check them together before 25. See the
+[milestone prerequisites](#build-steps).
+
 ## Shape
 
 ```mermaid
@@ -24,7 +28,10 @@ flowchart LR
 
 ### Fight 14 in step 22a
 
-Run this comparison from the repo root on the preview revision.
+Pin [the woods fixture](https://github.com/zgeoff/vers/blob/5cf5acea/apps/workshop/woods.json) and
+observations to `5cf5acea`. Compare the file byte for byte before running this command from the
+preview revision's root. Stop on drift in content or results and review the difference before
+changing either reference.
 
 ```sh
 bun workshop fight explain --content-file apps/workshop/woods.json \
@@ -64,10 +71,11 @@ const input: StageInput = {
   14 is zero-based.
 - Advance in simulation time from zero. Draw snapshots as the fight runs. Display wave numbers from
   one and life in points. Stop on the outcome. A rerun starts a fresh stage.
-- Keep the trace in tests. Check all 77 moments with none omitted. Sum the 20 incoming hits of 10
-  points and compare life after each group of hits with the worker snapshot at the same millisecond
-  (round hit times up before grouping). Check all five wave starts and the final outcome against the
-  trace. The worker exposes snapshots and outcome only. Several hits can share a frame.
+- Keep the trace in tests. On the workshop side check all 77 moments with none omitted. Sum the 20
+  incoming hits of 10 points and compare life after each group of hits with the worker snapshot at
+  the same millisecond (round hit times up before grouping). Check all five wave starts and the
+  final outcome against the trace. The worker exposes snapshots and outcome only. Several hits can
+  share a frame.
 - Expect 200 life lost across five waves and defeat at 12.251 seconds. The last hit at 12.250004
   seconds precedes the rounded stage end. Exclude the five-second start cost.
 - Never play back recorded frames. Keep workshop code, the trace and test helpers out of the
@@ -78,13 +86,17 @@ const input: StageInput = {
 
 ### From a sample to a saved fight
 
-Register the fight, rewards and shop through the generated [screen list](./walls.md#lint-rules).
-Keep the existing `FeatureScreen` title and `Page` shape. Each host mounts those pages in its router
-and handles navigation. Bind the
+In 22a leave the empty registry alone. From 8a register the fight, rewards and shop through the
+generated [screen list](./walls.md#lint-rules). Keep the existing `FeatureScreen` title and `Page`
+shape. Each host mounts those pages in its router and handles navigation. Bind the
 [shared helpers](./features.md#asking-for-a-yes-and-the-screens-side) at startup to the host's
 device connection, feature client and signer. Keep those bindings inside each build. Offline imports
 only `@vers/web/screens`. The sample uses the same fight presentation directly inside web. Add no
-public host interface.
+public host interface. Keep account routes outside the list. The
+[generator](../../../scripts/src/walls/build-lists.ts) exports one registry. Before 9, prove both
+hosts can supply the helpers through existing boundaries. If that requires another export or
+online-only screens would enter the offline graph, stop for
+[core review](./walls.md#clear-a-core-change).
 
 Use [the device calls and feed](./device.md#playing) for both games. Start, leave and retry through
 the device. Draw frames from its feed and read saved state again on change. Stop subscriptions on
@@ -113,7 +125,8 @@ loop so watching never changes the chain.
 ```text
 Device store, per account (or offline save), avatar and close entry ID
   absenceID   group for this return
-  xp          provisional XP change from the applied close\n  kills       sum of fight/kills in the same close pay figures
+  xp          provisional XP change from the applied close
+  kills       sum of fight/kills in the same close pay figures
   seen        player acknowledged this close
 ```
 
@@ -133,26 +146,31 @@ Device store, per account (or offline save), avatar and close entry ID
 - On `restoredToMs` at sign-in, invalidate totals and recompute for retained groups from
   authoritative payments. A missing payment stays pending until repaid or explicitly lost. Exclude
   voided play and show the device's loss notice. Repayment never reopens an acknowledged summary.
-  Retry incomplete reads before declaring totals final. Discard an incomplete scan on an invalid
-  cursor, session change, resend or changed settlement position. Restart from null after refreshing
-  news. A missing row alone never proves loss. Use the device's reconciliation of discarded links.
+  Finish the pinned scan even if new payments arrive. Read those next. On an invalid cursor,
+  restore, session change or resend discard the partial result and restart from the beginning with
+  fresh news. A missing row alone never proves loss. Use the device's reconciliation of discarded
+  links.
 
 ## Constraints
 
-- Compose the sample at build time. Use the existing web router,
-  [game layout](../../../apps/web/src/routes/_game.tsx) and
-  [Activity child](../../../apps/web/src/routes/_game/activity.tsx) at `/activity`. Factor out the
-  layout and outlet for both builds. In the preview route tree alone, bind them to the sample before
-  any live loader or startup effect runs. Include no live routes or forwarding in this sample build.
+- Extract the TanStack router setup and scroll restoration from
+  [the web router](../../../apps/web/src/router.tsx). Share the
+  [game layout's](../../../apps/web/src/routes/_game.tsx) visual frame and outlet and the
+  [Activity child's](../../../apps/web/src/routes/_game/activity.tsx) presentation at `/activity`.
+  Select a preview-only router entry in the web build. Give it a separate route tree that mounts
+  those pieces with the sample. Exclude the production router entry, generated live tree and live
+  route modules from its import graph. That keeps RPC, query broadcasts, scene transitions, loaders
+  and live forwarding out before startup.
 - Keep the production tree's auth and active-avatar loaders unchanged. Verify that an anonymous
   visit to production Activity still requires sign-in. The connected build uses those checks with
   its own account and avatar services from 21. In 8a use only the test harness identity.
 - Label the sample “Fight 14 · Sample · No progress saved or rewards earned”. Start one worker.
   Mount no old simulation, canvas, scene sync, idle actions, QA controls, save status or
   welcome-back subscriptions. Make no account, avatar, storage or settlement writes.
-- In the built preview, open and reload `/activity`, navigate away and back, then rerun. Verify one
-  simulation at a time, no live flags, auth, QA, avatar or activity requests, no redirect to Explore
-  and no writes. Stop the worker when leaving the sample.
+- In the built preview, open and reload `/activity`, return to a preview-only index and follow its
+  Activity link back, then rerun. Verify one simulation at a time, no live flags, auth, QA, avatar
+  or activity requests, no redirect to Explore and no writes. Offer no links to live destinations.
+  Stop the worker when leaving the sample.
 - Inspect the production routes and bundles for sample code, fixture data and test controls. None
   may ship. A URL, cookie or runtime flag cannot enable the sample.
 - Move reusable presentation out of
@@ -171,7 +189,8 @@ Device store, per account (or offline save), avatar and close entry ID
 Develop and test locally on a cloud worker while hosting approval is pending. Prefer
 [Stickybeak](https://github.com/zgeoff/stickybeak/blob/main/docs/guides/set-up-a-repo.md). Confirm
 GitHub App access to vers. Obtain approval for the repository allowlist change through a cloud
-configuration pull request. Include `preview/compose.yaml` in the vers revision to preview.
+configuration pull request. Agree the origin, cost and review window with the owner before
+provisioning. Include `preview/compose.yaml` in the vers revision to preview.
 
 - Use the published port and health path, `PREVIEW_URL` for the isolated origin and `PREVIEW_COMMIT`
   for the revision. Check the served revision, HTTPS, worker loading and browser storage isolation.
@@ -195,6 +214,15 @@ configuration pull request. Include `preview/compose.yaml` in the vers revision 
 | 17             | 16 and 24                       | Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                                                                                                           |
 | 21             | 8                               | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                                                                                                |
 | 22             | 9, 13, 16, 21 and 22a           | Test map, start, fight, result, rewards, avatar, roster and shop in both builds. Test save controls only in the offline build. Test online sign-in and sign-out separately. Check the eight-hour summary through payment.                                                                            |
+
+Use a winning fixture with a priced drop in 8a. Keep the sample defeat unchanged. Send the browser's
+calls through the web forwarder to the step 8 services. Disconnect before sending the close. Show it
+unsent, then pause proof after delivery and show it stored but unpaid. Lose a delivery reply and a
+sale reply in separate runs. Keep the step 12 delivery checks.
+
+In 21 use the existing forms and real account, feature and game calls for the copied-account sale.
+Use an unattached avatar. Session takeover grants no right to replace a game device. Leave device
+switching to 13 and the integrated browser journey to 22.
 
 Step 13 follows 8a, 9 and 12. Step 23 follows 13 and 21. Steps 22 and 23 can finish independently.
 Before 25, repeat the [summary check](./tests.md#carry-the-old-regressions-forward) after the

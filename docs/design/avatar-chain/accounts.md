@@ -31,6 +31,14 @@ sequenceDiagram
 The web service passes on each of the page's calls. Page code never sees the session's secret, and
 the web service sends it to accounts alone.
 
+| What the player is doing             | Proof the caller presents                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Finishing login                      | The pending cookie identifies the challenge through the code and takeover checks.           |
+| Returning to a signed-in page        | Accounts checks the verified session's access token and uses the refresh token to renew it. |
+| Playing                              | The device presents the five-minute game token.                                             |
+| Changing a protected account setting | The verified session presents a one-use grant for that action and target.                   |
+| Selling                              | The feature submits the signed yes for the exact moves the player approved.                 |
+
 ## Contracts
 
 ### The page's calls
@@ -70,7 +78,7 @@ interface PageCalls {
   readonly signYes: (input: YesInput) => Promise<YesAnswer>;
 
   readonly startSignUp: (input: { email: string }) => Promise<CodeSent>;
-  // uses nothing up, so the page can ask for the rest once the code is right
+  // consume the code before showing the profile form
   readonly checkSignUpCode: (input: { email: string; code: string }) => Promise<CodeAnswer>;
   readonly finishSignUp: (input: SignUpInput) => Promise<SignUpAnswer>;
   readonly startReset: (input: { email: string }) => Promise<CodeSent>;
@@ -133,9 +141,9 @@ type SignedOut = { readonly kind: 'signed-out' };
 type CodeSent = { readonly kind: 'code-sent' }; // the same whether or not the email has an account
 type CodeAnswer = { readonly kind: 'code-gone' | 'code-right' | 'code-wrong' }; // gone: ask for another
 
+// Profile fields only. Settle the sealed proof handoff before implementing finishSignUp.
 interface SignUpInput {
   readonly email: string;
-  readonly code: string;
   readonly username: string;
   readonly name: string;
   readonly password: string;
@@ -415,13 +423,24 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - `startSignUp` for an email that has an account sends a message that says so, and no code.
   `startReset` for one that has none sends nothing. Each call answers the same whether or not the
   email has an account.
-- `finishSignUp` uses up the code, writes the account and starts its session in one transaction. On
-  a retry for an existing email, check the password before resuming sign-in. Keep the full code and
-  takeover flow for that account. A mismatch returns `email-taken`. After a lost reply, sign in with
-  the chosen password.
+- Keep [code completion](../../../apps/web/src/routes/-verify-otp/run-onboarding.ts) and the
+  [onboarding guard](../../../apps/web/src/routes/-onboarding/require-onboarding-session.ts).
+  Consume the email code once before the profile form. Carry the verified address in the sealed
+  verification session. Bind `finishSignUp` to that proof and create the account and session
+  together. On a retry for an existing email, check the password before resuming sign-in. Keep the
+  full code and takeover flow for that account. A mismatch returns `email-taken`. After a lost
+  reply, sign in with the chosen password.
 - An invalid or expired reset token returns `link-gone`. Propagate a service failure to the error
   boundary.
 - An email change and a new password each send a message to the address that the account had before.
+
+Keep the
+[email-change link and code journey](../../../apps/web/src/routes/-account-change-email/run-change-email.ts).
+Before 21, settle the onboarding proof handoff, competing email claims and trusted IP transport in
+the owning contracts. The [form limiter](../../../apps/web/src/lib/auth/limit-account-form.ts)
+shares a count across forms. Verify one charge per request through both paths. Reject mutations
+without a trusted origin. Test interrupted verification against the existing handlers and recheck
+the session after a lost reply. Never promote a pending cookie on its own.
 
 ### Step-up for account changes
 
@@ -445,9 +464,12 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - Consume the unexpired pending transaction once. Match action, target, IP and session. A mismatch
   at consumption burns the transaction. Issue a grant in the same transaction on success alone.
 - Redeem by hash, action, target and session before expiry. One matching request deletes the grant.
-  A mismatch leaves it available. Revoke pending transactions and grants with their session.
-  Preserve redemption before the mutation. After a lost response, reread the settings. If the change
-  still needs to run, require fresh proof.
+  A mismatch leaves it available. Revoke pending transactions and grants with their session. Keep
+  the
+  [current password check](../../../apps/web/src/routes/-account-change-password/run-change-password.ts)
+  before redemption. A wrong password leaves the grant available. Redemption precedes the mutation
+  and a later failure never restores the grant. After a lost response, reread the settings. If the
+  change still needs to run, require fresh proof.
 - Never accept a grant as a player token or a yes, or a yes as account proof.
 
 ### Email

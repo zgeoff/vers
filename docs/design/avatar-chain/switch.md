@@ -15,10 +15,22 @@ integrated app with the owner before step 25.
 
 ## Rehearse before changing traffic
 
-After both 22 and 23, check the [return summary](./web-app.md#returning-after-time-away) against the
-restore drill. On isolated copies, interrupt the switch after copying accounts but before accepting
-writes. Reopen the old game and verify sign-in, saved play and the old browser data. Keep that
-recovery path available until the new game accepts writes.
+Steps 22 and 23 can finish in either order. After both, check the
+[return summary](./web-app.md#returning-after-time-away) against the restore drill. On isolated
+copies, interrupt the switch after copying accounts but before accepting writes. Reopen the old game
+and verify sign-in, saved play and the old browser data. Keep that recovery path available until the
+new game accepts writes.
+
+The [ordinary deploy command](../../../scripts/src/bin/deploy.ts) calls `runRollback` after a failed
+probe when it has a previous release. Require a separate owner-approved cutover procedure for 25.
+Disable automatic return to legacy in that procedure before routing any traffic. Keep probes on. The
+release operator controls a write gate covering requests and background jobs. Keep it closed through
+startup and read-only probes. If the release path cannot enforce both controls, stop before cutover.
+
+In isolation, fail a probe with the gate closed. Verify that no new writer ran and rehearse the
+approved return to legacy. Repeat after opening the gate and committing a test write. Verify that
+the release stops, both stores survive and neither image rollback nor traffic routing reopens the
+old game. Treat uncertainty about a committed write as a write.
 
 ## The switch
 
@@ -35,16 +47,17 @@ request.
    pass.
 3. Start the five services. If a check fails before the first new write, stop and ask the owner
    before reopening the old game. On success, route the web service to `game`, `features` and
-   `accounts` and enable writes. These screens work on the new core: the map, the start panel, the
-   fight, its result, the rewards list, the avatar, the list of avatars, the shop, sign-in and
-   sign-out. The rewards list reads [`readRewards`](./delivery.md#what-the-device-reads). Remove the
-   speed control for QA.
+   `accounts` and have the operator open the gate. These screens work on the new core: the map, the
+   start panel, the fight, its result, the rewards list, the avatar, the list of avatars, the shop,
+   sign-in and sign-out. The rewards list reads
+   [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
 4. Move the load harness, QA commands and browser tests to the new calls. Apply
    [the retirement check](#retiring-a-path) to remaining old services, contracts, idle code,
    Postgres clients, deploy steps and
    [boundary checks](./walls.md#what-replaces-the-old-boundary-rules).
 5. Leave browser data untouched until the owner-approved switch accepts writes. Only then remove the
-   legacy game's browser database. Preserve offline saves.
+   legacy game's browser database. If an old tab blocks removal, wait for it to close. Preserve
+   offline saves.
 6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 
 Never roll back automatically. After the first new write, the old database lacks that change. Stop
@@ -70,7 +83,10 @@ the service first starts on its file.
 | `verifications` of type `2fa`     | `two_factor_secret`                                       |
 
 - Copy every account. Preserve the exact email and username and reject collisions under the
-  destination lookup rules. Rehearse null hashes and
+  destination lookup rules. Before copying, verify normalization against the live lookup code. Stop
+  for review on malformed credentials, partial replay state or an identifier that cannot round-trip.
+  Compare each copied field by account ID, including creation time in epoch milliseconds. Rehearse
+  null hashes and
   [bcrypt upgrade on successful login](../../../services/user/src/handlers/verify-password.test.ts).
 - Copy only active `2fa` rows with a matching account and the
   [supported settings](../../../services/verification/src/handlers/create-verification.ts),
@@ -78,7 +94,8 @@ the service first starts on its file.
   code for the replay check. Refuse orphaned, duplicate or unsupported active records. Never
   silently disable two-factor authentication.
 - Sessions, reset tokens, unfinished codes and `users.seed` stay behind. So do avatars, because the
-  new game starts with none. Everyone signs in once.
+  new game starts with none. Everyone signs in once. Old reset links expire at the switch. Request a
+  fresh link.
 - The command reads the old database in one read-only transaction, and writes the new file in one.
   It refuses a file that has an account.
 - It writes nothing when an email or a username clashes, or when an authenticator isn't SHA-256 with

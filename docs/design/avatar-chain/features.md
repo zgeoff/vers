@@ -119,11 +119,15 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 
 - Save the first offer before asking. Cancel leaves that price in place and sends no yes. Keep the
   [same retry schedule](#asking-for-a-yes-and-the-screens-side) on a lost reply.
-- Before submitting, remember the unresolved item ID and terms locally for this avatar. On reload,
-  call `sell` with that ID and a null yes. The saved price reconstructs the original batch. The
+- Before submitting, remember the unresolved item ID and terms for this avatar within its account or
+  offline save. Tabs with the same pending item use the same key. Keep the record in the retained
+  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. The saved price
+  reconstructs the original batch. The
   [ledger checks the key before consent](./ledger.md#constraints), so empty consents can recover a
   completed reply but cannot authorize a new burn. Keep an unknown result pending. Never infer
-  success from a missing item.
+  success from a missing item. On session expiry wait for the same account. After restore refresh
+  goods and reconcile outstanding offers before asking again. Never replay a completed sale
+  automatically.
 - On `done`, clear the pending sale and refresh goods. Otherwise require confirmation of the current
   terms before any fresh attempt. Test cancellation, exhausted retries and reopening after both a
   committed sale and a request that never arrived. Expect one payment even if a late request races

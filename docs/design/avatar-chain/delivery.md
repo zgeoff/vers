@@ -162,6 +162,13 @@ interface Reward {
 }
 ```
 
+In step 8, pin the settled prefix when a reward scan begins. Read only that prefix through its last
+page, even as later payments arrive. Fetch later payments on the next scan. An invalid cursor or
+restore must explicitly tell the reader to discard the partial scan and restart. Never treat either
+as an empty final page. Test more than 100 payments with appends between pages and a restore during
+a scan. The array example above shows the rows only. Settle the cursor and restart signatures here
+before implementing the read.
+
 ```ts
 // modules/play, in its contract. What the avatar owns now, read from the ledger
 
