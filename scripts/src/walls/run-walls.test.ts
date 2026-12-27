@@ -120,7 +120,7 @@ function setupTest() {
         target: 'esnext',
         skipLibCheck: true,
       },
-      include: ['modules', 'apps/offline/src'],
+      include: ['modules', 'apps/offline/src', 'libs'],
     }),
   );
 
@@ -180,6 +180,31 @@ test('it accepts the five production offline imports and dayLimitMs alone', asyn
   const result = await ctx.run();
 
   expect(result).toStrictEqual({ code: 0, errors: '' });
+});
+
+test('it limits the listed hash dependency to canonical JSON and rolls', async () => {
+  const ctx = setupTest();
+
+  ctx.write('walls.json', JSON.stringify({ ...ctx.walls, outside: ['@noble/hashes'] }));
+
+  for (const path of ['libs/canonical-json', 'libs/rolls', 'modules/play']) {
+    ctx.write(
+      `${path}/package.json`,
+      JSON.stringify({
+        name: `@vers/${basename(path)}`,
+        dependencies: { '@noble/hashes': 'catalog:' },
+      }),
+    );
+
+    ctx.write(`${path}/src/index.ts`, 'export {}');
+  }
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors: 'check 5 — modules/play must use @vers/canonical-json or @vers/rolls for hashes.\n',
+  });
 });
 
 test.each(['../../../adapters/link-http/src/index', '@vers/link-http'])(
