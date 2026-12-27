@@ -18,7 +18,7 @@ export function LifeReadout(props: Readonly<Props>) {
       max={props.maxLife}
       tint={props.tint}
       value={props.life}
-      valueLabel={props.name ? `${amount} life` : amount}
+      valueLabel={props.name !== undefined && props.name !== '' ? `${amount} life` : amount}
     >
       {props.children}
     </ResourceBar>

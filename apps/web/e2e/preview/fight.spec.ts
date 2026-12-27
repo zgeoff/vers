@@ -15,7 +15,7 @@ const report = z.object({
 test('matches the workshop through defeat, navigation and retry', async ({ page }) => {
   const path = process.env['FIGHT_TRACE'];
 
-  assert.ok(path);
+  assert.ok(path !== undefined && path !== '');
 
   const data: unknown = JSON.parse(readFileSync(path, 'utf8'));
   const trace = report.parse(data);
@@ -97,26 +97,46 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
 
   const session = await page.context().newCDPSession(page);
 
-  session.on('DOMStorage.domStorageItemAdded', () => writes.push('added'));
-  session.on('DOMStorage.domStorageItemUpdated', () => writes.push('updated'));
-  session.on('DOMStorage.domStorageItemRemoved', () => writes.push('removed'));
-  session.on('DOMStorage.domStorageItemsCleared', () => writes.push('cleared'));
+  session.on('DOMStorage.domStorageItemAdded', () => {
+    writes.push('added');
+  });
+
+  session.on('DOMStorage.domStorageItemUpdated', () => {
+    writes.push('updated');
+  });
+
+  session.on('DOMStorage.domStorageItemRemoved', () => {
+    writes.push('removed');
+  });
+
+  session.on('DOMStorage.domStorageItemsCleared', () => {
+    writes.push('cleared');
+  });
 
   await session.send('DOMStorage.enable');
 
-  await page.addInitScript(() => {
+  await page.addInitScript((binding) => {
+    const hasRecorder = (
+      target: object,
+    ): target is Record<typeof binding, (frame: unknown) => void> =>
+      typeof Reflect.get(target, binding) === 'function';
+
     globalThis.Worker = new Proxy(Worker, {
       construct(Target, args: ConstructorParameters<typeof Worker>) {
         const worker = new Target(...args);
 
-        worker.addEventListener('message', (event) =>
-          Reflect.get(globalThis, 'recordFrame')(event.data),
-        );
+        worker.addEventListener('message', (event: MessageEvent<unknown>) => {
+          const target: object = globalThis;
+
+          if (hasRecorder(target)) {
+            target[binding](event.data);
+          }
+        });
 
         return worker;
       },
     });
-  });
+  }, 'recordFrame' as const);
 
   await page.goto(`${origin}/activity`);
   await page.getByText('Wave 1 of 5').waitFor();
@@ -252,7 +272,10 @@ test('restores landscape Activity after the first frame', async ({ page }) => {
   const dialog = page.getByRole('dialog');
 
   await page.getByText('Wave 1 of 5').waitFor();
-  await dialog.evaluate((element) => element.scrollTo(0, 70));
+
+  await dialog.evaluate((element) => {
+    element.scrollTo(0, 70);
+  });
 
   await expect(dialog).toHaveJSProperty('scrollTop', 70);
 
@@ -298,13 +321,19 @@ test('restores each history entry once and respects scrolling while loading', as
 
   await page.goto('http://127.0.0.1:8080/activity');
   await wave.waitFor();
-  await dialog.evaluate((element) => element.scrollTo(0, 70));
+
+  await dialog.evaluate((element) => {
+    element.scrollTo(0, 70);
+  });
 
   await expect(dialog).toHaveJSProperty('scrollTop', 70);
 
   await page.keyboard.press('Escape');
   await activity.waitFor();
-  await page.evaluate(() => window.scrollTo(0, 25));
+
+  await page.evaluate(() => {
+    window.scrollTo(0, 25);
+  });
 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(25);
 

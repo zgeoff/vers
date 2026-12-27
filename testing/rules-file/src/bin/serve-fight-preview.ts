@@ -8,8 +8,10 @@ const assets = new Map(
 );
 
 const commit = process.env['PREVIEW_COMMIT'];
+const previewURL = process.env['PREVIEW_URL'] ?? '';
+const address = previewURL === '' ? 'http://127.0.0.1:8080' : previewURL;
 
-const origin = new URL(process.env['PREVIEW_URL'] || 'http://127.0.0.1:8080');
+const origin = new URL(address);
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>vers | Activity</title><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`;
 

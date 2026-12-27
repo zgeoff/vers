@@ -43,7 +43,11 @@ function PreviewIndex() {
 function Sample() {
   const [run, setRun] = useState(0);
 
-  return <Run key={run} onRetry={() => setRun(run + 1)} />;
+  const handleRetry = () => {
+    setRun(run + 1);
+  };
+
+  return <Run key={run} onRetry={handleRetry} />;
 }
 
 function Run(props: Readonly<{ onRetry: () => void }>) {
@@ -59,9 +63,16 @@ function Run(props: Readonly<{ onRetry: () => void }>) {
       worker = new Worker('/worker.js', { type: 'module' });
     } catch {
       recordPreviewFailure();
-      queueMicrotask(() => setFrame(null));
 
-      return;
+      queueMicrotask(() => {
+        if (!controller.signal.aborted) {
+          setFrame(null);
+        }
+      });
+
+      return () => {
+        controller.abort();
+      };
     }
 
     const stop = () => {
@@ -138,7 +149,7 @@ router.subscribe('onBeforeLoad', (event) => {
   const dialog = document.querySelector('dialog');
 
   // A second navigation can interrupt restoration before the first frame.
-  if (key && (!pending || dialog?.scrollTop)) {
+  if (key !== undefined && key !== '' && (!pending || (dialog?.scrollTop ?? 0) !== 0)) {
     positions.set(key, dialog?.scrollTop ?? globalThis.scrollY);
   }
 
@@ -148,7 +159,7 @@ router.subscribe('onBeforeLoad', (event) => {
 
 router.subscribe('onRendered', (event) => {
   const key = event.toLocation.state.__TSR_key;
-  const top = key ? (positions.get(key) ?? 0) : 0;
+  const top = key !== undefined && key !== '' ? (positions.get(key) ?? 0) : 0;
   const dialog = document.querySelector('dialog');
   const content = dialog?.querySelector('main');
 

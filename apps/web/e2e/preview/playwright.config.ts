@@ -10,6 +10,6 @@ export default defineConfig({
     { name: 'desktop', use: { viewport: { width: 900, height: 680 } } },
   ],
   use: {
-    launchOptions: executablePath ? { executablePath } : {},
+    launchOptions: executablePath !== undefined && executablePath !== '' ? { executablePath } : {},
   },
 });

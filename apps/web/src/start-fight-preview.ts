@@ -37,6 +37,15 @@ const stageInput = z.strictObject({
   seed: z.string(),
 });
 
+function hasStageFactory(value: unknown): value is Pick<ReleasedRules, 'createStage'> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'createStage' in value &&
+    typeof value.createStage === 'function'
+  );
+}
+
 try {
   const bytes = await readFile('/rules.js', RULES_HASH);
   const data = await readFile('/input.json', INPUT_HASH);
@@ -44,10 +53,17 @@ try {
   const value: unknown = JSON.parse(new TextDecoder().decode(data));
   const input = stageInput.parse(value);
   const url = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }));
+  let rules: unknown;
 
-  const rules: ReleasedRules = await import(url);
+  try {
+    rules = await import(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 
-  URL.revokeObjectURL(url);
+  if (!hasStageFactory(rules)) {
+    throw new Error('Missing stage factory');
+  }
 
   runFight(rules.createStage(input));
 } catch {
