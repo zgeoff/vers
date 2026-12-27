@@ -1,4 +1,5 @@
 import type { LatestActivityProgress } from '../resync/types';
+import { buildContinuationStartKey } from '../submission/build-continuation-start-key';
 import { loadActivityStart } from './load-activity-start';
 import { pickPostTerminalAction } from './pick-post-terminal-action';
 import type { WorkerContext } from './types';
@@ -41,7 +42,7 @@ export async function writeOwedStart(
     predecessorActivityID: ended.id,
     scopeID: ended.scopeID,
     scopeType: ended.scopeType,
-    startKey: `continue_${ended.id}`,
+    startKey: buildContinuationStartKey(ended.id),
   });
 
   // a stop that landed during the reads above took the record away

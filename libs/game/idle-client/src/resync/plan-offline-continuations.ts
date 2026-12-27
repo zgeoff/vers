@@ -15,6 +15,7 @@ import {
 } from '@vers/idle-core';
 import invariant from 'tiny-invariant';
 import { buildCheckpointBatchEntry } from '../submission/build-checkpoint-batch-entry';
+import { buildContinuationStartKey } from '../submission/build-continuation-start-key';
 import { ENTROPY_SOURCE_SERVER_KEY } from '../submission/constants';
 import type { LatestActivityProgress } from './types';
 
@@ -120,7 +121,7 @@ export async function planOfflineContinuations(
     remainingMs -= tailTimeMs;
 
     const nextID = `act_${options.createID()}`;
-    const nextStartKey = `continue_${cursor.id}`;
+    const nextStartKey = buildContinuationStartKey(cursor.id);
 
     localSources.push({
       settledXP: 0,

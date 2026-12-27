@@ -2,6 +2,7 @@ import type { ActivityData } from '@vers/contract-activity';
 import type { Simulation } from '@vers/idle-core';
 import { buildSimulationInput } from '@vers/idle-core';
 import { loadContentDocument } from '../content/load-content-document';
+import { buildContinuationStartKey } from '../submission/build-continuation-start-key';
 import { loadActivityStart } from './load-activity-start';
 import { resetSimulation } from './reset-simulation';
 import type { FlowSignals, WorkerContext } from './types';
@@ -17,14 +18,12 @@ export async function runContinuation(
 
   const signals: FlowSignals = { cancel: context.getCancelSignal(), stop: context.getStopSignal() };
 
-  // Keyed by the terminal row it succeeds, so a row this flow already minted is recognisable to a
-  // later recovery rather than delivered twice under two different keys.
   const row = await loadActivityStart(context, {
     avatarID: activity.avatarID,
     predecessorActivityID: activity.id,
     scopeID: activity.scopeID,
     scopeType: activity.scopeType,
-    startKey: `continue_${activity.id}`,
+    startKey: buildContinuationStartKey(activity.id),
   });
 
   if (row === null) {

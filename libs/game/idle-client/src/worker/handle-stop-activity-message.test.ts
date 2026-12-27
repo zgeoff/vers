@@ -8,6 +8,7 @@ import * as db from '@vers/mock-services/db';
 import { HttpResponse } from 'msw';
 import invariant from 'tiny-invariant';
 import { network } from '../mocks/network';
+import { buildContinuationStartKey } from '../submission/build-continuation-start-key';
 import { readPendingStopIntents } from '../submission/read-pending-stop-intents';
 import type { ActivityServiceClient } from '../submission/types';
 import { createStubSubmitter } from '../test-utils/create-stub-submitter';
@@ -209,7 +210,11 @@ test('it stops the live run when the stop names the run it chained on from', asy
   const submitter = createStubSubmitter();
   const context = createStubWorkerContext({ submitter });
   const simulation = createSimulation();
-  const live = createMockActivityData({ predecessorActivityID: 'activity_ended' });
+
+  const live = createMockActivityData({
+    predecessorActivityID: 'activity_ended',
+    startKey: buildContinuationStartKey('activity_ended'),
+  });
 
   context.setSimulation(simulation);
   context.setActivity(live);
@@ -223,4 +228,28 @@ test('it stops the live run when the stop names the run it chained on from', asy
   expect(simulation.activity).toBeNull();
   expect(context.getActivity()).toBeNull();
   expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(live.id);
+});
+
+test('it ignores a late stop for the run before one the player started', async () => {
+  const submitter = createStubSubmitter();
+  const context = createStubWorkerContext({ submitter });
+  const simulation = createSimulation();
+
+  const live = createMockActivityData({
+    predecessorActivityID: 'activity_ended',
+    startKey: 'start_activity_chosen',
+  });
+
+  context.setSimulation(simulation);
+  context.setActivity(live);
+  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+
+  await handleStopActivityMessage(context, {
+    activityID: 'activity_ended',
+    avatarID: live.avatarID,
+  });
+
+  expect(context.getSimulation()).toBe(simulation);
+  expect(context.getActivity()).toStrictEqual(live);
+  expect(submitter.flushNow).not.toHaveBeenCalled();
 });

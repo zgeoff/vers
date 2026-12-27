@@ -1,3 +1,4 @@
+import { buildContinuationStartKey } from '../submission/build-continuation-start-key';
 import { buildDeferred } from './build-deferred';
 import type { StopActivityInput, WorkerContext } from './types';
 
@@ -16,16 +17,19 @@ export async function handleStopActivityMessage(
   await deferred.promise;
 }
 
-// a page names the run it last rendered, so a stop sent as that run ends and chains on reaches the
-// worker naming the run the live one continues: the player ended play, and the live run is the one
-// to stop
+// a page names the run it last rendered, so a stop sent as that run chains on names the run the live
+// continuation succeeds. A start the player chose has its own start key, so a late stop for the run
+// before it never ends it
 function pickStopTarget(
   context: WorkerContext,
   input: Readonly<StopActivityInput>,
 ): Readonly<StopActivityInput> {
   const live = context.getActivity();
 
-  if (live?.predecessorActivityID !== input.activityID || live.avatarID !== input.avatarID) {
+  if (
+    live?.startKey !== buildContinuationStartKey(input.activityID) ||
+    live.avatarID !== input.avatarID
+  ) {
     return input;
   }
 

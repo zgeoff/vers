@@ -240,9 +240,9 @@ they land, the worker holds back that avatar's next resync, so a fast-forward ne
 activity the player stopped.
 
 A tab's stop carries the activity the tab last showed. That activity may have ended, and the next
-one chained on, before the stop reaches the worker. When the stop carries the live activity's
-predecessor, the worker stops the live activity. It ignores a stop for any other activity that is no
-longer live.
+one chained on, before the stop reaches the worker. When the live activity is the continuation of
+the activity the stop carries, the worker stops the live activity. While any other activity is live,
+the worker ignores the stop.
 
 A server refusal and a rate-limit answer from the web app, which proxies the worker's calls to the
 services, each show that the network is reachable, so the worker never marks the device offline on
