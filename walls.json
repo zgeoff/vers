@@ -1437,6 +1437,8 @@
     "sqlite/StorageError.stack?": "string",
     "sqlite/Tx.all()[]": "Row",
     "sqlite/Tx.all(0)": "Compilable<Row>",
+    "sqlite/checkStatement()": "void",
+    "sqlite/checkStatement(0)": "string",
     "sqlite/checkValues()": "void",
     "sqlite/checkValues(0)[]": "unknown",
     "sqlite/createQueries()": "Kysely<Tables>",
