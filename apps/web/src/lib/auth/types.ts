@@ -7,6 +7,10 @@ export interface AuthSessionData {
   readonly expires?: string;
   readonly refreshToken?: string;
   readonly sessionID?: string;
+
+  // the id of a session another device's sign-in deleted, kept in place of the tokens so every
+  // later call from this browser hears that the session was taken over, not only the first
+  readonly supersededSessionID?: string;
   readonly userID?: string;
 }
 

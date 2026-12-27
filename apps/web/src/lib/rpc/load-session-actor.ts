@@ -3,6 +3,7 @@ import { getRequest } from '@tanstack/react-start/server';
 import { readAuthSession } from '../auth/read-auth-session';
 import { removeAuthSession } from '../auth/remove-auth-session';
 import { updateAuthSession } from '../auth/update-auth-session';
+import { writeSupersededAuthSession } from '../auth/write-superseded-auth-session';
 import { sessionExistenceClient } from './clients/session-existence-client';
 import { sessionRefreshClient } from './clients/session-refresh-client';
 import { verifyAccessToken } from './verify-access-token';
@@ -21,7 +22,9 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
     session.accessToken === undefined ||
     session.refreshToken === undefined
   ) {
-    return { kind: 'signed-out' };
+    return session.supersededSessionID === undefined
+      ? { kind: 'signed-out' }
+      : { kind: 'superseded' };
   }
 
   const verdict = await verifyAccessToken(session.accessToken);
@@ -40,7 +43,7 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
     // the row is gone while the token this call carries is still valid: only a deletion does that,
     // never an expiry, which leaves the row in place for the refresh path below to judge
     if (!stillExists) {
-      await removeAuthSession();
+      await writeSupersededAuthSession(session.sessionID);
 
       return { kind: 'superseded' };
     }
@@ -50,10 +53,16 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
 
   const refreshed = await resolveRefreshedTokens(session.sessionID, session.refreshToken);
 
-  if (refreshed === 'expired' || refreshed === 'superseded') {
+  if (refreshed === 'expired') {
     await removeAuthSession();
 
-    return refreshed === 'expired' ? { kind: 'signed-out' } : { kind: 'superseded' };
+    return { kind: 'signed-out' };
+  }
+
+  if (refreshed === 'superseded') {
+    await writeSupersededAuthSession(session.sessionID);
+
+    return { kind: 'superseded' };
   }
 
   await updateAuthSession({

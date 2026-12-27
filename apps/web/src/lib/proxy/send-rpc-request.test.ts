@@ -404,6 +404,50 @@ test('it answers a superseded session itself, marking the response so the caller
   });
 });
 
+test('it marks the next call from the browser as superseded too, so a worker that calls after its tab still hears of the takeover', async () => {
+  const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
+
+  network.use(http.post('http://localhost:3005/rpc/getAvatars', resolver));
+
+  const userID = createId();
+
+  const accessToken = await createTestAccessToken(userID);
+
+  const first = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken,
+          refreshToken: 'refresh-1',
+          sessionID: 'session-evicted-by-a-takeover',
+          userID,
+        },
+      },
+    },
+    () =>
+      sendRPCRequest(
+        new Request('http://app.test/api/rpc/avatar/getAvatars', { method: 'POST' }),
+        'avatar',
+      ),
+  );
+
+  const cookie = first.cookies['en_session'];
+
+  invariant(cookie !== undefined, 'the first call leaves a cookie for the browser to send');
+
+  const second = await withRequestContext({ cookies: { en_session: cookie } }, () =>
+    sendRPCRequest(
+      new Request('http://app.test/api/rpc/avatar/getAvatars', { method: 'POST' }),
+      'avatar',
+    ),
+  );
+
+  expect(first.value.headers.get('x-session-superseded')).toBe('1');
+  expect(second.value.status).toBe(401);
+  expect(second.value.headers.get('x-session-superseded')).toBe('1');
+  expect(resolver).not.toHaveBeenCalled();
+});
+
 test('it forwards a call whose session reached its own expiry, leaving the offline work alone', async () => {
   const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
 

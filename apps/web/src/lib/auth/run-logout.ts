@@ -24,7 +24,11 @@ export async function runLogout(options: LogoutOptions = {}): Promise<never> {
       });
   }
 
-  await removeAuthSession();
+  // a taken-over session holds no tokens to clear, and its record must outlive the redirect to
+  // login, or a worker that has not yet heard of the takeover keeps the offline work it voids
+  if (options.deleteSession === true || session.supersededSessionID === undefined) {
+    await removeAuthSession();
+  }
 
   throw redirect({ href: toSafeRedirectPath(options.redirectTo, '/') });
 }

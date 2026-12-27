@@ -23,6 +23,29 @@ test('it stores the tokens and target expiry from the first commit', async () =>
   });
 });
 
+test('it drops the record of a taken-over session when a sign-in stores new tokens', async () => {
+  const expiresAt = new Date(Date.now() + 60_000);
+
+  const outcome = await withRequestContext(
+    { cookies: { en_session: { supersededSessionID: 'evicted-session' } } },
+    async () => {
+      await updateAuthSession(
+        { accessToken: 'access-1', refreshToken: 'refresh-1', sessionID: 'session-1' },
+        { expiresAt },
+      );
+
+      return readAuthSession();
+    },
+  );
+
+  expect(outcome.value).toStrictEqual({
+    accessToken: 'access-1',
+    expires: expiresAt.toISOString(),
+    refreshToken: 'refresh-1',
+    sessionID: 'session-1',
+  });
+});
+
 test('it keeps the original expiry across a later commit that sets no expiry itself', async () => {
   const expiresAt = new Date(Date.now() + 60_000);
 

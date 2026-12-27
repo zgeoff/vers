@@ -21,7 +21,9 @@ export async function updateAuthSession(
     readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS),
   );
 
-  const current = parseAuthSessionData(session);
+  // the record of a taken-over session goes with any write: a write stores a live session's tokens,
+  // and a stale record would read a later expiry of that session as another takeover
+  const { supersededSessionID: _superseded, ...current } = parseAuthSessionData(session);
   const expires = opts?.expiresAt?.toISOString() ?? current.expires;
 
   const data: AuthSessionData = {

@@ -1,10 +1,12 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { sessionContract } from '@vers/contract-session';
 import { createTestAccessToken, resolveSessionContext } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
 import * as jose from 'jose';
+import type { HttpResponseResolver } from 'msw';
+import { HttpResponse, http } from 'msw';
 import { network } from '../../mocks/network';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { loadSessionActor } from './load-session-actor';
@@ -144,7 +146,7 @@ test('it signs out for an expired access token whose subject is not the cookie u
   expect(outcome.cookies['en_session']).toBeUndefined();
 });
 
-test('it reports superseded for a fresh access token whose session row is gone', async () => {
+test('it reports superseded for a fresh access token whose session row is gone, and keeps only a record of that session in the cookie', async () => {
   const userID = createId();
 
   const accessToken = await createTestAccessToken(userID);
@@ -164,7 +166,22 @@ test('it reports superseded for a fresh access token whose session row is gone',
   );
 
   expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
+  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+});
+
+test('it reports superseded with no network call for a cookie that holds only a taken-over session', async () => {
+  const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
+
+  network.use(http.post(`${SERVICE_URLS.session}/rpc/getSession`, resolver));
+
+  const outcome = await withRequestContext(
+    { cookies: { en_session: { supersededSessionID: 'evicted-session' } } },
+    () => loadSessionActor(),
+  );
+
+  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
+  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+  expect(resolver).not.toHaveBeenCalled();
 });
 
 test('it hits getSession at most once per request for a fresh access token', async () => {
@@ -287,7 +304,10 @@ test('it reports superseded when the refresh finds no row to rotate', async () =
   );
 
   expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
+
+  expect(outcome.cookies['en_session']).toStrictEqual({
+    supersededSessionID: 'session-with-no-matching-row',
+  });
 });
 
 test('it signs out without superseding when the session reached its own expiry', async () => {
