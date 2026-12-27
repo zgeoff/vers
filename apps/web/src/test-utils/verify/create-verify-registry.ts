@@ -81,6 +81,12 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         game: () => ({}),
       },
     })
+    .target('workshop', {
+      mode: 'attach',
+      access: 'read-write',
+      evidence: 'local',
+      host: local(),
+    })
     .target('prod', {
       mode: 'attach',
       access: 'read-only',
@@ -123,6 +129,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     })
     .action({
       name: 'load-page',
+      targets: ['local', 'prod'],
       summary:
         'Load --path in the browser, wait until its network is idle, and list each console error and uncaught page error it raised',
       effect: 'read',
@@ -133,6 +140,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
     })
     .action({
       name: 'read-game-state',
+      targets: ['local', 'prod'],
       summary:
         "Read the writer worker's state through the page's QA hook: its live run, outbox and events. The hook answers only on a game page of a qa.versidle.com account",
       effect: 'read',
@@ -309,6 +317,11 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         area: 'Runs',
         summary:
           'Sign in on a second device while a run plays, and see the first device signed out',
+      },
+      {
+        name: 'workshop-fights',
+        area: 'Workshop',
+        summary: 'Play a build, compare two sets of fights on the same seeds and explain one fight',
       },
     )
     .hook(

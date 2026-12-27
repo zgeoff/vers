@@ -1,5 +1,6 @@
 import { buildEncounter, buildHalfwayXP, buildStartingAvatar, pickStageXP } from '@vers/avatar';
 import { createStage } from '@vers/fight';
+import type { FightMoment, Stage, StageInput } from '@vers/fight';
 import { createEffects } from './effects.generated';
 import type { ContentDocument, FightSample, FightSampleInput } from './types';
 
@@ -22,6 +23,19 @@ export function runFightSample(input: FightSampleInput): FightSample {
     return malformed;
   }
 
+  return runSample(input, buildHalfwayXP(input.difficulty));
+}
+
+interface WorkshopOptions {
+  readonly avatar: StageInput['avatars'][number];
+  readonly onMoment: ((moment: FightMoment) => void) | undefined;
+  readonly start: (...args: Parameters<typeof createStage>) => Stage | null;
+}
+
+type SampleInput = Omit<FightSampleInput, 'difficulty'> & { readonly difficulty: number };
+
+export function runSample(input: SampleInput, xp: number, workshop?: WorkshopOptions): FightSample {
+  const malformed = { kind: 'refused', reason: 'malformed' } as const;
   const content = input.content;
 
   if (
@@ -45,7 +59,6 @@ export function runFightSample(input: FightSampleInput): FightSample {
     return malformed;
   }
 
-  const xp = buildHalfwayXP(input.difficulty);
   const encounter = buildEncounter(content, pool, input.difficulty, input.fightSeed);
   const effects = createEffects();
 
@@ -62,10 +75,12 @@ export function runFightSample(input: FightSampleInput): FightSample {
 
   const damage = new Map<string, { by: string; from: string; lostMilli: number }>();
 
-  const stage = createStage(
+  const start = workshop?.start ?? createStage;
+
+  const stage = start(
     effects,
     {
-      avatars: [buildStartingAvatar(content, xp)],
+      avatars: [workshop?.avatar ?? buildStartingAvatar(content, xp)],
       encounter,
       maximumMs: activity.maximumMs,
       seed: input.fightSeed,
@@ -73,6 +88,8 @@ export function runFightSample(input: FightSampleInput): FightSample {
     {
       onMoment(moment) {
         if (moment.kind !== 'hit-finished' && moment.kind !== 'hurt') {
+          workshop?.onMoment?.(moment);
+
           return;
         }
 
@@ -92,16 +109,21 @@ export function runFightSample(input: FightSampleInput): FightSample {
         const lostMilli = (damage.get(key)?.lostMilli ?? 0) + moment.lost.lostMilli;
 
         damage.set(key, { by, from, lostMilli });
+        workshop?.onMoment?.(moment);
       },
     },
   );
 
+  if (!stage) {
+    return malformed;
+  }
+
   stage.advance(activity.maximumMs);
 
   const outcome = stage.readOutcome();
-  const [avatar] = stage.readSnapshot().fighters;
+  const [fighter] = stage.readSnapshot().fighters;
 
-  if (!avatar) {
+  if (!fighter) {
     throw new Error('Missing sample avatar');
   }
 
@@ -114,8 +136,8 @@ export function runFightSample(input: FightSampleInput): FightSample {
   return {
     kind: 'played',
     outcome,
-    lifeMilli: avatar.lifeMilli,
-    maxLifeMilli: avatar.maxLifeMilli,
+    lifeMilli: fighter.lifeMilli,
+    maxLifeMilli: fighter.maxLifeMilli,
     chargedMs,
     xpChange: pickStageXP(xp, input.difficulty, outcome),
     damage: [...damage.values()],
@@ -136,4 +158,53 @@ function collectChances(content: ContentDocument, enemy: string, rolls: number) 
       least: line.kind === 'count' ? line.least : 1,
       most: line.kind === 'count' ? line.most : 1,
     }));
+}
+
+export function hasPlayableEnemies(input: Pick<SampleInput, 'content' | 'pool' | 'difficulty'>) {
+  const encounter = input.content.encounter;
+  const pool = encounter.pools.find((entry) => entry.id === input.pool);
+
+  if (!pool) {
+    return false;
+  }
+
+  const tuning = {
+    ...encounter.tuning,
+    waveCountMin: 1,
+    waveCountMax: 1,
+    waveSizeMin: 1,
+    waveSizeMax: 1,
+  };
+
+  const content = { ...input.content, encounter: { ...encounter, tuning } };
+
+  // Check even a rare enemy before sampling. A single-entry pool uses the real
+  // difficulty scaling without relying on a particular roll.
+  for (const entry of pool.entries) {
+    const enemy = encounter.archetypes.find((candidate) => candidate.id === entry.archetypeID);
+
+    if (!enemy?.lines.some((line) => line.stat === 'fight/life' && line.amount < 0)) {
+      continue;
+    }
+
+    const sample = buildEncounter(
+      content,
+      { ...pool, entries: [entry] },
+      input.difficulty,
+      '0'.repeat(32),
+    );
+
+    const lines = sample.waves[0]?.[0]?.lines ?? [];
+
+    const life = lines.reduce(
+      (sum, line) => (line.stat === 'fight/life' ? sum + line.amount : sum),
+      0,
+    );
+
+    if (life < 1000) {
+      return false;
+    }
+  }
+
+  return true;
 }

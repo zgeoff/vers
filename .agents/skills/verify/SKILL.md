@@ -77,13 +77,17 @@ These hold for every feature, so keep them here and out of each map. The help ma
 
 <!-- repo: conventions -->
 
-- Check a change on `local`: run `bun verify use --target local`, then `bun verify up`. It starts
-  Postgres in Docker, the services, the web server and an email stub, so it needs Docker.
+- For [workshop fights](references/feature-workshop-fights.md), run
+  `bun verify use --target workshop`, then `bun verify attach`. This target runs commands from your
+  worktree through `bun verify exec`. It needs no browser, service or secret. Keep the evidence
+  local and end the run with `bun verify detach`. Never publish from the workshop.
+- Check a web change on `local`: run `bun verify use --target local`, then `bun verify up`. It
+  starts Postgres in Docker, the services, the web server and an email stub, so it needs Docker.
 - `prod` is the deployed game at versidle.com, read-only: run `bun verify use --target prod`, then
   `bun verify attach`, and drive only the landing page there. Its `doctor` check `served-build`
   fails while main holds web app changes that versidle.com doesn't serve yet. Wait for the `Main`
   workflow run of that merge, run `git fetch origin main`, and run `doctor` again.
-- Before the first run on either target, install Chromium with `bun run verify:install-browser`.
+- Before the first run on `local` or `prod`, install Chromium with `bun run verify:install-browser`.
 - Each `bun verify up` starts an empty database and a signed-out browser. Drive the
   [landing page](references/feature-landing-page.md) first, while no one is signed in. Then sign up,
   as the [signup map](references/feature-signup.md) says, and play every other feature as that
