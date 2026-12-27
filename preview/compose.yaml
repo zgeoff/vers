@@ -1,0 +1,14 @@
+x-preview:
+  port: 8080
+  health: /health
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: preview/Dockerfile
+    ports: ['127.0.0.1:8080:8080']
+    environment:
+      PREVIEW_CONTAINER: '1'
+      PREVIEW_URL: ${PREVIEW_URL:-http://127.0.0.1:8080}
+      PREVIEW_COMMIT: ${PREVIEW_COMMIT:-local}

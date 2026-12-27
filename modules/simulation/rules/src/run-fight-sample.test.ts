@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
+import { buildHalfwayXP, buildStartingAvatar } from '@vers/avatar';
 import { buildContentSchema } from '@vers/avatar/content';
+import { createStage } from '@vers/fight';
+import type { StageInput } from '@vers/fight';
 import { buildContent } from './chains/build-content';
 import * as rules from './index';
+import { runSample } from './run-fight-sample';
 import type { FightSampleInput } from './types';
 import { buildFightSample, runWorkshopSample } from './workshop/index';
 
@@ -282,4 +286,57 @@ test('it counts the original damage even if a listener rewrites its copy of the 
   });
 
   expect(result).toStrictEqual(buildFightSample(ctx.input));
+});
+
+test('it sends the pinned woods fight 14 input to the stage', async () => {
+  const root = new URL('../../../../', import.meta.url);
+
+  const fixture = await Bun.file(new URL('apps/workshop/woods.json', root)).text();
+  const pinned: unknown = await Bun.file(new URL('preview/fight-14.json', root)).json();
+
+  const content = buildContent(JSON.parse(fixture));
+  const xp = buildHalfwayXP(1);
+
+  const seed = new Bun.CryptoHasher('sha256')
+    .update('vers/workshop-fight/v1|1|14')
+    .digest('hex')
+    .slice(0, 32);
+
+  const inputs: Array<StageInput> = [];
+  const moments: Array<string> = [];
+
+  const answer = runSample(
+    { content, activity: 'map-fight', pool: 'woods', difficulty: 1, fightSeed: seed },
+    xp,
+    {
+      avatar: buildStartingAvatar(content, xp),
+      onMoment(moment) {
+        moments.push(JSON.stringify(moment));
+      },
+      start(effects, input, options) {
+        inputs.push(structuredClone(input));
+
+        return createStage(effects, input, options);
+      },
+    },
+  );
+
+  expect(new Bun.CryptoHasher('sha256').update(fixture).digest('hex')).toBe(
+    '7da5c7e571902e0310a90e4b3f1db7026a5943a8ca8f0e0880d79cf2f1472f7d',
+  );
+
+  expect(seed).toBe('b5e7d27239ff0949a93c510f5b032f2e');
+  expect([pinned]).toStrictEqual(inputs);
+  expect(moments).toHaveLength(77);
+
+  expect(new Bun.CryptoHasher('sha256').update(moments.join('\n')).digest('hex')).toBe(
+    'cedca054851a78caee00ff434c9398ac441b811f43d4148e6ef7adae42e5688d',
+  );
+
+  expect(answer).toMatchObject({
+    kind: 'played',
+    lifeMilli: 0,
+    maxLifeMilli: 200_000,
+    outcome: { atMs: 12_251, end: 'defeated', cause: 'death' },
+  });
 });

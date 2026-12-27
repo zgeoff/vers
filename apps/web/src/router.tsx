@@ -10,6 +10,7 @@ import { buildSceneTransitionTypes } from './lib/scene/build-scene-transition-ty
 import { resolveSceneStateForLocation } from './lib/scene/resolve-scene-state-for-location';
 import { routeTree } from './routeTree.gen';
 import { CSP_NONCE_HEADER } from './server/csp-nonce-header';
+import { getRouterOptions } from './shared/get-router-options';
 
 // The secure-headers middleware stamps this onto the request before the SSR handler runs; reading
 // it back is the only way this isomorphic factory can recover a per-request value, since it has
@@ -39,8 +40,7 @@ export function getRouter() {
         return buildSceneTransitionTypes(current, next);
       },
     },
-    routeTree,
-    scrollRestoration: true,
+    ...getRouterOptions(routeTree),
     // `exactOptionalPropertyTypes` rejects an explicit `nonce: undefined`, so the property is
     // omitted entirely on the client rather than set to `undefined`.
     ...(nonce !== undefined && { ssr: { nonce } }),

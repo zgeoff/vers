@@ -2,6 +2,7 @@ import { ResourceBar, Sigil, StatusPill } from '@vers/design-system';
 import { toAttacksPerSecond } from '@vers/game-utils';
 import type { AvatarSnapshot } from '@vers/idle-core';
 import { css } from '@vers/styled-system/css';
+import type { LifeReadoutComponent } from '../types';
 import { SwingBar } from './swing-bar';
 
 const STUB_DISCIPLINE = 'WARD · AEGIS DISCIPLINE';
@@ -77,11 +78,13 @@ const abilitySlot = css({
 });
 
 interface AvatarUnitPlateProps {
+  readonly life: LifeReadoutComponent;
   readonly avatar: AvatarSnapshot;
   readonly displayName?: string;
 }
 
 export function AvatarUnitPlate(props: Readonly<AvatarUnitPlateProps>) {
+  const Life = props.life;
   const lastAttackTime = props.avatar.behaviours.avatar_weapon_attack?.lastAttackTime ?? 0;
 
   return (
@@ -95,19 +98,13 @@ export function AvatarUnitPlate(props: Readonly<AvatarUnitPlateProps>) {
         <span className={levelBadge}>LV {props.avatar.level}</span>
       </div>
 
-      <ResourceBar
-        label="LIFE"
-        max={props.avatar.maxLife}
-        tint="self"
-        value={props.avatar.life}
-        valueLabel={`${props.avatar.life} / ${props.avatar.maxLife}`}
-      >
+      <Life life={props.avatar.life} maxLife={props.avatar.maxLife} tint="self">
         <ResourceBar.Overlay
           max={props.avatar.maxLife}
           tint="barrier"
           value={props.avatar.maxLife * STUB_BARRIER_FRACTION}
         />
-      </ResourceBar>
+      </Life>
 
       <ResourceBar
         label="AETHER"

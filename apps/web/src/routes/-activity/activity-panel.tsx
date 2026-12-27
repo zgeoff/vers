@@ -5,7 +5,6 @@ import { EngagementView, useHasSettledResync, useRunOutcome } from '@vers/idle-c
 import { css } from '@vers/styled-system/css';
 import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
-import { ScreenLayout } from '../../components/screen-layout';
 import { buildCurrentActivityQueryOptions } from '../../lib/activity/build-current-activity-query-options';
 import { useActivityRewards } from '../../lib/activity/use-activity-rewards';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
@@ -13,6 +12,9 @@ import { sendIdleStartActivity } from '../../lib/idle/send-idle-start-activity';
 import { sendIdleStopActivity } from '../../lib/idle/send-idle-stop-activity';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
 import { activityClient } from '../../lib/rpc/clients/activity-client';
+import { Engagement } from '../../shared/engagement';
+import { LifeReadout } from '../../shared/life-readout';
+import { MissionHeader } from '../../shared/mission-header';
 import { RunOutcomePanel } from './run-outcome-panel';
 
 const settlingIndicator = css({
@@ -131,9 +133,11 @@ export function ActivityPanel() {
         };
 
   return (
-    <ScreenLayout title="Engagement">
+    <Engagement>
       {runOutcome === null ? (
         <EngagementView
+          header={MissionHeader}
+          life={LifeReadout}
           {...(avatarName !== undefined && { avatarName })}
           {...(endRun !== undefined && { onEndRun: endRun })}
         />
@@ -156,6 +160,6 @@ export function ActivityPanel() {
           <Spinner />
         </output>
       ) : null}
-    </ScreenLayout>
+    </Engagement>
   );
 }

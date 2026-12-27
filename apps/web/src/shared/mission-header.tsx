@@ -1,4 +1,3 @@
-import type { ActivitySnapshot } from '@vers/idle-core';
 import { css } from '@vers/styled-system/css';
 
 const header = css({
@@ -60,23 +59,19 @@ const endRun = css({
 });
 
 interface MissionHeaderProps {
-  readonly activity: ActivitySnapshot;
+  readonly name: string;
+  readonly progress: string;
+  readonly xp?: number;
   readonly onEndRun?: () => void;
 }
 
 export function MissionHeader(props: Readonly<MissionHeaderProps>) {
-  const totalWaves = props.activity.waves.length;
-  const clearedWaves = totalWaves - props.activity.wavesRemaining;
-
   return (
     <div className={header}>
       <div className={readout}>
-        <span className={title}>{props.activity.name}</span>
-        <span className={progress}>
-          {clearedWaves} of {totalWaves} waves cleared · {props.activity.enemiesRemaining} enemies
-          left
-        </span>
-        <span className={reward}>+{props.activity.rewards.xp} XP</span>
+        <span className={title}>{props.name}</span>
+        <span className={progress}>{props.progress}</span>
+        {props.xp === undefined ? null : <span className={reward}>+{props.xp} XP</span>}
       </div>
       {props.onEndRun === undefined ? null : (
         <button className={endRun} onClick={props.onEndRun} type="button">

@@ -90,3 +90,15 @@ test('it serves the favicon and the robots policy as static files', async ({ req
 
   expect(directives).not.toContain('Disallow: /');
 });
+
+test('it redirects anonymous Activity requests to login', async ({ request }) => {
+  const response = await request.get('/activity', { maxRedirects: 0 });
+
+  expect(response.status()).toBe(307);
+
+  const location = new URL(response.headers()['location'] ?? '', response.url());
+
+  expect(location.origin).toBe(new URL(response.url()).origin);
+  expect(location.pathname).toBe('/login');
+  expect(location.searchParams.get('redirect')).toBe('/activity');
+});

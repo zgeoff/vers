@@ -1,7 +1,8 @@
-import { ResourceBar, Sigil } from '@vers/design-system';
+import { Sigil } from '@vers/design-system';
 import { toAttacksPerSecond } from '@vers/game-utils';
 import type { EnemySnapshot } from '@vers/idle-core';
 import { css, cx } from '@vers/styled-system/css';
+import type { LifeReadoutComponent } from '../types';
 import { SwingBar } from './swing-bar';
 
 const STUB_RARITY = 'normal' as const;
@@ -66,10 +67,12 @@ const defeatedOverlay = css({
 });
 
 interface EnemyUnitPlateProps {
+  readonly life: LifeReadoutComponent;
   readonly enemy: EnemySnapshot;
 }
 
 export function EnemyUnitPlate(props: Readonly<EnemyUnitPlateProps>) {
+  const Life = props.life;
   const lastAttackTime = props.enemy.behaviours.enemy_primary_attack?.lastAttackTime ?? 0;
 
   return (
@@ -82,13 +85,7 @@ export function EnemyUnitPlate(props: Readonly<EnemyUnitPlateProps>) {
         <Sigil tint={STUB_RARITY} />
       </div>
       <div className={name}>{props.enemy.name}</div>
-      <ResourceBar
-        label="LIFE"
-        max={props.enemy.maxLife}
-        tint={STUB_RARITY}
-        value={props.enemy.life}
-        valueLabel={`${props.enemy.life} / ${props.enemy.maxLife}`}
-      />
+      <Life life={props.enemy.life} maxLife={props.enemy.maxLife} tint={STUB_RARITY} />
       <SwingBar
         attackSpeed={toAttacksPerSecond(props.enemy.primaryAttack.speedPerMille)}
         isAlive={props.enemy.isAlive}

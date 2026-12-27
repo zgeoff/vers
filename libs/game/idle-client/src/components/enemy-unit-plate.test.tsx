@@ -12,7 +12,16 @@ test('it renders the enemy identity, life, and swing timer', () => {
     name: 'Rift Shade',
   });
 
-  render(<EnemyUnitPlate enemy={enemy} />);
+  render(
+    <EnemyUnitPlate
+      life={(props) => (
+        <span>
+          {props.life} / {props.maxLife}
+        </span>
+      )}
+      enemy={enemy}
+    />,
+  );
 
   expect(screen.getByText('Rift Shade')).toBeInTheDocument();
   expect(screen.getByText('LV 3')).toBeInTheDocument();
@@ -23,7 +32,7 @@ test('it renders the enemy identity, life, and swing timer', () => {
 test('it marks a defeated enemy', () => {
   const enemy = createMockEnemySnapshot({ isAlive: false, life: 0 });
 
-  render(<EnemyUnitPlate enemy={enemy} />);
+  render(<EnemyUnitPlate life={() => null} enemy={enemy} />);
 
   expect(screen.getByText('DEFEATED')).toBeInTheDocument();
 });

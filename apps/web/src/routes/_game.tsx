@@ -1,9 +1,10 @@
-import { Outlet, createFileRoute, useMatches } from '@tanstack/react-router';
+import { createFileRoute, useMatches } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { resolveFlags } from '@vers/flags';
 import { requireAuth } from '../lib/auth/require-auth';
 import { readWithLastKnown } from '../lib/offline/read-with-last-known';
 import { readQADebugHookAccess } from '../lib/qa/read-qa-debug-hook-access';
+import { GameOutlet } from '../shared/game-outlet';
 import { AmbientSheet } from './-game/ambient-sheet';
 import { GameAssetPreload } from './-game/game-asset-preload';
 import { GameCanvasMount } from './-game/game-canvas-mount';
@@ -78,13 +79,7 @@ function GameLayout() {
       <SaveStatusLine />
       <NavRail />
       <GameAssetPreload />
-      {presentation === 'ambient' ? (
-        <AmbientSheet>
-          <Outlet />
-        </AmbientSheet>
-      ) : (
-        <Outlet />
-      )}
+      <GameOutlet {...(presentation === 'ambient' && { sheet: AmbientSheet })} />
     </>
   );
 }

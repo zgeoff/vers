@@ -106,7 +106,18 @@ test('it renders the run the worker holds while its start has not reached the se
 
   await createActiveAvatar({ userID: signedIn.userID });
 
-  const liveActivity = createMockActivitySnapshot({ name: 'Deferred Encounter' });
+  const liveActivity = createMockActivitySnapshot({
+    name: 'Deferred Encounter',
+    enemiesRemaining: 2,
+    rewards: { xp: 162 },
+    waves: [
+      { enemies: [], id: 'w1' },
+      { enemies: [], id: 'w2' },
+      { enemies: [], id: 'w3' },
+      { enemies: [], id: 'w4' },
+    ],
+    wavesRemaining: 1,
+  });
 
   setIdleWorkerHandle({
     activity: liveActivity,
@@ -119,7 +130,7 @@ test('it renders the run the worker holds while its start has not reached the se
 
   setSimulationSnapshot({
     activity: liveActivity,
-    avatar: createMockAvatarSnapshot(),
+    avatar: createMockAvatarSnapshot({ life: 80, maxLife: 100 }),
     failureAction: ActivityFailureAction.Abort,
   });
 
@@ -131,6 +142,9 @@ test('it renders the run the worker holds while its start has not reached the se
     const title = await rendered.findByText('Deferred Encounter');
 
     expect(title).toBeVisible();
+    expect(rendered.getByText('3 of 4 waves cleared · 2 enemies left')).toBeVisible();
+    expect(rendered.getByText('80 / 100')).toBeVisible();
+    expect(rendered.getByText('+162 XP')).toBeVisible();
 
     // the redirect would follow the server's null row within one query round trip; its absence
     // over a generous window stands in for the page never leaving
