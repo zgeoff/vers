@@ -1,4 +1,4 @@
-import { buildProgress } from './build-progress';
+import { buildTotalXP } from './build-total-xp';
 import { MAX_XP } from './constants';
 
 export function buildWinXP(xp: number, killXP: number, difficulty: number): number {
@@ -6,7 +6,7 @@ export function buildWinXP(xp: number, killXP: number, difficulty: number): numb
     throw new RangeError('Invalid node difficulty');
   }
 
-  const total = buildProgress(xp, killXP).total;
+  const total = buildTotalXP(xp, killXP);
   const bonus = 25 * Math.max(1, difficulty);
 
   return Math.min(MAX_XP, total + bonus) - xp;

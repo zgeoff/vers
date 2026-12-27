@@ -80,6 +80,10 @@ Everything that makes an avatar stronger reaches a fight as [stat lines](./engin
 first version has two sources, the level and the starting weapon. Gear and passives each add their
 own lines in `pickBuild`, and nothing else in a fight knows where a line came from.
 
+The placeholder starting weapon attacks every 1,250 ms, as in the live game. Its base damage is
+fixed at 15,000 milli-damage, the midpoint of the live weapon's 10–20 damage roll. Individual fights
+can end differently than in the live game.
+
 ### One rule
 
 ```ts
