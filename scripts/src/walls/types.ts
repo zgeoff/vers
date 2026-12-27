@@ -1,3 +1,4 @@
+import type { ExampleFight, FightEffect } from '@vers/fight';
 import type { Checker, Type } from 'typescript/unstable/async';
 
 export interface Surface {
@@ -53,4 +54,14 @@ export interface CoreLine {
   was: string | null;
   is: string | null;
   asks: 'overseer' | 'owner';
+}
+
+export interface EffectExamples {
+  readonly effect: FightEffect;
+  readonly examples: ReadonlyArray<ExampleFight>;
+}
+
+export interface EffectRegistration {
+  readonly names: ReadonlyArray<string>;
+  readonly manifest: string;
 }

@@ -5,12 +5,25 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
   "dependencies": {
     "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
     "@vers/report": "workspace:*",
-    "@vers/stats": "workspace:*"
+    "@vers/rolls": "workspace:*",
+    "@vers/stats": "workspace:*",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/rig": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

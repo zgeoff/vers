@@ -1,3 +1,4 @@
+import { format } from 'oxfmt';
 import type { FeatureFolder } from './types';
 
 interface Lists {
@@ -6,6 +7,9 @@ interface Lists {
   retired: Array<string>;
   faucets: Record<string, unknown>;
 }
+
+export const statListPath = 'modules/simulation/stats/src/names.generated.ts';
+export const effectListPath = 'modules/simulation/rules/src/effects.generated.ts';
 
 export function buildLists(data: Lists) {
   const solo = data.features.filter((folder) => folder.area === 'solo');
@@ -27,15 +31,11 @@ export function buildLists(data: Lists) {
     data.faucets,
   )} as const\nexport const retired = ${JSON.stringify(data.retired)} as const\n`;
 
-  const stats = ['fight/damage', 'fight/life', ...effects.flatMap((folder) => folder.stats)];
+  const stats = effects.flatMap((folder) => folder.stats);
   const figures = ['fight/kills', ...data.features.flatMap((folder) => folder.figures)];
 
   return {
-    'modules/simulation/rules/src/effects.generated.ts': `${effects
-      .map((folder) => `import { ${toName(folder.name)} } from '@vers/${folder.name}'\n`)
-      .join('')}export const effects = [${effects
-      .map((folder) => toName(folder.name))
-      .join(', ')}] as const\n`,
+    [effectListPath]: buildEffectList(effects.map((folder) => folder.name)),
     'services/features/src/features.generated.ts': `${features(all)}\nexport const features = [${[
       '...soloFeatures',
       ...calls(online),
@@ -43,10 +43,7 @@ export function buildLists(data: Lists) {
     'apps/offline/src/features.generated.ts': `${features(solo)}\n`,
     'apps/offline/src/faucets.generated.ts': limits,
     'services/game/src/faucets.generated.ts': limits,
-    'modules/simulation/stats/src/names.generated.ts': `export type StatName = ${stats
-      .toSorted()
-      .map((name) => JSON.stringify(name))
-      .join(' | ')}\n`,
+    [statListPath]: buildStatList(stats),
     'libs/report/src/names.generated.ts': `export type FigureName = ${figures
       .toSorted()
       .map((name) => JSON.stringify(name))
@@ -63,7 +60,13 @@ function calls(folders: Array<FeatureFolder>) {
   return folders.map((folder) => `listFeature('${folder.name}', ${getFactory(folder.name)})`);
 }
 
-function getFactory(name: string) {
+function imports(folders: ReadonlyArray<Pick<FeatureFolder, 'name'>>) {
+  return folders
+    .map((folder) => `import { ${getFactory(folder.name)} } from '@vers/${folder.name}'`)
+    .join('\n');
+}
+
+export function getFactory(name: string) {
   const key = toName(name);
 
   return `create${key.charAt(0).toUpperCase()}${key.slice(1)}`;
@@ -73,8 +76,25 @@ function toName(name: string) {
   return name.replaceAll(/-(?<letter>[a-z])/gu, (_, letter: string) => letter.toUpperCase());
 }
 
-function imports(folders: Array<FeatureFolder>) {
-  return folders
-    .map((folder) => `import { ${getFactory(folder.name)} } from '@vers/${folder.name}'`)
-    .join('\n');
+export function buildStatList(stats: ReadonlyArray<string>) {
+  return `export type StatName = ${['fight/damage', 'fight/life', ...stats]
+    .toSorted()
+    .map((name) => JSON.stringify(name))
+    .join(' | ')}\n`;
+}
+
+export function buildEffectList(names: ReadonlyArray<string>) {
+  const effects = names.map((name) => ({ name }));
+
+  return `${imports(effects)}\n\nexport function createEffects() { return [${names.map((name) => `${getFactory(name)}()`).join(', ')}]; }\n`;
+}
+
+export async function readFormattedList(path: string, source: string) {
+  const formatted = await format(path, source, { singleQuote: true, printWidth: 100 });
+
+  if (formatted.errors.length > 0) {
+    throw new Error(`check 1: invalid generated list ${path}`);
+  }
+
+  return formatted.code;
 }
