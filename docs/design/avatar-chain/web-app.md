@@ -113,22 +113,30 @@ Device store, per account (or offline save), avatar and close entry ID
 
 ## Constraints
 
-- In the preview build, use the web router's `/_game` layout and its `/_game/activity` child at
-  `/activity`. Select the sample before either loader runs. Keep the layout and outlet. Replace the
-  live auth and active-avatar reads for the sample alone. Keep production loaders and routing
-  intact.
+- Compose the sample at build time. Use the existing web router,
+  [game layout](../../../apps/web/src/routes/_game.tsx) and
+  [Activity child](../../../apps/web/src/routes/_game/activity.tsx) at `/activity`. Factor out the
+  layout and outlet for both builds. In the preview route tree alone, bind them to the sample before
+  any live loader or startup effect runs. Include no live routes or forwarding in this sample build.
+- Keep the production tree's auth and active-avatar loaders unchanged. Verify that an anonymous
+  visit to production Activity still requires sign-in. The connected build uses those checks with
+  its own account and avatar services.
 - Label the sample “Fight 14 · Sample · No progress saved or rewards earned”. Start one worker.
   Mount no old simulation, canvas, scene sync, idle actions, QA controls, save status or
   welcome-back subscriptions. Make no account, avatar, storage or settlement writes.
 - Keep the preview entry out of production route generation and bundles. A URL, cookie or runtime
   flag cannot enable it. Test the production build and inspect requests, worker starts and writes
   through navigation, reload and rerun.
-- Move reusable presentation out of the activity panel. Replace idle queries, subscriptions and
-  actions together because they read the old run. Follow [the import rules](./walls.md#lint-rules)
-  for every extracted view. Only the generated list joins features.
-- Keep the activity panel and welcome-back modal tests for outcomes, retry and interrupted catch-up.
-  Carry forward the web browser cases for canvas persistence, two tabs, offline navigation and
-  reload in [the regression checks](./tests.md#carry-the-old-regressions-forward).
+- Move reusable presentation out of
+  [the activity panel](../../../apps/web/src/routes/-activity/activity-panel.tsx). Replace idle
+  queries, subscriptions and actions together because they read the old run. Follow
+  [the import rules](./walls.md#lint-rules) for every extracted view. Only the generated list joins
+  features.
+- Keep the [activity panel](../../../apps/web/src/routes/-activity/activity-panel.test.tsx) and
+  [welcome-back modal](../../../apps/web/src/routes/-game/welcome-back-modal.test.tsx) tests for
+  outcomes, retry and interrupted catch-up. Carry forward the web browser cases for canvas
+  persistence, two tabs, offline navigation and reload in
+  [the regression checks](./tests.md#carry-the-old-regressions-forward).
 
 ### Sharing the preview
 

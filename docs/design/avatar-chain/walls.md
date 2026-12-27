@@ -442,7 +442,7 @@ push". The rules themselves stay here and in the messages.
 4. **At the switch,** check [remaining callers](./switch.md#retiring-a-path). Remove
    `bun run boundaries`, its tags and CI job only after the last legacy package retires.
 
-Until the switch, today's code stays beside the new:
+Keep these rules while migrating existing code.
 
 - **Legacy folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
   them: `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder that

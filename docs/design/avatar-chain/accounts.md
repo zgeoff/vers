@@ -38,7 +38,8 @@ the web service sends it to accounts alone.
 Keep the [existing authentication flows](../../architecture/services/auth.md) and their forms. Move
 the session, user and verification work into accounts so one service owns the SQLite transactions.
 Adapt the web handlers to forward calls. Reuse their validation and redirects. Keep account
-credentials separate from the token the game accepts.
+credentials separate from the token the game accepts. Resolve the session from cookies alone. Return
+`signed-out` for a protected call without a live session.
 
 ```ts
 // Accounts, through the web service. The browser carries pending state in a sealed cookie.
@@ -51,30 +52,102 @@ await accounts.readToken(); // token for the game and features
 await accounts.verifyStepUp({ transactionID, code }); // grant
 await accounts.stopTwoFactor({ grant }); // off
 
+interface PageCalls {
+  readonly signIn: (input: SignInInput) => Promise<SignInAnswer>;
+  readonly verifyLoginCode: (input: { code: string }) => Promise<SignInAnswer>;
+  readonly confirmTakeover: (input: { confirm: boolean }) => Promise<SignInAnswer>;
+  readonly verifyStepUp: (input: { transactionID: string; code: string }) => Promise<StepUpAnswer>;
+  readonly signOut: () => Promise<SignedOut>; // a repeat answers the same
+  readonly readToken: () => Promise<TokenAnswer>;
+  readonly readProfile: () => Promise<
+    SignedOut | { readonly kind: 'profile'; readonly profile: Profile }
+  >;
+  readonly signYes: (input: YesInput) => Promise<YesAnswer>;
+
+  readonly startSignUp: (input: { email: string }) => Promise<CodeSent>;
+  // uses nothing up, so the page can ask for the rest once the code is right
+  readonly checkSignUpCode: (input: { email: string; code: string }) => Promise<CodeAnswer>;
+  readonly finishSignUp: (input: SignUpInput) => Promise<SignUpAnswer>;
+  readonly startReset: (input: { email: string }) => Promise<CodeSent>;
+  readonly finishReset: (input: ResetInput) => Promise<{ readonly kind: 'link-gone' | 'reset' }>;
+
+  readonly changePassword: (
+    input: Proof & { currentPassword: string; next: string },
+  ) => Promise<Challenge | { readonly kind: 'changed' }>;
+  readonly startEmailChange: (input: Proof & { email: string }) => Promise<CodeSent | Challenge>;
+  readonly finishEmailChange: (input: { email: string; code: string }) => Promise<EmailAnswer>;
+  // uri carries the secret into the player's authenticator app
+  readonly startTwoFactor: () => Promise<
+    SignedOut | { readonly kind: 'started'; readonly uri: string }
+  >;
+  readonly finishTwoFactor: (input: {
+    code: string;
+  }) => Promise<SignedOut | { readonly kind: 'code-wrong' | 'on' }>;
+  readonly stopTwoFactor: (input: Proof) => Promise<Challenge | { readonly kind: 'off' }>;
+}
+
 interface Profile {
   readonly accountID: AccountID;
-  readonly email: string;
-  readonly username: string;
-  readonly name: string;
+  readonly email: string; // 3 to 100 characters, in lowercase
+  readonly username: string; // 3 to 20 of a to z, 0 to 9 and _, in lowercase
+  readonly name: string; // 3 to 40 characters
   readonly hasTwoFactor: boolean;
 }
 
-type SignInAnswer =
-  | { readonly kind: 'needs-code' | 'other-session' | 'wrong' | 'signed-out' }
-  | { readonly kind: 'signed-in'; readonly profile: Profile };
+interface SignInInput {
+  readonly email: string;
+  readonly password: string; // 8 to 100 characters
+  readonly remember: boolean; // the session lasts 7 days, or 24 hours without it
+}
 
+type SignInAnswer =
+  | CodeNeeded
+  | SignedOut
+  | { readonly kind: 'signed-in'; readonly profile: Profile }
+  | { readonly kind: 'other-session' | 'wrong' }; // wrong never says if it was the email or the password
+
+interface Proof {
+  readonly grant: string | null;
+}
+type Challenge =
+  | SignedOut
+  | { readonly kind: 'wrong' }
+  | { readonly kind: 'step-up'; readonly transactionID: string };
 type StepUpAnswer =
   | { readonly kind: 'grant'; readonly grant: string }
   | { readonly kind: 'wrong' | 'used'; readonly remaining: number }
   | { readonly kind: 'gone' | 'signed-out' };
 
+type CodeNeeded =
+  | { readonly kind: 'code-wrong' | 'code-used' | 'needs-code' }
+  | { readonly kind: 'wait'; readonly untilMs: number }; // too many wrong codes
+
 type SignedOut = { readonly kind: 'signed-out' };
+type CodeSent = { readonly kind: 'code-sent' }; // the same whether or not the email has an account
+type CodeAnswer = { readonly kind: 'code-gone' | 'code-right' | 'code-wrong' }; // gone: ask for another
+
+interface SignUpInput {
+  readonly email: string;
+  readonly code: string;
+  readonly username: string;
+  readonly name: string;
+  readonly password: string;
+}
+type SignUpAnswer = SignInAnswer | { readonly kind: 'code-gone' | 'code-wrong' | 'username-taken' };
+
+interface ResetInput {
+  readonly email: string;
+  readonly token: string; // from the link in the email
+  readonly password: string;
+}
+type EmailAnswer =
+  | SignedOut
+  | { readonly kind: 'changed' | 'code-gone' | 'code-wrong' | 'email-taken' };
 ```
 
-Keep the account profile fields and existing calls for registration, recovery, settings and logout.
-On a gated mutation without a valid grant, return a pending transaction ID for the challenge. The
-browser resubmits only that mutation with the grant. It cannot issue a grant or select the acting
-account.
+On a gated mutation without a valid grant, return the pending transaction ID. Resubmit only that
+mutation with the grant. Only accounts can issue a grant. Derive the acting account from the
+verified cookie.
 
 ### The player token
 
@@ -114,6 +187,27 @@ interface SigningKey {
 ### What the service answers and needs
 
 ```ts
+// modules/accounts. What startAccounts hands its link
+interface AccountsCalls {
+  readonly page: (cookie: SessionCookie) => PageCalls;
+  readonly services: Sessions; // the calls between services
+}
+interface SessionCookie {
+  readonly secret: string | null; // from the sealed session cookie
+  readonly accessToken: string | null;
+  readonly refreshToken: string | null;
+  readonly pending: string | null; // separate sealed verification cookie
+  readonly writePending: (pending: string | null) => void;
+  readonly write: (
+    session: {
+      secret: string;
+      accessToken: string;
+      refreshToken: string;
+      expiresAtMs: number;
+    } | null,
+  ) => void; // null clears it
+}
+
 // modules/accounts. The ports of startAccounts that this design owns
 interface Passwords {
   readonly hash: (password: string) => Promise<string>; // adapters/passwords-bun, with argon2id
@@ -202,17 +296,55 @@ Keep the [copied account fields](./switch.md#copying-todays-accounts) and the cu
 session and verification records in `accounts.db`. Only accounts writes them. Preserve the
 authentication constraints when translating the tables to SQLite.
 
-```text
-sessions         pending or verified, unique per account only where verified
-transactions     action, target, IP, session, expiry and attempts remaining
-grants           unique token hash, action, target, session and expiry
-accounts_emails  ID, recipient, message, tries, next attempt and expiry
+```sql
+-- accounts.db. modules/accounts alone writes it. Every hash but the password's is SHA-256
+CREATE TABLE accounts_accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+  password_hash TEXT,                        -- null: the player has to reset it
+  two_factor_secret TEXT,                    -- null when off
+  next_two_factor_secret TEXT,               -- started, and not yet proved with a code
+  last_code_hash TEXT, last_verified_at_ms INTEGER,
+  wrong_code_count INTEGER NOT NULL DEFAULT 0, codes_wait_until_ms INTEGER,
+  created_at_ms INTEGER NOT NULL) STRICT;
+CREATE TABLE accounts_sessions (id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL UNIQUE,
+  account_id TEXT NOT NULL REFERENCES accounts_accounts (id),
+  state TEXT NOT NULL CHECK (state IN ('code', 'takeover', 'verified')),
+  refresh_token TEXT, previous_refresh_token TEXT, grace_until_ms INTEGER,
+  created_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL) STRICT;
+CREATE UNIQUE INDEX accounts_verified ON accounts_sessions(account_id) WHERE state = 'verified';
+CREATE TABLE accounts_transactions (id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES accounts_sessions(id) ON DELETE CASCADE,
+  action TEXT NOT NULL, target TEXT NOT NULL, ip TEXT NOT NULL,
+  attempts_left INTEGER NOT NULL DEFAULT 5, expires_at_ms INTEGER NOT NULL) STRICT;
+CREATE TABLE accounts_grants (token_hash TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES accounts_sessions(id) ON DELETE CASCADE,
+  action TEXT NOT NULL, target TEXT NOT NULL, expires_at_ms INTEGER NOT NULL) STRICT;
+CREATE TABLE accounts_codes (email TEXT NOT NULL,
+  purpose TEXT NOT NULL CHECK (purpose IN ('change-email', 'reset', 'sign-up')),
+  account_id TEXT REFERENCES accounts_accounts (id), -- null for a sign-up
+  code_hash TEXT NOT NULL, wrong_count INTEGER NOT NULL DEFAULT 0,
+  sent_at_ms INTEGER NOT NULL, expires_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (email, purpose)) STRICT;      -- a new code replaces the last one
+CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email TEXT NOT NULL,
+  values_json TEXT NOT NULL,                 -- it can hold a code, so the row goes once it is sent
+  try_count INTEGER NOT NULL DEFAULT 0, next_try_at_ms INTEGER NOT NULL,
+  useful_until_ms INTEGER NOT NULL) STRICT;
 ```
 
 ## Constraints
 
 ### Sign-in and session takeover
 
+- Keep [the login handler](../../../apps/web/src/routes/-login/run-login.ts),
+  [code completion](../../../apps/web/src/routes/-verify-otp/run-2fa.ts) and
+  [the takeover decision](../../../apps/web/src/lib/auth/run-session-sign-in.ts) as the behavioural
+  reference. Bind each pending cookie to the session secret, challenge stage, account and safe
+  redirect. Rotate the secret on verification. Keep pending and verified cookies separate.
+- Generate a random 32-byte session secret and store its hash. Use a separate random ID in tokens.
+  Never log the secret. Clear the cookie and delete the row on sign-out.
+- Set `__Host-session` with `HttpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Keep the current
+  same-site policy for navigation from email. Seal both cookies for at most the remaining session
+  lifetime. Refresh never extends it.
 - Start a pending session after a correct password. Preserve remember-me expiry (24 hours or 7 days)
   and the safe return path. For an account with two-factor authentication, ask for the code alone.
   Reject reused codes and missing, expired or mismatched pending state.
@@ -225,13 +357,52 @@ accounts_emails  ID, recipient, message, tries, next attempt and expiry
   authorize a game call.
 - Keep registration, onboarding retries, emailed verification, authenticator setup, form limits and
   recovery. A password change preserves sessions. A successful reset consumes the hashed link token,
-  ends all sessions and returns to login.
+  ends all sessions and returns to login. Keep
+  [the reset handler](../../../apps/web/src/routes/-reset-password/reset-password-handler.ts) and
+  its invalid-link and service-failure cases.
 - Complete [device sign-out](./device.md#constraints) before clearing the account session. Never
   discard unsent play on a missing reply. Reject a refreshed token for another account.
-- Keep the web request limits. Require the configured page origin on account mutations and token
-  requests. Reject a different origin with 403.
+
+### Calls from the page
+
+- Every call is a `POST` of JSON. Accounts answers 403 unless the `Origin` header is the page's
+  address, which is a setting, so no other site can use a player's cookie.
+- Two tabs share the cookie. When another account signs in, the device drops a token whose
+  `accountID` isn't its own, and acts as it does with no session.
+- The web service allows one address 10 calls a minute in total across `signIn`, `verifyLoginCode`,
+  `confirmTakeover`, `startSignUp`, `checkSignUpCode`, `finishSignUp`, `startReset` and
+  `finishReset`. It counts them in memory.
+
+### Passwords and codes
+
+- For an unknown email or an account with no password, accounts checks a fixed hash, so that every
+  `wrong` answer takes the same time.
+- Hashing runs before the transaction, which then checks that the row still holds the hash it read.
+- An authenticator code works in its own 30 seconds, in the 30 before and in the 30 after. Accounts
+  checks the login code only for the pending sign-in after password verification. Keep
+  [the replay check](../../../services/verification/src/handlers/verify-code.ts) for the last
+  accepted code.
+- After five wrong login authenticator codes in a row, none of the account's codes work for 15
+  minutes for sign-in. A right code outside the wait clears the count. A password reset clears the
+  wait.
+- An emailed code has 6 characters, letters and digits with no `0`, `O` or `I`. A reset link holds a
+  random token of 32 bytes. Both last 10 minutes and work once, and the fifth wrong try ends them.
+- An email address gets at most one email of each purpose a minute. A sooner call answers
+  `code-sent` and sends nothing.
+- `startSignUp` for an email that has an account sends a message that says so, and no code.
+  `startReset` for one that has none sends nothing. Each call answers the same whether or not the
+  email has an account.
+- `finishSignUp` uses up the code, writes the account and starts its session in one transaction. On
+  a retry for an existing email, check the password before resuming sign-in. Keep the full code and
+  takeover flow for that account. After a lost reply, sign in with the chosen password.
+- An email change and a new password each send a message to the address that the account had before.
 
 ### Step-up for account changes
+
+- Keep [the challenge handler](../../../apps/web/src/lib/auth/verify-step-up-handler.ts) and
+  [grant redemption](../../../services/session/src/handlers/consume-grant.ts) behaviour.
+  Transactions and grants each expire after five minutes. Derive the IP at the trusted web edge. A
+  password change still requires the current password.
 
 - For email and password changes and disabling the authenticator, keep the
   [existing checks](../../architecture/services/auth.md#step-up-authorization). Without active
@@ -314,6 +485,15 @@ Add the following cases for the game and the move to SQLite.
 | A copied account signs in with its old password and authenticator    | Its yes moves an item                                |
 | In a second tab, another account signs in                            | The first tab's device sends nothing under its token |
 
+- Check one hash and the same error for an unknown email and a wrong password.
+- After five wrong login codes, expect `wait` for 15 minutes even with the right code. Test the
+  independent step-up limit separately.
+- Run [the OTP tests](../../../apps/web/src/routes/-verify-otp/verify-otp-handler.test.ts),
+  [concurrent attempts](../../../services/session/src/handlers/reserve-attempt.test.ts),
+  [one-use grants](../../../services/session/src/handlers/consume-grant.test.ts) and
+  [reset cases](../../../services/user/src/handlers/reset-password.test.ts) before and after the
+  move.
+
 ## Build steps
 
 1. **Sign and check.** Add `signPlayerToken`, `signText`, `isSigned` and the test signer. The
@@ -326,11 +506,23 @@ Add the following cases for the game and the move to SQLite.
 
 ## Designer's calls and assumptions
 
+- Keep the [session token pair](../../../services/session/src/handlers/refresh-tokens.test.ts) so
+  concurrent refreshes still converge. The separate five-minute game token carries no cookie secret.
+- Preserve the existing prompts. The
+  [password form](../../../apps/web/src/routes/-account-change-password/change-password-form-schema.ts)
+  requires the current password. The
+  [email form](../../../apps/web/src/routes/-account-change-email/change-email-form-schema.ts) does
+  not.
+
 - **Assumes Resend keeps an idempotency key for 24 hours,** as its documentation says. Check it in
   step 2. If it's shorter, drop an unsent email that much sooner.
 
 ## Accepted risks
 
+- Somebody with the password can block login codes for 15 minutes. The player sees the wait and can
+  reset the password.
+- A stranger can exhaust the attempts on a sign-up code. Request another code after the one-minute
+  wait.
 - **When the disk dies within a minute of a password change, the old password works again.**
   Somebody who knew it can sign in with it until the player sees that the new one fails, and sets it
   once more.
@@ -339,7 +531,7 @@ Add the following cases for the game and the move to SQLite.
 
 ## Builder decides
 
-- The words in each email and form, how an answer maps to HTTP, and the email payload format.
+- The words in each email and form, how an answer maps to HTTP, and the shape of `values_json`.
 
 ## Out of scope
 
