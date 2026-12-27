@@ -1,13 +1,17 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { basename, dirname, join } from 'node:path';
+import { createStage } from '@vers/fight';
 import { format } from 'oxfmt';
 import { z } from 'zod';
-import { buildLists } from './build-lists';
+import { buildEffectManifest, rulesManifest } from './build-effect-manifest';
+import { buildLists, effectListPath, readFormattedList } from './build-lists';
+import { checkEffectExamples } from './check-effect-examples';
 import { checkWalls } from './check-walls';
 import { compareCore, enforcementPath } from './compare-core';
 import { fileShapes } from './constants';
 import { readCore } from './read-core';
+import { readEffectRegistration } from './read-effect-registration';
 import { readFeatures, readPreviousFaucets } from './read-features';
 import { readTableFaults } from './read-table-faults';
 
@@ -92,10 +96,14 @@ export async function runWalls(args: Array<string>) {
       : { core: [], old: [], carried: [], outside: [], offline: null, types: {} };
 
     const untracked = readGit(['ls-files', '--others', '--exclude-standard']).split('\n');
-    const changed = [...readGit(['diff', '--name-only', base]).split('\n'), ...untracked];
+
+    const changed = [
+      ...readGit(['diff', '--no-renames', '--name-only', base]).split('\n'),
+      ...untracked,
+    ];
 
     const added = [
-      ...readGit(['diff', '--name-only', '--diff-filter=A', base]).split('\n'),
+      ...readGit(['diff', '--no-renames', '--name-only', '--diff-filter=A', base]).split('\n'),
       ...untracked,
     ];
 
@@ -115,7 +123,27 @@ export async function runWalls(args: Array<string>) {
         ]),
     );
 
-    const comparison = compareCore(old, next, { changed, added, enforcement });
+    const previous = readSimulationTree(base, old.core);
+    const current = folders.filter((path) => path.startsWith('modules/simulation/'));
+
+    const changedRegistration =
+      changed.includes(rulesManifest) ||
+      changed.includes(effectListPath) ||
+      previous.folders.join('\n') !== current.join('\n');
+
+    const registration = changedRegistration
+      ? {
+          was: await readEffectRegistration(previous.folders, previous.read),
+          now: await readEffectRegistration(current, readRegularFile),
+        }
+      : undefined;
+
+    const comparison = compareCore(old, next, {
+      changed,
+      added,
+      enforcement,
+      ...(registration && { registration }),
+    });
 
     console.log(JSON.stringify(comparison, null, 2));
 
@@ -138,16 +166,25 @@ export async function runWalls(args: Array<string>) {
   const expected: Record<string, string> = {};
 
   for (const [path, source] of Object.entries(lists)) {
-    const formatted = await format(path, source, { singleQuote: true, printWidth: 100 });
-
-    if (formatted.errors.length > 0) {
-      throw new Error(`check 1: invalid generated list ${path}`);
-    }
-
-    expected[path] = formatted.code;
+    expected[path] = await readFormattedList(path, source);
   }
 
   const writing = args[0] === '--write';
+  const names = metadata.effects.map((group) => group.effect.id);
+
+  const former = await readPreviousEffects();
+
+  const removed = former.filter((name) => !folders.includes(`modules/simulation/${name}`));
+  const generating = names.length > 0 || removed.length > 0;
+
+  if (generating) {
+    const source = readRegularFile(rulesManifest);
+    const generated = source === undefined ? null : buildEffectManifest(source, names, removed);
+
+    if (generated !== null) {
+      expected[rulesManifest] = generated;
+    }
+  }
 
   if (writing) {
     for (const [path, source] of Object.entries(expected)) {
@@ -264,6 +301,15 @@ export async function runWalls(args: Array<string>) {
     faults.push({ check: 3, message: 'Update the core package list.' });
   }
 
+  if (generating && !Object.hasOwn(expected, rulesManifest)) {
+    faults.push({
+      check: 1,
+      message: `Expected workspace:* effect dependencies in ${rulesManifest}`,
+    });
+  }
+
+  faults.push(...checkEffectExamples(metadata.effects, createStage));
+
   for (const fault of faults) {
     console.error(`check ${fault.check} — ${fault.message}`);
   }
@@ -303,6 +349,67 @@ function readGit(args: Array<string>) {
 
 function readText(path: string) {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
+
+function readSimulationTree(base: string, core: ReadonlyArray<string>) {
+  const tree = readGit(['ls-tree', '-r', '-z', base, '--', 'modules/simulation']);
+
+  const files = new Set<string>();
+  const folders = new Set<string>();
+
+  for (const line of tree.split('\0')) {
+    const path = line.slice(line.indexOf('\t') + 1);
+    const [name, child] = path.slice('modules/simulation/'.length).split('/');
+
+    if (
+      name === undefined ||
+      child === undefined ||
+      name.startsWith('.') ||
+      name === 'node_modules'
+    ) {
+      continue;
+    }
+
+    const folder = `modules/simulation/${name}`;
+
+    if (!core.includes(folder)) {
+      folders.add(folder);
+    }
+
+    if (line.startsWith('100644 blob ')) {
+      files.add(path);
+    }
+  }
+
+  return {
+    folders: [...folders].toSorted(),
+    read: (path: string) => (files.has(path) ? readGit(['show', `${base}:${path}`]) : undefined),
+  };
+}
+
+function readRegularFile(path: string) {
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+
+  const regular =
+    stat !== undefined &&
+    stat.isFile() &&
+    (stat.mode & 0o111) === 0 &&
+    !lstatSync(dirname(path)).isSymbolicLink();
+
+  return regular ? readFileSync(path, 'utf8') : undefined;
+}
+
+async function readPreviousEffects() {
+  if (!existsSync('.git') || !readGit(['ls-tree', '--name-only', 'HEAD', 'walls.json'])) {
+    return [];
+  }
+
+  const previous = schema.parse(JSON.parse(readGit(['show', 'HEAD:walls.json'])));
+  const tree = readSimulationTree('HEAD', previous.core);
+
+  const registration = await readEffectRegistration(tree.folders, tree.read);
+
+  return registration?.names ?? [];
 }
 
 function resolveAdapter(file: string, specifier: string) {

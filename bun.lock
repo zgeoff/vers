@@ -1288,6 +1288,20 @@
         "typescript": "catalog:",
       },
     },
+    "modules/simulation/bleeding": {
+      "name": "@vers/bleeding",
+      "dependencies": {
+        "@vers/fight": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/simulation/chain": {
       "name": "@vers/chain",
       "dependencies": {
@@ -1305,10 +1319,20 @@
       "name": "@vers/fight",
       "dependencies": {
         "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
         "@vers/report": "workspace:*",
+        "@vers/rolls": "workspace:*",
         "@vers/stats": "workspace:*",
+        "tiny-invariant": "catalog:",
+        "ts-pattern": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/rig": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "fast-check": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1329,6 +1353,7 @@
     "modules/simulation/rules": {
       "name": "@vers/rules",
       "dependencies": {
+        "@vers/bleeding": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/fight": "workspace:*",
@@ -1384,6 +1409,7 @@
         "@vers/contract-activity": "workspace:*",
         "@vers/db": "workspace:*",
         "@vers/features-tables": "workspace:*",
+        "@vers/fight": "workspace:*",
         "@vers/game-tables": "workspace:*",
         "@vers/release-registry": "workspace:*",
         "@vers/save-tables": "workspace:*",
@@ -3389,6 +3415,8 @@
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 
     "@vers/avatar": ["@vers/avatar@workspace:modules/simulation/avatar"],
+
+    "@vers/bleeding": ["@vers/bleeding@workspace:modules/simulation/bleeding"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
 

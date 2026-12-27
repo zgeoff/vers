@@ -1,9 +1,25 @@
 import { existsSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+import type { ExampleFight } from '@vers/fight';
 import { z } from 'zod';
-import type { FeatureFolder } from './types';
+import { getFactory } from './build-lists';
+import type { EffectExamples, FeatureFolder } from './types';
 
-const factorySchema = z.function().input([z.unknown()]).output(z.unknown());
+const effectFactory = z.function().input([]).output(z.unknown());
+
+const example = z.custom<ExampleFight>(
+  (value) =>
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    'input' in value,
+);
+
+const examplesFactory = z.object({
+  examples: z.function().input([]).output(z.array(example)),
+});
+
 const limit = z.object({ name: z.string(), amount: z.number() });
 
 const metadata = z.object({
@@ -15,6 +31,7 @@ const metadata = z.object({
 
 export async function readFeatures(folders: Array<string>, exportsByFeature: Map<string, number>) {
   const result: Array<FeatureFolder> = [];
+  const effects: Array<EffectExamples> = [];
   const faucets: Record<string, unknown> = {};
 
   for (const path of folders) {
@@ -31,20 +48,26 @@ export async function readFeatures(folders: Array<string>, exportsByFeature: Map
     const source: unknown = await import(resolve(path, 'src/index.ts'));
 
     const module = z.record(z.string(), z.unknown()).parse(source);
-    const [factory] = Object.values(module);
 
     const value: unknown =
-      typeof factory === 'function'
-        ? factorySchema.parse(factory)({
-            ledger: new Proxy({}, { get: refuseIO }),
-            clock: { now: refuseIO },
-          })
-        : factory;
+      area === 'simulation'
+        ? effectFactory.parse(module[getFactory(name)])()
+        : createFeature(module);
 
     const parsed = metadata.parse(value);
 
     if (parsed.id !== name) {
       throw new Error(`check 2: match the folder ${name}`);
+    }
+
+    if (area === 'simulation') {
+      const file = resolve(path, 'src/examples.ts');
+      const sourceExamples: unknown = existsSync(file) ? await import(file) : null;
+
+      const examples =
+        sourceExamples === null ? [] : examplesFactory.parse(sourceExamples).examples();
+
+      effects.push({ effect: metadata.loose().parse(value), examples });
     }
 
     if (area !== 'simulation') {
@@ -54,7 +77,20 @@ export async function readFeatures(folders: Array<string>, exportsByFeature: Map
     result.push({ ...feature, figures: parsed.figures, stats: parsed.stats });
   }
 
-  return { features: result, faucets };
+  return { features: result, faucets, effects };
+}
+
+const factorySchema = z.function().input([z.unknown()]).output(z.unknown());
+
+function createFeature(module: Record<string, unknown>): unknown {
+  const [factory] = Object.values(module);
+
+  return typeof factory === 'function'
+    ? factorySchema.parse(factory)({
+        ledger: new Proxy({}, { get: refuseIO }),
+        clock: { now: refuseIO },
+      })
+    : factory;
 }
 
 function refuseIO(): never {

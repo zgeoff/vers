@@ -1,0 +1,23 @@
+{
+  "name": "@vers/bleeding",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./examples": "./src/examples.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/fight": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:",
+    "typescript": "catalog:"
+  }
+}

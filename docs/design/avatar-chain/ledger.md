@@ -28,7 +28,10 @@ flowchart LR
 
 ## Contracts
 
-Every field is readonly in the code. The sketches leave the word out.
+Features can burn, craft, give, hold one item for sale, release it or sell it. Only play can mint.
+Use avatar parties and capped faucets. Keep the wider readonly types for lending and purses until
+the step 43 audit. Leave unused calls unimplemented and add no storage for them. Refuse unsupported
+moves, terms and parties as `malformed` before any move takes effect.
 
 ### Sending a batch
 
@@ -54,7 +57,7 @@ interface Batch {
   moves: ReadonlyArray<Move>; // 1 to 100, done in this order. Each sees those before it
   consents: ReadonlyArray<Consent>;
 }
-type Move = Burn | Craft | Give | HoldGoods | Lend | Release | Sell;
+type Move = Burn | Craft | Give | HoldGoods | Release | Sell;
 
 type Burn = { kind: 'burn'; from: Party; goods: Goods };
 type Craft = {
@@ -78,7 +81,6 @@ type HoldGoods = {
   itemID: ItemID; // one item for each hold
   terms: ReadonlyArray<Term>; // 0 to 10. They never change: make a new hold, with a new yes
 };
-type Lend = { kind: 'lend'; holdID: string; to: AvatarID | null }; // null ends the loan
 type Release = { kind: 'release'; holdID: string }; // back to its owner alone
 type Sell = {
   kind: 'sell';
@@ -89,8 +91,10 @@ type Sell = {
 };
 
 type Term = {
+  kind: 'sell';
   to: 'anyone' | ReadonlyArray<AvatarID>; // 1 to 100 avatars
-} & ({ kind: 'lend' } | { kind: 'sell'; for: Count });
+  for: Count;
+};
 
 type Count = { name: Name; amount: number }; // of a counted thing: { name: 'wolf-claw', amount: 5 }
 type Goods = { items: ReadonlyArray<ItemID>; counts: ReadonlyArray<Count> };
@@ -102,10 +106,7 @@ type ItemID = string;
 type Name = string; // of something in content, such as 'rusty-sword', 'gold' or 'crafting/sharpen'
 type Mark = { name: Name; grantID: string }; // a counted thing that a drop needs, as the ledger gave it
 type ItemClass = Name; // such as 'sword'. A report carries it, so it's here and not with the item
-type Party =
-  | { kind: 'avatar'; avatarID: AvatarID }
-  // goods that a feature keeps for a group, such as a guild's bank. Always the caller's own
-  | { kind: 'purse'; economy: Economy; id: string };
+type Party = { kind: 'avatar'; avatarID: AvatarID };
 type Economy = string; // 'trade', or 'own:' and the avatar's ID
 ```
 
@@ -123,27 +124,25 @@ type LedgerAnswer =
 type Moved =
   | { kind: 'item'; itemID: ItemID; from: Party | null; to: Party | null }
   | { kind: 'count'; count: Count; from: Party | null; to: Party | null }
-  | { kind: 'held' | 'released'; holdID: string; itemID: ItemID }
-  | { kind: 'lent' | 'returned'; holdID: string; itemID: ItemID; avatarID: AvatarID };
+  | { kind: 'held' | 'released'; holdID: string; itemID: ItemID };
 ```
 
-A null `from` means new, and a null `to` means burnt. `Refusal` is a union of exactly these names:
+A null `from` means new, and a null `to` means burnt. These refusals apply to the examples.
 
 | Refusal            | When                                                                                          |
 | ------------------ | --------------------------------------------------------------------------------------------- |
-| `already-theirs`   | A gift, a sale or a loan to the party that owns the goods                                     |
-| `cannot-trade`     | The thing doesn't trade, and a gift, a price or a purse names it                              |
-| `craft-changed`    | The craft's revision isn't the live content's. Show the player the recipe again               |
+| `already-theirs`   | A gift or a sale to the party that owns the goods                                             |
+| `cannot-trade`     | The thing doesn't trade, and a gift or a price names it                                       |
+| `craft-changed`    | The craft revision differs from live content. Show the current recipe again                   |
 | `held`             | The item is under a hold. Release it first                                                    |
 | `hold-ended`       | This feature's hold was sold or released                                                      |
 | `id-used`          | An item or a hold had this ID before                                                          |
 | `key-used`         | This feature did a different batch under this key                                             |
-| `lent`             | The hold is lent. End the loan first                                                          |
 | `malformed`        | A field is missing, unknown or out of range, or goods name nothing or one thing twice         |
 | `no-consent`       | An avatar that loses or holds goods gave no yes to this batch, or it ran out. Ask for another |
 | `no-such-craft`    | Content has no such craft, or it doesn't fit the item                                         |
 | `no-such-hold`     | This feature never made that hold                                                             |
-| `no-such-party`    | The avatar isn't in the ledger or was deleted, or no avatar has the purse's economy           |
+| `no-such-party`    | The avatar isn't in the ledger or was deleted                                                 |
 | `no-such-thing`    | The live content has no counted thing by that name. A burn never gets this                    |
 | `not-yours`        | The party doesn't have the item                                                               |
 | `other-economy`    | The two sides are in different economies                                                      |
@@ -160,24 +159,24 @@ interface FeatureLedger {
   submit(batch: Batch): Promise<LedgerAnswer>;
   readHold(holdID: string): Promise<Hold | null>; // this feature's own, ended ones included
   listHolds(afterID: string | null): Promise<ReadonlyArray<Hold>>; // its open ones, 500 at most
-  readPurse(economy: Economy, id: string): Promise<Goods>; // its own. Empty when never used
   // 500 at most. It leaves out an ID that no item has, and gives a burnt item as it was
   readItems(itemIDs: ReadonlyArray<ItemID>): Promise<ReadonlyArray<Item>>;
 }
 
-// bound to one avatar. The kit makes it for the player who called, or for the avatar of a report
+// bound to the calling avatar. Report handlers receive rows only
 interface AvatarLedger {
   readAccount(): Promise<Account>;
-  // owned items, held ones included, and borrowed ones. In order of item ID, 500 at most
+  // owned items, held ones included. In order of item ID, 500 at most
   listGear(afterID: ItemID | null): Promise<ReadonlyArray<GearRow>>;
 }
 
 interface Hold {
   holdID: string;
   owner: Party;
+  economy: Economy; // on reads, the ledger supplies the owner's economy for listing recovery
   itemID: ItemID;
   terms: ReadonlyArray<Term>;
-  lentTo: AvatarID | null;
+  lentTo: null;
   endedAtMs: number | null;
 }
 interface Account {
@@ -189,17 +188,12 @@ interface Account {
 type HeldCount = Count & { grantID: string };
 type GearRow = { item: Item } & (
   | { kind: 'free' }
-  | { kind: 'held'; feature: string; holdID: string; lentTo: AvatarID | null }
-  | { kind: 'borrowed'; lentBy: Lender }
+  | { kind: 'held'; feature: string; holdID: string; lentTo: null }
 );
-
-// libs/report
-type Lender = { feature: string; holdID: string; owner: Party };
 ```
 
-These reads give what is true now. To learn what an avatar wore when it played, read the report. A
-player's page reads its goods with the game's own
-[`readGoods`](./delivery.md#what-the-device-reads).
+Read the report for gear worn during a stage. On a player's page, call the game's
+[`readGoods`](./delivery.md#what-the-device-reads) for current holdings.
 
 ### What the game's own code gets
 
@@ -215,8 +209,8 @@ interface LedgerTransaction {
   submit(batch: MintBatch): Exclude<LedgerAnswer, { kind: 'unknown' }>;
   // what the batch with this key made, burnt items too. Null when no batch has it
   readBatch(key: string): { items: ReadonlyArray<Item>; counts: ReadonlyArray<Count> } | null;
-  // what this avatar may wear, and by whose leave. Null when it may not wear it
-  readRight(avatarID: AvatarID, itemID: ItemID): { item: Item; lentBy: Lender | null } | null;
+  // null unless this avatar may wear the item
+  readRight(avatarID: AvatarID, itemID: ItemID): { item: Item; lentBy: null } | null;
 }
 type MintBatch = { key: string; moves: ReadonlyArray<Mint> };
 type Mint = {
@@ -239,6 +233,9 @@ interface LedgerPorts {
 // each feature that may call, with the most that its faucet makes of each counted thing in a day
 type FeatureLimits = Readonly<Record<string, ReadonlyArray<Count>>>;
 ```
+
+For each generated `retired` name, let the kit open the feature's ledger with no faucet allowance.
+Allow only hold reads and release batches under that name. Refuse other moves as `malformed`.
 
 ### A player's yes
 
@@ -267,7 +264,7 @@ and hands it back to the feature, which submits the same key and moves.
 ### The tables
 
 ```sql
--- game.db. Only the ledger's package writes them. A party is stored as text, with a purse's feature in it
+-- game.db. Only the ledger's package writes them. A party is stored as text.
 CREATE TABLE ledger_avatars (avatar_id TEXT PRIMARY KEY, economy TEXT NOT NULL,
   change_number INTEGER NOT NULL DEFAULT 0, ended_at_ms INTEGER) STRICT;
 CREATE TABLE ledger_items (id TEXT PRIMARY KEY, item TEXT NOT NULL,
@@ -277,8 +274,7 @@ CREATE TABLE ledger_balances (owner TEXT NOT NULL, name TEXT NOT NULL,
   grant_id TEXT NOT NULL, PRIMARY KEY (owner, name)) STRICT;
 CREATE TABLE ledger_holds (feature TEXT NOT NULL, id TEXT NOT NULL,
   item_id TEXT NOT NULL REFERENCES ledger_items (id), owner TEXT NOT NULL, terms TEXT NOT NULL,
-  lent_to TEXT, ended_at_ms INTEGER, PRIMARY KEY (feature, id),
-  CHECK (lent_to IS NULL OR ended_at_ms IS NULL)) STRICT;
+  ended_at_ms INTEGER, PRIMARY KEY (feature, id)) STRICT;
 CREATE UNIQUE INDEX ledger_holds_open ON ledger_holds (item_id) WHERE ended_at_ms IS NULL;
 CREATE TABLE ledger_batches (feature TEXT NOT NULL, key TEXT NOT NULL, moves TEXT NOT NULL,
   consents TEXT NOT NULL, moved TEXT NOT NULL, done_at_ms INTEGER NOT NULL,
@@ -289,53 +285,43 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
 
 ## Constraints
 
-**One batch:**
+**Checking a batch**
 
-- The ledger works in this order: shape, key, yeses, moves, then items in use. It answers with the
-  first refusal, and gives `in-use` only when nothing else refuses the batch.
-- Within a move, the order is: the parties, the hold or the item, who has it, its state, the terms,
-  the economies, then the counted things and the limit.
-- Signatures and craft keys are read before the transaction. The key, each yes's time, and every
-  other rule are checked inside it. When a craft key can't be read, the answer is `unknown`.
+- Check the batch shape, key, consents, moves and item use in that order. Return the first refusal.
+  Return `in-use` only after all other checks pass.
+- For each move, check the parties, hold or item, ownership, state, terms, economies, counted things
+  and limit in that order.
+- Read signatures and craft keys before the transaction. Inside it, check the batch key, consent
+  expiry and all remaining rules. Return `unknown` if reading a craft key fails.
 - Only a `done` answer uses up a key, a hold's ID or an item's ID, and only `done` writes anything.
   A quest refused by today's limit can then send the same batch tomorrow.
-- A repeat is the same key with moves whose canonical JSON is the same. Its yeses may differ, or
-  have run out.
-- A batch with a field that the ledger doesn't know is `malformed`, at any depth. A deadline that
-  the ledger ignored would let a loan outlive what its owner signed.
-- One function decides a batch from plain values: what the ledger holds, the time, and the results
-  of the ports. The tests and both ways of running the game use that function.
+- Treat a batch as a repeat when its key and the canonical JSON of its moves match, even if the
+  consents differ or have expired.
+- A batch with a field that the ledger doesn't know is `malformed`, at any depth.
+- Use one function to decide a batch from ledger state, the time and port results. Call it from the
+  tests and both versions of the game.
 
-**A yes:**
+**Consent**
 
-- A yes is needed from the avatar in `burn.from`, `give.from`, `craft.by`, `hold.owner` and
-  `sell.to`. A purse, a `lend` and a `release` need none.
+- Require consent from the avatar in `burn.from`, `give.from`, `craft.by`, `hold.owner` and
+  `sell.to`. A `release` returns the item to its owner and needs no new yes.
 - The owner's yes to a `hold` is a yes to its terms, until the hold ends or a restore empties them.
-- The ledger knows nothing of a guild or a rank. When a feature sells to members only, it checks
-  that itself before it submits, and it ends the hold when a listed avatar leaves.
 
-**Holds and loans:**
+**Holds**
 
-- The owner keeps a held item, but nobody wears it unless it is lent. An avatar takes an item off
-  before a feature can hold it.
-- Only the feature that made a hold lends, sells or releases it.
-- A term that names an avatar which isn't in the ledger, or is in another economy, refuses the
-  `hold`.
+- The owner takes the item off before listing it. The owner keeps the item until the sale.
+- Only the feature that made the hold can sell or release it. A sale and a withdrawal compete for
+  the same open hold. Only one can succeed. A later attempt with a different key gets `hold-ended`.
+- The ledger refuses a hold that names an unknown avatar or one in another economy.
 - `burn`, `give`, `craft` and `hold` answer `in-use` for a free item that its owner's device may be
-  playing with. `lend` with null answers `in-use` for an item that the borrower's device may be
-  playing with. Each move checks this itself, so ending a loan and lending again in one batch can't
-  slip past.
-- A lent hold is never lent, sold or released. End the loan in an earlier move or batch. Ending a
-  loan that doesn't exist answers `done`, and moves nothing.
-- `readRight` gives a null `lentBy` for an owner's own item. For a held item, it answers the owner
-  with null.
-- Play sets each `untilMs`, and refuses a stage opened under a right that has ended.
-  `avatar-build.md` settles how long a right lasts, and how an avatar takes an item off.
+  playing with.
+- `readRight` returns null for a held item and for an item the avatar doesn't own.
+- Play sets each `untilMs` and refuses a stage opened under a right that has ended.
 
-**Counted things:**
+**Counted things**
 
-- [The content](./drops.md#what-the-content-says) names each one, with whether it `trades` and the
-  `most` of it that a party can have. The core names none, gold included.
+- Define each counted thing in [content](./drops.md#what-the-content-says), including gold. Set
+  whether it `trades` and the `most` a party can hold.
 - One that doesn't trade never moves between two parties. A faucet or a mint makes it for an avatar,
   and only a burn takes it away. Every other move that names it is `cannot-trade`.
 - An amount is a whole number from 1 to 1,000,000,000,000. A thing's `most` also holds halfway
@@ -347,7 +333,7 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
 - One that the live content no longer has can be burnt, and nothing else. A `mint` leaves it out.
   When the content lowers a `most`, whoever has more keeps it, and gets no more.
 
-**Items, days and economies:**
+**Items, days and economies**
 
 - A day runs from midnight to midnight UTC. A limit covers all the players of a feature together.
 - A feature with no entry in `FeatureLimits` can't call the ledger: opening its ledger throws. One
@@ -357,7 +343,6 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
   owned: a `sell`, which pays the deleted avatar, and a `release`.
 - An avatar's economy never changes. A self-found avatar and a completely offline one each have
   their own.
-- A purse belongs to one economy. The same ID in another economy is another purse.
 - Only the game's own process can mint. The network contract has no `mint`.
 - When a mint answers anything but `done`, settling throws and the whole transaction is undone. No
   XP is paid without its item, and an alert is raised.
@@ -368,8 +353,8 @@ CREATE TABLE ledger_faucets (feature TEXT NOT NULL, name TEXT NOT NULL,
 
 **After a restore,** and before the game starts, [`onRestore`](./sqlite.md#the-tables-of-one-file)
 runs one statement that empties the terms of every open hold that an avatar owns. A player may have
-withdrawn a listing in the time that was lost, and nobody can know. The item stays held, and a loan
-runs on, until the feature that sees the empty terms releases it. A listing then needs a new yes.
+withdrawn a listing in the time that was lost, and nobody can know. The feature releases each hold
+with empty terms. A listing then needs a new yes.
 
 **Metrics:** count each answer by feature and refusal, and what each faucet makes, by name. Alert on
 every `over-daily-limit`, because it means that a limit is too low or a feature pays too much.
@@ -378,52 +363,47 @@ every `over-daily-limit`, because it means that a limit is too low or a feature 
 
 Write each of these before the rule it covers.
 
-| Without the rule                                                          | Test                                                            |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Two mints under two keys gave one item two owners                         | `it refuses to mint an item ID that was ever used`              |
-| Gold vanished when a balance passed the largest exact number              | `it refuses a gift over the most and moves nothing`             |
-| A loan ended, sold and lent again in one batch, while the borrower played | `it keeps a loan in use when one batch ends it and lends again` |
-| A full pocket of claws stopped an avatar's pay                            | `it mints up to the most and leaves out the rest`               |
-| A device named the mark of a hunt that hadn't begun                       | `it gives a new grant ID each time a balance leaves zero`       |
-| A quest's mark was sold to another player                                 | `it refuses to trade a thing that does not trade`               |
-| Taking claws out of the content stopped old fights from being paid        | `it leaves out a minted thing that the content dropped`         |
-| A day's limit never came back                                             | `it gives a feature its whole limit on the next day`            |
-| An owner wore their own listed item, and the report called it borrowed    | `it never calls an owner's item borrowed`                       |
-| A price of −100 paid for a second item                                    | `it refuses an amount that is not a whole number above zero`    |
-| A bidder's own gold came back, and it counted as payment for their sword  | `it never counts a refund as payment for a held item`           |
-| A gift to a misspelt feature's purse was lost for good                    | `it refuses a purse that names a feature`                       |
-| A gift to oneself was listed as a change of owner                         | `it refuses goods to the party that has them`                   |
-| A deadline added to a lend term was ignored                               | `it refuses a field it does not know, inside a term too`        |
-| A guild lost its credit because the sword had gone back                   | `it gives a lender that a report can keep after the loan ends`  |
-| A listed sword couldn't be lent unless the seller signed each loan        | `it lends a listed item on its terms with no new yes`           |
-| A borrower changed only by a release and a new hold                       | `it lends to a second avatar once the first loan ends`          |
-| A guild couldn't see a loan that the market made                          | `it lists a borrowed item whichever feature lent it`            |
-| Nobody could craft, because only play could make an item                  | `it burns one item and makes one from content`                  |
-| A player was told 300 gold and paid 200                                   | `it refuses a changed amount under a used key`                  |
-| A feature relied on an order of moves that nothing promised               | `it lets a move use what an earlier move in the batch did`      |
-| A hold's ID was used again                                                | `it refuses a hold ID that ended`                               |
-| A lent sword sold in private, through a release to its owner              | `it refuses to release a lent item`                             |
-| A private price needed stored signatures                                  | `it sells only to the avatars that a term names`                |
-| An old yes still worked after the player withdrew                         | `it refuses a yes that ran out`                                 |
-| A restore brought back a listing that its owner had withdrawn             | `it sells nothing from a hold that was open at a restore`       |
-| A gift to an avatar that was just deleted was lost                        | `it refuses goods to a deleted avatar`                          |
-| A deleted avatar's listing couldn't be bought                             | `it pays a deleted seller for a listing`                        |
-| A recipe changed between the yes and the craft                            | `it refuses a craft under an older revision`                    |
-| A second loan under a used key said `done` and lent nothing               | `it says which item it lent, and to whom`                       |
-| A player's own listed sword vanished from their inventory                 | `it lists an owner's held items`                                |
+| Without the rule                                                         | Test                                                                              |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| Two mints under two keys gave one item two owners                        | `it refuses to mint an item ID that was ever used`                                |
+| Gold vanished when a balance passed the largest exact number             | `it refuses a gift over the most and moves nothing`                               |
+| A player listed a sword while fighting with it                           | `it refuses a hold while the item is in use`                                      |
+| A full pocket of claws stopped an avatar's pay                           | `it mints up to the most and leaves out the rest`                                 |
+| A device named the mark of a hunt that hadn't begun                      | `it gives a new grant ID each time a balance leaves zero`                         |
+| A quest's mark was sold to another player                                | `it refuses to trade a thing that does not trade`                                 |
+| Taking claws out of the content stopped old fights from being paid       | `it leaves out a minted thing that the content dropped`                           |
+| A day's limit never came back                                            | `it gives a feature its whole limit on the next day`                              |
+| A seller wore a listed sword                                             | `it gives nobody the right to wear a held item`                                   |
+| A price of −100 paid for a second item                                   | `it refuses an amount that is not a whole number above zero`                      |
+| A bidder's own gold came back, and it counted as payment for their sword | `it never counts a refund as payment for a held item`                             |
+| A gift crossed economies                                                 | `it refuses the whole batch when a gift crosses economies`                        |
+| A gift to oneself was listed as a change of owner                        | `it refuses goods to the party that has them`                                     |
+| A deadline added to a sale term was ignored                              | `it refuses a field it does not know, inside a term too`                          |
+| A buyer paid after the seller withdrew                                   | `it leaves the item with the seller and the gold with the buyer after withdrawal` |
+| Nobody could craft, because only play could make an item                 | `it burns one item and makes one from content`                                    |
+| A player was told 300 gold and paid 200                                  | `it refuses a changed amount under a used key`                                    |
+| A feature relied on an order of moves that nothing promised              | `it lets a move use what an earlier move in the batch did`                        |
+| A hold's ID was used again                                               | `it refuses a hold ID that ended`                                                 |
+| An ineligible buyer paid the right price                                 | `it sells only to the avatars that a term names`                                  |
+| An old yes still worked after the player withdrew                        | `it refuses a yes that ran out`                                                   |
+| A restore brought back a listing that its owner had withdrawn            | `it sells nothing from a hold that was open at a restore`                         |
+| A gift to an avatar that was just deleted was lost                       | `it refuses goods to a deleted avatar`                                            |
+| A deleted avatar's listing couldn't be bought                            | `it pays a deleted seller for a listing`                                          |
+| A recipe changed between the yes and the craft                           | `it refuses a craft under an older revision`                                      |
+| A player's own listed sword vanished from their inventory                | `it lists an owner's held items`                                                  |
 
-**The random run** sends 10,000 batches over 100 seeds, and checks these after each one:
+Send 10,000 batches over 100 seeds. After each batch, check these invariants.
 
 - Each item has one owner or is burnt, and has one open hold at most.
-- All of each counted thing equals what the faucets and the mints made, less what was burnt. Nobody
-  has more than its `most`.
+- For each counted thing, total balances equal faucet grants and mints minus burns. A balance never
+  rises past its `most`. A balance above a lowered limit can only fall or stay unchanged.
 - A thing that doesn't trade is with the avatar that it was made for.
 - Nobody lost goods without their live yes to that batch or a term of an open hold.
-- A refused batch changed nothing, and a repeated one gave the first answer.
+- A refusal changes nothing. A repeated batch returns the recorded reply if it already completed.
 
-These checks are a package in `testing/`, because [the blast](./verify.md) runs them too. The
+Put these checks in a package in `testing/` so [the blast](./verify.md) can run them too. The
 batches mix sales, gifts and refunds in one batch, with several counted things, bad prices, used
-IDs, two economies, two features, lent and worn items, and the turn of a day. Draw most items,
+IDs, two economies, two features, held and worn items, and the turn of a day. Draw most items,
 owners and holds from those that exist, and require 1,500 batches to succeed, because a run of
 mostly refused batches doesn't catch a missing rule. Then take out each rule in turn, and check that
 the run or a named test fails each time.
@@ -441,14 +421,9 @@ the run or a named test fails each time.
 
 - **Gold, claws and marks are one kind of thing: a name and a number.** The ledger then needs no
   code for the next one, and a player hands in claws in the batch that pays for them.
-- **A thing that doesn't trade never leaves its avatar, even for a feature's purse.** A purse would
-  be a way round.
 - **A refusal doesn't use up its key.** A feature can then retry a reward under one key for good.
 - **A held item can't be worn by its owner.** Every listed item can then be bought at once.
 - **One hold has one item.** No feature sells a bundle yet.
-- **A feature gives only to avatars and its own purses,** because no feature looks for goods that
-  another put in its purse.
-- **A `lend` term has no price.** No feature rents yet.
 - **A shop's purchase is a burn and a payment from its faucet,** because a shop owns nothing.
 - **Assumes that `game.db` holds every batch for good.** Measure a row in step 2. When a year of
   play would take more than 10 GB, move old rows to a second file, and keep their keys.
@@ -457,11 +432,10 @@ the run or a named test fails each time.
 
 - **A copy of a refused batch can arrive late and succeed,** until its yes runs out. The player
   asked for exactly that, and sees it in their goods.
-- **A buggy feature can spend its purses and its day's limit.** Below the limit, nothing raises an
-  alert. A graph shows what each faucet makes, and each grant keeps its reason in `ledger_batches`,
-  so an agent can find the bad ones. A migration takes back what each player still has, and never
-  takes a balance below zero. Gold that was already spent is lost to vers, and whoever got it in a
-  trade keeps it.
+- **A buggy feature can spend its day's limit.** Below the limit, nothing raises an alert. A graph
+  shows what each faucet makes, and each grant keeps its reason in `ledger_batches`, so an agent can
+  find the bad ones. A migration takes back what each player still has, and never takes a balance
+  below zero. Gold that was already spent is lost to vers, and whoever got it in a trade keeps it.
 
 ## Builder decides
 
@@ -469,10 +443,9 @@ the run or a named test fails each time.
 
 ## Out of scope
 
-- A standing order for "any iron sword" needs a new term, which `trading.md` designs.
-- A cut of each sale. The market can burn a fee when a player lists, under that player's yes.
-- What happens to an economy's goods when a season ends belongs to `ladders-and-seasons.md`.
-- Releasing a feature's holds once it is deleted belongs to [the features design](./features.md).
+- Orders, fees and transfers between economies. The market example sells one named item at a fixed
+  price.
+- See [feature removal](./features.md#remove-a-feature) for releasing a deleted feature's holds.
 
 ## Open questions
 

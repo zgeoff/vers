@@ -1,0 +1,581 @@
+import { expect, test } from 'bun:test';
+import invariant from 'tiny-invariant';
+import { createFight } from './create-fight';
+import { buildExampleFight, createStage, defineEffect } from './index';
+import type { FightMoment, StageInput } from './types';
+
+function setupTest() {
+  const input = buildExampleFight({
+    name: 'one wolf',
+    avatar: [],
+    waves: [[{ kind: 'wolf', lines: [] }]],
+  }).input;
+
+  const [avatar] = input.avatars;
+  const wolf = input.encounter.waves[0]?.[0];
+
+  invariant(avatar && wolf);
+
+  const moments: Array<FightMoment> = [];
+
+  const options = {
+    onMoment: (moment: FightMoment) => {
+      moments.push(moment);
+    },
+  };
+
+  return { avatar, wolf, input, moments, options };
+}
+
+test('it shows both ready times before the first advance without notifying a listener', () => {
+  const ctx = setupTest();
+  const stage = createStage([], ctx.input, ctx.options);
+
+  expect({
+    next: stage.readSnapshot().fighters.map((fighter) => fighter.next),
+    moments: ctx.moments,
+  }).toStrictEqual({
+    next: [
+      { skillID: 'weapon', progressPerMille: 0, readyAtMs: 1000 },
+      { skillID: 'weapon', progressPerMille: 0, readyAtMs: 1000 },
+    ],
+    moments: [],
+  });
+});
+
+test('it hashes the cleared wave before the win and cannot play the end twice', () => {
+  const ctx = setupTest();
+  const run = createFight([], ctx.input);
+  const stage = run.stage;
+  const work = run.work;
+  const steps = stage.advance(20_000);
+
+  const total = {
+    xp: 1,
+    drops: [{ enemy: 'wolf', count: 1 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+  } as const;
+
+  expect({ steps, outcome: stage.readOutcome(), later: stage.advance(30_000), work }).toStrictEqual(
+    {
+      steps: [
+        {
+          atMs: 10_001,
+          result: 'ed0228f1a7999d12967c9a42edc16a81a5acc733080a0781cfd14a6e9dde576b',
+        },
+        {
+          atMs: 10_001,
+          result: 'fefdbb9294f82cc631c46c2bce907eae9f2321d635b9082ce48d2bf570dbd95e',
+        },
+      ],
+      outcome: { atMs: 10_001, end: 'won', cause: null, total, atLastWave: total },
+      later: [],
+      work: { entries: 60, calls: 0, sequences: 0 },
+    },
+  );
+});
+
+test('it shows partial progress, starting life and additive damage without rewinding', () => {
+  const ctx = setupTest();
+
+  const build = {
+    ...ctx.avatar.build,
+    lines: [
+      ...ctx.avatar.build.lines,
+      { stat: 'fight/damage', amount: 40 },
+      { stat: 'fight/damage', amount: -5 },
+    ],
+    skills: [
+      { id: 'first', damageMilli: 500, attackMs: 100 },
+      { id: 'second', damageMilli: 100, attackMs: 200 },
+    ],
+  } as const;
+
+  const stage = createStage(
+    [],
+    { ...ctx.input, avatars: [{ build, condition: { lifeMilli: 500 } }] },
+    ctx.options,
+  );
+
+  stage.advance(400);
+  stage.advance(250);
+
+  expect({
+    snapshot: stage.readSnapshot(),
+    hits: ctx.moments
+      .filter((moment) => moment.kind === 'hit-finished')
+      .map((moment) => [moment.atUs, moment.hit.skill, moment.hit.damageMilli]),
+  }).toStrictEqual({
+    snapshot: {
+      atMs: 400,
+      wave: 0,
+      waves: 1,
+      enemiesLeft: 1,
+      total: { xp: 0, drops: [], figures: [] },
+      fighters: [
+        {
+          id: 'avatar-0',
+          kind: 'avatar',
+          level: 1,
+          lifeMilli: 500,
+          maxLifeMilli: 100_000,
+          effects: [],
+          next: { skillID: 'second', progressPerMille: 0, readyAtMs: 600 },
+        },
+        {
+          id: 'wave-0-enemy-0',
+          kind: 'wolf',
+          level: 1,
+          lifeMilli: 98_795,
+          maxLifeMilli: 100_000,
+          effects: [],
+          next: { skillID: 'weapon', progressPerMille: 400, readyAtMs: 1000 },
+        },
+      ],
+    },
+    hits: [
+      [100_000, 'first', 535],
+      [300_000, 'second', 135],
+      [400_000, 'first', 535],
+    ],
+  });
+});
+
+test('it clamps negative life to one point and negative damage to zero', () => {
+  const ctx = setupTest();
+
+  const stage = createStage([], {
+    ...ctx.input,
+    encounter: { waves: [[{ ...ctx.wolf, lines: [{ stat: 'fight/life', amount: -1 }] }]] },
+    avatars: [
+      {
+        ...ctx.avatar,
+        build: {
+          ...ctx.avatar.build,
+          lines: [...ctx.avatar.build.lines, { stat: 'fight/damage', amount: -99_999 }],
+        },
+      },
+    ],
+  });
+
+  stage.advance(1000);
+
+  expect(stage.readSnapshot().fighters.map((fighter) => fighter.lifeMilli)).toStrictEqual([
+    90_000, 1000,
+  ]);
+});
+
+test('it alternates 1700 ms and 900 ms skills exactly for two hours', () => {
+  const ctx = setupTest();
+
+  const stage = createStage(
+    [],
+    {
+      ...ctx.input,
+      maximumMs: 7_200_000,
+      avatars: [
+        {
+          ...ctx.avatar,
+          build: {
+            ...ctx.avatar.build,
+            skills: [
+              { id: 'first', damageMilli: 0, attackMs: 1700 },
+              { id: 'second', damageMilli: 0, attackMs: 900 },
+            ],
+          },
+        },
+      ],
+      encounter: {
+        waves: [[{ ...ctx.wolf, skills: [{ id: 'wait', damageMilli: 0, attackMs: 7_200_000 }] }]],
+      },
+    },
+    ctx.options,
+  );
+
+  stage.advance(7_200_000);
+
+  const skills = ctx.moments.filter(
+    (moment) => moment.kind === 'skill-used' && moment.by === 'avatar-0',
+  );
+
+  expect([
+    skills.filter((moment) => moment.kind === 'skill-used' && moment.skill === 'first').length,
+    skills.filter((moment) => moment.kind === 'skill-used' && moment.skill === 'second').length,
+  ]).toStrictEqual([2769, 2769]);
+});
+
+test('it retargets the second avatar and hashes both lives on defeat', () => {
+  const ctx = setupTest();
+
+  const avatar = {
+    ...ctx.avatar,
+    build: { ...ctx.avatar.build, skills: [{ id: 'weak', damageMilli: 0, attackMs: 1000 }] },
+  };
+
+  const stage = createStage([], { ...ctx.input, avatars: [avatar, avatar] }, ctx.options);
+  const steps = stage.advance(30_000);
+
+  expect({
+    steps,
+    targets: ctx.moments
+      .filter((moment) => moment.kind === 'hit-finished')
+      .filter((moment) => moment.hit.by === 'wave-0-enemy-0')
+      .map((moment) => moment.hit.to),
+    cause: stage.readOutcome().cause,
+  }).toStrictEqual({
+    steps: [
+      { atMs: 20_001, result: 'bd052b0771a39b1f2fc265a3a3355efc407103a86d5cb9bc37bdff4ebe2061a7' },
+    ],
+    targets: [
+      ...Array.from({ length: 10 }, () => 'avatar-0'),
+      ...Array.from({ length: 10 }, () => 'avatar-1'),
+    ],
+    cause: 'death',
+  });
+});
+
+test.each([1, 2])('it bounds the work of %i fighters attacking every 25 ms', (count) => {
+  const ctx = setupTest();
+  const skills = [{ id: 'fast', attackMs: 25, damageMilli: 0 }];
+
+  const run = createFight([], {
+    ...ctx.input,
+    maximumMs: 7_200_000,
+    avatars: [{ ...ctx.avatar, build: { ...ctx.avatar.build, skills } }],
+    encounter: {
+      waves: [
+        [
+          {
+            ...ctx.wolf,
+            skills: count === 2 ? skills : [{ id: 'slow', attackMs: 7_200_000, damageMilli: 0 }],
+          },
+        ],
+      ],
+    },
+  });
+
+  run.stage.advance(7_200_000);
+
+  expect({ work: run.work, cause: run.stage.readOutcome().cause }).toStrictEqual({
+    work: { entries: count === 2 ? 1_000_000 : 864_005, calls: 0, sequences: 0 },
+    cause: count === 2 ? 'event-limit' : 'time-limit',
+  });
+});
+
+test.each([
+  { waves: 1, blast: false, end: 'won', cause: null },
+  { waves: 2, blast: false, end: 'defeated', cause: 'time-limit' },
+  { waves: 1, blast: true, end: 'defeated', cause: 'death' },
+])('it resolves deaths before the deadline with %j', (scenario) => {
+  const waves = scenario.waves;
+  const blast = scenario.blast;
+  const end = scenario.end;
+  const cause = scenario.cause;
+  const ctx = setupTest();
+
+  const effect = defineEffect({
+    id: 'fight',
+    stats: ['fight/life'],
+    start: 0,
+    react: (state, event, view) =>
+      blast && event.kind === 'died' && event.who === view.self && event.by === 'avatar-0'
+        ? { state, moves: [{ kind: 'hurt', by: view.self, to: event.by, amountMilli: 100_000 }] }
+        : null,
+  });
+
+  const wolf = { ...ctx.wolf, lines: [] };
+
+  const stage = createStage(
+    [effect],
+    {
+      ...ctx.input,
+      maximumMs: 1000,
+      encounter: { waves: Array.from({ length: waves }, () => [wolf]) },
+    },
+    ctx.options,
+  );
+
+  stage.advance(2000);
+
+  const total = {
+    xp: 1,
+    drops: blast ? [] : [{ enemy: 'wolf', count: 1 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+  } as const;
+
+  expect(stage.readOutcome()).toStrictEqual({
+    end,
+    cause,
+    atMs: 1000,
+    total,
+    atLastWave: blast ? { xp: 0, drops: [], figures: [] } : total,
+  });
+});
+
+test('it carries life but restarts skills at the microsecond of a clear', () => {
+  const ctx = setupTest();
+  const wolf = { ...ctx.wolf, lines: [] };
+
+  const stage = createStage(
+    [],
+    { ...ctx.input, encounter: { waves: [[wolf], [wolf]] } },
+    ctx.options,
+  );
+
+  stage.advance(3000);
+
+  expect(
+    ctx.moments
+      .filter(
+        (moment) =>
+          moment.kind === 'skill-used' ||
+          moment.kind === 'wave-began' ||
+          moment.kind === 'wave-cleared',
+      )
+      .map((moment) => [moment.atUs, moment.kind]),
+  ).toStrictEqual([
+    [0, 'wave-began'],
+    [1_000_000, 'skill-used'],
+    [1_000_001, 'wave-cleared'],
+    [1_000_001, 'wave-began'],
+    [2_000_001, 'skill-used'],
+    [2_000_002, 'wave-cleared'],
+  ]);
+});
+
+test('it gives the listener detached hits', () => {
+  const ctx = setupTest();
+
+  const stage = createStage([], ctx.input, {
+    onMoment: (moment) => {
+      if (moment.kind === 'hit-finished') {
+        Object.assign(moment.hit, { by: 'other' });
+      }
+    },
+  });
+
+  expect(stage.advance(11_000).at(-1)?.result).toBe(
+    'fefdbb9294f82cc631c46c2bce907eae9f2321d635b9082ce48d2bf570dbd95e',
+  );
+});
+
+test('it stops at a deadline clear before the next wave can answer', () => {
+  const ctx = setupTest();
+  const wolf = { ...ctx.wolf, lines: [] };
+
+  const effect = defineEffect({
+    id: 'fight',
+    stats: ['fight/life'],
+    start: 0,
+    react: (state, event, view) =>
+      event.kind === 'wave-started' && event.wave === 1 && view.self === 'avatar-0'
+        ? {
+            state,
+            moves: [{ kind: 'hurt', by: view.self, to: 'wave-1-enemy-0', amountMilli: 10_000 }],
+          }
+        : null,
+  });
+
+  const stage = createStage(
+    [effect],
+    {
+      ...ctx.input,
+      maximumMs: 1000,
+      encounter: { waves: [[wolf], [wolf]] },
+    },
+    ctx.options,
+  );
+
+  const steps = stage.advance(1000);
+
+  expect({
+    steps: steps.map((step) => step.atMs),
+    cause: stage.readOutcome().cause,
+    waves: ctx.moments.filter((moment) => moment.kind === 'wave-began').length,
+  }).toStrictEqual({ steps: [1000, 1000], cause: 'time-limit', waves: 1 });
+});
+
+test('it ignores a nested advance while a listener observes a lethal swing', () => {
+  const ctx = setupTest();
+
+  const input = {
+    ...ctx.input,
+    encounter: { waves: [[{ ...ctx.wolf, lines: [] }]] },
+  };
+
+  const plain = createStage([], input);
+  let nested = false;
+
+  const stage = createStage([], input, {
+    onMoment: (moment) => {
+      if (!nested && moment.kind === 'skill-used') {
+        nested = true;
+
+        stage.advance(2000);
+      }
+    },
+  });
+
+  const expected = plain.advance(2000);
+
+  expect(stage.advance(2000)).toStrictEqual(expected);
+  expect(stage.readOutcome()).toStrictEqual(plain.readOutcome());
+  expect(stage.readSnapshot()).toStrictEqual(plain.readSnapshot());
+});
+
+test('it finishes a lethal hit before propagating the listener error', () => {
+  const ctx = setupTest();
+
+  const input = {
+    ...ctx.input,
+    encounter: { waves: [[{ ...ctx.wolf, lines: [] }]] },
+  };
+
+  const plain = createStage([], input);
+
+  const stage = createStage([], input, {
+    onMoment: (moment) => {
+      if (moment.kind === 'hit-finished') {
+        throw new Error('listener');
+      }
+    },
+  });
+
+  expect(() => stage.advance(1000)).toThrow('listener');
+  expect(stage.advance(2000)).toStrictEqual(plain.advance(2000));
+  expect(stage.readOutcome()).toStrictEqual(plain.readOutcome());
+  expect(stage.readSnapshot()).toStrictEqual(plain.readSnapshot());
+});
+
+test('it propagates a listener error from advance', () => {
+  const ctx = setupTest();
+
+  const stage = createStage([], ctx.input, {
+    onMoment: () => {
+      throw new Error('listener');
+    },
+  });
+
+  expect(() => stage.advance(1000)).toThrow('listener');
+});
+
+test.each([
+  { maximumMs: 7_200_001 },
+  { maximumMs: 0 },
+  { maximumMs: 2.5 },
+  { seed: 'bad' },
+  { avatars: [] },
+  { encounter: { waves: [] } },
+  { encounter: { waves: [[]] } },
+] satisfies Array<Partial<StageInput>>)('it rejects an invalid stage %j', (override) => {
+  const ctx = setupTest();
+
+  expect(() => createStage([], { ...ctx.input, ...override })).toThrow();
+});
+
+test.each([
+  { attackMs: 24 },
+  { attackMs: 7_200_001 },
+  { damageMilli: -1 },
+  { damageMilli: 1_000_000_000_001 },
+  { attackMs: 25.5 },
+  { id: 'none' },
+  { id: 'bad|id' },
+])('it rejects an invalid skill in a later wave %j', (override) => {
+  const ctx = setupTest();
+  const skill = { id: 'weapon', attackMs: 25, damageMilli: 0, ...override };
+
+  expect(() =>
+    createStage([], {
+      ...ctx.input,
+      encounter: { waves: [[ctx.wolf], [{ ...ctx.wolf, skills: [skill] }]] },
+    }),
+  ).toThrow();
+});
+
+test.each([0, -1, 100_001, 0.5])('it refuses starting life %d', (lifeMilli) => {
+  const ctx = setupTest();
+
+  expect(() =>
+    createStage([], {
+      ...ctx.input,
+      avatars: [{ build: ctx.avatar.build, condition: { lifeMilli } }],
+    }),
+  ).toThrow('Invalid starting life');
+});
+
+test.each(
+  [[0.5], [-1_000_000_000_001], [1_000_000_000_000, 1], [-1_000_000_000_000, -1]].map(
+    (amounts) => ({ amounts }),
+  ),
+)('it refuses invalid stat amounts and totals %j', (row) => {
+  const ctx = setupTest();
+  const lines = row.amounts.map((amount) => ({ stat: 'fight/damage', amount }) as const);
+
+  expect(() =>
+    createStage([], { ...ctx.input, encounter: { waves: [[{ ...ctx.wolf, lines }]] } }),
+  ).toThrow();
+});
+
+test('it keeps the previous clear separate from kills and figures in an unfinished wave', () => {
+  const ctx = setupTest();
+  const wolf = { ...ctx.wolf, lines: [] };
+
+  const stage = createStage([], {
+    ...ctx.input,
+    encounter: { waves: [[wolf], [{ ...wolf, kind: 'alpha' }, wolf]] },
+  });
+
+  stage.advance(2001);
+
+  expect(stage.readOutcome()).toStrictEqual({
+    atMs: 2001,
+    cause: null,
+    end: 'running',
+    atLastWave: {
+      xp: 1,
+      drops: [{ enemy: 'wolf', count: 1 }],
+      figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+    },
+    total: {
+      xp: 2,
+      drops: [{ enemy: 'wolf', count: 1 }],
+      figures: [
+        { name: 'fight/kills', subject: 'alpha', amount: 1 },
+        { name: 'fight/kills', subject: 'wolf', amount: 1 },
+      ],
+    },
+  });
+});
+
+test('it keeps its last clear when a caller edits a returned tally', () => {
+  const ctx = setupTest();
+  const stage = createStage([], ctx.input);
+
+  stage.advance(11_000);
+
+  const outcome = stage.readOutcome();
+
+  Object.assign(outcome.atLastWave, { xp: 0 });
+
+  expect(stage.readOutcome().atLastWave.xp).toBe(1);
+});
+
+test('it retains a clear after a listener error when an earlier advance does nothing', () => {
+  const ctx = setupTest();
+  const wolf = { ...ctx.wolf, lines: [] };
+  const input = { ...ctx.input, encounter: { waves: [[wolf], [wolf]] } };
+  const plain = createStage([], input);
+
+  const stage = createStage([], input, {
+    onMoment: (moment) => {
+      if (moment.kind === 'wave-cleared' && moment.wave === 0) {
+        throw new Error('listener');
+      }
+    },
+  });
+
+  expect(() => stage.advance(1500)).toThrow('listener');
+  expect(stage.advance(0)).toStrictEqual([]);
+  expect(stage.advance(1500)).toStrictEqual(plain.advance(1500));
+});

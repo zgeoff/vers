@@ -16,7 +16,8 @@ flowchart LR
   P --> D["each touched feature deleted"]
   P --> V["both versions play the examples"]
   P --> O["overseer: the core check"]
-  O -->|"an event, move, item field or offline difference"| Y["owner's yes"]
+  O -->|"technical contract within the agreed design"| T["technical lead"]
+  O -->|"major architecture, weaker wall, game or loss change"| Y["owner's approval"]
 ```
 
 | Command                           | What it does                                                                             |
@@ -46,8 +47,9 @@ modules/solo/quest/
 apps/web/src/features/quest/     its screens
 ```
 
-- An effect's folder in `modules/simulation` has the same shape, with no contract. Its one value is
-  its `defineEffect`.
+- An effect's folder in `modules/simulation` has the same shape, with no contract. Export a factory
+  that calls [`defineEffect`](./engine-effects.md#an-effect) as the only value from `src/index.ts`.
+  Call `examples()` from `src/examples.ts` to build fresh example fights.
 - **A feature has no start file.** Its service starts every feature in one loop, over a generated
   list. The service binds `rows` and `ledger` to the folder's name, so no feature's code can hold
   another's rows.
@@ -65,10 +67,10 @@ export const features = [listFeature('quest', createQuest), listFeature('shop', 
 
 | List                     | In                                                          | Holds                                                                |
 | ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| `effects`                | `modules/simulation/rules`                                  | Every effect in `modules/simulation`                                 |
+| `createEffects()`        | `modules/simulation/rules`                                  | Every effect in `modules/simulation`                                 |
 | `soloFeatures`           | The features service, and the offline app's features worker | Every solo feature                                                   |
 | `features`               | The features service                                        | Solo and online features                                             |
-| `faucets`, `retired`     | The game service, and the offline app's game worker         | [Each feature's limit](./features.md), and the names of removed ones |
+| `faucets`, `retired`     | The game service and worker. The kit also gets `retired`    | [Each feature's limit](./features.md), and the names of removed ones |
 | `FigureName`, `StatName` | `libs/report`, `modules/simulation/stats`                   | Each name in a folder's `figures` or `stats`                         |
 | `screens`                | `apps/web/src/shared`                                       | Each folder of screens                                               |
 
@@ -116,9 +118,9 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    - a `let` or a mutable collection at the top level of a file, which would outlive a fight.
 10. A string that starts with `ledger_`, the prefix of each of the ledger's tables, appears only in
     `modules/ownership` and `libs/game-tables`, which holds its migrations.
-11. In a feature's folder, no string equals another feature's folder name or starts with that name
-    and a `/`. A folder named for two features, such as `guild-and-market`, may name those two. In a
-    core package, no string names any feature, outside a generated list.
+11. In a feature folder, reject strings equal to another feature's folder name or starting with that
+    name followed by `/`. Allow a joint folder to reference the two features it is named for. Allow
+    feature names in core packages only in generated lists.
 12. A string of the form `<module folder>/<word>` is a `FigureName` or a `StatName`. The type check
     misses a wrong name that sits in a `Set<string>` or a constant typed `string`.
 13. In `apps/offline`, each part handed to a start function is an imported name, a call of one, or a
@@ -134,8 +136,8 @@ allowed as well.
 2. **Nothing is left unloaded.** Each folder that isn't core exports exactly one value from
    `src/index.ts`, and is in its area's list. No folder has a name in `retired`.
 3. **The core matches `walls.json`,** as [the next section](#wallsjson) says.
-4. **A joint folder has both halves.** `guild-and-market` fails without `guild` or `market`. No
-   other folder's name holds `-and-`.
+4. Require both `a` and `b` for a joint folder `a-and-b`, including test folders. Reserve `-and-`
+   for joint folder names.
 5. **Outside packages are listed.** A package in `modules` or `libs` depends on no outside package
    but those under `outside` in `walls.json`. Each package that a file imports is in its own
    `package.json`.
@@ -148,16 +150,16 @@ allowed as well.
    `SavedAvatar`. The compiler compares shapes, so a copy under another name fails too. No part is
    `any`, `unknown` or `Json`, which could hide one, except in four places:
    - an entry's `stated`, which the online game [compares and never pays by](./formats.md);
-   - an entry's `body`, which each rules version shapes. The check reads the body type of every
-     entry rule in `simulation/rules` in its place;
+   - an entry's `body`, which each rules version shapes. The check reads each entry's body type
+     through the `Entries` export of `simulation/rules`;
    - the `moves` that a player asks accounts to sign, which only the ledger acts on;
    - a feature call's `input`, which the kit checks against that feature's own contract. This check
      reads that contract too.
 8. **Screens match features.** Each folder in `apps/web/src/features` is named for a feature, or for
    a group of calls in the game's or accounts' contract. Each feature's contract has such a folder.
-9. **Any feature can go.** In a copy of the repo, delete the feature's folder, its screens, its
-   adapters and each joint folder that names it. Write the lists again. The type check passes, and
-   so do the tests of the services, the apps and the core.
+9. [Remove the feature](./features.md#remove-a-feature) in a copy of the repo. Check the generated
+   lists, including screens and service registration. Run the type check and the tests of the
+   services, apps and core. Fail if unrelated files need edits.
 10. **An example needs its feature.** Each effect has an example fight whose end or length differs
     without that effect, and one that differs when each of its stats reads 0. Each solo or online
     feature has an example that writes a row of its own.
@@ -173,6 +175,25 @@ allowed as well.
 
 [Rules versions](./rules-versions.md) owns the two checks on a published rules file: a stored fight
 still gives its hash, and the file's own hash never changes.
+
+## Remove the examples
+
+Starting in [step 41](./architecture.md#how-the-rebuild-ends), run check 9 nightly in a fresh copy
+of the repo for each example. Use independent test content for the core. After each removal, verify
+the updated registration with a clean `bun install --frozen-lockfile`. Start the services, pay XP
+for a test fight and check [what still works](./architecture.md#what-the-examples-prove).
+
+- Remove the shop after the first online and offline sales in step 9. Check XP and drops in both
+  games. Repeat this check in the nightly run.
+- Remove the board. Verify that play still pays XP and quests count kills.
+- Remove guilds, including their screens and registration. Have two players trade. Leave the market,
+  combat, ledger and avatar lifecycle untouched.
+- Remove the market in another copy. Invite a player to a guild and accept the invitation.
+- Remove all placeholder items and quests together in a separate copy. Run the core tests unchanged
+  and pay for a fight against a replacement enemy.
+- In test content alone, replace the weapon and body armour layout with a different set of slots.
+  Equip an item in the replacement layout. Check its stored lines in the next fight on the device
+  and in replay. Leave the engine, ledger and replay code unchanged.
 
 ## walls.json
 
@@ -314,8 +335,15 @@ A pull request is a core change when it touches any of these, tests and docs asi
 It adds no file to a feature's folder or its screens. It may edit files that are there, because a
 changed type can break them.
 
+The generated effect list includes the matching `workspace:*` dependencies in
+`modules/simulation/rules/package.json`. The comparison checks the registered folders, effect list
+and stat names in both revisions. Only the exact dependency additions and removals for those folders
+count as generated. A stale list, a change to the rest of the manifest or a change the comparison
+can't verify needs core clearance.
+
 ```ts
 // scripts. bun run walls --compare origin/main
+// During the rebuild, the lead decides technical contracts even on lines flagged for the owner.
 type CoreChange =
   | { kind: 'not-core' }
   | {
@@ -336,11 +364,14 @@ type CoreLine = { path: string; was: string | null; is: string | null; asks: 'ov
    - why that feature can't keep it in its own folder, or in a joint one;
    - why no existing field says it already;
    - what it does in the offline game.
-4. It asks the owner about each line marked `owner`, in one message, with the feature that needs it.
+4. During the rebuild, the overseer applies
+   [the approval rules](./architecture.md#who-decides-during-the-rebuild) to the whole change. The
+   lead decides technical contracts within the design even when `asks` is `owner`. The overseer
+   sends the owner all changes that need approval in one message.
 5. It passes `core`, or refuses it with the reason and the folder where the code belongs. A pass
    covers the diff that it read. After a push that changes a core file, it reads again.
 
-`asks` is `owner` for these, and `overseer` for the rest:
+The comparison flags these changes with `asks: 'owner'` and the rest with `asks: 'overseer'`:
 
 - a new arm of `FightEvent`, `Move` or `Term`;
 - a new field on `Item` or on an affix;
@@ -364,9 +395,9 @@ Plant at least these:
 | `shop`'s screen imports `quest`'s screen, its contract and its code | Rules 7, 8 |
 | `quest`'s contract imports `./index`                                | Rule 7     |
 | `Date.now()` in an effect, and `Math.random()`                      | Rule 9     |
-| `guild` compares `report.stream` with `'quest'`                     | Rule 11    |
+| `shop` compares `report.stream` with `'quest'`                      | Rule 11    |
 | `new Set<string>(['fight/kils'])` in a feature                      | Rule 12    |
-| An `untilMs` on a `lend` term, and on an affix                      | Check 3    |
+| An `untilMs` on a `sell` term, and on an affix                      | Check 3    |
 | A new event arm, a new refusal, and an optional field               | Check 3    |
 | A field that arrives through `extends`                              | Check 3    |
 | Content exported beside `createQuest`                               | Check 2    |
@@ -414,8 +445,8 @@ Until the switch, today's code stays beside the new:
 
 - **Its folders are listed under `old` in `walls.json`,** and `bun run boundaries` still checks
   them: `contracts/`, today's services, the grouped `libs/<domain>/` packages, and each folder that
-  is in `apps/web/src`, `scripts/` and `testing/` today. The walls skip a listed folder. A file
-  outside the list never imports one inside it, and the list only shrinks.
+  is in `apps/web/src`, `scripts/` and `testing/` today. The walls skip listed folders. The list
+  only shrinks. Imports from outside it are limited to the packages under `carried`.
 - **New code imports four of today's packages,** listed under `carried`: the design system, its two
   style packages and `@vers/trace`. They move out of their grouped folders at the switch.
 - **The telemetry code moves to `adapters/telemetry-otel` in this step:** logging, error reports,
@@ -436,10 +467,9 @@ Until the switch, today's code stays beside the new:
 ## Decisions
 
 - Screens live in the web app, in a folder for each feature.
-- The overseer clears a core change. It asks the owner about each new event, ledger move or item
-  field.
+- The overseer clears [core changes](#clear-a-core-change) after the required approvals.
 - Only the owner can allow another offline difference.
-- CI plays every solo example both online and offline.
+- When [check 12 runs](#checks), CI plays every solo example both online and offline.
 
 ## Designer's calls and assumptions
 

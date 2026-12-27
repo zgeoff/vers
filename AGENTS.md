@@ -88,9 +88,12 @@ modules/solo/<name>/
 apps/web/src/features/<name>/     keep the screens here
 ```
 
-Use the same layout for online features. For an effect, export the effect and omit the contract.
-Keep content in the feature's only exported value. Start every feature from the service's generated
-list. Never add a start file to a feature.
+Use the same layout for online features. Keep content in the factory that `src/index.ts` exports.
+Start every feature from the service's generated list. Never add a start file to a feature.
+
+For an effect, omit the contract. Export only `create<Name>()` as a value from `src/index.ts`.
+Export `examples()` from `src/examples.ts` for tests. Return a fresh value from each call to either
+function.
 
 ### When something is missing
 

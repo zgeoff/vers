@@ -76,9 +76,11 @@ const build = pickBuild(content, core.xp);
 // → { level: 2, lines: [{ stat: 'fight/life', amount: 220_000 }, …], skills: […] }
 ```
 
-Everything that makes an avatar stronger reaches a fight as [stat lines](./engine-effects.md). The
-first version has two sources, the level and the starting weapon. Gear and passives each add their
-own lines in `pickBuild`, and nothing else in a fight knows where a line came from.
+In step 4, `pickBuild` combines the level's [stat lines](./engine-effects.md) with the starting
+weapon's lines and skill. Keep these replaceable defaults inside the
+[versioned rules](./rules-versions.md#what-a-version-covers). The starter needs no ledger item or
+content field. Core tests supply their own defaults. In step 29, use
+[stored lines](./architecture.md#items-and-the-ledger) for equipped gear.
 
 The placeholder starting weapon attacks every 1,250 ms, as in the live game. Its base damage is
 fixed at 15,000 milli-damage, the midpoint of the live weapon's 10–20 damage roll. Individual fights
@@ -152,8 +154,8 @@ type RefusalReason =
   | 'unknown-activity'
   | 'not-revealed'
   | 'not-reachable'
-  | 'build-differs' // the build or the condition
-  | 'stage-not-open'
+  | 'build-differs' // compare build and condition as canonical JSON, including array order
+  | 'stage-not-open' // no open stage or the wrong stageID
   | 'stage-version-differs'
   | 'stage-not-over';
 ```
@@ -217,6 +219,11 @@ const pay = pickStagePay(content, openStage, core.xp, outcome);
 //   xp is the change, and can be below 0
 ```
 
+Derive [difficulty](./formats.md) from `openStage.place.nodeID`. The close rule adds `chargedMs` to
+the core's played time and the signed XP change to its XP. Return the charge as
+`RuleAnswer.playedMs` and the updated core as `RuleAnswer.core`. Only drops, marks and figures go
+into `StagePay`.
+
 ## The rules doc
 
 The rules doc is a new file, `avatar-rules.md`, in the
@@ -274,16 +281,17 @@ and loses nothing. The build that opened the fight decides the pay.
 - A stage pays once. Only `close-stage` pays, and it clears `openStage`.
 - The build that opened the stage decides its XP, its losses and its drops. A change made while it
   is open counts from the next one.
-- When the stage had ended by the claimed time, the close pays and charges by its real end.
-  Otherwise the body must say `left`.
+- When the stage has ended by the claimed time, charge and pay at its actual end, even if the claim
+  goes past `maximumMs`. Otherwise the body must say `left`.
 - Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts after
   a defeat, and not after leaving. The figures follow what the fight pays, so a quest counts no kill
   that the player wasn't paid for.
 - An open stage is never a reason to refuse `open-stage`. The rule leaves it with no pay, and both
   starts count.
-- Leaving in the middle of a stage closes that stage for good. A player can carry on a run of
-  several stages from the break between two of them, on any device. The run's next stage is another
-  kind of `run` in `open-stage`, beside `start`.
+- Leaving mid-stage closes that stage for good.
+  [Aborting a run](./architecture.md#what-the-examples-prove) ends it, even at a break. The next
+  attempt starts at stage one. A break alone preserves the next stage on any device. Continuing uses
+  another kind of `run` in `open-stage`, beside `start`.
 - Every stage that a rule opens has one avatar. The engine [takes a list](./engine.md#the-stage),
   which has room for more later.
 - The rules count `startNumber`, `stageNumber` and the number of drops. An entry's body never
@@ -301,8 +309,10 @@ and loses nothing. The build that opened the fight decides the pay.
 
 **The state:**
 
-- XP stays from 0 to 1,000,000,000,000. Every other number is a safe integer of at least 0, except
-  where a type's comment is narrower.
+- Limit stored XP to 0 through 1,000,000,000,000. On defeat, add kill XP and subtract the rounded
+  loss before applying the limit. Starting 5 XP below the cap, earning 10 and losing 1 leaves the
+  avatar at the cap.
+- Every other number is a safe integer of at least 0, except where a type's comment is narrower.
 - The core never gains a field for one system, such as a quest or a class. A new system adds its own
   kind of record, and its own kind of entry when the player makes a choice.
 
@@ -317,8 +327,9 @@ and loses nothing. The build that opened the fight decides the pay.
 
 ## Build steps
 
-These steps need `libs/rolls` and `simulation/chain` from [the formats](./formats.md) and the stage
-from [the engine](./engine.md#build-steps).
+Complete step 1 below (state and build) in issue step 4. Use `libs/rolls` and `simulation/chain`
+from [the formats](./formats.md) without waiting for the stage. Integrate
+[the engine's stage](./engine.md#build-steps) in issue step 6, after issue steps 4 and 5.
 
 1. **Add the state and the build:** the core, the node record, the level curve, the life for each
    level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
@@ -364,9 +375,14 @@ from [the engine](./engine.md#build-steps).
 ## Builder decides
 
 - The file layout, how the types above fit `Json`, and how the table avoids a type assertion.
+- Use the [example fight](./engine-effects.md#an-example-fight) for test attacks. Keep each
+  placeholder's damage and interval on its skill. Leave tuning for the owner.
 
 ## Out of scope
 
-- Runs of more than one stage. Their design adds the `run` kind, and what is kept between stages.
-- Entries for gear and passives. Whoever designs them settles how the game service states that an
-  avatar may wear an item, and how a report learns what was worn.
+- Before step 33, define the saved continuation and the abort entry in `longer-runs.md`. An abort at
+  a break clears the continuation without closing a stage again. On a second device, test that a
+  break allows continuation and an abort requires a fresh run. Check that completed rewards pay once
+  in each case.
+- Before step 29, define how the game checks the right to wear an item and records worn gear in
+  `avatar-build.md`. Defer passives until after the owner audit.

@@ -42,6 +42,14 @@ interface ListedAvatar {
 
 The ledger refuses each move between two economies, so no feature asks which way an avatar plays.
 
+In step 38, assign two distinct trade economies in test fixtures through the ledger's `addAvatar` at
+creation. Leave the live table above and the player calls unchanged. Use the ledger account's
+immutable economy to scope listing creation and browsing. A direct lookup or purchase outside that
+economy gets the same reply as a missing listing. Compare both replies through the market calls
+defined in `trading.md`. Buy within one economy as a control. Feed the board both economies'
+[play reports](./reports.md#constraints) in one stream. Never split them in the fixture or take an
+economy from the page.
+
 ## Constraints
 
 **Making:**
@@ -70,20 +78,19 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 **Deleting:**
 
-- The player types the avatar's name, and the call carries it, so a tap on the wrong one deletes
-  nothing. The screen warns that everything it owns and its unsent play are lost.
+- Require the player to type the avatar's name and send it with the deletion request to prevent
+  accidental deletion. Warn that deleting the avatar takes its goods out of play and discards unsent
+  play.
 - The call needs [a session that is live at that moment](./service-calls.md#constraints).
 - One transaction sets `deleted_at_ms`, ends the history with `avatar-deleted` and calls the
-  ledger's `endAvatar`. Entries not yet settled [become void](./change-device.md#constraints), so
-  they are never paid. A repeat answers `deleted`.
-- From then on, the ledger refuses every move that would give the avatar anything. The one exception
-  is the gold from the sale of a listing that it already had.
-- No row is removed, so the owner can undo a deletion by hand. The name is free at once.
-- Its goods stay with it in the ledger, out of play. An item lent to it is no longer in use, so the
-  feature that lent it can end the loan.
-- `deliver` for it answers `history-ended`, so that its device hears why. Every other call answers
-  `NOT_FOUND`, and `readAccountID` answers `not-found`. A feature then ends that avatar's holds,
-  such as its listings.
+  ledger's `endAvatar`. [Void unsettled entries](./change-device.md#constraints).
+- The ledger refuses incoming goods for a deleted avatar. It still credits gold from a listing that
+  the avatar opened before deletion.
+- Keep the rows so the owner can reverse a deletion by hand. Free the name immediately.
+- Its goods stay with it in the ledger, out of play.
+- A repeat of `deleteAvatar` returns `deleted`. The device learns why play stopped when `deliver`
+  returns `history-ended`. A feature ends the avatar's holds when `readAccountID` returns
+  `not-found`. Other calls for that avatar return `NOT_FOUND`.
 
 **Completely offline:**
 
@@ -99,7 +106,8 @@ The ledger refuses each move between two economies, so no feature asks which way
 - A sixth trade avatar is refused, and a first self-found one isn't.
 - A gift from a trade avatar to a self-found one of the same account is refused.
 - An avatar is deleted while the replay service plays its fight. Nothing is paid.
-- An avatar is deleted with a borrowed sword. The lender gets it back.
+- An avatar is deleted with an unsold listing. Once the feature releases the hold, the sword stays
+  with the deleted avatar.
 - A gift reaches the ledger just after its avatar was deleted. It is refused, and the giver keeps
   it.
 - A replaced device deletes an avatar with a token that still works. It is refused.
@@ -132,5 +140,5 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 ## Out of scope
 
-- An avatar's class, which `avatar-build.md` adds to the form and to this call.
-- What a season does to its economies, which belongs to `ladders-and-seasons.md`.
+- Defer classes and class selection until after the
+  [owner audit](./architecture.md#how-the-rebuild-ends).
