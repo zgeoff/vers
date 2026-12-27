@@ -51,5 +51,6 @@ by playing it after [the audit](./architecture.md#how-the-rebuild-ends).
    core and tools.
 
 Write each part's tests first. Correct a design in the same pull request when the build proves it
-wrong. Ask the owner before changing a call, a reply or what a player can lose. For a call scheduled
-in a later step, throw unless its design specifies a reply.
+wrong. Take contract changes to
+[the technical lead](./architecture.md#who-decides-during-the-rebuild). For a call scheduled in a
+later step, throw unless its design specifies a reply.

@@ -142,7 +142,7 @@ return owners.run(avatarID, (tx) => {
   const paid = pickPaidDrops(proof.drops, tx.ledger.readAccount(avatarID)); // without lost marks
   const mint: Mint = { kind: 'mint', to: avatarID, ...paid };
   invariant(tx.ledger.submit({ key: entry.id, moves: [mint] }).kind === 'done'); // or undo it all
-  tx.reports.add({ entry, figures: proof.figures }); // the game adds the time and the gear
+  tx.reports.add({ entry, figures: proof.figures }); // the game adds time, gear and settled XP
   return 'settled';
 });
 ```
@@ -264,13 +264,20 @@ rows. It fails when only one version uses a field or branch of `simulation`, `so
 outside [the replay service's own playing](./walls.md#play-both-versions). The owner alone allows
 another difference offline.
 
+## Who decides during the rebuild
+
+The technical lead decides names, implementation and contracts within the agreed design, including
+calls, replies, events, ledger moves and item fields. Record those decisions for the step 43 audit.
+Get the owner's approval for major architecture changes, weaker walls, game design and any change to
+what players can lose.
+
 ## When something is missing
 
 1. When only your feature needs it, keep it there.
 2. When two features must interact, put the integration in a third folder named for both.
 3. When a current example needs a missing mechanism, change the core in a pull request of its own.
-   One feature that needs it is enough. The overseer questions the change, clears it, and asks the
-   owner about each new event, ledger move or item field.
+   One feature is enough. The overseer
+   [reviews and clears the change](./walls.md#clear-a-core-change).
 4. Until then, leave the behaviour out and say so in the pull request's title. Never fake it.
 
 ## Decisions

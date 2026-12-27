@@ -46,7 +46,7 @@ interface Report {
   readonly avatarID: AvatarID;
   readonly number: number; // 1, 2, 3… for each stream and avatar, with no gap
   readonly playedAtMs: number;
-  readonly figures: ReadonlyArray<Figure>; // 1 to 200, or none for a stage with nothing to count
+  readonly figures: ReadonlyArray<Figure>; // 1 to 200, including settled XP on play reports
   readonly worn: ReadonlyArray<Worn>; // what the stage was opened with
 }
 
@@ -75,7 +75,7 @@ A figure records one number. A quest adds kills across reports. The XP board kee
 interface ReportsTransaction {
   readonly add: (settled: {
     readonly entry: PlayedEntry;
-    readonly figures: ReadonlyArray<Figure>; // from the Proof
+    readonly figures: ReadonlyArray<Figure>; // 0 to 199 from the proof, already grouped
   }) => void;
 }
 ```
@@ -114,10 +114,18 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   that the server had stored before then never counts, because its time is no later than when it
   landed.
 - Read gear as worn at stage start. Never query current holdings to interpret an old report.
-- Before step 37, define ties and late play in `ladders-and-seasons.md`. At settlement, the game
-  adds one XP figure to the proof's figures in the report. Set `amount` to the settled XP total and
-  `subject` to the avatar's immutable economy from the ledger account in that transaction. The board
-  groups scores by that subject. The latest total replaces the previous one, even after a loss.
+- Reserve one of the 200 places in each play report for `play/xp`. Register that name in the
+  generated `FigureName` list. Allow up to 199 [stage figures](./engine.md#the-stage) after grouping
+  by name and subject. The content check rejects stages that exceed this limit or supply `play/xp`.
+- In the settlement transaction, copy all proof figures in order into a new array. Append one
+  `play/xp` figure with the avatar's settled XP total as `amount` and its immutable economy from the
+  ledger account as `subject`. Leave the proof unchanged.
+- If a proof exceeds the limit or includes `play/xp`, roll back settlement and report the fault.
+  [Retry on the same schedule as a stopped replay](./proving.md#constraints). Never truncate the
+  figures.
+- Before step 37, define ties and late play in `ladders-and-seasons.md`. The board reads only
+  `play/xp` from the `play` stream and groups scores by economy. For each avatar, keep the total
+  from the highest report number, even after a loss or a fall to zero. Never sum the totals.
 - Start the board before the first test fight. Capture its input reports in the test before pruning.
   Replay them into an empty board and compare the order and scores, including a dormant avatar, a
   tie, a defeat and late play. Leave production retention unchanged.
@@ -160,6 +168,10 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 
 | Case                                                               | What must hold                                                             |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| 199 proof figures and a settled total of zero                      | All 199 in order, then one zero XP figure. The proof is unchanged          |
+| 200 proof figures or a proof containing `play/xp`                  | Settlement fails visibly. No writes or changes to the proof                |
+| No proof figures                                                   | The report contains only the settled XP figure                             |
+| Reports 1, 2 and 3 have equal times and XP totals of 8, 5 and 0    | The score falls to 5, then 0. Rebuilding gives the same result             |
 | The features service is killed at each save of a pass              | Each report counts once                                                    |
 | A page's reply is lost, and the page comes again                   | Each report counts once                                                    |
 | `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on             |
@@ -205,5 +217,5 @@ Steps 1 and 2 come when the online game first pays for a fight.
 
 ## Out of scope
 
-- What each figure of the core means, which belongs to [the engine](./engine.md).
+- The meaning of each fight figure belongs to [the engine](./engine.md).
 - Ranking rules belong to the XP board. Defer seasons and rollovers until after the owner audit.

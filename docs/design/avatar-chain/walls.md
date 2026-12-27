@@ -16,7 +16,8 @@ flowchart LR
   P --> D["each touched feature deleted"]
   P --> V["both versions play the examples"]
   P --> O["overseer: the core check"]
-  O -->|"an event, move, item field or offline difference"| Y["owner's yes"]
+  O -->|"technical contract within the agreed design"| T["technical lead"]
+  O -->|"major architecture, weaker wall, game or loss change"| Y["owner's approval"]
 ```
 
 | Command                           | What it does                                                                             |
@@ -352,11 +353,14 @@ type CoreLine = { path: string; was: string | null; is: string | null; asks: 'ov
    - why that feature can't keep it in its own folder, or in a joint one;
    - why no existing field says it already;
    - what it does in the offline game.
-4. It asks the owner about each line marked `owner`, in one message, with the feature that needs it.
+4. During the rebuild, the overseer applies
+   [the approval rules](./architecture.md#who-decides-during-the-rebuild) to the whole change. The
+   lead decides technical contracts within the design even when `asks` is `owner`. The overseer
+   sends the owner all changes that need approval in one message.
 5. It passes `core`, or refuses it with the reason and the folder where the code belongs. A pass
    covers the diff that it read. After a push that changes a core file, it reads again.
 
-`asks` is `owner` for these, and `overseer` for the rest:
+The comparison flags these changes with `asks: 'owner'` and the rest with `asks: 'overseer'`:
 
 - a new arm of `FightEvent`, `Move` or `Term`;
 - a new field on `Item` or on an affix;
@@ -452,8 +456,7 @@ Until the switch, today's code stays beside the new:
 ## Decisions
 
 - Screens live in the web app, in a folder for each feature.
-- The overseer clears a core change. It asks the owner about each new event, ledger move or item
-  field.
+- The overseer clears [core changes](#clear-a-core-change) after the required approvals.
 - Only the owner can allow another offline difference.
 - When [check 12 runs](#checks), CI plays every solo example both online and offline.
 

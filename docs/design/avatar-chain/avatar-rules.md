@@ -314,8 +314,9 @@ and loses nothing. The build that opened the fight decides the pay.
 
 ## Build steps
 
-These steps need `libs/rolls` and `simulation/chain` from [the formats](./formats.md) and the stage
-from [the engine](./engine.md#build-steps).
+Complete step 1 below (state and build) in issue step 4. Use `libs/rolls` and `simulation/chain`
+from [the formats](./formats.md) without waiting for the stage. Integrate
+[the engine's stage](./engine.md#build-steps) in issue step 6, after issue steps 4 and 5.
 
 1. **Add the state and the build:** the core, the node record, the level curve, the life for each
    level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
