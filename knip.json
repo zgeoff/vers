@@ -37,7 +37,9 @@
     },
     "adapters/telemetry-otel": { "entry": ["src/test-utils/setup.ts"] },
     "apps/offline": { "entry": ["src/main.ts", "src/*-worker.ts"] },
-    "testing/rules-file": { "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts"] },
+    "testing/rules-file": {
+      "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts", "src/bin/*.ts"]
+    },
     "testing/sqlite-test": {
       "entry": ["src/sqlite-worker.ts", "src/measure-volume.ts", "src/browser/*.ts"]
     },
@@ -48,6 +50,8 @@
         "src/server.ts",
         "src/start.ts",
         "src/client.tsx",
+        "src/preview.tsx",
+        "src/start-fight-preview.ts",
         "src/start-sentry-react.ts",
         "src/router.tsx",
         "src/mocks/browser.ts",
@@ -61,6 +65,7 @@
         "src/test-utils/verify/local/run-local-stack.ts",
         "src/test-utils/run-stub-*.ts",
         "e2e/*.test.ts",
+        "e2e/preview/playwright.config.ts",
         "bench/*.spec.ts"
       ]
     },
