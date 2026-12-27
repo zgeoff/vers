@@ -239,6 +239,12 @@ because the server admits an avatar's next activity only once the one before it 
 they land, the worker holds back that avatar's next resync, so a fast-forward never revives an
 activity the player stopped.
 
+A tab's stop carries the activity the tab last showed. That activity may have ended, and the next
+one chained on, before the stop reaches the worker. When the live activity is the
+[continuation](./glossary.md) of the activity the stop carries, the worker stops the live activity.
+While any other activity is live, the worker ignores the stop. With no activity live, it halts
+nothing and delivers the stop for the activity it carries.
+
 A server refusal and a rate-limit answer from the web app, which proxies the worker's calls to the
 services, each show that the network is reachable, so the worker never marks the device offline on
 one. It keeps deferred work and retries it on its backoff.

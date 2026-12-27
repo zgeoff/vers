@@ -5,6 +5,7 @@ import {
   buildServiceEnv,
   buildWebEnv,
   localEngineHash,
+  stackServiceFolders,
   stackServiceNames,
 } from './build-stack-env';
 import { createPostgresContainer } from './create-postgres-container';
@@ -85,7 +86,7 @@ async function readStackChildren(context: StackChildContext): Promise<ReadonlyAr
 
   const services = await Promise.all(
     stackServiceNames.map(async (service): Promise<StackChild> => {
-      const serviceRoot = join(repoRoot, 'services', service);
+      const serviceRoot = join(repoRoot, 'services', stackServiceFolders[service]);
 
       const developmentEnvText = await Bun.file(join(serviceRoot, '.env.development')).text();
 

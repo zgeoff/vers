@@ -1,5 +1,28 @@
 import { expect, test } from 'bun:test';
-import { buildServiceEnv, buildWebEnv } from './build-stack-env';
+import { join } from 'node:path';
+import {
+  buildServiceEnv,
+  buildWebEnv,
+  stackServiceFolders,
+  stackServiceNames,
+} from './build-stack-env';
+
+test('#stackServiceFolders names a folder with a development env and a serve entry for each service', async () => {
+  const servicesRoot = join(import.meta.dir, '..', '..', '..', '..', '..', '..', 'services');
+
+  const startable = await Promise.all(
+    stackServiceNames.map(async (service) => {
+      const serviceRoot = join(servicesRoot, stackServiceFolders[service]);
+
+      const hasDevelopmentEnv = await Bun.file(join(serviceRoot, '.env.development')).exists();
+      const hasServeEntry = await Bun.file(join(serviceRoot, 'src', 'serve.ts')).exists();
+
+      return hasDevelopmentEnv && hasServeEntry;
+    }),
+  );
+
+  expect(startable).toSatisfyAll((isStartable: boolean) => isStartable);
+});
 
 test('#buildServiceEnv points a service at its own port, the run database and the stack keys', () => {
   const env = buildServiceEnv({
