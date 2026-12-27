@@ -2,8 +2,7 @@
 
 Run these trials only on disposable storage. Each trial writes two rows per save and measures the
 time from the start of the transaction until the commit returns. Keep the receipt outside the
-process you kill. For a Fly Machine kill, keep the receipt on another host. Recovery checks every
-row for the trial ID, save number and which half of the save it holds.
+process you kill. For a Fly Machine kill, keep the receipt on another host.
 
 ## Repeat the local checks
 
@@ -19,9 +18,8 @@ bun tmp/measure-volume.js --mode processes --directory tmp/volume > tmp/processe
 ```
 
 Check for 20 distinct trial IDs with `signal` set to `SIGKILL` and both `answered` and `recovered`
-set to 100 for each ID. Each writer checks WAL and full synchronization. It pauses after the first
-insert of save 101, with the transaction still open. The parent kills the writer only after
-receiving the receipt. The timing excludes startup, the pause and recovery.
+set to 100 for each ID. Confirm `inFlight` is 101. The kill interrupts save 101 after its first
+insert, while the transaction is still open.
 
 ## Fly volume
 
@@ -60,10 +58,9 @@ a game origin.
    `http://127.0.0.1:43168/trial.html`. For iPhone, serve only `testing/sqlite-test/dist` at a
    trusted HTTPS origin accessible to the phone. Open `/trial.html` there. Check that the server
    serves `.wasm` as `application/wasm`. Send `Cross-Origin-Opener-Policy: same-origin` and
-   `Cross-Origin-Embedder-Policy: require-corp` on all five files. The worker uses a shared buffer
-   to pause inside the interrupted transaction.
+   `Cross-Origin-Embedder-Policy: require-corp` on all five files.
 2. Choose **Run suite**. Expect **Suite passed**. Choose **Download results**. Save each download
-   under a different name outside Safari. The text box holds the same JSON lines.
+   under a different name outside Safari.
 3. Choose **Arm**. At **Kill now**, save the receipt and copy the full URL including the fragment.
    Open that URL in a second tab. Expect **Waiting for other tab** and disabled controls. Close the
    first tab. Wait for **Ready** in the second. Choose **Recover**. Expect **Recovered 100**. Save
@@ -74,7 +71,6 @@ a game origin.
 5. Choose **New trial**, then **Arm**. At **Kill now**, save the receipt and URL as in step 3. Force
    quit Safari on the Mac or swipe Safari away in the iPhone app switcher. Reopen the saved URL in
    the same profile. Choose **Recover**. Expect **Recovered 100** with the receipt ID. Save the log.
-   Use **Restart worker** only to test worker termination.
 
 Record each result in
 [the SQLite design](../design/avatar-chain/sqlite.md#designers-calls-and-assumptions). If recovery
