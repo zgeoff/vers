@@ -81,18 +81,7 @@ export async function readRowTypes(shape: FileShape) {
       );
 
       const parsed = z.array(column).parse(columns);
-
-      const defaults = new Set(
-        parsed.filter((field) => field.rowid === 0 && probeDefault(engine, field)),
-      );
-
-      const accepted =
-        defaults.size > 0 &&
-        probeChecks(
-          engine,
-          name,
-          parsed.filter((field) => !defaults.has(field)),
-        );
+      const defaults = probeDefaults(engine, name, parsed);
 
       const fields = parsed.map((field) => {
         const nullable = field.required === 1 || field.rowid === 1 ? '' : ' | null';
@@ -105,7 +94,7 @@ export async function readRowTypes(shape: FileShape) {
           return `${key}: GeneratedAlways<${value}>;`;
         }
 
-        if (field.rowid === 1 || (accepted && defaults.has(field))) {
+        if (field.rowid === 1 || defaults.has(field)) {
           group.helpers.add(generated);
 
           return `${key}: Generated<${value}>;`;
@@ -144,6 +133,50 @@ export async function readRowTypes(shape: FileShape) {
   }
 
   return sources;
+}
+
+function probeDefaults(
+  engine: Engine,
+  name: string,
+  columns: ReadonlyArray<z.infer<typeof column>>,
+) {
+  const defaults = new Set(
+    columns.filter((field) => field.rowid === 0 && probeDefault(engine, field)),
+  );
+
+  if (defaults.size === 0) {
+    return defaults;
+  }
+
+  const schema = engine.all("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?", [
+    name,
+  ])[0]?.['sql'];
+
+  if (typeof schema !== 'string') {
+    defaults.clear();
+
+    return defaults;
+  }
+
+  if (!/\bcheck\b/iu.test(schema) && columns.every((field) => field.hidden === 0)) {
+    return defaults;
+  }
+
+  const constraints = collectConstraints(schema, columns);
+
+  for (const field of defaults) {
+    if (constraints.dependent.has(normalizeIdentifier(field.name))) {
+      defaults.delete(field);
+    }
+  }
+
+  const supplied = columns.filter((field) => !defaults.has(field));
+
+  if (defaults.size > 0 && !probeChecks(constraints.probeSchema, name, supplied)) {
+    defaults.clear();
+  }
+
+  return defaults;
 }
 
 function probeDefault(engine: Engine, field: z.infer<typeof column>) {
@@ -209,15 +242,150 @@ function probeInsert(engine: Engine, sql: string) {
   }
 }
 
-function probeChecks(engine: Engine, name: string, columns: ReadonlyArray<z.infer<typeof column>>) {
-  const schema = engine.all("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?", [
-    name,
-  ])[0]?.['sql'];
+function collectConstraints(schema: string, columns: ReadonlyArray<z.infer<typeof column>>) {
+  const expressions = collectExpressions(schema, columns);
 
-  if (typeof schema !== 'string' || !/\bcheck\b/iu.test(schema)) {
-    return true;
+  const sourcesByName = new Map<string, Set<string>>();
+
+  for (const expression of expressions) {
+    if (expression.generated) {
+      sourcesByName.set(normalizeIdentifier(expression.generated.name), expression.references);
+    }
   }
 
+  const dependent = new Set<string>();
+
+  const defaultNames = new Set(
+    columns
+      .filter((field) => field.literal !== null)
+      .map((field) => normalizeIdentifier(field.name)),
+  );
+
+  let probeSchema = schema;
+
+  for (const expression of expressions.toReversed()) {
+    const field = expression.generated;
+
+    if (
+      field?.type === 'ANY' &&
+      field.required === 0 &&
+      /^\s*coalesce\s*\(\s*\w+\s*(?:,\s*\w+\s*)+\)\s*$/iu.test(
+        schema.slice(expression.start, expression.end),
+      )
+    ) {
+      continue;
+    }
+
+    const inputs = new Set<string>();
+    const pending = new Set(expression.references);
+
+    for (const name of pending) {
+      const sources = sourcesByName.get(name);
+
+      if (sources) {
+        for (const source of sources) {
+          pending.add(source);
+        }
+      } else {
+        inputs.add(name);
+      }
+    }
+
+    if (inputs.size > 1) {
+      for (const name of inputs) {
+        dependent.add(name);
+      }
+    }
+
+    // A placeholder can fail a check that doesn't constrain any default under test.
+    if (
+      !field &&
+      inputs.size > 0 &&
+      (inputs.size > 1 || ![...inputs].some((name) => defaultNames.has(name)))
+    ) {
+      probeSchema = `${probeSchema.slice(0, expression.start)}1${probeSchema.slice(expression.end)}`;
+    }
+  }
+
+  return { dependent, probeSchema };
+}
+
+interface Expression {
+  start: number;
+  end: number;
+  references: Set<string>;
+  generated: z.infer<typeof column> | undefined;
+}
+
+function collectExpressions(schema: string, columns: ReadonlyArray<z.infer<typeof column>>) {
+  const computedFields = columns.filter((field) => field.hidden !== 0);
+
+  const names = new Set([
+    'rowid',
+    'oid',
+    '_rowid_',
+    ...columns.map((field) => normalizeIdentifier(field.name)),
+  ]);
+
+  const pattern =
+    /\uFEFF|--[^\n]*|\/\*.*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]|[\w$\u0080-\u{10FFFF}]+|[^ \t\r\n\f]/gsu;
+
+  const tokens = [...schema.matchAll(pattern)].filter(
+    ([token]) => !token.startsWith('--') && !token.startsWith('/*') && token !== '\uFEFF',
+  );
+
+  const expressions: Array<Expression> = [];
+  let depth = 0;
+  let start = 0;
+  let field: z.infer<typeof column> | undefined;
+
+  let references = new Set<string>();
+
+  for (const [index, match] of tokens.entries()) {
+    const [token] = match;
+    const previous = tokens[index - 1]?.[0];
+    const next = tokens[index + 1]?.[0];
+
+    if (depth === 0) {
+      if (token === '(' && previous && /^(?:check|as)$/iu.test(previous)) {
+        depth = 1;
+        start = match.index + 1;
+        field = /^as$/iu.test(previous) ? computedFields.shift() : undefined;
+
+        references = new Set();
+      }
+    } else if (token === '(') {
+      depth++;
+    } else if (token === ')') {
+      depth--;
+
+      if (depth === 0) {
+        expressions.push({ start, end: match.index, generated: field, references });
+      }
+    } else if (next !== '(' && next !== '.' && (!token.startsWith("'") || previous === '.')) {
+      const quote = token.charAt(0);
+
+      const identifier = ["'", '"', '`', '['].includes(quote)
+        ? token.slice(1, -1).replaceAll(quote.repeat(2), quote)
+        : token;
+
+      const name = normalizeIdentifier(identifier);
+
+      if (previous?.toUpperCase() !== 'AS' && names.has(name)) {
+        references.add(name);
+      }
+    }
+  }
+
+  return expressions;
+}
+
+function normalizeIdentifier(name: string) {
+  // SQLite folds only ASCII letters in identifiers.
+  return name.replaceAll(/[A-Z]/gu, (letter) => letter.toLowerCase());
+}
+
+function probeChecks(schema: string, name: string, columns: ReadonlyArray<z.infer<typeof column>>) {
   const required = columns.filter(
     (field) =>
       field.hidden === 0 && field.rowid === 0 && (field.literal !== null || field.required === 1),

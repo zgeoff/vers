@@ -178,6 +178,7 @@ test.each([
   ['INT', '(/* literal */ 2)', 'number'],
   ['INT', '- /* sign */ 2', 'number'],
   ['INT', '1 CHECK (payload > 0)', 'number'],
+  ['INT', '1 CHECK (CAST(payload AS OID)>0)', 'number'],
 ])('it allows omission for %s DEFAULT %s', async (type, literal, expected) => {
   const rows = await readRowTypes({
     ...gameShape,
@@ -287,4 +288,282 @@ test.each([
   });
 
   expect(rows['play']).toContain('n: number;');
+});
+
+function setupTest() {
+  const generated = `type Generated<T> = {
+  readonly __select__: T;
+  readonly __insert__: T | undefined;
+  readonly __update__: T;
+};`;
+
+  const computed = `type GeneratedAlways<T> = {
+  readonly __select__: T;
+  readonly __insert__: never;
+  readonly __update__: never;
+};`;
+
+  const empty = {
+    ledger: 'export type LedgerTables = object;\n',
+    reports: 'export type ReportsTables = object;\n',
+  };
+
+  const buildRows = (fields: Array<string>, helpers: Array<string> = []) => {
+    const table = `export interface PlayTables {
+  play_probe: {
+    ${fields.join('\n    ')}
+  };
+}
+`;
+
+    return {
+      play: [helpers.join('\n'), table].filter(Boolean).join('\n\n'),
+      ...empty,
+    };
+  };
+
+  const migration = { number: 1, name: 'play-default' };
+
+  const readProbe = (up: FileShape['migrations'][number]['up']) =>
+    readRowTypes({ ...gameShape, migrations: [{ ...migration, up }] });
+
+  return { generated, computed, buildRows, readProbe };
+}
+
+test('it requires payload when its default makes a required generated column null', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(payload INT NOT NULL DEFAULT 0, derived INT GENERATED ALWAYS AS (NULLIF(payload,0)) STORED NOT NULL) STRICT',
+      [],
+    );
+
+    expect(() => all('INSERT INTO play_probe DEFAULT VALUES', [])).toThrow('NOT NULL');
+
+    all('INSERT INTO play_probe(payload) VALUES (1)', []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(['payload: number;', 'derived: GeneratedAlways<number>;'], [ctx.computed]),
+  );
+});
+
+test.each(["CHECK(label='{}' OR payload>0)", "CHECK(play_probe.'label'='{}' OR payload>0)"])(
+  'it requires payload when only some labels allow its default under %s',
+  async (check) => {
+    const ctx = setupTest();
+
+    const rows = await ctx.readProbe((all) => {
+      all(
+        `CREATE TABLE play_probe(label TEXT NOT NULL, payload INT NOT NULL DEFAULT 0, ${check}) STRICT`,
+        [],
+      );
+
+      all("INSERT INTO play_probe(label) VALUES ('{}')", []);
+
+      expect(() => all("INSERT INTO play_probe(label) VALUES ('other')", [])).toThrow('CHECK');
+
+      all("INSERT INTO play_probe(label,payload) VALUES ('other',1)", []);
+    });
+
+    expect(rows).toStrictEqual(ctx.buildRows(['label: string;', 'payload: number;']));
+  },
+);
+
+test('it requires payload when a check reads it through a generated column', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      "CREATE TABLE play_probe(label TEXT NOT NULL, payload INT NOT NULL DEFAULT 0, derived INT AS (payload) STORED, CHECK(label='{}' OR derived>0)) STRICT",
+      [],
+    );
+
+    expect(() => all("INSERT INTO play_probe(label) VALUES ('other')", [])).toThrow('CHECK');
+
+    all("INSERT INTO play_probe(label,payload) VALUES ('other',1)", []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(
+      ['label: string;', 'payload: number;', 'derived: GeneratedAlways<number | null>;'],
+      [ctx.computed],
+    ),
+  );
+});
+
+test('it requires payload when a check depends on the rowid', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(id INTEGER PRIMARY KEY, payload INT NOT NULL DEFAULT 0, CHECK(rowid=1 OR payload>0)) STRICT',
+      [],
+    );
+
+    expect(() => all('INSERT INTO play_probe(id) VALUES (2)', [])).toThrow('CHECK');
+
+    all('INSERT INTO play_probe(id,payload) VALUES (2,1)', []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(['id: Generated<number>;', 'payload: number;'], [ctx.generated]),
+  );
+});
+
+test.each([
+  "label TEXT NOT NULL, payload INT NOT NULL DEFAULT 0, n INT NOT NULL DEFAULT 1 CHECK(n>0), CHECK(label='{}' OR payload>0)",
+  "label TEXT NOT NULL DEFAULT 'other', payload INT NOT NULL DEFAULT 1, n INT NOT NULL DEFAULT 1 CHECK(n>0), CHECK(label='other' AND payload>0)",
+])('it keeps an independent default optional beside %s', async (columns) => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(`CREATE TABLE play_probe(${columns}) STRICT`, []);
+    all("INSERT INTO play_probe(label,payload) VALUES ('other',1)", []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(['label: string;', 'payload: number;', 'n: Generated<number>;'], [ctx.generated]),
+  );
+});
+
+test('it distinguishes a function call from a column of the same name', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(abs INT NOT NULL, payload INT NOT NULL DEFAULT 1 CHECK(abs(payload)>0)) STRICT',
+      [],
+    );
+
+    all('INSERT INTO play_probe(abs) VALUES (5)', []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(['abs: number;', 'payload: Generated<number>;'], [ctx.generated]),
+  );
+});
+
+test('it keeps a default optional when a nullable ANY expression reads two columns', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(label TEXT NOT NULL, payload INT NOT NULL DEFAULT 1, derived ANY AS (COALESCE(payload,label))) STRICT',
+      [],
+    );
+
+    all("INSERT INTO play_probe(label) VALUES ('other')", []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(
+      [
+        'label: string;',
+        'payload: Generated<number>;',
+        'derived: GeneratedAlways<number | string | Uint8Array | null>;',
+      ],
+      [ctx.generated, ctx.computed],
+    ),
+  );
+});
+
+test('it allows a default that satisfies a required generated column', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(payload INT NOT NULL DEFAULT 1, derived INT GENERATED ALWAYS AS (NULLIF(payload,0)) STORED NOT NULL) STRICT',
+      [],
+    );
+
+    all('INSERT INTO play_probe DEFAULT VALUES', []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(
+      ['payload: Generated<number>;', 'derived: GeneratedAlways<number>;'],
+      [ctx.generated, ctx.computed],
+    ),
+  );
+});
+
+test('it keeps distinct non-ASCII generated names separate in checks', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(label INT NOT NULL, payload INT NOT NULL DEFAULT 0, "Ä" INT AS (payload), "ä" INT AS (label), CHECK(label=1 OR "Ä">0)) STRICT',
+      [],
+    );
+
+    expect(() => all('INSERT INTO play_probe(label) VALUES (2)', [])).toThrow('CHECK');
+
+    all('INSERT INTO play_probe(label,payload) VALUES (2,1)', []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(
+      [
+        'label: number;',
+        'payload: number;',
+        'Ä: GeneratedAlways<number | null>;',
+        'ä: GeneratedAlways<number | null>;',
+      ],
+      [ctx.computed],
+    ),
+  );
+});
+
+test('it keeps an independent default when a check reads a generated copy of another input', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      "CREATE TABLE play_probe(label TEXT NOT NULL, n INT NOT NULL DEFAULT 1 CHECK(n>0), derived ANY AS (label), CHECK(label='other' AND derived='other')) STRICT",
+      [],
+    );
+
+    all("INSERT INTO play_probe(label) VALUES ('other')", []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(
+      [
+        'label: string;',
+        'n: Generated<number>;',
+        'derived: GeneratedAlways<number | string | Uint8Array | null>;',
+      ],
+      [ctx.generated, ctx.computed],
+    ),
+  );
+});
+
+test('it requires payload when evaluating a nullable generated column can fail', async () => {
+  const ctx = setupTest();
+
+  const rows = await ctx.readProbe((all) => {
+    all(
+      'CREATE TABLE play_probe(label TEXT NOT NULL, payload INT NOT NULL DEFAULT 0, derived ANY AS (CASE WHEN payload=0 THEN json(label) ELSE NULL END)) STRICT',
+      [],
+    );
+
+    expect(() => all("INSERT INTO play_probe(label) VALUES ('other')", [])).toThrow(
+      'malformed JSON',
+    );
+
+    all("INSERT INTO play_probe(label,payload) VALUES ('other',1)", []);
+  });
+
+  expect(rows).toStrictEqual(
+    ctx.buildRows(
+      [
+        'label: string;',
+        'payload: number;',
+        'derived: GeneratedAlways<number | string | Uint8Array | null>;',
+      ],
+      [ctx.computed],
+    ),
+  );
 });
