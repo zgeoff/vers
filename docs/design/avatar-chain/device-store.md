@@ -204,7 +204,9 @@ landed therefore can't undo the reply.
 | `clockSeenMs`                | Every write with a `nowMs` raises it. Only `writeClock` lowers it                                                                                                                        |
 
 - `writeBase` replaces one avatar's three parts, and `writeSignIn` replaces those of each avatar in
-  `bases`. For an avatar in `kept`, `writeSignIn` changes `lastStoredID` alone.
+  `bases`. For each avatar in `kept`, preserve the local history. In the same transaction,
+  `writeSignIn` saves the restored `lastStoredID`, reconciles every retained close against that
+  prefix and invalidates stale payment reads.
 - A write whose `nowMs` is before `clockSeenMs` answers `moved` and saves nothing. The device then
   calls `writeClock`, which moves `playedUntilMs`, `newsAtMs`, `repliedAtMs` and `clockSeenMs` back
   by the same amount, and works the write out again.
@@ -241,9 +243,12 @@ Keep acknowledgement separate from `dismissNotice`.
   claim redelivery of discarded links.
 - Compact a stored watched close and an away close. Restore an earlier prefix and test both retained
   and missing links. Check the status before resend, after storage and after proof.
-- Apply delivery and loss with `writeReply` or `writeBase`. Invalidate payment reads on restore with
-  `writeSignIn`. Acknowledge a compacted close before payment, then restore and pay it. Verify that
-  it stays out of the next summary and that the store drops its membership after payment.
+- During play, apply delivery and loss with `writeReply` or `writeBase`. Stop the browser just
+  before and just after the restore sign-in commits. Reopen disconnected. Verify that the prefix and
+  close states agree on both sides of the commit. After it, resendable closes beyond the prefix must
+  show as unsent, including watched closes.
+- Acknowledge a compacted close before payment, then restore and pay it. Verify that it stays out of
+  the next summary and that the store drops its membership after payment.
 
 Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each close
 during an absence. Preserve it through delivery and compaction until seen and resolved. Store

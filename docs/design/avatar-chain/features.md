@@ -153,6 +153,9 @@ export const screen: FeatureScreen = { title: 'Shop', Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
 const shop = useFeature('shop', contract);
+const { payWithYes } = useContext(ScreenContext);
+
+// inside the Sell button's async click handler
 const answer = await payWithYes('shop', (yes) => shop.sell({ itemID, yes }));
 // → a PayAnswer other than 'needs-yes', or { kind: 'not-wanted' }, or { kind: 'cancelled' }
 ```
@@ -289,10 +292,11 @@ type PayAnswer = LedgerAnswer | { readonly kind: 'needs-yes'; readonly ask: Ask 
 type Ask = Omit<Batch, 'consents'>; // the key and the moves, which the player is shown and signs
 
 // apps/web/src/shared
-declare function payWithYes<Answer extends { readonly kind: string }>(
+// Callback supplied by the host through ScreenContext
+type PayWithYes = <Answer extends { readonly kind: string }>(
   feature: string,
   call: (yes: Consent | null) => Promise<Answer>, // FeatureClient adds 'unknown' to each answer
-): Promise<Exclude<Answer, { readonly kind: 'needs-yes' }> | { readonly kind: 'cancelled' }>;
+) => Promise<Exclude<Answer, { readonly kind: 'needs-yes' }> | { readonly kind: 'cancelled' }>;
 declare function useFeature<Contract extends FeatureContract>(
   feature: string,
   contract: Contract,
@@ -305,6 +309,10 @@ interface FeatureScreen {
 
 - `submitWithYes` answers `needs-yes` when `yes` is null, and when the ledger refuses with
   `no-consent`. It submits otherwise, and gives the ledger's answer.
+- During render, read the [host provider](./web-app.md#from-a-sample-to-a-saved-fight) with React's
+  `useContext`. Keep `ScreenContext` inside the shared screens. Each provider supplies a
+  `payWithYes` callback bound to its own signer. The click handler calls that callback without
+  reading context. Test both hosts together and check that each click reaches only its own signer.
 - `payWithYes` calls with null first. On `needs-yes`, it shows the player the moves, and asks
   [accounts](./accounts.md) to sign them for `feature`. It then calls again with the yes. Offline,
   it shows the same moves, and the signer agrees at once.

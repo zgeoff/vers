@@ -33,14 +33,18 @@ Before enabling writes, durably record the cutover in a gate shared by routing, 
 [ordinary releases](../../../.github/workflows/main.yml). Require every deploy, retry and rollback
 to check it before changing images or traffic, even if queued before the freeze. Once marked, block
 any automatic return to legacy, including a recorded previous image. Keep legacy writers disabled.
-Stop if the gate cannot be read. Specify the mechanism in the release design before 25.
+Enforce the gate outside the deploying checkout so even an older job cannot bypass it. Before
+opening writes, drain all in-flight rollouts or prevent their outstanding operations from changing
+images, routing or writers. Stop if the gate cannot be read or any such operation could still land.
+Specify the mechanism in the release design before 25.
 
 In isolation, fail a probe with the gate closed. Verify that no new writer ran and rehearse the
 approved return to legacy. Repeat after opening the gate and committing a test write. Verify that
 the release stops and both stores remain intact. Resume an ordinary deploy queued before the freeze
-and retry it with a failing probe and a legacy previous image. Check that image rollback and traffic
-routing both leave the old game closed. If you cannot confirm that no write committed, proceed as
-though one did.
+and retry it from a revision that predates the gate with a failing probe and a legacy previous
+image. Also pause an authorized rollout before the freeze. Prove it must finish before writes open
+or that its delayed changes fail after they open. Check that image rollback and traffic routing both
+leave the old game closed. If you cannot confirm that no write committed, proceed as though one did.
 
 ## The switch
 
