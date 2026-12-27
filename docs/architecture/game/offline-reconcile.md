@@ -239,9 +239,9 @@ because the server admits an avatar's next activity only once the one before it 
 they land, the worker holds back that avatar's next resync, so a fast-forward never revives an
 activity the player stopped.
 
-A tab names the activity it last showed, so its stop can reach the worker after that activity has
-ended and the next one has chained on. When the live activity's predecessor is the one the stop
-names, the worker stops the live activity. It ignores a stop for any other activity that is no
+A tab's stop carries the activity the tab last showed. That activity may have ended, and the next
+one chained on, before the stop reaches the worker. When the stop carries the live activity's
+predecessor, the worker stops the live activity. It ignores a stop for any other activity that is no
 longer live.
 
 A server refusal and a rate-limit answer from the web app, which proxies the worker's calls to the
