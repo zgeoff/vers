@@ -213,7 +213,8 @@ type Affix = { affix: Name; roll: number; line: StatLine };
   reinterpret existing equipment when a definition changes or disappears.
 - The ledger reserves each item ID, hold ID and completed batch key permanently. Resending a
   completed batch returns its recorded reply. A refused batch can be retried.
-- **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.
+- A [market sale](./ledger.md) uses one `sell` move for both halves. A [shop sale](./features.md)
+  uses `burn` and `give` in one atomic batch.
 - Gold, wolf claws and hunt marks are counts with a name and an amount. Content sets which counts
   can be traded. A drop can require a mark regardless of which feature [granted it](./drops.md).
 - A feature's faucet grants new gold up to its daily limit. Each grant records a reason. The shop

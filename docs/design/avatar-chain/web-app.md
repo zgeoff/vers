@@ -93,10 +93,11 @@ shape. Each host mounts those pages in its router and handles navigation. Bind t
 device connection, feature client and signer. Keep those bindings inside each build. Offline imports
 only `@vers/web/screens`. The sample uses the same fight presentation directly inside web. Add no
 public host interface. Keep account routes outside the list. The
-[generator](../../../scripts/src/walls/build-lists.ts) exports one registry. Before 9, prove both
-hosts can supply the helpers through existing boundaries. If that requires another export or
-online-only screens would enter the offline graph, stop for
-[core review](./walls.md#clear-a-core-change).
+[generator](../../../scripts/src/walls/build-lists.ts) exports one registry. Each shared `Page`
+takes no arguments. The shop uses the same `useFeature` and `payWithYes` helpers in both builds. The
+offline router reads the registry and mounts the page without importing web startup code. Check the
+built import graph in 9. If the bindings require another export or pull online-only code into
+offline, stop for [core review](./walls.md#clear-a-core-change).
 
 Use [the device calls and feed](./device.md#playing) for both games. Start, leave and retry through
 the device. Draw frames from its feed and read saved state again on change. Stop subscriptions on

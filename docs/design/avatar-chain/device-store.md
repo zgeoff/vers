@@ -211,11 +211,21 @@ landed therefore can't undo the reply.
 
 ## Constraints
 
-In 8a one device writer owns absence boundaries and acknowledgements. Specify the writer inputs and
-retained state here before implementing memory, then run the same contract tests in IndexedDB at 16.
-Acknowledge the displayed IDs in one transaction, separately from `dismissNotice`. Before
-implementation settle how tabs report visibility and disappear, how the writer identifies lost
-closes and which pending IDs survive compaction. A delivery cursor alone cannot list them.
+In 8a one device writer owns absence boundaries and acknowledgements. The browser adapter reports
+visibility for the active avatar. Count only attached visible tabs. On reopening without a
+visibility signal, use the saved play point. Preserve each unresolved close ID through compaction,
+even for watched play. Mark a close lost only when reconciliation explicitly discards its play. A
+missing reward never proves loss. Confirm the local writer signatures here before implementing
+memory. Run the same tests in IndexedDB at 16.
+
+```text
+last visible tab hides → save absence start
+first tab returns → save cutoff once → catch up through cutoff
+acknowledge displayed IDs → mark those IDs seen in one transaction
+seen and resolved → discard membership
+```
+
+Keep acknowledgement separate from `dismissNotice`.
 
 - When the last visible tab hides, the writer starts an absence for the saved avatar. Repeated hide
   signals keep the same group. On return, persist one cutoff before catch-up. Include closes through

@@ -436,11 +436,16 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 
 Keep the
 [email-change link and code journey](../../../apps/web/src/routes/-account-change-email/run-change-email.ts).
-Before 21, settle the onboarding proof handoff, competing email claims and trusted IP transport in
-the owning contracts. The [form limiter](../../../apps/web/src/lib/auth/limit-account-form.ts)
-shares a count across forms. Verify one charge per request through both paths. Reject mutations
-without a trusted origin. Test interrupted verification against the existing handlers and recheck
-the session after a lost reply. Never promote a pending cookie on its own.
+On completion,
+[update the signed-in account](../../../apps/web/src/routes/-verify-otp/run-change-email.ts) only
+after verification. Enforce email uniqueness at the write. A losing claim returns `email-taken` and
+leaves the old address intact. For onboarding, reject a missing verification session or an address
+that differs from its verified address. Only the trusted web edge supplies the client address.
+Confirm the private transport and proof signatures before implementing 21. The
+[form limiter](../../../apps/web/src/lib/auth/limit-account-form.ts) shares a count across forms.
+Verify one charge per request through both paths. Reject mutations without a trusted origin. Test
+interrupted verification against the existing handlers and recheck the session after a lost reply.
+Never promote a pending cookie on its own.
 
 ### Step-up for account changes
 

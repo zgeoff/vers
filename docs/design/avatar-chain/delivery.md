@@ -166,8 +166,14 @@ In step 8, pin the settled prefix when a reward scan begins. Read only that pref
 page, even as later payments arrive. Fetch later payments on the next scan. An invalid cursor or
 restore must explicitly tell the reader to discard the partial scan and restart. Never treat either
 as an empty final page. Test more than 100 payments with appends between pages and a restore during
-a scan. The array example above shows the rows only. Settle the cursor and restart signatures here
-before implementing the read.
+a scan. The array example above shows the rows only. Confirm the signatures here before building
+step 8. Use this test sequence to check the behaviour independently of the wire format.
+
+```text
+101 settled closes → read rows 1–100 → append close 102 → read row 101 → end
+next scan → include close 102
+restore or invalid cursor between pages → discard the partial result → restart at the beginning
+```
 
 ```ts
 // modules/play, in its contract. What the avatar owns now, read from the ledger
