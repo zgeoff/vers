@@ -4,15 +4,16 @@ Try a build against enemies in a local content file.
 
 ## Sub-features
 
-- `play` gives win rates, margins and examples of wins and losses.
-- `compare` plays both sides on the same seeds and reports changes from the first to the second.
-- `explain` shows one fight's waves, damage and last moments.
+- Run `play` to see win rates, margins and examples of wins and losses.
+- Run `compare` to play both setups on the same seeds and see what changed from the first to the
+  second.
+- Run `explain` to see one fight's waves, damage and last moments.
 
 ## How a user reaches it
 
 Run `bun workshop fight --help` from the repo root. Use the
-[woods fixture](../../../../apps/workshop/woods.json) with pool `woods`, or try a copy with a
-different wolf life.
+[woods fixture](../../../../apps/workshop/woods.json) with pool `woods`, or copy the file and change
+the wolf's life.
 
 ## How to drive it
 
@@ -29,6 +30,7 @@ bun verify exec -- bun workshop fight play --content-file apps/workshop/woods.js
 
 ## Gotchas
 
-- A missing pool exercises a refusal. Read the workshop's answer in the failed check's data.
-- When `momentsLeftOut` is positive, the list omits earlier hits. Sum the points lost, since a final
-  hit can deal more damage than the target had left.
+- Pass a pool that the content file lacks to check that the workshop rejects it. Read the workshop's
+  answer in the failed check's data.
+- When `momentsLeftOut` is positive, `moments` omits earlier events. For the hits shown, sum
+  `lost.points` because a final hit can deal more damage than the target had left.

@@ -77,12 +77,13 @@ These hold for every feature, so keep them here and out of each map. The help ma
 
 <!-- repo: conventions -->
 
-- For [workshop fights](references/feature-workshop-fights.md), run
-  `bun verify use --target workshop`, then `bun verify attach`. This target runs commands from your
-  worktree through `bun verify exec`. It needs no browser, service or secret. Keep the evidence
-  local and end the run with `bun verify detach`. Never publish from the workshop.
-- Check a web change on `local`: run `bun verify use --target local`, then `bun verify up`. It
-  starts Postgres in Docker, the services, the web server and an email stub, so it needs Docker.
+- To check [workshop fights](references/feature-workshop-fights.md), run
+  `bun verify use --target workshop`, then start a local verification run with `bun verify attach`.
+  Run the workshop CLI in your worktree with `bun verify exec`. You need no browser, service or
+  secret. End the run with `bun verify detach`. Never publish game content during a check. Keep the
+  evidence files local. Include the verdict when you report the check in a PR.
+- Check a web change on `local` with Docker running. Run `bun verify use --target local`, then
+  `bun verify up` to start Postgres in Docker, the services, the web server and an email stub.
 - `prod` is the deployed game at versidle.com, read-only: run `bun verify use --target prod`, then
   `bun verify attach`, and drive only the landing page there. Its `doctor` check `served-build`
   fails while main holds web app changes that versidle.com doesn't serve yet. Wait for the `Main`
@@ -108,9 +109,9 @@ These hold for every feature, so keep them here and out of each map. The help ma
   data behind them. The Market is behind the `market` flag, which the local stack leaves off.
 - Logging out, and the takeover in [device-takeover](references/feature-device-takeover.md), sign
   the browser out. Log back in on `/login` before you drive the next feature.
-- `publish` uploads the evidence to the file host in `CLOUD_FILES_URL`. Run it in a subshell that
-  reads the token from the 1Password reference in `CLOUD_FILES_TOKEN_REF`, so the token stays out of
-  your shell:
+- On web targets, `publish` uploads evidence to the file host in `CLOUD_FILES_URL`. Run the command
+  below to read the token from the 1Password reference in `CLOUD_FILES_TOKEN_REF` and keep the token
+  in a subshell.
   `(CLOUD_FILES_TOKEN="$(op read "$CLOUD_FILES_TOKEN_REF")" && export CLOUD_FILES_TOKEN && bun verify publish)`.
   When either variable is empty, run `bun verify publish --no-upload`, and say so in your reply.
 
