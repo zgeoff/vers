@@ -49,14 +49,19 @@ await accounts.confirmTakeover({ confirm: true }); // signed-in
 await accounts.readToken(); // token for the game and features
 
 // Accounts. Only a verified session can request a step-up for a sensitive change.
-await accounts.verifyStepUp({ transactionID, code }); // grant
+await accounts.verifyStepUp({ transactionID, action, target, code }); // grant
 await accounts.stopTwoFactor({ grant }); // off
 
 interface PageCalls {
   readonly signIn: (input: SignInInput) => Promise<SignInAnswer>;
   readonly verifyLoginCode: (input: { code: string }) => Promise<SignInAnswer>;
   readonly confirmTakeover: (input: { confirm: boolean }) => Promise<SignInAnswer>;
-  readonly verifyStepUp: (input: { transactionID: string; code: string }) => Promise<StepUpAnswer>;
+  readonly verifyStepUp: (input: {
+    transactionID: string;
+    action: SecureAction;
+    target: string;
+    code: string;
+  }) => Promise<StepUpAnswer>;
   readonly signOut: () => Promise<SignedOut>; // a repeat answers the same
   readonly readToken: () => Promise<TokenAnswer>;
   readonly readProfile: () => Promise<
@@ -104,8 +109,10 @@ type SignInAnswer =
   | CodeNeeded
   | SignedOut
   | { readonly kind: 'signed-in'; readonly profile: Profile }
-  | { readonly kind: 'other-session' | 'wrong' }; // wrong never says if it was the email or the password
+  | { readonly kind: 'other-session' | 'cancelled' | 'wrong' }; // wrong never says if it was the email or the password
 
+// Accounts preserves the three gated actions from the session contract.
+type SecureAction = 'ChangeEmail' | 'ChangePassword' | 'TwoFactorAuthDisable';
 interface Proof {
   readonly grant: string | null;
 }
@@ -133,7 +140,9 @@ interface SignUpInput {
   readonly name: string;
   readonly password: string;
 }
-type SignUpAnswer = SignInAnswer | { readonly kind: 'code-gone' | 'code-wrong' | 'username-taken' };
+type SignUpAnswer =
+  | SignInAnswer
+  | { readonly kind: 'code-gone' | 'code-wrong' | 'username-taken' | 'email-taken' };
 
 interface ResetInput {
   readonly email: string;
@@ -338,8 +347,9 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - Keep [the login handler](../../../apps/web/src/routes/-login/run-login.ts),
   [code completion](../../../apps/web/src/routes/-verify-otp/run-2fa.ts) and
   [the takeover decision](../../../apps/web/src/lib/auth/run-session-sign-in.ts) as the behavioural
-  reference. Bind each pending cookie to the session secret, challenge stage, account and safe
-  redirect. Rotate the secret on verification. Keep pending and verified cookies separate.
+  reference. Bind the pending cookie to the session secret, challenge stage and account. Keep the
+  validated return path in the web flow. Rotate the secret on verification. Keep pending and
+  verified cookies separate.
 - Generate a random 32-byte session secret and store its hash. Use a separate random ID in tokens.
   Never log the secret. Clear the cookie and delete the row on sign-out.
 - Set `__Host-session` with `HttpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. Keep the current
@@ -348,9 +358,9 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
 - Start a pending session after a correct password. Preserve remember-me expiry (24 hours or 7 days)
   and the safe return path. For an account with two-factor authentication, ask for the code alone.
   Reject reused codes and missing, expired or mismatched pending state.
-- After the required proof, ask before replacing another session. Cancel clears the pending sign-in
-  and leaves the other session alone. Verify and evict competing sessions in one transaction. A
-  racing completion cannot revive an evicted row.
+- After proof, check for any other session row, including pending rows. Ask before takeover. Cancel
+  clears this pending sign-in, returns `cancelled` and sends the player home. On success, verify and
+  evict every other row for this account in one transaction. Reject stale or repeated completions.
 - Keep
   [cookie sealing, refresh rotation, grace and expiry](../../architecture/services/auth.md#session-lifecycle).
   Only a live verified session gets a profile, player token or yes. A pending sign-in cannot
@@ -364,6 +374,19 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   discard unsent play on a missing reply. Reject a refreshed token for another account.
 
 ### Calls from the page
+
+- Accounts seals and opens both cookies. The web forms and server loaders use the same
+  [accounts forwarding path](./service-calls.md#constraints) as page calls. Forward cookies to
+  accounts alone and propagate each `Set-Cookie` separately. Keep validated redirects in the web
+  handler. Never accept an absolute return URL.
+- Preserve the browser origin for mutations. Use the configured page origin for server-only loader
+  reads. Strip caller-supplied IP overrides. Pass the trusted request IP from the edge in private
+  request metadata. Count each request once against the same form budget however it reaches the
+  handler.
+- On a protected call, accounts verifies its own session access token and current row. Refresh the
+  pair on expiry using the existing rotation and grace rules. On failed authentication clear the
+  cookie, return `signed-out` and redirect protected pages to login. A service outage remains an
+  error.
 
 - Every call is a `POST` of JSON. Accounts answers 403 unless the `Origin` header is the page's
   address, which is a setting, so no other site can use a player's cookie.
@@ -394,7 +417,10 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   email has an account.
 - `finishSignUp` uses up the code, writes the account and starts its session in one transaction. On
   a retry for an existing email, check the password before resuming sign-in. Keep the full code and
-  takeover flow for that account. After a lost reply, sign in with the chosen password.
+  takeover flow for that account. A mismatch returns `email-taken`. After a lost reply, sign in with
+  the chosen password.
+- An invalid or expired reset token returns `link-gone`. Propagate a service failure to the error
+  boundary.
 - An email change and a new password each send a message to the address that the account had before.
 
 ### Step-up for account changes
@@ -403,10 +429,16 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   [grant redemption](../../../services/session/src/handlers/consume-grant.ts) behaviour.
   Transactions and grants each expire after five minutes. Derive the IP at the trusted web edge. A
   password change still requires the current password.
-
 - For email and password changes and disabling the authenticator, keep the
   [existing checks](../../architecture/services/auth.md#step-up-authorization). Without active
   two-factor verification, skip the extra code challenge.
+- Match the submitted action and target against the pending transaction. Reject a target other than
+  the signed-in account before checking a code. On redemption derive the action from the mutation
+  and the target from the session. The grant covers that account and action. The signed sale covers
+  exact moves.
+- Preserve the last accepted code and time from setup when enabling two-factor authentication. Login
+  and step-up share replay detection for that authenticator. The login wait does not consume or
+  block a step-up attempt.
 - Reserve one of five attempts atomically before checking each code, even on concurrent submissions.
   Check no code after exhaustion. A correct fifth attempt can succeed. A failed check still costs
   its attempt.
@@ -414,6 +446,8 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   at consumption burns the transaction. Issue a grant in the same transaction on success alone.
 - Redeem by hash, action, target and session before expiry. One matching request deletes the grant.
   A mismatch leaves it available. Revoke pending transactions and grants with their session.
+  Preserve redemption before the mutation. After a lost response, reread the settings. If the change
+  still needs to run, require fresh proof.
 - Never accept a grant as a player token or a yes, or a yes as account proof.
 
 ### Email
@@ -487,7 +521,9 @@ Add the following cases for the game and the move to SQLite.
 
 - Check one hash and the same error for an unknown email and a wrong password.
 - After five wrong login codes, expect `wait` for 15 minutes even with the right code. Test the
-  independent step-up limit separately.
+  independent step-up limit separately. During a login wait, submit ten concurrent step-up codes on
+  a verified session. Check at most five reservations and a valid fifth attempt. Reuse a login code
+  during step-up and expect `used`.
 - Run [the OTP tests](../../../apps/web/src/routes/-verify-otp/verify-otp-handler.test.ts),
   [concurrent attempts](../../../services/session/src/handlers/reserve-attempt.test.ts),
   [one-use grants](../../../services/session/src/handlers/consume-grant.test.ts) and

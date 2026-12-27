@@ -267,7 +267,11 @@ With **step 9**, run [SQLite's cases](./sqlite.md#tests),
 [the takeover test](./change-device.md#build-steps) and
 [the portable save tests](#portable-save-tests) on
 [the shared fight, rewards and shop screens](./web-app.md#build-steps) through `@vers/web/screens`.
-Keep account imports out. Use two local builds to test upgrades.
+Keep account imports out. In Chromium, Firefox and WebKit, exercise download, load and the update
+checks on two local builds. Compare rows in each with the connected harness on identical keys,
+choices and times, with the day limit disabled. Keep the separate Chromium coverage check. Step 11
+publishes at the owner's offline address. Step 26 proves upgrades and the complete solo screens on
+published builds.
 
 1. **Step 11, after 10.** Before publishing, run [the update tests](#update-tests) with the first
    build and a local successor. Publish step 9's shared views with step 10's placeholders, the

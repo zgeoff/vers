@@ -10,8 +10,15 @@ forward. Check imports, generated lists, running clients, deployment jobs and re
 Remove a path only when no caller or rollback needs it. Record what remains and why.
 
 Keep releases and CI for deployed paths until the owner authorizes a freeze or the switch. Add no
-deployment before the trial in step 24. Keep live gameplay unchanged. Review the integrated app with
-the owner before step 25.
+app to `deploy.config.ts` before the trial in step 24. Keep live gameplay unchanged. Review the
+integrated app with the owner before step 25.
+
+## Rehearse before changing traffic
+
+After both 22 and 23, check the [return summary](./web-app.md#returning-after-time-away) against the
+restore drill. On isolated copies, interrupt the switch after copying accounts but before accepting
+writes. Reopen the old game and verify sign-in, saved play and the old browser data. Keep that
+recovery path available until the new game accepts writes.
 
 ## The switch
 
@@ -21,23 +28,33 @@ request.
 
 1. Before the merge, the owner publishes the first content with activities, which today's game
    ignores.
-2. Stop account writes during the switch. [Copy each account](#copying-todays-accounts) into
-   `accounts.db`, just before the accounts service first starts on that file. If verification fails,
-   stop before routing traffic.
-3. Start the five services, and point the web service at the `game`, `features` and `accounts`
-   services. These screens work on the new core: the map, the start panel, the fight, its result,
-   the rewards list, the avatar, the list of avatars, the shop, sign-in and sign-out. The rewards
-   list reads [`readRewards`](./delivery.md#what-the-device-reads). Remove the speed control for QA.
+2. Under the owner's freeze, the release operator stops all old writers before the snapshot. Block
+   old tabs at the server, including account recovery and QA routes. Drain background jobs.
+   [Copy each account](#copying-todays-accounts) into `accounts.db`, just before the accounts
+   service first starts on that file. Keep incoming writes blocked until the copy and startup checks
+   pass.
+3. Start the five services. If a check fails before the first new write, stop and ask the owner
+   before reopening the old game. On success, route the web service to `game`, `features` and
+   `accounts` and enable writes. These screens work on the new core: the map, the start panel, the
+   fight, its result, the rewards list, the avatar, the list of avatars, the shop, sign-in and
+   sign-out. The rewards list reads [`readRewards`](./delivery.md#what-the-device-reads). Remove the
+   speed control for QA.
 4. Move the load harness, QA commands and browser tests to the new calls. Apply
    [the retirement check](#retiring-a-path) to remaining old services, contracts, idle code,
    Postgres clients, deploy steps and
    [boundary checks](./walls.md#what-replaces-the-old-boundary-rules).
-5. Have the new app delete the old game's database in the browser.
+5. Leave browser data untouched until the owner-approved switch accepts writes. Only then remove the
+   legacy game's browser database. Preserve offline saves.
 6. Keep the product events. Their `activityID` is the ID of the entry that opened the stage.
 
-After release, sign in with a copied account and a new account. Fight, sell and reload with each.
-Check that no caller uses a retired path. Fix failures with another release. Removing
-infrastructure, including replay apps and jobs, requires separate owner approval.
+Never roll back automatically. After the first new write, the old database lacks that change. Stop
+any proposed rollback and take it to the owner. Preserve both stores. Any change to what players can
+lose requires approval.
+
+After release, sign in with an owner-controlled copied account and a new owner-controlled account.
+Fight, sell and reload with each. Check that no caller uses a retired path. Fix failures with
+another release. Removing infrastructure, including replay apps and jobs, requires separate owner
+approval.
 
 ## Copying today's accounts
 
@@ -52,13 +69,22 @@ the service first starts on its file.
 | `users.created_at`                | `created_at_ms`                                           |
 | `verifications` of type `2fa`     | `two_factor_secret`                                       |
 
+- Copy every account. Preserve the exact email and username and reject collisions under the
+  destination lookup rules. Rehearse null hashes and
+  [bcrypt upgrade on successful login](../../../services/user/src/handlers/verify-password.test.ts).
+- Copy only active `2fa` rows with a matching account and the
+  [supported settings](../../../services/verification/src/handlers/create-verification.ts),
+  including decimal digits and no expiry. Preserve the last verified time and hash the last verified
+  code for the replay check. Refuse orphaned, duplicate or unsupported active records. Never
+  silently disable two-factor authentication.
 - Sessions, reset tokens, unfinished codes and `users.seed` stay behind. So do avatars, because the
   new game starts with none. Everyone signs in once.
 - The command reads the old database in one read-only transaction, and writes the new file in one.
   It refuses a file that has an account.
 - It writes nothing when an email or a username clashes, or when an authenticator isn't SHA-256 with
   6 digits and 30 seconds. It then prints the account's ID, and never the row.
-- It ends by reading both sides again, and fails unless every account matches.
+- Compare both sides within the frozen snapshot. If post-commit verification fails, isolate the
+  failed file and repeat on a fresh empty destination before accepting writes.
 - The old database's address is a secret of that run alone. The pull request after the switch
   deletes the command and the secret.
 

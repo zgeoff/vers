@@ -43,7 +43,7 @@ export const contract = {
 
 | `sell` answers                    | When                                                        | The screen                                 |
 | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| `needs-yes`                       | No yes was sent, or the one sent no longer holds            | Shows the moves, and asks                  |
+| `needs-yes`                       | An unpaid sale needs consent                                | Shows the moves, and asks                  |
 | `done`                            | The item is burnt and the gold paid                         | Shows what moved                           |
 | `in-use`                          | A device may be fighting with the item                      | Says until when                            |
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
@@ -71,6 +71,13 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
     listOffers: async (player, { afterID }) =>
       buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
+      const previous = player.rows.read(itemID);
+      if (yes === null && previous !== null) {
+        const ask = buildSale(player.avatarID, itemID, previous.price);
+        const result = await ledger.submit({ ...ask, consents: [] });
+        if (result.kind !== 'refused' || result.why !== 'no-consent') return result;
+        return { kind: 'needs-yes', ask };
+      }
       if (yes === null) {
         const [item] = await ledger.readItems([itemID]);
         const price = item === undefined ? undefined : prices[item.class];
@@ -109,6 +116,18 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
 ### Its screen
+
+- Save the first offer before asking. Cancel leaves that price in place and sends no yes. Keep the
+  [same retry schedule](#asking-for-a-yes-and-the-screens-side) on a lost reply.
+- Before submitting, remember the unresolved item ID and terms locally for this avatar. On reload,
+  call `sell` with that ID and a null yes. The saved price reconstructs the original batch. The
+  [ledger checks the key before consent](./ledger.md#constraints), so empty consents can recover a
+  completed reply but cannot authorize a new burn. Keep an unknown result pending. Never infer
+  success from a missing item.
+- On `done`, clear the pending sale and refresh goods. Otherwise require confirmation of the current
+  terms before any fresh attempt. Test cancellation, exhausted retries and reopening after both a
+  committed sale and a request that never arrived. Expect one payment even if a late request races
+  the retry.
 
 ```ts
 // apps/web/src/features/shop, in index.ts. The page is at /shop from the switch on

@@ -32,9 +32,16 @@ bun workshop fight explain --content-file apps/workshop/woods.json \
   --build '{"level":1,"intoLevelPercent":50,"lines":[]}' --fight 14 --moments 10000
 ```
 
+Build the release-format file locally with
+[the pinned rules builder](../../../testing/rules-file/src/run-rules-build.ts) on that revision. Run
+the builder as a separate build step, outside the web dependency graph. Pin its output hash with the
+input. The workshop reports its own bundle hash. Compare behaviour across those builds, never their
+hashes.
+
 Prepare one `StageInput` at build time in the preview build script. Read the same unmodified JSON as
-data. Use the public avatar helpers from the same revision. Pass only the resulting input and the
-[released rules file](./rules-versions.md) to the browser worker.
+data. Run the fixture producer outside the app in build tooling with the public avatar helpers from
+the same revision. Pass only the resulting input and the [released rules file](./rules-versions.md)
+to the browser worker.
 
 ```ts
 // Web fight worker. StageInput, StageSnapshot and StageOutcome belong to simulation.
@@ -59,8 +66,8 @@ const input: StageInput = {
   one and life in points. Stop on the outcome. A rerun starts a fresh stage.
 - Keep the trace in tests. Check all 77 moments with none omitted. Sum the 20 incoming hits of 10
   points and compare life after each group of hits with the worker snapshot at the same millisecond
-  (round hit times up before grouping). Check wave transitions and the final outcome. Several hits
-  can share a frame.
+  (round hit times up before grouping). Check all five wave starts and the final outcome against the
+  trace. The worker exposes snapshots and outcome only. Several hits can share a frame.
 - Expect 200 life lost across five waves and defeat at 12.251 seconds. The last hit at 12.250004
   seconds precedes the rounded stage end. Exclude the five-second start cost.
 - Never play back recorded frames. Keep workshop code, the trace and test helpers out of the
@@ -71,6 +78,14 @@ const input: StageInput = {
 
 ### From a sample to a saved fight
 
+Register the fight, rewards and shop through the generated [screen list](./walls.md#lint-rules).
+Keep the existing `FeatureScreen` title and `Page` shape. Each host mounts those pages in its router
+and handles navigation. Bind the
+[shared helpers](./features.md#asking-for-a-yes-and-the-screens-side) at startup to the host's
+device connection, feature client and signer. Keep those bindings inside each build. Offline imports
+only `@vers/web/screens`. The sample uses the same fight presentation directly inside web. Add no
+public host interface.
+
 Use [the device calls and feed](./device.md#playing) for both games. Start, leave and retry through
 the device. Draw frames from its feed and read saved state again on change. Stop subscriptions on
 unmount. Discard late frames and answers for a previous account, avatar or run.
@@ -80,36 +95,47 @@ unmount. Discard late frames and answers for a previous account, avatar or run.
   session follows [the device rules](./device.md#constraints).
 - Completely offline, use the [local workers](./offline-game.md#contracts) and their signer. The
   build contains no online account screens, account client or test signer.
-- Show a sale in one confirmation view outside the feature. Render the exact moves for the avatar,
-  feature and key. Cancel sends nothing. On agreement request [a yes](./accounts.md#signing-a-yes)
-  and resubmit that sale. Retry an uncertain result with the same key. Ask again for changed terms
-  or expired consent. Refresh goods after payment.
+- Use [the shop's saved offer](./features.md#its-screen). Render the exact moves, avatar, feature
+  and key in one confirmation view outside the feature. Cancel requests no signature and submits no
+  payment. Online use [the account signer](./accounts.md#signing-a-yes).
 
 ### Returning after time away
 
-Show only progress, drops and kills for the absence. The device keeps the closes since the last view
-the player acknowledged, including catch-up on reopening. Keep each close with the play that
-produced it, even when delivery removes the unsent link.
+Show only progress, drops and kills. Group closes by absence. Keep this bookkeeping outside the play
+loop so watching never changes the chain.
+
+- Start a group when the last visible game tab hides. Continue it through hidden play and catch-up.
+  If the app closed without that signal, group only the catch-up since the last saved point.
+- On return, capture the device's time once. Include closes through that point as the device catches
+  up. Exclude watched closes. A later absence starts a separate group even if the first still awaits
+  acknowledgement or payment.
 
 ```text
 Device store, per account (or offline save), avatar and close entry ID
-  kills     local kill tally for that stage
-  seen      the player acknowledged the summary containing this close
+  absenceID   group for this return
+  xp          provisional XP change from the applied close\n  kills       sum of fight/kills in the same close pay figures
+  seen        player acknowledged this close
 ```
 
-- Save membership with the close. Merge by ID across retries, tabs and repeated openings.
-  Acknowledge only the displayed IDs. Keep each until both seen and resolved. Never build a lifetime
-  history.
-- Distinguish unsent, stored awaiting proof and held for checking. Show provisional progress and
-  kills separately. Hide unverified drops. Acknowledging a pending close leaves its status available
-  until resolution.
+- Take both provisional values from [stage pay](./avatar-rules.md#what-several-rules-share). A leave
+  while running uses the last cleared wave's tally. A defeat uses the final tally. Never count
+  deaths from rendered frames.
+- Save membership with each qualifying close. Merge by ID on retry. Acknowledge only displayed
+  closes. Keep each through compaction until both seen and resolved by payment or explicit loss.
+  Then discard it permanently. Never reconstruct groups from reward history.
+- Show pending fight status independently of summaries, including watched and acknowledged fights.
+  Use the delivery prefix through `lastStoredID` to distinguish unsent from stored awaiting proof.
+  Show `news.isHeld` for the avatar without attributing it to a particular close. Show provisional
+  progress and kills separately. Hide unverified drops.
 - Page through [paid rewards](./delivery.md#what-the-device-reads) from the beginning, 100 at a
-  time, matching entry IDs. Count signed XP changes, minted items and counts once. Count the
-  matching stage's kills as confirmed only on payment. Use current goods for spending.
-- After a restore, invalidate totals and read payments again from the beginning. A missing payment
-  stays pending until repaid or explicitly lost. Remove voided play from totals and show the
-  device's loss notice. Repeat the read after a lost reply. Never infer payment from delivery,
-  inventory or elapsed time.
+  time. Match retained entry IDs. Count signed XP changes, minted items, counts and the
+  corresponding kills once per paid close. Use current goods for spending.
+- On `restoredToMs` at sign-in, invalidate totals and recompute for retained groups from
+  authoritative payments. A missing payment stays pending until repaid or explicitly lost. Exclude
+  voided play and show the device's loss notice. Repayment never reopens an acknowledged summary.
+  Retry incomplete reads before declaring totals final. Discard an incomplete scan on an invalid
+  cursor, session change, resend or changed settlement position. Restart from null after refreshing
+  news. A missing row alone never proves loss. Use the device's reconciliation of discarded links.
 
 ## Constraints
 
@@ -120,13 +146,15 @@ Device store, per account (or offline save), avatar and close entry ID
   any live loader or startup effect runs. Include no live routes or forwarding in this sample build.
 - Keep the production tree's auth and active-avatar loaders unchanged. Verify that an anonymous
   visit to production Activity still requires sign-in. The connected build uses those checks with
-  its own account and avatar services.
+  its own account and avatar services from 21. In 8a use only the test harness identity.
 - Label the sample “Fight 14 · Sample · No progress saved or rewards earned”. Start one worker.
   Mount no old simulation, canvas, scene sync, idle actions, QA controls, save status or
   welcome-back subscriptions. Make no account, avatar, storage or settlement writes.
-- Keep the preview entry out of production route generation and bundles. A URL, cookie or runtime
-  flag cannot enable it. Test the production build and inspect requests, worker starts and writes
-  through navigation, reload and rerun.
+- In the built preview, open and reload `/activity`, navigate away and back, then rerun. Verify one
+  simulation at a time, no live flags, auth, QA, avatar or activity requests, no redirect to Explore
+  and no writes. Stop the worker when leaving the sample.
+- Inspect the production routes and bundles for sample code, fixture data and test controls. None
+  may ship. A URL, cookie or runtime flag cannot enable the sample.
 - Move reusable presentation out of
   [the activity panel](../../../apps/web/src/routes/-activity/activity-panel.tsx). Replace idle
   queries, subscriptions and actions together because they read the old run. Follow
@@ -157,16 +185,20 @@ configuration pull request. Include `preview/compose.yaml` in the vers revision 
 
 ## Build steps
 
-| Issue step     | Prerequisites                   | Evidence for the owner                                                                                                                                                                                                                              |
-| -------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 22a first      | 6 and 18                        | Watch [fight 14](#fight-14-in-step-22a) at the preview link. Keep Fly and Safari trials open.                                                                                                                                                       |
-| 7 and 8        | 7 follows 3. 8 follows 6 and 7. | Prove the ledger, replay and shop in real processes, including process stops, retries and holds.                                                                                                                                                    |
-| 8a             | 8 and 22a                       | In an isolated browser harness, disconnect a disposable avatar mid-fight. See pending rewards, reconnect and sell a verified drop. Repeat delivery and sale. Count one XP grant, one drop and one payment. Only the harness starts the test signer. |
-| 9              | 8a                              | Fight, loot, sell and reopen in three browsers without a network. Compare rows on identical luck. Publish at the owner's separate offline address in 11 after 10.                                                                                   |
-| 16 alongside 9 | 8a                              | Compare [eight hours watched, away and closed](./device.md#watched-away-or-closed). Kill a browser during a write. Keep crash controls private.                                                                                                     |
-| 17             | 16 and 24                       | Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                                                          |
-| 21             | 8                               | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                                               |
-| 22             | 9, 13, 16, 21 and 22a           | Exercise every applicable [switch screen](./switch.md#the-switch) in each build. Test online sign-in and sign-out separately. Check the eight-hour summary through payment. Repeat after the step 23 restore drill.                                 |
+| Issue step     | Prerequisites                   | Evidence for the owner                                                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 22a first      | 6 and 18                        | Watch [fight 14](#fight-14-in-step-22a) at the preview link. Verify the [extracted layout and reload](#constraints). Keep Fly and Safari trials open.                                                                                                                                                |
+| 7 and 8        | 7 follows 3. 8 follows 6 and 7. | Prove the ledger, replay and shop in real processes, including process stops, retries and holds.                                                                                                                                                                                                     |
+| 8a             | 8 and 22a                       | In an isolated browser harness, disconnect a disposable avatar mid-fight. See pending rewards, reconnect and sell a verified drop. Repeat delivery and sale. Count one XP grant, one drop and one payment. Restart the device on the retained memory store. Only the harness starts the test signer. |
+| 9              | 8a                              | Fight, loot, sell and reopen in three browsers without a network. Compare rows on identical luck. Publish at the owner's separate offline address in 11 after 10.                                                                                                                                    |
+| 16 alongside 9 | 8a                              | Compare [eight hours watched, away and closed](./device.md#watched-away-or-closed). Kill a browser during a write. Keep crash controls private.                                                                                                                                                      |
+| 17             | 16 and 24                       | Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                                                                                                           |
+| 21             | 8                               | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                                                                                                |
+| 22             | 9, 13, 16, 21 and 22a           | Test map, start, fight, result, rewards, avatar, roster and shop in both builds. Test save controls only in the offline build. Test online sign-in and sign-out separately. Check the eight-hour summary through payment.                                                                            |
+
+Step 13 follows 8a, 9 and 12. Step 23 follows 13 and 21. Steps 22 and 23 can finish independently.
+Before 25, repeat the [summary check](./tests.md#carry-the-old-regressions-forward) after the
+restore drill.
 
 At each milestone give the owner a link or reproducible journey, the revision, remaining limits,
 decisions changed and code retained or retired. Review the integrated app together before
@@ -193,5 +225,5 @@ decisions changed and code retained or retired. Review the integrated app togeth
 
 ## Open questions
 
-- The owner approves hosting, credentials and spending before provisioning. Until then use the local
-  build.
+- The owner approves GitHub App access, the cloud allowlist or fallback origin, credentials and
+  spending before provisioning. Until then use the local build.

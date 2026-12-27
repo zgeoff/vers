@@ -302,9 +302,12 @@ step 21. Use these paths in named tests before adding both backup commands to ra
 
 Pair the [web journeys](./web-app.md#build-steps) with the existing browser cases. In 8a test a lost
 delivery reply and a lost sale reply separately. At 16 span more than 100 closes and reopen before
-payment. At 22 acknowledge some and repeat payment reads. Test a server restore and repayment in 23.
-Check pending and paid totals by close ID across each transition. Run the
-[account cases](./accounts.md#tests) with real sign-in in 21.
+payment. At 22 acknowledge some and repeat payment reads. After both 22 and 23, watch one close,
+leave a tab hidden, return, then close and reopen for a second absence. Acknowledge the first group
+before payment. Restore after payment and retry. Check that watched play stays outside both groups,
+the second group survives and discarded summaries never return. Check pending and paid totals by
+close ID across each transition. Run the [account cases](./accounts.md#tests) with real sign-in
+in 21.
 
 In step 8a, record the named test for each old case and its variants, what changed, and which step
 will add any missing test. Keep the earlier evidence until the replacement runs. An old simulator

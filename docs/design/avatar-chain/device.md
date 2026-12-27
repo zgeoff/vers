@@ -415,6 +415,20 @@ for the other.
 - An update that meets an old app with unsent play and a fight open.
 - Safari and real phones: the first visit, cleared storage, and a page the system froze.
 
+### Attaching the first device
+
+In 8, implement [sign-in numbers and first attachment](./change-device.md#contracts) for a fresh
+account on one device. In 8a, `signIn` calls `createSignInNumber` then `takeDevice` with empty
+histories on first use. Retry the same attachment with the same number. Refuse competing devices
+until 13. In 21 the same first attachment works with real accounts independently of 13.
+
+- In 8a the harness retains the memory store. Stop the device loop, release the writer and recreate
+  the device on that store. Reload durability comes in 16.
+- Scope the page adapter's subscriptions and pending reads to the account, avatar, history, open
+  stage and a fresh local generation on every switch or rerun. Serialize updates on the writer's
+  port. Drop earlier generations, including a late reply after switching back. Reconnect and reread
+  status before showing frames. Keep these tags local to the adapter.
+
 ## Build steps
 
 1. **Play, save and send in the simulator.** Add the package with memory ports, the first sign-in,
@@ -424,7 +438,7 @@ for the other.
    step 8a connect the memory ports to [the browser journey](./web-app.md#build-steps) with a
    disposable identity.
 2. **[Switch devices online](./change-device.md#build-steps).** Add switching and the version
-   warning in step 13. Add support for the restored server in step 23.
+   warning in step 13 after 8a, 9 and 12. Add support for the restored server in step 23.
 3. **Run in a browser.** In step 16 alongside 9, run the worker and IndexedDB adapter with the
    shared screens in isolated Playwright tests. Compare eight hours watched, away and closed.
    Exclude crash controls from public builds.

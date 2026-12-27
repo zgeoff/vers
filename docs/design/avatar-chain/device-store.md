@@ -211,10 +211,19 @@ landed therefore can't undo the reply.
 
 ## Constraints
 
-Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each
-close. Preserve it through delivery and compaction until seen and resolved. Scope it to the active
-save and clear it on a wipe. Test a crash on both sides of the write and a second opening before
-settlement.
+Use the same `PlayStore` in 9 and 16. Run the same contract tests against memory and IndexedDB. The
+writer keeps the active absence and its return cutoff across interrupted catch-up. In both adapters,
+include the retained groups in the local `readAvatar` result. Use the device's `dismissNotice` path
+to acknowledge displayed close IDs through the writer. Keep acknowledgements independent of loss
+notices. Make a repeated acknowledgement harmless. Apply delivery and loss decisions with
+`writeReply` or `writeBase`, and invalidate payment reads on restore with `writeSignIn`. Keep these
+details local to device storage. If a shared type must change, clear it through
+[core review](./walls.md#clear-a-core-change) first.
+
+Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each close
+during an absence. Preserve it through delivery and compaction until seen and resolved. Scope it to
+the active save and clear it on a wipe. Test a crash on both sides of the write and a second opening
+before settlement.
 
 - Every write is one transaction over all it touches. It lands whole or not at all, even when the
   code throws partway through. IndexedDB commits what was put before a throw, so its adapter aborts
