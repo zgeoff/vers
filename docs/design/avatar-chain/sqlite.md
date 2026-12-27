@@ -259,7 +259,7 @@ interface SaveHeader {
   its own file, so a change to today's code can't change how an old save is read.
 - Use only SQL that Bun's SQLite and the browser build both have. They are different versions.
 - `openFile` undoes a migration that leaves a reference to a missing row.
-- `bun run sqlite:rows --write` generates row types. CI checks them with `bun run sqlite:rows`.
+- Generate row types with `bun run sqlite:rows --write`. CI checks them with `bun run sqlite:rows`.
 - While saves are disposable, a pull request that raises
   [`PLAY_FORMAT`](./rules-versions.md#constraints) adds the migrations that
   [wipe saved avatars](./switch.md#wiping-saved-avatars). No other code wipes a file.
@@ -351,9 +351,9 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters and the suite, with the
    `process` table alone. This step comes with the services, which open their files with
    `libs/sqlite`. Playwright's WebKit needs its container image in CI.
-2. **Run the [SQLite trials](../../runbooks/sqlite-trials.md).** Record forced writes and 20 Machine
-   kills on a Fly volume here. On both iPhone and Mac, record Safari's suite, two tabs, 10 minutes
-   in the background and a forced quit during saves.
+2. **Run the [SQLite trials](../../runbooks/sqlite-trials.md).** Record forced write times and
+   recovery results from 20 Machine kills on a Fly volume in this design. On iPhone and Mac, record
+   the Safari suite, two tabs, 10 minutes in the background and a forced quit during a save.
 3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
 4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
    page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
@@ -371,13 +371,13 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 - **A migration never changes the only copy of an offline save.** Nobody else can repair it. A
   server's file is migrated in place, because its copies can be restored.
 - **Real Safari and Fly trials are pending.** SQLite lists Safari from 16.4. If storage fails there,
-  [the architecture](./architecture.md) needs an owner decision. Playwright 1.65.2 passed on Linux
-  in Chromium, Firefox and WebKit with a simulated background interval.
-- **Linux imp only.** In Bun 1.5.0, 20 process kills after the first row of save 101 preserved all
-  2,000 answers and no partial save. Forced writes took 0.632 ms at the median, 1.888 ms at p95 and
-  28.647 ms at most. Two exceeded 20 ms. Earlier desktop runs took 5 to 8 ms in Bun and 9 to 11 ms
-  in browsers. If Fly takes over 20 ms, owners share one commit across waiting requests behind the
-  same `run`.
+  ask the owner whether to change [the architecture](./architecture.md). Playwright 1.65.2 passed on
+  Linux in Chromium, Firefox and WebKit with a simulated background interval.
+- **Linux imp only.** With Bun 1.5.0, we killed 20 writers after the first insert of save 101.
+  Recovery found all 2,000 acknowledged saves and no partial saves. Forced writes took 0.632 ms at
+  the median, 1.888 ms at p95 and 28.647 ms at most. Two exceeded 20 ms. Earlier desktop runs took 5
+  to 8 ms in Bun and 9 to 11 ms in browsers. If Fly takes over 20 ms, owners share one commit across
+  waiting requests behind the same `run`.
 
 ## Accepted risks
 
