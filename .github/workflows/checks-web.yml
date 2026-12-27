@@ -24,6 +24,11 @@ jobs:
     timeout-minutes: 10
     container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
     steps:
+      # The runner creates the workspace. Match its owner to the user that creates .git and
+      # runs checkRevision. Checkout's temporary Git config lasts only for the checkout step.
+      - name: Match the empty workspace owner to the container user
+        run: chown --no-dereference "$(id -u)" "$GITHUB_WORKSPACE"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
