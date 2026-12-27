@@ -46,7 +46,7 @@ await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
 
 await device.askForNews(); // a page calls it when a feature's call was done. An empty delivery gets the news
-await device.sendAll(); // → { kind: 'sent' } once the game has every link saved before the call, or { kind: 'no-answer' }
+await device.sendAll(); // → { kind: 'sent' } once the game has all play through the tap, or { kind: 'no-answer' }
 await device.finishForUpdate(); // → { kind: 'finished' }: nothing is open, and the game has settled all of it
 
 await device.signIn(); // the page calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
@@ -213,7 +213,7 @@ Three things can still differ, and each is settled:
 
 - **The day's limit.** Eight hours fit in it whichever way they pass. Beyond 24 hours, an open
   online game plays on for as long as it can send its play. A closed one makes up the last 24 hours,
-  and the screen says how much it didn't play. Completely offline, nothing is lost.
+  and the screen shows how much time it skipped. Completely offline, catch-up has no time limit.
 - **When the pay comes.** An open online game is paid a moment after each fight, and a closed one
   once it is opened. A fight's loot [is rolled from its entry](./formats.md#the-keys), and not from
   the time. The pay is therefore the same, unless the avatar's counts or the live content change
@@ -225,6 +225,7 @@ Three things can still differ, and each is settled:
 
 **Writing:**
 
+- [Open the store under the writer lock](./device-store.md#opening-saved-play) before playing.
 - Each avatar has one queue. A tap, a step, a close, a reply and a sign-out each take a turn in it.
   A start and a choice of avatar take a turn on the account too.
 - When a write answers `moved`, the device works it out again from the new state. When the clock
@@ -277,7 +278,9 @@ Three things can still differ, and each is settled:
   works.
 - Online, a catch-up covers 24 hours at most. Completely offline it has no limit, and may be months.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
-  opening goes on from there, and adds the time since. Closing the game loses no finished fight.
+  opening resumes the stage and catches up. With durable storage, closing preserves finished fights.
+  In the [first offline builds](./README.md#the-build-order), closing preserves only the links the
+  game received.
 - A tap takes its turn between two slices of play. Another fight starts at the time that play has
   reached, and its plan plays the rest. When the player stops instead, the time that is left isn't
   played, and the screen says so before they do.
@@ -300,11 +303,25 @@ Three things can still differ, and each is settled:
 
 **Before an offline download or update:**
 
-- The offline app calls `sendAll` before it reads [the save's files](./sqlite.md#the-offline-save),
-  so the download holds every link saved until then, an open fight included. Play goes on meanwhile.
-  When the save is loaded, the avatar goes on from its last link, and the time since counts as away.
-- After `finishForUpdate`, the open stage plays to its end by the clock, and no other starts. A tap
-  gets `update-needed`. The plan stays saved, so the newer app goes on with it.
+- For [a portable download](./offline-game.md#a-portable-download), call `sendAll` on the tap. Read
+  the clock once. Through the usual queues, save play due through that time, including a close in
+  progress or due during catch-up. Record the last link to send for each avatar. Keep those targets
+  fixed as play continues. Return without waiting for any fight still open at the tap to end.
+- Set the `sendAll` deadline at invocation, including waits for queues and writes. Return `sent`
+  only after the game confirms storage through each target. If the deadline passes or saving or
+  delivery can't be confirmed, return `no-answer`, refuse the download and offer Retry. Continue
+  ordinary delivery, including retries of the same links.
+- Drop the unfinished activity and stop repeats only in the copy. When the player chooses an
+  imported avatar, leave it idle until a tap starts play from the current time. Resume saved play on
+  normal reopens and online takeovers.
+- For [an offline update](./offline-game.md#an-offline-update), call `finishForUpdate` before the
+  loop can start a fight, including on restart. Let the open stage finish by the clock. Return
+  `update-needed` on a start tap. Keep the plan for the new build.
+- Limit the start block and the wait for `finished` to the current `run(signal)`. On abort, clear
+  the block and stop waiting immediately. Discard queued update work and let writes in progress
+  finish on their normal queues. Await the stopped run before restarting. Use the same queues to
+  retry ordinary saves and delivery, and accept starts again. Ignore callbacks from the stopped run
+  that could block starts or switch builds.
 
 **Loot:**
 
@@ -327,9 +344,9 @@ Three things can still differ, and each is settled:
 
 **Losing play, and signing in and out:**
 
-- The device removes unsent play only when a sign-out finished, or when the server's own answer
-  refused that play or ended its history. [Change device](./change-device.md#constraints) says what
-  it does with each answer, and what `signIn` and `signOut` do.
+- Remove unsent play only for [a wipe due for this store](./device-store.md#opening-saved-play),
+  completed sign-out, or a server reply that refuses the play or ends its history. Follow
+  [Change device](./change-device.md#constraints) for each reply, `signIn` and `signOut`.
 - A device with a session and no saved account signs in before it plays.
 - The device takes a player token only for the account that it plays. When another account has
   signed in through another tab, it drops [that token](./accounts.md#the-player-token), and acts as
@@ -344,6 +361,8 @@ Three things can still differ, and each is settled:
 - Online, the page comes from the server. With no answer in 5 seconds, the saved one opens for the
   account that last signed in here.
 - The game says "ready offline" only once the page's set, a version and an avatar are all saved.
+- Follow [the page's rules](./offline-game.md#the-online-game-in-flight-mode) for a late response,
+  tabs on different builds and removing the worker.
 
 **The package:**
 
@@ -364,6 +383,7 @@ for the other.
 
 **Write these before the code that needs them:**
 
+- Run [the store's restart tests](./device-store.md#tests) across a wipe and a conversion.
 - **Eight hours in each of the three ways.** One avatar, with the same first tap, start time, rules
   version and IDs, the ledger's included, plays for 8 hours: watched; with a loop that wakes once a
   minute and freezes for an hour in the middle; and with the game closed in the middle of the first
@@ -381,8 +401,12 @@ for the other.
 - A start over an open fight: the cleared waves pay, the new fight doesn't race to catch up, and a
   game closed in the middle has both entries or neither.
 - A server restored without one avatar's history and with another's: both avatars' play lands.
-- A download taken just after a fight closes, and one in the middle of a fight, each loaded in
-  another browser: neither lacks a link.
+- Download just after a close and during the next fight. Advance the clock before loading each copy
+  in another browser. Check that the copy has the completed reward once and stays idle until a tap.
+  Check that the original device keeps playing, including after reopening.
+- Delay a close write past the tap. Check that `sendAll` waits for delivery before returning `sent`.
+  Lose the delivery reply after storage. Expect `no-answer`, no file and
+  [one reward on retry](./offline-game.md#portable-save-tests).
 - An update that arrives during a fight, with a plan that repeats and the game closed halfway: one
   fight ends, the newer app opens, and it plays the rest of the time.
 - A fight taken up on a new device after a step at 10 minutes: it goes on from there, with no wait.
@@ -397,15 +421,16 @@ for the other.
    the play loop, delivery, reveals, `sendAll`, `finishForUpdate` and carrying on after a restart.
    It needs the game to [take play](./delivery.md#build-steps) and
    [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps).
-2. **[Change device](./change-device.md#build-steps).** Add a restored server and the version
-   warning with it.
+2. **[Switch devices online](./change-device.md#build-steps).** Add switching and the version
+   warning in step 13. Add support for the restored server in step 23.
 3. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
    no player can open.
 4. **Open the online game with no connection.** Add the service worker and its page. Test on real
    phones.
 
-The offline game adds its two adapters after step 1. It keeps unsent play in memory until step 3
-gives it the browser's store.
+After step 1, add the offline game's two adapters. In step 9, use
+[the shared takeover for Load](./change-device.md#build-steps). Keep unsent play in memory until the
+browser store is available in step 3.
 
 ## Decisions
 

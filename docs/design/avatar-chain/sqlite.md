@@ -162,13 +162,18 @@ type SaveStart =
 interface OfflineSave {
   readonly current: CurrentSave;
   readonly storage: 'kept' | 'may-be-deleted'; // what the browser said when asked to keep it
-  readonly download: () => Promise<{ readonly file: Blob; readonly lacksNewestPlay: boolean }>;
+  readonly download: () => Promise<
+    { readonly kind: 'ready'; readonly file: Blob } | { readonly kind: 'refused' }
+  >;
   readonly load: (file: Blob) => Promise<LoadAnswer>;
 }
 
 type LoadAnswer =
   | { readonly kind: 'loaded' }
-  | { readonly kind: 'refused'; readonly why: 'damaged' | 'newer' | 'no-room' | 'not-a-save' };
+  | {
+      readonly kind: 'refused';
+      readonly why: 'damaged' | 'migration-failed' | 'newer' | 'no-room' | 'not-a-save';
+    };
 
 // one row in IndexedDB, written with durability 'strict'
 interface CurrentSave {
@@ -181,7 +186,7 @@ interface CurrentSave {
 interface SaveWorker {
   readonly inspect: (folder: string) => Promise<'new' | 'newer' | 'older' | 'ready' | 'unreadable'>;
   readonly copy: (from: string, to: string) => Promise<void>;
-  readonly read: () => Promise<ReadonlyArray<SavedFile>>; // also while the game plays
+  readonly read: () => Promise<ReadonlyArray<SavedFile>>; // bind the copy's IDs before reading
   readonly write: (folder: string, files: ReadonlyArray<SavedFile>) => Promise<void>;
   readonly migrate: (folder: string) => Promise<void>;
 }
@@ -258,9 +263,9 @@ interface SaveHeader {
 - While saves are disposable, a pull request that raises
   [`PLAY_FORMAT`](./rules-versions.md#constraints) adds the migrations that
   [wipe saved avatars](./switch.md#wiping-saved-avatars). No other code wipes a file.
-- From the day that the owner keeps saves, no migration empties a table that holds a player's
-  things, and CI keeps one save made by each release. It opens every one with the newest code,
-  checks that its tables match those of a new file, then plays a fight and sells the drop.
+- Once the owner keeps avatars, add no wipe. Apply [skipped wipes](./offline-game.md#old-saves) to a
+  copy. In CI, keep a save from each release. Open each with the newest code, compare its schema
+  with a new file, play a fight and sell the drop.
 
 **One tab:**
 
@@ -269,33 +274,32 @@ interface SaveHeader {
 - A second tab calls `onWait`, starts nothing, and waits in line for the lock. It opens the game by
   itself when the first tab closes.
 
-**Replacing a save:** an update and a load both write a new folder, then move to it.
+**Work on a copy when loading or migrating a save.**
 
 1. Take a folder number that was never used. Copy the current files there, or write the loaded ones.
 2. Migrate each file in the new folder, and run `pragma quick_check` on it.
-3. Write `CurrentSave` with the new folder, and the old one as `before`.
-4. Remove every folder but those two.
+3. Commit `CurrentSave` with [the previous pair](./offline-game.md#recovering-the-previous-save).
+4. Remove only unreferenced folders and stores.
 
-- At a start, the page does this only when a file is `older`. A new save is made in the same way.
-- When a step before the third fails or the page closes, the old save is still the current one,
-  whole.
-- An update keeps `playDatabase`. A load names a new one, so the device signs in to the loaded save
-  as a device that it has never seen, and [a takeover](./change-device.md) ends the history that the
-  save had open.
-- `load` checks the header, each length and each hash before it writes. It refuses a file with a
-  wrong `application_id`, or a migration that this page doesn't know.
-- Only `apps/offline` has `load`. No service takes a file.
+- Follow these steps for a new save, an `older` file or a change to the stored play format.
+- After a crash before step 3 commits, reopen the old save.
+- Keep `playDatabase` on migration and pair `before` with its snapshot. Load uses a fresh store.
+- Before staging a load, check gzip, the v1 header, exactly one of each file name, lengths, hashes
+  and no trailing bytes. Return `not-a-save` for unknown formats, `newer` for newer formats or
+  schemas, and `damaged` for bad data. Return `no-room` if space runs out at any step.
+- For Load, [check the staged set](./offline-game.md#checking-a-download) before `openFile`.
+- If upgrading a valid older save fails, return `migration-failed`. Leave the chosen file and
+  current save unchanged. [Tell the player](./offline-game.md#loading-the-copy) the upgrade failed.
+- Only `apps/offline` loads files. Check for idle play before switching. No service takes a file.
 
 **Keeping the save:**
 
-- At each start, the page calls `navigator.storage.persist()`. When the browser won't promise to
-  keep the save, a line on the first screen and in the settings says that the browser may delete it,
-  with the download beside it. The line goes once the browser agrees.
-- A download includes all play up to the tap. The device keeps play in its own store until the
-  game's worker has it, so the page first calls [`device.sendAll`](./device.md#constraints). When
-  that gets no answer, `lacksNewestPlay` is true, and the page says so and offers to try again.
-- An update first calls `device.finishForUpdate`, so the older rules never have to finish a fight
-  inside the newer app.
+- Call `navigator.storage.persist()` on each start. Until it succeeds, warn that the browser may
+  delete the save and offer Download on the first screen and in settings.
+- Return a [download](./offline-game.md#a-portable-download) only after `device.sendAll` returns
+  `sent` and settlement on the copy is confirmed. Otherwise show Retry and give no file.
+- On a refused start, label any available bytes as recovery files for repair.
+- Call `device.finishForUpdate` before an update so the old build finishes the fight.
 
 **The three files agree:**
 
@@ -330,10 +334,15 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 | A worker is ended and started again at once                                          | The new one opens the same folder                             |
 | A folder can't be opened                                                             | Its files are still there afterwards                          |
 | The page closes at each step of replacing a save                                     | The old save or the new one opens, never a mix                |
-| A migration throws                                                                   | The old save is unchanged, and can be downloaded              |
+| A migration throws on startup                                                        | The old save is unchanged and can be downloaded               |
+| Load fails to upgrade a valid older save                                             | `migration-failed`, a clear message and both originals intact |
 | The storage is full, in a save and in a copy                                         | `StorageError` or `no-room`, and the save still opens         |
 | A download is taken while a quest pays, then loaded in another browser               | The quest pays once                                           |
-| A download is taken straight after a fight ends                                      | The fight is in it, or `lacksNewestPlay` is true              |
+| Download after a close reaches the game, before settlement                           | The copy holds its reward once                                |
+| Lose a delivery or settlement reply after commit                                     | `refused`, no file, retry gives one reward per close          |
+| Load files from different saves before a wipe                                        | `damaged` before any migration                                |
+| Download with a fight open, load on the next build offline                           | Progress stays, the copy is idle and the source plays on      |
+| Bad header, bad hash, wrong database with a valid hash                               | No staging for the first two, no switch for any               |
 | The browser refuses to keep the save                                                 | The first screen says so, and offers the download             |
 | A save from a later release, a damaged one, a `features.db` under the name `game.db` | Each is refused, and the current save plays on                |
 
@@ -348,7 +357,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
      killed during saves.
 3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
 4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
-   page.
+   page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
+   that reopening the original save resumes the device's play.
 
 ## Designer's calls and assumptions
 

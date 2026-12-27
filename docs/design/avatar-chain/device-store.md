@@ -234,10 +234,22 @@ landed therefore can't undo the reply.
 - The adapter is given the name of the database to open. The online game has one name, which differs
   from the one that today's game uses. The offline game takes `playDatabase` from
   [its save](./sqlite.md#the-offline-save), because a loaded save needs a fresh one.
-- Online, when the store was written under another
-  [`PLAY_FORMAT`](./switch.md#wiping-saved-avatars), the app deletes the play in it and saves a
-  notice that every avatar starts again. The sign-in stays. Offline, an update never meets unsent
-  play, because [it waits](./rules-versions.md#constraints) until all of it is settled.
+
+### Opening saved play
+
+- Keep `PLAY_FORMAT` with the stored play. Under the [writer lock](./device.md#the-ports), check
+  that number before reading play. Resume a matching store. Never downgrade a newer one.
+- Apply [wipes](./switch.md#wiping-saved-avatars) in release order. Remove play only for a wipe due
+  since this store's saved format. Apply skipped wipes to
+  [the working copy](./offline-game.md#old-saves). Keep sign-in and one reset notice.
+- With `KEEPS_AVATARS` true, convert every surviving format without adding a wipe. Keep the chosen
+  avatar, histories, link positions, clocks, plan, open stage, steps and unsent play.
+- Commit the new number with the conversion or with the removal and notice in one transaction. On
+  failure, keep the old number and play. Retry before playing on the next start.
+- An [offline update](./offline-game.md#an-offline-update) keeps the same store. The old build
+  settles every entry first. The new build resumes the surviving plan. Only
+  [loading a portable copy](./offline-game.md#loading-the-copy) starts with a fresh store and idle
+  avatars.
 
 ## Tests
 
@@ -259,7 +271,22 @@ and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It covers:
 - a full disk, which answers `cannot-save` and changes nothing;
 - the browser killed in mid-write, in Playwright alone.
 
-Open a store with an older `PLAY_FORMAT`, and check that its play goes and the notice stays.
+Open a populated store and check each case:
+
+- With the same format, reopen mid-fight. Resume the chosen avatar's stage from the saved steps and
+  continue the plan from the saved time.
+- Across a deliberate wipe, check that the store drops play, keeps sign-in and keeps one notice
+  after a restart. Dismiss the notice and reopen. Check that it stays dismissed.
+- Across a conversion, resume the same avatar and history without a reset notice. Check the next
+  step, plan and clock. Retry delivery and check the game stores each link once. For an offline
+  update, check that the old build finishes the fight and the new build continues the plan once.
+- With `KEEPS_AVATARS` true, block an incompatible format change until a separate online migration
+  passes this test. Save an unsent close and the next open stage with steps under the previous
+  format. Reconnect within the version window. Verify that the game stores the original links,
+  replays them under their pinned rules and pays once. Finish the stage and continue from the
+  converted state under the new rules.
+- Abort each change before commit, then restart. Check the original data and number before retrying.
+  Kill the browser just after commit and check that the change runs only once.
 
 ## Build steps
 

@@ -92,9 +92,10 @@ The device calls these from `signIn` and `signOut`, which are in
 
 **When play is lost:**
 
-- **The device removes unsent play only when a sign-out finished, or when the server's own answer
-  refused that play or ended its history.** Those answers are `never`, `history-ended`, a `resend`
-  that it can't meet, and a sign-in that gives the avatar another history.
+- Keep unsent play until sign-out finishes, a
+  [wipe applies to this store](./device-store.md#opening-saved-play), or the server refuses the play
+  or ends its history. On a server reply, remove unsent play only for `never`, `history-ended`, a
+  `resend` the device can't meet or a sign-in with a new history.
 - An expired or replaced session, `not-found` and a missing answer remove nothing. The device keeps
   the play, and asks for a sign-in when the session is gone.
 - When an answer ends a history, the device marks the avatar, opens it at once and saves the
@@ -176,10 +177,18 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
 ## Build steps
 
 The first sign-in on one device comes with [delivery's first step](./delivery.md#build-steps) and
-[the device's](./device.md#build-steps). This design is one step after both:
+[the device's](./device.md#build-steps).
 
-1. **Change device.** Add histories that end, a takeover, `leaveDevice`, notices with their counts,
-   and every test above. The step ends when the first device is refused, and both say what was lost.
+**Step 9, with [SQLite's Load](./sqlite.md#build-steps).** Build only the shared part of
+`takeDevice` needed by a fresh device. With no saved histories, end the existing histories and start
+a new one for each avatar after its last stored link. Keep all stored links. End and start the
+histories in one transaction. Test a load with several avatars. Lose the reply after commit and
+retry with the same device and sign-in number. Repeat after a crash
+[before sign-in is saved](./offline-game.md#loading-the-copy). Check that the histories change once.
+
+1. **Switch devices online in step 13.** Reuse the takeover transaction. Add `leaveDevice`, notices
+   with loss counts, and tests for switching and signing out. Verify that the game refuses play from
+   the first device and both devices report how much play was lost.
 
 ## Designer's calls and assumptions
 
