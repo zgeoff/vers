@@ -1,12 +1,12 @@
 # Items and crafts
 
-An item is a base with a few slots, and each slot can hold one rolled affix. An item never changes.
-A fight drops one, and a craft burns one to make another. Read here what an item holds, how the
-content describes items, and how both rolls work. Read [the drops design](./drops.md) for which
-enemy gives what, and [the ledger](./ledger.md) for who has an item.
+An item keeps its original base and affix stats even if the definitions change or are removed.
+Fights can drop items. A craft burns one item to make another. Each slot on the base holds at most
+one affix. See [drops](./drops.md) for what each enemy can drop and [the ledger](./ledger.md) for
+item ownership.
 
-The first content has one weapon and one body armour, with placeholder stats.
-[What comes later](#what-comes-later) says where rarities and the rest go.
+Define the weapon and body armour slots in test content. Replace either slot without changing the
+fight engine. See [what comes later](#what-comes-later) for rarities.
 
 ## Shape
 
@@ -38,14 +38,15 @@ Every field is readonly in the code. The sketches leave the word out.
 const jagged: Item = {
   id: 'e9d1cd37b4763adacf1397e1c65a0cfdf4a1584155eb74d0ba0ceb5c8aae725f',
   base: 'rusty-sword',
+  baseLines: [{ stat: 'fight/damage', amount: 2_000 }],
   class: 'sword',
   affixes: [
-    { affix: 'sturdy', roll: 858 },
-    { affix: 'jagged', roll: 898 },
+    { affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8_730 } },
+    { affix: 'jagged', roll: 898, line: { stat: 'bleeding/chance', amount: 94_945 } },
   ],
   madeFrom: ['aaaa…:0:rusty-sword'], // the item that a craft burnt. A drop has an empty list
 };
-readItemLines(jagged, items);
+readItemLines(jagged);
 // → [{ stat: 'fight/damage', amount: 2_000 },     from the base
 //    { stat: 'fight/life', amount: 8_730 },       from sturdy
 //    { stat: 'bleeding/chance', amount: 94_945 }] from jagged
@@ -53,20 +54,22 @@ readItemLines(jagged, items);
 interface Item {
   id: ItemID; // the formats design makes it, for a drop and for a craft
   base: Name;
+  baseLines: ReadonlyArray<StatLine>;
   class: ItemClass; // copied from the base, so a report can carry it with no content
   affixes: ReadonlyArray<Affix>; // one for each filled slot, in the order that they were rolled or added
   madeFrom: ReadonlyArray<ItemID>;
 }
 interface Affix {
   affix: Name;
-  roll: number; // 0 to 999: how far along the affix's range, in the content that reads it
+  roll: number; // 0 to 999 in the range at the time of the roll
+  line: StatLine;
 }
 
-declare function readItemLines(item: Item, content: ItemContent): ReadonlyArray<StatLine>;
+declare function readItemLines(item: Item): ReadonlyArray<StatLine>;
 ```
 
-`StatLine` is [the engine's](./engine-effects.md#a-stat-line). `Name`, `ItemID` and `ItemClass` are
-in `libs/names`.
+Find [the engine's stat line](./engine-effects.md#a-stat-line) in `simulation/stats` and `Name`,
+`ItemID` and `ItemClass` in `libs/names`.
 
 ### What the content says
 
@@ -87,6 +90,16 @@ const items: ItemContent = {
       name: 'jagged',
       fits: ['sword'],
       line: { stat: 'bleeding/chance', least: 50_000, most: 100_000 },
+    },
+    {
+      name: 'keen',
+      fits: ['sword'],
+      line: { stat: 'fight/damage', least: 500, most: 1_000 },
+    },
+    {
+      name: 'sturdy',
+      fits: ['sword'],
+      line: { stat: 'fight/life', least: 1_000, most: 10_000 },
     },
   ],
   crafts: [
@@ -109,7 +122,7 @@ interface BaseContent {
   title: string; // what a player reads
   class: ItemClass;
   slots: number; // 0 to 10: the most affixes that a copy can have
-  lines: ReadonlyArray<StatLine>; // the same on every copy
+  lines: ReadonlyArray<StatLine>; // copy these when the item drops
 }
 interface AffixContent {
   name: Name;
@@ -144,6 +157,11 @@ It draws from the [roll stream](./formats.md#formats) in this order:
 
 It stops early when no affix is left to choose. Changing this order changes the rules file, so old
 play still rolls in the old order.
+
+Copy the base lines and resolve each affix once using the stage's content. Store each line's stat ID
+and amount in a fresh object and put the lines in a fresh array. For each new affix, round
+`least + roll × (most − least) ÷ 999` to the nearest whole number. Compute the amount to add to
+`least` as `⌊(2 × roll × (most − least) + 999) ÷ 1,998⌋`.
 
 ### Making a crafted item
 
@@ -184,11 +202,11 @@ declare function craftItem(input: {
 }): Item | null;
 ```
 
-A **revision** is [the hash](./formats.md#formats) of the `items` part of the content, which holds
-all that a craft reads. After a restore, a version number could be given to a second recipe, but a
-hash can't match another recipe. A publish that changes the items between the player's yes and the
-batch therefore refuses the craft and burns nothing, and the page shows the recipe again. The saved
-batch names the revision, so anyone can later work out why a craft made what it made.
+A **revision** is [the hash](./formats.md#formats) of the `items` part of the content. A restore can
+reuse a version number for a different recipe. The hash identifies the content the player saw. If a
+publish changes item content after the player consents and before the ledger runs the batch, the
+ledger refuses the craft and burns nothing. The page shows the recipe again. Use the saved batch's
+revision to check which recipe produced the result.
 
 ## Constraints
 
@@ -196,24 +214,24 @@ batch names the revision, so anyone can later work out why a craft made what it 
 
 - Its fields never change once it's made. A feature keeps anything else that it knows about an item
   in its own rows, under the item's ID.
-- `readItemLines` gives the base's lines, then one line for each affix, in the item's order.
-- An affix's amount is `least + roll × (most − least) ÷ 999`, to the nearest whole number. Work the
-  second part out as `⌊(2 × roll × (most − least) + 999) ÷ 1,998⌋`.
-- Changing a number in the content changes every item that has it. A fight reads the content of its
-  own rules version, so an old fight still plays the same.
-- A base or an affix that the content no longer has gives no lines, and never throws. The item
-  stays, and can be sold, listed and burnt. Screens show its name in place of a title.
-- An affix that the content no longer has still fills its slot.
+- Copy the stored base lines first in `readItemLines(item)`, then the stored affix lines in order.
+  Keep the original names and rolls for audit. Never look up content or a version to recover stats.
+- Keep the stored lines when a base or affix definition is removed. Keep the affix in its slot. If a
+  title is missing, show the stored name.
+- When the [engine](./engine-effects.md#a-stat-line) stops reading a stat, keep its line on the
+  item. The engine ignores that line. Never reuse the old stat ID for a different stat.
+- Before retiring the first stat, make the stored line type and save reader accept its ID after
+  removal from the generated `StatName` list. Allow only active stats in new content.
 
 **A craft:**
 
 - It doesn't fit when the item's class isn't in `fits`, every slot is full, or the item has each
   affix that the craft lists.
-- `add` chooses as a drop does, from the affixes that it lists, and puts the new one last. The new
-  item keeps the base and the class.
-- Its key, its roll and its ID come from [the burnt item](./formats.md#the-keys). Trying again with
-  the same item and craft gives the same result, under any key and any revision with the same
-  recipe.
+- For `add`, copy the base, class and base lines. Copy all existing affixes in order, including
+  their names, rolls and lines. Choose from the listed affixes using the drop's selection rules. Use
+  live content to resolve only the new affix, then append it.
+- Derive the craft key, roll and new item ID from [the burnt item](./formats.md#the-keys). Retrying
+  with the same item, craft and revision gives the same result under any batch key.
 - The page can show the recipe, the chances and the range before the player says yes. The result
   shows only after the batch is done, because a device never gets the craft key.
 - The crafting feature owns each craft's price, and refuses a craft that it has no price for. The
@@ -245,17 +263,34 @@ in [the formats' examples](./formats.md#examples).
 | Affix | `sturdy`           | Sword or body armour, 1,000 to 10,000 `fight/life` |
 | Craft | `crafting/sharpen` | Sword, adds `jagged` or `keen`                     |
 
-- Wolf 0 drops a rusty sword with `sturdy` at 858, which gives 8,730 life.
-- Wolf 7 drops a rusty sword with no affixes.
-- Sharpening wolf 0's sword makes the item at the top of [An item](#an-item).
+- Wolf 0 drops a rusty sword with 2,000 damage and `sturdy` at 858 for 8,730 life.
+- Wolf 7 drops a rusty sword with 2,000 damage and no affixes.
+- Change the base to 4,000 damage and remove `sturdy` before sharpening wolf 0's sword.
+  [The sharpened sword](#an-item) keeps 2,000 damage and 8,730 life and adds only `jagged`.
 
 ## Tests
 
 - `it rolls the worked example's items and its craft`, in every engine that runs the rules file.
-- `it gives no lines for an affix that the content dropped, and still loads the item`
+- Read two items without loading content. Use the same names and rolls for both items but give them
+  different stat IDs and amounts. Check each line in order, including repeated stats.
+- Roll an item, then edit the source stat IDs, amounts and ranges in place. Roll again with the same
+  draws and check the new values. Remove both definitions. Check that the original item stays the
+  same after the edits and after the removals.
+- Mint the sword in [ledger storage](./ledger.md#build-steps), reopen the file and read the sword
+  without its definitions. Compare the whole item with the item you minted. Repeat after an offline
+  update with only the latest content.
+- Before removing a stat reader, save an item with the stat ID on a base line and an affix line.
+  Remove the ID from `StatName`, then typecheck and load both lines unchanged. Check that the new
+  engine ignores both lines, the old stage replays as before and new content rejects the ID.
+- Run the sharpening example twice from the same starting state, once per revision. In the second
+  run, change the range of `jagged` to 100,000–150,000 before crafting. At roll 898, expect 94,945
+  on the appended line in the first run and 144,945 in the second. Check that every other line
+  matches across runs. Change the range again and check that both results keep every line. In each
+  run, check the burnt item and the new item's `madeFrom` in the ledger.
 - `it never gives an item the same affix twice, or more affixes than slots`, over 10,000 drops and
   crafts.
-- `it reaches both ends of an affix's range, and nothing outside it`
+- For `sturdy`, check that rolls 0, 858 and 999 give 1,000, 8,730 and 10,000 life. Check that every
+  roll stays within the range.
 - `it refuses a craft under an older revision and burns nothing`, even when a restore gave the
   content's number to another recipe
 - `it gives the same item when a craft is sent again under another key`
@@ -274,27 +309,21 @@ in [the formats' examples](./formats.md#examples).
    craft.
 4. **Offer crafts to players,** with the crafting feature, its prices and its screen.
 
+## Decisions
+
+- **Existing equipment keeps its base and affix stats when the definitions change or are removed.**
+
 ## Designer's calls and assumptions
 
-- **An item stores where each affix landed in its range, and not the amount.** One changed number in
-  the content then corrects every item, and an item never needs rewriting. Turned down: storing the
-  amount, which would keep an overpowered old item for good.
 - **Crafts live in the content, and the crafting feature holds only their prices.** The game service
   then makes the item from what was published, so a mistake in a feature can't invent one. Adding a
   craft makes a new rules version, which costs each device one small download.
-- **The revision is a hash of all the items' content.** Turned down: a hash of each recipe, which
-  would spare a player one more yes when another item was changed in the same minutes.
+- **The revision covers all item content.** Ask the player to consent again after any change to item
+  content.
 - **Every affix that fits is as likely as the next.** Weights come once there is something to
   balance.
 - **Assumes that one line for each affix is enough.** When an affix first needs two, make `line` a
   list.
-
-## Accepted risks
-
-- **A player's item can get weaker when the owner publishes a change.** They see the new numbers on
-  the item, and another publish puts it back.
-- **Reusing an affix's name for something else changes old items that had the affix.** Their owners
-  see a stat that they didn't roll. Give one of the two another name.
 
 ## What comes later
 
@@ -314,13 +343,7 @@ Each of these is a core change of its own, when content first needs it.
 ## Out of scope
 
 - Which bases, affixes and crafts the game has, their odds and their prices.
-- Wearing an item belongs to `avatar-build.md`. An avatar has one slot for a weapon and one for a
-  body armour. Until then, every avatar fights with
+- Wearing an item belongs to `avatar-build.md`. Until avatars can equip items, they all fight with
   [the starting weapon](./avatar-rules.md#the-build).
 - Drops that depend on the place. They need the place in the input of `rollDrops`, with
   `world-map.md`.
-
-## Open questions
-
-- **For the owner: may a published change alter items that players already have?** Until the owner
-  says no, it does.

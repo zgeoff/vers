@@ -126,6 +126,8 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 - Adding or taking out a line therefore never moves the luck of another.
 - An enemy with no list drops nothing.
 - A line whose mark the start didn't name gives nothing.
+- Pass each paid item's stored lines to the ledger unchanged, even if the live content no longer
+  includes its base or an affix.
 
 **A mark:**
 
@@ -191,11 +193,16 @@ sword at the same chance, and the keys in [the formats' examples](./formats.md#e
 | 4    | 2 claws, and a vest with `sturdy` at 112  | A head             |
 | 5    | 2 claws, and a vest with `sturdy` at 126  | Nothing            |
 
-A fight with all six wolves therefore pays 7 claws, a sword, two vests and one head.
+With the mark, a fight with all six wolves pays 7 claws, a sword, two vests and one head. The sword
+stores 2,000 damage and 8,730 life. Each vest stores 5,000 base life and a separate `sturdy` line.
+That line adds 2,009 life to wolf 4's vest and 2,135 to wolf 5's.
 
 ## Tests
 
 - `it rolls the worked example`, in every engine that runs the rules file.
+- Close the stage, then change the base and affix stats before replay proves it. Repeat with both
+  definitions removed. Compare the items in the proof and the ledger with the worked example for the
+  stage's version. Include every stat ID, amount and roll.
 - One test for each row of [the cases](#what-happens-when), online and offline.
 - `it pays a fight whole but for the head when the mark is burnt between the proof and the pay`
 - `it gives no head to a start that names a mark the avatar never had, or an earlier hunt's`
@@ -235,9 +242,7 @@ A fight with all six wolves therefore pays 7 claws, a sword, two vests and one h
   use for.
 - **The mark is checked when the fight is paid, and not when it's sent.** Then nothing about a quest
   can stop play from landing.
-- **A mark that is gone pays nothing, even for a fight that was played while it was there.** The
-  other way round needs a record of when each mark came and went, and leaves heads over after the
-  hunt.
+- **A marked drop pays only if the avatar still has the mark when the fight settles.**
 
 ## Accepted risks
 
