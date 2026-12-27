@@ -2,6 +2,7 @@ import { Database } from 'bun:sqlite';
 import { StorageError, checkValues } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 import { z } from 'zod';
+import { checkStatement } from '../../../libs/sqlite/src/check-statement';
 
 const cell = z.union([z.string(), z.number(), z.instanceof(Uint8Array), z.null()]);
 
@@ -15,6 +16,7 @@ export function openBunEngine(path: string): Engine {
   }
 
   const all: Engine['all'] = (sql, values) => {
+    checkStatement(sql);
     checkValues(values);
 
     try {

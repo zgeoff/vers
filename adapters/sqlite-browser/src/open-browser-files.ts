@@ -2,6 +2,7 @@ import initSQLite from '@sqlite.org/sqlite-wasm';
 import type { SAHPoolUtil } from '@sqlite.org/sqlite-wasm';
 import { StorageError, checkValues } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
+import { checkStatement } from '../../../libs/sqlite/src/check-statement';
 import type { BrowserFiles } from './types';
 
 export async function openBrowserFiles(folder: string): Promise<BrowserFiles> {
@@ -44,6 +45,7 @@ export async function openBrowserFiles(folder: string): Promise<BrowserFiles> {
       const db = new pool.OpfsSAHPoolDb(`/${name}`);
 
       const all: Engine['all'] = (sql, values) => {
+        checkStatement(sql);
         checkValues(values);
 
         try {
