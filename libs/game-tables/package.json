@@ -1,0 +1,17 @@
+{
+  "name": "@vers/game-tables",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./play": "./src/play.generated.ts",
+    "./ledger": "./src/ledger.generated.ts",
+    "./reports": "./src/reports.generated.ts"
+  },
+  "dependencies": {
+    "@vers/sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

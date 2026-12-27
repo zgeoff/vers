@@ -19,6 +19,7 @@
     "testing/load-harness",
     "testing/mock-services",
     "testing/sqlite-test/src/sqlite-worker.ts",
+    "testing/sqlite-test/src/browser",
     "testing/play-simulator"
   ],
   // git ignores build output

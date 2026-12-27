@@ -1,0 +1,15 @@
+{
+  "name": "@vers/features-tables",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./feature": "./src/feature.generated.ts"
+  },
+  "dependencies": {
+    "@vers/sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

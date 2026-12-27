@@ -7,12 +7,19 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "bun src/build.ts",
+    "trial": "bun run build && bun src/serve.ts",
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/accounts-tables": "workspace:*",
+    "@vers/features-tables": "workspace:*",
+    "@vers/game-tables": "workspace:*",
+    "@vers/save-tables": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-browser": "workspace:*",
-    "@vers/sqlite-bun": "workspace:*"
+    "@vers/sqlite-bun": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

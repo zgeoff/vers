@@ -351,10 +351,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters and the suite, with the
    `process` table alone. This step comes with the services, which open their files with
    `libs/sqlite`. Playwright's WebKit needs its container image in CI.
-2. **Measure the two places that no test here can stand in for,** and write the results in this doc:
-   - a Fly volume: the time for each forced save, and 20 hard stops of the machine during saves;
-   - Safari on an iPhone and a Mac: the suite, two tabs, 10 minutes in the background, and the app
-     killed during saves.
+2. **Run the [SQLite trials](../../runbooks/sqlite-trials.md).** Record results here. We still need
+   forced write times and 20 Machine kills on a Fly volume, plus Safari results on iPhone and Mac.
 3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
 4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
    page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
@@ -378,6 +376,9 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 - **Assumes a forced save is fast enough.** It took 5 to 8 ms in Bun and 9 to 11 ms in the browsers,
   on one desktop PC. If a Fly volume takes more than 20 ms, owners share one commit between the
   requests that wait, behind the same `run`.
+- **Linux imp only.** After 20 process kills in Bun 1.5.0, all 2,000 acknowledged saves survived
+  with no partial saves. Forced writes took 0.632 ms at the median, 1.888 ms at p95 and 28.647 ms at
+  most. Two exceeded 20 ms. Playwright simulated the background interval.
 
 ## Accepted risks
 

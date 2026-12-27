@@ -8,6 +8,7 @@
   "dependencies": {
     "@vers/caller": "workspace:*",
     "@vers/feature": "workspace:*",
+    "@vers/features-tables": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*"

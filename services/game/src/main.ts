@@ -1,8 +1,9 @@
 import { unbuilt } from '@vers/caller';
+import { gameShape } from '@vers/game-tables';
 import { createPeerCall, runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
 import { startGame } from '@vers/play';
-import { fileShapes, openFile } from '@vers/sqlite';
+import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { faucets } from './faucets.generated';
 
@@ -10,7 +11,7 @@ export function main(boot: Boot) {
   const settings = boot.settings;
 
   boot.beginStep?.('file');
-  const opened = openFile(openBunEngine(settings.file), fileShapes.game);
+  const opened = openFile(openBunEngine(settings.file), gameShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(`file ${opened.kind}`);

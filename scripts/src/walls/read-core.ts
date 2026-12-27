@@ -4,6 +4,7 @@ import invariant from 'tiny-invariant';
 import { isStringLiteralLikeNode } from 'typescript/unstable/ast';
 import { API, SymbolFlags } from 'typescript/unstable/async';
 import type { Project, Type } from 'typescript/unstable/async';
+import { z } from 'zod';
 import { readInputFaults } from './read-input-faults';
 import type { PublicType, Surface } from './types';
 import { writeTypeLines } from './write-type-lines';
@@ -42,6 +43,12 @@ export async function readCore(
         }
       } else {
         all.push(...exports.types);
+
+        if (core.includes(folder) && folder.endsWith('-tables')) {
+          const rows = await readTableExports(project, resolve(root, folder));
+
+          all.push(...rows);
+        }
 
         if (core.includes(folder) && existsSync(resolve(root, folder, 'src/contract.ts'))) {
           const contract = await readExports(project, resolve(root, folder), 'contract');
@@ -158,6 +165,25 @@ async function readExports(project: Project, folder: string, file: string, featu
   }
 
   return { types, values };
+}
+
+async function readTableExports(project: Project, folder: string) {
+  const json: unknown = await Bun.file(resolve(folder, 'package.json')).json();
+
+  const manifest = z.object({ exports: z.record(z.string(), z.string()) }).parse(json);
+  const entries: Array<PublicType> = [];
+
+  for (const [key, target] of Object.entries(manifest.exports)) {
+    if (key !== '.') {
+      const file = target.replace(/^\.\/src\//u, '').replace(/\.ts$/u, '');
+
+      const rows = await readExports(project, folder, file);
+
+      entries.push(...rows.types);
+    }
+  }
+
+  return entries;
 }
 
 function listContractExports(index: Array<PublicType>, contract: Array<PublicType>) {

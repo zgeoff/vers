@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SQLite recovery trial</title>
+    <script type="module" src="./trial.js"></script>
+  </head>
+  <body>
+    <h1>SQLite recovery trial</h1>
+    <p role="status">Opening</p>
+    <fieldset disabled>
+      <button id="suite">Run suite</button>
+      <button id="background">Background</button>
+      <button id="arm">Arm</button>
+      <button id="recover">Recover</button>
+    </fieldset>
+    <button id="restart" disabled>Restart worker</button>
+    <p><a href="./trial.html">New trial</a> · <a id="download">Download results</a></p>
+    <p>
+      Keep the full URL and results outside Safari before a kill. Reopen the same URL to recover.
+    </p>
+    <textarea readonly rows="14" cols="36" aria-label="Results"></textarea>
+  </body>
+</html>

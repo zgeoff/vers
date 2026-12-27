@@ -1,15 +1,16 @@
 import { startAccounts } from '@vers/accounts';
+import { accountsShape } from '@vers/accounts-tables';
 import { unbuilt } from '@vers/caller';
 import { createPeerCall, runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
-import { fileShapes, openFile } from '@vers/sqlite';
+import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 
 export function main(boot: Boot) {
   const settings = boot.settings;
 
   boot.beginStep?.('file');
-  const opened = openFile(openBunEngine(settings.file), fileShapes.accounts);
+  const opened = openFile(openBunEngine(settings.file), accountsShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(`file ${opened.kind}`);
