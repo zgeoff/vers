@@ -347,7 +347,7 @@ function collectExpressions(schema: string, columns: ReadonlyArray<z.infer<typeo
     const next = tokens[index + 1]?.[0];
 
     if (depth === 0) {
-      if (token === '(' && previous && /^(?:check|as)$/iu.test(previous)) {
+      if (token === '(' && previous !== undefined && /^(?:check|as)$/iu.test(previous)) {
         depth = 1;
         start = match.index + 1;
         field = /^as$/iu.test(previous) ? computedFields.shift() : undefined;
