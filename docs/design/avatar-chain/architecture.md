@@ -1,14 +1,60 @@
 # How vers fits together
 
-vers is an idle game that a player's own device plays. The device records each choice, a server
-plays the fight again, and the game pays XP, items and gold only when the two match. This page says
-how the code is divided so that hundreds of agents can build it at once. Where another design
-disagrees with it, follow this page.
+In vers, the player's device plays the game and records each choice. Online, the server replays each
+fight and pays only for a match. Build the mechanisms and tools that keep play reproducible,
+ownership exact and features independent. Follow this page wherever the designs disagree.
 
-**No fight has run on this shape yet.** Steps 8 and 9 of
-[the build order](./README.md#the-build-order) prove it with one fight, one drop and one sale,
-online and then offline. The game that is live today runs on Postgres and stays playable until
-[the switch](./switch.md), which moves the accounts over and starts every avatar again.
+## What the examples prove
+
+For each feature, name the mechanism, the smallest playable example and what must still work without
+it. Keep placeholder names, numbers and game choices in the feature or replaceable content. Add to
+the core only for a current example. Preserve existing primitives until the owner audits them, even
+when an example leaves them unused.
+
+| Mechanism                             | Smallest example                                                                                         | After removal                                                                |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Effects react to fight events         | Make one wolf bleed. Add another ailment independently in step 10.                                       | Each effect works without the other. Plain hits still land.                  |
+| A signed batch pays once              | Sell a drop to the shop for gold online and completely offline.                                          | Fights still pay XP and mint drops.                                          |
+| Content sets skill timing and damage  | Give a fighter two skills that take turns and a wolf one of them.                                        | A fighter with one skill still attacks on time.                              |
+| Build choices reach replay            | Equip a sword and body armour, choose one skill and change gear mid-fight while disconnected.            | The starting build still fights and earns XP.                                |
+| A craft replaces an item once         | Pay to add one modifier in an empty slot. Retry the craft.                                               | Existing gear keeps its stats and can change hands.                          |
+| Quests read settled reports           | Count 5 kills for one quest and 10 for another.                                                          | Settlement still writes reports.                                             |
+| Consent covers a whole hand-in        | Turn in 5 wolf claws once. Refuse 4.                                                                     | Other counts still drop and move.                                            |
+| A mark controls a drop                | Take the hunt, then hand in one wolf head and burn the mark with it.                                     | Ordinary drops still pay.                                                    |
+| A run carries progress between stages | Fight three stages with more wolves each time. Change weapons at a break and continue on another device. | One-stage fights still settle once.                                          |
+| Players transfer ownership by consent | Give another player one settled item. Refuse a self-found recipient.                                     | The shop still buys items.                                                   |
+| A hold settles competing claims       | List one item at a fixed price, browse and buy it, or withdraw it unsold.                                | Guild invitations still work.                                                |
+| Members share state and permissions   | Create a guild, invite, decline or accept, list members, transfer leadership, leave and disband.         | Two players still trade. Combat and avatar creation and deletion still work. |
+| Reports reproduce a ranking           | Rank avatars on one XP board. Rebuild the same order from settled reports alone.                         | XP still settles and quests still count kills.                               |
+
+- **Equipment.** Define the weapon and body armour slots in replaceable content. Keep the layout and
+  fit rules outside the fight engine, ledger and replay. Pass the chosen skill and stat lines into
+  the [build](./avatar-rules.md#the-build). Both sides apply a change from the next stage.
+- **Runs.** A break keeps the next stage available. Explicit abort ends the run. The next attempt
+  starts at stage one. Keep completed rewards and pay each stage once.
+- **Online features.** Step 35 adds shared rows to the kit. Step 36 uses those rows for guild
+  membership in its own feature. Guilds and the market never import or call each other or share
+  data.
+
+## How the rebuild ends
+
+- **Step 38** uses only test fixtures. Give two economies their own avatars, listings and scores.
+  Credit late play to its original economy. No item, gold, listing or score crosses between them.
+- **Step 41** runs the [removal checks](./walls.md#remove-the-examples) nightly, including guilds
+  and the market separately, a different slot layout and a fight without any placeholder items or
+  quests.
+- **Step 42** has twenty fresh agents build twenty features at once. At most two need core changes.
+  Each must work alongside the rest. Independently check the requested behaviour in a case where a
+  shortcut would give a different result. For example, transfer leadership and try a leader-only
+  action as the former leader while still a member. It must fail.
+- **Step 43** follows every other step. Fold the built designs into the architecture docs. Fresh
+  reviewers and the owner audit the architecture, boundaries, names, tools, commands, calls,
+  AGENTS.md, skills and speculative machinery against the trials. Fix silent loss of play, duplicate
+  pay and security faults. Open an issue for every other finding.
+
+The owner designs the game by playing it after the audit. Defer the final combat model, gear layout,
+progression, content and economy. Guild banks, loans, joint guild and market features, more boards,
+player-facing seasons and rollovers have no build step.
 
 ## Three ways to play
 
@@ -30,7 +76,7 @@ online and then offline. The game that is live today runs on Postgres and stays 
 | `modules/keys`       | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
 | `modules/device`     | Playing, saving and sending on the device              | Loses unsent play        | `simulation`, `libs`                      |
 | `modules/solo`       | Quests, crafting, a shop, and the kit for features     | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
-| `modules/online`     | The market, guilds, ladders                            | Is fixed tomorrow        | The same, and the kit                     |
+| `modules/online`     | The market, guilds and one XP board                    | Is fixed tomorrow        | The same, and the kit                     |
 | `modules/accounts`   | Sign-in, sessions, signing a player's yes              | Is ordinary              | `libs`                                    |
 | `libs`               | Names, exact JSON, hashes and rolls, a yes, the report | Reaches everyone         | `libs`                                    |
 | `adapters`           | One outside system each                                | Stays inside it          | The module that declares its port, `libs` |
@@ -112,12 +158,12 @@ return owners.run(avatarID, (tx) => {
 **One file is enough until late.** Checking fights uses the most processor time, and the replay
 service can run as several copies. Saves are the next limit: one desktop PC does about 200 a second
 when each is forced to the disk. Past that, saves share one write. When that isn't enough either,
-ladders and market search read a copy of the file.
+the XP board and market can read a copy of the file.
 
 ## Items and the ledger
 
 A feature sends the ledger a **batch** of **moves**, which all happen or none do. A **hold** keeps
-an item for a feature, such as a market listing, and its **terms** say who may buy or borrow it. A
+an item for a feature, such as a market listing, and its **terms** set the buyer and price. A
 **yes** is a player's signed consent. Here Ada has listed a sword under the hold `listing-44`, and
 Bo buys it:
 
@@ -127,35 +173,39 @@ const sale: Sell = { kind: 'sell', holdID: 'listing-44', itemID: sword, to: bo, 
 await ledger.submit({ key: 'order-81', consents: [bosYes], moves: [sale] });
 // → { kind: 'done', moved: [the sword to bo, 100 gold to ada] }
 //   | { kind: 'refused', why: 'terms-differ' } | { kind: 'in-use', untilMs } | { kind: 'unknown' }
-// libs/ledger-contract
-type Move = Burn | Craft | Give | HoldGoods | Lend | Release | Sell; // the game alone also has Mint
-type Term = { to: 'anyone' | ReadonlyArray<AvatarID> } & (
-  | { kind: 'lend' }
-  | { kind: 'sell'; for: Count }
-);
-// simulation/item. It never changes: a craft burns it and makes another. ItemClass is in libs/names
-type Item = {
-  id: ItemID; // the items design has what a base and an affix are
-  base: Name;
-  class: ItemClass;
-  affixes: ReadonlyArray<Affix>;
-  madeFrom: ReadonlyArray<ItemID>;
-};
 ```
 
+```ts
+// simulation/item
+readItemLines(item); // → stored base lines, then each stored affix line in order
+
+type Item = {
+  id: ItemID;
+  base: Name;
+  baseLines: readonly StatLine[];
+  class: ItemClass;
+  affixes: readonly Affix[];
+  madeFrom: readonly ItemID[];
+};
+type Affix = { affix: Name; roll: number; line: StatLine };
+```
+
+- **Store the stats when the item is made.** Keep each roll with its resolved line. A craft copies
+  the lines it keeps and resolves only the new modifier. Never reinterpret existing equipment when a
+  definition changes or disappears.
 - **An item's ID, a hold's ID and a batch's key are each used once, ever.** A batch that was done
   gets its first answer when it is sent again. One that was refused can be tried again.
 - **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.
-- **Gold, wolf claws and the mark of a hunt are counts,** each a name and a number. The content says
-  which of them can be traded. A drop can need a mark, and the core never learns that
+- **Gold, wolf claws and the mark of a hunt are counts,** each a name and a number. Content sets
+  which counts can be traded. A drop can need a mark, and the core never learns that
   [a quest gave it](./drops.md).
 - **New gold comes from a feature's faucet,** which has a limit for each day and states a reason for
   each grant. A shop owns nothing, so it burns what it buys and pays from its faucet.
 - **Goods leave a player only on their signed yes,** to that batch or the hold's terms. A yes runs
   out.
 - **A feature reads the goods of the player who called it,** and of no other avatar.
-- **Nobody wears their own item while it's listed.** A lent item can't be sold or released until its
-  loan ends, and a loan can't end while the borrower's device may be playing with the item.
+- **A listed item can't be worn.** A purchase transfers it, and withdrawal releases it to the
+  seller.
 - **An amount is a positive whole number,** and the content sets the most that one party can have.
 - **A self-found avatar has an economy of its own,** and no move crosses economies.
 
@@ -169,7 +219,7 @@ interface Report {
   readonly number: number; // 1, 2, 3… for each stream and avatar
   readonly playedAtMs: number; // never before the last report's, or after the play arrived
   readonly figures: ReadonlyArray<Figure>;
-  readonly worn: ReadonlyArray<{ itemID: ItemID; class: ItemClass; lentBy: Lender | null }>;
+  readonly worn: ReadonlyArray<Worn>; // gear at stage start, as in the reports design
 }
 type Figure = { name: FigureName; subject: string; amount: number }; // a misspelt name won't compile
 // simulation/fight
@@ -190,43 +240,9 @@ type FightEvent =
 
 ## Write a feature
 
-Make one folder: an ailment's in `simulation`, a quest's in `solo`. Ship an example that needs it.
-
-```ts
-export const bleeding = defineEffect({
-  id: 'bleeding',
-  stats: ['bleeding/chance', 'bleeding/damage'],
-  start: { by: '', tickMilli: 0, ticksLeft: 0 },
-  react: (wound, event, view) => {
-    if (event.kind === 'woke') return tick(wound, view); // hurts, then asks to wake again
-    if (event.kind !== 'hit-finished' || event.hit.to !== view.self) return null;
-    const { by } = event.hit; // whoever opened the wound gets the kill
-    if (view.roll('open') >= view.readStat(by, 'bleeding/chance')) return null;
-    const state = { by, tickMilli: view.readStat(by, 'bleeding/damage'), ticksLeft: 8 };
-    return wound.ticksLeft > 0 ? { state } : { state, wakeAfterUs: 500_000 }; // keeps a due tick
-  },
-});
-
-// contract and rowSchema say what its calls take and what a row of it holds
-export const createQuest = ({
-  ledger,
-}: FeatureDeps): Feature<'quest', QuestRow, typeof contract> => ({
-  id: 'quest',
-  contract,
-  rowSchema,
-  faucetPerDay: [{ name: 'gold', amount: 1_000_000 }],
-  figures: ['quest/finished'],
-  // each report once. A fight that was stored before the player took the quest never counts
-  onReport: (report, { rows }) => rows.updateAll((row) => addKills(row, report)),
-  calls: {
-    claim: async (player, { questID }) => {
-      const row = player.rows.read(questID);
-      if (row === null || row.kills < 5) return { kind: 'not-finished' };
-      return ledger.submit(buildReward(player.avatarID, questID));
-    },
-  },
-});
-```
+Keep an [effect](./engine-effects.md#an-effect) in simulation. For a
+[solo or online feature](./features.md), keep the calls and examples in its folder and the screens
+in the web app. Ship an example that needs the feature.
 
 ## What holds each wall
 
@@ -249,10 +265,10 @@ difference offline.
 ## When something is missing
 
 1. When only your feature needs it, keep it there.
-2. When two features must meet, make a third folder named for both, such as `guild-and-market`.
-3. When the core lacks it, change the core in a pull request of its own. One feature that needs it
-   is enough. The overseer questions the change, clears it, and asks the owner about each new event,
-   ledger move or item field.
+2. When two features must interact, put the integration in a third folder named for both.
+3. When a current example needs a missing mechanism, change the core in a pull request of its own.
+   One feature that needs it is enough. The overseer questions the change, clears it, and asks the
+   owner about each new event, ledger move or item field.
 4. Until then, leave the behaviour out and say so in the pull request's title. Never fake it.
 
 ## Decisions

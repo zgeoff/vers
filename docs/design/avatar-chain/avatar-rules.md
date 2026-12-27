@@ -277,9 +277,10 @@ and loses nothing. The build that opened the fight decides the pay.
   that the player wasn't paid for.
 - An open stage is never a reason to refuse `open-stage`. The rule leaves it with no pay, and both
   starts count.
-- Leaving in the middle of a stage closes that stage for good. A player can carry on a run of
-  several stages from the break between two of them, on any device. The run's next stage is another
-  kind of `run` in `open-stage`, beside `start`.
+- Leaving mid-stage closes that stage for good.
+  [Aborting a run](./architecture.md#what-the-examples-prove) ends it, even at a break. The next
+  attempt starts at stage one. A break alone preserves the next stage on any device. Continuing uses
+  another kind of `run` in `open-stage`, beside `start`.
 - Every stage that a rule opens has one avatar. The engine [takes a list](./engine.md#the-stage),
   which has room for more later.
 - The rules count `startNumber`, `stageNumber` and the number of drops. An entry's body never

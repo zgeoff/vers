@@ -117,8 +117,8 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
 10. A string that starts with `ledger_`, the prefix of each of the ledger's tables, appears only in
     `modules/ownership` and `libs/game-tables`, which holds its migrations.
 11. In a feature's folder, no string equals another feature's folder name or starts with that name
-    and a `/`. A folder named for two features, such as `guild-and-market`, may name those two. In a
-    core package, no string names any feature, outside a generated list.
+    and a `/`. A joint folder named for two features may name those two. In a core package, no
+    string names any feature, outside a generated list.
 12. A string of the form `<module folder>/<word>` is a `FigureName` or a `StatName`. The type check
     misses a wrong name that sits in a `Set<string>` or a constant typed `string`.
 13. In `apps/offline`, each part handed to a start function is an imported name, a call of one, or a
@@ -134,8 +134,8 @@ allowed as well.
 2. **Nothing is left unloaded.** Each folder that isn't core exports exactly one value from
    `src/index.ts`, and is in its area's list. No folder has a name in `retired`.
 3. **The core matches `walls.json`,** as [the next section](#wallsjson) says.
-4. **A joint folder has both halves.** `guild-and-market` fails without `guild` or `market`. No
-   other folder's name holds `-and-`.
+4. **A joint folder has both halves.** A test folder `a-and-b` fails without `a` or `b`. No other
+   folder's name holds `-and-`.
 5. **Outside packages are listed.** A package in `modules` or `libs` depends on no outside package
    but those under `outside` in `walls.json`. Each package that a file imports is in its own
    `package.json`.
@@ -155,9 +155,9 @@ allowed as well.
      reads that contract too.
 8. **Screens match features.** Each folder in `apps/web/src/features` is named for a feature, or for
    a group of calls in the game's or accounts' contract. Each feature's contract has such a folder.
-9. **Any feature can go.** In a copy of the repo, delete the feature's folder, its screens, its
-   adapters and each joint folder that names it. Write the lists again. The type check passes, and
-   so do the tests of the services, the apps and the core.
+9. **Any feature can go.** [Remove it](./features.md#remove-a-feature) in a copy of the repo. Check
+   the generated lists, including screens and service registration. Run the type check and the tests
+   of the services, apps and core. Fail if unrelated files need edits.
 10. **An example needs its feature.** Each effect has an example fight whose end or length differs
     without that effect, and one that differs when each of its stats reads 0. Each solo or online
     feature has an example that writes a row of its own.
@@ -173,6 +173,22 @@ allowed as well.
 
 [Rules versions](./rules-versions.md) owns the two checks on a published rules file: a stored fight
 still gives its hash, and the file's own hash never changes.
+
+## Remove the examples
+
+In [step 41](./architecture.md#how-the-rebuild-ends), run check 9 each night on a fresh copy for
+each example. Remove its tests and content with it. Use independent test content for the core. After
+each removal, start the services, pay XP for a test fight and check
+[what still works](./architecture.md#what-the-examples-prove).
+
+- Remove guilds, including their screens and registration. Have two players trade. Leave the market,
+  combat, ledger and avatar lifecycle untouched.
+- Remove the market in another copy. Invite a player to a guild and accept the invitation.
+- Remove all placeholder items and quests together in a separate copy. Run the core tests unchanged
+  and pay for a fight against a replacement enemy.
+- In test content alone, replace the weapon and body armour layout with a different set of slots.
+  Equip an item in the replacement layout. Check its stored lines in the next fight on the device
+  and in replay. Leave the engine, ledger and replay code unchanged.
 
 ## walls.json
 
@@ -364,9 +380,9 @@ Plant at least these:
 | `shop`'s screen imports `quest`'s screen, its contract and its code | Rules 7, 8 |
 | `quest`'s contract imports `./index`                                | Rule 7     |
 | `Date.now()` in an effect, and `Math.random()`                      | Rule 9     |
-| `guild` compares `report.stream` with `'quest'`                     | Rule 11    |
+| `shop` compares `report.stream` with `'quest'`                      | Rule 11    |
 | `new Set<string>(['fight/kils'])` in a feature                      | Rule 12    |
-| An `untilMs` on a `lend` term, and on an affix                      | Check 3    |
+| An `untilMs` on a `sell` term, and on an affix                      | Check 3    |
 | A new event arm, a new refusal, and an optional field               | Check 3    |
 | A field that arrives through `extends`                              | Check 3    |
 | Content exported beside `createQuest`                               | Check 2    |

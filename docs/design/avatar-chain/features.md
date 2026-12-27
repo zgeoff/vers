@@ -171,9 +171,16 @@ interface ReportedAvatar<Row, ID extends string> {
 }
 ```
 
-A solo feature gets rows and goods only through `player` or a report, so it can't reach another
-avatar's. `ledger` moves goods, and reads what isn't secret: the feature's own holds and purses, and
-an item by its ID.
+A solo feature reads rows and goods only for its caller or the avatar in a report. The feature's
+ledger can move goods, read its own holds and look up an item by ID.
+
+### Shared rows online
+
+- In step 35, add shared rows to the kit. Scope them to the feature. Race 1,000 buyers for one
+  listing and require one sale. Then race a purchase against withdrawal and require one winner.
+- In step 36, give [guilds](./architecture.md#what-the-examples-prove) their own rows and
+  permissions. Compare both member lists after reopening. Declining grants no membership.
+  Transferring leadership revokes the former leader's powers.
 
 ### The list and the link
 
@@ -314,16 +321,14 @@ interface FeatureScreen {
 
 ## Remove a feature
 
-1. When the feature keeps goods in a purse, give them back in an earlier release. Its own design
-   says to whom.
-2. Delete its folder, its screen, its adapters and each joint folder that names it.
-3. Run `bun run walls --write`. It moves the name to the `retired` list, beside `faucets`. A name on
-   that list has a faucet that makes nothing, so its holds can still be ended.
+1. Delete the feature's folder, screens, adapters, tests and content. Remove any joint folder that
+   names it.
+2. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
+   lists. The name moves to `retired` beside `faucets`.
 
-At each start, and then every hour, the kit works through each retired name. It ends its loans,
-releases its holds, and then removes its rows and its unread reports. A loan that is `in-use` waits
-for the next hour. No new folder may take a retired name, because its keys and holds are used for
-good.
+At each start and every hour, the kit releases each retired feature's holds, then removes its rows
+and unread reports. Its faucet makes nothing. Never reuse a retired name because its keys and hold
+IDs stay used.
 
 The kit does the same every hour for each open hold whose owner was deleted. The feature then sees
 `hold-ended`, and drops its row. A feature that holds items also releases each hold whose terms
@@ -341,7 +346,7 @@ The kit does the same every hour for each open hold whose owner was deleted. The
 | A player names an avatar of another account                                      | `no-such-avatar`, and the feature never ran                |
 | A row in an old shape                                                            | It reads as the new one                                    |
 | A feature loops for ever on one report                                           | Fights are paid, and an agent is told                      |
-| A feature with an open hold and one with a loan are removed                      | Each owner has the item back, the lent one after its fight |
+| The market is removed with an unsold listing                                     | The hold ends and the seller can use the item again        |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
 figure under another feature's name, `listGear` on `ledger`, and an `onReport` that waits.
@@ -358,8 +363,8 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
    [test signer](./accounts.md). Give the shop an example. Plant an endless loop in a copy of the
    shop.
 3. **Play the shop offline,** with the same examples.
-4. **Release holds** of retired features and deleted avatars, with the first feature that holds an
-   item.
+4. **Add shared rows for listings.** Release holds of retired features and deleted avatars with the
+   first market listing.
 
 ## Designer's calls and assumptions
 
@@ -388,8 +393,7 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 
 ## Out of scope
 
-- Rows that several avatars share or search, such as listings, guilds and boards. The first online
-  feature adds them to the kit, in `trading.md` or `ladders-and-seasons.md`.
+- The calls for listings, guild membership and ranking belong to their respective features.
 - Work at a set time, such as a listing that runs out.
 - Where the content of quests lives, which belongs to `content.md`, and the rest of the web app,
   which belongs to `web-app.md`.

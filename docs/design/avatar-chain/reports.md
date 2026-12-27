@@ -1,8 +1,8 @@
 # Tell features what an avatar did
 
-When the game pays for a stage of a fight, it writes a report: how many of each enemy died, when it
-was played, and what the avatar wore. Quests, ladders and a codex are built from reports, and never
-from what a device says. Every feature reads each report once, in the order that the avatar played.
+When the game pays for a stage, it records what happened, when the avatar played and what it wore.
+Quests count kills from these reports. One online XP board ranks avatars from settled reports alone.
+The kit delivers each report once to each reader in play order for that avatar.
 
 ## Shape
 
@@ -11,7 +11,7 @@ flowchart LR
   S["settled stage"] -->|"one transaction"| G[("game.db: play's reports")]
   G -->|"every second"| K["the kit's copy, in features.db"]
   K --> Q["quest: onReport"]
-  K --> L["ladder: onReport"]
+  K --> L["XP board: onReport"]
   Q -->|"sendReport"| K
 ```
 
@@ -58,7 +58,7 @@ interface Figure {
 interface Worn {
   readonly itemID: ItemID;
   readonly class: ItemClass;
-  readonly lentBy: Lender | null; // null for the avatar's own
+  readonly lentBy: Lender | null; // always null in the examples
 }
 
 // libs/report. A figure that a feature may send, under its own name alone
@@ -109,12 +109,15 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - Settling an entry that closes a stage adds one report. No other entry adds one.
 - `playedAtMs` is the entry's `deviceAtMs`. When it is before the avatar's last report, take that
   one's time. When it is after the time that the entry landed, take the time that it landed.
-- A report says nothing of marks or drops. [The drops design](./drops.md) has both.
+- Leave [marks and drops](./drops.md) out of reports.
 - A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
   that the server had stored before then never counts, because its time is no later than when it
   landed.
-- A report says what was true when the stage was played. A reader never asks the ledger what is true
-  now to make sense of one.
+- Read gear as worn at stage start. Never query current holdings to interpret an old report.
+- In step 37, use the avatar's settled XP total after each stage as a play figure. A defeat can
+  lower the total. Rebuild the board from the same sequence of reports in tests, including late play
+  and ties. Keep ranking rules and [economy fixtures](./architecture.md#how-the-rebuild-ends)
+  outside the report contract.
 
 **Copying from the game:**
 
@@ -161,14 +164,14 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 | A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
 | A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
 | `features.db` is restored from an hour earlier than `game.db`      | Every quest ends as it would have                                          |
-| Two features and a joint one read one fight                        | The joint one sees play's report before the feature's                      |
-| The same examples run online and offline                           | The reports and rows are equal                                             |
+| Two test features and a joint fixture read one fight               | The joint one sees play's report before the feature's                      |
+| The same solo examples run online and offline                      | The reports and rows are equal                                             |
 
 ## Build steps
 
 1. **Write play's reports,** in the transaction that settles a stage, and serve `readReports`.
 2. **Copy and hand over,** with the kit and a planted feature that counts kills.
-3. **Let features report,** with the first quest and a planted joint folder.
+3. **Let features report,** with the first quest and a joint folder used only in tests.
 
 Steps 1 and 2 come when the online game first pays for a fight.
 
@@ -200,4 +203,4 @@ Steps 1 and 2 come when the online game first pays for a fight.
 ## Out of scope
 
 - What each figure of the core means, which belongs to [the engine](./engine.md).
-- A report's part in seasons, which `ladders-and-seasons.md` designs.
+- Ranking rules belong to the XP board. Defer seasons and rollovers until after the owner audit.

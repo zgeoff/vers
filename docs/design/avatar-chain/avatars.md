@@ -79,8 +79,7 @@ The ledger refuses each move between two economies, so no feature asks which way
 - From then on, the ledger refuses every move that would give the avatar anything. The one exception
   is the gold from the sale of a listing that it already had.
 - No row is removed, so the owner can undo a deletion by hand. The name is free at once.
-- Its goods stay with it in the ledger, out of play. An item lent to it is no longer in use, so the
-  feature that lent it can end the loan.
+- Its goods stay with it in the ledger, out of play.
 - `deliver` for it answers `history-ended`, so that its device hears why. Every other call answers
   `NOT_FOUND`, and `readAccountID` answers `not-found`. A feature then ends that avatar's holds,
   such as its listings.
@@ -99,7 +98,8 @@ The ledger refuses each move between two economies, so no feature asks which way
 - A sixth trade avatar is refused, and a first self-found one isn't.
 - A gift from a trade avatar to a self-found one of the same account is refused.
 - An avatar is deleted while the replay service plays its fight. Nothing is paid.
-- An avatar is deleted with a borrowed sword. The lender gets it back.
+- An avatar is deleted with an unsold listing. Once the feature releases the hold, the sword stays
+  with the deleted avatar.
 - A gift reaches the ledger just after its avatar was deleted. It is refused, and the giver keeps
   it.
 - A replaced device deletes an avatar with a token that still works. It is refused.
@@ -133,4 +133,4 @@ The ledger refuses each move between two economies, so no feature asks which way
 ## Out of scope
 
 - An avatar's class, which `avatar-build.md` adds to the form and to this call.
-- What a season does to its economies, which belongs to `ladders-and-seasons.md`.
+- [Economy isolation in step 38](./architecture.md#how-the-rebuild-ends) needs only test fixtures.
