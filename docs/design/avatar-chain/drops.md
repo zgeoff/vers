@@ -126,6 +126,8 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 - Adding or taking out a line therefore never moves the luck of another.
 - An enemy with no list drops nothing.
 - A line whose mark the start didn't name gives nothing.
+- When a drop pays an item, pass its stored lines to the ledger unchanged, even if the live content
+  has since removed its base or an affix.
 
 **A mark:**
 
@@ -191,11 +193,16 @@ sword at the same chance, and the keys in [the formats' examples](./formats.md#e
 | 4    | 2 claws, and a vest with `sturdy` at 112  | A head             |
 | 5    | 2 claws, and a vest with `sturdy` at 126  | Nothing            |
 
-A fight with all six wolves therefore pays 7 claws, a sword, two vests and one head.
+A fight with all six wolves therefore pays 7 claws, a sword, two vests and one head. The sword
+stores 2,000 damage and 8,730 life. Each vest stores 5,000 life from its base and a separate line
+from `sturdy`, worth 2,009 life for wolf 4 and 2,135 for wolf 5.
 
 ## Tests
 
 - `it rolls the worked example`, in every engine that runs the rules file.
+- When testing replay, change the base and affix stats after the stage closes but before proof.
+  Repeat with both definitions removed. Compare the items in the proof and the ledger with the
+  worked example under the stage's version, including each stat ID, amount and roll.
 - One test for each row of [the cases](#what-happens-when), online and offline.
 - `it pays a fight whole but for the head when the mark is burnt between the proof and the pay`
 - `it gives no head to a start that names a mark the avatar never had, or an earlier hunt's`

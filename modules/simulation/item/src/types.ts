@@ -4,6 +4,7 @@ import type { StatLine, StatName } from '@vers/stats';
 export interface Item {
   readonly id: ItemID;
   readonly base: Name;
+  readonly baseLines: ReadonlyArray<StatLine>;
   readonly class: ItemClass;
   readonly affixes: ReadonlyArray<Affix>;
   readonly madeFrom: ReadonlyArray<ItemID>;
@@ -12,6 +13,7 @@ export interface Item {
 export interface Affix {
   readonly affix: Name;
   readonly roll: number;
+  readonly line: StatLine;
 }
 
 export interface ItemContent {
