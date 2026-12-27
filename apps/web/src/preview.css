@@ -1,0 +1,52 @@
+.preview-column {
+  max-width: 38rem;
+  margin-inline: auto;
+  width: 100%;
+}
+dialog[open] {
+  inset: 4% clamp(0.5rem, 4vw, 5rem) 0;
+}
+dialog[open] main {
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+}
+dialog[open] h1 {
+  margin-bottom: 0;
+  padding-right: var(--spacing-12);
+}
+dialog[open] h2 {
+  margin-bottom: 0;
+}
+@media (max-width: 640px) {
+  dialog[open] {
+    inset: 2% 2% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.preview-fight {
+  display: grid;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3);
+  background: var(--colors-bg-panel);
+  border-radius: var(--radii-xl);
+}
+.preview-progress {
+  display: flex;
+  gap: var(--spacing-2);
+}
+.preview-progress span {
+  flex: 1;
+  height: var(--spacing-1);
+  background: var(--colors-border);
+  border-radius: var(--radii-full);
+}
+.preview-progress [data-reached='true'] {
+  background: var(--colors-accent-world);
+}

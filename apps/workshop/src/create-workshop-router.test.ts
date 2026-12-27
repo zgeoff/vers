@@ -191,3 +191,23 @@ test('it refuses a rare enemy with no life even when no fight rolled that enemy'
     ctx.fight.play({ ...ctx.input, content: { ...content, encounter }, fights: 100 }),
   ).rejects.toMatchObject({ code: 'FIGHT_REFUSED' });
 });
+
+test('it explains every moment of the original woods fight 14', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.fight.explain({
+    ...ctx.input,
+    activity: 'map-fight',
+    seed: '1',
+    build: { level: 1, intoLevelPercent: 50, lines: [] },
+    fight: 14,
+    moments: 10_000,
+  });
+
+  expect(answer.momentsLeftOut).toBe(0);
+  expect(answer.moments).toHaveLength(77);
+
+  expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(answer.moments)).digest('hex')).toBe(
+    '3fe8f52f17bf2ee1f159eee473b3088ce5b6b22dd19c1ff80725d67525eaf1c0',
+  );
+});

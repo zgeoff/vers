@@ -12,7 +12,16 @@ test('it renders the avatar identity, life, and swing timer', () => {
     name: 'Vanguard',
   });
 
-  render(<AvatarUnitPlate avatar={avatar} />);
+  render(
+    <AvatarUnitPlate
+      life={(props) => (
+        <span>
+          {props.life} / {props.maxLife}
+        </span>
+      )}
+      avatar={avatar}
+    />,
+  );
 
   expect(screen.getByText('Vanguard')).toBeInTheDocument();
   expect(screen.getByText('LV 5')).toBeInTheDocument();
@@ -23,7 +32,7 @@ test('it renders the avatar identity, life, and swing timer', () => {
 test('it prefers the display name over the sim-reported name', () => {
   const avatar = createMockAvatarSnapshot({ name: 'avatar_1' });
 
-  render(<AvatarUnitPlate avatar={avatar} displayName="Aria" />);
+  render(<AvatarUnitPlate life={() => null} avatar={avatar} displayName="Aria" />);
 
   expect(screen.getByText('Aria')).toBeInTheDocument();
   expect(screen.queryByText('avatar_1')).not.toBeInTheDocument();

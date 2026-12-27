@@ -44,10 +44,12 @@ Build the release-format file locally with
 the builder as a separate build step, outside the web dependency graph. Pin the release file's hash
 with the input. The workshop reports its own bundle hash. Compare the fight results across builds.
 
-Prepare one `StageInput` at build time in the preview build script. Read the same unmodified JSON as
-data. Run the fixture producer outside the app in build tooling with the public avatar helpers from
-the same revision. Pass only the resulting input and the [released rules file](./rules-versions.md)
-to the browser worker.
+Read the same unmodified woods JSON as data. The
+[sample test](../../../modules/simulation/rules/src/run-fight-sample.test.ts) fails if the
+workshop's current stage input differs structurally from the
+[pinned input](../../../preview/fight-14.json) for `5cf5acea`. Pass only the pinned input and the
+[released rules file](./rules-versions.md) to the browser worker. The worker verifies the file's
+bytes before running them.
 
 ```ts
 // Web fight worker. StageInput, StageSnapshot and StageOutcome belong to simulation.
@@ -55,15 +57,6 @@ const stage = rules.createStage(input);
 stage.advance(12_251); // final advance in the test
 stage.readSnapshot(); // wave 4 (zero-based), avatar lifeMilli 0
 stage.readOutcome(); // defeated by death at 12,251 ms
-
-// Build script. The wolf has 15 life. Select woods and map-fight by ID.
-const seed = 'b5e7d27239ff0949a93c510f5b032f2e';
-const input: StageInput = {
-  avatars: [buildStartingAvatar(content, buildHalfwayXP(1))],
-  encounter: buildEncounter(content, pool, 1, seed),
-  maximumMs: activity.maximumMs,
-  seed,
-};
 ```
 
 - Check the seed against the first 32 hex digits of SHA-256 of `vers/workshop-fight/v1|1|14`. Fight

@@ -1,0 +1,257 @@
+{
+  "avatars": [
+    {
+      "build": {
+        "level": 1,
+        "lines": [
+          {
+            "stat": "fight/life",
+            "amount": 200000
+          }
+        ],
+        "skills": [
+          {
+            "id": "weapon",
+            "damageMilli": 15000,
+            "attackMs": 1250
+          }
+        ]
+      },
+      "condition": {
+        "lifeMilli": 200000
+      }
+    }
+  ],
+  "encounter": {
+    "waves": [
+      [
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        },
+        {
+          "kind": "wolf",
+          "level": 1,
+          "xp": 10,
+          "lines": [
+            {
+              "stat": "fight/life",
+              "amount": 15000
+            }
+          ],
+          "skills": [
+            {
+              "id": "weapon",
+              "attackMs": 1000,
+              "damageMilli": 10000
+            }
+          ]
+        }
+      ]
+    ]
+  },
+  "maximumMs": 1800000,
+  "seed": "b5e7d27239ff0949a93c510f5b032f2e"
+}
