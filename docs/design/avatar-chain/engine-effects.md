@@ -58,22 +58,22 @@ interface Hit {
 ```ts
 // simulation/bleeding, in src/index.ts. A hit may open a wound that hurts every half second for four seconds
 type Wound = { by: FighterID; tickMilli: number; ticksLeft: number };
-const noWound: Wound = { by: '', tickMilli: 0, ticksLeft: 0 };
-
-export const bleeding = defineEffect({
-  id: 'bleeding',
-  stats: ['bleeding/chance', 'bleeding/damage'],
-  start: noWound,
-  react: (wound, event, view) => {
-    if (event.kind === 'woke') return tick(wound, view);
-    if (event.kind !== 'hit-finished' || event.hit.to !== view.self) return null;
-    const { by } = event.hit;
-    if (view.roll('open') >= view.readStat(by, 'bleeding/chance')) return null;
-    const state = { by, tickMilli: view.readStat(by, 'bleeding/damage'), ticksLeft: 8 };
-    // an open wound keeps the tick that is on its way. Fast hits would otherwise put it off for ever
-    return wound.ticksLeft > 0 ? { state } : { state, wakeAfterUs: 500_000 };
-  },
-});
+export function createBleeding() {
+  return defineEffect<'bleeding', Wound>({
+    id: 'bleeding',
+    stats: ['bleeding/chance', 'bleeding/damage'],
+    start: { by: '', tickMilli: 0, ticksLeft: 0 },
+    react: (wound, event, view) => {
+      if (event.kind === 'woke') return tick(wound, view);
+      if (event.kind !== 'hit-finished' || event.hit.to !== view.self) return null;
+      const { by } = event.hit;
+      if (view.roll('open') >= view.readStat(by, 'bleeding/chance')) return null;
+      const state = { by, tickMilli: view.readStat(by, 'bleeding/damage'), ticksLeft: 8 };
+      // an open wound keeps the tick that is on its way. Fast hits would otherwise put it off for ever
+      return wound.ticksLeft > 0 ? { state } : { state, wakeAfterUs: 500_000 };
+    },
+  });
+}
 
 function tick(wound: Wound, view: FightView): Answer<Wound> {
   const { by, tickMilli } = wound;
@@ -150,16 +150,18 @@ These two names and the ones that effects list make up `StatName`, which
 
 ```ts
 // simulation/bleeding, in src/examples.ts
-export const examples: ReadonlyArray<ExampleFight> = [
-  buildExampleFight({
-    name: 'a wolf bleeds out before the last blow',
-    avatar: [
-      { stat: 'bleeding/chance', amount: 1_000_000 },
-      { stat: 'bleeding/damage', amount: 1_400 },
-    ],
-    waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
-  }),
-];
+export function examples(): ReadonlyArray<ExampleFight> {
+  return [
+    buildExampleFight({
+      name: 'a wolf bleeds out before the last blow',
+      avatar: [
+        { stat: 'bleeding/chance', amount: 1_000_000 },
+        { stat: 'bleeding/damage', amount: 1_400 },
+      ],
+      waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
+    }),
+  ];
+}
 
 type ExampleFight = { name: string; input: StageInput };
 ```

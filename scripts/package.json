@@ -22,6 +22,7 @@
     "@vers/contract-activity": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/features-tables": "workspace:*",
+    "@vers/fight": "workspace:*",
     "@vers/game-tables": "workspace:*",
     "@vers/release-registry": "workspace:*",
     "@vers/save-tables": "workspace:*",

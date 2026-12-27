@@ -1,5 +1,6 @@
 import { isRecord } from '@zgeoff/std';
-import type { CoreChange, CoreLine } from './types';
+import { buildEffectManifest, rulesManifest } from './build-effect-manifest';
+import type { CoreChange, CoreLine, EffectRegistration } from './types';
 
 interface Snapshot {
   core: Array<string>;
@@ -19,6 +20,7 @@ export const enforcementPath =
   /^(?:\.oxlintrc|\.github\/(?:ci\.yml|workflows\/)|package\.json$|scripts\/src\/(?:walls|versions|lint|bin\/(?:walls|versions)))/u;
 
 interface Changes {
+  registration?: { was: EffectRegistration | null; now: EffectRegistration | null };
   changed: Array<string>;
   added: Array<string>;
   enforcement?: Record<string, EnforcementChange>;
@@ -27,9 +29,12 @@ interface Changes {
 export function compareCore(was: Snapshot, now: Snapshot, changes: Changes): CoreChange {
   const added = changes.added;
   const core = [...was.core, ...now.core];
+  const generated = changes.registration && matchesRegistration(changes.registration);
 
   const files = changes.changed.filter(
-    (path) => !/(?:\.test\.tsx?|\.spec\.tsx?|\.md|\.generated\.ts)$/u.test(path),
+    (path) =>
+      !(generated === true && path === rulesManifest) &&
+      !/(?:\.test\.tsx?|\.spec\.tsx?|\.md|\.generated\.ts)$/u.test(path),
   );
 
   const lines: Array<CoreLine> = [];
@@ -111,6 +116,7 @@ export function compareCore(was: Snapshot, now: Snapshot, changes: Changes): Cor
   const isCore = (path: string) => core.some((folder) => path.startsWith(`${folder}/`));
 
   if (
+    generated !== false &&
     lines.length === 0 &&
     !files.some(
       (path) =>
@@ -131,6 +137,30 @@ export function compareCore(was: Snapshot, now: Snapshot, changes: Changes): Cor
   );
 
   return { kind: 'core', lines, newFeatureFiles };
+}
+
+function matchesRegistration(change: NonNullable<Changes['registration']>) {
+  const before = change.was;
+  const after = change.now;
+
+  if (!before || !after) {
+    return false;
+  }
+
+  const removed = before.names.filter((name) => !after.names.includes(name));
+  const added = after.names.filter((name) => !before.names.includes(name));
+
+  if (removed.length === 0 && added.length === 0) {
+    return false;
+  }
+
+  const remaining = buildEffectManifest(before.manifest, [], before.names);
+
+  return (
+    remaining !== null &&
+    remaining === buildEffectManifest(after.manifest, [], after.names) &&
+    buildEffectManifest(before.manifest, added, removed) === after.manifest
+  );
 }
 
 function readEnforcement(path: string, source: string): Array<string> {

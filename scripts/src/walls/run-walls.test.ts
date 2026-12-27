@@ -155,14 +155,11 @@ function setupTest() {
     write(path, readFileSync(join(repo, path), 'utf8'));
   }
 
-  const run = async () => {
-    const child = Bun.spawn(
-      [process.execPath, join(import.meta.dir, '../bin/walls.ts'), '--write'],
-      {
-        cwd: root,
-        stderr: 'pipe',
-      },
-    );
+  const run = async (args: ReadonlyArray<string> = ['--write']) => {
+    const child = Bun.spawn([process.execPath, join(import.meta.dir, '../bin/walls.ts'), ...args], {
+      cwd: root,
+      stderr: 'pipe',
+    });
 
     const errors = await new Response(child.stderr).text();
 
@@ -173,6 +170,96 @@ function setupTest() {
 
   return { root, repo, write, run, walls };
 }
+
+test('it plays a planted effect example and refuses an effect and stat that change nothing', async () => {
+  const ctx = setupTest();
+  const folder = 'modules/simulation/flame';
+
+  mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
+
+  symlinkSync(
+    join(ctx.repo, 'modules/simulation/fight'),
+    join(ctx.root, 'node_modules/@vers/fight'),
+  );
+
+  ctx.write(
+    `${folder}/package.json`,
+    JSON.stringify({
+      name: '@vers/flame',
+      exports: { '.': './src/index.ts' },
+      dependencies: { '@vers/fight': 'workspace:*' },
+    }),
+  );
+
+  ctx.write(
+    `${folder}/src/index.ts`,
+    `
+    import { defineEffect } from '@vers/fight';
+    export function createFlame() { return defineEffect({
+      id: 'flame', stats: ['flame/power'], start: 0, react: () => null,
+    }); }
+  `,
+  );
+
+  ctx.write(
+    `${folder}/src/examples.ts`,
+    `
+    import { buildExampleFight } from '@vers/fight';
+    export function examples() { return [buildExampleFight({
+      name: 'cold', avatar: [{ stat: 'flame/power', amount: 1 }],
+      waves: [[{ kind: 'wolf', lines: [] }]],
+    })]; }
+  `,
+  );
+
+  const result = await ctx.run();
+
+  const manifest = readFileSync(join(ctx.root, 'modules/simulation/rules/package.json'), 'utf8');
+
+  expect(JSON.parse(manifest)).toStrictEqual({
+    name: '@vers/rules',
+    dependencies: { '@vers/flame': 'workspace:*' },
+  });
+
+  const list = readFileSync(
+    join(ctx.root, 'modules/simulation/rules/src/effects.generated.ts'),
+    'utf8',
+  );
+
+  expect(list).toBe(
+    "import { createFlame } from '@vers/flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
+  );
+
+  expect(result.code).toBe(1);
+
+  expect(result.errors).toContain(
+    'check 10 — flame needs an example whose end or length changes without it.',
+  );
+
+  expect(result.errors).toContain(
+    'check 10 — flame needs an example whose end or length changes with flame/power at zero.',
+  );
+
+  ctx.write('modules/simulation/rules/package.json', '{"name":"@vers/rules","dependencies":{}}');
+
+  const missing = await ctx.run([]);
+
+  expect(missing.errors).toContain('check 1 — modules/simulation/rules/package.json is stale.');
+
+  expect(missing.errors).toContain(
+    'check 5 — Declare @vers/flame for modules/simulation/rules/src/effects.generated.ts in package.json.',
+  );
+
+  ctx.write(
+    'modules/simulation/rules/package.json',
+    '{"name":"@vers/rules","dependencies":{"@vers/flame":"workspace:^","unexpected":"catalog:"}}',
+  );
+
+  const wrong = await ctx.run([]);
+
+  expect(wrong.errors).toContain('check 1 — Expected workspace:* effect dependencies');
+  expect(wrong.errors).toContain('check 5 — unexpected is outside the approved packages.');
+});
 
 test('it accepts the five production offline imports and dayLimitMs alone', async () => {
   const ctx = setupTest();

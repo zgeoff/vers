@@ -1,1 +1,3 @@
-export const effects = [] as const;
+export function createEffects() {
+  return [];
+}
