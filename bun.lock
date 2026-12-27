@@ -490,7 +490,14 @@
     },
     "libs/canonical-json": {
       "name": "@vers/canonical-json",
+      "dependencies": {
+        "@noble/hashes": "catalog:",
+      },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1008,6 +1015,19 @@
         "typescript": "catalog:",
       },
     },
+    "libs/rolls": {
+      "name": "@vers/rolls",
+      "dependencies": {
+        "@noble/hashes": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/save-tables": {
       "name": "@vers/save-tables",
       "dependencies": {
@@ -1259,6 +1279,10 @@
         "@vers/canonical-json": "workspace:*",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3456,6 +3480,8 @@
     "@vers/report": ["@vers/report@workspace:libs/report"],
 
     "@vers/roll-crypto": ["@vers/roll-crypto@workspace:libs/game/roll-crypto"],
+
+    "@vers/rolls": ["@vers/rolls@workspace:libs/rolls"],
 
     "@vers/rules": ["@vers/rules@workspace:modules/simulation/rules"],
 

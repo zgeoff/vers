@@ -162,6 +162,7 @@ export async function runWalls(args: Array<string>) {
   const actual = Object.fromEntries(Object.keys(expected).map((path) => [path, readText(path)]));
   const missing: Array<string> = [];
   const dependencies: Array<string> = [];
+  const hashUsers: Array<string> = [];
 
   const offline = new Set<string>();
   const online = new Set<string>();
@@ -178,6 +179,13 @@ export async function runWalls(args: Array<string>) {
     const declared = { ...pkg.dependencies, ...pkg.devDependencies };
 
     if (/^(?:libs|modules)\//u.test(path)) {
+      if (
+        Object.hasOwn(declared, '@noble/hashes') &&
+        !['libs/canonical-json', 'libs/rolls'].includes(path)
+      ) {
+        hashUsers.push(path);
+      }
+
       dependencies.push(
         ...Object.keys(pkg.dependencies).filter((name) => !name.startsWith('@vers/')),
       );
@@ -244,6 +252,13 @@ export async function runWalls(args: Array<string>) {
     offline: [...offline].filter((name) => !online.has(name)),
     adapters: walls.offline.adapters,
   });
+
+  for (const path of hashUsers) {
+    faults.push({
+      check: 5,
+      message: `${path} must use @vers/canonical-json or @vers/rolls for hashes.`,
+    });
+  }
 
   if (!writing && core.join(',') !== walls.core.join(',')) {
     faults.push({ check: 3, message: 'Update the core package list.' });
