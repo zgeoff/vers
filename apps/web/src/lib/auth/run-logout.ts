@@ -24,7 +24,11 @@ export async function runLogout(options: LogoutOptions = {}): Promise<never> {
       });
   }
 
-  await removeAuthSession();
+  // a superseded marker names no session to sign out of, and the writer worker still has to hear
+  // it, so a redirect to login keeps it until a new sign-in replaces it
+  if (session.supersededSessionID === undefined) {
+    await removeAuthSession();
+  }
 
   throw redirect({ href: toSafeRedirectPath(options.redirectTo, '/') });
 }

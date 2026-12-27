@@ -15,6 +15,12 @@ export type SessionActorOutcome =
 export async function loadSessionActor(): Promise<SessionActorOutcome> {
   const session = await readAuthSession();
 
+  // the first call to hear of a takeover may be a tab's, and the writer worker must still hear it on
+  // its own next call, so the marker answers every call until a new sign-in replaces it
+  if (session.supersededSessionID !== undefined) {
+    return { kind: 'superseded' };
+  }
+
   if (
     session.userID === undefined ||
     session.sessionID === undefined ||
@@ -40,7 +46,7 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
     // the row is gone while the token this call carries is still valid: only a deletion does that,
     // never an expiry, which leaves the row in place for the refresh path below to judge
     if (!stillExists) {
-      await removeAuthSession();
+      await updateAuthSession({ supersededSessionID: session.sessionID });
 
       return { kind: 'superseded' };
     }
@@ -50,10 +56,16 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
 
   const refreshed = await resolveRefreshedTokens(session.sessionID, session.refreshToken);
 
-  if (refreshed === 'expired' || refreshed === 'superseded') {
+  if (refreshed === 'expired') {
     await removeAuthSession();
 
-    return refreshed === 'expired' ? { kind: 'signed-out' } : { kind: 'superseded' };
+    return { kind: 'signed-out' };
+  }
+
+  if (refreshed === 'superseded') {
+    await updateAuthSession({ supersededSessionID: session.sessionID });
+
+    return { kind: 'superseded' };
   }
 
   await updateAuthSession({

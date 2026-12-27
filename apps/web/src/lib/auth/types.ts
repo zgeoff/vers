@@ -7,6 +7,9 @@ export interface AuthSessionData {
   readonly expires?: string;
   readonly refreshToken?: string;
   readonly sessionID?: string;
+
+  // set alone, beside the expiry, once the edge finds the session deleted before that expiry
+  readonly supersededSessionID?: string;
   readonly userID?: string;
 }
 

@@ -1,6 +1,7 @@
 import { getIronSession } from 'iron-session';
 import { createSessionCookieJar } from './create-session-cookie-jar';
 import { parseAuthSessionData } from './parse-auth-session-data';
+import { pickRetainedAuthSessionData } from './pick-retained-auth-session-data';
 import {
   AUTH_SESSION_DEFAULT_TTL_SECONDS,
   readAuthSessionConfig,
@@ -21,7 +22,7 @@ export async function updateAuthSession(
     readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS),
   );
 
-  const current = parseAuthSessionData(session);
+  const current = pickRetainedAuthSessionData(parseAuthSessionData(session), update);
   const expires = opts?.expiresAt?.toISOString() ?? current.expires;
 
   const data: AuthSessionData = {

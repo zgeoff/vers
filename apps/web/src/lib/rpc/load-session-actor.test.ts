@@ -5,6 +5,7 @@ import { sessionContract } from '@vers/contract-session';
 import { createTestAccessToken, resolveSessionContext } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
 import * as jose from 'jose';
+import invariant from 'tiny-invariant';
 import { network } from '../../mocks/network';
 import { withRequestContext } from '../../test-utils/with-request-context';
 import { loadSessionActor } from './load-session-actor';
@@ -164,7 +165,38 @@ test('it reports superseded for a fresh access token whose session row is gone',
   );
 
   expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
+  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+});
+
+test('it reports superseded again on a later call, so a call after a tab heard it still hears it', async () => {
+  const userID = createId();
+
+  const accessToken = await createTestAccessToken(userID);
+
+  const first = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken,
+          refreshToken: 'refresh-1',
+          sessionID: 'evicted-session',
+          userID,
+        },
+      },
+    },
+    () => loadSessionActor(),
+  );
+
+  const marker = first.cookies['en_session'];
+
+  invariant(marker !== undefined, 'the first superseded answer leaves the marker in the cookie');
+
+  const later = await withRequestContext({ cookies: { en_session: marker } }, () =>
+    loadSessionActor(),
+  );
+
+  expect(later.value).toStrictEqual({ kind: 'superseded' });
+  expect(later.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
 });
 
 test('it hits getSession at most once per request for a fresh access token', async () => {
@@ -287,7 +319,10 @@ test('it reports superseded when the refresh finds no row to rotate', async () =
   );
 
   expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
+
+  expect(outcome.cookies['en_session']).toStrictEqual({
+    supersededSessionID: 'session-with-no-matching-row',
+  });
 });
 
 test('it signs out without superseding when the session reached its own expiry', async () => {

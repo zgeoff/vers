@@ -404,6 +404,52 @@ test('it answers a superseded session itself, marking the response so the caller
   });
 });
 
+test('it marks the writer worker flush superseded after a tab call heard the takeover first', async () => {
+  const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
+
+  network.use(http.post('http://localhost:3005/rpc/getAvatars', resolver));
+
+  const userID = createId();
+
+  const accessToken = await createTestAccessToken(userID);
+
+  const tabCall = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken,
+          refreshToken: 'refresh-1',
+          sessionID: 'session-evicted-by-a-takeover',
+          userID,
+        },
+      },
+    },
+    () =>
+      sendRPCRequest(
+        new Request('http://app.test/api/rpc/avatar/getAvatars', { method: 'POST' }),
+        'avatar',
+      ),
+  );
+
+  const cookieAfterTabCall = tabCall.cookies['en_session'];
+
+  invariant(cookieAfterTabCall !== undefined, 'the tab call leaves the superseded marker');
+
+  const workerFlush = await withRequestContext(
+    { cookies: { en_session: cookieAfterTabCall } },
+    () =>
+      sendRPCRequest(
+        new Request('http://app.test/api/rpc/activity/trackActivityProgress', { method: 'POST' }),
+        'activity',
+      ),
+  );
+
+  expect(tabCall.value.headers.get('x-session-superseded')).toBe('1');
+  expect(workerFlush.value.status).toBe(401);
+  expect(workerFlush.value.headers.get('x-session-superseded')).toBe('1');
+  expect(resolver).not.toHaveBeenCalled();
+});
+
 test('it forwards a call whose session reached its own expiry, leaving the offline work alone', async () => {
   const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
 

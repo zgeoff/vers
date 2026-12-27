@@ -53,6 +53,13 @@ by its own short lifetime, so the edge re-confirms the session still exists when
 caller with a fresh access token, and an evicted device is signed out the next time the edge
 resolves its session.
 
+When the edge finds the session row gone before its expiry, it answers the call as superseded, with
+the `x-session-superseded` header, and seals a marker into the cookie in place of the tokens. The
+marker keeps the session's expiry. The edge answers every later call from that browser as
+superseded, from a tab or the writer worker, until a new sign-in replaces the cookie, and the logout
+path that a redirect to login runs keeps the marker. Every other reader sees a browser with a marker
+as signed out.
+
 The session cookie is httpOnly, same-site lax, secure in production, and sealed by an app secret
 with iron-session. Each write seals the cookie for the time left until the session's stored expiry,
 so a later write never extends it, and a write after that expiry clears the cookie instead. An

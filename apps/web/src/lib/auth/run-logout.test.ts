@@ -18,6 +18,21 @@ test('it clears the auth session cookie before redirecting home by default', asy
   expect(outcome.value).toStrictEqual({});
 });
 
+test('it keeps a superseded marker through the redirect to login, so the writer worker still hears it', async () => {
+  const outcome = await withRequestContext(
+    { cookies: { en_session: { supersededSessionID: 'evicted-session' } } },
+    async () => {
+      const promise = runLogout({ redirectTo: '/login' });
+
+      await expect(promise).rejects.toMatchObject({ options: { href: '/login' } });
+
+      return readAuthSession();
+    },
+  );
+
+  expect(outcome.value).toStrictEqual({ supersededSessionID: 'evicted-session' });
+});
+
 test('it redirects to a caller-supplied same-origin path', async () => {
   const promise = withRequestContext({}, () => runLogout({ redirectTo: '/goodbye' }));
 
