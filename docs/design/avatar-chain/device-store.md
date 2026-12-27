@@ -213,10 +213,12 @@ landed therefore can't undo the reply.
 
 In 8a, use one device writer to record when the player leaves, returns and acknowledges a summary.
 The browser adapter reports visibility for the active avatar. Count only attached visible tabs. On
-reopening without a visibility signal, use the saved play point. Preserve each unresolved close ID
-through compaction, even for watched play. Mark a close lost only when reconciliation explicitly
-discards its play. A missing reward never proves loss. Confirm the local writer signatures here
-before implementing memory. Run the same tests in IndexedDB at 16.
+reopening without a visibility signal, use the saved play point. For every unresolved close,
+including watched play, retain its ID, history, position in that history and delivery state through
+compaction. Keep the mapping needed to locate the stored prefix independently of removed links. IDs
+alone carry no order. Mark a close lost only when reconciliation explicitly discards its play. A
+missing reward never proves loss. Confirm the local writer signatures here before implementing
+memory. Run the same tests in IndexedDB at 16.
 
 ```text
 last visible tab hides → save absence start
@@ -232,6 +234,13 @@ Keep acknowledgement separate from `dismissNotice`.
   that cutoff. Resume with that cutoff after a crash.
 - Read retained groups with the avatar. Mark only displayed close IDs seen, even if another absence
   has started. Make acknowledgement safe to retry. Keep loss notices independent.
+- Save a new close as unsent. When delivery advances the stored prefix, mark included closes stored
+  and awaiting proof in the same transaction. On resend or restore, reconcile the prefix before
+  showing status. Move retained closes beyond it back to unsent if their links can be resent. If the
+  required links are gone, follow the existing missing-link reconciliation and loss notices. Never
+  claim redelivery of discarded links.
+- Compact a stored watched close and an away close. Restore an earlier prefix and test both retained
+  and missing links. Check the status before resend, after storage and after proof.
 - Apply delivery and loss with `writeReply` or `writeBase`. Invalidate payment reads on restore with
   `writeSignIn`. Acknowledge a compacted close before payment, then restore and pay it. Verify that
   it stays out of the next summary and that the store drops its membership after payment.

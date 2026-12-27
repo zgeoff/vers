@@ -439,7 +439,10 @@ until step 13. In step 21, test first attachment with real accounts independentl
    step 8a connect the memory ports to [the browser journey](./web-app.md#build-steps) with a
    disposable identity.
 2. **[Switch devices online](./change-device.md#build-steps).** Add switching and the version
-   warning in step 13 after 8a, 9 and 12. Add support for the restored server in step 23.
+   warning in step 13 after 8a, 9 and 12. In step 15 use the real device in the
+   [restore simulator](./tests.md#restore-an-online-world-in-step-15). Sign in again, reconcile
+   histories, resend retained links and save loss notices. Reuse that path for production backups
+   and the on-disk drill in step 23 after 13, 15 and 21.
 3. **Run in a browser.** In step 16 alongside 9, run the worker and IndexedDB adapter with the
    shared screens in isolated Playwright tests. Compare eight hours watched, away and closed.
    Exclude crash controls from public builds.

@@ -108,6 +108,14 @@ plugin. Lint sees one import at a time, so each folder on the way to a page has 
    that is named for a group of calls, such as `avatars`, imports the contract that has the group,
    and no other. A feature's screen can therefore never ask accounts for a yes by itself. A zone
    can't compare two folder names, so this rule needs its own code.
+
+   Match the shop contract to `apps/web/src/features/shop` in step 8. Group fight and rewards under
+   `apps/web/src/features/avatars` in 8a. Keep check 8 on every screen and contract. Before 9,
+   require [core review](#clear-a-core-change) for generating separate lists from that inventory.
+   The offline entry exposes only solo screens and the shared `avatars` group. Keep accounts and
+   online-only entries in the web build alone. Exclude their imports when generating the offline
+   list. Filtering the full list at runtime would still bundle them.
+
 9. In `modules/simulation`, no code uses:
    - `Math.random`, `Date`, `Intl`, `performance`, `crypto` or a timer;
    - `async`, `await`, `Promise` or `fetch`;

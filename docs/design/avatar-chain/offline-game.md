@@ -69,6 +69,12 @@ device.finishForUpdate()    → finished once every entry has settled and no sta
 
 ### The online game in flight mode
 
+In step 17 mount one isolated Activity route on the step 24 trial. Step 24 includes the real sign-in
+from 21. Sign in online, select an avatar, run the shared fight view and save through step 16's
+IndexedDB adapter. Cache the public shell. On a disconnected reopen, read the saved account and
+selected avatar through the device without invoking live loaders. Show pending rewards and reconnect
+to the trial for settlement. Leave the other screens to 22. Keep the trial route out of production.
+
 - Follow [the device's page rules](./device.md#constraints). Ask the server first. Use its page if
   it answers before 5 seconds. At the deadline, use the saved page if available. Ignore a later
   response for that navigation. Mount once.

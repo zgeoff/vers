@@ -401,9 +401,13 @@ CREATE TABLE accounts_emails (id TEXT PRIMARY KEY, kind TEXT NOT NULL, to_email 
   address, which is a setting, so no other site can use a player's cookie.
 - Two tabs share the cookie. When another account signs in, the device drops a token whose
   `accountID` isn't its own, and acts as it does with no session.
-- The web service allows one address 10 calls a minute in total across `signIn`, `verifyLoginCode`,
-  `confirmTakeover`, `startSignUp`, `checkSignUpCode`, `finishSignUp`, `startReset` and
-  `finishReset`. It counts them in memory.
+- Keep the [production limit](../../../apps/web/src/server/make-rate-limiter.ts) of ten requests per
+  client address per minute in memory across sign-in, login codes, takeover, sign-up, onboarding,
+  password recovery and reset, step-up verification, password changes, email changes and their
+  codes, authenticator setup verification and disable. Test both forwarding paths with the
+  [existing limiter cases](../../../apps/web/src/lib/auth/limit-account-form.test.ts). Alternate
+  forms and paths for one address. Ten requests consume ten slots. Reject the eleventh on either
+  path. Keep the login wait and challenge attempt counts independent.
 
 ### Passwords and codes
 

@@ -269,7 +269,8 @@ Write each test before the part it checks.
 
 ### Restore an online world in step 15
 
-Build the shared recovery paths in step 15. Handle [redelivery](./delivery.md#tests) and
+Build the shared recovery paths in step 15. Run the same device code in the step 23 on-disk drill
+after 13, 15 and 21. Handle [redelivery](./delivery.md#tests) and
 [histories](./change-device.md#constraints) in the game. On the device, sign in again, resend
 retained links and save notices. Run the real file hooks and end sessions with the test signer until
 step 21. Use these paths in named tests before adding both backup commands to random play.

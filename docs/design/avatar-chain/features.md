@@ -71,6 +71,7 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
     listOffers: async (player, { afterID }) =>
       buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
+      // The restore check below must precede this offer path, even on a signed retry.
       const previous = player.rows.read(itemID);
       if (yes === null && previous !== null) {
         const ask = buildSale(player.avatarID, itemID, previous.price);
@@ -115,6 +116,18 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - Keep the first confirmation price per avatar and item across tabs and price changes. Retry with
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
+After a restore, `game.db` can retain a completed sale whose offer is missing from the older
+`features.db`. Before pricing or retrying, recover the original completed batch or its result from
+the ledger for this shop, calling avatar and item key. Return the recorded result only to that
+avatar. A [repeat](./ledger.md#constraints) requires matching moves as well as the key. Never
+reconstruct a completed sale at today's price. If completion is uncertain, keep the sale pending.
+Only a confirmed absence of a completed batch allows the offer path above.
+
+Take the recovery mechanism through [core review](./walls.md#clear-a-core-change) before building
+the shop. The game's internal `readBatch` gives no feature access to sale receipts. Test a lost
+reply followed by an older features copy and a changed price. Expect the original result, one burn
+and one payment. Check that another avatar cannot retrieve the receipt.
+
 ### Its screen
 
 - Save the first offer before asking for consent. If the player cancels, keep the saved price and
@@ -122,8 +135,8 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
   [shared schedule](#asking-for-a-yes-and-the-screens-side).
 - Before submitting, remember the unresolved item ID and terms for this avatar within its account or
   offline save. Tabs with the same pending item use the same key. Keep the record in the retained
-  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. Rebuild the
-  original batch from the saved price. The
+  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. When the saved
+  offer survives, rebuild the original batch from its price. The
   [ledger checks the key before consent](./ledger.md#constraints), so an empty consent list can
   recover a completed reply. A new burn still requires consent. Keep an unknown result pending.
   Never infer success from a missing item. If the session expires, wait for the player to sign back
@@ -386,10 +399,10 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
    until `libs/features-tables` comes with
    [the SQLite design's third step](./sqlite.md#build-steps).
 2. **Add the shop,** with [reports](./reports.md#build-steps), when the online game first pays for a
-   fight. Its screen may be plain. Test it with stand-ins for the open avatar and the yes, and give
-   it no route in the live web app before [the switch](./switch.md). Test the calls with a
-   [test signer](./accounts.md). Give the shop an example. Plant an endless loop in a copy of the
-   shop.
+   fight. Register its unrouted screen with the contract in step 8. Test it with stand-ins for the
+   open avatar and the yes, and give it no route in the live web app before
+   [the switch](./switch.md). Test the calls with a [test signer](./accounts.md). Give the shop an
+   example. Plant an endless loop in a copy of the shop.
 3. Run the same shop examples offline.
 4. **Add shared rows for listings.** Release holds of retired features and deleted avatars with the
    first market listing.

@@ -70,11 +70,11 @@ const input: StageInput = {
   14 is zero-based.
 - Advance in simulation time from zero. Draw snapshots as the fight runs. Display wave numbers from
   one and life in points. Stop on the outcome. A rerun starts a fresh stage.
-- Keep the trace in tests. Check all 77 moments in the workshop trace with none omitted. Round hit
-  times up to whole milliseconds before grouping hits. Sum the 20 incoming hits of 10 points and
-  compare life after each group of hits with the worker snapshot at the same millisecond. Check all
-  five wave starts and the final outcome against the trace. The worker exposes snapshots and outcome
-  only. Several hits can share a frame.
+- In the workshop test alone, check all 77 moments with none omitted. Count 20 incoming hits of 10
+  points. Round hit times up to whole milliseconds and group equal times.
+- In the browser test, compare only what the worker exposes. Check the life snapshot after each of
+  the ten hit groups, the five wave starts and the final outcome against the workshop results.
+  Several hits can share a frame. Never infer event order within a millisecond.
 - Expect 200 life lost across five waves and defeat at 12.251 seconds. The last hit at 12.250004
   seconds precedes the rounded stage end. Exclude the five-second start cost.
 - Never play back recorded frames. Keep workshop code, the trace and test helpers out of the
@@ -85,18 +85,19 @@ const input: StageInput = {
 
 ### From a sample to a saved fight
 
-In 22a keep the screen registry empty. From 8a register the fight, rewards and shop through the
-generated [screen list](./walls.md#lint-rules). Keep `FeatureScreen.title` and a `Page` that takes
-no arguments. Each host mounts those pages in its router and handles navigation. Bind the
-[shared helpers](./features.md#asking-for-a-yes-and-the-screens-side) at startup to the host's
-device connection, feature client and signer. Keep those bindings inside each build. Offline imports
-only `@vers/web/screens`. The sample uses the same fight presentation directly inside web. Add no
-public host interface. Keep account routes outside the list. The
-[generator](../../../scripts/src/walls/build-lists.ts) exports one registry. The shop uses the same
-`useFeature` and `payWithYes` helpers in both builds. The offline router reads the registry and
-mounts the page without importing web startup code. Check the built import graph in 9. If the
-bindings require another export or pull online-only code into offline, stop for
-[core review](./walls.md#clear-a-core-change).
+In 22a use the extracted fight presentation directly. It needs no registry entry. In 8 register the
+unrouted `shop` screen with its contract. In 8a put the fight and rewards views in the `avatars`
+call group's folder. Follow the [screen rules](./walls.md#lint-rules).
+
+Before 9, take the [generator](../../../scripts/src/walls/build-lists.ts) change and shared React
+provider through [core review](./walls.md#clear-a-core-change). Today `@vers/web/screens` exports
+only a registry. Through that same entry, expose the offline-safe registry and provider. Each host
+wraps its router's shared pages in the provider and supplies its own device connection, feature
+client and signer. Keep navigation in the host. Keep `FeatureScreen.title` and its argument-free
+`Page`. The [shared helpers](./features.md#asking-for-a-yes-and-the-screens-side) use the provider
+within the page. Mount the same shop in both hosts and complete a sale with each host's signer.
+Check the built offline imports for web startup, accounts and online-only screens. Fail on any of
+them. Offline imports web only through `@vers/web/screens`.
 
 Use [the device calls and feed](./device.md#playing) for both games. Start, leave and retry through
 the device. Draw frames from its feed and read saved state again on change. Stop subscriptions on
@@ -137,9 +138,10 @@ Device store, per account (or offline save), avatar and close entry ID
   closes. Keep each through compaction until both seen and resolved by payment or explicit loss.
   Then discard it permanently. Never reconstruct groups from reward history.
 - Show pending fight status independently of summaries, including watched and acknowledged fights.
-  Use the delivery prefix through `lastStoredID` to distinguish unsent from stored awaiting proof.
-  Show `news.isHeld` for the avatar without attributing it to a particular close. Show provisional
-  progress and kills separately. Hide unverified drops.
+  Read each close's [saved delivery state](./device-store.md#constraints) to distinguish unsent play
+  from stored play awaiting proof. Never compare opaque IDs for order. Show `news.isHeld` for the
+  avatar without attributing it to a particular close. Show provisional progress and kills
+  separately. Hide unverified drops.
 - Page through [paid rewards](./delivery.md#what-the-device-reads) from the beginning, 100 at a
   time. Match retained entry IDs. Count XP gained or lost, minted items, counts and the
   corresponding kills once per paid close. Use current goods for spending.
@@ -212,7 +214,7 @@ provisioning. Include `preview/compose.yaml` in the vers revision to preview.
 | 8a             | 8 and 22a                       | In an isolated browser harness, disconnect a disposable avatar mid-fight. See pending rewards, reconnect and sell a verified drop. Repeat delivery and sale. Count one XP grant, one drop and one payment. Restart the device on the retained memory store. Only the harness starts the test signer. |
 | 9              | 8a                              | Fight, loot, sell and reopen in three browsers without a network. Compare rows using identical random inputs. Publish at the owner's separate offline address in 11 after 10.                                                                                                                        |
 | 16 alongside 9 | 8a                              | Compare [eight hours watched, away and closed](./device.md#watched-away-or-closed). Kill a browser during a write. Keep crash controls private.                                                                                                                                                      |
-| 17             | 16 and 24                       | Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                                                                                                           |
+| 17             | 16 and 24                       | Use the [signed-in trial route](./offline-game.md#the-online-game-in-flight-mode). Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                        |
 | 21             | 8                               | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                                                                                                |
 | 22             | 9, 13, 16, 21 and 22a           | Test map, start, fight, result, rewards, avatar, roster and shop in both builds. Test save controls only in the offline build. Test online sign-in and sign-out separately. Check the eight-hour summary through payment.                                                                            |
 
@@ -225,9 +227,9 @@ In 21 use the existing forms and real account, feature and game calls for the co
 Use an unattached avatar. Session takeover grants no right to replace a game device. Leave device
 switching to 13 and the integrated browser journey to 22.
 
-Step 13 follows 8a, 9 and 12. Step 23 follows 13 and 21. Steps 22 and 23 can finish independently.
-Before 25, repeat the [summary check](./tests.md#carry-the-old-regressions-forward) after the
-restore drill.
+Step 13 follows 8a, 9 and 12. Step 23 follows 13, 15 and 21. Steps 22 and 23 can finish
+independently. Before 25, repeat the [summary check](./tests.md#carry-the-old-regressions-forward)
+after the restore drill.
 
 At each milestone, give the owner the revision and a link or steps to reproduce the result. List any
 limits, decisions that changed and code kept or removed. Review the integrated app together before
