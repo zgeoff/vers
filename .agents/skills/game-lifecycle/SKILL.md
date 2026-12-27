@@ -1,10 +1,10 @@
 ---
 name: game-lifecycle
 description:
-  Orients an agent before any work under services/activity, services/replay-old,
-  libs/game/idle-client, libs/game/idle-core, contracts/activity, or contracts/replay. The activity
-  lifecycle inverts the usual client-server split, and this skill names the assumptions to drop, the
-  activity statuses, the reading order, and the file that owns each concept.
+  Covers the activity lifecycle for work under services/activity, services/replay-old,
+  libs/game/idle-client, libs/game/idle-core, contracts/activity, or contracts/replay. Explains
+  which server-authoritative assumptions to drop, which docs to read first, the activity statuses,
+  and where to find each concept in the code.
 ---
 
 # Game lifecycle
@@ -39,10 +39,9 @@ skill has no hand-back.
   [`mintActivityRoot`](../../../services/activity/src/handlers/mint-activity-root.ts) inserts the
   row for an admitted start. `advanceActivity` creates continuation rows on the offline catch-up
   path, and node reveal creates chain rows. `mint` in a server handler names one of these inserts.
-- **The request path never simulates.** A queue-fed verifier in `@vers/service-replay-old` runs each
-  submitted checkpoint again later.
-  [`runReplayTarget`](../../../services/replay-old/src/worker/run-replay-target.ts) replays each one
-  and judges it.
+- **The request path never simulates.** The verifier in `@vers/service-replay-old` takes submitted
+  checkpoints from a queue, then replays and checks each one in
+  [`runReplayTarget`](../../../services/replay-old/src/worker/run-replay-target.ts).
 - **The checkpoint hash only links a checkpoint to the one before it.** Only a replay under the sim
   version that the activity start pins can validate a reward.
 - **The server tracks proof on cursors.** `verified_head` on the head row and the verified anchor on
@@ -56,24 +55,24 @@ skill has no hand-back.
 - **One avatar's activities settle in play order.** The client declares the order through
   `predecessorActivityId`. The verifier claims an activity only after every earlier one has settled
   or been rejected, in
-  [`claimNextSeedChain`](../../../services/replay-old/src/queue/claim-next-seed-chain.ts). A
-  `parked` or `quarantined` predecessor blocks the activities after it, and a `rejected` one fails
-  them.
-- **The server pays only for what it has proved.** The client shows optimistic state.
-  [`applyVerifiedSegment`](../../../services/replay-old/src/apply/apply-verified-segment.ts) pays
-  for each segment the verifier has matched, as it moves the head row's `verified_head`, so a run
-  can pay before it ends.
-  [`rejectActivity`](../../../services/replay-old/src/worker/reject-activity.ts) moves the appended
-  anchor back, and never reverses a payout already made.
+  [`claimNextSeedChain`](../../../services/replay-old/src/queue/claim-next-seed-chain.ts). The
+  verifier waits to settle later activities while a predecessor is `parked` or `quarantined`. When a
+  predecessor is `rejected`, the verifier fails the activities after it.
+- **The server pays only for what it has proved.** The client shows optimistic state. In
+  [`applyVerifiedSegment`](../../../services/replay-old/src/apply/apply-verified-segment.ts), the
+  server advances the head row's `verified_head` and pays for each matched segment. A run can pay
+  before it ends. On rejection, the server moves the appended anchor back. The player keeps earlier
+  payouts. See [`rejectActivity`](../../../services/replay-old/src/worker/reject-activity.ts).
 - **A node never re-rolls.** The seed chain is one forward sequence per avatar and node, so a failed
   attempt spends its positions and the next attempt continues past them.
 - **`parked` and `quarantined` hold an avatar's settlement.** An operator releases a `quarantined`
   activity. A `parked` one returns to its earlier status when an operator acts, or when the
   scheduled replay sweep finds its sim version active again. The verifier rejects as cheating only a
   divergence it can reproduce under the sim version the activity start pins.
-- **A backed-off activity keeps its status.** When a service the verifier calls fails, such as the
-  database, [`updateReplayBackoff`](../../../services/replay-old/src/queue/update-replay-backoff.ts)
-  sets a retry time, and the verifier skips the activity until then.
+- **A backed-off activity keeps its status.** When a dependency such as the database fails, the
+  verifier sets a retry time in
+  [`updateReplayBackoff`](../../../services/replay-old/src/queue/update-replay-backoff.ts) and skips
+  the activity until that time.
 
 ## Reading order
 

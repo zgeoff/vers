@@ -50,8 +50,8 @@ before substantial work there:
 
 ## Avatar chain
 
-Follow [the architecture](docs/design/avatar-chain/architecture.md) for the rebuild. Until the
-switch, apply the old rules below to the folders under `old` in `walls.json`.
+Follow the [avatar chain architecture](docs/design/avatar-chain/architecture.md) for the rebuild.
+Until the switch, use the legacy rules below for folders listed under `old` in `walls.json`.
 
 | Area                 | Owns                                                   | A mistake                | May import                                |
 | -------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------- |
@@ -88,20 +88,22 @@ modules/solo/<name>/
 apps/web/src/features/<name>/     keep the screens here
 ```
 
-Use the same shape for online features. For an effect, export the effect and omit the contract. Keep
-content in the one value. Let the service start every feature from its generated list. Never add a
-start file to a feature.
+Use the same layout for online features. For an effect, export the effect and omit the contract.
+Keep content in the feature's only exported value. Start every feature from the service's generated
+list. Never add a start file to a feature.
 
 ### When something is missing
 
-1. Keep behaviour in your feature when only that feature needs it.
-2. When two features must meet, make a third folder named for both, such as `guild-and-market`.
+1. When only your feature needs the behaviour, keep it there.
+2. When two features need to interact, put the integration in a third folder named for both, such as
+   `guild-and-market`.
 3. When the core lacks the behaviour, change the core in a separate pull request. One feature is
    enough reason. The overseer reviews the change and asks the owner about each new event, ledger
    move or item field.
-4. Until then, leave the behaviour out and say so in the pull request's title. Never fake it.
+4. Until the core supports the behaviour, leave it out and say so in the feature pull request's
+   title. Never fake it.
 
-## Old repo structure
+## Repo structure for legacy packages
 
 vers is one Bun workspace. Every package takes the name `@vers/` plus its leaf folder name, except
 in two folders: `services/<name>` is `@vers/service-<name>`, and `contracts/<name>` is
@@ -147,7 +149,7 @@ Dependencies:
 - TypeScript is version 7, with no `baseUrl` and no path aliases, so write each import relative to
   the importing file.
 
-Boundaries for old packages:
+Follow these import rules for legacy packages.
 
 - `bun run boundaries` checks each import against the tags in each project's `turbo.json` and the
   rules in the root `turbo.json`. It also flags an import of a package missing from the importer's
@@ -166,19 +168,18 @@ Repo scripts:
   `package.json` scripts run them with plain `bun`.
 - Put the logic in `scripts/src/<domain>/`, and only domain-free pieces in `scripts/src/utils/`.
   Keep decision logic pure, data in and findings out, with tests beside it.
-- For old packages, put a tool that imports a `server-only` package in its own `server-only` package
-  with its own `src/bin/`, such as `libs/testing/qa-account`. The root manifest and `apps/web`
-  depend on `@vers/scripts`, and the boundaries check follows that edge.
+- When a legacy tool imports a `server-only` package, give the tool its own `server-only` package
+  with a `src/bin/` directory, as in `libs/testing/qa-account`. The boundaries check follows imports
+  through `@vers/scripts` because the root manifest and `apps/web` depend on it.
 
 ## Commands
 
-- Rerun the test files you're working on by naming them with `bun test <file>`. The pre-push hook
-  runs the related tests of the files you push, so don't run `bun run test:related` by hand first.
-  Leave folders, packages and whole suites to CI, because on a small host they are slow and can time
-  out tests your change didn't break. `bun run test`, `bun run build` and `bun run e2e` run through
-  turbo, and CI runs them.
-- Run every JS and TS package's unit and integration tests on `bun test`, and the suites in
-  `apps/web/e2e/` and `apps/offline/e2e/` on Playwright. Never add vitest. Start
+- Rerun the test files you're working on with `bun test <file>`. Leave `bun run test:related` to the
+  pre-push hook. For a new suite, name its files in the parallel run required by `project-testing`.
+  Leave folder, package and repo-wide runs to CI because unrelated tests can time out on a small
+  host. CI runs `bun run test`, `bun run build` and `bun run e2e` through turbo.
+- Run unit and integration tests in every JS and TS package with `bun test`. Run the suites in
+  `apps/web/e2e/` and `apps/offline/e2e/` with Playwright. Never add vitest. Start
   `bun run pg:test-container:start` before a postgres-backed suite.
 - CI fails a run when any `bun test` test takes longer than 5 s, whatever timeout the test sets. On
   CI each package's `bun test` writes a JUnit report, and `bun run test:check-slow` reads every
@@ -208,7 +209,7 @@ Repo scripts:
 - The `bun run qa:*` scripts drive manual QA: a QA account, the verification inbox, a debug Chrome,
   and a cold fleet. `docs/runbooks/qa.md` covers them.
 
-## Error handling for old packages
+## Error handling in legacy packages
 
 - In a procedure handler, throw only its typed `opts.errors.*` constructors or `invariant()`. Add no
   try/catch for logging or reporting to a handler, because the central `onError` interceptor in
@@ -260,7 +261,7 @@ metrics that make it observable.
   already happened, such as a service response, a worker broadcast or a completed client transition,
   never for an intent.
 
-## Env files for old packages
+## Environment files for legacy packages
 
 A service's env contract is the `envShape` it passes to `createService`, merged with the shared
 `baseEnvSchema` and validated against `process.env` at boot.
@@ -276,7 +277,7 @@ A service's env contract is the `envShape` it passes to `createService`, merged 
   fails on any `op://` that is not exactly `op://<vault>/<item>/<field>`, each segment of letters,
   digits, `_`, `.` and `-`, so a name with a space and a field under a section both fail.
 
-## Deploys for old packages
+## Legacy package deployments
 
 `bun run deploy` drives every Fly rollout from `deploy.config.ts`, and `deploy verify` checks that
 the apps a run deployed are online and current.
