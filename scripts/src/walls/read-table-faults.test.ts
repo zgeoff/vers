@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import { fileShapes } from '@vers/sqlite';
+import { gameShape } from '@vers/game-tables';
 import { readTableFaults } from './read-table-faults';
 
 test('it checks migrated names in SQLite and leaves process alone', () => {
   const faults = readTableFaults({
-    ...fileShapes.game,
+    ...gameShape,
     migrations: [
       {
         number: 1,
@@ -31,7 +31,7 @@ test('it checks migrated names in SQLite and leaves process alone', () => {
 
 test('it attributes a recreated table to the replacing migration', () => {
   const faults = readTableFaults({
-    ...fileShapes.game,
+    ...gameShape,
     migrations: [
       {
         number: 1,
@@ -52,4 +52,15 @@ test('it attributes a recreated table to the replacing migration', () => {
   });
 
   expect(faults).toStrictEqual(['ledger_rows']);
+});
+
+test('it refuses a migration that returns a promise through the instrumentation', () => {
+  const migration = { number: 1, name: 'play-test', up: (): unknown => Promise.resolve() };
+
+  expect(() =>
+    readTableFaults({
+      ...gameShape,
+      migrations: [migration],
+    }),
+  ).toThrow('synchronously');
 });

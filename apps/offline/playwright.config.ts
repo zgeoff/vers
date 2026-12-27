@@ -19,9 +19,15 @@ export default defineConfig({
     { name: 'firefox', use: { browserName: 'firefox' } },
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
-  webServer: {
-    command:
-      'bun run build && bun build ../../testing/sqlite-test/src/sqlite-worker.ts --outdir=dist --target=browser && bun src/serve.ts',
-    url: baseURL,
-  },
+  webServer: [
+    {
+      command:
+        'bun run build && bun build ../../testing/sqlite-test/src/sqlite-worker.ts --outdir=dist --target=browser && bun src/serve.ts',
+      url: baseURL,
+    },
+    {
+      command: 'bun run --cwd ../../testing/sqlite-test trial',
+      url: 'http://127.0.0.1:43168/trial.html',
+    },
+  ],
 });

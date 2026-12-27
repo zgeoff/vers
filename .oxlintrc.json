@@ -134,6 +134,18 @@
             "apps/web/src/shared/screens.generated.ts"
           ],
           "screenList": ["apps/web/screens", "apps/web/src/shared/screens.generated.ts"],
+          "playRows": ["libs/game-tables/play", "libs/game-tables/src/play.generated.ts"],
+          "ledgerRows": ["libs/game-tables/ledger", "libs/game-tables/src/ledger.generated.ts"],
+          "reportsRows": ["libs/game-tables/reports", "libs/game-tables/src/reports.generated.ts"],
+          "accountsRows": [
+            "libs/accounts-tables/accounts",
+            "libs/accounts-tables/src/accounts.generated.ts"
+          ],
+          "featureRows": [
+            "libs/features-tables/feature",
+            "libs/features-tables/src/feature.generated.ts"
+          ],
+          "deviceRows": ["libs/save-tables/device", "libs/save-tables/src/device.generated.ts"],
           "sqlite": ["libs/sqlite/**"],
           "bunEngine": ["adapters/sqlite-bun/**"],
           "browserEngine": ["adapters/sqlite-browser/**"],
@@ -509,6 +521,48 @@
               "modules/play/src/types.ts"
             ],
             "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 6",
+            "from": ["all"],
+            "to": ["playRows"],
+            "ignore": ["modules/play/**"],
+            "reason": "Only the table owner can import its generated rows."
+          },
+          {
+            "name": "wall 6",
+            "from": ["all"],
+            "to": ["ledgerRows"],
+            "ignore": ["modules/ownership/ledger/**"],
+            "reason": "Only the table owner can import its generated rows."
+          },
+          {
+            "name": "wall 6",
+            "from": ["all"],
+            "to": ["reportsRows"],
+            "ignore": ["modules/play/**"],
+            "reason": "Only the table owner can import its generated rows."
+          },
+          {
+            "name": "wall 6",
+            "from": ["all"],
+            "to": ["accountsRows"],
+            "ignore": ["modules/accounts/**"],
+            "reason": "Only the table owner can import its generated rows."
+          },
+          {
+            "name": "wall 6",
+            "from": ["all"],
+            "to": ["featureRows"],
+            "ignore": ["modules/solo/feature/**"],
+            "reason": "Only the table owner can import its generated rows."
+          },
+          {
+            "name": "wall 6",
+            "from": ["all"],
+            "to": ["deviceRows"],
+            "ignore": ["modules/device/**"],
+            "reason": "Only the table owner can import its generated rows."
           }
         ],
         "modules": [

@@ -1,13 +1,7 @@
 import { openFile } from '@vers/sqlite';
-import type { FileShape } from '@vers/sqlite';
+import type { Engine, FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
-
-const owners = {
-  'game.db': ['play', 'ledger', 'reports'],
-  'features.db': ['feature'],
-  'accounts.db': ['accounts'],
-  'save.db': ['device'],
-};
+import { owners } from '../sqlite/constants';
 
 export function readTableFaults(shape: FileShape) {
   const engine = openBunEngine(':memory:');
@@ -32,7 +26,9 @@ export function readTableFaults(shape: FileShape) {
           (name) => migration.name === name || migration.name.startsWith(`${name}-`),
         );
 
-        migration.up((sql, values) => {
+        const up: (query: Engine['all']) => unknown = migration.up;
+
+        const result = up((sql, values) => {
           const before = new Set(readTables());
 
           const rows = all(sql, values);
@@ -45,6 +41,8 @@ export function readTableFaults(shape: FileShape) {
 
           return rows;
         });
+
+        return result;
       },
     })),
   });

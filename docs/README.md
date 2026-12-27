@@ -53,6 +53,8 @@ What is designed and not built yet.
 
 Procedures an operator or an agent runs by hand.
 
+- [SQLite trials](./runbooks/sqlite-trials.md) — measure forced writes and check recovery on Fly and
+  in Safari
 - [Provisioning](./runbooks/provisioning.md) — stand the Fly fleet, the Neon project, and agent
   database access up from nothing, and tear them down
 - [Infra](./runbooks/infra.md) — the vers-infra Pulumi program's resource sets, credentials, setup,

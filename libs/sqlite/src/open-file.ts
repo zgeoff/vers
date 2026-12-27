@@ -1,4 +1,4 @@
-import { toRows } from '@zgeoff/std';
+import { ignoreRejection, toRows } from '@zgeoff/std';
 import type { Compilable } from 'kysely';
 import invariant from 'tiny-invariant';
 import { checkValues } from './check-values';
@@ -9,6 +9,10 @@ export function openFile(engine: Engine, shape: FileShape): OpenedFile {
   const all = engine.all;
 
   try {
+    for (const [index, migration] of shape.migrations.entries()) {
+      invariant(migration.number === index + 1, 'Expected consecutive SQLite migrations');
+    }
+
     const result = withTransaction(engine, () => claimFile(engine, shape));
 
     if (result.kind !== 'claimed') {
@@ -17,18 +21,15 @@ export function openFile(engine: Engine, shape: FileShape): OpenedFile {
       return result;
     }
 
-    for (const [index, migration] of shape.migrations.entries()) {
-      invariant(migration.number === index + 1);
-
-      if (index < result.version) {
-        continue;
-      }
-
+    for (const migration of shape.migrations.slice(result.version)) {
       withTransaction(engine, () => {
         checkProcess(engine, result.number);
 
-        migration.up(all);
+        // TypeScript allows a promise-returning function where the callback returns void.
+        const up: (query: Engine['all']) => unknown = migration.up;
+        const answer = up(all);
 
+        checkSynchronous(answer);
         invariant(all('PRAGMA foreign_key_check', []).length === 0);
         all(`PRAGMA user_version=${migration.number}`, []);
       });
@@ -49,14 +50,7 @@ function withTransaction<Value>(engine: Engine, work: () => Value): Value {
   try {
     const answer = work();
 
-    if (
-      answer !== null &&
-      (typeof answer === 'object' || typeof answer === 'function') &&
-      'then' in answer &&
-      typeof answer.then === 'function'
-    ) {
-      throw new TypeError('A SQLite transaction must finish synchronously');
-    }
+    checkSynchronous(answer);
 
     engine.all('COMMIT', []);
 
@@ -72,6 +66,24 @@ function withTransaction<Value>(engine: Engine, work: () => Value): Value {
   }
 }
 
+function checkSynchronous(answer: unknown) {
+  if (
+    answer !== null &&
+    (typeof answer === 'object' || typeof answer === 'function') &&
+    'then' in answer &&
+    typeof answer.then === 'function'
+  ) {
+    if (answer instanceof Promise) {
+      ignoreRejection(
+        answer,
+        'The caller receives the synchronous refusal and the transaction rolls back',
+      );
+    }
+
+    throw new TypeError('A SQLite transaction must finish synchronously');
+  }
+}
+
 function claimFile(engine: Engine, shape: FileShape) {
   const all = engine.all;
   const id = all('PRAGMA application_id', [])[0]?.['application_id'];
@@ -79,7 +91,7 @@ function claimFile(engine: Engine, shape: FileShape) {
 
   invariant(typeof version === 'number');
 
-  if (id !== 0 && id !== shape.applicationID) {
+  if (version < 0 || (id === 0 && version !== 0) || (id !== 0 && id !== shape.applicationID)) {
     return { kind: 'wrong-file' } as const;
   }
 

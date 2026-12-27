@@ -9,6 +9,8 @@
   "dependencies": {
     "@vers/caller": "workspace:*",
     "@vers/feature": "workspace:*",
+    "@vers/features-tables": "workspace:*",
+    "@vers/game-tables": "workspace:*",
     "@vers/keys-saved": "workspace:*",
     "@vers/link-worker": "workspace:*",
     "@vers/play": "workspace:*",

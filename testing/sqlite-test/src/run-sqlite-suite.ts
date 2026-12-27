@@ -1,16 +1,11 @@
-import {
-  ReplacedError,
-  StorageError,
-  checkValues,
-  createQueries,
-  fileShapes,
-  openFile,
-} from '@vers/sqlite';
+import { featuresShape } from '@vers/features-tables';
+import { gameShape } from '@vers/game-tables';
+import { ReplacedError, StorageError, checkValues, createQueries, openFile } from '@vers/sqlite';
 import type { Engine, FileShape } from '@vers/sqlite';
 
 export function runSQLiteSuite(open: () => Engine) {
   const engine = open();
-  const shape = fileShapes.game;
+  const shape = { ...gameShape, migrations: [] };
   let full = false;
 
   const shared: Engine = {
@@ -25,6 +20,12 @@ export function runSQLiteSuite(open: () => Engine) {
   };
 
   try {
+    engine.all('PRAGMA user_version=1', []);
+
+    check(openFile(shared, shape).kind === 'wrong-file', 'unmarked future version');
+
+    engine.all('PRAGMA user_version=0', []);
+
     const first = openFile(shared, shape);
 
     check(first.kind === 'opened', 'initial open');
@@ -92,7 +93,13 @@ export function runSQLiteSuite(open: () => Engine) {
     full = false;
 
     check(file.run((tx) => tx.all(read)[0]?.number) === 1, 'rollback');
-    check(openFile(shared, fileShapes.features).kind === 'wrong-file', 'wrong file');
+    check(openFile(shared, featuresShape).kind === 'wrong-file', 'wrong file');
+
+    engine.all('PRAGMA user_version=-1', []);
+
+    check(openFile(shared, shape).kind === 'wrong-file', 'negative schema number');
+
+    engine.all('PRAGMA user_version=0', []);
 
     const migration: FileShape = {
       ...shape,
@@ -119,6 +126,108 @@ export function runSQLiteSuite(open: () => Engine) {
 
     check(next.kind === 'opened' && next.file.processNumber === 3, 'migration');
     check(openFile(shared, shape).kind === 'newer', 'future version');
+
+    engine.all('PRAGMA foreign_keys=OFF', []);
+
+    const upgrade: FileShape = {
+      ...shape,
+      migrations: [
+        {
+          number: 1,
+          name: 'committed',
+          up: () => {
+            throw new Error('ran twice');
+          },
+        },
+        {
+          number: 2,
+          name: 'parent',
+          up: (all) => {
+            all('CREATE TABLE parent(id INTEGER PRIMARY KEY) STRICT', []);
+            all('INSERT INTO parent VALUES (1)', []);
+          },
+        },
+        {
+          number: 3,
+          name: 'child',
+          up: (all) => {
+            all('CREATE TABLE child(id INTEGER REFERENCES parent(id)) STRICT', []);
+            all('INSERT INTO child VALUES (2)', []);
+          },
+        },
+      ],
+    };
+
+    checkThrows(() => openFile(shared, upgrade));
+
+    check(
+      engine.all('PRAGMA user_version', [])[0]?.['user_version'] === 2,
+      'kept earlier migration',
+    );
+
+    check(
+      engine.all("SELECT name FROM sqlite_schema WHERE name='child'", []).length === 0,
+      'rolled back DDL',
+    );
+
+    const retry = openFile(shared, {
+      ...shape,
+      migrations: [
+        ...upgrade.migrations.slice(0, 2),
+        {
+          number: 3,
+          name: 'child',
+          up: (all) => {
+            all('CREATE TABLE child(id INTEGER REFERENCES parent(id)) STRICT', []);
+            all('INSERT INTO child SELECT id FROM parent', []);
+          },
+        },
+      ],
+    });
+
+    check(retry.kind === 'opened', 'resume migration');
+    check(engine.all('SELECT id FROM child', [])[0]?.['id'] === 1, 'kept earlier data');
+    checkThrows(() => engine.all('INSERT INTO child VALUES (2)', []));
+
+    engine.all('PRAGMA foreign_keys=OFF', []);
+
+    const asynchronous = {
+      number: 4,
+      name: 'async',
+      up: (all: Engine['all']): unknown => {
+        all('INSERT INTO child VALUES (2)', []);
+
+        return Promise.reject(new Error('late failure'));
+      },
+    };
+
+    checkThrows(
+      () =>
+        openFile(shared, {
+          ...upgrade,
+          migrations: [...upgrade.migrations, asynchronous],
+        }),
+      TypeError,
+    );
+
+    check(
+      engine.all('PRAGMA user_version', [])[0]?.['user_version'] === 3,
+      'synchronous migrations',
+    );
+
+    const before = engine.all('SELECT number FROM process', [])[0]?.['number'];
+
+    checkThrows(() =>
+      openFile(shared, {
+        ...upgrade,
+        migrations: [...upgrade.migrations, { number: 5, name: 'gap', up: () => {} }],
+      }),
+    );
+
+    check(
+      engine.all('SELECT number FROM process', [])[0]?.['number'] === before,
+      'validate before claiming',
+    );
 
     return 'passed';
   } finally {

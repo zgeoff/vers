@@ -29,6 +29,12 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
     "import { AsyncLocalStorage } from 'node:async_hooks'; export const storage = new AsyncLocalStorage();";
 
   const plants = {
+    'modules/play/src/foreign.ts': "import type {LedgerTables} from '@vers/game-tables/ledger'",
+    'modules/solo/quest/src/rows.ts':
+      "export * from '../../../../libs/features-tables/src/feature.generated'",
+    'modules/ownership/ledger/src/own.ts':
+      "import type {LedgerTables} from '@vers/game-tables/ledger'",
+    'libs/features-tables/src/feature.generated.ts': 'export type FeatureTables = {}',
     'apps/web/src/start-planted.ts': "import './server/env'",
     'apps/web/src/server.ts': "import './server/env'",
     'apps/web/src/server/env.ts': 'export const env = {}',
@@ -79,6 +85,8 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
   }
 
   for (const path of [
+    'libs/game-tables',
+    'libs/features-tables',
     'modules/solo/quest',
     'modules/solo/shop',
     'modules/simulation/item',
@@ -112,6 +120,13 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
 
   const diagnostic = z.object({ filename: z.string(), message: z.string(), code: z.string() });
   const report = z.object({ diagnostics: z.array(diagnostic) }).parse(JSON.parse(output));
+
+  expect(
+    report.diagnostics
+      .filter((entry) => entry.message.includes('table owner'))
+      .map((entry) => entry.filename)
+      .toSorted(),
+  ).toStrictEqual(['modules/play/src/foreign.ts', 'modules/solo/quest/src/rows.ts']);
 
   const oldImports = report.diagnostics.filter(
     (entry) =>

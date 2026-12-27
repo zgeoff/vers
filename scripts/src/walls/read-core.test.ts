@@ -201,3 +201,19 @@ test('it asks the owner about a replacement FightEvent arm at the same union siz
     ],
   });
 });
+
+test('it inventories the exported generated rows of a tables package', async () => {
+  const ctx = setupTest();
+
+  ctx.write(
+    'modules/game-tables/package.json',
+    JSON.stringify({ exports: { '.': './src/index.ts', './play': './src/play.generated.ts' } }),
+  );
+
+  ctx.write('modules/game-tables/src/index.ts', 'export {}');
+  ctx.write('modules/game-tables/src/play.generated.ts', 'export type PlayTables = object;');
+
+  const result = await readCore(['modules/game-tables'], [], ctx.root);
+
+  expect(result.types).toMatchObject({ 'game-tables/PlayTables': 'generated' });
+});

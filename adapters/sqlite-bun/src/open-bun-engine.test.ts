@@ -78,7 +78,7 @@ test.each([
   ['PRAGMA application_id=1', 'wrong-file'],
   ['CREATE TABLE sqliteX(value TEXT) STRICT', 'wrong-file'],
   ['CREATE TABLE other(value TEXT) STRICT', 'wrong-file'],
-  ['PRAGMA user_version=8', 'newer'],
+  ['PRAGMA user_version=8', 'wrong-file'],
 ] as const)('it refuses %s', (statement, kind) => {
   const ctx = setupTest();
   const engine = openBunEngine(ctx.path);
@@ -92,4 +92,21 @@ test('it reports failure to open a file as a storage error', () => {
   const ctx = setupTest();
 
   expect(() => openBunEngine(join(ctx.path, 'missing.db'))).toThrow(StorageError);
+});
+
+test('it reports a future version on a file that belongs to this game', () => {
+  const ctx = setupTest();
+  const first = openFile(openBunEngine(ctx.path), ctx.shape);
+
+  if (first.kind !== 'opened') {
+    throw new Error('Expected open file');
+  }
+
+  first.file.close();
+
+  const engine = openBunEngine(ctx.path);
+
+  engine.all('PRAGMA user_version=8', []);
+
+  expect(openFile(engine, ctx.shape)).toStrictEqual({ kind: 'newer', version: 8, newest: 0 });
 });

@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { basename, dirname, join } from 'node:path';
-import { fileShapes } from '@vers/sqlite';
 import { format } from 'oxfmt';
 import { z } from 'zod';
+import { fileShapes } from '../sqlite/constants';
 import { buildLists } from './build-lists';
 import { checkWalls } from './check-walls';
 import { compareCore, enforcementPath } from './compare-core';
