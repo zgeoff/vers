@@ -81,11 +81,13 @@ export async function runWalls(args: Array<string>) {
       walls.core.includes(path),
   );
 
-  const files = packages.flatMap((path) => listSources(path)).filter((file) => !excluded(file));
+  const readWorkspace = () => {
+    const files = packages.flatMap((path) => listSources(path)).filter((file) => !excluded(file));
 
-  const result = await readCore(core, folders, process.cwd(), files);
+    return readCore(core, folders, process.cwd(), files);
+  };
 
-  const next = { ...walls, core, types: result.types };
+  let result = await readWorkspace();
 
   if (args[0] === '--compare') {
     const ref = args[1] ?? 'main';
@@ -138,12 +140,16 @@ export async function runWalls(args: Array<string>) {
         }
       : undefined;
 
-    const comparison = compareCore(old, next, {
-      changed,
-      added,
-      enforcement,
-      ...(registration && { registration }),
-    });
+    const comparison = compareCore(
+      old,
+      { ...walls, core, types: result.types },
+      {
+        changed,
+        added,
+        enforcement,
+        ...(registration && { registration }),
+      },
+    );
 
     console.log(JSON.stringify(comparison, null, 2));
 
@@ -187,9 +193,17 @@ export async function runWalls(args: Array<string>) {
   }
 
   if (writing) {
+    const changed = Object.entries(expected).some(([path, source]) => readText(path) !== source);
+
     for (const [path, source] of Object.entries(expected)) {
       writeFileSync(path, source);
     }
+
+    if (changed) {
+      result = await readWorkspace();
+    }
+
+    const next = { ...walls, core, types: result.types };
 
     const inventory = await format('walls.json', JSON.stringify(next), { printWidth: 100 });
 

@@ -261,6 +261,79 @@ test('it plays a planted effect example and refuses an effect and stat that chan
   expect(wrong.errors).toContain('check 5 — unexpected is outside the approved packages.');
 });
 
+test.each([
+  { name: 'overkill', damage: [45_000, 50_000], enemies: 1 },
+  { name: 'middle swap', damage: [0, 100_000, 20_000, 100_000, 0], enemies: 2 },
+])('it keeps active effects in ID order for $name', async (row) => {
+  const ctx = setupTest();
+  const names = ['alpha', 'beta', 'charlie', 'delta', 'echo'];
+  const lines = row.damage.map((amount, index) => ({ stat: `${names[index]}/damage`, amount }));
+
+  const wave = Array.from({ length: row.enemies }, () => ({
+    kind: 'wolf',
+    lines: [{ stat: 'fight/life', amount: -10_000 }],
+  }));
+
+  mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
+
+  symlinkSync(
+    join(ctx.repo, 'modules/simulation/fight'),
+    join(ctx.root, 'node_modules/@vers/fight'),
+  );
+
+  for (const name of names.slice(0, lines.length)) {
+    const folder = `modules/simulation/${name}`;
+
+    ctx.write(
+      `${folder}/package.json`,
+      JSON.stringify({
+        name: `@vers/${name}`,
+        dependencies: { '@vers/fight': 'workspace:*' },
+      }),
+    );
+
+    ctx.write(
+      `${folder}/src/index.ts`,
+      `
+      import { defineEffect } from '@vers/fight';
+      export function create${name.charAt(0).toUpperCase()}${name.slice(1)}() {
+        return defineEffect({
+          id: '${name}', stats: ['${name}/damage'], start: 0,
+          react(state, event, view) {
+            if (view.self !== 'wave-0-enemy-0') return null;
+            if (event.kind === 'wave-started') return { state, wakeAfterUs: 100 };
+            if (event.kind !== 'woke') return null;
+            const amountMilli = view.readStat('avatar-0', '${name}/damage');
+            if (!amountMilli) return null;
+            const to = amountMilli === 20000 ? 'wave-0-enemy-1' : view.self;
+            return { state, moves: [{ kind: 'hurt', by: view.self, to, amountMilli }] };
+          },
+        });
+      }
+    `,
+    );
+
+    ctx.write(
+      `${folder}/src/examples.ts`,
+      `
+      import { buildExampleFight } from '@vers/fight';
+      export function examples() {
+        return [
+          buildExampleFight({ name: 'alone', avatar: [{ stat: '${name}/damage', amount: 100000 }],
+            waves: [[{ kind: 'wolf', lines: [] }]] }),
+          buildExampleFight({ name: '${row.name}', avatar: ${JSON.stringify(lines)},
+            waves: [${JSON.stringify(wave)}] }),
+        ];
+      }
+    `,
+    );
+  }
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({ code: 0, errors: '' });
+});
+
 test('it accepts the five production offline imports and dayLimitMs alone', async () => {
   const ctx = setupTest();
 
@@ -401,5 +474,21 @@ test('it refuses a nested pick of the real Item and accepts the real deliver inp
     code: 1,
     errors:
       'check 7 — accounts/PageCalls.send.input.payload.offer.affixes[] takes state. Send choices and IDs only.\n',
+  });
+});
+
+test('it checks the rewritten effect list and still rejects undeclared type imports', async () => {
+  const ctx = setupTest();
+  const folder = 'modules/simulation/rules/src';
+
+  ctx.write(`${folder}/effects.generated.ts`, "import { createFlame } from '@vers/flame';");
+  ctx.write(`${folder}/index.ts`, "import type { Wire } from '@vers/flame';");
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors:
+      'check 5 — Declare @vers/flame for modules/simulation/rules/src/index.ts in package.json.\n',
   });
 });
