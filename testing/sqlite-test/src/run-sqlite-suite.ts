@@ -20,6 +20,28 @@ export function runSQLiteSuite(open: () => Engine) {
   };
 
   try {
+    check(engine.all('SELECT 1 AS [a;b]', [])[0]?.['a;b'] === 1, 'bracketed identifier');
+    checkThrows(() => engine.all('SELECT 1\0; SELECT 2', []), TypeError);
+    checkThrows(() => engine.all("SELECT $name('); SELECT 'x'", [1]), TypeError);
+    check(engine.all('; SELECT 1 AS n;;\uFEFF', [])[0]?.['n'] === 1, 'empty delimiters');
+    check(engine.all('SELECT $x(a) AS n', [4])[0]?.['n'] === 4, 'parameter suffix');
+
+    checkThrows(
+      () =>
+        engine.all(
+          'CREATE TABLE play_probe(id INTEGER PRIMARY KEY) STRICT; INSERT INTO play_probe VALUES (42)',
+          [],
+        ),
+      TypeError,
+    );
+
+    check(
+      engine.all("SELECT name FROM sqlite_schema WHERE name='play_probe'", []).length === 0,
+      'no partial create',
+    );
+
+    checkThrows(() => engine.all(' -- ;\n /* ; */ ', []), TypeError);
+
     engine.all('PRAGMA user_version=1', []);
 
     check(openFile(shared, shape).kind === 'wrong-file', 'unmarked future version');
@@ -227,6 +249,71 @@ export function runSQLiteSuite(open: () => Engine) {
     check(
       engine.all('SELECT number FROM process', [])[0]?.['number'] === before,
       'validate before claiming',
+    );
+
+    const create = 'CREATE TABLE play_probe(id INTEGER PRIMARY KEY) STRICT';
+    const insert = 'INSERT INTO play_probe VALUES (42)';
+
+    const migrate = (up: FileShape['migrations'][number]['up']) =>
+      openFile(shared, {
+        ...shape,
+        migrations: [...upgrade.migrations, { number: 4, name: 'probe', up }],
+      });
+
+    checkThrows(
+      () =>
+        migrate((all) => {
+          all('DELETE FROM child', []);
+          all(`${create}; /* ; */ -- ;\n${insert}`, []);
+        }),
+      TypeError,
+    );
+
+    check(engine.all('PRAGMA user_version', [])[0]?.['user_version'] === 3, 'batch version');
+    check(engine.all('SELECT id FROM child', [])[0]?.['id'] === 1, 'batch rollback');
+
+    const corrected = migrate((all) => {
+      all(`${create}; -- ;`, []);
+      all(`${insert}; /* ; */`, []);
+    });
+
+    check(corrected.kind === 'opened', 'retry separate statements');
+
+    engine.all('CREATE TABLE play_archive$x(id INT) STRICT', []);
+
+    const trigger = `CREATE TRIGGER archive AFTER INSERT ON play_probe BEGIN
+      INSERT INTO play_archive$x VALUES (new.id);
+      UPDATE play_archive$x SET id=id+1;
+    END;`;
+
+    checkThrows(() => engine.all(`${trigger} INSERT INTO play_probe VALUES (9)`, []), TypeError);
+
+    engine.all(trigger, []);
+    engine.all('INSERT INTO play_probe VALUES (9)', []);
+
+    check(engine.all('SELECT id FROM play_archive$x', [])[0]?.['id'] === 10, 'trigger body');
+    check(engine.all('PRAGMA user_version', [])[0]?.['user_version'] === 4, 'retry version');
+    check(engine.all('SELECT id FROM play_probe WHERE id=42', [])[0]?.['id'] === 42, 'retry data');
+
+    check(
+      engine.all(`SELECT 'it''s;ok' AS "a;""b" /* ; */; -- ;`, [])[0]?.['a;"b'] === "it's;ok",
+      'quoted separators',
+    );
+
+    engine.all(
+      'CREATE TABLE play_defaults(payload TEXT NOT NULL DEFAULT (CAST(NULL AS TEXT)), n INT NOT NULL DEFAULT 3) STRICT',
+      [],
+    );
+
+    engine.all("CREATE TABLE play_invalid(n INT NOT NULL DEFAULT 'abc') STRICT", []);
+
+    checkThrows(() => engine.all('INSERT INTO play_invalid DEFAULT VALUES', []));
+    checkThrows(() => engine.all('INSERT INTO play_defaults DEFAULT VALUES', []));
+
+    check(
+      engine.all("INSERT INTO play_defaults(payload) VALUES ('ok') RETURNING n", [])[0]?.['n'] ===
+        3,
+      'literal default',
     );
 
     return 'passed';

@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite';
-import { StorageError, checkValues } from '@vers/sqlite';
+import { StorageError, checkStatement, checkValues } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 import { z } from 'zod';
 
@@ -15,6 +15,7 @@ export function openBunEngine(path: string): Engine {
   }
 
   const all: Engine['all'] = (sql, values) => {
+    checkStatement(sql);
     checkValues(values);
 
     try {

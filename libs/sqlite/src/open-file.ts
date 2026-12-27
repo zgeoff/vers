@@ -138,7 +138,7 @@ function createFile(engine: Engine, processNumber: number): SQLiteFile {
   const readRows = <Row>(query: Compilable<Row>, selectOnly: boolean) => {
     const compiled = query.compile();
 
-    if ((selectOnly && compiled.query.kind !== 'SelectQueryNode') || hasSeparator(compiled.sql)) {
+    if (selectOnly && compiled.query.kind !== 'SelectQueryNode') {
       throw new TypeError('Expected one select');
     }
 
@@ -181,18 +181,4 @@ function createFile(engine: Engine, processNumber: number): SQLiteFile {
       }
     },
   };
-}
-
-// SQLite permits doubled quotes inside a quoted string or identifier.
-function hasSeparator(sql: string) {
-  const tokens =
-    /'(?:''|[^'])*'|"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|;/gu;
-
-  for (const token of sql.matchAll(tokens)) {
-    if (token[0] === ';') {
-      return true;
-    }
-  }
-
-  return false;
 }
