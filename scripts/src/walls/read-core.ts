@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import invariant from 'tiny-invariant';
 import { isStringLiteralLikeNode } from 'typescript/unstable/ast';
@@ -35,12 +36,18 @@ export async function readCore(
         exportsByFeature.set(folder, exports.values);
 
         if (!folder.startsWith('modules/simulation/')) {
-          const contract = await readExports(project, resolve(root, folder), 'contract');
+          const contract = await readExports(project, resolve(root, folder), 'contract', true);
 
           all.push(...contract.types.filter((entry) => entry.contract));
         }
       } else {
         all.push(...exports.types);
+
+        if (core.includes(folder) && existsSync(resolve(root, folder, 'src/contract.ts'))) {
+          const contract = await readExports(project, resolve(root, folder), 'contract');
+
+          all.push(...listContractExports(exports.types, contract.types));
+        }
       }
     }
 
@@ -58,7 +65,7 @@ export async function readCore(
         entry.type.isUnionType() ||
         entry.type.isIntersectionType()
       ) {
-        names.set(entry.type.id, entry.path.split('/')[1] ?? entry.path);
+        names.set(entry.type.id, entry.path.slice(entry.path.indexOf('/') + 1));
       }
     }
 
@@ -98,7 +105,7 @@ export async function readCore(
   }
 }
 
-async function readExports(project: Project, folder: string, file: string) {
+async function readExports(project: Project, folder: string, file: string, feature = false) {
   const source = await project.program.getSourceFile(resolve(folder, 'src', `${file}.ts`));
 
   invariant(source, `check 2: provide ${folder}/src/${file}.ts`);
@@ -141,9 +148,9 @@ async function readExports(project: Project, folder: string, file: string) {
     }
 
     types.push({
-      path: `${basename(folder)}/${file === 'contract' ? file : entry.name}`,
+      path: `${basename(folder)}/${feature ? file : entry.name}`,
       type,
-      contract: file === 'contract' && value,
+      contract: feature && value,
       generated: symbol.declarations.some((declaration) =>
         declaration.path.endsWith('.generated.ts'),
       ),
@@ -151,4 +158,22 @@ async function readExports(project: Project, folder: string, file: string) {
   }
 
   return { types, values };
+}
+
+function listContractExports(index: Array<PublicType>, contract: Array<PublicType>) {
+  const shared = new Map(index.map((entry) => [entry.path, entry.type.id]));
+
+  const entries: Array<PublicType> = [];
+
+  for (const entry of contract) {
+    const original = shared.get(entry.path);
+
+    if (original === undefined) {
+      entries.push(entry);
+    } else if (original !== entry.type.id) {
+      entries.push({ ...entry, path: entry.path.replace('/', '/contract/') });
+    }
+  }
+
+  return entries;
 }

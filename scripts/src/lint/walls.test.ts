@@ -29,11 +29,16 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
     "import { AsyncLocalStorage } from 'node:async_hooks'; export const storage = new AsyncLocalStorage();";
 
   const plants = {
+    'apps/web/src/start-planted.ts': "import './server/env'",
+    'apps/web/src/server.ts': "import './server/env'",
+    'apps/web/src/server/env.ts': 'export const env = {}',
     'adapters/telemetry-otel/src/trace/adapter-trace.ts': namedImport,
     'libs/service/service-utils/src/trace/service-trace.ts': namedImport,
     'modules/simulation/burn/src/scalar.ts': 'export const constant=Math.abs(-1)',
     'apps/offline/src/shadow.ts':
       "import {startGame} from '@vers/play';const start=startGame;{const start=()=>1;start()} const parts={dayLimitMs:1};start(parts)",
+    'apps/offline/src/second-value.ts':
+      "import {startGame} from '@vers/play';startGame({dayLimitMs:null,speed:2})",
     'apps/offline/src/namespace.ts':
       "import * as play from '@vers/play';play.startGame({dayLimitMs:5})",
     'modules/solo/quest/src/sibling.ts': "import '@vers/shop/contract'",
@@ -100,6 +105,18 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
   const diagnostic = z.object({ filename: z.string(), message: z.string(), code: z.string() });
   const report = z.object({ diagnostics: z.array(diagnostic) }).parse(JSON.parse(output));
 
+  const oldImports = report.diagnostics.filter(
+    (entry) =>
+      entry.code.includes('import-zones') &&
+      entry.message.includes('wall 1:') &&
+      entry.message.includes('apps/web/src/server/env') &&
+      entry.message.includes('old'),
+  );
+
+  expect(oldImports.map((entry) => entry.filename)).toStrictEqual([
+    'apps/web/src/start-planted.ts',
+  ]);
+
   for (const file of ['adapter-trace.ts', 'service-trace.ts']) {
     expect(
       report.diagnostics
@@ -120,6 +137,7 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
     ['alias.ts', 13],
     ['shadow.ts', 13],
     ['namespace.ts', 13],
+    ['second-value.ts', 13],
   ] as const) {
     expect(
       report.diagnostics

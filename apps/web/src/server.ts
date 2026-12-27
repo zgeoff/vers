@@ -3,6 +3,7 @@ import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/
 import { startMetricsExport, startTraceExport } from '@vers/service-utils/otel';
 import { staticMiddleware } from 'srvx/static';
 import { env } from './server/env';
+import { getClientIPAddress } from './server/get-client-ip-address';
 import { logger } from './server/logger';
 import { makeRateLimiter } from './server/make-rate-limiter';
 import { makeRequestLogger } from './server/make-request-logger';
@@ -47,7 +48,10 @@ const serverEntry = {
       redirectToHTTPS,
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
-      startForwarding(),
+      startForwarding(
+        { game: env.GAME_URL, accounts: env.ACCOUNTS_URL, features: env.FEATURES_URL },
+        getClientIPAddress,
+      ),
       makeUmamiProxy({ upstream: env.UMAMI_URL ?? null }),
       serveClientAssets,
 

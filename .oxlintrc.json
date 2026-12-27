@@ -86,7 +86,8 @@
             "testing/{client-test-utils,load-harness,mock-services,play-simulator,service-test-utils,test-utils}",
             "testing/{client-test-utils,load-harness,mock-services,play-simulator,service-test-utils,test-utils}/**",
             "apps/web/src/{lib,components,routes,server,mocks,test-utils}",
-            "apps/web/src/{lib,components,routes,server,mocks,test-utils}/**"
+            "apps/web/src/{lib,components,routes,server,mocks,test-utils}/**",
+            "apps/web/src/{client.tsx,router.tsx,server.ts,start-sentry-react.test.ts,start-sentry-react.ts,start.test.ts,start.ts}"
           ],
           "app": ["apps/*", "apps/*/**"],
           "service": ["services/*", "services/*/**"],
@@ -119,6 +120,7 @@
           "screen": ["apps/web/src/features/*", "apps/web/src/features/*/**"],
           "shared": ["apps/web/src/shared", "apps/web/src/shared/**"],
           "fight": ["apps/web/src/fight/**"],
+          "webSource": ["apps/web/src/**"],
           "web": ["apps/web/**"],
           "game": ["services/game/**"],
           "replayService": ["services/replay/**"],
@@ -162,8 +164,12 @@
         "edges": [
           {
             "name": "wall 1",
-            "from": ["new"],
+            "from": ["new", "webSource"],
             "to": ["old"],
+            "ignore": [
+              "apps/web/src/{lib,components,routes,server,mocks,test-utils}/**",
+              "apps/web/src/{client.tsx,router.tsx,server.ts,start-sentry-react.test.ts,start-sentry-react.ts,start.test.ts,start.ts}"
+            ],
             "allow": ["carried", "testing"],
             "reason": "Use the area's public contract or its start file."
           },

@@ -361,7 +361,7 @@ export interface PlayerCalls {
     player: Player,
     input: NamedAvatar,
   ) => Promise<{ kind: 'deleted' | 'name-differs' }>;
-  readonly createSignInNumber: (player: Player) => Promise<number>;
+  readonly createSignInNumber: (player: Player) => Promise<{ signInNumber: number }>;
   readonly takeDevice: (
     player: Player,
     input: TakeDeviceInput,

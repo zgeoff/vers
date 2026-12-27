@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileShapes } from '@vers/sqlite';
 import { format } from 'oxfmt';
 import { z } from 'zod';
@@ -32,7 +32,21 @@ const manifest = z.object({
 });
 
 export async function runWalls(args: Array<string>) {
-  const walls = schema.parse(JSON.parse(readFileSync('walls.json', 'utf8')));
+  const parsed = schema.safeParse(JSON.parse(readFileSync('walls.json', 'utf8')));
+
+  if (!parsed.success) {
+    if (
+      parsed.error.issues.some((issue) => issue.path[0] === 'offline' && issue.path[1] === 'values')
+    ) {
+      console.error('check 13 — Use only dayLimitMs: null as the offline value.');
+
+      return 1;
+    }
+
+    throw parsed.error;
+  }
+
+  const walls = parsed.data;
 
   const excluded = (path: string) =>
     walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`));
@@ -184,17 +198,19 @@ export async function runWalls(args: Array<string>) {
       ]);
 
       for (const specifier of specifiers) {
-        if (
-          specifier.startsWith('.') ||
-          isBuiltin(specifier) ||
-          specifier.startsWith('bun:') ||
-          specifier === 'bun'
-        ) {
+        if (isBuiltin(specifier) || specifier.startsWith('bun:') || specifier === 'bun') {
           continue;
         }
 
         const parts = specifier.startsWith('@') ? 2 : 1;
-        const name = specifier.split('/').slice(0, parts).join('/');
+
+        const name = specifier.startsWith('.')
+          ? resolveAdapter(full, specifier)
+          : specifier.split('/').slice(0, parts).join('/');
+
+        if (name === undefined || (specifier.startsWith('.') && name === pkg.name)) {
+          continue;
+        }
 
         if (!Object.hasOwn(declared, name)) {
           missing.push(`${name} for ${full}`);
@@ -272,4 +288,10 @@ function readGit(args: Array<string>) {
 
 function readText(path: string) {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
+
+function resolveAdapter(file: string, specifier: string) {
+  const [area, folder] = join(dirname(file), specifier).split('/');
+
+  return area === 'adapters' && folder !== undefined ? `@vers/${folder}` : undefined;
 }

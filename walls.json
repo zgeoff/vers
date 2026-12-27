@@ -936,7 +936,7 @@
     "play/PlayerCalls.createAvatar()~[too-many].most": "5",
     "play/PlayerCalls.createAvatar(0)": "Player",
     "play/PlayerCalls.createAvatar(1)": "CreateAvatarInput",
-    "play/PlayerCalls.createSignInNumber()~": "number",
+    "play/PlayerCalls.createSignInNumber()~.signInNumber": "number",
     "play/PlayerCalls.createSignInNumber(0)": "Player",
     "play/PlayerCalls.deleteAvatar()~.kind": "\"deleted\" | \"name-differs\"",
     "play/PlayerCalls.deleteAvatar(0)": "Player",
