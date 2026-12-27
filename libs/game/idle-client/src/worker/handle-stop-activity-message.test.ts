@@ -204,3 +204,23 @@ test('it ignores a stop naming an older activity than the live one', async () =>
 
   expect(intents).toStrictEqual([]);
 });
+
+test('it stops the live run when the stop names the run it chained on from', async () => {
+  const submitter = createStubSubmitter();
+  const context = createStubWorkerContext({ submitter });
+  const simulation = createSimulation();
+  const live = createMockActivityData({ predecessorActivityID: 'activity_ended' });
+
+  context.setSimulation(simulation);
+  context.setActivity(live);
+  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+
+  await handleStopActivityMessage(context, {
+    activityID: 'activity_ended',
+    avatarID: live.avatarID,
+  });
+
+  expect(simulation.activity).toBeNull();
+  expect(context.getActivity()).toBeNull();
+  expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(live.id);
+});
