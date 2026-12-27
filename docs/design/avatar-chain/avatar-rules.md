@@ -82,6 +82,10 @@ weapon's lines and skill. Keep these replaceable defaults inside the
 content field. Core tests supply their own defaults. In step 29, use
 [stored lines](./architecture.md#items-and-the-ledger) for equipped gear.
 
+The placeholder starting weapon attacks every 1,250 ms, as in the live game. Its base damage is
+fixed at 15,000 milli-damage, the midpoint of the live weapon's 10–20 damage roll. Individual fights
+can end differently than in the live game.
+
 ### One rule
 
 ```ts
