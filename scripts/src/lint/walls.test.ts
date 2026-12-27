@@ -42,6 +42,14 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
     'apps/offline/src/namespace.ts':
       "import * as play from '@vers/play';play.startGame({dayLimitMs:5})",
     'modules/solo/quest/src/sibling.ts': "import '@vers/shop/contract'",
+    'modules/simulation/burn/src/asserted.ts': 'const state=[] as string[];state.push("hit")',
+    'modules/simulation/burn/src/angle.ts': 'const state=<string[]>[];state.push("hit")',
+    'modules/simulation/burn/src/nonnull.ts': 'const state=([] as string[] | undefined)!',
+    'modules/simulation/burn/src/checked.ts':
+      'const state=[] satisfies Array<number>;state.push(1)',
+    'modules/simulation/burn/src/immutable.ts':
+      'export const count=(Math.abs(-1) as number) satisfies number',
+    'modules/simulation/rules/src/effects.generated.ts': 'export const effects = [] as const;',
     'modules/simulation/burn/src/state.ts': 'const state=Array.of(0);state.push(1)',
     'apps/offline/src/alias.ts':
       "import {startGame} from '@vers/play';const start=startGame;const parts={dayLimitMs:123};start(parts)",
@@ -130,6 +138,21 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
       (entry) => entry.filename.endsWith('scalar.ts') && entry.message.includes('wall 9'),
     ),
   ).toHaveLength(0);
+
+  expect(
+    report.diagnostics
+      .filter((entry) => entry.message.includes('wall 9 —'))
+      .map((entry) => entry.filename)
+      .filter((file) =>
+        /\/(?:angle|asserted|checked|effects\.generated|immutable|nonnull)\.ts$/u.test(file),
+      )
+      .toSorted(),
+  ).toStrictEqual([
+    'modules/simulation/burn/src/angle.ts',
+    'modules/simulation/burn/src/asserted.ts',
+    'modules/simulation/burn/src/checked.ts',
+    'modules/simulation/burn/src/nonnull.ts',
+  ]);
 
   for (const [file, wall] of [
     ['sibling.ts', 2],

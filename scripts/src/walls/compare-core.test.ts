@@ -136,3 +136,105 @@ test('it routes a disabled job and a strengthened rule to different reviewers', 
     ],
   });
 });
+
+test.each([
+  {
+    edit: 'remove push',
+    header: 'name: Main\non:',
+    lines: [
+      {
+        path: '.github/workflows/main.yml',
+        was: 'previous rule',
+        is: 'review enforcement',
+        asks: 'owner',
+      },
+    ],
+  },
+  { edit: 'unchanged', header: 'name: Main\non:\n  push: { branches: [main] }', lines: [] },
+  {
+    edit: 'rename workflow',
+    header: 'name: Main lint\non:\n  push: { branches: [main] }',
+    lines: [],
+  },
+])('it checks workflow triggers for owner review ($edit)', (scenario) => {
+  const path = '.github/workflows/main.yml';
+  const state = { core: [], old: [], outside: [], carried: [], types: {}, offline: null };
+
+  const rest = `  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+jobs:
+  walls:
+    steps:
+      - run: bun run walls`;
+
+  const was = `name: Main\non:\n  push: { branches: [main] }\n${rest}`;
+  const is = `${scenario.header}\n${rest}`;
+
+  const change = compareCore(state, state, {
+    changed: [path],
+    added: [],
+    enforcement: { [path]: { was, is } },
+  });
+
+  expect(change).toStrictEqual({
+    kind: 'core',
+    newFeatureFiles: [],
+    lines: scenario.lines,
+  });
+});
+
+test.each([
+  {
+    was: 'on: {push: {branches: [main], paths: [scripts/src/lint/**]}}',
+    is: 'on: {push: {paths: [scripts/src/lint/**], branches: [main]}}',
+  },
+  {
+    was: 'on: [push, workflow_dispatch]',
+    is: 'on: {push: {}, workflow_dispatch: {}}',
+  },
+])('it ignores equivalent trigger syntax for $was', (scenario) => {
+  const path = '.github/workflows/main.yml';
+  const state = { core: [], old: [], outside: [], carried: [], types: {}, offline: null };
+
+  const change = compareCore(state, state, {
+    changed: [path],
+    added: [],
+    enforcement: { [path]: scenario },
+  });
+
+  expect(change).toStrictEqual({ kind: 'core', newFeatureFiles: [], lines: [] });
+});
+
+test('it ignores a display name with a quoted key', () => {
+  const path = '.github/workflows/main.yml';
+  const state = { core: [], old: [], outside: [], carried: [], types: {}, offline: null };
+
+  const change = compareCore(state, state, {
+    changed: [path],
+    added: [],
+    enforcement: { [path]: { was: '"name": Main', is: '"name": Main lint' } },
+  });
+
+  expect(change).toStrictEqual({ kind: 'core', newFeatureFiles: [], lines: [] });
+});
+
+test('it asks the owner when a step loses the walls command through a YAML alias', () => {
+  const path = '.github/workflows/main.yml';
+  const state = { core: [], old: [], outside: [], carried: [], types: {}, offline: null };
+
+  const was =
+    'name: &command bun run walls\non: push\njobs:\n  test:\n    steps:\n      - run: *command';
+
+  const change = compareCore(state, state, {
+    changed: [path],
+    added: [],
+    enforcement: { [path]: { was, is: was.replace('bun run walls', 'echo skipped') } },
+  });
+
+  expect(change).toStrictEqual({
+    kind: 'core',
+    newFeatureFiles: [],
+    lines: [{ path, was: 'previous rule', is: 'review enforcement', asks: 'owner' }],
+  });
+});
