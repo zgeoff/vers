@@ -177,9 +177,9 @@ still gives its hash, and the file's own hash never changes.
 ## Remove the examples
 
 In [step 41](./architecture.md#how-the-rebuild-ends), run check 9 each night on a fresh copy for
-each example. Remove its tests and content with it. Use independent test content for the core. After
-each removal, start the services, pay XP for a test fight and check
-[what still works](./architecture.md#what-the-examples-prove).
+each example. Use independent test content for the core. After each removal, verify the updated
+registration with a clean `bun install --frozen-lockfile`. Start the services, pay XP for a test
+fight and check [what still works](./architecture.md#what-the-examples-prove).
 
 - Remove guilds, including their screens and registration. Have two players trade. Leave the market,
   combat, ledger and avatar lifecycle untouched.

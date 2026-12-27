@@ -27,19 +27,19 @@ when an example leaves them unused.
 | Members share state and permissions   | Create a guild, invite, decline or accept, list members, transfer leadership, leave and disband.         | Two players still trade. Combat and avatar creation and deletion still work. |
 | Reports reproduce a ranking           | Rank avatars on one XP board. Rebuild the same order from settled reports alone.                         | XP still settles and quests still count kills.                               |
 
-- **Equipment.** Define the weapon and body armour slots in replaceable content. Keep the layout and
-  fit rules outside the fight engine, ledger and replay. Pass the chosen skill and stat lines into
-  the [build](./avatar-rules.md#the-build). Both sides apply a change from the next stage.
+- **Equipment.** Define the weapon and body armour slots in replaceable content. Keep layout and fit
+  rules outside the fight engine, ledger and replay. Both sides use the chosen skill and
+  [stored stat lines](#items-and-the-ledger) from the next stage.
 - **Runs.** A break keeps the next stage available. Explicit abort ends the run. The next attempt
   starts at stage one. Keep completed rewards and pay each stage once.
-- **Online features.** Step 35 adds shared rows to the kit. Step 36 uses those rows for guild
-  membership in its own feature. Guilds and the market never import or call each other or share
-  data.
+- **Online features.** Step 35 adds shared rows to the kit. Step 36 uses the shared row interface
+  for separate guild rows. Guilds and the market never import or call each other or share data.
 
 ## How the rebuild ends
 
-- **Step 38** uses only test fixtures. Give two economies their own avatars, listings and scores.
-  Credit late play to its original economy. No item, gold, listing or score crosses between them.
+- **Step 38** tests [two economies](./avatars.md#its-economy) in fixtures only. Browse listings and
+  scores from both sides through the usual calls. Settle late play in the first after the second has
+  scored. No item, gold, listing or score crosses between them.
 - **Step 41** runs the [removal checks](./walls.md#remove-the-examples) nightly, including guilds
   and the market separately, a different slot layout and a fight without any placeholder items or
   quests.
@@ -190,9 +190,10 @@ type Item = {
 type Affix = { affix: Name; roll: number; line: StatLine };
 ```
 
-- **Store the stats when the item is made.** Keep each roll with its resolved line. A craft copies
-  the lines it keeps and resolves only the new modifier. Never reinterpret existing equipment when a
-  definition changes or disappears.
+- **In step 6**, store the base lines and each resolved affix line with its roll before the ledger
+  first saves items. Follow the [stored format rules](./switch.md#wiping-saved-avatars) for a change
+  to existing saves. A craft copies the lines it keeps and resolves only the new modifier. Never
+  reinterpret existing equipment when a definition changes or disappears.
 - **An item's ID, a hold's ID and a batch's key are each used once, ever.** A batch that was done
   gets its first answer when it is sent again. One that was refused can be tried again.
 - **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.

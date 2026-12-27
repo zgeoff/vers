@@ -18,9 +18,8 @@ flowchart LR
   C -->|"a batch"| L["ledger, in the game service"]
 ```
 
-[The walls](./walls.md#core-packages-and-feature-folders) say which files the folder holds. To add a
-feature, write those files and its screen, then run `bun run walls --write`. That command adds it to
-every list, so you change nothing else.
+Add the [feature files and screen](./walls.md#core-packages-and-feature-folders). Register the
+workspace dependencies and run `bun run walls --write`.
 
 ## The shop, as a whole feature
 
@@ -176,11 +175,13 @@ ledger can move goods, read its own holds and look up an item by ID.
 
 ### Shared rows online
 
-- In step 35, add shared rows to the kit. Scope them to the feature. Race 1,000 buyers for one
-  listing and require one sale. Then race a purchase against withdrawal and require one winner.
-- In step 36, give [guilds](./architecture.md#what-the-examples-prove) their own rows and
-  permissions. Compare both member lists after reopening. Declining grants no membership.
-  Transferring leadership revokes the former leader's powers.
+Before step 34, specify step 35's shared row interface in `trading.md`. Bind the kit's row
+operations to the online feature across callers. After a crash, rebuild listings from open holds.
+Require one sale among 1,000 buyers and one winner when a purchase races withdrawal.
+
+For step 36, define permissions in `guilds.md` first. Reuse those operations on separate guild rows.
+Check authority and update the roster in one transaction. Both players see the same members after
+reopening. Declining grants no membership. A former leader loses the leader's powers.
 
 ### The list and the link
 
@@ -323,15 +324,17 @@ interface FeatureScreen {
 
 1. Delete the feature's folder, screens, adapters, tests and content. Remove any joint folder that
    names it.
-2. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
+2. Remove the deleted packages from the manifests that register them. Refresh the lockfile with
+   `bun install`.
+3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
    lists. The name moves to `retired` beside `faucets`.
 
 At each start and every hour, the kit releases each retired feature's holds, then removes its rows
 and unread reports. Its faucet makes nothing. Never reuse a retired name because its keys and hold
 IDs stay used.
 
-The kit does the same every hour for each open hold whose owner was deleted. The feature then sees
-`hold-ended`, and drops its row. A feature that holds items also releases each hold whose terms
+The kit releases a deleted owner's holds every hour. The feature then sees `hold-ended`, and drops
+its row. A feature that holds items also releases each hold whose terms
 [a restore emptied](./ledger.md#constraints), and tells the owner to list it again.
 
 ## Tests
@@ -393,7 +396,6 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 
 ## Out of scope
 
-- The calls for listings, guild membership and ranking belong to their respective features.
 - Work at a set time, such as a listing that runs out.
 - Where the content of quests lives, which belongs to `content.md`, and the rest of the web app,
   which belongs to `web-app.md`.

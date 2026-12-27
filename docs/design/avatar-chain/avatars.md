@@ -42,6 +42,11 @@ interface ListedAvatar {
 
 The ledger refuses each move between two economies, so no feature asks which way an avatar plays.
 
+In step 38, assign two distinct trade economies in test fixtures through the ledger's `addAvatar` at
+creation. Leave the live table above and the player calls unchanged. Use the ledger account's
+immutable economy to scope listing creation and browsing. Group reported scores by the same
+assignment for each report's avatar in the trial. Never take an economy from the page.
+
 ## Constraints
 
 **Making:**
@@ -133,4 +138,3 @@ The ledger refuses each move between two economies, so no feature asks which way
 ## Out of scope
 
 - An avatar's class, which `avatar-build.md` adds to the form and to this call.
-- [Economy isolation in step 38](./architecture.md#how-the-rebuild-ends) needs only test fixtures.

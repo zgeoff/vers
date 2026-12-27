@@ -364,6 +364,9 @@ from [the engine](./engine.md#build-steps).
 
 ## Out of scope
 
-- Runs of more than one stage. Their design adds the `run` kind, and what is kept between stages.
+- Before step 33, define the saved continuation and the abort entry in `longer-runs.md`. An abort at
+  a break clears the continuation without closing a stage again. On a second device, test that a
+  break allows continuation and an abort requires a fresh run. Check completed rewards once in both
+  cases.
 - Entries for gear and passives. Whoever designs them settles how the game service states that an
   avatar may wear an item, and how a report learns what was worn.

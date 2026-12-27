@@ -114,10 +114,12 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   that the server had stored before then never counts, because its time is no later than when it
   landed.
 - Read gear as worn at stage start. Never query current holdings to interpret an old report.
-- In step 37, use the avatar's settled XP total after each stage as a play figure. A defeat can
-  lower the total. Rebuild the board from the same sequence of reports in tests, including late play
-  and ties. Keep ranking rules and [economy fixtures](./architecture.md#how-the-rebuild-ends)
-  outside the report contract.
+- Before step 37, define ties and late play in `ladders-and-seasons.md`. Use each avatar's settled
+  XP total after the stage as a play figure. The latest total replaces the previous one, even after
+  a loss.
+- Start the board before the first test fight. Capture its input reports in the test before pruning.
+  Replay them into an empty board and compare the order and scores, including a dormant avatar, a
+  tie, a defeat and late play. Leave production retention unchanged.
 
 **Copying from the game:**
 
