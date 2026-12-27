@@ -3,6 +3,7 @@ import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/
 import { startMetricsExport, startTraceExport } from '@vers/service-utils/otel';
 import { staticMiddleware } from 'srvx/static';
 import { env } from './server/env';
+import { getClientIPAddress } from './server/get-client-ip-address';
 import { logger } from './server/logger';
 import { makeRateLimiter } from './server/make-rate-limiter';
 import { makeRequestLogger } from './server/make-request-logger';
@@ -16,6 +17,7 @@ import { rejectNonHTMLAccept } from './server/reject-non-html-accept';
 import { removeTrailingSlash } from './server/remove-trailing-slash';
 import { startSentryNode } from './server/start-sentry-node';
 import { withRequestTrace } from './server/with-request-trace';
+import { startForwarding } from './start-forwarding';
 
 // static imports, never a top-level `await import()`: rolldown can fold a chunk into this entry that
 // imports it back, and Node exits 13 on the unsettled cycle.
@@ -46,6 +48,10 @@ const serverEntry = {
       redirectToHTTPS,
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
+      startForwarding(
+        { game: env.GAME_URL, accounts: env.ACCOUNTS_URL, features: env.FEATURES_URL },
+        getClientIPAddress,
+      ),
       makeUmamiProxy({ upstream: env.UMAMI_URL ?? null }),
       serveClientAssets,
 

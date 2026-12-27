@@ -1,0 +1,34 @@
+{
+  "name": "@vers/service-keys-old",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "bun --watch src/serve.ts",
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@noble/hashes": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@orpc/server": "catalog:",
+    "@vers/contract-keys": "workspace:*",
+    "@vers/roll-crypto": "workspace:*",
+    "@vers/service-runtime": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@opentelemetry/sdk-metrics": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/service-test-utils": "workspace:*",
+    "@vers/test-utils": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:",
+    "typescript": "catalog:"
+  }
+}

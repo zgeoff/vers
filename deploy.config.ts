@@ -50,10 +50,10 @@ export default defineDeployManifest({
     },
     {
       app: 'vers-service-keys',
-      configDir: 'services/keys',
+      configDir: 'services/keys-old',
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-keys' },
+      trigger: { kind: 'turbo-affected', pkg: '@vers/service-keys-old' },
     },
     {
       app: 'vers-service-session',
@@ -83,7 +83,7 @@ export default defineDeployManifest({
     {
       app: 'vers-service-replay',
       buildArgsFromEnv: ['SIM_ENGINE_HASH', 'BUN_VERSION'],
-      configDir: 'services/replay',
+      configDir: 'services/replay-old',
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
       scheduledMachines: [
@@ -100,7 +100,7 @@ export default defineDeployManifest({
       // Engine retention: 3 days now, 7 at the MVP, 14 at public release. Each retained version
       // keeps its own provider app alive, so the window is raised only at a release gate.
       simVersionProvider: { region: 'syd', retentionDays: 3 },
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-replay' },
+      trigger: { kind: 'turbo-affected', pkg: '@vers/service-replay-old' },
     },
     {
       app: 'vers-app-web',

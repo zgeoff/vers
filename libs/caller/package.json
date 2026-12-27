@@ -1,0 +1,23 @@
+{
+  "name": "@vers/caller",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/names": "workspace:*",
+    "jose": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

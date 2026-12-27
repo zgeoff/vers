@@ -1,0 +1,20 @@
+{
+  "name": "@vers/rules",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
+    "@vers/fight": "workspace:*",
+    "@vers/item": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/names": "workspace:*",
+    "@vers/report": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

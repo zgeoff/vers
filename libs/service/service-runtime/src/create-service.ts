@@ -6,7 +6,14 @@ import { ERROR_STATUS_MAP, readErrorStatus } from '@vers/contract-base';
 import type { ServiceKeySet, TokenIssuer } from '@vers/service-auth';
 import { parseServiceJWKS, verifyServiceToken } from '@vers/service-auth';
 import { findSpanTraceContext, withRootSpan, withTraceContext } from '@vers/service-utils';
-import type { MetricsExport } from '@vers/service-utils/otel';
+import {
+  flushErrorReports,
+  reportUnexpectedError,
+  startErrorReporting,
+} from '@vers/telemetry-otel';
+import type { Logger, OTLPLogSink } from '@vers/telemetry-otel/logging';
+import { configureLogging } from '@vers/telemetry-otel/logging';
+import type { MetricsExport } from '@vers/telemetry-otel/otel';
 import type { TraceContext } from '@vers/trace';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { createBackgroundWork } from '@zgeoff/std';
@@ -14,14 +21,8 @@ import { Elysia } from 'elysia';
 import * as z from 'zod';
 import { baseEnvSchema } from './base-env-schema';
 import { createResourceScope } from './create-resource-scope';
-import { flushErrorReports } from './flush-error-reports';
-import type { Logger } from './logging';
-import { configureLogging } from './logging/configure-logging';
-import type { OTLPLogSink } from './logging/create-otlp-log-sink';
 import { recordCallerRejection } from './metrics/record-caller-rejection';
-import { reportUnexpectedError } from './report-unexpected-error';
 import { shouldTraceRequest } from './should-trace-request';
-import { startErrorReporting } from './start-error-reporting';
 import type { DisposableResourceScope, ResourceScope, ServiceContext } from './types';
 
 type ServiceEnv<TEnvShape extends z.ZodRawShape> = z.infer<typeof baseEnvSchema> &
@@ -105,7 +106,7 @@ export async function createService<
       [
         import('@elysiajs/opentelemetry'),
         import('@opentelemetry/exporter-trace-otlp-proto'),
-        import('@vers/service-utils/otel'),
+        import('@vers/telemetry-otel/otel'),
       ],
     );
 
@@ -234,7 +235,7 @@ function readServiceEnv<TEnvShape extends z.ZodRawShape>(
 }
 
 async function createLogShipper(serviceName: string, scope: ResourceScope): Promise<OTLPLogSink> {
-  const logSinkModule = await import('./logging/create-otlp-log-sink');
+  const logSinkModule = await import('@vers/telemetry-otel/logging');
 
   const sink = logSinkModule.createOTLPLogSink({ serviceName });
 
@@ -245,7 +246,7 @@ async function startMetricsShipper(
   serviceName: string,
   scope: ResourceScope,
 ): Promise<MetricsExport> {
-  const otelModule = await import('@vers/service-utils/otel');
+  const otelModule = await import('@vers/telemetry-otel/otel');
 
   const metricsExport = otelModule.startMetricsExport({ serviceName });
 

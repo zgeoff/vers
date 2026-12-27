@@ -38,9 +38,138 @@
         "zod": "catalog:",
       },
     },
+    "adapters/keys-saved": {
+      "name": "@vers/keys-saved",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/link-http": {
+      "name": "@vers/link-http",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/link-worker": {
+      "name": "@vers/link-worker",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/replay-trusting": {
+      "name": "@vers/replay-trusting",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/signer-yes": {
+      "name": "@vers/signer-yes",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/sqlite-browser": {
+      "name": "@vers/sqlite-browser",
+      "dependencies": {
+        "@sqlite.org/sqlite-wasm": "catalog:",
+        "@vers/sqlite": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/sqlite-bun": {
+      "name": "@vers/sqlite-bun",
+      "dependencies": {
+        "@vers/sqlite": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/telemetry-otel": {
+      "name": "@vers/telemetry-otel",
+      "dependencies": {
+        "@logtape/logtape": "catalog:",
+        "@logtape/otel": "catalog:",
+        "@logtape/pretty": "catalog:",
+        "@opentelemetry/api": "catalog:",
+        "@opentelemetry/context-async-hooks": "catalog:",
+        "@opentelemetry/core": "catalog:",
+        "@opentelemetry/exporter-logs-otlp-proto": "catalog:",
+        "@opentelemetry/exporter-metrics-otlp-proto": "catalog:",
+        "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
+        "@opentelemetry/resources": "catalog:",
+        "@opentelemetry/sdk-logs": "catalog:",
+        "@opentelemetry/sdk-metrics": "catalog:",
+        "@opentelemetry/sdk-trace": "catalog:",
+        "@sentry/bun": "catalog:",
+        "@vers/trace": "workspace:*",
+      },
+      "devDependencies": {
+        "@elysiajs/opentelemetry": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/test-utils": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "elysia": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "apps/bugsink": {
       "name": "@vers/bugsink",
       "version": "0.0.0",
+    },
+    "apps/offline": {
+      "name": "@vers/offline",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/feature": "workspace:*",
+        "@vers/keys-saved": "workspace:*",
+        "@vers/link-worker": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/replay-trusting": "workspace:*",
+        "@vers/signer-yes": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-browser": "workspace:*",
+        "@vers/web": "workspace:*",
+      },
+      "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
     },
     "apps/umami": {
       "name": "@vers/umami",
@@ -331,6 +460,27 @@
       },
       "devDependencies": {
         "@types/node": "catalog:",
+      },
+    },
+    "libs/caller": {
+      "name": "@vers/caller",
+      "dependencies": {
+        "@vers/names": "workspace:*",
+        "jose": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "libs/canonical-json": {
+      "name": "@vers/canonical-json",
+      "devDependencies": {
+        "typescript": "catalog:",
       },
     },
     "libs/core/email": {
@@ -804,6 +954,31 @@
         "typescript": "catalog:",
       },
     },
+    "libs/ledger-contract": {
+      "name": "@vers/ledger-contract",
+      "dependencies": {
+        "@vers/names": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "libs/names": {
+      "name": "@vers/names",
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "libs/report": {
+      "name": "@vers/report",
+      "dependencies": {
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "libs/service/jobs": {
       "name": "@vers/jobs",
       "version": "0.0.0",
@@ -863,19 +1038,14 @@
       "version": "0.0.0",
       "dependencies": {
         "@elysiajs/opentelemetry": "catalog:",
-        "@logtape/logtape": "catalog:",
-        "@logtape/otel": "catalog:",
-        "@logtape/pretty": "catalog:",
         "@opentelemetry/api": "catalog:",
-        "@opentelemetry/exporter-logs-otlp-proto": "catalog:",
         "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
-        "@opentelemetry/sdk-logs": "catalog:",
         "@orpc/server": "catalog:",
-        "@sentry/bun": "catalog:",
         "@sinclair/typebox": "catalog:",
         "@vers/contract-base": "workspace:*",
         "@vers/service-auth": "workspace:*",
         "@vers/service-utils": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
         "@zgeoff/std": "catalog:",
         "elysia": "catalog:",
@@ -899,17 +1069,11 @@
       "version": "0.0.0",
       "dependencies": {
         "@opentelemetry/api": "catalog:",
-        "@opentelemetry/context-async-hooks": "catalog:",
-        "@opentelemetry/core": "catalog:",
-        "@opentelemetry/exporter-metrics-otlp-proto": "catalog:",
-        "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
-        "@opentelemetry/resources": "catalog:",
-        "@opentelemetry/sdk-metrics": "catalog:",
-        "@opentelemetry/sdk-trace": "catalog:",
         "@orpc/client": "catalog:",
         "@orpc/contract": "catalog:",
         "@orpc/openapi": "catalog:",
         "@vers/contract-base": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
         "jose": "catalog:",
         "postgres": "catalog:",
@@ -923,6 +1087,17 @@
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "libs/sqlite": {
+      "name": "@vers/sqlite",
+      "dependencies": {
+        "@zgeoff/std": "catalog:",
+        "kysely": "catalog:",
+        "tiny-invariant": "catalog:",
+      },
+      "devDependencies": {
         "typescript": "catalog:",
       },
     },
@@ -965,6 +1140,161 @@
         "typescript": "catalog:",
       },
     },
+    "modules/accounts": {
+      "name": "@vers/accounts",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/device": {
+      "name": "@vers/device",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/keys": {
+      "name": "@vers/keys",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/ownership/ledger": {
+      "name": "@vers/ledger",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/item": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/report": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/play": {
+      "name": "@vers/play",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
+        "@vers/item": "workspace:*",
+        "@vers/ledger": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/rules": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/replay": {
+      "name": "@vers/replay",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/simulation/chain": {
+      "name": "@vers/chain",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/simulation/fight": {
+      "name": "@vers/fight",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/stats": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/simulation/item": {
+      "name": "@vers/item",
+      "dependencies": {
+        "@vers/names": "workspace:*",
+        "@vers/stats": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/simulation/rules": {
+      "name": "@vers/rules",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
+        "@vers/fight": "workspace:*",
+        "@vers/item": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/report": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/simulation/stats": {
+      "name": "@vers/stats",
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/solo/feature": {
+      "name": "@vers/feature",
+      "dependencies": {
+        "@logtape/logtape": "catalog:",
+        "@opentelemetry/api": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/ledger": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@orpc/contract": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/sqlite-test": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "scripts": {
       "name": "@vers/scripts",
       "version": "0.0.0",
@@ -978,6 +1308,8 @@
         "@vers/release-registry": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "@vers/sim-registry": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/dbhub": "catalog:",
         "@zgeoff/std": "catalog:",
         "chrome-launcher": "catalog:",
@@ -985,6 +1317,7 @@
         "kysely": "catalog:",
         "lighthouse": "catalog:",
         "ora": "catalog:",
+        "oxfmt": "catalog:",
         "p-retry": "catalog:",
         "postgres": "catalog:",
         "tiny-invariant": "catalog:",
@@ -1004,6 +1337,21 @@
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "msw": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "services/accounts": {
+      "name": "@vers/service-accounts",
+      "dependencies": {
+        "@vers/accounts": "workspace:*",
+        "@vers/caller": "workspace:*",
+        "@vers/link-http": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1108,8 +1456,50 @@
         "typescript": "catalog:",
       },
     },
+    "services/features": {
+      "name": "@vers/service-features",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/feature": "workspace:*",
+        "@vers/link-http": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "services/game": {
+      "name": "@vers/service-game",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/link-http": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "services/keys": {
       "name": "@vers/service-keys",
+      "dependencies": {
+        "@vers/keys": "workspace:*",
+        "@vers/link-http": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "services/keys-old": {
+      "name": "@vers/service-keys-old",
       "version": "0.0.0",
       "dependencies": {
         "@noble/hashes": "catalog:",
@@ -1135,6 +1525,19 @@
     },
     "services/replay": {
       "name": "@vers/service-replay",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/link-http": "workspace:*",
+        "@vers/replay": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "services/replay-old": {
+      "name": "@vers/service-replay-old",
       "version": "0.0.0",
       "dependencies": {
         "@logtape/logtape": "catalog:",
@@ -1291,6 +1694,27 @@
         "zod": "catalog:",
       },
     },
+    "testing/foundation": {
+      "name": "@vers/foundation",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/link-http": "workspace:*",
+        "@vers/service-accounts": "workspace:*",
+        "@vers/service-features": "workspace:*",
+        "@vers/service-game": "workspace:*",
+        "@vers/service-keys": "workspace:*",
+        "@vers/service-replay": "workspace:*",
+        "@vers/web": "workspace:*",
+        "jose": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "testing/load-harness": {
       "name": "@vers/load-harness",
       "version": "0.0.0",
@@ -1388,7 +1812,7 @@
         "@vers/scripts": "workspace:*",
         "@vers/service-activity": "workspace:*",
         "@vers/service-avatar": "workspace:*",
-        "@vers/service-replay": "workspace:*",
+        "@vers/service-replay-old": "workspace:*",
         "@vers/service-test-utils": "workspace:*",
         "@vers/service-utils": "workspace:*",
         "@vers/sim-registry": "workspace:*",
@@ -1434,6 +1858,21 @@
         "@types/node": "catalog:",
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "testing/sqlite-test": {
+      "name": "@vers/sqlite-test",
+      "dependencies": {
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-browser": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1549,6 +1988,7 @@
     "@sentry/react": "11.24.0",
     "@sinclair/typebox": "0.34.52",
     "@size-limit/file": "14.3.0",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@stylistic/eslint-plugin": "6.1.0",
     "@tanstack/react-query": "5.108.6",
     "@tanstack/react-router": "1.171.0",
@@ -2075,7 +2515,7 @@
 
     "@opentelemetry/instrumentation-grpc": ["@opentelemetry/instrumentation-grpc@0.220.0", "", { "dependencies": { "@opentelemetry/instrumentation": "0.220.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-U1EF8KKu52XwH2ybUkjVDmaVQZGf3mXirRSw1KJQrOV5aymgJgkPJV7+kRPqawZe0rpVc/BK+pPSyMWuQoyJJQ=="],
 
-    "@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.219.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/otlp-transformer": "0.219.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-zvIxQX/AZUVKDU+hCuYx+7UkiP7GRdnk1ZbFQRYzHvYp47cAWR4j3IhoPhV9KaeXEv2xdGq3IA6PnpzDmLcmSA=="],
+    "@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
 
     "@opentelemetry/otlp-grpc-exporter-base": ["@opentelemetry/otlp-grpc-exporter-base@0.220.0", "", { "dependencies": { "@grpc/grpc-js": "^1.14.3", "@opentelemetry/core": "2.9.0", "@opentelemetry/otlp-exporter-base": "0.220.0", "@opentelemetry/otlp-transformer": "0.220.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-/eIkBPMBTIvM3x/0mDX4aJeSkYifYClnBPr68PL1h5LV4VQv4+SV6CGrpiZ4fIWDnobVmhTWCm1J/QRdAWUfvA=="],
 
@@ -2569,6 +3009,8 @@
 
     "@smithy/types": ["@smithy/types@4.16.1", "", { "dependencies": { "tslib": "^2.6.2" } }, "sha512-0JFs3V2y2M9tKW5na/qxe69Zv+uxLMO7QBbhxF/FHu/Gp2NFZAAL9tWl9PU02xxo07pb3G9FTyjNc6D5uZrJIg=="],
 
+    "@sqlite.org/sqlite-wasm": ["@sqlite.org/sqlite-wasm@3.55.0-build1", "", {}, "sha512-2ajHNbyUy2uYQRSRJzHOV/AofeV2Cf0EuXg/3oCvlvJa7QXurx2BEn5YiDsCpnUcilXbtc178Tf5um1ZpYZ5BA=="],
+
     "@stablelib/base64": ["@stablelib/base64@1.0.1", "", {}, "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
@@ -2851,9 +3293,17 @@
 
     "@ver0/deep-equal": ["@ver0/deep-equal@2.0.1", "", {}, "sha512-JVSbDwzKASqorJum+ATnnZNIkni4K4G3aeJDsTgEhHcm0CiCwAVaLbhFByeNAir1HExEWjHxhIXVR+d8ZzeJGw=="],
 
+    "@vers/accounts": ["@vers/accounts@workspace:modules/accounts"],
+
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
+
+    "@vers/caller": ["@vers/caller@workspace:libs/caller"],
+
+    "@vers/canonical-json": ["@vers/canonical-json@workspace:libs/canonical-json"],
+
+    "@vers/chain": ["@vers/chain@workspace:modules/simulation/chain"],
 
     "@vers/client-test-utils": ["@vers/client-test-utils@workspace:testing/client-test-utils"],
 
@@ -2883,9 +3333,17 @@
 
     "@vers/design-system": ["@vers/design-system@workspace:libs/design/design-system"],
 
+    "@vers/device": ["@vers/device@workspace:modules/device"],
+
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
 
+    "@vers/feature": ["@vers/feature@workspace:modules/solo/feature"],
+
+    "@vers/fight": ["@vers/fight@workspace:modules/simulation/fight"],
+
     "@vers/flags": ["@vers/flags@workspace:libs/core/flags"],
+
+    "@vers/foundation": ["@vers/foundation@workspace:testing/foundation"],
 
     "@vers/game-rendering": ["@vers/game-rendering@workspace:libs/game/game-rendering"],
 
@@ -2897,15 +3355,35 @@
 
     "@vers/infra": ["@vers/infra@workspace:infra"],
 
+    "@vers/item": ["@vers/item@workspace:modules/simulation/item"],
+
     "@vers/item-gen": ["@vers/item-gen@workspace:libs/game/item-gen"],
 
     "@vers/jobs": ["@vers/jobs@workspace:libs/service/jobs"],
+
+    "@vers/keys": ["@vers/keys@workspace:modules/keys"],
+
+    "@vers/keys-saved": ["@vers/keys-saved@workspace:adapters/keys-saved"],
+
+    "@vers/ledger": ["@vers/ledger@workspace:modules/ownership/ledger"],
+
+    "@vers/ledger-contract": ["@vers/ledger-contract@workspace:libs/ledger-contract"],
+
+    "@vers/link-http": ["@vers/link-http@workspace:adapters/link-http"],
+
+    "@vers/link-worker": ["@vers/link-worker@workspace:adapters/link-worker"],
 
     "@vers/load-harness": ["@vers/load-harness@workspace:testing/load-harness"],
 
     "@vers/mock-services": ["@vers/mock-services@workspace:testing/mock-services"],
 
+    "@vers/names": ["@vers/names@workspace:libs/names"],
+
+    "@vers/offline": ["@vers/offline@workspace:apps/offline"],
+
     "@vers/panda-preset": ["@vers/panda-preset@workspace:libs/design/panda-preset"],
+
+    "@vers/play": ["@vers/play@workspace:modules/play"],
 
     "@vers/play-simulator": ["@vers/play-simulator@workspace:testing/play-simulator"],
 
@@ -2915,9 +3393,19 @@
 
     "@vers/release-registry": ["@vers/release-registry@workspace:libs/data/release-registry"],
 
+    "@vers/replay": ["@vers/replay@workspace:modules/replay"],
+
+    "@vers/replay-trusting": ["@vers/replay-trusting@workspace:adapters/replay-trusting"],
+
+    "@vers/report": ["@vers/report@workspace:libs/report"],
+
     "@vers/roll-crypto": ["@vers/roll-crypto@workspace:libs/game/roll-crypto"],
 
+    "@vers/rules": ["@vers/rules@workspace:modules/simulation/rules"],
+
     "@vers/scripts": ["@vers/scripts@workspace:scripts"],
+
+    "@vers/service-accounts": ["@vers/service-accounts@workspace:services/accounts"],
 
     "@vers/service-activity": ["@vers/service-activity@workspace:services/activity"],
 
@@ -2927,9 +3415,17 @@
 
     "@vers/service-email": ["@vers/service-email@workspace:services/email"],
 
+    "@vers/service-features": ["@vers/service-features@workspace:services/features"],
+
+    "@vers/service-game": ["@vers/service-game@workspace:services/game"],
+
     "@vers/service-keys": ["@vers/service-keys@workspace:services/keys"],
 
+    "@vers/service-keys-old": ["@vers/service-keys-old@workspace:services/keys-old"],
+
     "@vers/service-replay": ["@vers/service-replay@workspace:services/replay"],
+
+    "@vers/service-replay-old": ["@vers/service-replay-old@workspace:services/replay-old"],
 
     "@vers/service-runtime": ["@vers/service-runtime@workspace:libs/service/service-runtime"],
 
@@ -2943,9 +3439,23 @@
 
     "@vers/service-verification": ["@vers/service-verification@workspace:services/verification"],
 
+    "@vers/signer-yes": ["@vers/signer-yes@workspace:adapters/signer-yes"],
+
     "@vers/sim-registry": ["@vers/sim-registry@workspace:libs/data/sim-registry"],
 
+    "@vers/sqlite": ["@vers/sqlite@workspace:libs/sqlite"],
+
+    "@vers/sqlite-browser": ["@vers/sqlite-browser@workspace:adapters/sqlite-browser"],
+
+    "@vers/sqlite-bun": ["@vers/sqlite-bun@workspace:adapters/sqlite-bun"],
+
+    "@vers/sqlite-test": ["@vers/sqlite-test@workspace:testing/sqlite-test"],
+
+    "@vers/stats": ["@vers/stats@workspace:modules/simulation/stats"],
+
     "@vers/styled-system": ["@vers/styled-system@workspace:libs/design/styled-system"],
+
+    "@vers/telemetry-otel": ["@vers/telemetry-otel@workspace:adapters/telemetry-otel"],
 
     "@vers/test-utils": ["@vers/test-utils@workspace:testing/test-utils"],
 
@@ -4917,6 +5427,8 @@
 
     "@logtape/otel/@opentelemetry/exporter-logs-otlp-proto": ["@opentelemetry/exporter-logs-otlp-proto@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/otlp-exporter-base": "0.219.0", "@opentelemetry/otlp-transformer": "0.219.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-trace-base": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-Ayw4Gf71PS9jhBVaYywa4WsajnqfDehMkTdVH3TSAVHqPcsAv/AhH/wTNRYNt99szeYr6Gbd/D6RjZD77wAxHg=="],
 
+    "@logtape/otel/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.219.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/otlp-transformer": "0.219.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-zvIxQX/AZUVKDU+hCuYx+7UkiP7GRdnk1ZbFQRYzHvYp47cAWR4j3IhoPhV9KaeXEv2xdGq3IA6PnpzDmLcmSA=="],
+
     "@logtape/otel/@opentelemetry/resources": ["@opentelemetry/resources@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-qmXQ27ilDbUK/vGMqwL8D4/rhn76C+sherM4wTbjlfknR8Nvfc/hCxjRJPhkzZzUsPiNg16SA31NxMabwttRjg=="],
 
     "@logtape/otel/@opentelemetry/sdk-logs": ["@opentelemetry/sdk-logs@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.4.0 <1.10.0" } }, "sha512-s6lTKRakaPClvKoWHRChxnXjDMkM/TQ30ff78jN6EBGf7MI7VzANE5PU3f4z9qDUudWjvZjOLHG0rBnBKYvoXA=="],
@@ -4931,6 +5443,8 @@
 
     "@opentelemetry/exporter-logs-otlp-grpc/@opentelemetry/core": ["@opentelemetry/core@2.8.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-hd1Lfh8p545nNz+jq1Ejfz+Mn1hyLuxYn1YzTfFNrxr8urEWMNQLPf1Th8kjOH+HxwawCrtgBp8JpBUR4ZSgww=="],
 
+    "@opentelemetry/exporter-logs-otlp-grpc/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.219.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/otlp-transformer": "0.219.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-zvIxQX/AZUVKDU+hCuYx+7UkiP7GRdnk1ZbFQRYzHvYp47cAWR4j3IhoPhV9KaeXEv2xdGq3IA6PnpzDmLcmSA=="],
+
     "@opentelemetry/exporter-logs-otlp-grpc/@opentelemetry/otlp-grpc-exporter-base": ["@opentelemetry/otlp-grpc-exporter-base@0.219.0", "", { "dependencies": { "@grpc/grpc-js": "^1.14.3", "@opentelemetry/core": "2.8.0", "@opentelemetry/otlp-exporter-base": "0.219.0", "@opentelemetry/otlp-transformer": "0.219.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-iIk/s8QQu39zpTrRRmsW/Eg3SE2+Hg8tLWepr2FLRgmwUpNd0IpCTLJEHJ77hpt4hgIS8MAh44UYI4xQPZwWlw=="],
 
     "@opentelemetry/exporter-logs-otlp-grpc/@opentelemetry/otlp-transformer": ["@opentelemetry/otlp-transformer@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-metrics": "2.8.0", "@opentelemetry/sdk-trace-base": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-aaYKAyXhw9VchKZVGOopD3Gw/kPsyrX2c6IQ0AW32mTjqmZOh5Y6Gf5OYqTNqVktAeBjmFinhyFaCwW6GYK9YQ=="],
@@ -4939,27 +5453,19 @@
 
     "@opentelemetry/exporter-logs-otlp-http/@opentelemetry/core": ["@opentelemetry/core@2.8.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-hd1Lfh8p545nNz+jq1Ejfz+Mn1hyLuxYn1YzTfFNrxr8urEWMNQLPf1Th8kjOH+HxwawCrtgBp8JpBUR4ZSgww=="],
 
+    "@opentelemetry/exporter-logs-otlp-http/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.219.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/otlp-transformer": "0.219.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-zvIxQX/AZUVKDU+hCuYx+7UkiP7GRdnk1ZbFQRYzHvYp47cAWR4j3IhoPhV9KaeXEv2xdGq3IA6PnpzDmLcmSA=="],
+
     "@opentelemetry/exporter-logs-otlp-http/@opentelemetry/otlp-transformer": ["@opentelemetry/otlp-transformer@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-metrics": "2.8.0", "@opentelemetry/sdk-trace-base": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-aaYKAyXhw9VchKZVGOopD3Gw/kPsyrX2c6IQ0AW32mTjqmZOh5Y6Gf5OYqTNqVktAeBjmFinhyFaCwW6GYK9YQ=="],
 
     "@opentelemetry/exporter-logs-otlp-http/@opentelemetry/sdk-logs": ["@opentelemetry/sdk-logs@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.4.0 <1.10.0" } }, "sha512-s6lTKRakaPClvKoWHRChxnXjDMkM/TQ30ff78jN6EBGf7MI7VzANE5PU3f4z9qDUudWjvZjOLHG0rBnBKYvoXA=="],
 
-    "@opentelemetry/exporter-logs-otlp-proto/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
-
     "@opentelemetry/exporter-metrics-otlp-grpc/@opentelemetry/otlp-grpc-exporter-base": ["@opentelemetry/otlp-grpc-exporter-base@0.302.0", "", { "dependencies": { "@grpc/grpc-js": "^1.14.5", "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-exporter-base": "0.302.0", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-P2H+pergCYl860JCs/5EIxPbCwwF9jyFeIAZqE/TgG9NzxBShmDRNBUwMWqVxk/0qgN/3UaQ+cyGewFCnM/VMw=="],
-
-    "@opentelemetry/exporter-metrics-otlp-http/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
-
-    "@opentelemetry/exporter-metrics-otlp-proto/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
 
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.220.0", "", { "dependencies": { "@opentelemetry/core": "2.9.0", "@opentelemetry/otlp-transformer": "0.220.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-CXYo8UD5Mn9YbgebO2EL4wejtA+gxLmLiu6HCk2KH2BR7XhFN6/6p1UlCb23DYCjeYkndevLHuejCCN1yx4+OQ=="],
 
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/otlp-transformer": ["@opentelemetry/otlp-transformer@0.220.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.220.0", "@opentelemetry/core": "2.9.0", "@opentelemetry/resources": "2.9.0", "@opentelemetry/sdk-logs": "0.220.0", "@opentelemetry/sdk-metrics": "2.9.0", "@opentelemetry/sdk-trace": "2.9.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-lXGrv7KXZ0gNH9SVNUaa6vv6phVYGvJxfXAlMbzbakiXru75f5MZl8Z7oqiMMQD77riVHJCFlQvbZs/VVN2/4A=="],
 
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/sdk-trace": ["@opentelemetry/sdk-trace@2.9.0", "", { "dependencies": { "@opentelemetry/core": "2.9.0", "@opentelemetry/resources": "2.9.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-sGA19HvtrrSKYsseHphluH6j3p6Xa3fqc7c7y8f/7mYWejc1lyDFcpSdD1kYa50HCLUeEo4zA5bW0pniaPszuw=="],
-
-    "@opentelemetry/exporter-trace-otlp-http/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
-
-    "@opentelemetry/exporter-trace-otlp-proto/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
 
     "@opentelemetry/exporter-zipkin/@opentelemetry/core": ["@opentelemetry/core@2.12.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-1HsSAuvT4/my0QrXWsyXFdWjKaPeCHsismKZgEEIb8NK13LP6DrMRlsUbvD/0F9mDWK3xDom9AMv3IscxgOnOQ=="],
 
@@ -4968,10 +5474,6 @@
     "@opentelemetry/exporter-zipkin/@opentelemetry/sdk-trace": ["@opentelemetry/sdk-trace@2.12.0", "", { "dependencies": { "@opentelemetry/core": "2.12.0", "@opentelemetry/resources": "2.12.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-ImVuRQ6faOsTi1Wna88s2avgrrf/iDgXPigIeynkUhjstMuoQUDOJXgkez2j1mlU4btjXcXBGa+q7qKFYR3GsA=="],
 
     "@opentelemetry/instrumentation/@opentelemetry/api-logs": ["@opentelemetry/api-logs@0.220.0", "", { "dependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-CmVa4ImJ+ynfrPMNaAXHET6Bhb44SwzmfyVJFq9ni2jgXJR/l7C6gfVFddNmHP+ZOkP9cf4f9DBe68qVLTHc9w=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/core": ["@opentelemetry/core@2.8.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-hd1Lfh8p545nNz+jq1Ejfz+Mn1hyLuxYn1YzTfFNrxr8urEWMNQLPf1Th8kjOH+HxwawCrtgBp8JpBUR4ZSgww=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer": ["@opentelemetry/otlp-transformer@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-metrics": "2.8.0", "@opentelemetry/sdk-trace-base": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-aaYKAyXhw9VchKZVGOopD3Gw/kPsyrX2c6IQ0AW32mTjqmZOh5Y6Gf5OYqTNqVktAeBjmFinhyFaCwW6GYK9YQ=="],
 
     "@opentelemetry/otlp-grpc-exporter-base/@opentelemetry/core": ["@opentelemetry/core@2.9.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-m2nckMT80NnmjTYSPjJQObBJ+8dgkoajEOUbznL8AHZ3T3yHRk2P7gI1PhEBc1+lOnrYE9UWrWHqJDsmqjmNbw=="],
 
@@ -4988,8 +5490,6 @@
     "@opentelemetry/sdk-node/@opentelemetry/exporter-zipkin": ["@opentelemetry/exporter-zipkin@3.1.2", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/sdk-trace": "3.1.2", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-9onISOIb37HaqqbuiUSxH6X4uq82k7L9iY0jmEQQxtVpVjkbDvfa86VtqavdaKUPkY/aii/CUKcqDpHeAObLJQ=="],
 
     "@opentelemetry/sdk-node/@opentelemetry/instrumentation": ["@opentelemetry/instrumentation@0.302.0", "", { "dependencies": { "@opentelemetry/api-config": "0.302.0", "import-in-the-middle": "^3.0.0", "require-in-the-middle": "^8.0.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.10.0 <1.11.0" } }, "sha512-O0pLYfhVeFakXHMOmaoATv1y6DYAh/mblWbhlJVx4F2rqmBgYJp/cmzi7jaWp3i+2WSLfEJmY4cN0OL9lmSCBw=="],
-
-    "@opentelemetry/sdk-node/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
 
     "@opentelemetry/sdk-node/@opentelemetry/otlp-grpc-exporter-base": ["@opentelemetry/otlp-grpc-exporter-base@0.302.0", "", { "dependencies": { "@grpc/grpc-js": "^1.14.5", "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-exporter-base": "0.302.0", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-P2H+pergCYl860JCs/5EIxPbCwwF9jyFeIAZqE/TgG9NzxBShmDRNBUwMWqVxk/0qgN/3UaQ+cyGewFCnM/VMw=="],
 
@@ -5341,6 +5841,10 @@
 
     "@logtape/otel/@opentelemetry/exporter-logs-otlp-proto/@opentelemetry/sdk-trace-base": ["@opentelemetry/sdk-trace-base@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-mhU4jp+vW0mGbFRd+GeXHvmfA4aDqWjBjLC3pE5XMpLs0IE2ryYb019Ts2AQrOq67gaTF25D91+fgvEHDZEnuQ=="],
 
+    "@logtape/otel/@opentelemetry/otlp-exporter-base/@opentelemetry/core": ["@opentelemetry/core@2.8.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-hd1Lfh8p545nNz+jq1Ejfz+Mn1hyLuxYn1YzTfFNrxr8urEWMNQLPf1Th8kjOH+HxwawCrtgBp8JpBUR4ZSgww=="],
+
+    "@logtape/otel/@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer": ["@opentelemetry/otlp-transformer@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-metrics": "2.8.0", "@opentelemetry/sdk-trace-base": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-aaYKAyXhw9VchKZVGOopD3Gw/kPsyrX2c6IQ0AW32mTjqmZOh5Y6Gf5OYqTNqVktAeBjmFinhyFaCwW6GYK9YQ=="],
+
     "@logtape/otel/@opentelemetry/resources/@opentelemetry/core": ["@opentelemetry/core@2.8.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-hd1Lfh8p545nNz+jq1Ejfz+Mn1hyLuxYn1YzTfFNrxr8urEWMNQLPf1Th8kjOH+HxwawCrtgBp8JpBUR4ZSgww=="],
 
     "@logtape/otel/@opentelemetry/sdk-logs/@opentelemetry/core": ["@opentelemetry/core@2.8.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-hd1Lfh8p545nNz+jq1Ejfz+Mn1hyLuxYn1YzTfFNrxr8urEWMNQLPf1Th8kjOH+HxwawCrtgBp8JpBUR4ZSgww=="],
@@ -5393,8 +5897,6 @@
 
     "@opentelemetry/exporter-logs-otlp-http/@opentelemetry/sdk-logs/@opentelemetry/resources": ["@opentelemetry/resources@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-qmXQ27ilDbUK/vGMqwL8D4/rhn76C+sherM4wTbjlfknR8Nvfc/hCxjRJPhkzZzUsPiNg16SA31NxMabwttRjg=="],
 
-    "@opentelemetry/exporter-metrics-otlp-grpc/@opentelemetry/otlp-grpc-exporter-base/@opentelemetry/otlp-exporter-base": ["@opentelemetry/otlp-exporter-base@0.302.0", "", { "dependencies": { "@opentelemetry/core": "3.1.2", "@opentelemetry/otlp-transformer": "0.302.0" }, "peerDependencies": { "@opentelemetry/api": "^1.10.0" } }, "sha512-gZhzzeTkN5wc1yPclYCoRcPkqN9ro9ZBP/2GzfVSX3OR5LqmqurnfGCOPLiaPEPxQc3RkMlBQ8vhgDmhVT9SHA=="],
-
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/otlp-exporter-base/@opentelemetry/core": ["@opentelemetry/core@2.9.0", "", { "dependencies": { "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.0.0 <1.10.0" } }, "sha512-m2nckMT80NnmjTYSPjJQObBJ+8dgkoajEOUbznL8AHZ3T3yHRk2P7gI1PhEBc1+lOnrYE9UWrWHqJDsmqjmNbw=="],
 
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/otlp-transformer/@opentelemetry/api-logs": ["@opentelemetry/api-logs@0.220.0", "", { "dependencies": { "@opentelemetry/api": "^1.3.0" } }, "sha512-CmVa4ImJ+ynfrPMNaAXHET6Bhb44SwzmfyVJFq9ni2jgXJR/l7C6gfVFddNmHP+ZOkP9cf4f9DBe68qVLTHc9w=="],
@@ -5418,14 +5920,6 @@
     "@opentelemetry/exporter-zipkin/@opentelemetry/resources/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
     "@opentelemetry/exporter-zipkin/@opentelemetry/sdk-trace/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/core/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/resources": ["@opentelemetry/resources@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-qmXQ27ilDbUK/vGMqwL8D4/rhn76C+sherM4wTbjlfknR8Nvfc/hCxjRJPhkzZzUsPiNg16SA31NxMabwttRjg=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/sdk-logs": ["@opentelemetry/sdk-logs@0.219.0", "", { "dependencies": { "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.4.0 <1.10.0" } }, "sha512-s6lTKRakaPClvKoWHRChxnXjDMkM/TQ30ff78jN6EBGf7MI7VzANE5PU3f4z9qDUudWjvZjOLHG0rBnBKYvoXA=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/sdk-metrics": ["@opentelemetry/sdk-metrics@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.9.0 <1.10.0" } }, "sha512-UDBGaj6W0Rgy5rTTaoxs8gVGF/aGkAKyjurJv7se6wjRxJu7FoquTLT/vt54DZfo4crbprYfhX/SOK9+BPw1qg=="],
 
     "@opentelemetry/otlp-grpc-exporter-base/@opentelemetry/core/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
@@ -5833,6 +6327,10 @@
 
     "@logtape/otel/@opentelemetry/exporter-logs-otlp-proto/@opentelemetry/otlp-transformer/@opentelemetry/sdk-metrics": ["@opentelemetry/sdk-metrics@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.9.0 <1.10.0" } }, "sha512-UDBGaj6W0Rgy5rTTaoxs8gVGF/aGkAKyjurJv7se6wjRxJu7FoquTLT/vt54DZfo4crbprYfhX/SOK9+BPw1qg=="],
 
+    "@logtape/otel/@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/sdk-metrics": ["@opentelemetry/sdk-metrics@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.9.0 <1.10.0" } }, "sha512-UDBGaj6W0Rgy5rTTaoxs8gVGF/aGkAKyjurJv7se6wjRxJu7FoquTLT/vt54DZfo4crbprYfhX/SOK9+BPw1qg=="],
+
+    "@logtape/otel/@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/sdk-trace-base": ["@opentelemetry/sdk-trace-base@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-mhU4jp+vW0mGbFRd+GeXHvmfA4aDqWjBjLC3pE5XMpLs0IE2ryYb019Ts2AQrOq67gaTF25D91+fgvEHDZEnuQ=="],
+
     "@modelcontextprotocol/sdk/express/accepts/negotiator": ["negotiator@1.0.0", "", {}, "sha512-8Ofs/AUQh8MaEcrlq5xOX0CQ9ypTF5dl78mjlMNfOK08fzpgTHQRQPBxcPlEtIw0yRpws+Zo/3r+5WRby7u3Gg=="],
 
     "@modelcontextprotocol/sdk/express/body-parser/content-type": ["content-type@2.1.0", "", {}, "sha512-mj7UPXE0jaqaOsukNZRUEfEi2AcL7C/vwmwcHV0O97eO1E1pxBZuyjlZrx5seTaNBg1U6+o35wpa35Qfcc+7ag=="],
@@ -5858,12 +6356,6 @@
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/otlp-transformer/@opentelemetry/sdk-logs/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
     "@opentelemetry/exporter-trace-otlp-grpc/@opentelemetry/otlp-transformer/@opentelemetry/sdk-metrics/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/resources/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/sdk-logs/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
-
-    "@opentelemetry/otlp-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/sdk-metrics/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 
     "@opentelemetry/otlp-grpc-exporter-base/@opentelemetry/otlp-transformer/@opentelemetry/resources/@opentelemetry/api": ["@opentelemetry/api@1.9.1", "", {}, "sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q=="],
 

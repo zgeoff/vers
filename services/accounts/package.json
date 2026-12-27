@@ -1,0 +1,20 @@
+{
+  "name": "@vers/service-accounts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/main.ts"
+  },
+  "dependencies": {
+    "@vers/accounts": "workspace:*",
+    "@vers/caller": "workspace:*",
+    "@vers/link-http": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

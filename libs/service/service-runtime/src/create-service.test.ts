@@ -6,6 +6,7 @@ import { implement } from '@orpc/server';
 import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
 import { createServiceToken, resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
 import { findSpanTraceContext } from '@vers/service-utils';
+import { sentryHandle, setSentryHandleForTesting } from '@vers/telemetry-otel';
 import { buildRPCTestClient, collectConformanceCases } from '@vers/test-utils';
 import { createInMemoryLogs } from '@vers/test-utils/bun';
 import { updateEnv, waitFor } from '@zgeoff/testing';
@@ -13,8 +14,6 @@ import { expectTypeOf } from 'expect-type';
 import invariant from 'tiny-invariant';
 import * as z from 'zod';
 import { createService } from './create-service';
-import { sentryHandle } from './sentry-handle';
-import { setSentryHandleForTesting } from './set-sentry-handle-for-testing';
 import type { ServiceContext } from './types';
 
 function setupTest() {

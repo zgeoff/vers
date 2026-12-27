@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "WebWorker"],
+    "types": ["bun", "node", "@zgeoff/bun-test-extended"]
+  },
+  "include": [
+    "libs/*/src",
+    "modules",
+    "adapters",
+    "apps/offline",
+    "apps/web/src/forwarding",
+    "services/game",
+    "services/accounts",
+    "services/features",
+    "services/keys",
+    "services/replay",
+    "testing/foundation",
+    "testing/sqlite-test",
+    "apps/web/src/features",
+    "apps/web/src/fight",
+    "apps/web/src/shared",
+    "scripts/src/walls",
+    "scripts/src/bin/walls.ts"
+  ]
+}

@@ -1,0 +1,27 @@
+import { defineConfig } from '@playwright/test';
+
+const baseURL = 'http://127.0.0.1:43167';
+const executablePath = process.env['CHROMIUM_PATH'];
+
+export default defineConfig({
+  testDir: 'e2e',
+  outputDir: '.test-results',
+  workers: 1,
+  use: { baseURL },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        browserName: 'chromium',
+        launchOptions: executablePath === undefined ? {} : { executablePath },
+      },
+    },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
+  webServer: {
+    command:
+      'bun run build && bun build ../../testing/sqlite-test/src/sqlite-worker.ts --outdir=dist --target=browser && bun src/serve.ts',
+    url: baseURL,
+  },
+});

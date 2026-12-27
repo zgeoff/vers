@@ -1,0 +1,16 @@
+{
+  "name": "@vers/fight",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@vers/canonical-json": "workspace:*",
+    "@vers/report": "workspace:*",
+    "@vers/stats": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

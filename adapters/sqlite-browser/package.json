@@ -1,0 +1,15 @@
+{
+  "name": "@vers/sqlite-browser",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "catalog:",
+    "@vers/sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

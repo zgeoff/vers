@@ -10,9 +10,11 @@ scripts:
   - format:check
   - typecheck
   - verify:lint
+  - walls
 node-version: 24.22.2
 timeout-minutes: 15
 slow-tests:
   e2e: always
+  offline: always
   images: always
   python: always

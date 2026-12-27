@@ -21,6 +21,537 @@
     }
   },
   "rules": {
+    "vers/walls": "error",
+    "zgeoff/import-zones": [
+      "error",
+      {
+        "workspaces": [
+          "libs/*",
+          "libs/*/*",
+          "services/*",
+          "apps/*",
+          "contracts/*",
+          "modules/*",
+          "modules/*/*",
+          "testing/*",
+          "adapters/*",
+          "scripts",
+          "infra"
+        ],
+        "zones": {
+          "all": ["**"],
+          "new": [
+            "modules/**",
+            "adapters/**",
+            "services/{game,accounts,features,keys,replay}/**",
+            "apps/offline/**",
+            "apps/web/src/{features,shared,fight,forwarding}/**",
+            "libs/*/src/**",
+            "testing/foundation/**",
+            "scripts/src/walls/**",
+            "scripts/src/bin/walls.ts"
+          ],
+          "area": [
+            "modules/{accounts,keys,replay,device,play,ownership,simulation,solo,online}/**",
+            "libs/**",
+            "apps/**",
+            "testing/**",
+            "services/**",
+            "scripts/**",
+            "infra/**",
+            "adapters/**",
+            "contracts/**",
+            "deploy.config.ts",
+            "rig.config.ts",
+            "commitlint.config.js",
+            ".claude/**"
+          ],
+          "tests": ["**/*.test.*", "**/*.spec.*", "**/test-utils/**"],
+          "testing": ["testing", "testing/**"],
+          "examples": ["modules/*/*/examples", "modules/*/*/src/examples.ts"],
+          "lib": ["libs/*", "libs/*/**"],
+          "carried": [
+            "libs/design/{design-system,styled-system,panda-preset}",
+            "libs/design/{design-system,styled-system,panda-preset}/**",
+            "libs/core/trace",
+            "libs/core/trace/**"
+          ],
+          "old": [
+            "contracts",
+            "contracts/**",
+            "libs/{core,data,design,game,service,testing}",
+            "libs/{core,data,design,game,service,testing}/**",
+            "services/{activity,avatar,email,keys-old,replay-old,session,user,verification}",
+            "services/{activity,avatar,email,keys-old,replay-old,session,user,verification}/**",
+            "testing/{client-test-utils,load-harness,mock-services,play-simulator,service-test-utils,test-utils}",
+            "testing/{client-test-utils,load-harness,mock-services,play-simulator,service-test-utils,test-utils}/**",
+            "apps/web/src/{lib,components,routes,server,mocks,test-utils}",
+            "apps/web/src/{lib,components,routes,server,mocks,test-utils}/**",
+            "apps/web/src/{client.tsx,router.tsx,server.ts,start-sentry-react.test.ts,start-sentry-react.ts,start.test.ts,start.ts}"
+          ],
+          "app": ["apps/*", "apps/*/**"],
+          "service": ["services/*", "services/*/**"],
+          "adapter": ["adapters/*", "adapters/*/**"],
+          "offline": ["apps/offline", "apps/offline/**"],
+          "offlineAdapters": [
+            "adapters/keys-saved",
+            "adapters/keys-saved/**",
+            "adapters/link-worker",
+            "adapters/link-worker/**",
+            "adapters/replay-trusting",
+            "adapters/replay-trusting/**",
+            "adapters/signer-yes",
+            "adapters/signer-yes/**",
+            "adapters/sqlite-browser",
+            "adapters/sqlite-browser/**"
+          ],
+          "entry": [
+            "{apps,services}/*/src/{main,start-*,*-worker,worker}.ts",
+            "{apps,services}/*/src/**/worker.ts"
+          ],
+          "contract": [
+            "modules/*/*/contract",
+            "modules/*/*/src/contract.ts",
+            "modules/{accounts,play}/contract",
+            "modules/{accounts,play}/src/contract.ts"
+          ],
+          "gameContract": ["modules/play/contract", "modules/play/src/contract.ts"],
+          "featureContract": ["modules/{online,solo}/*/src/contract.ts"],
+          "screen": ["apps/web/src/features/*", "apps/web/src/features/*/**"],
+          "shared": ["apps/web/src/shared", "apps/web/src/shared/**"],
+          "fight": ["apps/web/src/fight/**"],
+          "webSource": ["apps/web/src/**"],
+          "web": ["apps/web/**"],
+          "game": ["services/game/**"],
+          "replayService": ["services/replay/**"],
+          "keysService": ["services/keys/**"],
+          "kit": ["modules/solo/feature", "modules/solo/feature/**"],
+          "ledger": ["modules/ownership/ledger", "modules/ownership/ledger/**"],
+          "item": ["modules/simulation/item", "modules/simulation/item/**"],
+          "generated": [
+            "**/effects.generated.ts",
+            "**/features.generated.ts",
+            "apps/web/src/shared/screens.generated.ts"
+          ],
+          "screenList": ["apps/web/screens", "apps/web/src/shared/screens.generated.ts"],
+          "sqlite": ["libs/sqlite/**"],
+          "bunEngine": ["adapters/sqlite-bun/**"],
+          "browserEngine": ["adapters/sqlite-browser/**"],
+          "simCore": [
+            "modules/simulation/chain",
+            "modules/simulation/chain/**",
+            "modules/simulation/fight",
+            "modules/simulation/fight/**",
+            "modules/simulation/item",
+            "modules/simulation/item/**",
+            "modules/simulation/rules",
+            "modules/simulation/rules/**",
+            "modules/simulation/stats",
+            "modules/simulation/stats/**"
+          ],
+          "simulation": ["modules/simulation", "modules/simulation/**"],
+          "solo": ["modules/solo", "modules/solo/**"],
+          "online": ["modules/online", "modules/online/**"],
+          "ownership": ["modules/ownership", "modules/ownership/**"],
+          "accounts": ["modules/accounts", "modules/accounts/**"],
+          "play": ["modules/play", "modules/play/**"],
+          "replay": ["modules/replay", "modules/replay/**"],
+          "keys": ["modules/keys", "modules/keys/**"],
+          "device": ["modules/device", "modules/device/**"],
+          "newLib": ["libs/*/src/**"],
+          "testTools": ["testing/*", "testing/**"]
+        },
+        "edges": [
+          {
+            "name": "wall 1",
+            "from": ["new", "webSource"],
+            "to": ["old"],
+            "ignore": [
+              "apps/web/src/{lib,components,routes,server,mocks,test-utils}/**",
+              "apps/web/src/{client.tsx,router.tsx,server.ts,start-sentry-react.test.ts,start-sentry-react.ts,start.test.ts,start.ts}"
+            ],
+            "allow": ["carried", "testing"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["newLib"],
+            "allow": ["lib", "carried", "testing", "examples"],
+            "allowTypeOnly": false,
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["simulation"],
+            "allow": ["simulation", "lib", "carried", "testing", "examples"],
+            "allowTypeOnly": false,
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["ownership"],
+            "allow": ["item", "lib", "carried", "testing", "examples"],
+            "allowWithin": "modules/ownership/*",
+            "allowTypeOnly": false,
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["play"],
+            "allow": ["simulation", "ledger", "lib", "carried", "testing", "examples"],
+            "allowWithin": "modules/play",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["replay"],
+            "allow": ["simulation", "lib", "carried", "testing", "examples"],
+            "allowWithin": "modules/replay",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["keys"],
+            "allow": ["lib", "carried", "testing", "examples"],
+            "allowWithin": "modules/keys",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["accounts"],
+            "allow": ["lib", "carried", "testing", "examples"],
+            "allowWithin": "modules/accounts",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["device"],
+            "allow": ["simulation", "lib", "carried", "testing", "examples"],
+            "allowWithin": "modules/device",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["solo"],
+            "allow": ["ledger", "item", "lib", "kit", "carried", "testing", "examples"],
+            "allowWithin": "modules/solo/*",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["online"],
+            "allow": ["ledger", "item", "lib", "kit", "carried", "testing", "examples"],
+            "allowWithin": "modules/online/*",
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 1",
+            "from": ["new"],
+            "to": ["testing", "examples"],
+            "allow": ["testing", "tests"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": ["testing/**", "**/*.test.*", "**/*.spec.*", "**/test-utils/**"]
+          },
+          {
+            "name": "wall 1",
+            "from": ["new"],
+            "to": ["play"],
+            "allow": ["game", "offline", "adapter", "play", "testing"],
+            "allowTypeOnly": ["modules/play/contract", "modules/play/src/contract.ts"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": [
+              "services/game/**",
+              "apps/offline",
+              "apps/offline/**",
+              "adapters/*",
+              "adapters/*/**",
+              "modules/play",
+              "modules/play/**",
+              "testing",
+              "testing/**"
+            ]
+          },
+          {
+            "name": "wall 1",
+            "from": ["new"],
+            "to": ["keys"],
+            "allow": ["keysService", "adapter", "keys", "testing"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": [
+              "services/keys/**",
+              "adapters/*",
+              "adapters/*/**",
+              "modules/keys",
+              "modules/keys/**",
+              "testing",
+              "testing/**"
+            ]
+          },
+          {
+            "name": "wall 1",
+            "from": ["new"],
+            "to": ["replay"],
+            "allow": ["replayService", "adapter", "replay", "testing"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": [
+              "services/replay/**",
+              "adapters/*",
+              "adapters/*/**",
+              "modules/replay",
+              "modules/replay/**",
+              "testing",
+              "testing/**"
+            ]
+          },
+          {
+            "name": "wall 1",
+            "from": ["new"],
+            "to": ["device"],
+            "allow": ["fight", "shared", "offline", "adapter", "device", "testing"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": [
+              "apps/web/src/fight/**",
+              "apps/web/src/shared",
+              "apps/web/src/shared/**",
+              "apps/offline",
+              "apps/offline/**",
+              "adapters/*",
+              "adapters/*/**",
+              "modules/device",
+              "modules/device/**",
+              "testing",
+              "testing/**"
+            ]
+          },
+          {
+            "name": "wall 2",
+            "from": ["solo", "online", "simulation"],
+            "to": ["solo", "online", "simulation"],
+            "allow": ["kit", "item", "simCore"],
+            "allowWithin": "modules/*/*",
+            "ignore": [
+              "**/effects.generated.ts",
+              "**/features.generated.ts",
+              "apps/web/src/shared/screens.generated.ts",
+              "modules/simulation/chain",
+              "modules/simulation/chain/**",
+              "modules/simulation/fight",
+              "modules/simulation/fight/**",
+              "modules/simulation/item",
+              "modules/simulation/item/**",
+              "modules/simulation/rules",
+              "modules/simulation/rules/**",
+              "modules/simulation/stats",
+              "modules/simulation/stats/**"
+            ],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 3",
+            "from": ["new"],
+            "to": ["service", "app"],
+            "allow": ["testing"],
+            "ignore": ["apps/**", "services/**", "testing/**"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 3",
+            "from": ["service"],
+            "to": ["app", "service"],
+            "allowWithin": "services/*",
+            "ignore": [
+              "services/{activity,avatar,email,keys-old,replay-old,session,user,verification}/**"
+            ],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 3",
+            "from": ["offline"],
+            "to": ["service", "app"],
+            "allow": ["screenList"],
+            "allowWithin": "apps/offline",
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 3",
+            "from": ["web"],
+            "to": ["service", "app"],
+            "allowWithin": "apps/web",
+            "ignore": [
+              "apps/web/src/client.tsx",
+              "apps/web/src/client.tsx/**",
+              "apps/web/src/components",
+              "apps/web/src/components/**",
+              "apps/web/src/lib",
+              "apps/web/src/lib/**",
+              "apps/web/src/mocks",
+              "apps/web/src/mocks/**",
+              "apps/web/src/router.tsx",
+              "apps/web/src/router.tsx/**",
+              "apps/web/src/routes",
+              "apps/web/src/routes/**",
+              "apps/web/src/server",
+              "apps/web/src/server/**",
+              "apps/web/src/server.ts",
+              "apps/web/src/server.ts/**",
+              "apps/web/src/start-sentry-react.test.ts",
+              "apps/web/src/start-sentry-react.test.ts/**",
+              "apps/web/src/start-sentry-react.ts",
+              "apps/web/src/start-sentry-react.ts/**",
+              "apps/web/src/start.test.ts",
+              "apps/web/src/start.test.ts/**",
+              "apps/web/src/start.ts",
+              "apps/web/src/start.ts/**",
+              "apps/web/src/test-utils",
+              "apps/web/src/test-utils/**",
+              "apps/umami",
+              "apps/umami/**",
+              "apps/bugsink",
+              "apps/bugsink/**"
+            ],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 4",
+            "from": ["service", "app"],
+            "to": ["adapter"],
+            "allow": ["entry"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": [
+              "{apps,services}/*/src/{main,start-*,*-worker,worker}.ts",
+              "{apps,services}/*/src/**/worker.ts"
+            ]
+          },
+          {
+            "name": "wall 5",
+            "from": ["service", "app"],
+            "to": ["offlineAdapters"],
+            "allow": ["offline"],
+            "reason": "Use the area's public contract or its start file.",
+            "ignore": ["apps/offline/**"]
+          },
+          {
+            "name": "wall 7",
+            "from": ["screen"],
+            "allow": ["shared", "carried", "lib", "contract", "testing"],
+            "allowWithin": "apps/web/src/features/*",
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 7",
+            "from": ["shared"],
+            "to": ["screen"],
+            "allow": ["generated"],
+            "ignore": ["apps/web/src/shared/screens.generated.ts"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 7",
+            "from": ["web"],
+            "to": ["simulation"],
+            "allow": ["fight"],
+            "ignore": [
+              "apps/web/src/client.tsx",
+              "apps/web/src/client.tsx/**",
+              "apps/web/src/components",
+              "apps/web/src/components/**",
+              "apps/web/src/lib",
+              "apps/web/src/lib/**",
+              "apps/web/src/mocks",
+              "apps/web/src/mocks/**",
+              "apps/web/src/router.tsx",
+              "apps/web/src/router.tsx/**",
+              "apps/web/src/routes",
+              "apps/web/src/routes/**",
+              "apps/web/src/server",
+              "apps/web/src/server/**",
+              "apps/web/src/server.ts",
+              "apps/web/src/server.ts/**",
+              "apps/web/src/start-sentry-react.test.ts",
+              "apps/web/src/start-sentry-react.test.ts/**",
+              "apps/web/src/start-sentry-react.ts",
+              "apps/web/src/start-sentry-react.ts/**",
+              "apps/web/src/start.test.ts",
+              "apps/web/src/start.test.ts/**",
+              "apps/web/src/start.ts",
+              "apps/web/src/start.ts/**",
+              "apps/web/src/test-utils",
+              "apps/web/src/test-utils/**",
+              "apps/umami",
+              "apps/umami/**",
+              "apps/bugsink",
+              "apps/bugsink/**"
+            ],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 7",
+            "from": ["featureContract"],
+            "allow": ["lib"],
+            "reason": "Use the area's public contract or its start file."
+          },
+          {
+            "name": "wall 7",
+            "from": ["gameContract"],
+            "allow": ["lib"],
+            "allowTypeOnly": [
+              "modules/simulation",
+              "modules/simulation/**",
+              "modules/ownership/ledger",
+              "modules/ownership/ledger/**",
+              "modules/play/src/types.ts"
+            ],
+            "reason": "Use the area's public contract or its start file."
+          }
+        ],
+        "modules": [
+          {
+            "name": "wall 6",
+            "from": ["new"],
+            "modules": ["bun:sqlite"],
+            "allow": ["bunEngine"],
+            "reason": "Use the SQLite opener."
+          },
+          {
+            "name": "wall 6",
+            "from": ["new"],
+            "modules": ["@sqlite.org/sqlite-wasm"],
+            "allow": ["browserEngine"],
+            "reason": "Use the SQLite opener."
+          },
+          {
+            "name": "wall 6",
+            "from": ["new"],
+            "modules": ["kysely"],
+            "allow": ["sqlite"],
+            "reason": "Use the SQLite opener."
+          }
+        ],
+        "unzoned": [
+          {
+            "name": "wall 1",
+            "from": ["all"],
+            "zones": ["area"],
+            "reason": "Move the file to its area."
+          }
+        ],
+        "unresolved": [
+          {
+            "name": "wall 1",
+            "from": ["new"],
+            "ignore": ["scripts/src/walls/read-features.ts"],
+            "reason": "Use a static import of a public entry."
+          }
+        ]
+      }
+    ],
     // See the port-rule allowances note in "overrides".
     "zgeoff/no-unported-call": [
       "error",
@@ -42,8 +573,8 @@
           "services/activity/src/wake/make-replay-waker.ts",
           "services/email/src/build-router.ts",
           "services/email/src/is-past-deadline.ts",
-          "services/replay/src/dispatch/run-replay-segment.ts",
-          "services/replay/src/worker/apply-match.ts",
+          "services/replay-old/src/dispatch/run-replay-segment.ts",
+          "services/replay-old/src/worker/apply-match.ts",
           "services/session/src/create-session-router.ts",
           "services/session/src/handlers/consume-grant.ts",
           "services/session/src/handlers/consume-pending-transaction.ts",
@@ -83,6 +614,8 @@
       "error",
       {
         "allowedKeys": [
+          // The pass-time example in the feature contract.
+          { "key": "ms", "files": ["modules/solo/feature/src/types.ts"] },
           {
             "key": "src",
             "files": [
@@ -148,12 +681,11 @@
           "libs/game/game-utils",
           "libs/game/idle-core",
           "libs/game/worldmap-core",
-          "libs/service/service-runtime",
           "testing/load-harness",
           "testing/mock-services",
           "libs/testing/qa-account",
           "services/activity",
-          "services/replay",
+          "services/replay-old",
           "services/session"
         ]
       }
@@ -177,8 +709,8 @@
           "testing/test-utils",
           "scripts",
           "services/email",
-          "services/keys",
-          "services/replay",
+          "services/keys-old",
+          "services/replay-old",
           "services/session"
         ]
       }
@@ -409,7 +941,7 @@
       // barrel never touch node:async_hooks at module evaluation; a named
       // import moves that access back to module scope under bundlers that
       // stub the builtin, silently reintroducing the browser throw
-      "files": ["**/libs/service/service-utils/src/**"],
+      "files": ["**/libs/service/service-utils/src/**", "**/adapters/telemetry-otel/src/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -509,7 +1041,8 @@
       "files": [
         "**/libs/game/idle-core/src/**",
         "**/libs/game/game-utils/src/**",
-        "**/libs/game/item-gen/src/**"
+        "**/libs/game/item-gen/src/**",
+        "modules/simulation/**"
       ],
       "rules": {
         "vers/no-unportable-math": "error"

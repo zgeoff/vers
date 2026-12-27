@@ -1,0 +1,79 @@
+import { getLogger } from '@logtape/logtape';
+import { NoReplyError } from '@vers/caller';
+import { recordFeatureCall } from './record-feature-call';
+import type { FeatureCalls, FeaturesParts } from './types';
+
+export function createFeatureRouter(parts: Omit<FeaturesParts, 'link'>): FeatureCalls {
+  const clock = parts.clock;
+  const game = parts.game;
+
+  const features = new Map(
+    parts.features.map(
+      (feature) =>
+        [
+          feature.id,
+          feature.create({ ledger: game.openLedger(feature.id), clock }, parts.file),
+        ] as const,
+    ),
+  );
+
+  const owners = new Map<string, string>();
+
+  return {
+    call: async (player, sent) => {
+      const feature = features.get(sent.feature);
+
+      if (!feature || !feature.names.includes(sent.name)) {
+        return { kind: 'no-such-call' };
+      }
+
+      const start = clock.now();
+      let kind = 'failed';
+
+      try {
+        if (!owners.has(sent.avatarID)) {
+          const owner = await game.readAccountID(sent.avatarID);
+
+          if (owner.kind === 'unknown') {
+            kind = owner.kind;
+
+            return owner;
+          }
+
+          if (owner.kind === 'found') {
+            owners.set(sent.avatarID, owner.accountID);
+          }
+        }
+
+        if (owners.get(sent.avatarID) !== player.accountID) {
+          kind = 'no-such-avatar';
+
+          return { kind: 'no-such-avatar' };
+        }
+
+        const answer = await feature.serve(player, sent, game.openAvatarLedger(sent.avatarID));
+
+        kind = answer.kind;
+
+        return answer;
+      } catch (error) {
+        if (error instanceof NoReplyError) {
+          kind = 'unknown';
+
+          return { kind: 'unknown' };
+        }
+
+        getLogger(['vers', 'features']).error('Feature call failed', {
+          feature: sent.feature,
+          call: sent.name,
+          avatarID: sent.avatarID,
+          error,
+        });
+
+        throw error;
+      } finally {
+        recordFeatureCall(sent.feature, sent.name, kind, clock.now() - start);
+      }
+    },
+  };
+}

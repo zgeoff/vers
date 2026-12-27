@@ -1,9 +1,8 @@
 import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import type { ClientContext } from '@orpc/client';
 import type { StandardLinkTransportInterceptor } from '@orpc/client/standard';
+import { findSpanTraceContext, findTraceContext } from '@vers/telemetry-otel/trace';
 import { buildTraceparent, createTraceContext } from '@vers/trace';
-import { findSpanTraceContext } from '../trace/find-span-trace-context';
-import { findTraceContext } from '../trace/find-trace-context';
 
 export function makeTracingInterceptor<
   T extends ClientContext = ClientContext,

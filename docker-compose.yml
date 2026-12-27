@@ -71,9 +71,9 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args:
-        SERVICE: keys
+        SERVICE: keys-old
     env_file:
-      - services/keys/.env.development
+      - services/keys-old/.env.development
     ports:
       - '3008:3008'
     healthcheck:
@@ -86,12 +86,12 @@ services:
       context: .
       dockerfile: services/Dockerfile
       args:
-        SERVICE: replay
+        SERVICE: replay-old
         # the sim version baked into the compiled binary; harnesses that replay real segments
         # override this with the hash `loadEngineHash` computes for the same commit
         SIM_ENGINE_HASH: ${SIM_ENGINE_HASH:-development}
     env_file:
-      - services/replay/.env.development
+      - services/replay-old/.env.development
     environment:
       - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
       - KEYS_SERVICE_URL=http://service-keys:3008

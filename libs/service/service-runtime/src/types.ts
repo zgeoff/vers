@@ -1,5 +1,5 @@
 import type { TokenIssuer, TokenScope } from '@vers/service-auth';
-import type { Logger } from './logging';
+import type { Logger } from '@vers/telemetry-otel/logging';
 
 export interface ServiceContext {
   actingSessionID: null | string;

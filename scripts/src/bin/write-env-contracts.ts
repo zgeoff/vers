@@ -15,6 +15,14 @@ for (const leaf of serviceEntries
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)) {
   const serviceDir = join('services', leaf);
+
+  const entry = await Bun.file(join(serviceDir, 'src/main.ts')).exists();
+  const legacy = await Bun.file(join(serviceDir, 'src/env-shape.ts')).exists();
+
+  if (entry && !legacy) {
+    continue;
+  }
+
   const contractPath = join(serviceDir, 'env-contract.generated.json');
 
   const shape = await loadEnvShape(serviceDir);

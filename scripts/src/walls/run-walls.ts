@@ -1,0 +1,297 @@
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { isBuiltin } from 'node:module';
+import { basename, dirname, join } from 'node:path';
+import { fileShapes } from '@vers/sqlite';
+import { format } from 'oxfmt';
+import { z } from 'zod';
+import { buildLists } from './build-lists';
+import { checkWalls } from './check-walls';
+import { compareCore, enforcementPath } from './compare-core';
+import { readCore } from './read-core';
+import { readFeatures, readPreviousFaucets } from './read-features';
+import { readTableFaults } from './read-table-faults';
+
+const strings = z.array(z.string());
+const values = z.object({ dayLimitMs: z.null() }).strict();
+
+const schema = z
+  .object({
+    core: strings,
+    old: strings,
+    carried: strings,
+    outside: strings,
+    types: z.record(z.string(), z.string()),
+    offline: z.object({ adapters: strings, values }).strict(),
+  })
+  .strict();
+
+const manifest = z.object({
+  name: z.string(),
+  dependencies: z.record(z.string(), z.string()).default({}),
+  devDependencies: z.record(z.string(), z.string()).default({}),
+});
+
+export async function runWalls(args: Array<string>) {
+  const parsed = schema.safeParse(JSON.parse(readFileSync('walls.json', 'utf8')));
+
+  if (!parsed.success) {
+    if (
+      parsed.error.issues.some((issue) => issue.path[0] === 'offline' && issue.path[1] === 'values')
+    ) {
+      console.error('check 13 — Use only dayLimitMs: null as the offline value.');
+
+      return 1;
+    }
+
+    throw parsed.error;
+  }
+
+  const walls = parsed.data;
+
+  const excluded = (path: string) =>
+    walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`));
+
+  const packages = [
+    'libs/*',
+    'modules/*',
+    'modules/*/*',
+    'adapters/*',
+    'services/*',
+    'apps/*',
+    'testing/*',
+    'scripts',
+  ]
+    .flatMap((pattern) => listManifests(pattern))
+    .map((path) => dirname(path))
+    .filter((path) => !excluded(path))
+    .toSorted();
+
+  const folders = ['simulation', 'solo', 'online']
+    .flatMap((area) => readFolders(`modules/${area}`).map((name) => `modules/${area}/${name}`))
+    .filter((path) => !walls.core.includes(path));
+
+  const core = packages.filter(
+    (path) =>
+      path.startsWith('libs/') ||
+      /^modules\/(?:ownership|play|replay|keys|solo\/feature)\b/u.test(path) ||
+      walls.core.includes(path),
+  );
+
+  const files = packages.flatMap((path) => listSources(path)).filter((file) => !excluded(file));
+
+  const result = await readCore(core, folders, process.cwd(), files);
+
+  const next = { ...walls, core, types: result.types };
+
+  if (args[0] === '--compare') {
+    const ref = args[1] ?? 'main';
+    const base = readGit(['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`]).trim();
+
+    const old = readGit(['ls-tree', '--name-only', base, 'walls.json'])
+      ? schema.parse(JSON.parse(readGit(['show', `${base}:walls.json`])))
+      : { core: [], old: [], carried: [], outside: [], offline: null, types: {} };
+
+    const untracked = readGit(['ls-files', '--others', '--exclude-standard']).split('\n');
+    const changed = [...readGit(['diff', '--name-only', base]).split('\n'), ...untracked];
+
+    const added = [
+      ...readGit(['diff', '--name-only', '--diff-filter=A', base]).split('\n'),
+      ...untracked,
+    ];
+
+    const enforcement = Object.fromEntries(
+      changed
+        .filter(
+          (path) => enforcementPath.test(path) && !path.endsWith('.md') && !path.includes('.test.'),
+        )
+        .map((path) => [
+          path,
+          {
+            was: readGit(['ls-tree', '--name-only', base, '--', path])
+              ? readGit(['show', `${base}:${path}`])
+              : '',
+            is: readText(path),
+          },
+        ]),
+    );
+
+    const comparison = compareCore(old, next, { changed, added, enforcement });
+
+    console.log(JSON.stringify(comparison, null, 2));
+
+    return comparison.kind === 'core' && comparison.newFeatureFiles.length > 0 ? 1 : 0;
+  }
+
+  const screens = readFolders('apps/web/src/features');
+
+  const metadata = await readFeatures(folders, result.exportsByFeature);
+  const previous = await readPreviousFaucets();
+
+  const retired = [
+    ...new Set([
+      ...previous.retired,
+      ...Object.keys(previous.faucets).filter((name) => !Object.hasOwn(metadata.faucets, name)),
+    ]),
+  ].toSorted();
+
+  const lists = buildLists({ ...metadata, screens, retired });
+  const expected: Record<string, string> = {};
+
+  for (const [path, source] of Object.entries(lists)) {
+    const formatted = await format(path, source, { singleQuote: true, printWidth: 100 });
+
+    if (formatted.errors.length > 0) {
+      throw new Error(`check 1: invalid generated list ${path}`);
+    }
+
+    expected[path] = formatted.code;
+  }
+
+  const writing = args[0] === '--write';
+
+  if (writing) {
+    for (const [path, source] of Object.entries(expected)) {
+      writeFileSync(path, source);
+    }
+
+    const inventory = await format('walls.json', JSON.stringify(next), { printWidth: 100 });
+
+    writeFileSync('walls.json', inventory.code);
+  }
+
+  const actual = Object.fromEntries(Object.keys(expected).map((path) => [path, readText(path)]));
+  const missing: Array<string> = [];
+  const dependencies: Array<string> = [];
+
+  const offline = new Set<string>();
+  const online = new Set<string>();
+
+  const adapters = new Set(
+    packages.filter((path) => path.startsWith('adapters/')).map((path) => basename(path)),
+  );
+
+  const scanner = new Bun.Transpiler({ loader: 'ts' });
+  const jsx = new Bun.Transpiler({ loader: 'tsx' });
+
+  for (const path of packages) {
+    const pkg = manifest.parse(JSON.parse(readText(`${path}/package.json`)));
+    const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+
+    if (/^(?:libs|modules)\//u.test(path)) {
+      dependencies.push(
+        ...Object.keys(pkg.dependencies).filter((name) => !name.startsWith('@vers/')),
+      );
+    }
+
+    for (const file of new Bun.Glob('src/**/*.{ts,tsx,js,jsx}').scanSync(path)) {
+      const full = `${path}/${file}`;
+
+      if (excluded(full)) {
+        continue;
+      }
+
+      const parser = file.endsWith('x') ? jsx : scanner;
+
+      const specifiers = new Set([
+        ...parser.scanImports(readText(full)).map((entry) => entry.path),
+        ...(result.imports.get(full) ?? []),
+      ]);
+
+      for (const specifier of specifiers) {
+        if (isBuiltin(specifier) || specifier.startsWith('bun:') || specifier === 'bun') {
+          continue;
+        }
+
+        const parts = specifier.startsWith('@') ? 2 : 1;
+
+        const name = specifier.startsWith('.')
+          ? resolveAdapter(full, specifier)
+          : specifier.split('/').slice(0, parts).join('/');
+
+        if (name === undefined || (specifier.startsWith('.') && name === pkg.name)) {
+          continue;
+        }
+
+        if (!Object.hasOwn(declared, name)) {
+          missing.push(`${name} for ${full}`);
+        }
+
+        if (
+          adapters.has(basename(name)) &&
+          !file.includes('.test.') &&
+          /^(?:apps|services)\//u.test(path)
+        ) {
+          (path === 'apps/offline' ? offline : online).add(basename(name));
+        }
+      }
+    }
+  }
+
+  const faults = checkWalls({
+    ...metadata,
+    actual,
+    expected,
+    retired,
+    screens,
+    groups: ['avatars', 'accounts'],
+    dependencies,
+    missing,
+    outside: walls.outside,
+    types: result.types,
+    recorded: writing ? result.types : walls.types,
+    inputs: result.inputs,
+    tables: Object.values(fileShapes).flatMap((shape) => readTableFaults(shape)),
+    offline: [...offline].filter((name) => !online.has(name)),
+    adapters: walls.offline.adapters,
+  });
+
+  if (!writing && core.join(',') !== walls.core.join(',')) {
+    faults.push({ check: 3, message: 'Update the core package list.' });
+  }
+
+  for (const fault of faults) {
+    console.error(`check ${fault.check} — ${fault.message}`);
+  }
+
+  return faults.length > 0 ? 1 : 0;
+}
+
+function listManifests(pattern: string) {
+  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
+}
+
+function readFolders(path: string) {
+  return readdirSync(path, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && entry.name !== 'node_modules' && !entry.name.startsWith('.'),
+    )
+    .map((entry) => entry.name)
+    .toSorted();
+}
+
+function listSources(path: string) {
+  return [...new Bun.Glob('src/**/*.{ts,tsx,js,jsx}').scanSync(path)].map(
+    (file) => `${path}/${file}`,
+  );
+}
+
+function readGit(args: Array<string>) {
+  const result = Bun.spawnSync(['git', ...args]);
+
+  if (!result.success) {
+    throw new Error(result.stderr.toString());
+  }
+
+  return result.stdout.toString();
+}
+
+function readText(path: string) {
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
+
+function resolveAdapter(file: string, specifier: string) {
+  const [area, folder] = join(dirname(file), specifier).split('/');
+
+  return area === 'adapters' && folder !== undefined ? `@vers/${folder}` : undefined;
+}

@@ -80,6 +80,35 @@ jobs:
         working-directory: apps/bugsink
         run: bun run test:adapter
 
+  offline:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['offline'] }}
+    runs-on: ubuntu-latest
+    # WebKit needs the libraries in the image matching @playwright/test.
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      LEFTHOOK: 0
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-offline-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check offline workers and SQLite
+        run: bun run --cwd apps/offline test:offline
+
   e2e:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['e2e'] }}
@@ -220,7 +249,7 @@ jobs:
             args: SERVICE=email
           - app: vers-service-keys
             file: services/Dockerfile
-            args: SERVICE=keys
+            args: SERVICE=keys-old
           - app: vers-service-session
             file: services/Dockerfile
             args: SERVICE=session
@@ -233,7 +262,7 @@ jobs:
           # the replay binary answers with the engine hash that is baked in at build time
           - app: vers-service-replay
             file: services/Dockerfile
-            args: SERVICE=replay
+            args: SERVICE=replay-old
             engine-arg: SIM_ENGINE_HASH
           # app-web bakes the browser DSN, the analytics website id and the engine hash into the
           # client bundle, and uploads source maps to the error tracker with a build secret. The
@@ -328,7 +357,8 @@ jobs:
 
   migrate:
     name: Migrate database
-    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
+    needs:
+      [pick-tests, checks, checks-web, python, e2e, offline, images, images-check, full-stack-e2e]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -368,7 +398,7 @@ jobs:
 
   manifest:
     name: Read deploy manifest
-    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check]
+    needs: [pick-tests, checks, checks-web, python, e2e, offline, images, images-check]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -439,7 +469,7 @@ jobs:
 
   preflight:
     name: Check deploy env
-    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check]
+    needs: [pick-tests, checks, checks-web, python, e2e, offline, images, images-check]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -482,7 +512,19 @@ jobs:
 
   full-stack-e2e:
     name: Full-stack E2E
-    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, manifest, preflight]
+    needs:
+      [
+        pick-tests,
+        checks,
+        checks-web,
+        python,
+        e2e,
+        offline,
+        images,
+        images-check,
+        manifest,
+        preflight,
+      ]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -586,6 +628,7 @@ jobs:
         checks-web,
         python,
         e2e,
+        offline,
         images,
         images-check,
         migrate,
@@ -658,7 +701,8 @@ jobs:
 
   verify:
     name: Verify
-    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, manifest, deploy]
+    needs:
+      [pick-tests, checks, checks-web, python, e2e, offline, images, images-check, manifest, deploy]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -745,7 +789,8 @@ jobs:
   # green and posts to Discord. docs/runbooks/infra.md covers a held run.
   infra:
     name: Deploy infra
-    needs: [pick-tests, checks, checks-web, python, e2e, images, images-check, full-stack-e2e]
+    needs:
+      [pick-tests, checks, checks-web, python, e2e, offline, images, images-check, full-stack-e2e]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -884,6 +929,7 @@ jobs:
         checks-web,
         python,
         e2e,
+        offline,
         images,
         images-check,
         migrate,
@@ -927,11 +973,11 @@ jobs:
           ALERT_FAILED_JOBS: >-
             pick-tests=${{ needs.pick-tests.result }}, checks=${{ needs.checks.result }},
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
-            needs.e2e.result }}, images=${{ needs.images.result }}, images-check=${{
-            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
-            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
-            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, verify=${{
-            needs.verify.result }}, infra=${{ needs.infra.result }}
+            needs.e2e.result }}, offline=${{ needs.offline.result }}, images=${{ needs.images.result
+            }}, images-check=${{ needs.images-check.result }}, migrate=${{ needs.migrate.result }},
+            manifest=${{ needs.manifest.result }}, preflight=${{ needs.preflight.result }},
+            full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }},
+            verify=${{ needs.verify.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert
