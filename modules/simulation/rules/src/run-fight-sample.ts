@@ -183,7 +183,7 @@ export function hasPlayableEnemies(input: Pick<SampleInput, 'content' | 'pool' |
   for (const entry of pool.entries) {
     const enemy = encounter.archetypes.find((candidate) => candidate.id === entry.archetypeID);
 
-    if (!enemy?.lines.some((line) => line.stat === 'fight/life' && line.amount < 0)) {
+    if (!enemy || !enemy.lines.some((line) => line.stat === 'fight/life' && line.amount < 0)) {
       continue;
     }
 

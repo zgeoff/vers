@@ -119,7 +119,7 @@ function buildSide(request: Input, errors: Options['errors']) {
   const seed = request.seed;
   const selected = request.activity ?? content.activities[0]?.id;
 
-  if (!selected || !content.activities.some((entry) => entry.id === selected)) {
+  if (selected === undefined || !content.activities.some((entry) => entry.id === selected)) {
     throw errors.ACTIVITY_UNKNOWN({
       data: { activities: content.activities.map((entry) => entry.id) },
     });

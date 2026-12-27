@@ -60,9 +60,9 @@ test.each([1, 100] as const)(
     const input = { ...ctx.input, difficulty };
     const moments: Array<string> = [];
 
-    const answer = runWorkshopSample(input, { level: difficulty }, (moment) =>
-      moments.push(moment.kind),
-    );
+    const answer = runWorkshopSample(input, { level: difficulty }, (moment) => {
+      moments.push(moment.kind);
+    });
 
     expect(answer).toStrictEqual(buildFightSample(input));
     expect(moments).toContain('hit-finished');
@@ -83,9 +83,12 @@ test('it plays a custom build on the same intermediate difficulty with and witho
   const answer = runWorkshopSample(input, build);
   const moments: Array<string> = [];
 
-  expect(runWorkshopSample(input, build, (moment) => moments.push(moment.kind))).toStrictEqual(
-    answer,
-  );
+  const withListener = runWorkshopSample(input, build, (moment) => {
+    moments.push(moment.kind);
+  });
+
+  expect(withListener).toStrictEqual(answer);
+  expect(moments).toContain('hit-finished');
 
   expect(answer).toMatchObject({
     kind: 'played',

@@ -24,7 +24,7 @@ const rulesHash = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
 function readCommit() {
   const git = Bun.which('git');
 
-  if (!git) {
+  if (git === null) {
     return null;
   }
 
