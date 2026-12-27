@@ -43,7 +43,7 @@ export const contract = {
 
 | `sell` answers                    | When                                                        | The screen                                 |
 | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| `needs-yes`                       | No yes was sent, or the one sent no longer holds            | Shows the moves, and asks                  |
+| `needs-yes`                       | The sale is unpaid and requires valid consent               | Shows the moves, and asks                  |
 | `done`                            | The item is burnt and the gold paid                         | Shows what moved                           |
 | `in-use`                          | A device may be fighting with the item                      | Says until when                            |
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
@@ -71,6 +71,14 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
     listOffers: async (player, { afterID }) =>
       buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
+      // The restore check below must precede this offer path, even on a signed retry.
+      const previous = player.rows.read(itemID);
+      if (yes === null && previous !== null) {
+        const ask = buildSale(player.avatarID, itemID, previous.price);
+        const result = await ledger.submit({ ...ask, consents: [] });
+        if (result.kind !== 'refused' || result.why !== 'no-consent') return result;
+        return { kind: 'needs-yes', ask };
+      }
       if (yes === null) {
         const [item] = await ledger.readItems([itemID]);
         const price = item === undefined ? undefined : prices[item.class];
@@ -108,7 +116,36 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - Keep the first confirmation price per avatar and item across tabs and price changes. Retry with
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
+After a restore, `game.db` can retain a completed sale whose offer is missing from the older
+`features.db`. Before pricing or retrying, recover the original completed batch or its result from
+the ledger for this shop, calling avatar and item key. Return the recorded result only to that
+avatar. A [repeat](./ledger.md#constraints) requires matching moves as well as the key. Never
+reconstruct a completed sale at today's price. If completion is uncertain, keep the sale pending.
+Only a confirmed absence of a completed batch allows the offer path above.
+
+Take the recovery mechanism through [core review](./walls.md#clear-a-core-change) before building
+the shop. The game's internal `readBatch` gives no feature access to sale receipts. Test a lost
+reply followed by an older features copy and a changed price. Expect the original result, one burn
+and one payment. Check that another avatar cannot retrieve the receipt.
+
 ### Its screen
+
+- Save the first offer before asking for consent. If the player cancels, keep the saved price and
+  request no signature. If a reply is lost, retry on the
+  [shared schedule](#asking-for-a-yes-and-the-screens-side).
+- Before submitting, remember the unresolved item ID and terms for this avatar within its account or
+  offline save. Tabs with the same pending item use the same key. Keep the record in the retained
+  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. When the saved
+  offer survives, rebuild the original batch from its price. The
+  [ledger checks the key before consent](./ledger.md#constraints), so an empty consent list can
+  recover a completed reply. A new burn still requires consent. Keep an unknown result pending.
+  Never infer success from a missing item. If the session expires, wait for the player to sign back
+  in to the same account. After restore refresh goods and reconcile outstanding offers before asking
+  again. Never replay a completed sale automatically.
+- On `done`, clear the pending sale and refresh goods. Otherwise require confirmation of the current
+  terms before any fresh attempt. Test cancellation, exhausted retries and reopening after both a
+  committed sale and a request that never arrived. Expect one payment even if a late request races
+  the retry.
 
 ```ts
 // apps/web/src/features/shop, in index.ts. The page is at /shop from the switch on
@@ -116,6 +153,9 @@ export const screen: FeatureScreen = { title: 'Shop', Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
 const shop = useFeature('shop', contract);
+const { payWithYes } = useContext(ScreenContext);
+
+// inside the Sell button's async click handler
 const answer = await payWithYes('shop', (yes) => shop.sell({ itemID, yes }));
 // → a PayAnswer other than 'needs-yes', or { kind: 'not-wanted' }, or { kind: 'cancelled' }
 ```
@@ -252,10 +292,11 @@ type PayAnswer = LedgerAnswer | { readonly kind: 'needs-yes'; readonly ask: Ask 
 type Ask = Omit<Batch, 'consents'>; // the key and the moves, which the player is shown and signs
 
 // apps/web/src/shared
-declare function payWithYes<Answer extends { readonly kind: string }>(
+// Callback supplied by the host through ScreenContext
+type PayWithYes = <Answer extends { readonly kind: string }>(
   feature: string,
   call: (yes: Consent | null) => Promise<Answer>, // FeatureClient adds 'unknown' to each answer
-): Promise<Exclude<Answer, { readonly kind: 'needs-yes' }> | { readonly kind: 'cancelled' }>;
+) => Promise<Exclude<Answer, { readonly kind: 'needs-yes' }> | { readonly kind: 'cancelled' }>;
 declare function useFeature<Contract extends FeatureContract>(
   feature: string,
   contract: Contract,
@@ -268,6 +309,10 @@ interface FeatureScreen {
 
 - `submitWithYes` answers `needs-yes` when `yes` is null, and when the ledger refuses with
   `no-consent`. It submits otherwise, and gives the ledger's answer.
+- During render, read the [host provider](./web-app.md#from-a-sample-to-a-saved-fight) with React's
+  `useContext`. Keep `ScreenContext` inside the shared screens. Each provider supplies a
+  `payWithYes` callback bound to its own signer. The click handler calls that callback without
+  reading context. Test both hosts together and check that each click reaches only its own signer.
 - `payWithYes` calls with null first. On `needs-yes`, it shows the player the moves, and asks
   [accounts](./accounts.md) to sign them for `feature`. It then calls again with the yes. Offline,
   it shows the same moves, and the signer agrees at once.
@@ -362,10 +407,10 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
    until `libs/features-tables` comes with
    [the SQLite design's third step](./sqlite.md#build-steps).
 2. **Add the shop,** with [reports](./reports.md#build-steps), when the online game first pays for a
-   fight. Its screen may be plain. Test it with stand-ins for the open avatar and the yes, and give
-   it no route in the live web app before [the switch](./switch.md). Test the calls with a
-   [test signer](./accounts.md). Give the shop an example. Plant an endless loop in a copy of the
-   shop.
+   fight. Register its unrouted screen with the contract in step 8. Test it with stand-ins for the
+   open avatar and the yes, and give it no route in the live web app before
+   [the switch](./switch.md). Test the calls with a [test signer](./accounts.md). Give the shop an
+   example. Plant an endless loop in a copy of the shop.
 3. Run the same shop examples offline.
 4. **Add shared rows for listings.** Release holds of retired features and deleted avatars with the
    first market listing.

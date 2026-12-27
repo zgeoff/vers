@@ -316,6 +316,10 @@ keeps an item whose agent failed to start, and Stu sees it. A missed run stops n
 
 ## Check the workshop
 
+In step 22a, compare the browser run of [fight 14](./web-app.md#fight-14-in-step-22a) with the
+workshop command output. Keep the simulator checks from 8a onward. Test the actual page separately
+because the simulator omits web forwarding and rendering.
+
 ```sh
 bun verify use --target workshop
 bun verify attach
@@ -360,9 +364,11 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
    `save-steps` and the slow folder's job. From this step, ask an independent agent to attack each
    change.
 3. **Add the offline world and the `offline` browser target in step 9** with the
-   [offline adapters](./services.md#completely-offline). Run the same rules in the simulator. In the
-   built app, fight, loot, sell, close and reopen with the network off in all three browsers.
-   [Compare the two builds](./walls.md#play-both-versions).
+   [offline adapters](./services.md#completely-offline). Run the same rules in the simulator. Keep
+   the `offline` target and [coverage comparison](./walls.md#play-both-versions) in Chromium.
+   Separately run the [offline acceptance tests](./offline-game.md#build-steps) in Chromium, Firefox
+   and WebKit. Fight, loot, sell, close and reopen with the network off and compare rows in each
+   browser.
 4. **Add the blast in step 15 after steps 9, 13 and 14.** Exercise the commands for takeover and
    sign-out, and retry a held fight. Add both backup commands, the guards' patches and the CI runs.
    Run one world in three offline. Finish when all 9,000 runs pass (6,000 online and 3,000 offline)

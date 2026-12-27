@@ -415,16 +415,37 @@ for the other.
 - An update that meets an old app with unsent play and a fight open.
 - Safari and real phones: the first visit, cleared storage, and a page the system froze.
 
+### Attaching the first device
+
+In 8, implement [sign-in numbers and first attachment](./change-device.md#contracts) for a fresh
+account on one device. In 8a, `signIn` calls `createSignInNumber` then `takeDevice` with empty
+histories on first use. Retry the same attachment with the same number. Refuse competing devices
+until step 13. In step 21, test first attachment with real accounts independently of step 13.
+
+- In 8a the harness retains the memory store. Stop the device loop, release the writer and recreate
+  the device on that store. Test persistence across browser reloads in step 16.
+- Scope the page adapter's subscriptions and pending reads to the account, avatar, history, open
+  stage and a fresh local generation on every switch or rerun. Serialize updates on the writer's
+  port. Discard frames and replies from earlier generations, even after switching back to the same
+  avatar. Reconnect and reread status before showing frames. Keep these identifiers local to the
+  adapter.
+
 ## Build steps
 
 1. **Play, save and send in the simulator.** Add the package with memory ports, the first sign-in,
    the play loop, delivery, reveals, `sendAll`, `finishForUpdate` and carrying on after a restart.
    It needs the game to [take play](./delivery.md#build-steps) and
-   [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps).
+   [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps). In
+   step 8a connect the memory ports to [the browser journey](./web-app.md#build-steps) with a
+   disposable identity.
 2. **[Switch devices online](./change-device.md#build-steps).** Add switching and the version
-   warning in step 13. Add support for the restored server in step 23.
-3. **Run in a browser.** Add the browser's adapters, and test them in Playwright on a test page that
-   no player can open.
+   warning in step 13 after 8a, 9 and 12. In step 15 use the real device in the
+   [restore simulator](./tests.md#restore-an-online-world-in-step-15). Sign in again, reconcile
+   histories, resend retained links and save loss notices. Reuse that path for production backups
+   and the on-disk drill in step 23 after 13, 15 and 21.
+3. **Run in a browser.** In step 16 alongside 9, run the worker and IndexedDB adapter with the
+   shared screens in isolated Playwright tests. Compare eight hours watched, away and closed.
+   Exclude crash controls from public builds.
 4. **Open the online game with no connection.** Add the service worker and its page. Test on real
    phones.
 

@@ -269,7 +269,8 @@ Write each test before the part it checks.
 
 ### Restore an online world in step 15
 
-Build the shared recovery paths in step 15. Handle [redelivery](./delivery.md#tests) and
+Build the shared recovery paths in step 15. Run the same device code in the step 23 on-disk drill
+after 13, 15 and 21. Handle [redelivery](./delivery.md#tests) and
 [histories](./change-device.md#constraints) in the game. On the device, sign in again, resend
 retained links and save notices. Run the real file hooks and end sessions with the test signer until
 step 21. Use these paths in named tests before adding both backup commands to random play.
@@ -299,6 +300,15 @@ step 21. Use these paths in named tests before adding both backup commands to ra
 - In the offline world, try both commands and check refusal without a change to the save.
 
 ### Carry the old regressions forward
+
+Pair the [web journeys](./web-app.md#build-steps) with the existing browser cases. In 8a test a lost
+delivery reply and a lost sale reply separately. In step 16, use more than 100 closes and reopen
+before payment. In step 22, acknowledge some closes and read payments again. After both 22 and 23,
+watch one close, leave a tab hidden, return, then close and reopen for a second absence. Acknowledge
+the first group before payment. Restore after payment and retry. Check that watched play stays
+outside both groups, the second group remains available and discarded summaries never return. Check
+pending and paid totals by close ID across each transition. Run the
+[account cases](./accounts.md#tests) with real sign-in in 21.
 
 In step 8a, record the named test for each old case and its variants, what changed, and which step
 will add any missing test. Keep the earlier evidence until the replacement runs. An old simulator

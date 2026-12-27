@@ -5,6 +5,17 @@ replays each fight and pays only for a match. Build the mechanisms and tools tha
 reproducible, ownership exact and features independent. Follow this page wherever the designs
 disagree.
 
+## Bring the game into vers
+
+Start [the web preview](./web-app.md) with fight 14 in step 22a after 6 and 18. Keep the same web
+app through settlement, offline play and [the switch](./switch.md). Build the ledger in step 7 after
+step 3. Build the preview independently of storage and the hardware trials.
+
+For each affected player flow, use its design to compare the current and replacement behaviour and
+tests. Keep existing player decisions. Identify the requirement behind each change and any effect on
+players. Moving [accounts](./accounts.md) to one service and SQLite preserves sign-in and recovery.
+The player token and signed yes cover game calls and consent.
+
 ## What the examples prove
 
 For each feature, name the mechanism, the smallest playable example and what must still work without
@@ -202,7 +213,8 @@ type Affix = { affix: Name; roll: number; line: StatLine };
   reinterpret existing equipment when a definition changes or disappears.
 - The ledger reserves each item ID, hold ID and completed batch key permanently. Resending a
   completed batch returns its recorded reply. A refused batch can be retried.
-- **A sale is one move.** The ledger does both halves, so a gift or a refund is never a payment.
+- A [market sale](./ledger.md) uses one `sell` move for both halves. A [shop sale](./features.md)
+  uses `burn` and `give` in one atomic batch.
 - Gold, wolf claws and hunt marks are counts with a name and an amount. Content sets which counts
   can be traded. A drop can require a mark regardless of which feature [granted it](./drops.md).
 - A feature's faucet grants new gold up to its daily limit. Each grant records a reason. The shop

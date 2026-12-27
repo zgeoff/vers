@@ -27,6 +27,7 @@ by playing it after [the audit](./architecture.md#how-the-rebuild-ends).
 | [Send play to the server](./delivery.md)               | What a device sends, and what the game checks and stores                   |
 | [Change device](./change-device.md)                    | Signing in, a takeover, signing out, and what play is lost                 |
 | [Prove play and pay for it](./proving.md)              | How play is checked, paid and held                                         |
+| [Bring the fight into vers](./web-app.md)              | The preview, shared screens, consent and time away                         |
 | [The device's half](./device.md)                       | Playing, saving and sending on the device, and time away                   |
 | [What the device saves](./device-store.md)             | The device's storage                                                       |
 | [Play without a connection](./offline-game.md)         | Offline builds and saves, and opening the online game in flight mode       |
@@ -43,9 +44,10 @@ These milestones group the issue steps. Each design numbers its own build steps 
 
 1. Build the services, walls and storage. Build [avatar state](./avatar-rules.md#build-steps) and
    the fight engine independently in steps 4 and 5. Combine them in step 6.
-2. In steps 8 and 9, pay for one fight and sell its drop to the shop, first online and then
-   completely offline. Until the [device store](./device-store.md) saves unsent play, closing the
-   offline game can lose the most recent play.
+2. Start the [web preview](./web-app.md#build-steps) in step 22a after steps 6 and 18. In 8a,
+   connect the preview's fight view to settlement after steps 8 and 22a. Build offline play in 9 and
+   durable saves in 16 in parallel. Until the [device store](./device-store.md) saves unsent play,
+   closing the offline game can lose the most recent play.
 3. Add an ailment and a quest independently. Publish the offline game with the
    [warning about wipes](./switch.md#wiping-saved-avatars).
 4. Check recovery, delivery and replay before [the switch](./switch.md). Run the

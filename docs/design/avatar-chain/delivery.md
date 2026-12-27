@@ -162,6 +162,18 @@ interface Reward {
 }
 ```
 
+In step 8, fix the last settled close when the reward scan starts. Read through that close, then
+pick up later payments on the next scan. If the cursor is invalid or a restore interrupts the scan,
+explicitly tell the reader to discard the partial result and restart. Never return an empty final
+page for either case. The array above shows the reward rows. Confirm the paging signatures before
+building step 8. Test the chosen response format with this sequence.
+
+```text
+101 settled closes → read rows 1–100 → append close 102 → read row 101 → end
+next scan → include close 102
+restore or invalid cursor between pages → discard the partial result → restart at the beginning
+```
+
 ```ts
 // modules/play, in its contract. What the avatar owns now, read from the ledger
 
