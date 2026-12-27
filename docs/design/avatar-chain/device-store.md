@@ -239,10 +239,10 @@ landed therefore can't undo the reply.
 
 - Keep `PLAY_FORMAT` with the stored play. Under the [writer lock](./device.md#the-ports), check
   that number before reading play. Resume a matching store. Never downgrade a newer one.
-- Follow the [wipe rule](./switch.md#wiping-saved-avatars) in release order. Remove play only for a
-  deliberate wipe due since this store's saved format. A skipped wipe still applies to
+- Apply [wipes](./switch.md#wiping-saved-avatars) in release order. Remove play only for a wipe due
+  since this store's saved format. Apply skipped wipes to
   [the working copy](./offline-game.md#old-saves). Keep sign-in and one reset notice.
-- No release with `KEEPS_AVATARS` true adds a wipe. Convert every surviving shape. Keep the chosen
+- With `KEEPS_AVATARS` true, convert every surviving format without adding a wipe. Keep the chosen
   avatar, histories, link positions, clocks, plan, open stage, steps and unsent play.
 - Commit the new number with the conversion or with the removal and notice in one transaction. On
   failure, keep the old number and play. Retry before playing on the next start.
@@ -275,18 +275,18 @@ Open a populated store and check each case:
 
 - With the same format, reopen mid-fight. Resume the chosen avatar's stage from the saved steps and
   continue the plan from the saved time.
-- Across a deliberate wipe, check that play goes, sign-in stays and one notice survives a restart.
-  Dismiss it and reopen. It stays dismissed.
+- Across a deliberate wipe, check that the store drops play, keeps sign-in and keeps one notice
+  after a restart. Dismiss the notice and reopen. Check that it stays dismissed.
 - Across a conversion, resume the same avatar and history without a reset notice. Check the next
   step, plan and clock. Retry delivery and check the game stores each link once. For an offline
   update, check that the old build finishes the fight and the new build continues the plan once.
-- Block every incompatible format change with `KEEPS_AVATARS` true until a separate online test
-  proves delivery across it. Save an unsent close and the next open stage with steps under the
-  previous format. Reconnect within the version window. Verify the original links land, replay under
-  their pinned rules and pay once. Finish the stage and continue the converted state under the new
-  rules. Keeping bytes on disk alone fails this test.
-- Abort each change before commit, then restart. Check the original data and number before retry.
-  Kill the browser just after commit and check that the change never runs twice.
+- With `KEEPS_AVATARS` true, block an incompatible format change until a separate online migration
+  passes this test. Save an unsent close and the next open stage with steps under the previous
+  format. Reconnect within the version window. Verify that the game stores the original links,
+  replays them under their pinned rules and pays once. Finish the stage and continue from the
+  converted state under the new rules.
+- Abort each change before commit, then restart. Check the original data and number before retrying.
+  Kill the browser just after commit and check that the change runs only once.
 
 ## Build steps
 

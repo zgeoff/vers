@@ -32,7 +32,7 @@ or what a player can lose.
 | [Prove play and pay for it](./proving.md)              | How play is checked, paid and held                                         |
 | [The device's half](./device.md)                       | Playing, saving and sending on the device, and time away                   |
 | [What the device saves](./device-store.md)             | The device's storage                                                       |
-| [Play without a connection](./offline-game.md)         | The offline build and saves, or opening the online game in flight mode     |
+| [Play without a connection](./offline-game.md)         | Offline builds and saves, and opening the online game in flight mode       |
 | [Play a fight event by event](./engine.md)             | The fight's clock, the order of events and how a fight ends                |
 | [Hits, effects and stats](./engine-effects.md)         | A skill, an effect or a stat                                               |
 | [Try content from the command line](./workshop.md)     | A tool that plays fights, or a content publish                             |

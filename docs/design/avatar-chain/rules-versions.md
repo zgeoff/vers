@@ -266,18 +266,18 @@ version that went live, and the owner pulls the content and publishes again. A r
   [wipes every avatar](./switch.md#wiping-saved-avatars), online and in an offline save. Only a
   version whose `play_format` is the game's own number takes play, so the wipe ends every older
   version at once, and the release always adds one.
-- **Once `KEEPS_AVATARS` is true,** add no wipe. [Convert old saves](./offline-game.md#old-saves)
-  and block incompatible changes until [online delivery](./device-store.md#tests) passes.
+- **With `KEEPS_AVATARS` true,** add no wipe. [Convert old saves](./offline-game.md#old-saves).
+  Block a raise until a separate [online migration proves delivery](./device-store.md#tests).
 
 **The offline game:**
 
-- It carries the newest file and content alone, and calls `addVersion` with them each time it
-  starts. Its replay adapter answers `match` without playing the chains, because CI played them.
-- Settle [a portable copy](./offline-game.md#a-portable-download) under the exporting rules. Omit
-  the unfinished activity there. The next build opens it idle with its own file alone.
-- For [an update](./offline-game.md#an-offline-update), the old build calls `finishForUpdate` first,
-  even after a restart. It finishes the fight, starts none and settles every entry. The new build
-  then plays all remaining time away.
+- At each start, call `addVersion` with the newest rules file and content. Bundle only those. The
+  replay adapter answers `match` because CI has already replayed the chains.
+- Settle [a portable copy](./offline-game.md#a-portable-download) under the exporting rules and omit
+  the unfinished activity. Open the copy idle on the next build using only that build's rules file.
+- For [an update](./offline-game.md#an-offline-update), call `finishForUpdate` on the old build
+  before starting a fight, including after a restart. Finish the open fight and settle every entry.
+  Play the remaining time away on the new build.
 
 **The file:**
 
@@ -324,7 +324,7 @@ They prove that one file gives one answer, in each of these places:
 - Beside them, the same places compare one hash of 2,000 drops and one of 8,000 map nodes.
 - For each version still taking entries, a new file starts from the last state that the old file's
   results recorded, and plays a start and a close. This check fails when a stored shape changed and
-  its author forgot to raise `PLAY_FORMAT`. After a raise, no older version takes entries.
+  its author forgot to raise `PLAY_FORMAT`. After a wipe, no older version takes entries.
 - They don't prove that a rule is right. The unit tests and the reviewer of the changed results do
   that.
 

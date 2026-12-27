@@ -263,9 +263,9 @@ interface SaveHeader {
 - While saves are disposable, a pull request that raises
   [`PLAY_FORMAT`](./rules-versions.md#constraints) adds the migrations that
   [wipe saved avatars](./switch.md#wiping-saved-avatars). No other code wipes a file.
-- Once the owner keeps avatars, add no wipe. [Skipped wipes](./offline-game.md#old-saves) run on a
-  copy. CI keeps a save per release, opens each with the newest code, compares its schema with a new
-  file, plays a fight and sells the drop.
+- Once the owner keeps avatars, add no wipe. Apply [skipped wipes](./offline-game.md#old-saves) to a
+  copy. In CI, keep a save from each release. Open each with the newest code, compare its schema
+  with a new file, play a fight and sell the drop.
 
 **One tab:**
 
@@ -274,19 +274,19 @@ interface SaveHeader {
 - A second tab calls `onWait`, starts nothing, and waits in line for the lock. It opens the game by
   itself when the first tab closes.
 
-**Replacing a save:** Load and migrations work on copies.
+**Work on a copy when loading or migrating a save.**
 
 1. Take a folder number that was never used. Copy the current files there, or write the loaded ones.
 2. Migrate each file in the new folder, and run `pragma quick_check` on it.
-3. [Keep the previous pair](./offline-game.md#recovering-the-previous-save) with `CurrentSave`.
+3. Commit `CurrentSave` with [the previous pair](./offline-game.md#recovering-the-previous-save).
 4. Remove only unreferenced folders and stores.
 
-- Use this for a new save, an `older` file or a change to the stored play format.
-- Until step 3 commits, the old save stays current, even after a crash.
-- On migration keep `playDatabase` and pair `before` with its snapshot. Load takes a fresh store.
-- Load checks gzip, the v1 header, each name once, lengths, hashes and no extra bytes before
-  staging. Refuse unknown formats with `not-a-save`, newer formats or schemas with `newer` and bad
-  data with `damaged`. Insufficient space gives `no-room` at any step.
+- Follow these steps for a new save, an `older` file or a change to the stored play format.
+- After a crash before step 3 commits, reopen the old save.
+- Keep `playDatabase` on migration and pair `before` with its snapshot. Load uses a fresh store.
+- Before staging a load, check gzip, the v1 header, exactly one of each file name, lengths, hashes
+  and no trailing bytes. Return `not-a-save` for unknown formats, `newer` for newer formats or
+  schemas, and `damaged` for bad data. Return `no-room` if space runs out at any step.
 - For Load, [check the staged set](./offline-game.md#checking-a-download) before `openFile`.
 - If upgrading a valid older save fails, return `migration-failed`. Leave the chosen file and
   current save unchanged. [Tell the player](./offline-game.md#loading-the-copy) the upgrade failed.
@@ -296,8 +296,8 @@ interface SaveHeader {
 
 - Call `navigator.storage.persist()` on each start. Until it succeeds, warn that the browser may
   delete the save and offer Download on the first screen and in settings.
-- [Download](./offline-game.md#a-portable-download) requires `sent` from `device.sendAll` and
-  confirmed settlement on the copy. Otherwise refuse visibly with Retry and no file.
+- Return a [download](./offline-game.md#a-portable-download) only after `device.sendAll` returns
+  `sent` and settlement on the copy is confirmed. Otherwise show Retry and give no file.
 - On a refused start, label any available bytes as recovery files for repair.
 - Call `device.finishForUpdate` before an update so the old build finishes the fight.
 
@@ -357,8 +357,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
      killed during saves.
 3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
 4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
-   page. In step 9, load a copy through [the shared takeover](./change-device.md#build-steps). Check
-   that a normal reopen keeps the original device's play.
+   page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
+   that reopening the original save resumes the device's play.
 
 ## Designer's calls and assumptions
 

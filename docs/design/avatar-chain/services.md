@@ -249,15 +249,15 @@ through a `MessagePort`.
 - The game's worker calls `startGame` on `game.db`, with the trusting replay adapter and the saved
   keys inside the worker.
 - The features worker calls `startFeatures` on `features.db`, with the solo features alone.
-- For [Download](./offline-game.md#a-portable-download), the game worker coordinates both
-  [save workers](./sqlite.md#the-offline-save). The game worker sends the kit a private message with
-  the account and download IDs. The kit binds them to that copy's `read()` and echoes them with its
-  files. Discard replies for other attempts. The game worker's `read` uses a private copy of the
-  game files with its own owners and settler. Once all entries settle, `modules/play` uses `runAll`
-  on that copy and the worker returns the checkpointed bytes. Reject `read` if settlement fails.
-  Bound the wait for `read`. A timeout or worker exit also
-  [refuses the download](./offline-game.md#a-portable-download). The kit alone reads and writes
-  feature rows. No service call takes a file or changes a live avatar for a download.
+- For [Download](./offline-game.md#a-portable-download), use the game worker to coordinate both
+  [save workers](./sqlite.md#the-offline-save). Send the account and download IDs to the kit over
+  the workers' private link. Bind both IDs to that copy's `read()` and return them with the files.
+  Discard replies from other attempts. In the game worker, use a private copy of the game files with
+  its own owners and settler. After every entry settles, have `modules/play` call `owners.runAll` on
+  the copy. Return the checkpointed bytes from the game worker. Reject `read` if settlement fails.
+  Set a deadline for `read` and [refuse the download](./offline-game.md#a-portable-download) on
+  timeout or worker exit. Read and write feature rows only in the kit. Keep files out of service
+  calls and make any avatar changes for Download only in the copy.
 - Fights run in the same fight worker as online. `signer-yes` has two ends: the page's gives every
   yes, and the game's accepts it.
 
@@ -324,7 +324,8 @@ replay service alone takes 35 seconds, and a `bun test` may take 5:
    [proving's first step](./proving.md#build-steps). Run the tests that kill the game on real
    processes.
 4. **Play in the offline app,** with [the offline save](./sqlite.md#the-offline-save) in place of
-   what step 1 made up. Load uses [the shared takeover](./change-device.md#build-steps) in step 9.
+   the temporary account and loot root from step 1. Use
+   [the shared takeover](./change-device.md#build-steps) for Load in step 9.
 
 None of these steps deploys a new service. `deploy.config.ts` gains no app, and changes only where
 [an old package is renamed](./walls.md#build-steps).

@@ -22,12 +22,13 @@ flowchart LR
 ## Decisions
 
 - Keep [completely offline avatars](./avatars.md#constraints) in their own save. Offer only
-  `self-found` when making one. Only the offline app loads a save. No service takes one.
-- One tap requests a portable copy. Keep permanent progress and every reward from fights completed
-  by that tap. If the game can't confirm delivery or payment, offer a retry and give no file. Only
-  the copy drops the unfinished activity. No time away accrues in transit.
-- Step 9 uses [the shared takeover](./change-device.md#build-steps) for Load. Switching devices
-  online stays in step 13.
+  `self-found` when making one. Load saves only in the offline app. Services never accept save
+  files.
+- Request a portable copy with one tap. Keep permanent progress and every reward from fights
+  completed by that tap. If delivery or payment can't be confirmed, offer Retry and return no file.
+  Drop the unfinished activity only in the copy. Count no time away in transit.
+- Use [the shared takeover](./change-device.md#build-steps) for Load in step 9. Add online device
+  switching in step 13.
 - Keep the previous save and its device play together for recovery. Apply already released wipes to
   a copy. Once preservation starts, add no new wipe.
 - Follow the [wipe rule](./switch.md#wiping-saved-avatars) on both sides. Only the owner sets
@@ -35,8 +36,8 @@ flowchart LR
 
 ## Contracts
 
-Use the existing calls. [The device](./device.md#playing) sends play to the game's worker.
-[The offline page](./sqlite.md#the-offline-save) owns the file picker and the save.
+Use the existing calls. Send play through [the device](./device.md#playing) to the game worker.
+Handle the file picker and save in [the offline page](./sqlite.md#the-offline-save).
 
 ```text
 openOfflineSave(…)          → opened with OfflineSave, or refused with a reason and any download
@@ -56,11 +57,11 @@ device.finishForUpdate()    → finished once every entry has settled and no sta
   files that only a later screen loads. The service worker saves the whole set before the page shows
   that the game can reopen offline.
 - Keep the [five adapters and one value](./walls.md#play-both-versions). Start the shared fight
-  worker and [both local workers](./services.md#completely-offline). At each start the game calls
-  `addVersion` with the built-in version. All play and solo calls stay local.
-- Hold [the `vers-offline-save` lock](./sqlite.md#constraints) from before touching the save or
-  starting the workers until the tab closes. A second tab shows why it waits. When it gets the lock,
-  read the [committed choice](#an-offline-update) again before starting anything.
+  worker and [both local workers](./services.md#completely-offline). On each start, call
+  `addVersion` with the built-in version. Keep all play and solo calls local.
+- Acquire [the `vers-offline-save` lock](./sqlite.md#constraints) before opening the save or
+  starting workers. Hold it until the tab closes. In a second tab, explain why it is waiting. Once
+  that tab acquires the lock, reread the [committed build](#an-offline-update) before starting.
 - On every start ask for lasting storage with `navigator.storage.persist()`. On `may-be-deleted`,
   warn on the first screen and in settings, beside the download. Remove that warning when the
   browser agrees. While `KEEPS_AVATARS` is false, show a separate warning from the first public
@@ -74,9 +75,9 @@ device.finishForUpdate()    → finished once every entry has settled and no sta
 - Bind each tab to its page's build for its lifetime, including workers and files first requested
   later. Save only public files. Keep the last complete set until the next is whole. Keep each older
   set while a tab uses it. Cache no account data or API replies.
-- A tab on another build shows `other-tab-plays` until the first closes. Only inside
-  [`runAsWriter`](./device.md#the-ports) may it migrate or write the store. A suspended writer keeps
-  the lock. On acquisition, read the current format and account again before play.
+- In a tab on another build, show `other-tab-plays` until the writer closes. Migrate or write the
+  store only inside [`runAsWriter`](./device.md#the-ports). Keep the lock while the writer is
+  suspended. After acquiring it, reread the current format and account before play.
 - Defer the waiting page's read connection until the writer finishes opening the store. Close old
   readers on `versionchange`. If opening is blocked, explain which other tabs to close and let the
   pending open continue when they do.
@@ -84,8 +85,8 @@ device.finishForUpdate()    → finished once every entry has settled and no sta
   avatar and its rules file and content saved. Open for the last signed-in account. After a finished
   sign-out or cleared storage, require a connection to sign in again.
 - Check the service worker's removal setting on the next successful online update check, including
-  after an offline start. Unregister and prevent registration while disabled. Leave device play
-  alone. A disconnected browser keeps its worker until it can learn of the change.
+  after an offline start. While disabled, unregister the worker, prevent registration and preserve
+  device play. Apply the setting to a disconnected browser on its next successful online check.
 - On wake let [the same loop](./device.md#watched-away-or-closed) catch up within the account's
   time. Play on revealed nodes. Show that loot waits and why the shop needs a connection. On
   reconnect, [send the saved links](./delivery.md#delivering) and read rewards and goods again when
@@ -93,8 +94,8 @@ device.finishForUpdate()    → finished once every entry has settled and no sta
 
 ### An offline update
 
-From the first publication, keep the committed build beside `CurrentSave` in IndexedDB. The service
-worker can change without changing which build opens the save.
+From the first publication, store the committed build beside `CurrentSave` in IndexedDB. Use that
+record to select the build that opens the save, even after a service worker change.
 
 1. Save each build separately. Record the first complete build as current. Record a successor's
    identity and file list before fetching its files. Once all are present, mark it waiting, then
@@ -105,12 +106,12 @@ worker can change without changing which build opens the save.
    different page. With no waiting update, play as usual.
 3. For a waiting update, call [`finishForUpdate`](./rules-versions.md#constraints) on the old device
    before its first catch-up can start a fight. On a running page, do this as soon as the update
-   arrives. Block starts before letting the loop run. It sends outstanding links, finishes the open
-   stage by the clock and settles everything. Taps to start get `update-needed`. Keep the plan. A
-   restart repeats this step until the switch commits or the attempt is marked failed. If saving
-   stops or settlement stalls, let the player put off the update. Record the failure as in step 5.
-   Abort [the old run](./device.md#constraints) to cancel its start block. Restart with the same
-   store, even in memory. Ignore a late `finished` from the stopped run.
+   arrives. Block starts before running the loop. Send outstanding links, finish the open stage by
+   the clock and settle all entries. Return `update-needed` on a start tap. Keep the plan. A restart
+   repeats this step until the switch commits or the attempt is marked failed. If saving stops or
+   settlement stalls, let the player put off the update. Record the failure as in step 5. Abort
+   [the old run](./device.md#constraints) to cancel its start block. Restart with the same store,
+   even in memory. Ignore a late `finished` from the stopped run.
 4. After `finished`, stop the old writers. Use the new workers to inspect the files without starting
    play. [Prepare a copy](#replacing-the-save) if a file or the play format must change. Otherwise
    keep the same folder. The successor keeps `playDatabase`. Serialize the switch with Download,
@@ -135,24 +136,24 @@ worker can change without changing which build opens the save.
 - Say beside Download that the copy opens idle and leaves out the unfinished activity. Call
   [`sendAll`](./device.md#constraints) on the tap. It covers all avatars through the time of the
   tap. Keep playing. Never call `finishForUpdate`, leave a stage or wait for it to end.
-- On `sent`, delivery is certain. Payment may still be due. The game worker coordinates
-  [both workers](./services.md#completely-offline) through their existing link. Before either
-  `read()`, send the account ID from `save.db` and a fresh download ID over the workers' private
-  link. Bind both IDs to that attempt's reads. The features worker checkpoints and returns its copy
-  with those IDs. Only on a match does the game worker copy `game.db` and `save.db`, including every
-  close stored by then.
+- On `sent`, delivery is certain. Payment may still be due. To make the copy, coordinate
+  [both workers](./services.md#completely-offline) from the game worker over their private link.
+  Before either `read()`, send the account ID from `save.db` and a fresh download ID. Bind both IDs
+  to that attempt's reads. In the features worker, checkpoint and return the copy with both IDs.
+  Once both match, copy `game.db` and `save.db` in the game worker, including every close stored by
+  then.
 - From step 9, the kit and `modules/play` each record both IDs in their own tables in the copies.
   Replace any previous download ID. Leave the live files, the device store and the header alone.
   Never send the loot root to the features worker.
-- Work only on the copy. With the exporting build's rules and saved root, let
-  [ordinary settlement](./proving.md#constraints) pay every stored close still due. Settle every
-  other stored entry too. Start no fight. Before making the copy idle, check that each avatar's
-  `settled_entry_id` has reached its copied `tip_entry_id`. A close and its rewards commit together.
-- In the copy, `modules/play` uses [`owners.runAll`](./services.md#owners) to make every avatar idle
-  in one transaction. Keep settled entries and their IDs, XP, goods, reports, quest progress, node
-  starts and time already charged. Clear the open stage in the settled core and its open entry
-  pointer. Drop its steps. Set the last link to the last retained entry, with its time, and correct
-  the link and unpaid byte counts. Never rewrite a hashed entry.
+- Work only on the copy. Run [ordinary settlement](./proving.md#constraints) with the exporting
+  build's rules and saved root. Settle every stored entry without starting a fight. Before making
+  the copy idle, check that every avatar's `settled_entry_id` has reached its copied `tip_entry_id`.
+  Commit each close's settlement and its rewards together.
+- In the copy, use [`owners.runAll`](./services.md#owners) from `modules/play` to make every avatar
+  idle in one transaction. Keep settled entries and their IDs, XP, goods, reports, quest progress,
+  node starts and time already charged. Clear the open stage in the settled core and its open entry
+  pointer. Drop the stage's steps. Set the last link and its time from the last retained entry.
+  Correct the link and unpaid byte counts. Never rewrite a hashed entry.
 - For an omitted stage, keep the avatar and last retained entry ID in the game's own tables. After
   replaying that entry, clear the stage before the next entry. No close, partial payment or report
   follows from the omission. Keep each such mark once across further downloads and conversions, as
@@ -169,10 +170,10 @@ worker can change without changing which build opens the save.
 
 ### Checking a download
 
-- Before any migration, even a wipe, each worker's `inspect` checks its own staged files. Check each
-  [file ID and version](./sqlite.md#constraints), `quick_check`, foreign keys and the tables,
-  columns and indexes for that migration number. Generate expected schemas from the shared
-  migrations. Reject a set of versions no supported release wrote.
+- In each worker's `inspect`, validate its staged files before migration or a wipe. Check each
+  [file ID and version](./sqlite.md#constraints), run `quick_check`, and check the foreign keys and
+  the tables, columns and indexes for that migration number. Generate expected schemas from the
+  shared migrations. Reject version combinations that no supported release wrote.
 - The game worker checks for one save account and its 32-byte root. `modules/play` checks the writer
   and avatars belong to that account. The kit checks its feature rows refer to avatars from that
   save. Exchange only the identifiers needed for these checks over the workers' existing link.
@@ -180,18 +181,19 @@ worker can change without changing which build opens the save.
   features files. Even an empty features file must match. Finish these checks before either worker
   reports the staged set ready to migrate. In the staged version's schema, check every avatar for an
   open stage, repeat or unpaid entry. Refuse any of these as `damaged` before even a wipe can run.
-- A newer file gets `newer`. A mismatch or broken input gets `damaged`. Only after all three pass
-  may the workers run migrations. Check the resulting schemas, ownership and idle state before
-  committing. A wipe may remove the old download marks.
+- Return `newer` for a newer file and `damaged` for a mismatch or broken input. Migrate only after
+  all three files pass. Check the resulting schemas, ownership and idle state before committing. A
+  wipe may remove the old download marks.
 
 ### Loading the copy
 
 - Check [the archive](./sqlite.md#constraints) before staging and
   [all three files](#checking-a-download) before migration. Never run code from a save.
-- If space runs out, [Load](./sqlite.md#the-offline-save) returns `no-room`. If a migration fails on
-  a valid older file with enough space, Load returns `{ kind: 'refused', why: 'migration-failed' }`.
-  Tell the player the upgrade failed and both saves are unchanged. Discard only the staged copy.
-  Keep playing the current save without a reload or takeover.
+- If space runs out, return `no-room` from [Load](./sqlite.md#the-offline-save). If a migration
+  fails on a valid older file with enough space, return
+  `{ kind: 'refused', why: 'migration-failed' }`. Tell the player that the upgrade failed and both
+  saves are unchanged. Discard only the staged copy. Keep playing the current save without a reload
+  or takeover.
 - Once the staged copy passes every check, stop writes to the destination. Commit a fresh
   `playDatabase` with the new folder. On reload, [sign in](./change-device.md#constraints) with a
   fresh device ID and no saved histories. Call `createSignInNumber`, then `takeDevice` with that
@@ -201,9 +203,10 @@ worker can change without changing which build opens the save.
   while unsent play lives in memory. A crash before sign-in completes retries the same pair and
   empty history list. Check for a completed sign-in first. Keep that receipt with the folder even on
   memory builds. After sign-in reopen normally.
-- No avatar is selected. List the avatars and use [`chooseAvatar`](./avatars.md#constraints) on the
-  player's choice. [Open it](./delivery.md#opening-an-avatar) idle. Start from now only on a new
-  tap. Time spent moving the file earns nothing, even after another reopen.
+- Start the imported store without a selected avatar. List the avatars and call
+  [`chooseAvatar`](./avatars.md#constraints) on the player's choice.
+  [Open it](./delivery.md#opening-an-avatar) idle. Start from the current time only on a new tap.
+  Count no time in transit, including after another reopen.
 
 ### Replacing the save
 
@@ -213,8 +216,8 @@ worker can change without changing which build opens the save.
   [the shared migrations and checks](./sqlite.md#constraints) there. Only after every file passes
   `quick_check` commit `CurrentSave` and the [recovery pair](#recovering-the-previous-save) in one
   strict IndexedDB write.
-- If the page closes before that write commits, reopen the old save. After it commits, open only the
-  new one, even if cleanup stopped.
+- If the page closes before commit, reopen the old save. After commit, open only the new save, even
+  if cleanup stopped.
 - On a refused start, explain the reason and offer any recovery bytes. Never create an empty save
   over one that failed to open.
 
@@ -225,12 +228,12 @@ worker can change without changing which build opens the save.
   sign-in with the folder so the game can resume from its last stored link. The
   [early crash limit](./README.md#the-build-order) still applies.
 - Once writers stop, keep the old folder with its device identity, histories, plan, steps and any
-  durable unsent links. Load leaves the old store in place. Before a migration commits, copy the
-  stopped store under a new name. Pair that untouched snapshot with `before` and the old build. Only
-  the successor opens and converts the original `playDatabase` after commit.
-- Record which store and build go with `before` beside the folder switch. Without a folder switch,
-  retain the existing recovery pair. A failed copy or switch leaves the current and previous pairs
-  alone. Remove only unreferenced copies after commit.
+  durable unsent links. On Load, keep its store in place. Before committing a migration, copy the
+  stopped store under a new name. Pair that untouched snapshot with `before` and the old build.
+  After commit, open and convert the original `playDatabase` only in the successor.
+- When switching folders, record the store and build that go with `before`. Without a folder switch,
+  retain the existing recovery pair. If copying or switching fails, keep both existing pairs. Remove
+  only unreferenced copies after commit.
 - Offer the previous save even when opening the current one fails. Recover under the lock by
   switching the complete pairs in one strict write. Reopen with the matching build and device
   identity. Keep that build available. Defer the update that led to recovery until retry. Resume the
@@ -243,18 +246,18 @@ worker can change without changing which build opens the save.
   downloaded original or the previous local pair intact. Explain that the skipped release reset
   every avatar and where the original remains.
 - Record any reset with the folder switch. On restart
-  [open the matching store](./device-store.md#opening-saved-play) before play. Its old format marks
-  unfinished work. Apply the matching reset once, then any later conversions. Keep one notice until
-  dismissed, including with a new or memory store.
+  [open the matching store](./device-store.md#opening-saved-play) before play. Use its old format to
+  identify work still due. Apply the matching reset once, then any later conversions. Keep one
+  notice until dismissed, including with a new or memory store.
 - While saves are disposable, build no reader of old play shapes. Once preservation starts,
   [check every release](./sqlite.md#constraints). A conversion keeps the surviving plan. Online
   changes must separately [prove that unsent play survives](./device-store.md#tests).
 
 ## Build steps
 
-Write each test first. The numbers and dependencies are from
-[#1921](https://github.com/zgeoff/vers/issues/1921). Keep the live game untouched. Add no app to
-`deploy.config.ts` before step 24 and no route in the live game before step 25.
+Write each test first. Follow the step order in [#1921](https://github.com/zgeoff/vers/issues/1921).
+Keep the live game untouched. Wait until step 24 to add an app to `deploy.config.ts` and until step
+25 to add a live-game route.
 
 Run the browser cases in Chromium, Firefox and WebKit. For each offline reopen, stop the test origin
 behind a proxy that logs attempts and drops connections. Keep it down for the page and every worker,
@@ -306,9 +309,9 @@ upgrades.
 - Start a repeating fight. From step 16, include an unsent link in IndexedDB, using two local
   IndexedDB builds if the last published build used memory. Save the successor and close while the
   old build finishes the fight. Reopen offline. Kill the page again after `finished` but before
-  commit. Each restart sees the old pair. Count one old-rules close and no intervening start. Stop
-  cleanup after commit. A waiting tab takes the lock, opens the new pair and continues the plan once
-  under the new rules.
+  commit. On each restart, check that the game opens the old pair. Count one old-rules close and no
+  intervening start. Stop cleanup after commit. In a waiting tab, acquire the lock, open the new
+  pair and check that the plan resumes once under the new rules.
 - Stop the download one file short, then just after the last file but before marking it waiting.
   Restart offline each time. Only the complete build blocks the next fight.
 - Fail preparation and the strict commit separately. Restart. The original plays without another
@@ -322,7 +325,8 @@ upgrades.
   twice and resumes the plan once.
 - Jump directly from a pre-wipe release to a preserving build, both in place and by Load. Check that
   only the historical wipe runs, one notice survives a crash and the original files and matching
-  device play stay intact. Repeat from just after that wipe. All later progress survives.
+  device play stay intact. Repeat from just after that wipe and check that all later progress
+  survives.
 - Interrupt [a wipe and a conversion](./switch.md#wiping-saved-avatars). Check one durable notice
   and reset avatars for a wipe, and the migrated link and plan for a conversion. After a wipe,
   dismiss the notice and reopen. It stays dismissed. In both cases check the current store name
@@ -337,13 +341,13 @@ upgrades.
   and unpaid play separately. Repeat across a pending wipe. Check `damaged`, no migration, no
   takeover and no change to either original.
 - Load over a populated save. From step 16, include an unsent link in the destination. Kill the page
-  before commit. Both old pairs stay intact. Kill it after commit, during sign-in and during
-  cleanup. Check the imported pair, then recover the destination offline. Check its original
-  history, next step and one settlement. Interrupt recovery on each side of the switch too. Exhaust
-  space while copying the store. Neither existing pair changes.
+  before commit and check that both existing pairs stay intact. Kill it after commit, during sign-in
+  and during cleanup. Check the imported pair, then recover the destination offline. Check its
+  original history, next step and one settlement. Interrupt recovery on each side of the switch.
+  Exhaust space while copying the store and check that both existing pairs stay intact.
 - Kill the page after takeover commits and before sign-in is saved. Reopen offline. Check one change
-  of history per avatar, the same device ID and sign-in number, and no extra takeover on the next
-  reopen.
+  of history per avatar and reuse of the same device ID and sign-in number. Reopen again and check
+  that no takeover runs.
 - Download with several avatars, a close awaiting settlement and the next fight open after a wave.
   Keep the source clock still. Get one file before the fight ends. Advance the source, close and
   reopen. Compare steps, plan and payments with the same play without a download. From step 10,
@@ -380,11 +384,11 @@ upgrades.
 ## Designer's calls and assumptions
 
 - **Keep the start in the history.** Removing it would undo the counted start and could repeat
-  [the same fight](./formats.md#formats). Only the copy loses the stage in progress.
-- **Settle a copy with the exporting build.** Its rules can pay completed fights without waiting for
-  the running fight or asking the next build to carry old code.
-- **Keep the build choice private to the offline app.** Tying it to the save commit keeps the right
-  build available across a crash without changing the header or the `CurrentSave` fields.
+  [the same fight](./formats.md#formats). Drop the open stage only in the copy.
+- **Settle a copy with the exporting build.** Use its rules to pay for completed fights while the
+  current fight runs. The next build only needs its own rules.
+- **Keep the build choice in the offline app.** Commit the build choice with the save so a restart
+  after a crash can reopen the right pair. Keep the existing header and `CurrentSave` fields.
 
 ## Builder decides
 

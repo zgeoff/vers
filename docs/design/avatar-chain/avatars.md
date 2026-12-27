@@ -109,7 +109,8 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 1. **Make, list and choose,** with [delivery's first step](./delivery.md#build-steps), which needs
    an avatar to open.
-2. **Rename and delete,** with [online device switching](./change-device.md#build-steps) in step 13.
+2. **Rename and delete.** Add both in step 13 with
+   [online device switching](./change-device.md#build-steps).
 
 ## Designer's calls and assumptions
 
