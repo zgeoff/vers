@@ -69,7 +69,7 @@ export const features = [listFeature('quest', createQuest), listFeature('shop', 
 | `effects`                | `modules/simulation/rules`                                  | Every effect in `modules/simulation`                                 |
 | `soloFeatures`           | The features service, and the offline app's features worker | Every solo feature                                                   |
 | `features`               | The features service                                        | Solo and online features                                             |
-| `faucets`, `retired`     | The game service, and the offline app's game worker         | [Each feature's limit](./features.md), and the names of removed ones |
+| `faucets`, `retired`     | The game service and worker. The kit also gets `retired`    | [Each feature's limit](./features.md), and the names of removed ones |
 | `FigureName`, `StatName` | `libs/report`, `modules/simulation/stats`                   | Each name in a folder's `figures` or `stats`                         |
 | `screens`                | `apps/web/src/shared`                                       | Each folder of screens                                               |
 
@@ -333,6 +333,7 @@ changed type can break them.
 
 ```ts
 // scripts. bun run walls --compare origin/main
+// During the rebuild, the lead decides technical contracts even on lines flagged for the owner.
 type CoreChange =
   | { kind: 'not-core' }
   | {

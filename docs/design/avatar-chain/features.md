@@ -69,13 +69,13 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
   figures: [],
   calls: {
     listOffers: async (player, { afterID }) =>
-      buildOffers(await player.goods.listGear(afterID), prices),
+      buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
       if (yes === null) {
         const [item] = await ledger.readItems([itemID]);
         const price = item === undefined ? undefined : prices[item.class];
         if (price === undefined) return { kind: 'not-wanted' };
-        player.rows.update(itemID, () => ({ price })); // the yes is for this price
+        player.rows.update(itemID, (saved) => saved ?? { price });
       }
       const shown = player.rows.read(itemID);
       if (shown === null) return { kind: 'not-wanted' };
@@ -102,14 +102,11 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 }
 ```
 
-- The shop pays 20 gold for a sword and 15 for a body armour, whatever its affixes.
-- All players together can sell for 1,000,000 gold in a day.
-- `buildOffers` lists the player's `free` items of a class that has a price. `nextID` is the last ID
-  that it read when `listGear` gave a full page, and null otherwise.
-- After a lost reply, send the same yes for the saved price. The ledger returns the recorded answer
-  for a completed sale and checks a refused batch again.
-- A price change leaves the saved offer intact. Ask for a new yes only when consent is missing or
-  invalid.
+- The shop can pay all players together up to 1,000,000 gold a day.
+- List priced, free items at the saved offer or, for a first sale, the current price. On a full
+  page, return the last item ID read as `nextID`. Otherwise return null.
+- Keep the first confirmation price per avatar and item across tabs and price changes. Retry with
+  the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
 ### Its screen
 
@@ -173,13 +170,17 @@ the feature's ledger to move goods, read the feature's own holds and look up ite
 
 ### Shared rows online
 
-Before step 34, specify step 35's shared rows in `trading.md`. The kit shares rows across callers
-within one online feature. Rebuild listings from open holds after a crash. Test that 1,000 buyers
-get one sale and that a purchase racing a withdrawal has one winner.
+Add `shared: AvatarRows<Row>` to the caller and report contexts for online features only. Scope it
+to one feature across avatars, separate from private rows. Page by increasing ID until a page is
+empty. Commit a handler's updates with its report cursor.
 
-Define permissions in `guilds.md` before step 36. Use the same interface for separate guild rows.
-Check authority and update the roster in one transaction. Both players see the same members after
-reopening. Declining leaves the roster unchanged. A former leader loses leader permissions.
+Steps 35 and 37 can build against this contract independently. Specify listings in `trading.md`
+before step 34. In step 35, rebuild listings from open holds, including each hold's economy. Test
+one sale among 1,000 buyers and one winner between a purchase and a withdrawal.
+
+Define permissions in `guilds.md` before step 36. Reuse the interface for separate guild rows. Check
+authority and change the roster in one update. Test the roster after reopening, declining an
+invitation and transferring leadership. Check that the former leader loses authority.
 
 ### The list and the link
 
@@ -327,9 +328,10 @@ interface FeatureScreen {
 3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
    lists. The name moves to `retired` beside `faucets`.
 
-At each start and every hour, the kit releases each retired feature's holds, then removes its rows
-and unread reports. Retired faucets stop issuing grants. Reserve retired names because their batch
-keys and hold IDs remain in use.
+At startup and hourly, the kit opens each retired name's ledger to list and release its holds. Use a
+stable cleanup key per hold. On failure, resume from the open holds next pass. After the last
+release, delete that feature's rows and cursor together. Keep reports until all remaining readers
+pass them. Never reuse retired names.
 
 The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
 the feature's row. A feature that holds items also releases each hold whose terms
@@ -337,17 +339,17 @@ the feature's row. A feature that holds items also releases each hold whose term
 
 ## Tests
 
-| Case                                                                     | What must hold                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| The shop buys a drop, online and offline                                 | One item is burnt, 20 gold is paid, and the rows are equal |
-| The reply to a completed sale is lost and the price changes before retry | The first answer comes back, and nothing is paid twice     |
-| A yes for another item, another price or another feature                 | `needs-yes`, and nothing moves                             |
-| The day's gold runs out in the middle of two sales                       | The second is refused, and its item stays                  |
-| The features service is killed before and after the ledger's answer      | One sale, once the screen sends it again                   |
-| A player names an avatar of another account                              | `no-such-avatar`, and the feature never ran                |
-| A row in an old shape                                                    | It reads as the new one                                    |
-| A feature loops for ever on one report                                   | Fights are paid, and an agent is told                      |
-| The market is removed with an unsold listing                             | The hold ends and the seller can use the item again        |
+| Case                                                                | What must hold                                             |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| The shop buys a drop, online and offline                            | One item is burnt, 20 gold is paid, and the rows are equal |
+| A second tab asks at a new price before retry of a completed sale   | The first answer comes back, and nothing is paid twice     |
+| A yes for another item, another price or another feature            | `needs-yes`, and nothing moves                             |
+| The day's gold runs out in the middle of two sales                  | The second is refused, and its item stays                  |
+| The features service is killed before and after the ledger's answer | One sale, once the screen sends it again                   |
+| A player names an avatar of another account                         | `no-such-avatar`, and the feature never ran                |
+| A row in an old shape                                               | It reads as the new one                                    |
+| A feature loops for ever on one report                              | Fights are paid, and an agent is told                      |
+| Remove the market with an open hold. Lose the first release reply   | The hold ends and the seller can use the item again        |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
 figure under another feature's name, `listGear` on `ledger`, and an `onReport` that waits.
@@ -369,16 +371,10 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 
 ## Designer's calls and assumptions
 
-- **Rows are JSON in one table.** Turned down: tables for each feature, which put every new
-  feature's migration into one numbered list, and need a check that no feature reads another's.
-- **One call asks for the yes and pays.** Turned down: a call for the offer and one for the sale,
-  which gives every feature an offer to store and to clear.
-- **A row keeps the price that a player saw.** A price that changed between a sale and its retry
-  would make the retry look like another sale.
+- Keep rows as JSON in one table. Ask for consent and pay through one call.
 - **`onReport` never pays.** It would have to wait for the ledger, and a report could then be half
   read. A player claims instead.
-- **The two prices and the limit are placeholders,** for the owner to change once there is a game to
-  balance.
+- The shop prices and daily limit are placeholders.
 
 ## Accepted risks
 

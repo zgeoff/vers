@@ -39,8 +39,10 @@ by playing it after [the audit](./architecture.md#how-the-rebuild-ends).
 
 ## The build order
 
-1. Build the services, walls and storage. Give the device and replay the same rules for the avatar's
-   chain and fights.
+These milestones group the issue steps. Each design numbers its own build steps separately.
+
+1. Build the services, walls and storage. Build [avatar state](./avatar-rules.md#build-steps) and
+   the fight engine independently in steps 4 and 5. Combine them in step 6.
 2. In steps 8 and 9, pay for one fight and sell its drop to the shop, first online and then
    completely offline. Until the [device store](./device-store.md) saves unsent play, closing the
    offline game can lose the most recent play.

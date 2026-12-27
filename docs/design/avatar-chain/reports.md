@@ -76,6 +76,7 @@ interface ReportsTransaction {
   readonly add: (settled: {
     readonly entry: PlayedEntry;
     readonly figures: ReadonlyArray<Figure>; // 0 to 199 from the proof, already grouped
+    readonly worn: ReadonlyArray<Worn>; // from the last settled state before the close
   }) => void;
 }
 ```
@@ -113,7 +114,9 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
   that the server had stored before then never counts, because its time is no later than when it
   landed.
-- Read gear as worn at stage start. Never query current holdings to interpret an old report.
+- Until step 29, `worn` is empty. The starter weapon has no item ID. In step 29, save worn IDs and
+  classes at verified stage open. Read them from the settled open stage before the close clears it.
+  Never query current holdings to interpret an old report.
 - Reserve one of the 200 places in each play report for `play/xp`. Register that name in the
   generated `FigureName` list. Allow up to 199 [stage figures](./engine.md#the-stage) after grouping
   by name and subject. The content check rejects stages that exceed this limit or supply `play/xp`.
@@ -123,9 +126,14 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - If a proof exceeds the limit or includes `play/xp`, roll back settlement and report the fault.
   [Retry on the same schedule as a stopped replay](./proving.md#constraints). Never truncate the
   figures.
-- Before step 37, define ties and late play in `ladders-and-seasons.md`. The board reads only
-  `play/xp` from the `play` stream and groups scores by economy. For each avatar, keep the total
-  from the highest report number, even after a loss or a fall to zero. Never sum the totals.
+- Before step 37, specify the trial in `ladders-and-seasons.md`. In the board's
+  [shared rows](./features.md#shared-rows-online), save one score per reporting avatar, keyed by ID.
+  Use only `play/xp` from the `play` stream. Keep the economy and total from the highest report
+  number, even after a loss or a fall to zero. Never sum the totals.
+- For the trial, `listScores()` returns all `{ avatarID, xp }` pairs in the calling avatar's ledger
+  economy, highest XP first, then avatar ID in ascending byte order. Include every reporting ID,
+  even after deletion. Neither arrival time nor current profile data affects ties or membership. A
+  self-found avatar sees only its own score.
 - Start the board before the first test fight. Capture its input reports in the test before pruning.
   Replay them into an empty board and compare the order and scores, including a dormant avatar, a
   tie, a defeat and late play. Leave production retention unchanged.
@@ -157,8 +165,11 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - The kit removes a report from `feature_reports` once every feature's cursor has passed it.
 - The game removes a report that is over 30 days old, once a call to `readReports` in the same run
   has asked for what comes after it.
-- After [a restore](./sqlite.md#constraints), `features.db` is never ahead of `game.db`. Each
-  feature then reads what it had not saved, from the game's copy.
+- Restart the board from its saved rows and cursor. Like any new feature, a fresh board starts at
+  the end of the stream. Rebuilding from captured inputs belongs to the test.
+- Before [a restore](./sqlite.md#constraints), check that `game.db` covers every play report after
+  the copy's `play` cursor through the game's last report. If pruning left a gap, stop the restore
+  and choose a compatible pair of copies. Never restore `features.db` ahead of `game.db`.
 - A wipe empties these tables on both sides in one release.
 
 **Metrics and alerts:** gauge how many reports each feature is behind and the age of the oldest one.
@@ -179,6 +190,7 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 | A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
 | A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
 | `features.db` is restored from an hour earlier than `game.db`      | Every quest reaches the same state as without the restore                  |
+| The first report needed after a restore has been pruned            | The restore stops before replacing either file                             |
 | Two test features and a joint fixture read one fight               | The joint one sees play's report before the feature's                      |
 | The same solo examples run online and offline                      | The reports and rows are equal                                             |
 

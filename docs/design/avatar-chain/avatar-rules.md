@@ -76,9 +76,10 @@ const build = pickBuild(content, core.xp);
 // → { level: 2, lines: [{ stat: 'fight/life', amount: 220_000 }, …], skills: […] }
 ```
 
-Everything that makes an avatar stronger reaches a fight as [stat lines](./engine-effects.md). The
-first version has two sources, the level and the starting weapon. Gear and passives each add their
-own lines in `pickBuild`, and nothing else in a fight knows where a line came from.
+In step 4, `pickBuild` combines the level's [stat lines](./engine-effects.md) with the starting
+weapon's lines and skill from the avatar rules. Keep these defaults together in replaceable data.
+The starting weapon has no ledger item or item definition. Core tests supply their own defaults. In
+step 29, use [stored lines](./architecture.md#items-and-the-ledger) for equipped gear.
 
 ### One rule
 
@@ -212,6 +213,11 @@ const pay = pickStagePay(content, openStage, core.xp, outcome);
 // → { chargedMs: 55_000, xp: 195, drops: [{ enemy: 'wolf', count: 14 }], marks: [], figures: […] }
 //   xp is the change, and can be below 0
 ```
+
+Derive [difficulty](./formats.md) from `openStage.place.nodeID`. The close rule adds `chargedMs` to
+the core's played time and the signed XP change to its XP. Return the charge as
+`RuleAnswer.playedMs` and the updated core as `RuleAnswer.core`. Only drops, marks and figures go
+into `StagePay`.
 
 ## The rules doc
 

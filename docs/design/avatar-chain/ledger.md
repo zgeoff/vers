@@ -28,11 +28,10 @@ flowchart LR
 
 ## Contracts
 
-Build only the moves, holds, consents and daily limits the
-[examples](./architecture.md#what-the-examples-prove) need. The sketches show the values these
-examples use. Keep the wider readonly types, including the existing lending and purse declarations,
-until the step 43 audit. Leave unused calls unimplemented and add no storage for them. Refuse a
-batch with an unsupported move, term or party as `malformed` before any move takes effect.
+Features can burn, craft, give, hold one item for sale, release it or sell it. Only play can mint.
+Use avatar parties and capped faucets. Keep the wider readonly types for lending and purses until
+the step 43 audit. Leave unused calls unimplemented and add no storage for them. Refuse unsupported
+moves, terms and parties as `malformed` before any move takes effect.
 
 ### Sending a batch
 
@@ -174,6 +173,7 @@ interface AvatarLedger {
 interface Hold {
   holdID: string;
   owner: Party;
+  economy: Economy; // on reads, the ledger supplies the owner's economy for listing recovery
   itemID: ItemID;
   terms: ReadonlyArray<Term>;
   lentTo: null;
@@ -233,6 +233,9 @@ interface LedgerPorts {
 // each feature that may call, with the most that its faucet makes of each counted thing in a day
 type FeatureLimits = Readonly<Record<string, ReadonlyArray<Count>>>;
 ```
+
+For each generated `retired` name, let the kit open the feature's ledger with no faucet allowance.
+Allow only hold reads and release batches under that name. Refuse other moves as `malformed`.
 
 ### A player's yes
 

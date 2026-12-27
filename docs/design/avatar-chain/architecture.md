@@ -32,8 +32,9 @@ audits them, even when an example leaves them unused.
   [stored stat lines](#items-and-the-ledger) from the next stage.
 - A break preserves the next stage. An explicit abort ends the run. The next attempt starts at stage
   one. Keep completed rewards and pay each stage once.
-- Add shared rows to the kit in step 35. Use the same interface for separate guild rows in step 36.
-  Guilds and the market never import or call each other or share data.
+- Use the kit's [shared rows](./features.md#shared-rows-online) for listings in step 35. Reuse the
+  same interface for separate guild rows in step 36. Guilds and the market never import or call each
+  other or share data.
 
 ## How the rebuild ends
 
@@ -43,10 +44,10 @@ audits them, even when an example leaves them unused.
 - In step 41, run the [removal checks](./walls.md#remove-the-examples) nightly. Remove guilds and
   the market separately, test a different slot layout and run a fight without placeholder items or
   quests.
-- In step 42, have twenty fresh agents build one feature each in parallel. At most two features may
-  require core changes. Check that all twenty work together. Independently test each feature with a
-  case that would fail if the builder took a shortcut. For example, check that a guild member loses
-  leader permissions after transferring leadership.
+- In step 42, set twenty briefs and their acceptance cases before assigning one to each fresh agent.
+  Build in parallel from the same revision. At most two features may need a change to that core.
+  Count each dependent feature once, even when several share one change. Test all twenty together.
+  Independently check each brief against a shortcut, such as retaining leader powers after transfer.
 - After all other steps, fold the built designs into the architecture docs in step 43. Fresh
   reviewers and the owner audit the architecture, boundaries, names, tools, commands, calls,
   AGENTS.md, skills and speculative machinery against the trials. Fix silent loss of play, duplicate
@@ -138,11 +139,12 @@ if (proof.kind !== 'proved' && proof.kind !== 'differs') return proof; // it wai
 return owners.run(avatarID, (tx) => {
   if (!tx.play.isNext(entry.id, settled.entryID)) return 'moved'; // settled, or voided by a sign-out
   if (proof.kind === 'differs') return tx.play.hold(entry, proof); // kept, and an agent is told
+  const worn = readWorn(settled); // gear at stage open, empty until step 29
   tx.play.settle(entry, proof); // the entry, its XP and the level
   const paid = pickPaidDrops(proof.drops, tx.ledger.readAccount(avatarID)); // without lost marks
   const mint: Mint = { kind: 'mint', to: avatarID, ...paid };
   invariant(tx.ledger.submit({ key: entry.id, moves: [mint] }).kind === 'done'); // or undo it all
-  tx.reports.add({ entry, figures: proof.figures }); // the game adds time, gear and settled XP
+  tx.reports.add({ entry, figures: proof.figures, worn }); // the game adds time and settled XP
   return 'settled';
 });
 ```
