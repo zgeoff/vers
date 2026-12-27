@@ -58,10 +58,10 @@ the call that found the row gone with a 401 and the `x-session-superseded` heade
 marker into the cookie in place of the session id and the tokens. The edge reads the marker before
 any token, so it answers every later proxied call from that browser the same way, from a tab or the
 writer worker. The marker drops the session's stored expiry, so the edge seals it for the cookie's
-default lifetime of 30 days from the takeover. It lasts until a new sign-in replaces the cookie or
-that lifetime ends, and the logout path that the edge runs before a redirect to login leaves it in
-place. The rate limiter keys a browser with a marker by the superseded session id. Every other
-reader sees a browser with a marker as signed out.
+default lifetime of 30 days from the call that found the row gone. It lasts until a new sign-in
+replaces the cookie or that lifetime ends, and the logout path that the edge runs before a redirect
+to login leaves it in place. The rate limiter keys a browser with a marker by the superseded session
+id. Every other reader sees a browser with a marker as signed out.
 
 The session cookie is httpOnly, same-site lax, secure in production, and sealed by an app secret
 with iron-session. Each write seals the cookie for the time left until the session's stored expiry,
