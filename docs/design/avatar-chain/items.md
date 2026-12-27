@@ -220,6 +220,8 @@ anyone can later work out why a craft made what it made.
   after removal. If a title is missing, show the stored name.
 - If the [engine](./engine-effects.md#a-stat-line) no longer reads a stat, keep the line on the
   item. It has no effect in that engine. Never give an old stat ID another meaning.
+- Before retiring the first stat, make the stored line type and the save reader accept its ID even
+  after it leaves the generated `StatName` list. Keep new content limited to active stats.
 
 **A craft:**
 
@@ -275,11 +277,16 @@ in [the formats' examples](./formats.md#examples).
   same draws and check the new values. Remove both definitions. Check the original item after each
   change.
 - With [ledger storage](./ledger.md#build-steps), mint the sword, reopen the file and read it
-  without its definitions. Compare the whole item, including a line whose stat the engine no longer
-  reads. Repeat after an offline update with only the latest content.
-- When crafting, check the sharpened sword against the example, then change the new affix's range.
-  Both items must keep their lines. Check the burnt item and the new item's `madeFrom` in the
-  ledger.
+  without its definitions. Compare the whole item. Repeat after an offline update with only the
+  latest content.
+- Before removing a stat reader, test a saved base and affix that both use its ID. With that ID
+  absent from `StatName`, typecheck and load both lines unchanged. Check that the new engine ignores
+  them, the old stage replays as before and new content rejects that ID.
+- Run the sharpening example twice from the same starting state, once per revision. In the second
+  run, change the range of `jagged` to 100,000–150,000 before crafting. At roll 898, expect 94,945
+  in the first run and 144,945 in the second. Only the appended line differs. Change the range again
+  and check that both results keep every line. In each run, check the burnt item and the new item's
+  `madeFrom` in the ledger.
 - `it never gives an item the same affix twice, or more affixes than slots`, over 10,000 drops and
   crafts.
 - For `sturdy`, check that rolls 0, 858 and 999 give 1,000, 8,730 and 10,000 life. Check that no
