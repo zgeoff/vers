@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { buildExampleFight, createStage, defineEffect } from '@vers/fight';
 import type { FightMoment } from '@vers/fight';
 import invariant from 'tiny-invariant';
-import { createFight } from '../../fight/src/create-fight';
 import { examples } from './examples';
 import { createBleeding } from './index';
 
@@ -16,19 +15,17 @@ test('it wins after eight seconds instead of nine and keeps the same steps in mi
 
   plain.advance(input.maximumMs);
 
-  const run = createFight([createBleeding()], input);
-  const stage = run.stage;
-  const work = run.work;
+  const stage = createStage([createBleeding()], input);
   const steps = stage.advance(input.maximumMs);
   const moments: Array<FightMoment> = [];
 
-  const cut = createFight([createBleeding()], input, {
+  const cut = createStage([createBleeding()], input, {
     onMoment: (moment) => {
       moments.push(moment);
     },
   });
 
-  const sliced = Array.from({ length: 10_002 }, (_, atMs) => cut.stage.advance(atMs)).flat();
+  const sliced = Array.from({ length: 10_002 }, (_, atMs) => cut.advance(atMs)).flat();
 
   const lost = moments
     .filter((moment) => moment.kind === 'hit-finished')
@@ -39,16 +36,18 @@ test('it wins after eight seconds instead of nine and keeps the same steps in mi
     without: plain.readOutcome().atMs,
     atMs: stage.readOutcome().atMs,
     steps: sliced,
-    work: cut.work,
-    whole: work,
-    outcome: cut.stage.readOutcome(),
+    hits: moments.filter((moment) => moment.kind === 'hit-finished').length,
+    ticks: moments.filter((moment) => moment.kind === 'hurt').length,
+    snapshot: cut.readSnapshot(),
+    outcome: cut.readOutcome(),
     life: stage.readSnapshot().fighters[0]?.lifeMilli,
   }).toStrictEqual({
     without: 9001,
     atMs: 8001,
     steps: [...steps],
-    work,
-    whole: { entries: 62, calls: 77, sequences: 2 },
+    hits: 15,
+    ticks: 13,
+    snapshot: stage.readSnapshot(),
     outcome: stage.readOutcome(),
     life: 100_000 - lost,
   });
@@ -91,7 +90,7 @@ test('it keeps the first tick due through ten hits a second', () => {
 });
 
 test('it uses the three named rolls from the formats example and isolates unrelated draws', () => {
-  const rolls: Array<number> = [];
+  const rolls: Array<{ other: number; open: number }> = [];
 
   const effect = defineEffect({
     id: 'bleeding',
@@ -103,8 +102,7 @@ test('it uses the three named rolls from the formats example and isolates unrela
         event.hit.to === view.self &&
         view.self === 'wave-0-enemy-0'
       ) {
-        view.roll('other');
-        rolls.push(view.roll('open'));
+        rolls.push({ other: view.roll('other'), open: view.roll('open') });
       }
 
       return null;
@@ -117,16 +115,15 @@ test('it uses the three named rolls from the formats example and isolates unrela
     waves: [[{ kind: 'wolf', lines: [] }]],
   }).input;
 
-  const run = createFight([effect], { ...input, seed: '6a4f12f57f350326fb569913988c2cfe' });
-  const stage = run.stage;
-  const work = run.work;
+  const stage = createStage([effect], { ...input, seed: '6a4f12f57f350326fb569913988c2cfe' });
 
   stage.advance(3001);
 
-  expect({ rolls, sequences: work.sequences }).toStrictEqual({
-    rolls: [909_651, 915_869, 459_719],
-    sequences: 2,
-  });
+  expect(rolls).toStrictEqual([
+    { other: 752_187, open: 909_651 },
+    { other: 904_235, open: 915_869 },
+    { other: 841_791, open: 459_719 },
+  ]);
 });
 
 test('it keeps an open wound and its source through a wave change for exactly eight ticks', () => {
