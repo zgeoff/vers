@@ -100,14 +100,60 @@ export function runFixtures(rules: Rules) {
 
   const stage = open.openStage;
 
+  const sample = {
+    content,
+    activity: 'map-fight',
+    pool: 'woods',
+    difficulty: 1,
+    fightSeed: stage.input.seed,
+  } as const;
+
+  const varied = results.chains.find((chain) => chain.input.name === 'weighted');
+
+  if (!varied) {
+    throw new Error('Missing weighted content');
+  }
+
+  const bleeding = [
+    { stat: 'bleeding/chance', amount: 1_000_000 },
+    { stat: 'bleeding/damage', amount: 1400 },
+  ] as const;
+
+  const encounter = varied.input.content.encounter;
+
+  const bleedingContent = {
+    ...varied.input.content,
+    encounter: {
+      ...encounter,
+      archetypes: encounter.archetypes.map((enemy) => ({
+        ...enemy,
+        lines: [...enemy.lines, ...bleeding],
+      })),
+    },
+  };
+
+  const [pool] = encounter.pools;
+
+  const multiplePools = {
+    ...varied.input.content,
+    encounter: {
+      ...encounter,
+      pools: [{ id: 'first', entries: [pool.entries[0]] }, pool] as const,
+    },
+  };
+
+  const samples = [
+    rules.buildFightSample(sample),
+    rules.buildFightSample({ ...sample, difficulty: 100 }),
+    rules.buildFightSample({ ...sample, content: buildContent(multiplePools) }),
+    rules.buildFightSample({ ...sample, content: buildContent(bleedingContent) }),
+    rules.buildFightSample({ ...sample, fightSeed: 'invalid' }),
+  ];
+
   const waves = stage.input.encounter.waves.map((wave) =>
     wave.map((enemy) => ({
       ...enemy,
-      lines: [
-        ...enemy.lines,
-        { stat: 'bleeding/chance', amount: 1_000_000 },
-        { stat: 'bleeding/damage', amount: 1400 },
-      ],
+      lines: [...enemy.lines, ...bleeding],
     })),
   );
 
@@ -172,6 +218,7 @@ export function runFixtures(rules: Rules) {
     wolves,
     starter,
     weighted,
+    samples,
     effectSteps,
     effectOutcome: effect.readOutcome(),
     dropHash: hashCanonical('drops', drops),

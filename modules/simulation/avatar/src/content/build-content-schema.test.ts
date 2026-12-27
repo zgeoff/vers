@@ -225,3 +225,43 @@ test('it counts marks across all versions still taking play', () => {
       .success,
   ).toBe(true);
 });
+
+test.each([
+  [
+    [
+      { archetypeID: 'wolf', weight: 1 },
+      { archetypeID: 'wolf', weight: 1 },
+    ],
+    true,
+  ],
+  [[], false],
+  [
+    [
+      { archetypeID: 'wolf', weight: 1 },
+      { archetypeID: 'unknown', weight: 1 },
+    ],
+    false,
+  ],
+  [
+    [
+      { archetypeID: 'wolf', weight: 1 },
+      { archetypeID: 'wolf', weight: 0 },
+    ],
+    false,
+  ],
+])('it checks the second pool with entries %j', (entries, expected) => {
+  const content = buildContent();
+  const encounter = content.encounter;
+  const [first] = encounter.pools;
+  const schema = buildContentSchema([], []);
+
+  const result = schema.safeParse(
+    {
+      ...content,
+      encounter: { ...encounter, pools: [first, { ...first, id: 'second', entries }] },
+    },
+    { jitless: true },
+  );
+
+  expect(result.success).toBe(expected);
+});

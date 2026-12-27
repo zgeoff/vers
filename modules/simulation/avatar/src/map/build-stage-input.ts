@@ -1,7 +1,7 @@
-import type { EnemySetup, StageInput } from '@vers/fight';
-import { buildEncounterStream, buildFightSeed } from '@vers/rolls';
+import type { StageInput } from '@vers/fight';
+import { buildFightSeed } from '@vers/rolls';
 import type { OpenStageBody, Sources, StagePlace } from '../types';
-import { buildEnemy } from './build-enemy';
+import { buildEncounter } from './build-encounter';
 import { getDifficulty } from './get-difficulty';
 
 export function buildStageInput(
@@ -18,8 +18,6 @@ export function buildStageInput(
   }
 
   const pools = content.encounter.pools;
-  const archetypes = content.encounter.archetypes;
-  const tuning = content.encounter.tuning;
   const pool = pools[node.contentsRoll % pools.length];
 
   if (!pool) {
@@ -27,42 +25,10 @@ export function buildStageInput(
   }
 
   const seed = buildFightSeed(node.seed, place);
-  const rolls = buildEncounterStream(seed);
-  const multiplier = getDifficulty(place.nodeID) * tuning.difficultyScalingFactor;
-  let total = 0;
-
-  const choices = pool.entries.map((entry) => {
-    const enemy = archetypes.find((candidate) => candidate.id === entry.archetypeID);
-
-    if (!enemy) {
-      throw new TypeError('Unknown enemy');
-    }
-
-    total += entry.weight;
-
-    return { enemy, limit: total };
-  });
-
-  const count = rolls.rollRange(tuning.waveCountMin, tuning.waveCountMax);
-
-  const waves = Array.from({ length: count }, () => {
-    const size = rolls.rollRange(tuning.waveSizeMin, tuning.waveSizeMax);
-
-    return Array.from({ length: size }, (): EnemySetup => {
-      const draw = rolls.rollRange(0, total - 1);
-      const choice = choices.find((candidate) => draw < candidate.limit);
-
-      if (!choice) {
-        throw new RangeError('Invalid weight');
-      }
-
-      return buildEnemy(choice.enemy, multiplier);
-    });
-  });
 
   return {
     avatars: [{ build: body.build, condition: body.condition }],
-    encounter: { waves },
+    encounter: buildEncounter(content, pool, getDifficulty(place.nodeID), seed),
     seed,
     maximumMs: activity.maximumMs,
   };

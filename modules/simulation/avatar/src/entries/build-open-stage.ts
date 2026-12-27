@@ -4,10 +4,10 @@ import { z } from 'zod/mini';
 import { buildStageInput } from '../map/build-stage-input';
 import { collectNeighbours } from '../map/collect-neighbours';
 import { parseNodeRecord } from '../parse-node-record';
-import { pickBuild } from '../pick-build';
 import type { Entries, OpenStageBody } from '../types';
 import { addCounter } from './add-counter';
 import { buildSchemas } from './build-schemas';
+import { buildStartingAvatar } from './build-starting-avatar';
 
 export function buildOpenStage(): Entries['open-stage'] {
   const schema = buildSchemas();
@@ -44,18 +44,10 @@ export function buildOpenStage(): Entries['open-stage'] {
       }));
     },
     completeBody(sources, core, choice) {
-      const build = pickBuild(sources.content, core.xp);
-
-      const life = build.lines.reduce(
-        (total, line) => (line.stat === 'fight/life' ? total + line.amount : total),
-        0,
-      );
-
       return {
         run: choice.run,
         marks: choice.marks,
-        build,
-        condition: { lifeMilli: Math.max(1000, life) },
+        ...buildStartingAvatar(sources.content, core.xp),
       };
     },
     apply(context, core, entry) {

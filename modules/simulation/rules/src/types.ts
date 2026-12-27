@@ -14,7 +14,7 @@ import type {
 } from '@vers/avatar';
 import type { Json } from '@vers/canonical-json';
 import type { Entry, Stated } from '@vers/chain';
-import type { Stage, StageInput } from '@vers/fight';
+import type { Stage, StageInput, StageOutcome } from '@vers/fight';
 import type { Item } from '@vers/item';
 import type { Count } from '@vers/ledger-contract';
 import type { Mark } from '@vers/names';
@@ -28,7 +28,31 @@ export type Drop = {
   | { readonly kind: 'count'; readonly count: Count }
 );
 
+export interface FightSampleInput {
+  readonly content: ContentDocument;
+  readonly activity: string;
+  readonly pool: string;
+  readonly difficulty: 1 | 100;
+  readonly fightSeed: string;
+}
+
+export type FightSample =
+  | { readonly kind: 'refused'; readonly reason: RefusalReason }
+  | {
+      readonly kind: 'played';
+      readonly outcome: StageOutcome;
+      readonly lifeMilli: number;
+      readonly maxLifeMilli: number;
+      readonly chargedMs: number;
+      readonly xpChange: number;
+      readonly damage: ReadonlyArray<Readonly<{ by: string; from: string; lostMilli: number }>>;
+      readonly drops: ReadonlyArray<
+        Readonly<{ rolls: number; chanceMillionths: number; least: number; most: number }>
+      >;
+    };
+
 export interface Rules {
+  readonly buildFightSample: (input: FightSampleInput) => FightSample;
   readonly createCore: () => AvatarCore;
   readonly readCore: (stored: Json) => AvatarCore;
   readonly readRecord: (key: RecordKey, stored: Json) => Json;

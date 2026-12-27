@@ -1,16 +1,24 @@
 # Check the rules file
 
 Use a clean cloud checkout and the Bun version in `.bun-version`. From the root, run
-`bun install --frozen-lockfile`, then `bun run rules:portable`. Set `HERMES_013` and `HERMES_V1` to
-the two Linux executables below. With all three Playwright browsers installed, run
-`bun run rules:check`. A missing runtime or a different result fails the check.
-
-To check only Hermes, set `runtime` to the directory holding both distributions.
+`bun install --frozen-lockfile`, then `bun run rules:portable`. To check both Hermes runtimes, use
+Linux x86-64 with GNU tar, xz and coreutils. Set `runtime` to the directory with both archives. Copy
+the archive digest (`HERMES_V1_ARCHIVE_SHA256`) and executable digest (`HERMES_V1_SHA256`) from the
+separately reviewed build record.
 
 ```sh
-HERMES_013="$runtime/old/hermes" HERMES_V1="$runtime/build/bin/hermes" \
-  bun run rules:check hermes-013 hermes-v1
+set -eu
+export HERMES_013_ARCHIVE="$runtime/old.tar.gz" HERMES_013="$runtime/old/hermes"
+export HERMES_V1_ARCHIVE="$runtime/hermes-v260318099.0.9-linux-x64.tar.xz"
+export HERMES_V1_ARCHIVE_SHA256 HERMES_V1_SHA256
+echo "aead6eb0b8f563bb022354352eae32dad96c933330b6c1941b6db17674ca68ae  $HERMES_013_ARCHIVE" | sha256sum -c -
+mkdir -p "$runtime/old"
+tar -xzf "$HERMES_013_ARCHIVE" -C "$runtime/old" ./hermes
+timeout 120s bun run rules:check hermes-013 hermes-v1
 ```
+
+With all three Playwright browsers and Node installed, run `bun run rules:check` in the same shell
+for the full set. A missing pin, missing runtime or different result fails the check.
 
 ## Compare the results
 
@@ -24,17 +32,35 @@ Bun compares the whole run with
 compare with Bun. Run `bun run rules:record` only to record an intended change. Review the inputs,
 refusals, fingerprints and final states together.
 
-- `compiled` links the replay service entry point into a Bun executable and loads the file from
-  disk. It exercises the runtime without starting the listener or calling the unfinished handlers.
+- `compiled` builds a Bun test executable that calls the replay module's
+  [loader](../../modules/replay/src/read-replay-rules.ts) and
+  [chain player](../../modules/replay/src/create-chain-player.ts). It checks the file hash before
+  import, compares the full recording and plays the recorded chains. The service binary check
+  remains open.
 - `bare` loads the module in a Node VM with only `TextEncoder` added. The VM disables code
   generation from strings and WebAssembly.
-- `chromium`, `firefox` and `webkit` each import the module in a worker. For a separate check with
-  installed Chrome, set `RULES_CHROME` to its executable and run `bun run rules:check chromium`.
+- `chromium`, `firefox` and `webkit` each import the unchanged bytes in a module worker. For a
+  separate check with installed Chrome, set `RULES_CHROME` to its executable and run
+  `bun run rules:check chromium`.
 - `hermes-013` and `hermes-v1` each verify the module bytes against the file name. Both CLIs take
   scripts. The repository's TypeScript compiler lowers the module and the fixture runner separately
   to ES2015 CommonJS. The host wraps each in its own function and supplies a UTF-8 `TextEncoder`
   and, when absent, `Object.hasOwn`. Each CLI executes the resulting script and prints the results.
-  The original module stays intact.
+  Pass `-Xes6-class` to the old CLI to enable classes. The original module stays intact.
+
+## Load a version from disk
+
+Put the verified module at `<directory>/<hash>.js`. In a test or simulator, pass the directory and
+the host's ES module importer to `createDiskRulesFiles`. Call `prepare(version)` before
+`load(version.number)`. The disk adapter keeps each prepared version's hash in `<number>.sha256`
+across restarts and checks the module bytes again on load. For missing or damaged files, the adapter
+returns `not-available` on preparation and `not-here` on load. A second hash cannot replace a
+prepared version.
+
+If `<number>.sha256` is damaged, preparation fails. Stop the simulator and restore the verified
+version's original hash to `<number>.sha256`. Write exactly 64 lowercase hex characters with no
+trailing newline, then retry. To test the disk adapter and the in-memory fake, run
+`bun test testing/rules-file/src/create-fake-rules-files.test.ts`.
 
 ## Inputs
 
@@ -64,18 +90,33 @@ guaranteed swords with the worked example's key and hashes the node reads in row
 −50 through 49 and y from −40 through 39. Each map seed is the zero-based index times 198,491,317 in
 signed 32-bit arithmetic.
 
+## Check publication samples
+
+Check that the file exports the twelve play methods and `buildFightSample`. Outside tests, call
+`buildFightSample` only from the workshop. Validate the full content document with the workshop's
+registered crafts. Pass the validated document, activity ID, pool ID, difficulty 1 or 100 and the 32
+lowercase hex characters of the fight seed before rolling waves.
+
+Compare both difficulties for activity `map-fight` and pool `woods` with seed
+`6a4f12f57f350326fb569913988c2cfe`. Repeat at difficulty 1 with the weighted content, then with
+bleeding added.
+
+Check that damage groups by avatar or enemy kind and by skill or effect. Expect `enemy/avatar` for
+an enemy kind named `avatar`. Expect `skill/<id>` when a skill shares an effect's ID, even if the
+effect deals no damage. Expect drop chances only for lines from cleared waves that require no mark.
+
 ## Check a pull request
 
 1. Check the shared CI scripts for `rules:portable`. In `checks-web`, check the Bun, compiled replay
    and bare engine results against the recording. Both pull requests and main use
    `RULES_BASE=HEAD^1` to compare the compiler's type inventory and the previous saved states. The
    first file has no earlier recording.
-2. When the file changes, require a matching full `bun run rules:check` on the reviewed commit
-   before merging. The shared runners lack the two pinned Hermes builds and three Playwright
-   browsers. Use a cloud runner with the distributions below and the repository's Playwright
-   version. Run the browser workers with `bun run rules:check chromium firefox webkit` if Hermes
-   runs on another machine. Match the module hash across every run.
-3. Record the cold build time separately from replay. Reuse only binaries from the checked
+2. Check `rules-runtimes` in the same workflow. It runs all three workers and Hermes 0.13.0 in
+   parallel with `checks-web` on every pull request and main run.
+3. Until CI has a Hermes V1 distribution, run the Hermes command above in the cloud on the reviewed
+   commit with the verified binaries. Before merging, confirm that the commit and module hash match
+   across runners.
+4. Record the cold build time separately from replay. Reuse only binaries from the checked
    distributions. Keep the two-minute test budget. If a runtime is unavailable or the build exceeds
    the budget, report the missing proof and hold the merge.
 
@@ -83,7 +124,8 @@ signed 32-bit arithmetic.
 
 Unpack
 [Hermes 0.13.0](https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz)
-under `old`. For React Native 0.89.1 use
+under `old`. The published CLI prints `0.12.0`. The check requires HBC 96 and executable SHA-256
+`ae13b09993b46ae44d85880cc2adebf76290adb52ee0f7fad9f0dde270a2eb08`. For React Native 0.89.1 use
 [its pinned version](https://github.com/facebook/react-native/blob/v0.89.1/packages/react-native/sdks/.hermesv1version),
 `hermes-v260318099.0.9`. Check the
 [source archive](https://codeload.github.com/meta/hermes/tar.gz/68272abc6b3079246c1972be443f595be07dde08)
@@ -111,5 +153,31 @@ cmake --build build --target hermes --parallel 1
 build/bin/hermes --version
 ```
 
-Check both standalone Linux runtimes. The unoptimised build can print `DEBUG build` for LLVM while
-Hermes reports `Release`. Record both CLI versions and the module hash with the result.
+Under `lib/VM`, change `-O0` to `-O2` in the compiler commands for `Interpreter.cpp`,
+`Interpreter-slowpaths.cpp`, `Operations.cpp`, `JSObject.cpp`, `Runtime.cpp`, `Callable.cpp`,
+`JSTypedArray.cpp` and `JSLib/TypedArray.cpp`. Keep the other flags. Relink and strip the
+executable. LLVM can print `DEBUG build` while Hermes reports `Release`. Record both CLI versions
+and the module hash with the result.
+
+## Check the V1 distribution
+
+Use a reviewed build outside pull requests. Check that each path below is a nonempty regular file in
+the archive.
+
+- Verify that `bin/hermes` is the Linux x86-64 runtime.
+- Check `BUILDINFO` for the source revision and digest, image, tools, linked libraries, build flags
+  and strip command.
+- Check `LICENSE` for the complete Hermes MIT license, including Meta's copyright.
+- Check `THIRD_PARTY_NOTICES` against the code in the binary. Check the link inputs and the exact
+  static ICU package and data. Include the LLVM and support library notices, the regex license and
+  the full Lucent notices from `dtoa.c` and `g_fmt.c`. Check Boost, Dragonbox, fast_float, AsmJit,
+  zip, miniz and zlib against the build. Keep any required change notices.
+
+Get approval before publishing the release. The proposed tag in `zgeoff/vers` is
+`hermes-v260318099.0.9-linux-x64-r1`. Keep each revision available for old checks. For a
+replacement, use a new revision tag and review both SHA-256 values again. A tag alone cannot
+identify the bytes.
+
+Before adding V1 to CI, check the approved asset from an empty cache on the reviewed commit. Time
+both downloads, verification, extraction and replay together. Require the whole run to finish within
+120 seconds. Keep publishing separate from the pull request jobs.

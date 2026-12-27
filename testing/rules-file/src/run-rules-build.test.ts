@@ -16,7 +16,12 @@ test.each([
   ['avatar/src/pick-build.ts', '20_000', '20_001'],
   ['avatar/src/build-win-xp.ts', '25', '26'],
   ['avatar/src/map/collect-neighbours.ts', '2.9', '2.8'],
-  ['avatar/src/map/build-stage-input.ts', 'waveCountMin', 'waveCountMax'],
+  ['avatar/src/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
+  [
+    'rules/src/run-fight-sample.ts',
+    'chanceMillionths: line.chance',
+    'chanceMillionths: line.chance + 1',
+  ],
   ['rules/src/roll-drops.ts', '999_999', '999_998'],
 ])('it hashes a change in %s to %s', async (file, original, replacement) => {
   const originalFile = await runRulesBuild();
@@ -37,4 +42,21 @@ test.each([
   ]);
 
   expect(changed.hash).not.toBe(originalFile.hash);
+});
+
+test('it keeps the content parser outside the released file', async () => {
+  const loaded: Array<string> = [];
+
+  await runRulesBuild([
+    {
+      name: 'observe-content',
+      setup(builder) {
+        builder.onLoad({ filter: /\/avatar\/src\/content\//u }, (args) => {
+          loaded.push(args.path);
+        });
+      },
+    },
+  ]);
+
+  expect(loaded).toStrictEqual([]);
 });

@@ -38,6 +38,17 @@
         "zod": "catalog:",
       },
     },
+    "adapters/device-disk": {
+      "name": "@vers/device-disk",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/keys-saved": {
       "name": "@vers/keys-saved",
       "dependencies": {
@@ -1217,6 +1228,7 @@
       "dependencies": {
         "@vers/canonical-json": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/rules": "workspace:*",
       },
       "devDependencies": {
         "typescript": "catalog:",
@@ -1268,8 +1280,10 @@
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/rules": "workspace:*",
       },
       "devDependencies": {
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1964,8 +1978,10 @@
         "@playwright/test": "catalog:",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
+        "@vers/device": "workspace:*",
+        "@vers/device-disk": "workspace:*",
+        "@vers/replay": "workspace:*",
         "@vers/rules": "workspace:*",
-        "@vers/service-replay": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -3484,6 +3500,8 @@
     "@vers/design-system": ["@vers/design-system@workspace:libs/design/design-system"],
 
     "@vers/device": ["@vers/device@workspace:modules/device"],
+
+    "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
 
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
 

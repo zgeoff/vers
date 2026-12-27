@@ -9,3 +9,9 @@ test.each(['hermes-013', 'hermes-v1'] as const)(
     );
   },
 );
+
+test('it refuses an unrelated old CLI before trying to execute it', async () => {
+  await expect(
+    runHermes('hermes-013', import.meta.path, 'rules.js', 'fixtures.js'),
+  ).rejects.toThrow('executable checksum');
+});

@@ -2,6 +2,9 @@
   "name": "@vers/rules-file",
   "private": true,
   "type": "module",
+  "exports": {
+    "./fake": "./src/create-fake-rules-files.ts"
+  },
   "scripts": {
     "test": "bun test --randomize"
   },
@@ -9,8 +12,10 @@
     "@playwright/test": "catalog:",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
-    "@vers/rules": "workspace:*",
-    "@vers/service-replay": "workspace:*"
+    "@vers/device": "workspace:*",
+    "@vers/device-disk": "workspace:*",
+    "@vers/replay": "workspace:*",
+    "@vers/rules": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

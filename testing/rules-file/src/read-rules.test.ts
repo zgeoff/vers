@@ -15,9 +15,10 @@ test('it pins the app number to the signatures and runtime exports', async () =>
     methods: Object.keys(rules).toSorted(),
   }).toStrictEqual({
     number: 1,
-    signatures: '5a558cb790fe718c2a187951220bafc4c2c5f59e261b7a2864d8f8d170ec7aa6',
+    signatures: '7a476b82d718cd8da465372d8df49e7b18ffce8ca4c52b60c282c67788e4fb1b',
     methods: [
       'applyEntry',
+      'buildFightSample',
       'buildStageInput',
       'collectFacts',
       'collectReads',
@@ -33,7 +34,7 @@ test('it pins the app number to the signatures and runtime exports', async () =>
   });
 });
 
-test.each(['rules/ApplyInput.extra', 'fight/Stage.extra'])(
+test.each(['rules/ApplyInput.extra', 'fight/Stage.extra', 'rules/FightSampleInput.extra'])(
   'it tracks a signature change through %s',
   async (path) => {
     const inventory: unknown = await Bun.file(

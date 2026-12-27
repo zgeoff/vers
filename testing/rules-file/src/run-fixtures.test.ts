@@ -87,3 +87,31 @@ test('it notices different step hashes even if the final pay matches', async () 
 
   expect(Bun.deepEquals(runFixtures(altered), expected)).toBe(false);
 });
+
+test('it records both publication difficulties and repeats the weighted encounter from its raw seed', async () => {
+  const file = await runRulesBuild();
+  const rules = await readRules(file.source);
+
+  const result = runFixtures(rules);
+
+  expect(
+    result.samples.map((sample) => (sample.kind === 'played' ? sample.outcome.end : sample.reason)),
+  ).toStrictEqual(['won', 'defeated', 'defeated', 'defeated', 'malformed']);
+
+  expect(result.samples[3]).toMatchObject({ kind: 'played', outcome: result.effectOutcome });
+
+  expect(result.samples[2]).toMatchObject({
+    kind: 'played',
+    outcome: {
+      atMs: 14_251,
+      total: {
+        xp: 68,
+        drops: [
+          { enemy: 'bear', count: 4 },
+          { enemy: 'wolf', count: 1 },
+        ],
+      },
+    },
+    xpChange: 66,
+  });
+});

@@ -1,10 +1,11 @@
 import { basename, dirname, resolve } from 'node:path';
+import { readRulesSource } from '../read-rules';
 import { runCommand } from './run-command';
 
 export async function writeHermesProgram(path: string, fixturePath: string, engine: string) {
   const directory = resolve(dirname(path), engine);
 
-  const source = await Bun.file(path).text();
+  const source = await readRulesSource(path);
 
   const hash = new Bun.CryptoHasher('sha256').update(source).digest('hex');
 

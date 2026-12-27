@@ -18,6 +18,54 @@ env:
   SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
 
 jobs:
+  # Running for every change covers imports from other packages and build inputs.
+  rules-runtimes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Refresh Playwright image package lists
+        run: apt-get update
+
+      - name: Install unzip for setup-bun
+        run: apt-get install -y --no-install-recommends unzip
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Create a private browser home
+        run: mkdir -m 700 /tmp/rules-home
+
+      - name: Download the Hermes 0.13.0 Linux release
+        run:
+          curl -fsSL --max-time 45
+          https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz -o
+          /tmp/rules-home/old.tar.gz
+
+      - name: Check the archive before extracting it
+        run: sha256sum -c testing/rules-file/hermes-013.sha256
+
+      - name: Extract the runtime
+        run: tar -xzf /tmp/rules-home/old.tar.gz -C /tmp/rules-home ./hermes
+
+      - name: Compare the three workers and Hermes 0.13.0 with Bun
+        timeout-minutes: 2
+        env:
+          RULES_BROWSER_HOME: /tmp/rules-home
+          HERMES_013: /tmp/rules-home/hermes
+          HERMES_013_ARCHIVE: /tmp/rules-home/old.tar.gz
+        run: bun run rules:check chromium firefox webkit hermes-013
+
   checks-web:
     runs-on: ubuntu-latest
     # a hung step (a script that never exits, a wedged container) must fail the run, not burn

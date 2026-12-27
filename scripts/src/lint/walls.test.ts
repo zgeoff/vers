@@ -30,9 +30,25 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
 
   const plants = {
     'modules/play/src/directory.ts': "import {buildStageInput} from '../../simulation/avatar/src'",
+    'modules/play/src/encounter.ts': "import {buildEncounter} from '@vers/avatar'",
     'modules/play/src/bypass.ts': "import {buildStageInput} from '@vers/avatar'",
     'modules/simulation/rules/src/bypass.ts':
       "import {buildFightSample} from '@vers/rules/workshop'",
+    'modules/play/src/released.ts': "import {buildFightSample as play} from '@vers/rules'",
+    'modules/device/src/destructure.ts': 'const {buildFightSample:play}=rules',
+    'modules/device/src/barrel.ts': "export * from '@vers/rules'",
+    'modules/device/src/string.ts': "import {'buildFightSample' as play} from '@vers/rules'",
+    'modules/device/src/indexed.ts': "const method='buildFightSample';rules[method](input)",
+    'modules/device/src/alias.ts':
+      "import * as file from '@vers/rules'; file.buildFightSample(input)",
+    'modules/device/src/unrelated.ts':
+      'const telemetry={buildFightSample(){}}; telemetry.buildFightSample()',
+    'modules/device/src/local.ts':
+      'const telemetry={buildFightSample:()=>{}}; telemetry.buildFightSample()',
+    'modules/device/src/local-alias.ts':
+      'const telemetry={buildFightSample(){}}; const metrics=telemetry; metrics.buildFightSample()',
+    'modules/device/src/direct.ts': 'rules.buildFightSample(input)',
+    'apps/web/src/sample.ts': "rules['buildFightSample'](input)",
     'modules/play/src/sample.ts': "export * from '@vers/rules/workshop'",
     'apps/offline/src/sample.ts': "import('../../../modules/simulation/rules/src/workshop/index')",
     'apps/workshop/src/sample.ts': "import {buildFightSample} from '@vers/rules/workshop'",
@@ -142,6 +158,14 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
       .toSorted(),
   ).toStrictEqual([
     'apps/offline/src/sample.ts',
+    'apps/web/src/sample.ts',
+    'modules/device/src/alias.ts',
+    'modules/device/src/barrel.ts',
+    'modules/device/src/destructure.ts',
+    'modules/device/src/direct.ts',
+    'modules/device/src/indexed.ts',
+    'modules/device/src/string.ts',
+    'modules/play/src/released.ts',
     'modules/play/src/sample.ts',
     'modules/simulation/rules/src/bypass.ts',
   ]);
@@ -151,7 +175,11 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
       .filter((entry) => entry.message.includes('stage input'))
       .map((entry) => entry.filename)
       .toSorted(),
-  ).toStrictEqual(['modules/play/src/bypass.ts', 'modules/play/src/directory.ts']);
+  ).toStrictEqual([
+    'modules/play/src/bypass.ts',
+    'modules/play/src/directory.ts',
+    'modules/play/src/encounter.ts',
+  ]);
 
   const oldImports = report.diagnostics.filter(
     (entry) =>

@@ -32,8 +32,8 @@ export async function runRulesBuild(plugins: Array<BunPlugin> = []) {
 
   const scan = new Bun.Transpiler({ loader: 'js' }).scan(source);
 
-  if (scan.imports.length > 0 || scan.exports.length !== 12) {
-    throw new Error('Expected twelve rules exports and no imports');
+  if (scan.imports.length > 0 || scan.exports.length !== 13) {
+    throw new Error('Expected thirteen rules exports and no imports');
   }
 
   const bytes = new TextEncoder().encode(source);

@@ -5270,6 +5270,331 @@
     },
     "drops": []
   },
+  "samples": [
+    {
+      "kind": "played",
+      "outcome": {
+        "end": "won",
+        "cause": null,
+        "atMs": 2501,
+        "total": {
+          "xp": 20,
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "atLastWave": {
+          "xp": 20,
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        }
+      },
+      "lifeMilli": 180000,
+      "maxLifeMilli": 200000,
+      "chargedMs": 7501,
+      "xpChange": 45,
+      "damage": [
+        {
+          "by": "wolf",
+          "from": "weapon",
+          "lostMilli": 20000
+        },
+        {
+          "by": "avatar",
+          "from": "weapon",
+          "lostMilli": 30000
+        }
+      ],
+      "drops": [
+        {
+          "rolls": 2,
+          "chanceMillionths": 500000,
+          "least": 1,
+          "most": 2
+        },
+        {
+          "rolls": 2,
+          "chanceMillionths": 100000,
+          "least": 1,
+          "most": 1
+        },
+        {
+          "rolls": 2,
+          "chanceMillionths": 100000,
+          "least": 1,
+          "most": 1
+        }
+      ]
+    },
+    {
+      "kind": "played",
+      "outcome": {
+        "end": "defeated",
+        "cause": "death",
+        "atMs": 3001,
+        "total": {
+          "xp": 0,
+          "drops": [],
+          "figures": []
+        },
+        "atLastWave": {
+          "xp": 0,
+          "drops": [],
+          "figures": []
+        }
+      },
+      "lifeMilli": 0,
+      "maxLifeMilli": 2180000,
+      "chargedMs": 8001,
+      "xpChange": -995,
+      "damage": [
+        {
+          "by": "wolf",
+          "from": "weapon",
+          "lostMilli": 2180000
+        },
+        {
+          "by": "avatar",
+          "from": "weapon",
+          "lostMilli": 30000
+        }
+      ],
+      "drops": []
+    },
+    {
+      "kind": "played",
+      "outcome": {
+        "end": "defeated",
+        "cause": "death",
+        "atMs": 14251,
+        "total": {
+          "xp": 68,
+          "drops": [
+            {
+              "enemy": "bear",
+              "count": 4
+            },
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "bear",
+              "amount": 4
+            },
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "atLastWave": {
+          "xp": 58,
+          "drops": [
+            {
+              "enemy": "bear",
+              "count": 4
+            },
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "bear",
+              "amount": 4
+            },
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      "lifeMilli": 0,
+      "maxLifeMilli": 200000,
+      "chargedMs": 19251,
+      "xpChange": 66,
+      "damage": [
+        {
+          "by": "bear",
+          "from": "weapon",
+          "lostMilli": 130000
+        },
+        {
+          "by": "avatar",
+          "from": "weapon",
+          "lostMilli": 165000
+        },
+        {
+          "by": "wolf",
+          "from": "weapon",
+          "lostMilli": 70000
+        }
+      ],
+      "drops": [
+        {
+          "rolls": 1,
+          "chanceMillionths": 500000,
+          "least": 1,
+          "most": 2
+        },
+        {
+          "rolls": 1,
+          "chanceMillionths": 100000,
+          "least": 1,
+          "most": 1
+        },
+        {
+          "rolls": 1,
+          "chanceMillionths": 100000,
+          "least": 1,
+          "most": 1
+        }
+      ]
+    },
+    {
+      "kind": "played",
+      "outcome": {
+        "end": "defeated",
+        "cause": "death",
+        "atMs": 12251,
+        "total": {
+          "xp": 58,
+          "drops": [
+            {
+              "enemy": "bear",
+              "count": 4
+            },
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "bear",
+              "amount": 4
+            },
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "atLastWave": {
+          "xp": 58,
+          "drops": [
+            {
+              "enemy": "bear",
+              "count": 4
+            },
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "bear",
+              "amount": 4
+            },
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      "lifeMilli": 0,
+      "maxLifeMilli": 200000,
+      "chargedMs": 17251,
+      "xpChange": 57,
+      "damage": [
+        {
+          "by": "bear",
+          "from": "weapon",
+          "lostMilli": 100000
+        },
+        {
+          "by": "avatar",
+          "from": "weapon",
+          "lostMilli": 135000
+        },
+        {
+          "by": "bear",
+          "from": "bleeding",
+          "lostMilli": 14000
+        },
+        {
+          "by": "wolf",
+          "from": "weapon",
+          "lostMilli": 69200
+        },
+        {
+          "by": "wolf",
+          "from": "bleeding",
+          "lostMilli": 16800
+        }
+      ],
+      "drops": [
+        {
+          "rolls": 1,
+          "chanceMillionths": 500000,
+          "least": 1,
+          "most": 2
+        },
+        {
+          "rolls": 1,
+          "chanceMillionths": 100000,
+          "least": 1,
+          "most": 1
+        },
+        {
+          "rolls": 1,
+          "chanceMillionths": 100000,
+          "least": 1,
+          "most": 1
+        }
+      ]
+    },
+    {
+      "kind": "refused",
+      "reason": "malformed"
+    }
+  ],
   "effectSteps": [
     {
       "atMs": 2501,

@@ -1,4 +1,5 @@
 import type { Rules } from '@vers/rules';
+import { isRules } from '@vers/rules/contract';
 
 export async function readRules(source: string): Promise<Rules> {
   const encoded = Buffer.from(source).toString('base64');
@@ -12,28 +13,9 @@ export async function readRules(source: string): Promise<Rules> {
   return loaded;
 }
 
-function isRules(value: unknown): value is Rules {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
+export async function readRulesSource(path: string) {
+  const bytes = await Bun.file(path).bytes();
 
-  const methods = [
-    'applyEntry',
-    'buildStageInput',
-    'collectFacts',
-    'collectReads',
-    'completeDraft',
-    'createCore',
-    'createStage',
-    'pickEntryRole',
-    'pickLevel',
-    'readCore',
-    'readRecord',
-    'rollDrops',
-  ] satisfies Array<keyof Rules>;
-
-  return (
-    Object.keys(value).length === methods.length &&
-    methods.every((name) => typeof Reflect.get(value, name) === 'function')
-  );
+  // Preserve a leading byte order mark so the digest covers every byte.
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
 }

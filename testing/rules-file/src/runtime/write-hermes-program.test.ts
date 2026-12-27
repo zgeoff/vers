@@ -50,4 +50,10 @@ test('it lowers the built file and fixtures without changing their results', asy
   runInNewContext(source, { print: (value: string) => results.push(JSON.parse(value)) });
 
   expect(results).toStrictEqual([expected]);
+
+  await Bun.write(rules, `\uFEFF${original.source}`);
+
+  await expect(writeHermesProgram(rules, fixtures, 'hermes-v1')).rejects.toThrow(
+    'Rules bytes differ',
+  );
 });

@@ -120,13 +120,13 @@ async function runEngine(engine: string) {
       binary,
     ]);
 
-    return runCommand([binary, path]);
+    return runCommand([binary, path, file.hash, recorded]);
   }
 
   if (engine === 'hermes-013' || engine === 'hermes-v1') {
-    const binary = process.env[engine === 'hermes-013' ? 'HERMES_013' : 'HERMES_V1'];
+    const runtime = process.env[engine === 'hermes-013' ? 'HERMES_013' : 'HERMES_V1_ARCHIVE'];
 
-    return runHermes(engine, binary, path, fixturePath);
+    return runHermes(engine, runtime, path, fixturePath);
   }
 
   throw new Error(`Unknown rules runtime ${engine}`);
