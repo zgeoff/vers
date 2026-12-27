@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { expect, test } from '../src/test-utils/test';
 
 test('it serves the production build health check and anonymous home page', async ({ request }) => {
@@ -5,8 +6,26 @@ test('it serves the production build health check and anonymous home page', asyn
 
   expect(health.status()).toBe(200);
 
-  // the stack's web container has no deploy to stamp GIT_SHA
-  await expect(health.json()).resolves.toStrictEqual({ ok: true, commit: null });
+  const body: unknown = await health.json();
+
+  // The artifact and full-stack jobs each boot web within their 20-minute timeout.
+  const now = Date.now();
+
+  z.object({
+    startedAtMs: z
+      .int()
+      .min(now - 20 * 60_000)
+      .max(now),
+  }).parse(body);
+
+  // The local artifact and the stack both run without a deploy stamp.
+  expect(body).toStrictEqual({
+    ok: true,
+    commit: null,
+    service: 'web',
+    release: 'local',
+    startedAtMs: expect.any(Number),
+  });
 
   const root = await request.get('/');
 
