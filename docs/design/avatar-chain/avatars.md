@@ -44,8 +44,9 @@ The ledger refuses each move between two economies, so no feature asks which way
 
 In step 38, assign two distinct trade economies in test fixtures through the ledger's `addAvatar` at
 creation. Leave the live table above and the player calls unchanged. Use the ledger account's
-immutable economy to scope listing creation and browsing. Group reported scores by the same
-assignment for each report's avatar in the trial. Never take an economy from the page.
+immutable economy to scope listing creation and browsing. Feed the board both economies'
+[play reports](./reports.md#constraints) in one stream. Never split them in the fixture or take an
+economy from the page.
 
 ## Constraints
 
