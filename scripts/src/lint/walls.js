@@ -265,16 +265,31 @@ const rule = {
         if (parent.type !== 'Program' && parent.type !== 'ExportNamedDeclaration') {
           return;
         }
-        const call = node.init?.type === 'CallExpression' ? node.init.callee : undefined;
+        const constantTuple =
+          node.init?.type === 'TSAsExpression' &&
+          node.init.typeAnnotation.typeName?.name === 'const' &&
+          node.init.expression.type === 'ArrayExpression' &&
+          !node.id.typeAnnotation;
+        let initializer = node.init;
+        while (
+          initializer?.type === 'TSAsExpression' ||
+          initializer?.type === 'TSSatisfiesExpression' ||
+          initializer?.type === 'TSTypeAssertion' ||
+          initializer?.type === 'TSNonNullExpression'
+        ) {
+          initializer = initializer.expression;
+        }
+        const call = initializer?.type === 'CallExpression' ? initializer.callee : undefined;
         const scalar =
           (call?.type === 'MemberExpression' && ['Number', 'Math'].includes(call.object.name)) ||
           ['Number', 'String', 'Boolean', 'BigInt', 'parseInt', 'parseFloat'].includes(call?.name);
         if (
           node.parent.kind !== 'const' ||
           (['ObjectExpression', 'ArrayExpression', 'NewExpression', 'CallExpression'].includes(
-            node.init?.type,
+            initializer?.type,
           ) &&
-            !scalar)
+            !scalar &&
+            !constantTuple)
         ) {
           banned(node);
         }

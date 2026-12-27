@@ -1,3 +1,4 @@
+import { isRecord } from '@zgeoff/std';
 import type { CoreChange, CoreLine } from './types';
 
 interface Snapshot {
@@ -161,16 +162,40 @@ function readEnforcement(path: string, source: string): Array<string> {
     return listRules(config, '');
   }
 
-  const lines = source
+  const workflow: unknown = path.startsWith('.github/workflows/') ? Bun.YAML.parse(source) : null;
+
+  const body = isRecord(workflow)
+    ? Bun.YAML.stringify({ ...workflow, name: undefined, on: undefined }, null, 2)
+    : source;
+
+  const lines = body
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith('#') && !line.startsWith('//'));
 
-  return path.startsWith('.github/')
-    ? lines.filter((line) =>
-        /walls|lint|checks|boundaries|typecheck|versions|continue-on-error|^if:/u.test(line),
-      )
-    : lines;
+  if (!path.startsWith('.github/')) {
+    return lines;
+  }
+
+  const checks = lines.filter((line) =>
+    /walls|lint|checks|boundaries|typecheck|versions|continue-on-error|^if:/u.test(line),
+  );
+
+  if (!isRecord(workflow) || !('on' in workflow)) {
+    return checks;
+  }
+
+  const triggers = workflow['on'];
+
+  const events: Array<[unknown, unknown]> = isRecord(triggers)
+    ? Object.entries(triggers)
+    : [triggers].flat().map((event) => [event, null]);
+
+  for (const [event, options] of events) {
+    checks.push(JSON.stringify([event, options ?? {}], sortTriggerKeys));
+  }
+
+  return checks;
 }
 
 function listRules(value: unknown, path: string): Array<string> {
@@ -179,4 +204,16 @@ function listRules(value: unknown, path: string): Array<string> {
   }
 
   return Object.entries(value).flatMap(([key, entry]) => listRules(entry, `${path}/${key}`));
+}
+
+function sortTriggerKeys(_key: string, value: unknown): unknown {
+  if (!isRecord(value)) {
+    return value;
+  }
+
+  return Object.fromEntries(
+    Object.keys(value)
+      .toSorted()
+      .map((key) => [key, value[key]]),
+  );
 }
