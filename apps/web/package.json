@@ -6,6 +6,10 @@
   "license": "",
   "type": "module",
   "sideEffects": false,
+  "exports": {
+    "./screens": "./src/shared/screens.generated.ts",
+    "./forwarding": "./src/forwarding/index.ts"
+  },
   "scripts": {
     "build": "vite build",
     "codegen": "panda cssgen",

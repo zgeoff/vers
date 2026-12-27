@@ -1,7 +1,7 @@
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { replayContract } from '@vers/contract-replay';
-import { runReplaySegment } from '@vers/service-replay';
-import type { RunReplaySegmentDeps } from '@vers/service-replay';
+import { runReplaySegment } from '@vers/service-replay-old';
+import type { RunReplaySegmentDeps } from '@vers/service-replay-old';
 import type { HttpHandler } from 'msw';
 import invariant from 'tiny-invariant';
 import { ENGINE_HASH, OLD_CHECKER_URL } from './constants';

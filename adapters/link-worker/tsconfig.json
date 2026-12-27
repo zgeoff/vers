@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": [],
+    "lib": ["ESNext", "DOM", "WebWorker"]
+  },
+  "include": ["src", "e2e"]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@vers/telemetry-otel",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./logging": "./src/logging/index.ts",
+    "./trace": "./src/trace/index.ts",
+    "./otel": "./src/otel/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@logtape/logtape": "catalog:",
+    "@logtape/otel": "catalog:",
+    "@logtape/pretty": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/context-async-hooks": "catalog:",
+    "@opentelemetry/core": "catalog:",
+    "@opentelemetry/exporter-logs-otlp-proto": "catalog:",
+    "@opentelemetry/exporter-metrics-otlp-proto": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-proto": "catalog:",
+    "@opentelemetry/resources": "catalog:",
+    "@opentelemetry/sdk-logs": "catalog:",
+    "@opentelemetry/sdk-metrics": "catalog:",
+    "@opentelemetry/sdk-trace": "catalog:",
+    "@sentry/bun": "catalog:",
+    "@vers/trace": "workspace:*"
+  },
+  "devDependencies": {
+    "@elysiajs/opentelemetry": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/test-utils": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "elysia": "catalog:",
+    "tiny-invariant": "catalog:",
+    "typescript": "catalog:"
+  }
+}

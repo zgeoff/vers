@@ -35,6 +35,10 @@
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["@zgeoff/dbhub", "dbhub"]
     },
+    "adapters/telemetry-otel": { "entry": ["src/test-utils/setup.ts"] },
+    "apps/offline": { "entry": ["src/main.ts", "src/*-worker.ts"] },
+    "testing/sqlite-test": { "entry": ["src/sqlite-worker.ts"] },
+    "adapters/link-http": { "entry": ["src/watch.ts"] },
     "apps/web": {
       "entry": [
         "src/routes/**/*.{ts,tsx}",
@@ -83,7 +87,7 @@
       "entry": ["src/serve.ts", "src/sweep.ts"],
       "ignoreDependencies": ["@orpc/contract"]
     },
-    "services/replay": {
+    "services/replay-old": {
       "entry": ["src/serve.ts", "src/serve-provider.ts", "src/drain.ts"]
     },
     "libs/design/design-system": {

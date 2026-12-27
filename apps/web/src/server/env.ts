@@ -2,6 +2,9 @@ import { LoggingSchema, NodeEnvSchema, expandEnv } from '@vers/service-utils';
 import { z } from 'zod';
 
 const envSchema = z.object({
+  GAME_URL: z.url().optional().describe('Game player calls'),
+  FEATURES_URL: z.url().optional().describe('Feature player calls'),
+  ACCOUNTS_URL: z.url().optional().describe('Account player calls'),
   LOGGING: LoggingSchema.describe('Minimum log level the web server emits'),
   NODE_ENV: NodeEnvSchema.describe(
     'Runtime mode; production enables secure cookies and disables dev-only behavior',

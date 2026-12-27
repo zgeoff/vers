@@ -1,0 +1,27 @@
+{
+  "name": "@vers/offline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun src/build.ts",
+    "test:offline": "playwright test"
+  },
+  "dependencies": {
+    "@vers/caller": "workspace:*",
+    "@vers/feature": "workspace:*",
+    "@vers/keys-saved": "workspace:*",
+    "@vers/link-worker": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/replay-trusting": "workspace:*",
+    "@vers/signer-yes": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-browser": "workspace:*",
+    "@vers/web": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

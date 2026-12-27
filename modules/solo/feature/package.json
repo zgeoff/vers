@@ -1,0 +1,33 @@
+{
+  "name": "@vers/feature",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@logtape/logtape": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/ledger": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/names": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/report": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@orpc/contract": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/sqlite-test": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

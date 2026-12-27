@@ -1,0 +1,29 @@
+{
+  "name": "@vers/foundation",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/start-services.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/caller": "workspace:*",
+    "@vers/link-http": "workspace:*",
+    "@vers/service-accounts": "workspace:*",
+    "@vers/service-features": "workspace:*",
+    "@vers/service-game": "workspace:*",
+    "@vers/service-keys": "workspace:*",
+    "@vers/service-replay": "workspace:*",
+    "@vers/web": "workspace:*",
+    "jose": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

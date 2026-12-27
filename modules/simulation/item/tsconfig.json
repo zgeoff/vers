@@ -1,0 +1,7 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["bun", "node", "@zgeoff/bun-test-extended"]
+  },
+  "include": ["src", "e2e"]
+}

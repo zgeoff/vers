@@ -64,7 +64,11 @@ for (const leaf of serviceEntries
   const bakedKeys = bakedKeysByConfigDir.get(join('services', leaf)) ?? [];
 
   for (const stack of COMPOSE_STACKS) {
-    const composeSource = await readComposeSource(stack, `service-${leaf}`, bakedKeys);
+    const composeSource = await readComposeSource(
+      stack,
+      `service-${leaf.replace(/-old$/u, '')}`,
+      bakedKeys,
+    );
 
     if (composeSource === null) {
       console.error(`✗ service-${leaf} is not defined in ${stack.file}`);

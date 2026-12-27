@@ -1,0 +1,445 @@
+import type { Clock, KeyAnswer, Link, RunningService, Unknown } from '@vers/caller';
+import type { Json } from '@vers/canonical-json';
+import type { Entry, Stated, Step } from '@vers/chain';
+import type { Item } from '@vers/item';
+import type {
+  Account,
+  AvatarLedger,
+  FeatureLedger,
+  FeatureLimits,
+  GearRow,
+  LedgerPorts,
+} from '@vers/ledger';
+import type { Count } from '@vers/ledger-contract';
+import type { AccountID, AvatarID, ItemID, Mark } from '@vers/names';
+import type { Figure, Report } from '@vers/report';
+import type {
+  ContentDocument,
+  Drop,
+  FileResults,
+  OpenStageTap,
+  RecordKey,
+  RevealedNode,
+} from '@vers/rules';
+import type { SQLiteFile } from '@vers/sqlite';
+
+export type ChainLink =
+  | { readonly kind: 'entry'; readonly entry: Entry }
+  | { readonly kind: 'step'; readonly step: Step };
+
+export interface DeliverInput {
+  readonly avatarID: string;
+  readonly deviceID: string;
+  readonly historyID: string;
+  readonly afterID: string | null;
+  readonly links: ReadonlyArray<ChainLink>;
+  readonly plan: Plan | null;
+}
+
+export interface DeliverReply {
+  readonly lastStoredID: string | null;
+  readonly planNumber: number;
+  readonly news: News;
+  readonly outcome:
+    | { readonly kind: 'landed' }
+    | { readonly kind: 'wait'; readonly reason: WaitReason; readonly retryAfterMs: number }
+    | { readonly kind: 'never'; readonly fromID: string; readonly reason: NeverReason }
+    | { readonly kind: 'resend' }
+    | { readonly kind: 'history-unknown' }
+    | { readonly kind: 'history-ended'; readonly historyID: string; readonly reason: HistoryEnd };
+}
+
+export type WaitReason =
+  | 'not-enough-time'
+  | 'server-catching-up'
+  | 'too-much-unpaid'
+  | 'version-not-known-yet';
+
+export type NeverReason =
+  | 'fact-lost'
+  | 'malformed'
+  | 'stage-too-long'
+  | 'version-expired'
+  | 'version-went-back';
+
+export type HistoryEnd = 'avatar-deleted' | 'reset' | 'signed-out' | 'taken-over';
+
+export interface News {
+  readonly settledID: string | null;
+  readonly versions: ReadonlyArray<RulesVersion>;
+  readonly timeLeftMs: number | null;
+  readonly marks: ReadonlyArray<Mark>;
+  readonly isHeld: boolean;
+  readonly askAgainMs: number | null;
+}
+
+export interface Plan {
+  readonly number: number;
+  readonly repeats: OpenStageTap['run'] | null;
+  readonly afterDefeat: 'retry' | 'stop';
+}
+
+export interface OpenedAvatar {
+  readonly kind: 'opened';
+  readonly name: string;
+  readonly way: 'self-found' | 'trade';
+  readonly mapSeed: number;
+  readonly historyID: string;
+  readonly historyAfterID: string | null;
+  readonly lastStoredID: string | null;
+  readonly tipEntryID: string | null;
+  readonly core: Json | null;
+  readonly openStage: {
+    readonly entryID: string;
+    readonly version: RulesVersion;
+    readonly steps: ReadonlyArray<Step>;
+  } | null;
+  readonly storedIDs: ReadonlyArray<string>;
+  readonly plan: Plan | null;
+  readonly sinceLastLinkMs: number | null;
+  readonly news: News;
+}
+
+export interface Reward {
+  readonly entryID: string;
+  readonly xp: number;
+  readonly items: ReadonlyArray<Item>;
+  readonly counts: ReadonlyArray<Count>;
+}
+
+export interface OwnGoods {
+  readonly account: Account;
+  readonly gear: ReadonlyArray<GearRow>;
+}
+
+export interface Player {
+  readonly accountID: AccountID;
+  readonly sessionID: string | null;
+}
+
+export interface CreateAvatarInput {
+  readonly requestID: string;
+  readonly name: string;
+  readonly way: 'self-found' | 'trade';
+}
+
+export interface ListedAvatar {
+  readonly avatarID: AvatarID;
+  readonly name: string;
+  readonly way: 'self-found' | 'trade';
+  readonly xp: number;
+  readonly level: number;
+  readonly createdAtMs: number;
+}
+
+export interface SettledState {
+  readonly entryID: string | null;
+  readonly avatarID: AvatarID;
+  readonly mapSeed: number;
+  readonly core: Json | null;
+  readonly records: Stated['puts'];
+  readonly xp: number;
+  readonly level: number;
+}
+
+export interface PlayedEntry extends Entry {
+  readonly steps: ReadonlyArray<Step>;
+  readonly nodes: ReadonlyArray<RevealedNode>;
+  readonly content: ContentDocument;
+}
+
+export interface Difference {
+  readonly path: string;
+  readonly proved: Json;
+  readonly sent: Json;
+}
+
+export interface Holds {
+  readonly list: () => Promise<{ readonly holds: ReadonlyArray<HeldAvatar> }>;
+  readonly retry: (input: RetryInput) => Promise<{ readonly retried: ReadonlyArray<AvatarID> }>;
+}
+
+export type RetryInput = { readonly avatar: AvatarID } | { readonly version: number };
+
+export interface HeldAvatar {
+  readonly avatarID: AvatarID;
+  readonly entryID: string;
+  readonly entryKind: Entry['kind'];
+  readonly version: number;
+  readonly othersOnVersion: number;
+  readonly differences: ReadonlyArray<Difference>;
+  readonly heldSinceMs: number;
+  readonly waitingEntries: number;
+}
+
+export interface Replay {
+  readonly play: (fight: FightToReplay) => Promise<Proof>;
+  readonly playChains: (
+    rulesFile: RulesSource,
+    chains: FileResults['chains'],
+  ) => Promise<ChainsAnswer>;
+}
+
+export type ChainsAnswer =
+  | Unknown
+  | { readonly kind: 'busy' | 'match' | 'stopped' }
+  | { readonly kind: 'differs'; readonly chain: string };
+
+export interface RulesSource {
+  readonly hash: string;
+  readonly source: string;
+}
+
+export interface FightToReplay {
+  readonly settled: SettledState;
+  readonly entry: PlayedEntry;
+  readonly rulesFile: RulesSource;
+  readonly stageKey: Uint8Array | null;
+}
+
+export type Proof =
+  | Unknown
+  | { readonly kind: 'busy' }
+  | { readonly kind: 'differs'; readonly differences: ReadonlyArray<Difference> }
+  | {
+      readonly kind: 'proved';
+      readonly state: SettledState;
+      readonly figures: ReadonlyArray<Figure>;
+      readonly drops: ReadonlyArray<Drop>;
+    }
+  | { readonly kind: 'stopped'; readonly reason: 'crashed' | 'deadline' | 'file-broken' };
+
+export interface LootKeys {
+  readonly readStageKey: (avatarID: AvatarID, closingEntryID: string) => Promise<KeyAnswer>;
+  readonly readCraftKey: (avatarID: AvatarID, burntItemID: ItemID) => Promise<KeyAnswer>;
+  readonly readNodeKey: (avatarID: AvatarID, nodeID: string) => Promise<KeyAnswer>;
+}
+
+export interface Sessions {
+  readonly readSession: (
+    sessionID: string,
+  ) => Promise<Unknown | { readonly kind: 'ended' | 'live' }>;
+}
+
+export interface CallsToGame {
+  readonly openLedger: (feature: string) => FeatureLedger;
+  readonly openAvatarLedger: (avatarID: AvatarID) => AvatarLedger;
+  readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
+  readonly readAccountID: (avatarID: AvatarID) => Promise<AccountAnswer>;
+}
+
+export interface ReportPage {
+  readonly kind: 'reports';
+  readonly reports: ReadonlyArray<Report>;
+  readonly last: number;
+}
+
+export type AccountAnswer =
+  | Unknown
+  | { readonly kind: 'found'; readonly accountID: AccountID }
+  | { readonly kind: 'not-found' };
+
+export interface GameParts {
+  readonly link: Link<GameCalls>;
+  readonly file: SQLiteFile;
+  readonly replay: Replay;
+  readonly signer: Pick<LedgerPorts, 'isSigned'>;
+  readonly keys: LootKeys;
+  readonly limits: FeatureLimits;
+  readonly dayLimitMs: number | null;
+  readonly random: (byteCount: number) => Uint8Array;
+  readonly clock: Clock;
+}
+
+export interface GameCalls {
+  readonly players: PlayerCalls;
+  readonly services: CallsToGame;
+  readonly tools: ToolCalls;
+}
+
+export interface ToolCalls {
+  readonly holds: Holds;
+  readonly content: ContentStore;
+  readonly addVersion: AddVersion;
+}
+
+export interface RunningGame extends RunningService {
+  readonly addVersion: AddVersion;
+}
+
+export interface RulesVersion {
+  readonly number: number;
+  readonly fileHash: string;
+  readonly contentVersion: string;
+  readonly lowestAppNumber: number;
+  readonly goodForMs: number;
+}
+
+export type AddVersion = (
+  input: VersionInput,
+) => Promise<
+  | { readonly kind: 'added'; readonly number: number; readonly contentVersion: string }
+  | { readonly kind: 'chain-differs'; readonly chain: string }
+  | { readonly kind: 'not-checked' }
+  | { readonly kind: 'stale'; readonly live: number }
+  | { readonly kind: 'unchanged'; readonly number: number }
+>;
+
+export interface BuiltRulesFile {
+  readonly hash: string;
+  readonly source: string;
+  readonly results: FileResults;
+}
+
+export interface ContentStore {
+  readonly readContent: (version: string | null) => Promise<ContentAnswer>;
+  readonly readLive: () => Promise<LiveVersion>;
+  readonly publishContent: (
+    content: ContentDocument,
+    checkedAgainst: number,
+  ) => Promise<PublishAnswer>;
+}
+
+export type ContentAnswer =
+  | { readonly kind: 'found'; readonly content: ContentDocument }
+  | { readonly kind: 'not-found' };
+
+export type PublishAnswer =
+  | { readonly kind: 'published'; readonly version: string }
+  | { readonly kind: 'replaced'; readonly live: LiveVersion }
+  | { readonly kind: 'stale'; readonly live: string };
+
+export interface LiveVersion {
+  readonly number: number;
+  readonly fileHash: string;
+  readonly contentVersion: string;
+}
+
+export interface ReportsTransaction {
+  readonly add: (settled: SettledReport) => void;
+}
+
+export interface PlayerCalls {
+  readonly deliver: (player: Player, input: DeliverInput) => Promise<DeliverReply>;
+  readonly openAvatar: (
+    player: Player,
+    input: OpenAvatarInput,
+  ) => Promise<OpenedAvatar | { kind: 'not-your-device'; storedIDs: ReadonlyArray<string> }>;
+  readonly readRecords: (
+    player: Player,
+    input: ReadRecordsInput,
+  ) => Promise<
+    | {
+        kind: 'page';
+        records: ReadonlyArray<{ key: RecordKey; value: Json }>;
+        nextID: string | null;
+      }
+    | { kind: 'moved' }
+  >;
+  readonly revealNodes: (
+    player: Player,
+    input: RevealNodesInput,
+  ) => Promise<ReadonlyArray<RevealedNode>>;
+  readonly readContent: (player: Player, input: ReadContentInput) => Promise<ContentDocument>;
+  readonly readRulesFile: (player: Player, input: ReadRulesInput) => Promise<{ source: string }>;
+  readonly readRewards: (player: Player, input: ReadRewardsInput) => Promise<ReadonlyArray<Reward>>;
+  readonly readGoods: (player: Player, input: ReadGoodsInput) => Promise<OwnGoods>;
+  readonly createAvatar: (
+    player: Player,
+    input: CreateAvatarInput,
+  ) => Promise<
+    | { kind: 'created'; avatar: ListedAvatar }
+    | { kind: 'name-taken' }
+    | { kind: 'too-many'; most: 5 }
+  >;
+  readonly listAvatars: (player: Player) => Promise<ReadonlyArray<ListedAvatar>>;
+  readonly renameAvatar: (
+    player: Player,
+    input: NamedAvatar,
+  ) => Promise<{ kind: 'renamed' | 'name-taken' }>;
+  readonly deleteAvatar: (
+    player: Player,
+    input: NamedAvatar,
+  ) => Promise<{ kind: 'deleted' | 'name-differs' }>;
+  readonly createSignInNumber: (player: Player) => Promise<number>;
+  readonly takeDevice: (
+    player: Player,
+    input: TakeDeviceInput,
+  ) => Promise<
+    | { kind: 'taken'; timeLeftMs: number | null; restoredToMs: number | null }
+    | { kind: 'later-sign-in-won' }
+  >;
+  readonly leaveDevice: (
+    player: Player,
+    input: LeaveDeviceInput,
+  ) => Promise<
+    | {
+        kind: 'left' | 'not-your-device';
+        kept: ReadonlyArray<{ avatarID: string; lastEntryID: string | null }>;
+      }
+    | { kind: 'later-sign-in-won' | 'links-missing' }
+  >;
+}
+
+interface VersionInput {
+  readonly checkedAgainst: number | null;
+  readonly rulesFile: BuiltRulesFile | null;
+  readonly content: ContentDocument | null;
+}
+
+interface SettledReport {
+  readonly entry: PlayedEntry;
+  readonly figures: ReadonlyArray<Figure>;
+}
+
+interface OpenAvatarInput {
+  avatarID: string;
+  deviceID: string;
+  unsentIDs: ReadonlyArray<string>;
+}
+
+interface ReadRecordsInput {
+  avatarID: string;
+  lastStoredID: string | null;
+  afterID: string | null;
+}
+
+interface RevealNodesInput {
+  avatarID: string;
+  nodeIDs: ReadonlyArray<string>;
+}
+
+interface ReadContentInput {
+  contentVersion: string;
+}
+
+interface ReadRulesInput {
+  fileHash: string;
+}
+
+interface ReadRewardsInput {
+  avatarID: string;
+  afterEntryID: string | null;
+}
+
+interface ReadGoodsInput {
+  avatarID: string;
+  afterID: string | null;
+}
+
+interface NamedAvatar {
+  avatarID: string;
+  name: string;
+}
+
+interface TakeDeviceInput {
+  deviceID: string;
+  signInNumber: number;
+  histories: ReadonlyArray<{ avatarID: string; historyID: string; afterID: string | null }>;
+}
+
+interface LeaveDeviceInput {
+  deviceID: string;
+  signInNumber: number;
+  keep: ReadonlyArray<{ avatarID: string; historyID: string; lastStoredID: string | null }>;
+}

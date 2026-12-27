@@ -2,8 +2,8 @@ import { expect, mock, test } from 'bun:test';
 import { SpanStatusCode } from '@opentelemetry/api';
 import type { ClientContext, StandardLazyResponse } from '@orpc/client';
 import type { StandardLinkTransportInterceptorOptions } from '@orpc/client/standard';
+import { withTraceContext } from '@vers/telemetry-otel/trace';
 import { createInMemoryTraces } from '@vers/test-utils/bun';
-import { withTraceContext } from '../trace/with-trace-context';
 import { makeTracingInterceptor } from './make-tracing-interceptor';
 
 function setupTest() {

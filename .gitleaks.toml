@@ -29,8 +29,8 @@ condition = "AND"
 paths = [
   '''(^|/)services/activity/\.env\.test$''',
   '''(^|/)services/activity/\.env\.development$''',
-  '''(^|/)services/replay/\.env\.test$''',
-  '''(^|/)services/replay/\.env\.development$''',
+  '''(^|/)services/replay-old/\.env\.test$''',
+  '''(^|/)services/replay-old/\.env\.development$''',
   '''(^|/)services/session/\.env\.development$''',
   '''(^|/)apps/web/stack\.env$''',
 ]

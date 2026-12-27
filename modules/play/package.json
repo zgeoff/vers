@@ -1,0 +1,24 @@
+{
+  "name": "@vers/play",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts"
+  },
+  "dependencies": {
+    "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
+    "@vers/item": "workspace:*",
+    "@vers/ledger": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/names": "workspace:*",
+    "@vers/report": "workspace:*",
+    "@vers/rules": "workspace:*",
+    "@vers/sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

@@ -43,15 +43,15 @@ skill. Several vers modules write `activities`, `activityChains`, `avatars`, `av
 - In `@vers/service-activity`, read `activities` and `activityChains` directly, `status` included.
   Its `src/handlers/` creates those rows and picks each status move, so its tests are that module's
   own tests.
-- In `@vers/service-activity`, read `avatars` directly too. The replay service depends on
+- In `@vers/service-activity`, read `avatars` directly too. `@vers/service-replay-old` depends on
   `@vers/service-activity`, so an import of the replay read functions makes a cycle.
 - In every other package, read the `status` and `parkedFrom` of an `activities` row with
   [`readActivityStatus`](../../../libs/data/db/src/read-activity-status.ts) from `@vers/db`. Every
   status move runs through the transition writer beside it, whichever service picks the move.
-- In `@vers/service-replay`, read the other `activities` columns, and `activityChains`, with the
-  `read-*.ts` files in [`src/queue/`](../../../services/replay/src/queue/).
-- In `@vers/service-replay`, read `avatars`, `avatarItems` and `avatarGrants` with the `read-*.ts`
-  files in [`src/apply/`](../../../services/replay/src/apply/).
+- In `@vers/service-replay-old`, read the other `activities` columns, and `activityChains`, with the
+  `read-*.ts` files in [`src/queue/`](../../../services/replay-old/src/queue/).
+- In `@vers/service-replay-old`, read `avatars`, `avatarItems` and `avatarGrants` with the
+  `read-*.ts` files in [`src/apply/`](../../../services/replay-old/src/apply/).
 - In a `lib`, such as `@vers/scripts`, which its `turbo.json` tags `lib` though it sits in
   `scripts/`, read the other `activities` columns through a read function in
   [`libs/data/db/src/`](../../../libs/data/db/src/). Boundaries bar a `lib` from importing a
@@ -82,9 +82,9 @@ a test.
   [`createAnonymousViewer`](../../../testing/service-test-utils/src/bun/composites/create-anonymous-viewer.ts),
   to a procedure that reads the acting user. It sits beside the allowed and refused tests that
   testing asks for. Skip the anonymous test for a procedure that only another service calls.
-- In the replay service, test the order in which the verifier settles one avatar's activities
-  through
-  [`runSettlementSequence`](../../../services/replay/src/test-utils/settlement-model/run-settlement-sequence.ts).
+- In `@vers/service-replay-old`, test the order in which the verifier settles one avatar's
+  activities through
+  [`runSettlementSequence`](../../../services/replay-old/src/test-utils/settlement-model/run-settlement-sequence.ts).
   It drives a list of lifecycle commands through the real activity handlers and the real verifier,
   and checks each step against a reference model. When its fast-check suite shrinks a
   counterexample, paste the case into a named test in `run-settlement-sequence.test.ts`.
@@ -143,7 +143,9 @@ calls in one helper. A helper hides the values the test acts on.
 
 - Run the suites in [`apps/web/e2e/`](../../../apps/web/e2e/) with Playwright, never `bun test`:
   `bun run e2e` from the repo root runs the main config. Each other `playwright*.config.ts` has its
-  own `e2e:*` script in `apps/web/package.json`.
+  own `e2e:*` script in [`apps/web/package.json`](../../../apps/web/package.json).
+- Run the [offline suite](../../../apps/offline/e2e/) with
+  `bun run --cwd apps/offline test:offline`. It checks Chromium, Firefox and WebKit.
 - Expect no lint to check a Playwright timeout. The lint rule `zgeoff/max-test-timeout` checks only
   tests that import from `bun:test`.
 - Set the `timeout` in each `playwright*.config.ts` to twice the slowest test in the last 5 green CI

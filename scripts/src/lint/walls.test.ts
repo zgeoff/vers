@@ -1,0 +1,123 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { z } from 'zod';
+
+function setupTest() {
+  const root = resolve(import.meta.dir, '../../..');
+  const directory = mkdtempSync(join(tmpdir(), 'vers-walls-'));
+
+  onTestFinished(() => {
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  mkdirSync(join(directory, '.git'));
+  symlinkSync(join(root, 'node_modules'), join(directory, 'node_modules'));
+
+  for (const path of ['.oxlintrc.json', 'walls.json', 'scripts/src/lint']) {
+    cpSync(join(root, path), join(directory, path), { recursive: true });
+  }
+
+  return { directory, root };
+}
+
+test('it identifies each planted lint fault in a copy of the workspace', async () => {
+  const ctx = setupTest();
+
+  const plants = {
+    'modules/simulation/burn/src/scalar.ts': 'export const constant=Math.abs(-1)',
+    'apps/offline/src/shadow.ts':
+      "import {startGame} from '@vers/play';const start=startGame;{const start=()=>1;start()} const parts={dayLimitMs:1};start(parts)",
+    'apps/offline/src/namespace.ts':
+      "import * as play from '@vers/play';play.startGame({dayLimitMs:5})",
+    'modules/solo/quest/src/sibling.ts': "import '@vers/shop/contract'",
+    'modules/simulation/burn/src/state.ts': 'const state=Array.of(0);state.push(1)',
+    'apps/offline/src/alias.ts':
+      "import {startGame} from '@vers/play';const start=startGame;const parts={dayLimitMs:123};start(parts)",
+    'modules/solo/quest/src/index.ts':
+      "import '@vers/shop'; export * from '../../shop/src/index'; import('@vers/shop'); import type {T} from '@vers/shop'; const typo=new Set<string>(['fight/kils']);",
+    'modules/solo/quest/src/contract.ts': "import './index'",
+    'modules/solo/shop/src/index.ts': 'export const shop=1',
+    'modules/online/guild/src/index.ts': "if(report.stream==='quest') throw Error()",
+    'services/game/src/main.ts': "import '@vers/signer-yes'; import '@vers/service-replay';",
+    'services/game/src/bad.ts':
+      "import '@vers/sqlite-bun';import 'bun:sqlite'; const table='ledger_items';",
+    'modules/simulation/burn/src/index.ts':
+      'Date.now();Math.random();let state=0;const set=new Set();',
+    'modules/keys/src/bad.ts': "import '@vers/item'",
+    'apps/offline/src/main.ts':
+      "import {startGame} from '@vers/play';startGame({link:{},dayLimitMs:123})",
+    'apps/web/src/features/shop/index.ts':
+      "import '../quest';import '@vers/quest';import '@vers/quest/contract';",
+    'apps/web/src/features/quest/index.ts': 'export const screen=1',
+  };
+
+  for (const [path, source] of Object.entries(plants)) {
+    const file = join(ctx.directory, path);
+
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, source);
+  }
+
+  for (const path of [
+    'modules/solo/quest',
+    'modules/solo/shop',
+    'modules/simulation/item',
+    'modules/simulation/fight',
+    'services/replay',
+    'adapters/signer-yes',
+    'adapters/sqlite-bun',
+  ]) {
+    const folder = join(ctx.directory, path);
+
+    mkdirSync(folder, { recursive: true });
+
+    writeFileSync(
+      join(folder, 'package.json'),
+      JSON.stringify({
+        name: `@vers/${path.startsWith('services/') ? 'service-' : ''}${path.split('/').at(-1)}`,
+      }),
+    );
+  }
+
+  const child = Bun.spawn(
+    [join(ctx.root, 'node_modules/.bin/oxlint'), '-f', 'json', ...Object.keys(plants)],
+    { cwd: ctx.directory, stdout: 'pipe', stderr: 'inherit' },
+  );
+
+  const output = await new Response(child.stdout).text();
+
+  const exitCode = await child.exited;
+
+  expect(exitCode).toBe(1);
+
+  const diagnostic = z.object({ filename: z.string(), message: z.string() });
+  const report = z.object({ diagnostics: z.array(diagnostic) }).parse(JSON.parse(output));
+
+  expect(
+    report.diagnostics.filter(
+      (entry) => entry.filename.endsWith('scalar.ts') && entry.message.includes('wall 9'),
+    ),
+  ).toHaveLength(0);
+
+  for (const [file, wall] of [
+    ['sibling.ts', 2],
+    ['state.ts', 9],
+    ['alias.ts', 13],
+    ['shadow.ts', 13],
+    ['namespace.ts', 13],
+  ] as const) {
+    expect(
+      report.diagnostics
+        .filter((entry) => entry.filename.endsWith(file))
+        .map((entry) => entry.message),
+    ).toContainEqual(expect.stringContaining(`wall ${wall} —`));
+  }
+
+  expect(
+    [
+      ...new Set([...output.matchAll(/wall (?<rule>\d+)\b/gu)].map((match) => Number(match[1]))),
+    ].toSorted((left, right) => left - right),
+  ).toStrictEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+});

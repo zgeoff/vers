@@ -1,3 +1,5 @@
+import walls from './walls.js';
+
 const noUnportableMath = {
   meta: {
     type: 'problem',
@@ -55,6 +57,7 @@ const plugin = {
   meta: { name: 'vers' },
   rules: {
     'no-unportable-math': noUnportableMath,
+    walls,
   },
 };
 

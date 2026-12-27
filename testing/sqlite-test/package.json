@@ -1,0 +1,24 @@
+{
+  "name": "@vers/sqlite-test",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./suite": "./src/run-sqlite-suite.ts",
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-browser": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

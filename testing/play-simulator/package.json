@@ -24,7 +24,7 @@
     "@vers/scripts": "workspace:*",
     "@vers/service-activity": "workspace:*",
     "@vers/service-avatar": "workspace:*",
-    "@vers/service-replay": "workspace:*",
+    "@vers/service-replay-old": "workspace:*",
     "@vers/service-test-utils": "workspace:*",
     "@vers/service-utils": "workspace:*",
     "@vers/sim-registry": "workspace:*",

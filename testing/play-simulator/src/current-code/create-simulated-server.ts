@@ -9,7 +9,7 @@ import { startStubS3 } from '@vers/scripts/start-stub-s3';
 import { updateParkedActivities } from '@vers/scripts/update-parked-activities';
 import { createActivityService } from '@vers/service-activity';
 import { createAvatarService } from '@vers/service-avatar/create-avatar-service';
-import { createReplayService, runReplayIteration } from '@vers/service-replay';
+import { createReplayService, runReplayIteration } from '@vers/service-replay-old';
 import { upsertSimVersion } from '@vers/sim-registry';
 import { S3Client } from 'bun';
 import { sql } from 'kysely';

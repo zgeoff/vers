@@ -1,0 +1,15 @@
+{
+  "name": "@vers/device",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@vers/canonical-json": "workspace:*",
+    "@vers/play": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

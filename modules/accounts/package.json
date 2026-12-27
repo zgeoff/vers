@@ -1,0 +1,20 @@
+{
+  "name": "@vers/accounts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts"
+  },
+  "dependencies": {
+    "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/names": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

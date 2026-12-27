@@ -14,6 +14,9 @@
     "infra/sdks",
     // browser code, which tsconfig.web.json checks
     "apps/web",
+    "apps/offline",
+    "adapters/link-worker",
+    "adapters/sqlite-browser",
     "libs/core/email",
     "libs/design/design-system",
     "libs/design/styled-system",
@@ -23,6 +26,7 @@
     "testing/client-test-utils",
     "testing/load-harness",
     "testing/mock-services",
+    "testing/sqlite-test/src/sqlite-worker.ts",
     "testing/play-simulator"
   ]
 }

@@ -1,0 +1,333 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+
+const forbidden = new Set([
+  'Date',
+  'Intl',
+  'performance',
+  'crypto',
+  'setTimeout',
+  'setInterval',
+  'clearTimeout',
+  'clearInterval',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'Promise',
+  'fetch',
+  'WeakRef',
+  'FinalizationRegistry',
+  'globalThis',
+  'eval',
+  'Function',
+  'setImmediate',
+  'Bun',
+  'process',
+  'window',
+  'global',
+  'self',
+]);
+const rule = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    let root = dirname(context.physicalFilename);
+    while (!existsSync(join(root, 'walls.json')) && dirname(root) !== root) {
+      root = dirname(root);
+    }
+    if (!existsSync(join(root, 'walls.json'))) {
+      return {};
+    }
+    const path = relative(root, context.physicalFilename);
+    const rules = readRules(root);
+    const walls = rules.walls;
+    const modules = rules.modules;
+    const features = rules.features;
+    const names = rules.names;
+    if (walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`))) {
+      return {};
+    }
+    const test = /\.(?:test|spec)\.[jt]sx?$/u.test(path);
+    const simulation = path.startsWith('modules/simulation/') && !test;
+    const offline = path.startsWith('apps/offline/') && !test;
+    const screen = /^apps\/web\/src\/features\/(?<folder>[^/]+)/u.exec(path)?.[1];
+    const folder = /^modules\/(?<area>simulation|online|solo)\/(?<folder>[^/]+)/u.exec(path)?.[2];
+    const core = walls.core.some((directory) => path.startsWith(`${directory}/`));
+    const generated = path.endsWith('.generated.ts');
+
+    const startName = /^start(?:Game|Features|Accounts|Keys|Replay)$/u;
+    const definition = (node) => {
+      if (node?.type !== 'Identifier') {
+        return null;
+      }
+      for (let scope = context.sourceCode.getScope(node); scope !== null; scope = scope.upper) {
+        const variable = scope.set.get(node.name);
+        if (variable?.defs.length) {
+          return variable.defs[0];
+        }
+      }
+      return null;
+    };
+    const imported = (node) => definition(node)?.type === 'ImportBinding';
+    const fail = (node, number, message) => {
+      context.report({ node, message: `wall ${number} — ${message}` });
+    };
+    const checkImport = (node) => {
+      const specifier = node.source?.value;
+      if (typeof specifier !== 'string') {
+        return;
+      }
+      const target = specifier.startsWith('.')
+        ? relative(root, resolve(dirname(context.physicalFilename), specifier))
+        : specifier;
+      const name =
+        /^@vers\/(?<folder>[^/]+)\/contract$|^modules\/(?:solo\/|online\/)?(?<relative>[^/]+)\/src\/contract(?:\.ts)?$/u.exec(
+          target,
+        );
+      const owner = name?.[1] ?? name?.[2];
+      if (
+        !test &&
+        screen &&
+        owner &&
+        owner !== (features.has(screen) || screen === 'accounts' ? screen : 'play')
+      ) {
+        fail(node, 8, `Import only the contract for ${screen}.`);
+      }
+      if (offline && target.startsWith('apps/web/') && specifier !== '@vers/web/screens') {
+        fail(node, 3, 'Use @vers/web/screens.');
+      }
+      const feature =
+        /^@vers\/(?<folder>[^/]+)|^modules\/(?:solo|online|simulation)\/(?<relative>[^/]+)/u.exec(
+          target,
+        );
+      const other = feature?.[1] ?? feature?.[2];
+      if (
+        other &&
+        features.has(other) &&
+        folder !== other &&
+        (!owner || folder) &&
+        !generated &&
+        !path.startsWith('testing/') &&
+        !path.startsWith('scripts/') &&
+        !path.startsWith(`adapters/${other}-`) &&
+        !(test && target.endsWith('/examples'))
+      ) {
+        fail(node, 2, `Use a generated list instead of importing ${other}.`);
+      }
+      if (
+        path.startsWith('adapters/') &&
+        other &&
+        !target.startsWith('libs/') &&
+        !(owner === 'play' && /^adapters\/(?:keys-saved|replay-trusting)\//u.test(path)) &&
+        modules.has(other) &&
+        !path.startsWith(`adapters/${other}-`)
+      ) {
+        fail(node, 1, 'Import only the module that declares this port.');
+      }
+    };
+    const checkText = (node, value) => {
+      if (test || typeof value !== 'string') {
+        return;
+      }
+      if (
+        value.startsWith('ledger_') &&
+        !/^(?:modules\/ownership|libs\/game-tables)\//u.test(path)
+      ) {
+        fail(node, 10, 'Write ownership through the ledger.');
+      }
+      const [name, word] = value.split('/');
+      if (
+        !generated &&
+        (folder || core) &&
+        features.has(name) &&
+        name !== folder &&
+        !folder?.split('-and-').includes(name)
+      ) {
+        fail(node, 11, `Use a joint feature to name ${name}.`);
+      }
+      if (
+        !generated &&
+        word &&
+        value.split('/').length === 2 &&
+        modules.has(name) &&
+        !names.has(value)
+      ) {
+        fail(node, 12, 'Declare the figure or stat in its folder and run bun run walls --write.');
+      }
+    };
+    const banned = (node) => {
+      if (simulation) {
+        fail(node, 9, 'Use deterministic synchronous operations and local state.');
+      }
+    };
+    const allowedPart = (value, seen = new Set()) => {
+      if (!value || seen.has(value)) {
+        return false;
+      }
+      seen.add(value);
+      if (value.type === 'Identifier') {
+        return imported(value) || allowedPart(definition(value)?.node.init, seen);
+      }
+      if (value.type === 'AwaitExpression') {
+        return allowedPart(value.argument, seen);
+      }
+      return value.type === 'CallExpression' && imported(value.callee);
+    };
+    const resolveBinding = (value) => {
+      const seen = new Set();
+      while (
+        value?.type === 'Identifier' &&
+        definition(value)?.type === 'Variable' &&
+        !seen.has(value)
+      ) {
+        seen.add(value);
+        value = definition(value).node.init;
+      }
+      return value;
+    };
+    const checkStart = (node) => {
+      if (!offline) {
+        return;
+      }
+      const callee = resolveBinding(node.callee);
+      const member =
+        callee?.type === 'MemberExpression' &&
+        imported(callee.object) &&
+        startName.test(callee.property.name ?? callee.property.value);
+      if (!member && !startName.test(definition(callee)?.node.imported?.name ?? '')) {
+        return;
+      }
+      for (const sent of node.arguments) {
+        const argument = resolveBinding(sent) ?? sent;
+        if (argument.type !== 'ObjectExpression') {
+          if (!allowedPart(argument)) {
+            fail(argument, 13, 'Pass imported parts to the start function.');
+          }
+          continue;
+        }
+        for (const field of argument.properties) {
+          const key = field.key?.name ?? field.key?.value;
+          if (
+            Object.hasOwn(walls.offline.values, key) &&
+            field.value?.value === walls.offline.values[key]
+          ) {
+            continue;
+          }
+          if (Object.hasOwn(walls.offline.values, key) || !allowedPart(field.value)) {
+            fail(field, 13, 'Use an imported adapter or a listed offline value.');
+          }
+        }
+      }
+    };
+    return {
+      ImportDeclaration: checkImport,
+      ExportNamedDeclaration: checkImport,
+      ExportAllDeclaration: checkImport,
+      ImportExpression: checkImport,
+      TSImportType: checkImport,
+      Literal(node) {
+        checkText(node, node.value);
+      },
+      TemplateLiteral(node) {
+        checkText(node, node.quasis[0]?.value.cooked);
+      },
+      Identifier(node) {
+        if (
+          simulation &&
+          !node.parent.type.startsWith('TS') &&
+          forbidden.has(node.name) &&
+          !(
+            node.parent.type === 'MemberExpression' &&
+            node.parent.property === node &&
+            !node.parent.computed
+          ) &&
+          !(node.parent.type === 'Property' && node.parent.key === node && !node.parent.shorthand)
+        ) {
+          banned(node);
+        }
+      },
+      MemberExpression(node) {
+        const name = node.property.name ?? node.property.value;
+        if (
+          name === 'random' ||
+          name === 'localeCompare' ||
+          name?.startsWith?.('toLocale') ||
+          (['sort', 'toSorted'].includes(name) &&
+            (!node.parent.arguments?.length || node.parent.callee !== node))
+        ) {
+          banned(node);
+        }
+      },
+      AwaitExpression: banned,
+      'FunctionDeclaration[async=true]': banned,
+      'FunctionExpression[async=true]': banned,
+      'ArrowFunctionExpression[async=true]': banned,
+      VariableDeclarator(node) {
+        const parent = node.parent.parent;
+        if (parent.type !== 'Program' && parent.type !== 'ExportNamedDeclaration') {
+          return;
+        }
+        const call = node.init?.type === 'CallExpression' ? node.init.callee : undefined;
+        const scalar =
+          (call?.type === 'MemberExpression' && ['Number', 'Math'].includes(call.object.name)) ||
+          ['Number', 'String', 'Boolean', 'BigInt', 'parseInt', 'parseFloat'].includes(call?.name);
+        if (
+          node.parent.kind !== 'const' ||
+          (['ObjectExpression', 'ArrayExpression', 'NewExpression', 'CallExpression'].includes(
+            node.init?.type,
+          ) &&
+            !scalar)
+        ) {
+          banned(node);
+        }
+      },
+      CallExpression: checkStart,
+    };
+  },
+};
+
+export default rule;
+const cached = new Map();
+function readRules(root) {
+  if (cached.has(root)) {
+    return cached.get(root);
+  }
+  const walls = JSON.parse(readFileSync(join(root, 'walls.json'), 'utf8'));
+  const modules = new Set([
+    'device',
+    'accounts',
+    ...walls.core
+      .filter((path) => path.startsWith('modules/'))
+      .map((path) => path.split('/').at(-1)),
+  ]);
+  const features = new Set();
+  for (const area of ['solo', 'online', 'simulation']) {
+    const directory = join(root, 'modules', area);
+    if (!existsSync(directory)) {
+      continue;
+    }
+    for (const folder of readdirSync(directory)) {
+      if (folder.startsWith('.') || folder === 'node_modules') {
+        continue;
+      }
+      modules.add(folder);
+      if (!walls.core.includes(`modules/${area}/${folder}`)) {
+        features.add(folder);
+      }
+    }
+  }
+  const names = new Set();
+  for (const file of [
+    'libs/report/src/names.generated.ts',
+    'modules/simulation/stats/src/names.generated.ts',
+  ]) {
+    if (existsSync(join(root, file))) {
+      for (const match of readFileSync(join(root, file), 'utf8').matchAll(
+        /['"](?<name>[^'"]+)['"]/gu,
+      )) {
+        names.add(match[1]);
+      }
+    }
+  }
+  const rules = { walls, modules, features, names };
+  cached.set(root, rules);
+  return rules;
+}

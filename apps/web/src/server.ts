@@ -16,6 +16,7 @@ import { rejectNonHTMLAccept } from './server/reject-non-html-accept';
 import { removeTrailingSlash } from './server/remove-trailing-slash';
 import { startSentryNode } from './server/start-sentry-node';
 import { withRequestTrace } from './server/with-request-trace';
+import { startForwarding } from './start-forwarding';
 
 // static imports, never a top-level `await import()`: rolldown can fold a chunk into this entry that
 // imports it back, and Node exits 13 on the unsettled cycle.
@@ -46,6 +47,7 @@ const serverEntry = {
       redirectToHTTPS,
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
+      startForwarding(),
       makeUmamiProxy({ upstream: env.UMAMI_URL ?? null }),
       serveClientAssets,
 
