@@ -88,6 +88,9 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.65.2-noble
     env:
       LEFTHOOK: 0
+      # The job runs as root, and the runner's HOME (/github/home) belongs to pwuser in this
+      # image. Firefox refuses to start under a HOME the current user doesn't own.
+      HOME: /root
     timeout-minutes: 15
     concurrency:
       group: ${{ github.workflow }}-offline-${{ github.sha }}
