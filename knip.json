@@ -75,6 +75,12 @@
     "libs/game/idle-core": {
       "entry": ["src/*.bench.ts"]
     },
+    "modules/simulation/fight": {
+      "entry": ["src/*.bench.ts"]
+    },
+    "modules/simulation/rules": {
+      "entry": ["src/effects.generated.ts"]
+    },
     "libs/data/db": {
       "entry": ["kysely.config.ts", "migrations/*.ts", "seeds/*.ts"]
     },
