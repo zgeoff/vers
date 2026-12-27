@@ -16,42 +16,55 @@ import { createStubWorkerContext } from '../test-utils/create-stub-worker-contex
 import { WorkerMessageType } from '../types';
 import { handleStopActivityMessage } from './handle-stop-activity-message';
 
-test('it halts the live simulation and clears the runtime', async () => {
+async function setupTest() {
+  const viewer = await createViewer();
+  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+
   const submitter = createStubSubmitter();
-  const context = createStubWorkerContext({ submitter });
-  const simulation = createSimulation();
-  const activity = createMockActivityData();
 
-  context.setSimulation(simulation);
-  context.setActivity(activity);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+  return {
+    context: createStubWorkerContext({ client, submitter }),
+    simulation: createSimulation(),
+    submitter,
+    viewer,
+  };
+}
 
-  await handleStopActivityMessage(context, {
+test('it halts the live simulation and clears the runtime', async () => {
+  const ctx = await setupTest();
+
+  const activity = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
+
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(activity);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+
+  await handleStopActivityMessage(ctx.context, {
     activityID: activity.id,
     avatarID: activity.avatarID,
   });
 
-  expect(simulation.activity).toBeNull();
-  expect(context.getActivity()).toBeNull();
+  expect(ctx.simulation.activity).toBeNull();
+  expect(ctx.context.getActivity()).toBeNull();
 });
 
 test('it replaces the stopped simulation with a fresh empty one', async () => {
-  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
-  const simulation = createSimulation();
-  const activity = createMockActivityData();
+  const ctx = await setupTest();
 
-  context.setSimulation(simulation);
-  context.setActivity(activity);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+  const activity = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
 
-  await handleStopActivityMessage(context, {
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(activity);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+
+  await handleStopActivityMessage(ctx.context, {
     activityID: activity.id,
     avatarID: activity.avatarID,
   });
 
-  const replacement = context.getSimulation();
+  const replacement = ctx.context.getSimulation();
 
-  expect(replacement).not.toBe(simulation);
+  expect(replacement).not.toBe(ctx.simulation);
 
   expect(replacement.getSnapshot()).toStrictEqual({
     failureAction: ActivityFailureAction.Abort,
@@ -59,73 +72,78 @@ test('it replaces the stopped simulation with a fresh empty one', async () => {
 });
 
 test('it broadcasts a cleared snapshot to every connection', async () => {
-  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
-  const simulation = createSimulation();
-  const activity = createMockActivityData();
+  const ctx = await setupTest();
 
-  context.setSimulation(simulation);
-  context.setActivity(activity);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+  const activity = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
 
-  await handleStopActivityMessage(context, {
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(activity);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+
+  await handleStopActivityMessage(ctx.context, {
     activityID: activity.id,
     avatarID: activity.avatarID,
   });
 
-  expect(context.getBroadcasts()).toPartiallyContain({
+  expect(ctx.context.getBroadcasts()).toPartiallyContain({
     state: { failureAction: ActivityFailureAction.Abort },
     type: WorkerMessageType.SimulationUpdate,
   });
 });
 
 test('it resets the reward-slot ledger', async () => {
-  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
-  const activity = createMockActivityData();
+  const ctx = await setupTest();
 
-  context.setActivity(activity);
-  context.recordRewardSlots(activity.id, { count: 2, version: 1 });
+  const activity = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
 
-  await handleStopActivityMessage(context, {
+  ctx.context.setActivity(activity);
+  ctx.context.recordRewardSlots(activity.id, { count: 2, version: 1 });
+
+  await handleStopActivityMessage(ctx.context, {
     activityID: activity.id,
     avatarID: activity.avatarID,
   });
 
-  expect(context.getRewardSlotLedger()).toStrictEqual({ activityID: null, entries: [] });
+  expect(ctx.context.getRewardSlotLedger()).toStrictEqual({ activityID: null, entries: [] });
 });
 
 test('it aborts a signal captured before the stop, leaving one captured after unaffected', async () => {
-  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
-  const activity = createMockActivityData();
+  const ctx = await setupTest();
 
-  context.setActivity(activity);
+  const activity = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
 
-  const beforeStop = context.getStopSignal();
+  ctx.context.setActivity(activity);
 
-  await handleStopActivityMessage(context, {
+  const beforeStop = ctx.context.getStopSignal();
+
+  await handleStopActivityMessage(ctx.context, {
     activityID: activity.id,
     avatarID: activity.avatarID,
   });
 
   expect(beforeStop.aborted).toBeTrue();
-  expect(context.getStopSignal().aborted).toBeFalse();
+  expect(ctx.context.getStopSignal().aborted).toBeFalse();
 });
 
 test('it delivers the targeted server stop and releases the intent', async () => {
-  const viewer = await createViewer();
-  const row = await db.activityCollection.create({ avatarID: viewer.avatar.id, status: 'active' });
-  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+  const ctx = await setupTest();
 
-  const submitter = createStubSubmitter();
-  const context = createStubWorkerContext({ client, submitter });
+  const row = await db.activityCollection.create({
+    avatarID: ctx.viewer.avatar.id,
+    status: 'active',
+  });
 
-  await handleStopActivityMessage(context, { activityID: row.id, avatarID: viewer.avatar.id });
+  await handleStopActivityMessage(ctx.context, {
+    activityID: row.id,
+    avatarID: ctx.viewer.avatar.id,
+  });
 
   const stopped = db.activityCollection.findFirst((query) => query.where({ id: row.id }));
 
   invariant(stopped !== undefined, 'expected the targeted row to survive');
 
   expect(stopped.status).toBe('stopped');
-  expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(row.id);
+  expect(ctx.submitter.flushNow).toHaveBeenCalledExactlyOnceWith(row.id);
 
   const intents = await readPendingStopIntents();
 
@@ -133,23 +151,22 @@ test('it delivers the targeted server stop and releases the intent', async () =>
 });
 
 test('it keeps the intent held when delivery fails, with the local halt already done', async () => {
+  const ctx = await setupTest();
+
+  const activity = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
+
   network.use(mockActivityService.stopActivity.handler(() => HttpResponse.error()));
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(activity);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
 
-  const context = createStubWorkerContext({ submitter: createStubSubmitter() });
-  const simulation = createSimulation();
-  const activity = createMockActivityData();
-
-  context.setSimulation(simulation);
-  context.setActivity(activity);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
-
-  await handleStopActivityMessage(context, {
+  await handleStopActivityMessage(ctx.context, {
     activityID: activity.id,
     avatarID: activity.avatarID,
   });
 
-  expect(simulation.activity).toBeNull();
-  expect(context.getActivity()).toBeNull();
+  expect(ctx.simulation.activity).toBeNull();
+  expect(ctx.context.getActivity()).toBeNull();
 
   const intents = await readPendingStopIntents();
 
@@ -162,14 +179,19 @@ test('it keeps the intent held when delivery fails, with the local halt already 
 });
 
 test('it halts nothing but still delivers when no simulation is installed', async () => {
-  const viewer = await createViewer();
-  const row = await db.activityCollection.create({ avatarID: viewer.avatar.id, status: 'active' });
-  const client = await createAuthedServiceClient<ActivityServiceClient>('activity', viewer.user.id);
+  const ctx = await setupTest();
 
-  const context = createStubWorkerContext({ client, submitter: createStubSubmitter() });
-  const beforeStop = context.getStopSignal();
+  const row = await db.activityCollection.create({
+    avatarID: ctx.viewer.avatar.id,
+    status: 'active',
+  });
 
-  await handleStopActivityMessage(context, { activityID: row.id, avatarID: viewer.avatar.id });
+  const beforeStop = ctx.context.getStopSignal();
+
+  await handleStopActivityMessage(ctx.context, {
+    activityID: row.id,
+    avatarID: ctx.viewer.avatar.id,
+  });
 
   expect(beforeStop.aborted).toBeTrue();
 
@@ -181,24 +203,23 @@ test('it halts nothing but still delivers when no simulation is installed', asyn
 });
 
 test('it ignores a stop naming an older activity than the live one', async () => {
-  const submitter = createStubSubmitter();
-  const context = createStubWorkerContext({ submitter });
-  const simulation = createSimulation();
-  const live = createMockActivityData();
+  const ctx = await setupTest();
 
-  context.setSimulation(simulation);
-  context.setActivity(live);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+  const live = createMockActivityData({ avatarID: ctx.viewer.avatar.id });
 
-  const beforeStop = context.getStopSignal();
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(live);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
 
-  await handleStopActivityMessage(context, {
+  const beforeStop = ctx.context.getStopSignal();
+
+  await handleStopActivityMessage(ctx.context, {
     activityID: 'activity_older',
     avatarID: live.avatarID,
   });
 
-  expect(context.getSimulation()).toBe(simulation);
-  expect(context.getActivity()).toStrictEqual(live);
+  expect(ctx.context.getSimulation()).toBe(ctx.simulation);
+  expect(ctx.context.getActivity()).toStrictEqual(live);
   expect(beforeStop.aborted).toBeFalse();
 
   const intents = await readPendingStopIntents();
@@ -207,49 +228,47 @@ test('it ignores a stop naming an older activity than the live one', async () =>
 });
 
 test('it stops the live run when the stop names the run it chained on from', async () => {
-  const submitter = createStubSubmitter();
-  const context = createStubWorkerContext({ submitter });
-  const simulation = createSimulation();
+  const ctx = await setupTest();
 
   const live = createMockActivityData({
+    avatarID: ctx.viewer.avatar.id,
     predecessorActivityID: 'activity_ended',
     startKey: buildContinuationStartKey('activity_ended'),
   });
 
-  context.setSimulation(simulation);
-  context.setActivity(live);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(live);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
 
-  await handleStopActivityMessage(context, {
+  await handleStopActivityMessage(ctx.context, {
     activityID: 'activity_ended',
     avatarID: live.avatarID,
   });
 
-  expect(simulation.activity).toBeNull();
-  expect(context.getActivity()).toBeNull();
-  expect(submitter.flushNow).toHaveBeenCalledExactlyOnceWith(live.id);
+  expect(ctx.simulation.activity).toBeNull();
+  expect(ctx.context.getActivity()).toBeNull();
+  expect(ctx.submitter.flushNow).toHaveBeenCalledExactlyOnceWith(live.id);
 });
 
 test('it ignores a late stop for the run before one the player started', async () => {
-  const submitter = createStubSubmitter();
-  const context = createStubWorkerContext({ submitter });
-  const simulation = createSimulation();
+  const ctx = await setupTest();
 
   const live = createMockActivityData({
+    avatarID: ctx.viewer.avatar.id,
     predecessorActivityID: 'activity_ended',
     startKey: 'start_activity_chosen',
   });
 
-  context.setSimulation(simulation);
-  context.setActivity(live);
-  simulation.startActivity(createMockAvatarData(), createMockActivityInput());
+  ctx.context.setSimulation(ctx.simulation);
+  ctx.context.setActivity(live);
+  ctx.simulation.startActivity(createMockAvatarData(), createMockActivityInput());
 
-  await handleStopActivityMessage(context, {
+  await handleStopActivityMessage(ctx.context, {
     activityID: 'activity_ended',
     avatarID: live.avatarID,
   });
 
-  expect(context.getSimulation()).toBe(simulation);
-  expect(context.getActivity()).toStrictEqual(live);
-  expect(submitter.flushNow).not.toHaveBeenCalled();
+  expect(ctx.context.getSimulation()).toBe(ctx.simulation);
+  expect(ctx.context.getActivity()).toStrictEqual(live);
+  expect(ctx.submitter.flushNow).not.toHaveBeenCalled();
 });
