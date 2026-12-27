@@ -36,7 +36,7 @@ or what a player can lose.
 | [Hits, effects and stats](./engine-effects.md)         | A skill, an effect or a stat                                               |
 | [Try content from the command line](./workshop.md)     | A tool that plays fights, or a content publish                             |
 | [Break the core](./verify.md)                          | An attack on the core, and the test it leaves behind                       |
-| [What each test proves](./tests.md)                    | A test of the core, the game it runs in one process, or a time limit       |
+| [What each test proves](./tests.md)                    | Core tests, the in-process simulator and test time limits                  |
 | [Move the live game over](./switch.md)                 | The switch, the copy of the accounts, and each later wipe of avatars       |
 
 ## The build order
