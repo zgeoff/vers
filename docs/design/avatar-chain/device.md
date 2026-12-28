@@ -38,9 +38,13 @@ await device.run(signal); // plays and sends until the signal. It returns when n
 await device.chooseAvatar(avatarID); // → { kind: 'chosen' } | { kind: 'refused', reason }
 // the device adds the marks of its last news, which a drop may need.
 // leavesStageID is the open stage that the player's screen showed, such as '0_0:0:0', or null.
-await device.startStage({ run: { kind: 'start', activityID, nodeID }, leavesStageID: null });
+await device.startStage({
+  avatarID,
+  run: { kind: 'start', activityID, nodeID },
+  leavesStageID: null,
+});
 // → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
-await device.leaveStage({ stageID }); // the same answers. The device works out the time and last step
+await device.leaveStage({ avatarID, stageID }); // The device works out the time and last step.
 await device.setAfterDefeat('retry');
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
@@ -239,6 +243,11 @@ Three things can still differ, and each is settled:
 - One loop plays live, offline and [time away](#watched-away-or-closed), and nothing in it asks
   which. It plays the open stage up to now, saves each step as it comes, closes the stage, and then
   starts what the plan repeats.
+- Send the avatar ID shown when the player tapped start or leave. With no selection, return
+  `no-avatar-chosen`. If another avatar is selected, even idle, return `another-avatar-is-playing`.
+  For the same avatar with a different open stage, return `another-fight-is-open`. Two avatars can
+  have the same stage ID. Check the selection, writer, sign-in and history again at the save. A
+  retry after `moved` belongs to the original writer, sign-in and history.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
   the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
   player's choice. A defeat that stops the plan sets it to repeat nothing.

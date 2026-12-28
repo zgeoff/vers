@@ -1,0 +1,493 @@
+import type { Json } from '@vers/canonical-json';
+import { hashFact } from '@vers/chain';
+import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
+import type { ApplyInput, EntryDraft } from '@vers/rules';
+import { buildPlay, buildSteps, hasMatchingSteps } from './create-device-writer';
+import { collectVersions } from './open-avatar';
+import type {
+  DeviceRefusal,
+  LeaveTap,
+  LinksWrite,
+  PlayPorts,
+  Run,
+  SavedAvatar,
+  StartTap,
+  TapAnswer,
+} from './types';
+
+type Action = StartTap | LeaveTap | null;
+
+interface Turn {
+  readonly clockSeenMs: number;
+  readonly ports: PlayPorts;
+  readonly avatar: SavedAvatar;
+  readonly deviceID: string;
+  readonly signInNumber: number;
+  readonly nowMs: number;
+  readonly action: Action;
+  readonly finishing: boolean;
+  readonly current: () => boolean;
+}
+
+export async function playStage(
+  turn: Turn,
+): Promise<TapAnswer | { kind: 'idle' | 'step-differs' } | { kind: 'moved' }> {
+  const ports = turn.ports;
+  const avatar = turn.avatar;
+  const nowMs = turn.nowMs;
+  const action = turn.action;
+  const saved = avatar.play;
+  const open = saved.openStage;
+  const start = action && 'run' in action ? action : null;
+  const leave = action && 'stageID' in action ? action : null;
+  const id = avatar.identity.avatarID;
+
+  if (avatar.sent.endedBy !== null) {
+    return refused('waiting-for-server');
+  }
+
+  if (!open && ((start && start.leavesStageID !== null) || leave)) {
+    return refused('another-fight-is-open');
+  }
+
+  if (nowMs < turn.clockSeenMs) {
+    if (!(await checkSession(turn)) || !turn.current()) {
+      return refused('signed-out');
+    }
+
+    const point = action
+      ? { ...avatar.identity, lastLinkID: saved.lastLinkID, signInNumber: turn.signInNumber }
+      : undefined;
+
+    const changed = await ports.store.writeClock(avatar.identity.accountID, nowMs, point);
+
+    if (changed.kind === 'moved') {
+      return { kind: 'moved' };
+    }
+
+    if (changed.kind !== 'saved') {
+      return { kind: 'stopped', reason: 'cannot-save' };
+    }
+  }
+
+  let current = avatar;
+  let pending: LinksWrite | null = null;
+  let repeats = saved.plan?.repeats ?? null;
+  const loaded = open ? await ports.rulesFiles.load(open.version.number) : null;
+
+  if (open && loaded?.kind !== 'loaded' && !start) {
+    return refused('needs-connection');
+  }
+
+  if (open && loaded?.kind === 'loaded') {
+    if (saved.core === null) {
+      return refused('needs-connection');
+    }
+
+    const rules = loaded.rules;
+    const stage = rules.readCore(saved.core).openStage;
+
+    if (
+      !stage ||
+      (start && start.leavesStageID !== stage.id) ||
+      (leave && leave.stageID !== stage.id)
+    ) {
+      return refused('another-fight-is-open');
+    }
+
+    const elapsed = Math.max(0, nowMs - saved.playedUntilMs);
+
+    const steps = await ports.store.readSteps(id, open.entryID);
+
+    const fight = rules.createStage(stage.input);
+    const replay = fight.advance(steps.at(-1)?.atMs ?? 0);
+    const differs = !hasMatchingSteps(steps, replay);
+
+    if (differs) {
+      if (turn.current()) {
+        ports.faults.recordFault({
+          kind: 'step-differs',
+          openEntryID: open.entryID,
+          version: open.version.number,
+        });
+      }
+
+      if (!start) {
+        return { kind: 'step-differs' };
+      }
+    } else {
+      const frames = fight.advance(elapsed);
+      const stepped = buildSteps(avatar, frames, nowMs);
+
+      if (stepped) {
+        current = { ...avatar, play: stepped.play };
+      }
+
+      const outcome = fight.readOutcome();
+
+      if (outcome.end === 'running' && !action) {
+        const result = stepped ? await writeTurn(turn, stepped) : null;
+
+        if (result && result.kind !== 'written') {
+          return result;
+        }
+
+        if (turn.current()) {
+          ports.screens.publishFrame(id, fight.readSnapshot());
+        }
+
+        return { kind: 'idle' };
+      }
+
+      const lastStepID = current.play.lastLinkID === open.entryID ? null : current.play.lastLinkID;
+
+      const close = await apply(turn, current, {
+        version: open.version,
+        draft: {
+          kind: 'close-stage',
+          body: {
+            stageID: stage.id,
+            lastStepID,
+            end: outcome.end === 'running' ? 'left' : 'ended',
+            atMs: outcome.atMs,
+          },
+        },
+        stage: fight,
+        puts: [],
+      });
+
+      if (close.kind === 'refused') {
+        return close;
+      }
+
+      if (leave || (outcome.end === 'defeated' && saved.plan?.afterDefeat !== 'retry')) {
+        repeats = null;
+      }
+
+      pending = { ...close.write, links: [...(stepped?.links ?? []), ...close.write.links] };
+      current = { ...avatar, play: pending.play };
+    }
+  }
+
+  const run = start?.run ?? repeats;
+
+  if (run && !turn.finishing && (start || !open)) {
+    const versions = collectVersions(avatar, nowMs);
+
+    if (versions.length === 0 && (avatar.sent.news?.versions.length ?? 0) > 0) {
+      return refused('update-needed');
+    }
+
+    for (const version of versions) {
+      const draft = {
+        kind: 'open-stage',
+        body: {
+          run: { ...run },
+          marks: (avatar.sent.news?.marks ?? []).map((mark) => ({
+            name: mark.name,
+            grantID: mark.grantID,
+          })),
+        },
+      };
+
+      const opened = await apply(turn, current, {
+        version,
+        draft,
+        stage: null,
+        puts: pending?.puts ?? [],
+      });
+
+      if (opened.kind === 'refused') {
+        if (opened.reason === 'needs-connection') {
+          continue;
+        }
+
+        return opened;
+      }
+
+      const cost = opened.write.play.playedUntilMs - current.play.playedUntilMs;
+      const from = start && !pending ? nowMs : current.play.playedUntilMs;
+
+      if (!start && from + cost > nowMs) {
+        return { kind: 'idle' };
+      }
+
+      const account = await ports.store.readAccount(avatar.identity.accountID);
+
+      if (!account || account.isLeaving) {
+        return refused('waiting-for-server');
+      }
+
+      if (account.timeLeftMs !== null) {
+        const candidate = await ports.rulesFiles.load(version.number);
+
+        if (candidate.kind !== 'loaded' || opened.write.play.core === null) {
+          return refused('needs-connection');
+        }
+
+        const maximum =
+          candidate.rules.readCore(opened.write.play.core).openStage?.input.maximumMs ?? 0;
+
+        const used =
+          account.undeliveredMs +
+          (pending?.links ?? []).reduce(
+            (sum, link) => sum + (link.kind === 'entry' ? link.entry.playedMs : 0),
+            0,
+          );
+
+        if (
+          used + cost + maximum >
+          Math.min(86_400_000, account.timeLeftMs + from + cost + maximum - account.repliedAtMs)
+        ) {
+          return refused('no-time-left');
+        }
+      }
+
+      const links: Array<ChainLink> = [...(pending?.links ?? []), ...opened.write.links];
+
+      pending = {
+        ...opened.write,
+        links,
+        puts: [...(pending?.puts ?? []), ...opened.write.puts],
+        play: { ...opened.write.play, playedUntilMs: from + cost },
+      };
+
+      repeats = run;
+      break;
+    }
+
+    if (!pending?.play.openStage) {
+      return refused('needs-connection');
+    }
+  }
+
+  if (!pending) {
+    return { kind: 'idle' };
+  }
+
+  const plan: Plan = {
+    number: Math.max(saved.plan?.number ?? 0, avatar.sent.planNumber) + 1,
+    afterDefeat: saved.plan?.afterDefeat ?? 'stop',
+    repeats,
+  };
+
+  return writeTurn(turn, { ...pending, play: { ...pending.play, plan } });
+}
+
+function refused(reason: DeviceRefusal) {
+  return { kind: 'refused', reason } as const;
+}
+
+async function checkSession(turn: Turn) {
+  if (!turn.action) {
+    return true;
+  }
+
+  const session = await turn.ports.session.readSession();
+
+  return (
+    session?.accountID === turn.avatar.identity.accountID && session.deviceID === turn.deviceID
+  );
+}
+
+async function writeTurn(turn: Turn, write: LinksWrite): Promise<TapAnswer | { kind: 'moved' }> {
+  if (!(await checkSession(turn)) || !turn.current()) {
+    return refused('signed-out');
+  }
+
+  const avatar = turn.avatar;
+
+  const result = await turn.ports.store.writeLinks(
+    { ...avatar.identity, signInNumber: turn.signInNumber, lastLinkID: avatar.play.lastLinkID },
+    write,
+  );
+
+  if (result.kind === 'cannot-save') {
+    return { kind: 'stopped', reason: 'cannot-save' };
+  }
+
+  if (result.kind !== 'saved') {
+    return { kind: 'moved' };
+  }
+
+  if (turn.current()) {
+    turn.ports.screens.publishChange(avatar.identity.avatarID);
+  }
+
+  return { kind: 'written' };
+}
+
+type Built = { kind: 'built'; write: LinksWrite } | { kind: 'refused'; reason: DeviceRefusal };
+
+interface EntryInput {
+  readonly version: RulesVersion;
+  readonly draft: EntryDraft;
+  readonly stage: ApplyInput['stage'];
+  readonly puts: LinksWrite['puts'];
+}
+
+async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promise<Built> {
+  const version = entry.version;
+  const draft = entry.draft;
+  const stage = entry.stage;
+  const puts = entry.puts;
+  const store = turn.ports.store;
+  const id = avatar.identity.avatarID;
+
+  const content = await store.readContent(version.contentVersion);
+  const loaded = await turn.ports.rulesFiles.load(version.number);
+
+  if (!content || loaded.kind !== 'loaded') {
+    return refused('needs-connection');
+  }
+
+  const rules = loaded.rules;
+  const core = avatar.play.core === null ? rules.createCore() : rules.readCore(avatar.play.core);
+
+  if (
+    draft.kind === 'open-stage' &&
+    avatar.play.openStage &&
+    turn.action &&
+    'run' in turn.action &&
+    core.openStage?.id !== turn.action.leavesStageID
+  ) {
+    return refused('another-fight-is-open');
+  }
+
+  const keys = rules.collectFacts(core, draft);
+
+  const facts = await store.readFacts(id, keys);
+
+  const sources = { content, facts, mapSeed: avatar.identity.mapSeed };
+  const reads = rules.collectReads(sources, core, draft);
+
+  const records = await store.readRecords(id, reads);
+
+  const input: ApplyInput = {
+    ...sources,
+    stage,
+    avatarID: id,
+    version: version.number,
+    records: {
+      read: (key) => {
+        const put = puts.find((candidate) => {
+          const stored = candidate.key;
+
+          return (
+            stored !== null &&
+            typeof stored === 'object' &&
+            'id' in stored &&
+            stored['id'] === key.id
+          );
+        });
+
+        return put ? (put.value ?? undefined) : records.read(key);
+      },
+    },
+  };
+
+  const refs = [];
+
+  for (const key of keys) {
+    const fact = facts.read(key);
+
+    if (!fact) {
+      return refused('needs-connection');
+    }
+
+    refs.push({ id: `${key.kind}:${key.id}`, hash: hashFact({ ...fact }) });
+  }
+
+  const completed = rules.completeDraft(input, core, draft);
+  const result = rules.applyEntry(input, core, completed);
+
+  if (result.kind === 'refused') {
+    return result;
+  }
+
+  const next = result.core;
+  const pay = result.pay;
+
+  if (!isJson(next) || !isJson(pay)) {
+    throw new Error('Invalid rules result');
+  }
+
+  const stated = {
+    core: next,
+    pay,
+    puts: result.puts.map((put) => ({ key: { ...put.key }, value: put.value })),
+  };
+
+  const write = buildPlay(
+    avatar,
+    {
+      ...completed,
+      playedMs: result.playedMs,
+      role: rules.pickEntryRole(completed.kind),
+      facts: refs,
+      stated,
+    },
+    version,
+    turn.nowMs,
+  );
+
+  return { kind: 'built', write };
+}
+
+function isJson(value: unknown): value is Json {
+  return (
+    value === null ||
+    typeof value === 'boolean' ||
+    typeof value === 'string' ||
+    Number.isSafeInteger(value) ||
+    (typeof value === 'object' && Object.values(value).every((item) => isJson(item)))
+  );
+}
+
+export type BoundTap = (StartTap | LeaveTap) & {
+  readonly historyID: string | undefined;
+  readonly signInNumber: number | undefined;
+};
+
+export async function submitTap(
+  run: Run | undefined,
+  action: StartTap | LeaveTap,
+  enqueue: <T>(task: () => Promise<T>) => Promise<T>,
+  play: (run: Run, action: BoundTap) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
+): Promise<TapAnswer> {
+  if (!run) {
+    return { kind: 'refused', reason: 'signed-out' };
+  }
+
+  const tap = { ...action };
+  const store = run.writer.store;
+  const origin = Promise.all([store.readAccount(run.accountID), store.readAvatar(tap.avatarID)]);
+
+  const result = await enqueue(async (): Promise<TapAnswer | { kind: 'idle' | 'step-differs' }> => {
+    const [account, avatar] = await origin;
+
+    if (!account || account.playingAvatarID === null) {
+      return refused('no-avatar-chosen');
+    }
+
+    if (account.playingAvatarID !== tap.avatarID) {
+      return refused('another-avatar-is-playing');
+    }
+
+    return play(run, {
+      ...tap,
+      historyID: avatar?.identity.historyID,
+      signInNumber: account.signInNumber,
+    });
+  });
+
+  if (result.kind === 'written') {
+    run.notify();
+  }
+
+  if (result.kind === 'refused' || result.kind === 'stopped' || result.kind === 'written') {
+    return result;
+  }
+
+  return { kind: 'refused', reason: 'needs-connection' };
+}

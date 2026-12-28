@@ -1271,6 +1271,8 @@
       "name": "@vers/device",
       "dependencies": {
         "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
+        "@vers/node-grid": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rules": "workspace:*",
       },
