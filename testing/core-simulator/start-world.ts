@@ -299,7 +299,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
       const device = createDevice({
         store,
-        clock,
+        clock: { now: clock.now, sleep: clock.sleep, schedule: clock.scheduleWake },
         rulesFiles,
         game: {
           ...game,

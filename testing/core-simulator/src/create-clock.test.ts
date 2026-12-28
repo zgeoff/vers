@@ -105,3 +105,25 @@ test('it runs retries scheduled after async work within the same time step', asy
   expect(seen).toStrictEqual([110, 130]);
   expect(clock.now()).toBe(160);
 });
+
+test('it wakes the tab once after elapsed time while service retries run on time', async () => {
+  const clock = createClock(0);
+  const seen: Array<number> = [];
+
+  const wake = () => {
+    seen.push(clock.now());
+  };
+
+  clock.scheduleWake(wake, 100);
+
+  const cancel = clock.scheduleWake(wake, 200);
+
+  clock.schedule(() => {
+    cancel();
+    wake();
+  }, 300);
+
+  await clock.advance(60_000);
+
+  expect(seen).toStrictEqual([300, 60_000]);
+});

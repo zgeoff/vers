@@ -13,6 +13,27 @@ export function createClock(start: number) {
     };
   };
 
+  // A suspended tab sees elapsed time on resume, after service timers have run.
+  const wakes = new Set<{ at: number; fire: () => void }>();
+
+  const scheduleWake = (fire: () => void, delay: number) => {
+    const wake = { at: now + delay, fire };
+
+    wakes.add(wake);
+
+    return () => {
+      wakes.delete(wake);
+    };
+  };
+
+  const resume = () => {
+    for (const wake of wakes) {
+      if (wake.at <= now && wakes.delete(wake)) {
+        wake.fire();
+      }
+    }
+  };
+
   const endTime = (delta: number) => {
     const end = now + delta;
 
@@ -53,6 +74,8 @@ export function createClock(start: number) {
     while (fireNext(end)) {
       // A direct test jump runs only synchronous callbacks.
     }
+
+    resume();
   };
 
   const advance = async (delta: number) => {
@@ -64,6 +87,8 @@ export function createClock(start: number) {
         setImmediate(resolve);
       });
     }
+
+    resume();
   };
 
   const startTimers = () => {
@@ -119,6 +144,7 @@ export function createClock(start: number) {
     advance,
     jump,
     startTimers,
+    scheduleWake,
     schedule,
     sleep: (delay: number) =>
       new Promise<void>((resolve) => {
