@@ -4,9 +4,15 @@ import { test } from './test';
 
 test.use({ baseURL: 'http://127.0.0.1:43169' });
 
-// WebKit starts through a script of its own, so this launcher's PID isn't the browser's. Firefox
-// hasn't been shown to work through it.
-test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium gives the test its PID');
+test.skip(
+  ({ browserName }) => browserName !== 'chromium' && process.platform !== 'linux',
+  'Only Linux lets the test check that it kills Firefox or WebKit',
+);
+
+test.skip(
+  ({ browserName, headless }) => browserName === 'webkit' && !headless,
+  'Headed WebKit runs another build, which the launchers leave out',
+);
 
 test('it keeps none of a save when the browser is killed before the commit', async ({ owned }) => {
   const first = await owned.open();

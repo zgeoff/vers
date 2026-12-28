@@ -1,43 +1,45 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { BrowserContext, BrowserType, LaunchOptions } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { parsePID } from './parse-pid';
+import { probeProgram } from './probe-program';
+import { writeLaunchers } from './write-launchers';
 
 interface OwnedBrowserOptions extends LaunchOptions {
   readonly baseURL: string;
 }
 
-// Playwright gives no process handle on a browser that keeps its profile. This launcher writes its
-// own PID, then becomes the browser under that PID, with the arguments and environment it was given.
-const LAUNCHER = `#!/bin/sh
-set -euC
-printf '%s\\n' "$$" > "$OWNED_BROWSER_PID"
-set -- "$OWNED_BROWSER_EXECUTABLE" "$@"
-unset OWNED_BROWSER_PID OWNED_BROWSER_EXECUTABLE
-exec "$@"
-`;
+interface OwnedProcess {
+  readonly pid: number;
+  readonly executablePath: string;
+}
 
 export function createOwnedBrowser(type: BrowserType, options: OwnedBrowserOptions) {
   const folder = mkdtempSync(join(tmpdir(), 'vers-owned-browser-'));
-  const launcher = join(folder, 'launcher');
-  let isInUse = false;
-  let active: { readonly context: BrowserContext; readonly pid: number } | null = null;
 
-  writeFileSync(launcher, LAUNCHER, { mode: 0o700 });
+  const launchers = writeLaunchers(
+    type,
+    options.executablePath ?? type.executablePath(),
+    join(folder, 'launchers'),
+  );
+
+  // Chromium may come from CHROMIUM_PATH, which can name a script that starts another program
+  const isChecked = type.name() !== 'chromium';
+  let isInUse = false;
+  let active: { readonly context: BrowserContext; readonly run: string } | null = null;
 
   const launch = async () => {
-    const pidPath = join(folder, `pid-${randomUUID()}`);
+    const run = join(folder, `run-${randomUUID()}`);
+
+    mkdirSync(run);
 
     const context = await type.launchPersistentContext(join(folder, 'profile'), {
       ...options,
-      executablePath: launcher,
-      env: {
-        ...(options.env ?? process.env),
-        OWNED_BROWSER_PID: pidPath,
-        OWNED_BROWSER_EXECUTABLE: options.executablePath ?? type.executablePath(),
-      },
+      executablePath: launchers.executablePath,
+      env: { ...(options.env ?? process.env), OWNED_BROWSER_RUN: run },
     });
 
     context.once('close', () => {
@@ -45,13 +47,7 @@ export function createOwnedBrowser(type: BrowserType, options: OwnedBrowserOptio
       isInUse = false;
     });
 
-    try {
-      active = { context, pid: readPID(pidPath) };
-    } catch (error) {
-      await context.close();
-
-      throw error;
-    }
+    active = { context, run };
 
     return context;
   };
@@ -78,13 +74,33 @@ export function createOwnedBrowser(type: BrowserType, options: OwnedBrowserOptio
       }
 
       const context = active.context;
+      const run = active.run;
+
+      const processes = launchers.programs.map((program): OwnedProcess => ({
+        pid: readPID(join(run, program.name)),
+        executablePath: program.executablePath,
+      }));
+
+      const readRunning = () =>
+        processes.filter((owned) => probeProgram(owned.pid, owned.executablePath));
+
+      if (isChecked && readRunning().length !== processes.length) {
+        throw new Error("A launcher's PID isn't the browser's");
+      }
+
       const closed = context.waitForEvent('close');
 
-      process.kill(active.pid, 'SIGKILL');
+      for (const owned of processes) {
+        process.kill(owned.pid, 'SIGKILL');
+      }
 
       await closed;
 
       await context.close();
+
+      if (isChecked) {
+        await expect.poll(readRunning).toStrictEqual([]);
+      }
     },
     remove: async () => {
       await active?.context.close();
