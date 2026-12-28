@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'bun run build && bun build ../../testing/sqlite-test/src/sqlite-worker.ts --outdir=dist --target=browser && bun src/serve.ts',
+        'bun run build && bun build ../../testing/sqlite-test/src/sqlite-worker.ts --outdir=dist --target=browser && bun src/bin/serve.ts',
       url: baseURL,
     },
     {

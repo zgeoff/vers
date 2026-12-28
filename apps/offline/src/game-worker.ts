@@ -1,51 +1,19 @@
-import { gameShape } from '@vers/game-tables';
-import { openSavedAccount } from '@vers/keys-saved';
-import { createPageLink, randomBytes, systemClock } from '@vers/link-worker';
-import { startGame } from '@vers/play';
-import { trustingReplay } from '@vers/replay-trusting';
-import { saveShape } from '@vers/save-tables';
-import { yesSigner } from '@vers/signer-yes';
 import { openBrowserFiles } from '@vers/sqlite-browser';
-import { faucets } from './faucets.generated';
-import { startFile } from './start-file';
+import { startOfflineGame } from './start-offline-game';
 
 declare const __REVISION__: string;
-const ready = Promise.withResolvers<MessageEvent<{ accountID: string }>>();
+const ready = Promise.withResolvers<MessageEvent<unknown>>();
 
-globalThis.addEventListener(
-  'message',
-  (event: MessageEvent<{ accountID: string }>) => {
-    ready.resolve(event);
-  },
-  { once: true },
-);
+globalThis.addEventListener('message', ready.resolve, { once: true });
 
 const message = await ready.promise;
 
-await startWorker(message);
+const [pagePort] = message.ports;
 
-async function startWorker(event: MessageEvent<{ accountID: string }>) {
-  const [port] = event.ports;
-
-  if (!port) {
-    throw new Error('Missing page port');
-  }
-
-  const files = await openBrowserFiles('foundation/game');
-
-  const file = startFile(files, gameShape);
-  const keys = openSavedAccount(startFile(files, saveShape), randomBytes);
-  const link = createPageLink(port, 'game', keys.accountID, __REVISION__);
-
-  await startGame({
-    link,
-    file,
-    keys,
-    signer: yesSigner,
-    replay: trustingReplay,
-    random: randomBytes,
-    limits: faucets,
-    dayLimitMs: null,
-    clock: systemClock,
-  });
+if (!pagePort) {
+  throw new Error('Missing port');
 }
+
+const files = await openBrowserFiles('foundation/game');
+
+await startOfflineGame({ files, pagePort, release: __REVISION__ });

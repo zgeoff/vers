@@ -88,8 +88,13 @@
       "name": "@vers/link-worker",
       "dependencies": {
         "@vers/caller": "workspace:*",
+        "zod": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -174,7 +179,6 @@
     "apps/offline": {
       "name": "@vers/offline",
       "dependencies": {
-        "@vers/caller": "workspace:*",
         "@vers/feature": "workspace:*",
         "@vers/features-tables": "workspace:*",
         "@vers/game-tables": "workspace:*",
@@ -193,6 +197,7 @@
         "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/sqlite-test": "workspace:*",
         "typescript": "catalog:",
       },
     },

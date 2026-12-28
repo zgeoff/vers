@@ -1,8 +1,11 @@
 import { openFile } from '@vers/sqlite';
-import type { FileShape } from '@vers/sqlite';
-import type { BrowserFiles } from '@vers/sqlite-browser';
+import type { Engine, FileShape } from '@vers/sqlite';
 
-export function startFile(files: BrowserFiles, shape: FileShape) {
+interface Files {
+  readonly open: (name: string) => Engine;
+}
+
+export function startFile(files: Files, shape: FileShape) {
   const opened = openFile(files.open(shape.name), shape);
 
   if (opened.kind !== 'opened') {

@@ -156,7 +156,7 @@ function setupTest() {
     }
   }
 
-  for (const file of ['src/game-worker.ts', 'src/start-file.ts', 'package.json']) {
+  for (const file of ['src/game-worker.ts', 'src/start-offline-game.ts', 'package.json']) {
     const path = `apps/offline/${file}`;
 
     write(path, readFileSync(join(repo, path), 'utf8'));
