@@ -194,6 +194,59 @@ test('it reports superseded with no network call for a cookie that holds only th
   expect(callCount).toBe(0);
 });
 
+test('it signs out and drops the marker when this browser signed the same session out itself', async () => {
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: { supersededSessionID: 'session-signed-out-here' },
+        en_signed_out: { sessionID: 'session-signed-out-here' },
+      },
+    },
+    () => loadSessionActor(),
+  );
+
+  expect(outcome.value).toStrictEqual({ kind: 'signed-out' });
+  expect(outcome.cookies['en_session']).toBeUndefined();
+});
+
+test('it signs out, marking no takeover, for a deleted session this browser signed out itself', async () => {
+  const userID = createId();
+
+  const accessToken = await createTestAccessToken(userID);
+
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken,
+          refreshToken: 'refresh-1',
+          sessionID: 'session-signed-out-here',
+          userID,
+        },
+        en_signed_out: { sessionID: 'session-signed-out-here' },
+      },
+    },
+    () => loadSessionActor(),
+  );
+
+  expect(outcome.value).toStrictEqual({ kind: 'signed-out' });
+  expect(outcome.cookies['en_session']).toBeUndefined();
+});
+
+test('it still reports the takeover when the sign-out record names an earlier session', async () => {
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: { supersededSessionID: 'session-taken-over' },
+        en_signed_out: { sessionID: 'session-signed-out-before' },
+      },
+    },
+    () => loadSessionActor(),
+  );
+
+  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
+});
+
 test('it hits getSession at most once per request for a fresh access token', async () => {
   const session = await db.sessionCollection.create({});
   const accessToken = await createTestAccessToken(session.userID);

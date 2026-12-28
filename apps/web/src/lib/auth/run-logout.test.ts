@@ -18,6 +18,23 @@ test('it clears the auth session cookie before redirecting home by default', asy
   expect(outcome.value).toStrictEqual({});
 });
 
+test('it records the session a sign-out deletes, and records nothing for a plain redirect', async () => {
+  const cookie = { accessToken: 'a', refreshToken: 'r', sessionID: 's', userID: 'u' };
+
+  const signOut = await withRequestContext({ cookies: { en_session: cookie } }, async () => {
+    await expect(runLogout({ deleteSession: true })).rejects.toMatchObject({
+      options: { href: '/' },
+    });
+  });
+
+  const redirect = await withRequestContext({ cookies: { en_session: cookie } }, async () => {
+    await expect(runLogout()).rejects.toMatchObject({ options: { href: '/' } });
+  });
+
+  expect(signOut.cookies['en_signed_out']).toStrictEqual({ sessionID: 's' });
+  expect(redirect.cookies['en_signed_out']).toBeUndefined();
+});
+
 test("it keeps a takeover's marker, so the worker still hears of the takeover after the logout", async () => {
   const marker = { supersededSessionID: 'session-taken-over' };
 

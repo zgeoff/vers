@@ -3,6 +3,7 @@ import { logger } from '../../server/logger';
 import { sessionClient } from '../rpc/clients/session-client';
 import { isSupersededAuthSession } from './is-superseded-auth-session';
 import { readAuthSession } from './read-auth-session';
+import { recordSignedOutSession } from './record-signed-out-session';
 import { removeAuthSession } from './remove-auth-session';
 import { toSafeRedirectPath } from './to-safe-redirect-path';
 
@@ -23,6 +24,10 @@ export async function runLogout(options: LogoutOptions = {}): Promise<never> {
       .catch((error: unknown) => {
         logger.warn('session delete during logout failed', { error });
       });
+
+    // a call another tab sent before this sign-out can find the row gone and answer with a
+    // takeover marker after this response lands; the record lets later calls tell the two apart
+    await recordSignedOutSession(sessionID);
   }
 
   // a takeover's marker holds no tokens and outlives the logout, so the worker still hears of the
