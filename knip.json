@@ -40,6 +40,7 @@
     "testing/rules-file": {
       "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts", "src/bin/*.ts"]
     },
+    "testing/ledger-checks": { "entry": ["src/ledger-worker.ts"] },
     "testing/sqlite-test": {
       "entry": ["src/sqlite-worker.ts", "src/measure-volume.ts", "src/browser/*.ts"]
     },
