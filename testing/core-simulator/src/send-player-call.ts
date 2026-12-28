@@ -1,5 +1,10 @@
 import type { GameClient } from '@vers/device';
 import type { PlayerCalls } from '@vers/play/contract';
+import { isFenced } from './create-network.ts';
+
+export class InterruptedCallError extends Error {
+  override name = 'InterruptedCallError';
+}
 
 interface Client {
   origin: string;
@@ -56,6 +61,10 @@ export async function sendPlayerCall(
   const response = client.send ? await client.send(request) : await fetch(request);
 
   if (response.status !== 200) {
+    if (isFenced(response)) {
+      throw new InterruptedCallError(`${name} ${response.status}`);
+    }
+
     throw new Error(`${name} ${response.status}`);
   }
 

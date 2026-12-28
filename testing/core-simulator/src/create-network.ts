@@ -1,11 +1,27 @@
 type Send = (request: Request) => Promise<Response>;
 
+export function isFenced(response: Response) {
+  return fenced.has(response);
+}
+
 export function createNetwork() {
   const addresses = new Map<string, URL>();
   const routes = new Map<string, Send>();
+  const stopped = new Set<string>();
 
-  const send: Send = (request) =>
-    routes.get(new URL(request.url).origin)?.(request) ?? Promise.resolve(unavailable());
+  const send: Send = (request) => {
+    const origin = new URL(request.url).origin;
+
+    const route = routes.get(origin);
+
+    if (route) {
+      return route(request);
+    }
+
+    const response = stopped.has(origin) ? unavailable() : new Response(null, { status: 503 });
+
+    return Promise.resolve(response);
+  };
 
   const endpoint = (name: string) => {
     const url = addresses.get(name) ?? new URL(`http://127.0.0.1:${10_000 + addresses.size}`);
@@ -42,8 +58,9 @@ export function createNetwork() {
     const fence = () => {
       active = false;
 
-      if (routes.get(url.origin) === route) {
+      if (route && routes.get(url.origin) === route) {
         routes.delete(url.origin);
+        stopped.add(url.origin);
       }
 
       for (const drop of pending) {
@@ -61,6 +78,7 @@ export function createNetwork() {
       route = protect(handle);
 
       routes.set(url.origin, route);
+      stopped.delete(url.origin);
 
       return {
         url,
@@ -78,6 +96,12 @@ export function createNetwork() {
   return { send, endpoint };
 }
 
+const fenced = new WeakSet<Response>();
+
 function unavailable() {
-  return new Response(null, { status: 503 });
+  const response = new Response(null, { status: 503 });
+
+  fenced.add(response);
+
+  return response;
 }

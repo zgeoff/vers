@@ -5,6 +5,7 @@ import type { Device } from '@vers/device';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
 import { leaveFight } from './src/commands/leave-fight.ts';
+import { readStable } from './src/observations/read-stable.ts';
 import { serve } from './src/serve.ts';
 import { writeSteps } from './src/write-steps.ts';
 import { startWorld } from './start-world.ts';
@@ -250,23 +251,9 @@ export async function createWorld(options: Options) {
     await close();
 
     const check = async (when: 'now' | 'at-rest') => {
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const result = await checkWorld(world, when).catch(async (error: unknown) => {
-          const restarted = await world.recover();
+      const result = await readStable(() => checkWorld(world, when), world.recover);
 
-          if (restarted) {
-            return null;
-          }
-
-          throw error;
-        });
-
-        if (result) {
-          return new Set(result.map((failure) => failure.rule));
-        }
-      }
-
-      throw new Error('No stable observation');
+      return new Set(result.map((failure) => failure.rule));
     };
 
     const ruleOrder = [
