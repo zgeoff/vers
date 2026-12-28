@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prebuild": "test -n \"$TURBO_HASH\" || bun run --cwd ../.. codegen:styles --filter=@vers/design-system",
     "build": "bun src/build.ts",
-    "test:offline": "bun run --cwd ../.. codegen:styles --filter=@vers/web && playwright test"
+    "test:offline": "playwright test"
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
