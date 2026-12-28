@@ -1,4 +1,5 @@
-import { createDeviceWriter, sendAll, sendAvatars } from './create-device-writer';
+import { createDeviceWriter } from './create-device-writer';
+import { sendAll, sendAvatars } from './delivery/send-all';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
@@ -38,7 +39,7 @@ export function createDevice(ports: PlayPorts): Device {
     }
   };
 
-  const current = (run: Run) => active === run && !run.signal.aborted;
+  const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
 
   const publish = (run: Run, doing: DeviceStatus['doing']) => {
     if (current(run)) {
@@ -80,34 +81,24 @@ export function createDevice(ports: PlayPorts): Device {
     });
   };
 
-  const attach = async (run: Run) => {
-    const result = await run.writer.attach({
-      createSignInNumber: async () => {
-        const response = await ports.game.createSignInNumber();
-
-        return pickAnswer(response);
-      },
-      takeDevice: async (input) => {
-        const response = await ports.game.takeDevice(input);
-
-        return pickAnswer(response);
-      },
+  const attach = (run: Run) =>
+    run.writer.attach({
+      createSignInNumber: () => readAnswer(ports.game.createSignInNumber()),
+      takeDevice: (input) => readAnswer(ports.game.takeDevice(input)),
     });
-
-    return result;
-  };
 
   const play = async (
     run: Run,
     action: BoundTap | null,
     nowMs: number,
-    retry = true,
+    options: { retry?: boolean; available?: () => boolean } = {},
   ): Promise<TapAnswer | { kind: 'idle' | 'step-differs' }> => {
+    const available = options.available ?? (() => true);
     const store = run.writer.store;
 
     const account = await store.readAccount(run.accountID);
 
-    if (!current(run) || !account) {
+    if (!available() || !current(run) || !account) {
       return { kind: 'refused', reason: 'signed-out' };
     }
 
@@ -131,10 +122,15 @@ export function createDevice(ports: PlayPorts): Device {
 
     if (
       action &&
-      (action.historyID !== avatar.identity.historyID ||
+      (action.generation !== avatar.summary.generation ||
+        action.historyID !== avatar.identity.historyID ||
         action.signInNumber !== account.signInNumber)
     ) {
       return { kind: 'refused', reason: 'waiting-for-server' };
+    }
+
+    if (action && action.entryID !== avatar.play.openStage?.entryID) {
+      return { kind: 'refused', reason: 'another-fight-is-open' };
     }
 
     if (run.finishing && action && 'run' in action) {
@@ -157,31 +153,38 @@ export function createDevice(ports: PlayPorts): Device {
       run.catchUpFrom = null;
     }
 
-    const result = await playStage({
-      clockSeenMs: account.clockSeenMs,
-      deviceID: run.deviceID,
-      signInNumber: account.signInNumber,
-      ports: { ...ports, store },
-      avatar,
-      action,
-      nowMs,
-      finishing: run.finishing,
-      current: () => current(run),
-    });
+    const result = await Promise.race([
+      playStage({
+        clockSeenMs: account.clockSeenMs,
+        deviceID: run.deviceID,
+        signInNumber: account.signInNumber,
+        ports: { ...ports, store },
+        avatar,
+        action,
+        nowMs,
+        finishing: run.finishing,
+        current: () => current(run) && available(),
+      }),
+      run.stopped,
+    ]);
 
-    if (!current(run)) {
+    if (!result || !current(run) || !available()) {
       return { kind: 'refused', reason: 'signed-out' };
     }
 
     if (result.kind === 'moved') {
-      if (retry && action) {
-        return play(run, action, nowMs, false);
+      if (options.retry !== false && action) {
+        return play(run, action, nowMs, { retry: false });
       }
 
       return { kind: 'refused', reason: 'waiting-for-server' };
     }
 
-    if (result.kind === 'stopped') {
+    if (result.kind === 'refused' && result.reason === 'update-needed') {
+      ports.app.requestUpdate();
+
+      publish(run, { kind: 'stopped', reason: 'update-needed' });
+    } else if (result.kind === 'stopped') {
       ports.faults.recordFault({ kind: 'cannot-save', cause: result });
 
       publish(run, { kind: 'stopped', reason: 'cannot-save' });
@@ -236,7 +239,7 @@ export function createDevice(ports: PlayPorts): Device {
           ports.screens.publishStatus(status);
         }
 
-        return pickAnswer(reply);
+        return readAnswer(reply);
       }),
     );
 
@@ -258,7 +261,7 @@ export function createDevice(ports: PlayPorts): Device {
 
           const reply = await ports.game.readRewards({ avatarID, cursor });
 
-          return current(run) ? pickAnswer(reply) : null;
+          return current(run) ? readAnswer(reply) : null;
         }),
       ]);
 
@@ -277,7 +280,7 @@ export function createDevice(ports: PlayPorts): Device {
     await ports.writer.runAsWriter(signal, async () => {
       const session = await ports.session.readSession();
 
-      if (signal.aborted || !session) {
+      if (signal.aborted || !session || !session.isCurrent()) {
         return;
       }
 
@@ -327,6 +330,7 @@ export function createDevice(ports: PlayPorts): Device {
             await writer.store.writeReturn(
               { ...avatar.identity, lastLinkID: avatar.play.lastLinkID },
               ports.clock.now(),
+              { cold: true },
             );
           }
         }
@@ -398,10 +402,8 @@ export function createDevice(ports: PlayPorts): Device {
         };
 
         unsubscribe = ports.wakes.subscribe(() => {
-          if (current(run)) {
-            run.wake();
-            run.notify();
-          }
+          run.wake();
+          run.notify();
         });
 
         startup?.resolve(run);
@@ -517,6 +519,10 @@ export function createDevice(ports: PlayPorts): Device {
 
       const answer = await attach(run);
 
+      if (!current(run)) {
+        return { kind: 'stopped', reason: 'signed-out' };
+      }
+
       if (answer === 'signed-in' || answer === 'later-sign-in-won') {
         return { kind: answer };
       }
@@ -578,7 +584,7 @@ export function createDevice(ports: PlayPorts): Device {
       return sendAll(
         run,
         ports.clock,
-        (cutoff) => enqueue(() => play(run, null, cutoff)),
+        (cutoff, available) => enqueue(() => play(run, null, cutoff, { available })),
         (id) => send(run, id, false),
       );
     },
@@ -614,7 +620,9 @@ export function createDevice(ports: PlayPorts): Device {
   };
 }
 
-function pickAnswer<T>(result: GameAnswer<T>) {
+async function readAnswer<T>(answer: GameAnswer<T> | Promise<GameAnswer<T>>) {
+  const result = await answer;
+
   return result.kind === 'answered' ? result.value : null;
 }
 

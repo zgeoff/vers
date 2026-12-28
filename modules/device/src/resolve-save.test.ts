@@ -21,11 +21,11 @@ test('it preserves a newer stop during a delayed save', () => {
 });
 
 test.each([
-  { id: 'z', first: 2, expected: { kind: 'ready', stored: 1, undeliveredMs: 7 } },
-  { id: 'a', first: 3, expected: { kind: 'ready', stored: 2, undeliveredMs: 0 } },
-  { id: 'z', first: 3, expected: { kind: 'missing' } },
-  { id: null, first: 1, expected: { kind: 'ready', stored: 0, undeliveredMs: 10 } },
-  { id: 'unknown', first: 1, expected: { kind: 'missing' } },
+  { id: 'z', first: 2, expected: { kind: 'ready', stored: 1 } },
+  { id: 'a', first: 3, expected: { kind: 'ready', stored: 2 } },
+  { id: 'z', first: 3, expected: { kind: 'missing', stored: 1 } },
+  { id: null, first: 1, expected: { kind: 'ready', stored: 0 } },
+  { id: 'unknown', first: 1, expected: { kind: 'missing', stored: undefined } },
 ])('it reconciles $id with links retained from $first', (row) => {
   const positions = new Map([
     [null, { position: 0, playedMs: 0 }],
@@ -33,5 +33,5 @@ test.each([
     ['a', { position: 2, playedMs: 10 }],
   ]);
 
-  expect(resolvePrefix(positions, row.id, row.first, 10)).toStrictEqual(row.expected);
+  expect(resolvePrefix(positions, row.id, row.first)).toStrictEqual(row.expected);
 });

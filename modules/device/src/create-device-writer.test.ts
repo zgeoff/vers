@@ -1,13 +1,8 @@
 import { expect, test } from 'bun:test';
-import {
-  buildDelivery,
-  buildPlay,
-  createDeviceWriter,
-  hasMatchingSteps,
-  readPayments,
-  sendAll,
-} from './create-device-writer';
+import { buildDelivery, createDeviceWriter, readPayments } from './create-device-writer';
 import { createMemoryPlayStore } from './create-memory-play-store';
+import { sendAll } from './delivery/send-all';
+import { buildPlay, hasMatchingSteps } from './play/build-play';
 import type { Run } from './types';
 
 interface Numbered {
@@ -16,7 +11,7 @@ interface Numbered {
 
 function setupTest() {
   const store = createMemoryPlayStore();
-  const session = { accountID: 'owner', deviceID: 'local' };
+  const session = { accountID: 'owner', deviceID: 'local', isCurrent: () => true };
   const writer = createDeviceWriter(store, session, () => 5);
 
   const news = {

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { buildContent } from '@vers/rules/fixtures';
 import { createMemoryPlayStore, createWriter } from './create-memory-play-store';
+import { createObservedPlayStore } from './examples/create-observed-play-store';
 import type { PlayStore, SavedAvatar, SignInWrite } from './types';
 
 function setupTest(store: PlayStore = createMemoryPlayStore()) {
@@ -131,7 +132,7 @@ test('it reports only committed links and isolates a failing observer', async ()
   const observed: Array<string> = [];
 
   const ctx = setupTest(
-    createMemoryPlayStore((from, write) => {
+    createObservedPlayStore((from, write) => {
       observed.push(from.avatarID);
       Object.assign(write.play, { lastLinkID: 'changed' });
       Object.assign(from, { avatarID: 'changed' });
@@ -1033,4 +1034,156 @@ test('it rejects all stale points without advancing the clock or hiding another 
   expect([...answers]).toStrictEqual(Array.from({ length: 7 }, () => ({ kind: 'moved' as const })));
   expect(after).toStrictEqual(before);
   expect(account?.clockSeenMs).toBe(13);
+});
+
+test('it keeps an unseen paid close when the server repeats the same prefix', async () => {
+  const ctx = setupTest();
+
+  await ctx.store.writeSignIn(ctx.signIn);
+
+  const before = await ctx.read();
+
+  await ctx.store.writeAbsence(ctx.point(before), 10);
+  await ctx.close(before, 'z', 14);
+  await ctx.reply('z', 15);
+
+  const scan = await ctx.scan();
+
+  await ctx.store.writePaid(scan);
+  await ctx.reply('z', 16, true);
+
+  const saved = await ctx.read();
+
+  expect(saved.summary.closes[0]?.state).toBe('paid');
+});
+
+test.each(['ordinary', 'observed'])(
+  'it forwards a cold return only on a new absence through the %s writer',
+  async (kind) => {
+    const root = kind === 'ordinary' ? createMemoryPlayStore() : createObservedPlayStore(() => {});
+    const ctx = setupTest(createWriter(root, 'owner'));
+
+    await ctx.store.writeSignIn(ctx.signIn);
+
+    const before = await ctx.read();
+
+    await ctx.store.writeReturn(ctx.point(before), 13, { cold: true });
+    await ctx.store.writeReturn(ctx.point(before), 14, { cold: true });
+
+    const pending = await ctx.read();
+
+    expect(pending.summary.absence?.cutoffMs).toBe(13);
+
+    await ctx.close(before, 'z', 14);
+
+    const first = await ctx.read();
+
+    await ctx.store.writeReturn(ctx.point(first), 20, { cold: true });
+
+    const next = await ctx.read();
+
+    expect(next.summary.absence?.id).not.toBe(first.summary.absence?.id);
+    expect(next.summary.absence?.cutoffMs).toBe(20);
+  },
+);
+
+test.each(['ordinary', 'observed'])(
+  'it checks the target and writer before confirming a later prefix through the %s store',
+  async (kind) => {
+    const observed: Array<string> = [];
+
+    const root =
+      kind === 'ordinary'
+        ? createMemoryPlayStore()
+        : createObservedPlayStore((from) => {
+            observed.push(from.avatarID);
+          });
+
+    let current = true;
+    const ctx = setupTest(createWriter(root, 'owner', () => current));
+
+    await ctx.store.writeSignIn(ctx.signIn);
+
+    const before = await ctx.read();
+
+    await ctx.close(before, 'z', 14);
+
+    const first = await ctx.read();
+
+    await ctx.close(first, 'later', 18);
+    await ctx.reply('later', 19);
+
+    const confirmed = await ctx.store.hasStored(first);
+
+    const generation = await ctx.store.hasStored({
+      ...first,
+      summary: { ...first.summary, generation: first.summary.generation + 1 },
+    });
+
+    const history = await ctx.store.hasStored({
+      ...first,
+      identity: { ...first.identity, historyID: 'other' },
+    });
+
+    const account = await ctx.store.hasStored({
+      ...first,
+      identity: { ...first.identity, accountID: 'other' },
+    });
+
+    const avatar = await ctx.store.hasStored({
+      ...first,
+      identity: { ...first.identity, avatarID: 'b' },
+    });
+
+    const latest = await ctx.read();
+
+    current = false;
+
+    const revoked = await ctx.store.hasStored(first);
+    const rejected = await ctx.close(latest, 'blocked', 22);
+    const after = await ctx.read();
+
+    const expected = kind === 'ordinary' ? [] : ['a', 'a'];
+
+    expect(observed).toStrictEqual(expected);
+    expect(after).toStrictEqual(latest);
+    expect(rejected.kind).toBe('moved');
+    expect(confirmed).toBe(true);
+
+    expect([generation, history, account, avatar, revoked]).toStrictEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  },
+);
+
+test('it prunes positions once their closes are seen and paid and the prefix advances', async () => {
+  const ctx = setupTest();
+
+  await ctx.store.writeSignIn(ctx.signIn);
+
+  const before = await ctx.read();
+
+  await ctx.close(before, 'z', 14);
+  await ctx.reply('z', 15);
+
+  const scan = await ctx.scan();
+
+  await ctx.store.writePaid(scan);
+
+  const first = await ctx.read();
+
+  await ctx.close(first, 'later', 18);
+  await ctx.reply('later', 19);
+  await ctx.store.removeSent(20);
+
+  const earlier = await ctx.store.hasStored(first);
+  const latest = await ctx.read();
+  const boundary = await ctx.store.hasStored(latest);
+
+  expect(earlier).toBe(false);
+  expect(boundary).toBe(true);
 });

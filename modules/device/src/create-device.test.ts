@@ -28,7 +28,10 @@ function setupTest() {
         throw new Error('unexpected fault');
       },
     },
-    session: { readSession: () => Promise.resolve({ accountID: 'owner', deviceID: 'local' }) },
+    session: {
+      readSession: () =>
+        Promise.resolve({ accountID: 'owner', deviceID: 'local', isCurrent: () => true }),
+    },
     clock: { now: () => time, schedule: () => () => {}, sleep: () => Promise.resolve() },
     screens: { publishChange: () => {}, publishFrame: () => {}, publishStatus: () => {} },
     wakes: {
@@ -232,6 +235,8 @@ test('it requests an update when all advertised versions have expired', async ()
 
   await ctx.seed();
 
+  const update = spyOn(ctx.ports.app, 'requestUpdate');
+
   ctx.advance(1_000_001);
 
   const running = await ctx.start();
@@ -240,6 +245,12 @@ test('it requests an update when all advertised versions have expired', async ()
     const result = await ctx.device.startStage(ctx.tap);
 
     expect(result).toStrictEqual({ kind: 'refused', reason: 'update-needed' });
+    expect(update).toHaveBeenCalledTimes(1);
+
+    expect(ctx.device.readStatus().doing).toStrictEqual({
+      kind: 'stopped',
+      reason: 'update-needed',
+    });
   } finally {
     ctx.controller.abort();
 
@@ -1323,18 +1334,37 @@ test('it refuses both stage taps without a selection', async () => {
   }
 });
 
-test('it retries a moved tap only in its original session and history', async () => {
-  for (const change of ['history', 'session', 'retry']) {
+test.each([
+  ['retry', false, 2, { kind: 'written' }],
+  ['history', false, 1, { kind: 'refused', reason: 'waiting-for-server' }],
+  ['base', false, 1, { kind: 'refused', reason: 'waiting-for-server' }],
+  ['base', true, 1, { kind: 'refused', reason: 'waiting-for-server' }],
+  ['session', true, 1, { kind: 'refused', reason: 'signed-out' }],
+] as const)(
+  'it binds a moved tap to the original %s with leave=%s',
+  async (change, leave, count, expected) => {
     const ctx = setupTest();
 
     await ctx.seed();
 
-    const bind = memory.createWriter;
+    let armed = false;
     let attempts = 0;
-    let signedOut = false;
+    let epoch = 1;
 
-    const hook = spyOn(memory, 'createWriter').mockImplementation((store, id) => {
-      const writer = bind(store, id);
+    const session = spyOn(ctx.ports.session, 'readSession').mockImplementation(() => {
+      const original = epoch;
+
+      return Promise.resolve({
+        accountID: 'owner',
+        deviceID: 'local',
+        isCurrent: () => epoch === original,
+      });
+    });
+
+    const bind = memory.createWriter;
+
+    const hook = spyOn(memory, 'createWriter').mockImplementation((store, id, guard) => {
+      const writer = bind(store, id, guard);
 
       if (store !== ctx.store) {
         return writer;
@@ -1343,35 +1373,45 @@ test('it retries a moved tap only in its original session and history', async ()
       return {
         ...writer,
         async writeLinks(from, write) {
-          attempts++;
-
-          if (attempts === 1) {
-            if (change === 'session') {
-              signedOut = true;
-            }
-
-            if (change !== 'history') {
+          if (armed && ++attempts === 1) {
+            if (change === 'retry') {
               return { kind: 'moved' } as const;
             }
 
-            const row = await writer.readAvatar('a');
+            if (change === 'session') {
+              epoch += 2;
+            } else {
+              const saved = await writer.readAvatar('a');
 
-            if (!row) {
-              throw new Error('Missing seeded avatar');
+              if (!saved) {
+                throw new Error('Missing avatar');
+              }
+
+              const identity =
+                change === 'history'
+                  ? { ...saved.identity, historyID: 'replacement' }
+                  : saved.identity;
+
+              const result = await writer.writeBase(from, {
+                identity,
+                play: saved.play.openStage
+                  ? {
+                      ...saved.play,
+                      openStage: { ...saved.play.openStage, entryID: 'replacement' },
+                    }
+                  : saved.play,
+                sent: saved.sent,
+                notices: [],
+                records: [],
+                steps: [],
+                nowMs: 10,
+                timeLeftMs: null,
+              });
+
+              if (result.kind !== 'saved') {
+                throw new Error('Replacement failed');
+              }
             }
-
-            const result = await writer.writeBase(from, {
-              identity: { ...row.identity, historyID: 'replacement' },
-              play: row.play,
-              sent: row.sent,
-              notices: [],
-              records: [],
-              steps: [],
-              nowMs: 10,
-              timeLeftMs: null,
-            });
-
-            expect(result.kind).toBe('saved');
           }
 
           return writer.writeLinks(from, write);
@@ -1379,38 +1419,31 @@ test('it retries a moved tap only in its original session and history', async ()
       };
     });
 
-    const session = spyOn(ctx.ports.session, 'readSession').mockImplementation(() => {
-      const value = signedOut ? null : { accountID: 'owner', deviceID: 'local' };
-
-      return Promise.resolve(value);
-    });
-
     const running = await ctx.start();
 
     try {
-      const result = await ctx.device.startStage(ctx.tap);
-
-      const expected = change === 'retry' ? 2 : 1;
-
-      const links = await ctx.store.readUnsent('a');
-
-      expect(attempts).toBe(expected);
-
-      if (change === 'retry') {
-        expect(result.kind).toBe('written');
-        expect(links).toHaveLength(1);
-      } else {
-        expect(result).toStrictEqual({
-          kind: 'refused',
-          reason: change === 'session' ? 'signed-out' : 'waiting-for-server',
-        });
-
-        expect(links).toBeEmpty();
-
-        const row = await ctx.store.readAvatar('a');
-
-        expect(row?.play.openStage).toBeNull();
+      if (leave) {
+        await ctx.device.startStage(ctx.tap);
       }
+
+      const notify = spyOn(ctx.ports.screens, 'publishChange');
+
+      armed = true;
+
+      const result = await (leave
+        ? ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' })
+        : ctx.device.startStage(ctx.tap));
+
+      expect(result).toStrictEqual(expected);
+      expect(attempts).toBe(count);
+
+      const changes = change === 'retry' ? 1 : 0;
+
+      expect(notify).toHaveBeenCalledTimes(changes);
+
+      const saved = await ctx.store.readAvatar('a');
+
+      expect(Boolean(saved?.play.openStage)).toBe(leave || change === 'retry');
     } finally {
       hook.mockRestore();
       session.mockRestore();
@@ -1418,6 +1451,35 @@ test('it retries a moved tap only in its original session and history', async ()
 
       await running.done;
     }
+  },
+);
+
+test('it refuses a stale stage before loading rules or shifting time', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    ctx.elapse(-1);
+
+    const load = spyOn(ctx.ports.rulesFiles, 'load').mockResolvedValue({ kind: 'not-here' });
+
+    const result = await ctx.device.leaveStage({ avatarID: 'a', stageID: 'other' });
+
+    expect(result).toStrictEqual({ kind: 'refused', reason: 'another-fight-is-open' });
+    expect(load).not.toHaveBeenCalled();
+
+    const account = await ctx.store.readAccount('owner');
+
+    expect(account?.clockSeenMs).toBe(10);
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
   }
 });
 
@@ -1505,6 +1567,86 @@ test('it refuses stale starts and leaves on another avatar even with the same st
     const current = await ctx.device.leaveStage({ avatarID: 'b', stageID });
 
     expect(current).toStrictEqual({ kind: 'written' });
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it releases the writer while a rules load is pending', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+
+  spyOn(ctx.ports.rulesFiles, 'load').mockImplementation(async () => {
+    entered.resolve();
+
+    await release.promise;
+
+    return { kind: 'loaded', rules };
+  });
+
+  const tap = ctx.device.startStage(ctx.tap);
+
+  await entered.promise;
+
+  ctx.controller.abort();
+
+  try {
+    await running.done;
+  } finally {
+    release.resolve();
+  }
+
+  const result = await tap;
+  const unsent = await ctx.store.readUnsent('a');
+
+  expect(result).toStrictEqual({ kind: 'refused', reason: 'signed-out' });
+  expect(unsent).toBeEmpty();
+});
+
+test('it stops automatic play and notifications when the sign-in changes accounts', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  let owner = 'owner';
+
+  spyOn(ctx.ports.session, 'readSession').mockResolvedValue({
+    accountID: 'owner',
+    deviceID: 'local',
+    isCurrent: () => owner === 'owner',
+  });
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    const before = await ctx.store.readAvatar('a');
+
+    const change = spyOn(ctx.ports.screens, 'publishChange');
+    const frame = spyOn(ctx.ports.screens, 'publishFrame');
+
+    owner = 'other';
+
+    ctx.advance(60_000);
+
+    const signed = await ctx.device.signIn();
+
+    expect(signed).toStrictEqual({ kind: 'stopped', reason: 'signed-out' });
+
+    const after = await ctx.store.readAvatar('a');
+
+    expect(after).toStrictEqual(before);
+    expect(change).not.toHaveBeenCalled();
+    expect(frame).not.toHaveBeenCalled();
   } finally {
     ctx.controller.abort();
 

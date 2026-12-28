@@ -88,7 +88,11 @@ export interface WriterLock {
 }
 
 export interface SessionSource {
-  readonly readSession: () => Promise<{ accountID: string; deviceID: string } | null>;
+  readonly readSession: () => Promise<{
+    accountID: string;
+    deviceID: string;
+    isCurrent: () => boolean;
+  } | null>;
 }
 
 export interface WakeSource {
@@ -131,7 +135,7 @@ export type TapAnswer =
 
 export interface Device {
   readonly writeAbsence: PlayStore['writeAbsence'];
-  readonly writeReturn: PlayStore['writeReturn'];
+  readonly writeReturn: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
   readonly acknowledgeCloses: PlayStore['acknowledgeCloses'];
   readonly run: (signal: AbortSignal) => Promise<void>;
   readonly signIn: () => Promise<
@@ -162,10 +166,18 @@ export interface LostPlay {
   readonly playedMs: number;
 }
 
+interface ReturnOptions {
+  readonly cold: true;
+}
+
 export interface PlayStore {
   readonly writePaid: (input: PaidWrite) => Promise<StoreAnswer>;
   readonly writeAbsence: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
-  readonly writeReturn: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
+  readonly writeReturn: (
+    from: PlayPoint,
+    nowMs: number,
+    options?: ReturnOptions,
+  ) => Promise<StoreAnswer>;
   readonly acknowledgeCloses: (
     from: PlayPoint,
     displayedIDs: ReadonlyArray<string>,
@@ -178,6 +190,7 @@ export interface PlayStore {
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
 
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
+  readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>;
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>;
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
@@ -223,6 +236,7 @@ export interface StoreAnswer {
 }
 
 export interface PlayPoint {
+  readonly generation?: number;
   readonly avatarID: string;
   readonly historyID: string;
   readonly lastLinkID: string | null;
@@ -236,6 +250,7 @@ export interface LinksWrite {
 }
 
 export interface ReplyWrite {
+  readonly generation?: number;
   readonly avatarID: string;
   readonly historyID: string;
   readonly reply: DeliverReply;
@@ -321,7 +336,11 @@ export interface SavedAvatar {
 export interface SavedPlay {
   readonly lastLinkID: string | null;
   readonly tipEntryID: string | null;
-  readonly openStage: { readonly entryID: string; readonly version: RulesVersion } | null;
+  readonly openStage: {
+    readonly entryID: string;
+    readonly stageID?: string;
+    readonly version: RulesVersion;
+  } | null;
   readonly core: Json | null;
   readonly plan: Plan | null;
   readonly playedUntilMs: number;

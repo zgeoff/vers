@@ -7,14 +7,15 @@ import {
   readAvatar,
   updateClose,
   writeBase,
-  writeLinks,
   writeNotices,
   writePrefix,
 } from './collect-rows';
+import { hasStored, removeSent } from './store/has-stored';
+import { shiftClock } from './store/shift-clock';
+import { writeLinks } from './store/write-links';
 import type {
   Account,
   Answer,
-  LinksWrite,
   PlayPoint,
   PlayStore,
   Row,
@@ -26,23 +27,23 @@ import type {
 interface Writer {
   readonly accountID: string;
   readonly token: symbol;
+  readonly current?: (() => boolean) | undefined;
 }
 
-const writers = new WeakMap<PlayStore, (accountID: string) => PlayStore>();
+export const writerKey = Symbol('writer');
 
-export function createWriter(store: PlayStore, accountID: string) {
-  const bind = writers.get(store);
+export function createWriter(store: PlayStore, accountID: string, current?: () => boolean) {
+  const root: Partial<ReturnType<typeof createMemoryPlayStore>> = store;
+  const bind = root[writerKey];
 
   if (!bind) {
     throw new Error('Unknown memory store');
   }
 
-  return bind(accountID);
+  return bind(accountID, current);
 }
 
-export function createMemoryPlayStore(
-  onSaved?: (from: PlayPoint, write: LinksWrite) => void,
-): PlayStore {
+export function createMemoryPlayStore() {
   let state: State = {
     accounts: new Map(),
     rows: new Map(),
@@ -53,8 +54,8 @@ export function createMemoryPlayStore(
 
   let active: Writer | undefined;
 
-  const bind = (accountID: string) => {
-    const writer = { accountID, token: Symbol('writer') };
+  const bind = (accountID: string, current?: () => boolean) => {
+    const writer = { accountID, current, token: Symbol('writer') };
 
     active = writer;
 
@@ -66,7 +67,7 @@ export function createMemoryPlayStore(
   };
 
   const createPort = (writer?: Writer): PlayStore => {
-    const commit = (change: (draft: State) => Answer, saved?: () => void): Promise<StoreAnswer> => {
+    const commit = (change: (draft: State) => Answer): Promise<StoreAnswer> => {
       const before = state;
 
       if (writer?.token !== active?.token) {
@@ -91,6 +92,7 @@ export function createMemoryPlayStore(
           const next = structuredClone(draft);
 
           if (
+            writer?.current?.() === false ||
             state !== before ||
             writer?.token !== active?.token ||
             writer?.accountID !== active?.accountID
@@ -107,14 +109,6 @@ export function createMemoryPlayStore(
           ) {
             active = { accountID: writer.accountID, token: Symbol('removed') };
           }
-
-          if (saved) {
-            try {
-              saved();
-            } catch {
-              // Observation cannot change an already committed save.
-            }
-          }
         }
 
         return Promise.resolve({ kind });
@@ -129,7 +123,6 @@ export function createMemoryPlayStore(
       avatarID: string,
       change: (row: Row, draft: State, account: Account) => Answer,
       nowMs?: number,
-      saved?: () => void,
     ) =>
       commit((draft) => {
         const row = draft.rows.get(avatarID);
@@ -157,9 +150,9 @@ export function createMemoryPlayStore(
         }
 
         return change(row, draft, account);
-      }, saved);
+      });
 
-    const mark = (from: PlayPoint, nowMs: number, returning: boolean) =>
+    const mark = (from: PlayPoint, nowMs: number, returning: boolean, cold = false) =>
       mutate(
         from.avatarID,
         (row, draft) => {
@@ -171,7 +164,12 @@ export function createMemoryPlayStore(
           const previous = summary.absence;
 
           if (
-            (returning && previous && previous.cutoffMs !== null) ||
+            (returning &&
+              previous &&
+              previous.cutoffMs !== null &&
+              (!cold ||
+                row.avatar.play.playedUntilMs < previous.cutoffMs ||
+                nowMs <= previous.cutoffMs)) ||
             (!returning && previous?.cutoffMs === null)
           ) {
             return 'saved';
@@ -185,7 +183,8 @@ export function createMemoryPlayStore(
             row.cutoffs.push({ id: previous.id, cutoffMs: previous.cutoffMs });
           }
 
-          const id = returning && previous ? previous.id : String(++draft.sequence);
+          const id =
+            returning && previous?.cutoffMs === null ? previous.id : String(++draft.sequence);
 
           row.avatar.summary = { ...summary, absence: { id, cutoffMs: returning ? nowMs : null } };
 
@@ -210,6 +209,13 @@ export function createMemoryPlayStore(
 
         return Promise.resolve(structuredClone(steps));
       },
+      hasStored: (target) =>
+        Promise.resolve(
+          writer?.token === active?.token &&
+            writer?.current?.() !== false &&
+            owns(target.identity.accountID) &&
+            hasStored(state.rows.get(target.identity.avatarID), target),
+        ),
       readUnsent: (id) => Promise.resolve(collectUnsent(state.rows.get(id))),
       readUnsentSummary: (id) => Promise.resolve(countLost(collectRows(state, id))),
       readFacts: (id, keys) => {
@@ -233,7 +239,7 @@ export function createMemoryPlayStore(
         });
       },
       writeAbsence: (from, nowMs) => mark(from, nowMs, false),
-      writeReturn: (from, nowMs) => mark(from, nowMs, true),
+      writeReturn: (from, nowMs, options) => mark(from, nowMs, true, options?.cold),
       acknowledgeCloses: (from, ids) =>
         mutate(from.avatarID, (row) => {
           if (row.avatar.identity.historyID !== from.historyID) {
@@ -300,10 +306,6 @@ export function createMemoryPlayStore(
             return matches(row, from) ? writeLinks(row, write, account.clockSeenMs) : 'moved';
           },
           write.nowMs,
-          onSaved &&
-            (() => {
-              onSaved(structuredClone(from), structuredClone(write));
-            }),
         ),
       writeReply: (write) =>
         mutate(
@@ -316,7 +318,11 @@ export function createMemoryPlayStore(
             const lastStoredID = reply.lastStoredID;
             const planNumber = reply.planNumber;
 
-            if (row.avatar.identity.historyID !== write.historyID) {
+            if (
+              (write.generation !== undefined &&
+                write.generation !== row.avatar.summary.generation) ||
+              row.avatar.identity.historyID !== write.historyID
+            ) {
               return 'moved';
             }
 
@@ -503,36 +509,7 @@ export function createMemoryPlayStore(
             }
           }
 
-          const delta = account.clockSeenMs - nowMs;
-
-          account.clockSeenMs = nowMs;
-          account.repliedAtMs -= delta;
-
-          for (const row of collectRows(draft, id)) {
-            const play = row.avatar.play;
-            const sent = row.avatar.sent;
-            const summary = row.avatar.summary;
-
-            row.avatar.play = { ...play, playedUntilMs: play.playedUntilMs - delta };
-            row.avatar.sent = { ...sent, newsAtMs: sent.newsAtMs - delta };
-
-            const absence = summary.absence;
-
-            if (absence && absence.cutoffMs !== null) {
-              row.avatar.summary = {
-                ...summary,
-                absence: { ...absence, cutoffMs: absence.cutoffMs - delta },
-              };
-            }
-
-            for (const group of row.cutoffs) {
-              group.cutoffMs -= delta;
-            }
-
-            for (const link of row.links) {
-              link.atMs -= delta;
-            }
-          }
+          shiftClock(draft, account, nowMs);
 
           return 'saved';
         }),
@@ -589,9 +566,7 @@ export function createMemoryPlayStore(
         commit((draft) => {
           for (const row of draft.rows.values()) {
             if (owns(row.avatar.identity.accountID)) {
-              row.links = row.links.filter(
-                (link) => link.position > row.stored || link.atMs >= beforeMs,
-              );
+              removeSent(row, beforeMs);
             }
           }
 
@@ -604,7 +579,5 @@ export function createMemoryPlayStore(
 
   const root = createPort();
 
-  writers.set(root, bind);
-
-  return root;
+  return Object.assign(root, { [writerKey]: bind });
 }

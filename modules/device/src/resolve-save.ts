@@ -21,17 +21,15 @@ export function resolvePrefix(
   positions: ReadonlyMap<string | null, { readonly position: number; readonly playedMs: number }>,
   lastStoredID: string | null,
   firstRetained: number,
-  totalMs: number,
 ) {
   const prefix = positions.get(lastStoredID);
 
   if (!prefix || prefix.position + 1 < firstRetained) {
-    return { kind: 'missing' } as const;
+    return { kind: 'missing', stored: prefix?.position } as const;
   }
 
   return {
     kind: 'ready',
     stored: prefix.position,
-    undeliveredMs: totalMs - prefix.playedMs,
   } as const;
 }

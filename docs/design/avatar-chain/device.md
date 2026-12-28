@@ -132,7 +132,12 @@ interface WriterLock {
 interface SessionSource {
   // known with no connection, and after the session expired. deviceID belongs to this install, and no
   // backup may copy it or the store
-  readonly readSession: () => Promise<{ accountID: string; deviceID: string } | null>;
+  // isCurrent stays false once this sign-in ends, even if the same account signs in again.
+  readonly readSession: () => Promise<{
+    accountID: string;
+    deviceID: string;
+    isCurrent: () => boolean;
+  } | null>;
 }
 
 interface WakeSource {

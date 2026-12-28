@@ -1,0 +1,30 @@
+import { createMemoryPlayStore, writerKey } from '../create-memory-play-store';
+import type { PlayStore } from '../types';
+
+export function createObservedPlayStore(
+  onSaved: (...args: Parameters<PlayStore['writeLinks']>) => void,
+): PlayStore {
+  const root = createMemoryPlayStore();
+
+  const observe = (store: PlayStore): PlayStore => ({
+    ...store,
+    async writeLinks(from, write) {
+      const result = await store.writeLinks(from, write);
+
+      if (result.kind === 'saved') {
+        try {
+          onSaved(structuredClone(from), structuredClone(write));
+        } catch {
+          // Observation cannot change an already committed save.
+        }
+      }
+
+      return result;
+    },
+  });
+
+  return Object.assign(observe(root), {
+    [writerKey]: (accountID: string, current?: () => boolean) =>
+      observe(root[writerKey](accountID, current)),
+  });
+}

@@ -2,8 +2,8 @@ import type { Json } from '@vers/canonical-json';
 import { hashFact } from '@vers/chain';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft } from '@vers/rules';
-import { buildPlay, buildSteps, hasMatchingSteps } from './create-device-writer';
 import { collectVersions } from './open-avatar';
+import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
 import type {
   DeviceRefusal,
   LeaveTap,
@@ -46,18 +46,29 @@ export async function playStage(
     return refused('waiting-for-server');
   }
 
+  if (
+    open &&
+    action &&
+    (start ? start.leavesStageID : leave?.stageID) !== (open.stageID ?? pickStageID(saved.core))
+  ) {
+    return refused('another-fight-is-open');
+  }
+
   if (!open && ((start && start.leavesStageID !== null) || leave)) {
     return refused('another-fight-is-open');
   }
 
   if (nowMs < turn.clockSeenMs) {
-    if (!(await checkSession(turn)) || !turn.current()) {
+    if (!turn.current()) {
       return refused('signed-out');
     }
 
-    const point = action
-      ? { ...avatar.identity, lastLinkID: saved.lastLinkID, signInNumber: turn.signInNumber }
-      : undefined;
+    const point = {
+      ...avatar.identity,
+      generation: avatar.summary.generation,
+      lastLinkID: saved.lastLinkID,
+      signInNumber: turn.signInNumber,
+    };
 
     const changed = await ports.store.writeClock(avatar.identity.accountID, nowMs, point);
 
@@ -278,27 +289,30 @@ function refused(reason: DeviceRefusal) {
   return { kind: 'refused', reason } as const;
 }
 
-async function checkSession(turn: Turn) {
-  if (!turn.action) {
-    return true;
+function pickStageID(core: Json) {
+  if (core === null || typeof core !== 'object' || !('openStage' in core)) {
+    return null;
   }
 
-  const session = await turn.ports.session.readSession();
+  const stage = core['openStage'];
 
-  return (
-    session?.accountID === turn.avatar.identity.accountID && session.deviceID === turn.deviceID
-  );
+  return stage !== null && typeof stage === 'object' && 'id' in stage ? stage['id'] : undefined;
 }
 
 async function writeTurn(turn: Turn, write: LinksWrite): Promise<TapAnswer | { kind: 'moved' }> {
-  if (!(await checkSession(turn)) || !turn.current()) {
+  if (!turn.current()) {
     return refused('signed-out');
   }
 
   const avatar = turn.avatar;
 
   const result = await turn.ports.store.writeLinks(
-    { ...avatar.identity, signInNumber: turn.signInNumber, lastLinkID: avatar.play.lastLinkID },
+    {
+      ...avatar.identity,
+      generation: avatar.summary.generation,
+      signInNumber: turn.signInNumber,
+      lastLinkID: avatar.play.lastLinkID,
+    },
     write,
   );
 
@@ -431,6 +445,16 @@ async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promis
     turn.nowMs,
   );
 
+  if (write.play.openStage && next.openStage) {
+    return {
+      kind: 'built',
+      write: {
+        ...write,
+        play: { ...write.play, openStage: { ...write.play.openStage, stageID: next.openStage.id } },
+      },
+    };
+  }
+
   return { kind: 'built', write };
 }
 
@@ -445,6 +469,8 @@ function isJson(value: unknown): value is Json {
 }
 
 export type BoundTap = (StartTap | LeaveTap) & {
+  readonly generation: number | undefined;
+  readonly entryID: string | undefined;
   readonly historyID: string | undefined;
   readonly signInNumber: number | undefined;
 };
@@ -476,6 +502,8 @@ export async function submitTap(
 
     return play(run, {
       ...tap,
+      generation: avatar?.summary.generation,
+      entryID: avatar?.play.openStage?.entryID,
       historyID: avatar?.identity.historyID,
       signInNumber: account.signInNumber,
     });

@@ -37,7 +37,11 @@ declare function createMemoryPlayStore(): PlayStore;
 interface PlayStore {
   readonly writePaid: (input: PaidWrite) => Promise<StoreAnswer>;
   readonly writeAbsence: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
-  readonly writeReturn: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
+  readonly writeReturn: (
+    from: PlayPoint,
+    nowMs: number,
+    options?: { readonly cold: true },
+  ) => Promise<StoreAnswer>;
   readonly acknowledgeCloses: (
     from: PlayPoint,
     displayedIDs: ReadonlyArray<string>,
@@ -50,6 +54,7 @@ interface PlayStore {
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
   // the open stage's steps in order, sent ones and those from openAvatar included
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
+  readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>; // the next request's worth
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
@@ -90,6 +95,7 @@ interface PlayStore {
 type StoreAnswer = { readonly kind: 'cannot-save' | 'ended' | 'moved' | 'saved' };
 
 interface PlayPoint {
+  readonly generation?: number;
   readonly avatarID: string;
   readonly historyID: string;
   readonly lastLinkID: string | null;
@@ -103,6 +109,7 @@ interface LinksWrite {
 }
 
 interface ReplyWrite {
+  readonly generation?: number;
   readonly avatarID: string;
   readonly historyID: string;
   readonly reply: DeliverReply;
@@ -191,7 +198,11 @@ interface SavedPlay {
   readonly lastLinkID: string | null; // the last link here
   readonly tipEntryID: string | null;
   // steps hang from entryID, also after a gear change. The version stays usable after its days are up
-  readonly openStage: { readonly entryID: string; readonly version: RulesVersion } | null;
+  readonly openStage: {
+    readonly entryID: string;
+    readonly stageID?: string;
+    readonly version: RulesVersion;
+  } | null;
   readonly core: Json | null; // null before the first entry
   readonly plan: Plan | null;
   readonly playedUntilMs: number; // the wall-clock time that play has reached
@@ -263,10 +274,10 @@ acknowledge displayed IDs → mark those IDs seen in one transaction
 seen and resolved → discard membership
 ```
 
-In `writeAbsence` and `writeReturn`, check the saved play point. In `acknowledgeCloses`, check the
-writer's account, avatar and history. Ignore `lastLinkID` here so a later fight or a second absence
-can't prevent acknowledgement of displayed closes. Keep acknowledgement separate from
-`dismissNotice`.
+In `writeAbsence` and `writeReturn`, check the saved play point. On a cold start, open a new absence
+only after play reaches the previous cutoff. In `acknowledgeCloses`, check the writer's account,
+avatar and history. Ignore `lastLinkID` here so a later fight or a second absence can't prevent
+acknowledgement of displayed closes. Keep acknowledgement separate from `dismissNotice`.
 
 Bind the writer to the account and a fresh token. Check both again just before committing each
 write. Replace the scan generation on sign-in, resend, a new base or a change of writer. Never reuse

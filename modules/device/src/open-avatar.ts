@@ -24,19 +24,19 @@ export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: stri
   }
 
   for (const version of collectVersions(avatar, ports.clock.now())) {
-    if (run.signal.aborted) {
+    if (run.signal.aborted || !run.writer.current()) {
       return;
     }
 
     const cached = await store.readContent(version.contentVersion);
 
-    if (run.signal.aborted) {
+    if (run.signal.aborted || !run.writer.current()) {
       return;
     }
 
     const prepared = await ports.rulesFiles.prepare(version);
 
-    if (prepared.kind !== 'ready' || run.signal.aborted) {
+    if (prepared.kind !== 'ready' || run.signal.aborted || !run.writer.current()) {
       continue;
     }
 
@@ -46,7 +46,7 @@ export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: stri
 
     const content = await ports.game.readContent({ contentVersion: version.contentVersion });
 
-    if (!run.signal.aborted && content.kind === 'answered') {
+    if (!(run.signal.aborted || !run.writer.current()) && content.kind === 'answered') {
       const result = await store.writeContent(version.contentVersion, content.value);
 
       if (result.kind === 'saved') {
@@ -59,7 +59,12 @@ export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: stri
 export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
   const response = await ports.game.openAvatar({ avatarID, deviceID: run.deviceID, unsentIDs: [] });
 
-  if (response.kind !== 'answered' || response.value.kind !== 'opened' || run.signal.aborted) {
+  if (
+    response.kind !== 'answered' ||
+    response.value.kind !== 'opened' ||
+    run.signal.aborted ||
+    !run.writer.current()
+  ) {
     return false;
   }
 
@@ -122,7 +127,7 @@ export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
   await refreshReveals(ports, run, avatarID, page.clears);
   await prepareVersions(ports, run, avatarID);
 
-  return !run.signal.aborted;
+  return !(run.signal.aborted || !run.writer.current());
 }
 
 async function readMap(ports: PlayPorts, run: Run, avatarID: string, lastStoredID: string | null) {
@@ -134,7 +139,12 @@ async function readMap(ports: PlayPorts, run: Run, avatarID: string, lastStoredI
     const result: Awaited<ReturnType<PlayPorts['game']['readRecords']>> =
       await ports.game.readRecords({ avatarID, lastStoredID, afterID });
 
-    if (result.kind !== 'answered' || result.value.kind === 'moved' || run.signal.aborted) {
+    if (
+      result.kind !== 'answered' ||
+      result.value.kind === 'moved' ||
+      run.signal.aborted ||
+      !run.writer.current()
+    ) {
       return null;
     }
 
@@ -176,7 +186,8 @@ export async function refreshReveals(
     !avatar ||
     avatar.sent.endedBy !== null ||
     avatar.identity.accountID !== run.accountID ||
-    run.signal.aborted
+    run.signal.aborted ||
+    !run.writer.current()
   ) {
     return;
   }
@@ -201,7 +212,7 @@ export async function refreshReveals(
 
   const clears = page?.clears;
 
-  if (!clears || run.signal.aborted) {
+  if (!clears || run.signal.aborted || !run.writer.current()) {
     return;
   }
 
@@ -209,7 +220,7 @@ export async function refreshReveals(
 
   const revealed = await ports.game.revealNodes({ avatarID, nodeIDs });
 
-  if (revealed.kind !== 'answered' || run.signal.aborted) {
+  if (revealed.kind !== 'answered' || run.signal.aborted || !run.writer.current()) {
     return;
   }
 

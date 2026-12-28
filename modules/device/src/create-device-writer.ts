@@ -1,25 +1,15 @@
-import { buildEntry, buildStep } from '@vers/chain';
-import type { Entry, Step } from '@vers/chain';
 import type {
   ChainLink,
   DeliverInput,
   DeliverReply,
   PlayerCalls,
   Reward,
-  RulesVersion,
 } from '@vers/play/contract';
 import { createWriter } from './create-memory-play-store';
-import type {
-  Device,
-  LinksWrite,
-  PlayPorts,
-  PlayStore,
-  Run,
-  SavedAvatar,
-  TapAnswer,
-} from './types';
+import type { PlayStore } from './types';
 
 interface Session {
+  readonly isCurrent: () => boolean;
   readonly accountID: string;
   readonly deviceID: string;
 }
@@ -41,8 +31,6 @@ type Page =
 
 type ReadPage = (cursor: string | null) => Promise<Page | null>;
 
-type Frame = Pick<Step, 'atMs' | 'result'>;
-
 type Deliver = (input: DeliverInput) => Promise<DeliverReply | null>;
 
 const active = new WeakMap<PlayStore, symbol>();
@@ -52,11 +40,11 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
   const accountID = session.accountID;
   const deviceID = session.deviceID;
   const token = Symbol('device');
-  const store = createWriter(root, accountID);
+  const current = () => active.get(root) === token && session.isCurrent();
+  const store = createWriter(root, accountID, current);
 
   active.set(root, token);
 
-  const current = () => active.get(root) === token;
   const numbers = pending.get(root) ?? new Map<string, number>();
 
   pending.set(root, numbers);
@@ -175,7 +163,13 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
         return 'history-unknown';
       }
 
-      const answer = await store.writeReply({ avatarID, historyID, reply, nowMs: now() });
+      const answer = await store.writeReply({
+        avatarID,
+        historyID,
+        generation: avatar.summary.generation,
+        reply,
+        nowMs: now(),
+      });
 
       if (answer.kind !== 'saved') {
         return answer.kind;
@@ -236,11 +230,10 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
 
   return {
     store,
+    current,
     stop: () => {
-      if (current()) {
+      if (active.get(root) === token) {
         active.delete(root);
-
-        createWriter(root, accountID);
       }
     },
     send,
@@ -295,15 +288,6 @@ export async function readPayments(read: ReadPage, ids: ReadonlyArray<string>) {
   return [...payments.values()];
 }
 
-export function hasMatchingSteps(saved: ReadonlyArray<Frame>, played: ReadonlyArray<Frame>) {
-  return (
-    saved.length === played.length &&
-    saved.every(
-      (step, index) => step.atMs === played[index]?.atMs && step.result === played[index]?.result,
-    )
-  );
-}
-
 export function buildDelivery(input: DeliverInput): DeliverInput {
   const encoder = new TextEncoder();
 
@@ -321,203 +305,4 @@ export function buildDelivery(input: DeliverInput): DeliverInput {
   }
 
   return { ...input, links };
-}
-
-export function buildSteps(
-  avatar: SavedAvatar,
-  frames: ReadonlyArray<Frame>,
-  nowMs: number,
-): LinksWrite | null {
-  const stage = avatar.play.openStage;
-
-  if (!stage || avatar.play.lastLinkID === null || frames.length === 0) {
-    return null;
-  }
-
-  let previousID = avatar.play.lastLinkID;
-  const links: Array<ChainLink> = [];
-
-  for (const frame of frames) {
-    const step = buildStep({
-      openEntryID: stage.entryID,
-      previousID,
-      atMs: frame.atMs,
-      result: frame.result,
-    });
-
-    links.push({ kind: 'step', step });
-
-    previousID = step.id;
-  }
-
-  return { links, nowMs, puts: [], play: { ...avatar.play, lastLinkID: previousID } };
-}
-
-type Applied = Pick<Entry, 'kind' | 'role' | 'body' | 'facts' | 'playedMs' | 'stated'>;
-
-export function buildPlay(
-  avatar: SavedAvatar,
-  applied: Applied,
-  version: RulesVersion,
-  nowMs: number,
-): LinksWrite {
-  const entry = buildEntry({
-    ...applied,
-    avatarID: avatar.identity.avatarID,
-    historyID: avatar.identity.historyID,
-    previousID: avatar.play.tipEntryID ?? avatar.identity.historyID,
-    deviceAtMs: nowMs,
-    version: version.number,
-  });
-
-  let openStage = avatar.play.openStage;
-
-  if (entry.role === 'opens') {
-    openStage = { entryID: entry.id, version };
-  }
-
-  if (entry.role === 'closes') {
-    openStage = null;
-  }
-
-  const play = {
-    ...avatar.play,
-    core: entry.stated.core,
-    tipEntryID: entry.id,
-    lastLinkID: entry.id,
-    openStage,
-    playedUntilMs: avatar.play.playedUntilMs + entry.playedMs,
-  };
-
-  return { links: [{ kind: 'entry', entry }], nowMs, puts: entry.stated.puts, play };
-}
-
-export async function sendAll(
-  run: Run,
-  clock: PlayPorts['clock'],
-  playThrough: (cutoff: number) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
-  send: (id: string) => ReturnType<Run['writer']['send']>,
-): ReturnType<Device['sendAll']> {
-  const cutoff = clock.now();
-  const deadline = Promise.withResolvers<void>();
-  let expired = false;
-
-  const cancel = clock.schedule(() => {
-    expired = true;
-
-    deadline.resolve();
-  }, 15_000);
-
-  const available = () => !run.signal.aborted && !expired;
-
-  const flush = async () => {
-    while (available()) {
-      const result = await playThrough(cutoff);
-
-      if (result.kind === 'written') {
-        continue;
-      }
-
-      if (
-        result.kind !== 'idle' &&
-        !(result.kind === 'refused' && result.reason === 'no-avatar-chosen')
-      ) {
-        return false;
-      }
-
-      break;
-    }
-
-    const targets = await run.writer.store.readAvatars(run.accountID);
-
-    for (const target of targets) {
-      const id = target.identity.avatarID;
-      const targetID = target.play.lastLinkID;
-
-      if (
-        target.sent.endedBy !== null ||
-        (targetID === null && target.sent.lastStoredID !== null)
-      ) {
-        return false;
-      }
-
-      if (targetID === null || targetID === target.sent.lastStoredID) {
-        continue;
-      }
-
-      while (available()) {
-        const before = await run.writer.store.readAvatar(id);
-
-        if (
-          !before ||
-          before.identity.historyID !== target.identity.historyID ||
-          before.sent.endedBy !== null
-        ) {
-          return false;
-        }
-
-        if (before.sent.lastStoredID === targetID) {
-          break;
-        }
-
-        const answer = await send(id);
-
-        if (typeof answer === 'string' || answer.kind !== 'landed') {
-          return false;
-        }
-
-        if (answer.confirmed.includes(targetID)) {
-          break;
-        }
-
-        if (answer.confirmed.length === 0) {
-          return false;
-        }
-      }
-    }
-
-    return !run.signal.aborted && !expired;
-  };
-
-  try {
-    const sent = await Promise.race([flush(), deadline.promise, run.stopped]);
-
-    return { kind: sent === true ? 'sent' : 'no-answer' };
-  } finally {
-    cancel();
-  }
-}
-
-export async function sendAvatars(
-  run: Run,
-  send: (run: Run, avatarID: string) => ReturnType<Run['writer']['send']>,
-  retryMs = 1000,
-) {
-  let delayMs = Number.POSITIVE_INFINITY;
-  let unanswered = false;
-
-  const avatars = await run.writer.store.readAvatars(run.accountID);
-
-  for (const avatar of avatars) {
-    if (run.signal.aborted) {
-      break;
-    }
-
-    const result = await send(run, avatar.identity.avatarID);
-
-    if (typeof result === 'string') {
-      unanswered = true;
-      delayMs = Math.min(delayMs, retryMs);
-    } else if (result.kind === 'wait') {
-      delayMs = Math.min(delayMs, result.retryAfterMs);
-    } else if (result.kind === 'landed' || result.kind === 'resend') {
-      const remainingLinks = await run.writer.store.readUnsent(avatar.identity.avatarID);
-
-      const next = remainingLinks.length > 0 ? 0 : (result.askAgainMs ?? 60_000);
-
-      delayMs = Math.min(delayMs, next);
-    }
-  }
-
-  return { delayMs: Number.isFinite(delayMs) ? delayMs : 60_000, unanswered };
 }
