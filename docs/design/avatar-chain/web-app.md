@@ -239,9 +239,11 @@ browser calls through the web forwarder to the step 8 services.
    unpaid.
 3. Once proof resumes and the drop is verified, sell it.
 
-In the harness, lose a delivery reply and a sale reply in separate runs. Repeat delivery and sale.
-Expect one XP grant, one drop and one payment. Restart the device on the retained memory store.
-Check that play resumes from the last save. Keep the step 12 delivery checks.
+Run the harness twice. In the first run, lose the delivery reply. Retry delivery. In the second run,
+lose the sale reply. Retry the sale. Expect one XP grant, one drop and one payment per run.
+
+Restart the device on the retained memory store. Check that play resumes from the last save. Keep
+the step 12 delivery checks.
 
 ## Decisions
 

@@ -228,7 +228,7 @@ real code. Write these before the code that needs them:
 - **The replay service does the second run.** The game then settles or holds on one answer.
 - **Each replay run gets 15 seconds for up to two hours of stage time.** The
   [Fly benchmarks](./engine.md#fight-times-on-fly) support both stage limits of 1,000,000 queue
-  entries and 10,000,000 effect calls. If either benchmark takes more than seven seconds, lower the
+  entries and 10,000,000 effect calls. If either benchmark median exceeds seven seconds, lower the
   limit it reached.
 - **The game sends every node record with every entry.** Only a rules file knows which ones an entry
   reads, and the game never runs one. A record is under 100 bytes, so 1,000 nodes add under 100 KB.
