@@ -61,7 +61,9 @@ test('it reports every applicable check on a planted workspace', async () => {
   mkdirSync(join(root, 'modules/online'), { recursive: true });
   mkdirSync(join(root, 'apps/web/src/features/stray'), { recursive: true });
 
-  const child = Bun.spawn([process.execPath, join(import.meta.dir, '../bin/walls.ts')], {
+  const cli = join(import.meta.dir, '../../../testing/foundation/src/walls.ts');
+
+  const child = Bun.spawn([process.execPath, cli], {
     cwd: root,
     stderr: 'pipe',
   });
@@ -100,7 +102,12 @@ function setupTest() {
   const adapters = ['keys-saved', 'sqlite-browser', 'replay-trusting', 'link-worker', 'signer-yes'];
 
   const walls = {
-    core: ['modules/play', 'modules/simulation/rules', 'modules/simulation/stats'],
+    core: [
+      'modules/play',
+      'modules/solo/feature',
+      'modules/simulation/rules',
+      'modules/simulation/stats',
+    ],
     old: [],
     carried: [],
     outside: [],
@@ -131,7 +138,7 @@ function setupTest() {
 
   for (const folder of [
     'modules/online',
-    'modules/solo',
+    'modules/solo/feature/src/registration',
     'apps/web/src/features',
     'apps/web/src/shared',
     'services/features/src',
@@ -156,7 +163,9 @@ function setupTest() {
   }
 
   const run = async (args: ReadonlyArray<string> = ['--write']) => {
-    const child = Bun.spawn([process.execPath, join(import.meta.dir, '../bin/walls.ts'), ...args], {
+    const cli = join(import.meta.dir, '../../../testing/foundation/src/walls.ts');
+
+    const child = Bun.spawn([process.execPath, cli, ...args], {
       cwd: root,
       stderr: 'pipe',
     });

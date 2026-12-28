@@ -225,6 +225,7 @@
         "@vers/game-rendering": "workspace:*",
         "@vers/idle-client": "workspace:*",
         "@vers/idle-core": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/panda-preset": "workspace:*",
         "@vers/product-analytics": "workspace:*",
         "@vers/service-auth": "workspace:*",
@@ -1046,6 +1047,16 @@
         "typescript": "catalog:",
       },
     },
+    "libs/node-grid": {
+      "name": "@vers/node-grid",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/report": {
       "name": "@vers/report",
       "dependencies": {
@@ -1053,6 +1064,7 @@
         "@vers/names": "workspace:*",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1304,6 +1316,7 @@
     "modules/play": {
       "name": "@vers/play",
       "dependencies": {
+        "@opentelemetry/api": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
@@ -1312,12 +1325,15 @@
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/names": "workspace:*",
+        "@vers/node-grid": "workspace:*",
         "@vers/report": "workspace:*",
+        "@vers/rolls": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/stats": "workspace:*",
       },
       "devDependencies": {
+        "@opentelemetry/sdk-metrics": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/sqlite-test": "workspace:*",
@@ -1329,6 +1345,7 @@
       "name": "@vers/replay",
       "dependencies": {
         "@vers/caller": "workspace:*",
+        "@vers/chain": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rules": "workspace:*",
       },
@@ -1664,6 +1681,7 @@
         "@vers/play": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
+        "@vers/stats": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1712,9 +1730,9 @@
     "services/replay": {
       "name": "@vers/service-replay",
       "dependencies": {
-        "@vers/caller": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/replay": "workspace:*",
+        "@vers/stats": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1896,8 +1914,16 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/chain": "workspace:*",
+        "@vers/game-tables": "workspace:*",
+        "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
+        "@vers/rules": "workspace:*",
+        "@vers/rules-file": "workspace:*",
+        "@vers/scripts": "workspace:*",
+        "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
+        "@vers/stats": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
@@ -2038,6 +2064,7 @@
         "@vers/device-disk": "workspace:*",
         "@vers/replay": "workspace:*",
         "@vers/rules": "workspace:*",
+        "@vers/scripts": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -3637,6 +3664,8 @@
     "@vers/mock-services": ["@vers/mock-services@workspace:testing/mock-services"],
 
     "@vers/names": ["@vers/names@workspace:libs/names"],
+
+    "@vers/node-grid": ["@vers/node-grid@workspace:libs/node-grid"],
 
     "@vers/offline": ["@vers/offline@workspace:apps/offline"],
 

@@ -1,0 +1,21 @@
+import { runWalls } from '@vers/scripts/run-walls';
+import { startOnlineExample } from './start-online-example';
+
+let built = false;
+
+process.exitCode = await runWalls(process.argv.slice(2), async () => {
+  if (!built) {
+    const build = Bun.spawn([process.execPath, 'scripts/src/bin/write-game-image.ts'], {
+      stdout: 'inherit',
+      stderr: 'inherit',
+    });
+
+    if ((await build.exited) !== 0) {
+      throw new Error('check 10 — Cannot build the game image for feature examples.');
+    }
+
+    built = true;
+  }
+
+  return startOnlineExample();
+});

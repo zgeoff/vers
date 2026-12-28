@@ -10,6 +10,7 @@ interface OwnerParts {
 }
 
 interface OwnerTransaction<Play> {
+  readonly tx: Tx;
   readonly play: Play;
   readonly ledger: LedgerTransaction;
 }
@@ -67,7 +68,7 @@ export function createOwners<Play>(
           const play =
             cached && cached.untilMs > nowMs ? structuredClone(cached.play) : readPlay(tx, id);
 
-          const owner = { play, ledger };
+          const owner = { tx, play, ledger };
 
           pending.set(id, owner);
 

@@ -3,13 +3,15 @@ import type { CallingService, Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { z } from 'zod';
+import { handleFight } from './calls/handle-fight';
 import { handleLedger } from './calls/handle-ledger';
 import { handlePlayer } from './calls/handle-player';
+import { handleReplay } from './calls/handle-replay';
 import { requestTrace } from './calls/request-trace';
-import { accountReply } from './create-service-request';
+import { accountReply, reportReply } from './create-service-request';
 import type { Boot } from './types';
 
-export function createHTTPLink(boot: Boot) {
+export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray<string> }) {
   const settings = boot.settings;
   const service = settings.service;
   let url: URL | undefined;
@@ -19,6 +21,7 @@ export function createHTTPLink(boot: Boot) {
       const health = { service, release: settings.release, startedAtMs: boot.clock.now() };
 
       const server = Bun.serve({
+        ...(service === 'replay' ? { idleTimeout: 40 } : {}),
         hostname: boot.hostname ?? '::',
         port: settings.port,
         fetch: (request) => {
@@ -61,12 +64,41 @@ export function createHTTPLink(boot: Boot) {
               return new Response(null, { status: 403 });
             }
 
+            if (service === 'replay') {
+              return path === '/services/play'
+                ? handleFight(calls, request, boot.statNames ?? [])
+                : handleReplay(calls, request);
+            }
+
             if (service === 'keys') {
               return readKey(calls, path.slice(10), request);
             }
 
             if (service === 'accounts') {
               return readSession(calls, request);
+            }
+
+            if (service === 'game' && path === '/services/readReports') {
+              const body: unknown = await request.json().catch(() => null);
+
+              const args = z
+                .tuple([z.int().nonnegative(), z.int().positive().max(500)])
+                .safeParse(body);
+
+              if (!args.success) {
+                return new Response(null, { status: 400 });
+              }
+
+              const readReports = z.function({
+                input: [z.int(), z.int()],
+                output: z.promise(reportReply),
+              });
+
+              const handlers = z.object({ services: z.object({ readReports }) }).parse(calls);
+
+              const reports = await handlers.services.readReports(...args.data);
+
+              return Response.json(reports);
             }
 
             if (service === 'game' && path === '/services/readAccountID') {

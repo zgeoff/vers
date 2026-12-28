@@ -108,13 +108,15 @@ interface AccountsParts {
 declare function startReplay(parts: ReplayParts): Promise<RunningService>;
 interface ReplayParts {
   readonly link: Link<Replay>;
-  readonly threads: number; // at most this many fights at once
+  readonly threads: number; // fights and chain checks share this limit
   readonly openThread: () => FightThread; // the adapter is fight-thread-bun
   readonly clock: Clock;
 }
 interface FightThread {
   readonly play: (fight: FightToReplay) => Promise<Proof>; // one at a time
-  readonly end: () => void; // also in the middle of a fight
+  readonly playChains: Replay['playChains'];
+  // End the thread even during a fight. Release the slot only after the thread exits.
+  readonly end: () => Promise<void>;
 }
 
 // modules/keys

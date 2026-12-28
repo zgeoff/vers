@@ -1,1 +1,1 @@
-export type FigureName = 'fight/kills';
+export type FigureName = 'fight/kills' | 'play/xp';

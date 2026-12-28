@@ -73,6 +73,38 @@ const engines =
     : ['compiled', 'bare', 'chromium', 'firefox', 'webkit', 'hermes-013', 'hermes-v1'];
 
 for (const engine of engines) {
+  if (engine === 'service' || engine === 'service-deadlines') {
+    await runCommand(['bun', resolve(root, 'scripts/src/bin/write-game-image.ts')]);
+
+    const binary = resolve(directory, 'replay-service');
+
+    await runCommand([
+      'bun',
+      'build',
+      '--compile',
+      '--entry-naming',
+      '[name].[ext]',
+      resolve(root, 'services/replay/src/main.ts'),
+      resolve(root, 'services/replay/src/replay-worker.ts'),
+      resolve(root, 'adapters/link-http/src/watch.ts'),
+      '--outfile',
+      binary,
+    ]);
+
+    await runCommand([
+      'bun',
+      resolve(root, 'testing/foundation/src/check-replay.ts'),
+      binary,
+      path,
+      file.hash,
+      recorded,
+      engine,
+    ]);
+
+    console.log('Compiled replay service matched');
+    continue;
+  }
+
   if (engine === '--record' || engine === 'bun') {
     continue;
   }

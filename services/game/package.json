@@ -6,6 +6,7 @@
     ".": "./src/main.ts"
   },
   "scripts": {
+    "codegen": "bun ../../scripts/src/bin/write-game-image.ts",
     "test": "bun test --randomize"
   },
   "dependencies": {
@@ -13,7 +14,8 @@
     "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/sqlite": "workspace:*",
-    "@vers/sqlite-bun": "workspace:*"
+    "@vers/sqlite-bun": "workspace:*",
+    "@vers/stats": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

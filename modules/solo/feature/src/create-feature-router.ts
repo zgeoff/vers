@@ -3,7 +3,10 @@ import { NoReplyError } from '@vers/caller';
 import { recordFeatureCall } from './record-feature-call';
 import type { FeatureCalls, FeaturesParts } from './types';
 
-export function createFeatureRouter(parts: Omit<FeaturesParts, 'link'>): FeatureCalls {
+export function createFeatureRouter(
+  parts: Omit<FeaturesParts, 'link'>,
+  register?: (instance: ReturnType<FeaturesParts['features'][number]['create']>) => void,
+): FeatureCalls {
   const clock = parts.clock;
   const game = parts.game;
 
@@ -16,6 +19,12 @@ export function createFeatureRouter(parts: Omit<FeaturesParts, 'link'>): Feature
         ] as const,
     ),
   );
+
+  if (register) {
+    for (const instance of features.values()) {
+      register(instance);
+    }
+  }
 
   const owners = new Map<string, string>();
 

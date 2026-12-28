@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
+import type { createReportReader } from './create-report-reader';
 import type { Feature, FeatureContract, FeatureDeps, InputOf, ListedFeature } from './types';
+
+type Instance = ReturnType<ListedFeature['create']>;
+
+export const reportSubscriptions = new WeakMap<
+  Instance,
+  (reader: ReturnType<typeof createReportReader>) => () => number
+>();
 
 export function listFeature<const ID extends string, Row, Contract extends FeatureContract>(
   folder: ID,
@@ -15,7 +23,7 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
         throw new Error('Feature ID must match its folder');
       }
 
-      return {
+      const instance: Instance = {
         names: Object.keys(feature.contract),
         serve: async (_player, sent, goods, readCompletion) => {
           const call = feature.calls[sent.name];
@@ -49,6 +57,20 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
           return { kind: 'answered', answer: z.json().parse(output.parse(answer)) };
         },
       };
+
+      const onReport = feature.onReport;
+
+      if (onReport) {
+        reportSubscriptions.set(instance, (reader) =>
+          reader.register({
+            id: feature.id,
+            rowSchema: feature.rowSchema,
+            onReport,
+          }),
+        );
+      }
+
+      return instance;
     },
   };
 }

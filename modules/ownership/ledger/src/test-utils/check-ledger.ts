@@ -72,7 +72,7 @@ function runSequence(
     const listing = held[draw.hold % held.length];
     const action = step < 2 ? 0 : draw.action;
     const sale = action === 4 || action === 5 || action === 6;
-    const fallback = () => (draw.market ? 'market' : 'shop');
+    const fallback = () => (draw.market ? 'market' : 'ledger-fixture');
     const feature = sale && listing && draw.ownListing ? listing.feature : fallback();
     const itemID = sale ? (listing?.itemID ?? 'none') : (chosen?.item.id ?? 'none');
     const owner = sale ? (listing?.owner.avatarID ?? 'ada') : (chosen?.owner ?? 'ada');

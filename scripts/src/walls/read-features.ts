@@ -105,3 +105,10 @@ export async function readPreviousFaucets() {
     .object({ faucets: z.record(z.string(), z.unknown()), retired: z.array(z.string()) })
     .parse(data);
 }
+
+export async function readFeatureExamples(folder: string) {
+  const file = resolve(folder, 'src/examples.ts');
+  const source: unknown = existsSync(file) ? await import(file) : {};
+
+  return z.object({ examples: z.unknown().optional() }).parse(source).examples;
+}

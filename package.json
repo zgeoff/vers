@@ -191,7 +191,7 @@
     "rules:record": "bun testing/rules-file/src/run-matrix.ts --record && oxfmt modules/simulation/rules/chains/results.json",
     "rules:check": "bun testing/rules-file/src/run-matrix.ts",
     "rules:portable": "tsc -p modules/simulation/tsconfig.portable.json",
-    "walls": "bun scripts/src/bin/walls.ts",
+    "walls": "bun testing/foundation/src/walls.ts",
     "boundaries": "turbo boundaries",
     "deadcode": "bash scripts/run-knip.sh",
     "lint": "oxlint",

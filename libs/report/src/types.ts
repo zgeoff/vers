@@ -7,11 +7,17 @@ export interface Report {
   readonly avatarID: AvatarID;
   readonly number: number;
   readonly playedAtMs: number;
-  readonly figures: ReadonlyArray<Figure>;
+  readonly figures: ReadonlyArray<StoredFigure>;
   readonly worn: ReadonlyArray<Worn>;
 }
 
 export interface Figure {
+  readonly name: Exclude<FigureName, 'play/xp'>;
+  readonly subject: string;
+  readonly amount: number;
+}
+
+interface StoredFigure {
   readonly name: FigureName;
   readonly subject: string;
   readonly amount: number;

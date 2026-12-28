@@ -6,9 +6,9 @@
     ".": "./src/main.ts"
   },
   "dependencies": {
-    "@vers/caller": "workspace:*",
     "@vers/link-http": "workspace:*",
-    "@vers/replay": "workspace:*"
+    "@vers/replay": "workspace:*",
+    "@vers/stats": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

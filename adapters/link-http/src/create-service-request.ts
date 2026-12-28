@@ -7,6 +7,8 @@ import {
   createCompletionReader,
   createLedgerClient,
 } from './calls/create-ledger-client';
+import { buildFightArgs, readProof } from './calls/handle-fight';
+import { readChainsReply } from './calls/handle-replay';
 import { requestTrace } from './calls/request-trace';
 import type { Boot } from './types';
 
@@ -65,11 +67,38 @@ interface KeyCalls {
   readNodeKey: (avatarID: string, nodeID: string) => Promise<KeyAnswer>;
 }
 
+const reportFigure = z.strictObject({
+  name: z.enum(['fight/kills', 'play/xp']),
+  amount: z.int().nonnegative(),
+  subject: z.string(),
+});
+
+const playReport = z.strictObject({
+  stream: z.literal('play'),
+  number: z.int().positive(),
+  avatarID: z.string().min(1),
+  playedAtMs: z.int().nonnegative(),
+  worn: z.tuple([]),
+  figures: z.array(reportFigure).min(1).max(200),
+});
+
+export const reportReply = z.strictObject({
+  kind: z.literal('reports'),
+  last: z.int().nonnegative(),
+  reports: z.array(playReport).max(500),
+});
+
 export const accountReply = z.union([
   z.strictObject({ kind: z.literal('found'), accountID: z.string().min(1) }),
   z.strictObject({ kind: z.literal('not-found') }),
   z.strictObject({ kind: z.literal('unknown') }),
 ]);
+
+export function createPeerCall(
+  boot: Boot,
+  to: 'game',
+  call: 'readReports',
+): (after: number, limit: number) => Promise<Unknown | z.infer<typeof reportReply>>;
 
 export function createPeerCall<Stat extends string>(
   boot: Boot,
@@ -109,15 +138,54 @@ export function createPeerCall(
   call: 'readSession',
 ): (sessionID: string) => Promise<Unknown | { kind: 'live' | 'ended' }>;
 
+export function createPeerCall<Name extends string>(
+  boot: Boot,
+  to: 'replay',
+  call: 'play',
+  statNames: ReadonlyArray<Name>,
+): (...args: Array<unknown>) => Promise<ReturnType<typeof readProof<Name>>>;
+
 export function createPeerCall(
   boot: Boot,
-  to: Exclude<Peer, 'keys' | 'accounts'>,
+  to: 'replay',
+  call: 'playChains',
+): (...args: Array<unknown>) => Promise<ReturnType<typeof readChainsReply>>;
+
+export function createPeerCall(
+  boot: Boot,
+  to: 'game',
   call: string,
 ): (...args: Array<unknown>) => Promise<Unknown>;
 
 export function createPeerCall(boot: Boot, to: Peer, call: string, names?: ReadonlyArray<string>) {
+  if (to === 'replay' && call === 'play' && names) {
+    return async (...args: Array<unknown>) => {
+      const body = await sendCall(boot, to, call, buildFightArgs(args));
+
+      return readProof(body, names);
+    };
+  }
+
+  if (to === 'replay' && call === 'playChains') {
+    return async (...args: Array<unknown>) => {
+      const body = await sendCall(boot, to, call, args);
+
+      return readChainsReply(body);
+    };
+  }
+
   if (to === 'game') {
     const send = (args: ReadonlyArray<unknown>) => sendCall(boot, to, call, args);
+
+    if (call === 'readReports') {
+      return async (after: number, limit: number) => {
+        const reply = await send([after, limit]);
+
+        const parsed = reportReply.safeParse(reply);
+
+        return parsed.success ? parsed.data : { kind: 'unknown' };
+      };
+    }
 
     if (call === 'openLedger' && names) {
       return createLedgerClient(send, names);

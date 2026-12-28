@@ -46,11 +46,15 @@ interface Report {
   readonly avatarID: AvatarID;
   readonly number: number; // 1, 2, 3… for each stream and avatar, with no gap
   readonly playedAtMs: number;
-  readonly figures: ReadonlyArray<Figure>; // 1 to 200, including settled XP on play reports
+  readonly figures: ReadonlyArray<StoredFigure>; // 1 to 200, including settled XP on play reports
   readonly worn: ReadonlyArray<Worn>; // what the stage was opened with
 }
 
-interface Figure {
+interface Figure extends StoredFigure {
+  readonly name: Exclude<FigureName, 'play/xp'>;
+}
+
+interface StoredFigure {
   readonly name: FigureName; // 'fight/kills'. A generated list, so a misspelt one won't compile
   readonly subject: string; // what was counted, such as the kind of enemy. '' when there is one thing
   readonly amount: number; // a whole number from 0 up
@@ -69,17 +73,6 @@ type OwnFigure<ID extends string> = Figure & { readonly name: `${ID}/${string}` 
 A figure records one number. A quest adds kills across reports. The XP board keeps the latest total.
 
 ### Writing one
-
-```ts
-// modules/play. Used in the transaction that settles the entry that closed a stage
-interface ReportsTransaction {
-  readonly add: (settled: {
-    readonly entry: PlayedEntry;
-    readonly figures: ReadonlyArray<Figure>; // 0 to 199 from the proof, already grouped
-    readonly worn: ReadonlyArray<Worn>; // from the last settled state before the close
-  }) => void;
-}
-```
 
 A feature sends one with `sendReport`, inside `onReport`. The kit gives it the feature's folder as
 its `stream` and the next `number`, and copies `avatarID`, `playedAtMs` and `worn` from the report
@@ -174,6 +167,8 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 **Keeping:**
 
 - The kit removes a report from `feature_reports` once every feature's cursor has passed it.
+- If a feature pauses `onReport`, its cursor keeps unread reports until the handler returns. Remove
+  the cursor only when the feature is off the list and its name is recorded as retired.
 - The game removes a report that is over 30 days old, once a call to `readReports` in the same run
   has asked for what comes after it.
 - Restart the board from its saved rows and cursor. Like any new feature, a fresh board starts at
