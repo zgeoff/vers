@@ -2,7 +2,7 @@
 preload = [
   "@zgeoff/testing/preload",
   "@zgeoff/bun-test-extended",
-  "./reset-zustand-stores.ts",
+  "./src/test-utils/reset-zustand-stores.ts",
   "./src/mocks/network.ts",
   "./test-setup.ts",
 ]

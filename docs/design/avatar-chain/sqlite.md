@@ -348,46 +348,47 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 
 ## Build steps
 
-1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters and the suite, with the
-   `process` table alone. This step comes with the services, which open their files with
-   `libs/sqlite`. Playwright's WebKit needs its container image in CI.
-2. **Run the [SQLite trials](../../runbooks/sqlite-trials.md).** Record results here. We still need
-   forced write times and 20 Machine kills on a Fly volume, plus Safari results on iPhone and Mac.
-3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
-4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
-   page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
-   that reopening the original save resumes the device's play.
+1. Build `libs/sqlite`, both adapters and the suite alongside the services. Start with only the
+   `process` table. Use Playwright's container image for WebKit in CI.
+2. Run the [Safari trials](../../runbooks/sqlite-trials.md#safari-on-mac-and-iphone). Follow the
+   [step 3 gate and exception](./architecture.md#bring-the-game-into-vers).
+3. Add the tables packages, row type generator and stale type check.
+4. Build the offline save on a plain page. In step 9, load a copy with
+   [shared takeover](./change-device.md#build-steps). Reopen the original to verify play resumes.
 
 ## Designer's calls and assumptions
 
-- **Kysely writes the SQL and never runs it.** Its own way to run a query waits, so requests would
-  mix inside one transaction. `@zgeoff/kysely-bun-sqlite` waits in the same way, so vers doesn't use
-  it.
-- **Each file has one package of tables, apart from the modules.** A file has one numbered list of
-  migrations, and several modules keep tables in it.
-- **`save.db` stands apart from `game.db`.** A table for the loot key in `game.db` would exist
-  online too, where the game must never hold a root.
-- **A migration never changes the only copy of an offline save.** Nobody else can repair it. A
-  server's file is migrated in place, because its copies can be restored.
-- **Assumes the storage holds in real Safari.** The opener, WAL, the lock between two tabs, a copy
-  to a second folder and a kill during saves all passed in Playwright's Chromium 159, Firefox 159
-  and WebKit 27.2 on Linux. SQLite lists Safari from 16.4. Step 2 checks it. If it fails,
-  [the architecture page](./architecture.md) is wrong, and the owner decides.
-- **Assumes a forced save is fast enough.** It took 5 to 8 ms in Bun and 9 to 11 ms in the browsers,
-  on one desktop PC. If a Fly volume takes more than 20 ms, owners share one commit between the
-  requests that wait, behind the same `run`.
-- **Linux imp only.** After 20 process kills in Bun 1.5.0, all 2,000 acknowledged saves survived
-  with no partial saves. Forced writes took 0.632 ms at the median, 1.888 ms at p95 and 28.647 ms at
-  most. Two exceeded 20 ms. Playwright simulated the background interval.
+- Kysely only writes SQL. Its executor and `@zgeoff/kysely-bun-sqlite` wait and could mix requests.
+- Keep the offline loot key in `save.db` because online `game.db` must never hold a root.
+- Only servers can restore backups, so migrate their files in place and offline saves on copies.
+- SQLite lists Safari from 16.4. If trials fail, the owner decides how to fix
+  [vers](./architecture.md).
+- Linux Playwright simulated backgrounding. Chromium 159, Firefox 159 and WebKit 27.2 passed
+  opening, WAL, two-tab locking, folder copy and recovery after a kill during saves.
+- On Linux, 20 process kills left all 2,000 acknowledged saves intact with no partial saves. Bun
+  1.5.0 writes took 0.632 ms median, 1.888 ms p95 and 28.647 ms maximum. Two exceeded 20 ms.
+
+### Fly volume
+
+Keep one commit per save unless a forced write exceeds 20 ms on Fly. Then owners share one commit
+across waiting requests behind the same `run`.
+
+The [trials](../../runbooks/sqlite-trials.md#fly-volume) used 40 distinct IDs on 2026-12-28 UTC at
+`42f2059e` in Sydney (`syd`). Bun 1.5.0 used WAL and FULL sync on one shared CPU, 256 MiB RAM and a
+dedicated encrypted 1 GB volume. All kills interrupted save 101 after one insert. Each database
+reopened on that volume with 100 acknowledged saves, neither row of save 101 and a passing
+`quick_check`. Each row covers 2,000 forced writes through commit (nearest-rank percentiles).
+
+| Kill                        | Median   | p95      | Maximum   | Above 20 ms |
+| --------------------------- | -------- | -------- | --------- | ----------- |
+| 20 processes (`SIGKILL`)    | 0.653 ms | 2.388 ms | 16.030 ms | 0           |
+| 20 Machine kills (exit 137) | 0.639 ms | 2.599 ms | 6.955 ms  | 0           |
 
 ## Accepted risks
 
-- **A tab that the phone has put to sleep still holds the lock.** The player sees that another tab
-  plays, and closes it.
-- **An update needs room for a second copy of the save.** The player sees that there is no room, can
-  download the save, and plays on once there is some.
-- **A dead disk on a server loses about the last second,** as
-  [the architecture page](./architecture.md#accepted-risks) accepts.
+- A sleeping tab holds the lock. The player sees the other tab notice and closes that tab.
+- Updates need space for a copy. If space runs out, the player can download the save and free space.
+- A [server disk failure](./architecture.md#accepted-risks) loses about a second of writes.
 
 ## Builder decides
 
@@ -396,5 +397,4 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 
 ## Out of scope
 
-- Copies of the servers' files and the restore, the offline game's updates, and how a feature stores
-  its rows. Each has a design of its own.
+- Server backups and restores, offline updates and feature storage have separate designs.

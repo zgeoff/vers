@@ -12,6 +12,7 @@ import invariant from 'tiny-invariant';
 import { SimulatedClock } from 'xstate';
 import { network } from '../../mocks/network';
 import { withRequestContext } from '../../test-utils/with-request-context';
+import { runLogout } from '../auth/run-logout';
 import { sendRPCRequest } from './send-rpc-request';
 
 test('it rewrites the proxied path from /api/rpc/<service> to /rpc on the service origin', async () => {
@@ -402,6 +403,104 @@ test('it answers a superseded session itself, marking the response so the caller
   expect(body).toMatchObject({
     json: { code: 'UNAUTHORIZED', data: { reason: 'missing-session' }, defined: true },
   });
+});
+
+test("it marks every later call from the superseded browser, so the worker hears it after the page's own call", async () => {
+  const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
+
+  network.use(http.post('http://localhost:3006/rpc/trackActivityProgress', resolver));
+
+  const userID = createId();
+
+  const accessToken = await createTestAccessToken(userID);
+
+  const pageCall = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          accessToken,
+          refreshToken: 'refresh-1',
+          sessionID: 'session-evicted-by-a-takeover',
+          userID,
+        },
+      },
+    },
+    () =>
+      sendRPCRequest(
+        new Request('http://app.test/api/rpc/avatar/getAvatars', { method: 'POST' }),
+        'avatar',
+      ),
+  );
+
+  const cookieAfterPageCall = pageCall.cookies['en_session'];
+
+  invariant(cookieAfterPageCall !== undefined, 'the superseded answer leaves a cookie behind');
+
+  const workerCall = await withRequestContext(
+    { cookies: { en_session: cookieAfterPageCall } },
+    () =>
+      sendRPCRequest(
+        new Request('http://app.test/api/rpc/activity/trackActivityProgress', { method: 'POST' }),
+        'activity',
+      ),
+  );
+
+  expect(workerCall.value.status).toBe(401);
+  expect(workerCall.value.headers.get('x-session-superseded')).toBe('1');
+  expect(resolver).not.toHaveBeenCalled();
+});
+
+test('it marks no takeover after a local sign-out, even when a call sent before it answers last', async () => {
+  const resolver = mock<HttpResponseResolver>(() =>
+    HttpResponse.json({ json: { code: 'UNAUTHORIZED', defined: false } }, { status: 401 }),
+  );
+
+  network.use(http.post('http://localhost:3006/rpc/trackActivityProgress', resolver));
+
+  const session = await db.sessionCollection.create({});
+  const accessToken = await createTestAccessToken(session.userID);
+
+  const signedInCookie = {
+    accessToken,
+    refreshToken: 'refresh-1',
+    sessionID: session.id,
+    userID: session.userID,
+  };
+
+  const signOut = await withRequestContext(
+    { cookies: { en_session: signedInCookie } },
+    async () => {
+      await expect(runLogout({ deleteSession: true })).rejects.toMatchObject({
+        options: { href: '/' },
+      });
+    },
+  );
+
+  // another tab's call left before the sign-out, so it carries the old cookie and finds the row gone
+  const lateTabCall = await withRequestContext({ cookies: { en_session: signedInCookie } }, () =>
+    sendRPCRequest(
+      new Request('http://app.test/api/rpc/avatar/getAvatars', { method: 'POST' }),
+      'avatar',
+    ),
+  );
+
+  const signedOutRecord = signOut.cookies['en_signed_out'];
+  const cookieAfterLateCall = lateTabCall.cookies['en_session'];
+
+  invariant(signedOutRecord !== undefined, 'the sign-out leaves its record');
+  invariant(cookieAfterLateCall !== undefined, 'the late answer lands after the sign-out');
+
+  const workerCall = await withRequestContext(
+    { cookies: { en_session: cookieAfterLateCall, en_signed_out: signedOutRecord } },
+    () =>
+      sendRPCRequest(
+        new Request('http://app.test/api/rpc/activity/trackActivityProgress', { method: 'POST' }),
+        'activity',
+      ),
+  );
+
+  expect(workerCall.value.headers.get('x-session-superseded')).toBeNull();
+  expect(workerCall.cookies['en_session']).toBeUndefined();
 });
 
 test('it forwards a call whose session reached its own expiry, leaving the offline work alone', async () => {

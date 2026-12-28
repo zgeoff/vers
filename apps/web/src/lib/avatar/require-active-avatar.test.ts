@@ -56,5 +56,6 @@ test('it signs the caller out and redirects to login when another device took th
     },
   );
 
-  expect(outcome.value).toStrictEqual({});
+  // the tokens are gone, and the takeover's marker stays for the worker to hear on its next call
+  expect(outcome.value).toStrictEqual({ supersededSessionID: signedIn.sessionID });
 });
