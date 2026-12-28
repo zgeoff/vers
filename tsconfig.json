@@ -26,6 +26,7 @@
     "testing/client-test-utils",
     "testing/load-harness",
     "testing/mock-services",
+    "testing/ledger-checks/src/ledger-worker.ts",
     "testing/sqlite-test/src/sqlite-worker.ts",
     "testing/sqlite-test/src/browser",
     "testing/play-simulator"

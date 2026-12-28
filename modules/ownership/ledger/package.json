@@ -5,14 +5,27 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
   "dependencies": {
+    "@opentelemetry/api": "catalog:",
     "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/game-tables": "workspace:*",
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/names": "workspace:*",
-    "@vers/report": "workspace:*"
+    "@vers/report": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"
   }
 }

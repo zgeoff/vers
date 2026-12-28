@@ -1,0 +1,30 @@
+{
+  "name": "@vers/ledger-checks",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/check-ledger.ts"
+  },
+  "scripts": {
+    "trial": "bun src/run-browser.ts",
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/canonical-json": "workspace:*",
+    "@vers/game-tables": "workspace:*",
+    "@vers/ledger": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-browser": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
+    "fast-check": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}
