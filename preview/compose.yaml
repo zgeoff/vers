@@ -1,3 +1,5 @@
+name: vers-local
+
 x-preview:
   port: 8080
   health: /health
@@ -7,8 +9,32 @@ services:
     build:
       context: ..
       dockerfile: preview/Dockerfile
-    ports: ['127.0.0.1:8080:8080']
+    # Stickybeak passes --project-name preview and both variables. Unset either locally.
+    ports: ['${PREVIEW_URL:+${PREVIEW_COMMIT:+0.0.0.0:}}8080:8080']
+    command:
+      - bun
+      - -e
+      - |
+        import { isIP } from 'node:net';
+        if (Bun.env.PREVIEW_PROJECT) {
+          const url = new URL(Bun.env.PREVIEW_URL);
+          const host = url.hostname;
+          if (Bun.env.PREVIEW_PROJECT !== 'preview' || url.protocol !== 'https:' ||
+              !host.includes('.') || host.endsWith('.') || host.endsWith('.localhost') || isIP(host)) {
+            console.error('Refusing public preview. Unset PREVIEW_URL or PREVIEW_COMMIT for loopback.');
+            process.exit(1);
+          }
+          console.warn('Hosted preview publishing on all IPv4 interfaces at port 8080.');
+        }
+        await import('./serve-fight-preview.ts');
     environment:
+      PREVIEW_PROJECT:
+        ${PREVIEW_URL:+${PREVIEW_COMMIT:+${COMPOSE_PROJECT_NAME:?Missing project name}}}
       PREVIEW_CONTAINER: '1'
       PREVIEW_URL: ${PREVIEW_URL:-http://127.0.0.1:8080}
       PREVIEW_COMMIT: ${PREVIEW_COMMIT:-local}
+
+networks:
+  default:
+    driver_opts:
+      com.docker.network.bridge.host_binding_ipv4: 127.0.0.1
