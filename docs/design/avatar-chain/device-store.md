@@ -36,6 +36,12 @@ await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → { kin
 
 declare function createMemoryPlayStore(): PlayStore;
 
+// onClosed is called once, when the connection ends and the owner didn't close it
+declare function openBrowserPlayStore(
+  name: string,
+  onClosed: (reason: 'lost' | 'replaced') => void,
+): Promise<{ readonly store: PlayStore; readonly close: () => void }>;
+
 interface PlayStore {
   readonly writePaid: (input: PaidWrite) => Promise<StoreAnswer>;
   readonly writeAbsence: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
@@ -337,6 +343,20 @@ the write and a second opening before settlement.
   completely offline game takes `playDatabase` from [its save](./offline-game.md#the-save), because
   a loaded save needs a fresh one.
 
+### When the connection ends
+
+A browser store that closes stays closed. Every later write answers `cannot-save`, and every read
+fails. The store never opens itself again and never repeats a write.
+
+- `replaced`: another page is upgrading or deleting the database. The adapter closes at once, so the
+  other page doesn't wait. A write under way still finishes. Stop the device and ask the player to
+  reload, because an older build can't open the newer database.
+- `lost`: the browser ended the connection, such as when the player clears the site's data. A write
+  under way answers `cannot-save`, though it may have been saved. Never send that write again. Stop
+  the device, then open one new store under the [writer lock](./device.md#the-ports) with a fresh
+  sign-in, and go on from what it holds. When that store doesn't open or is lost too, ask the player
+  to reload.
+
 ### Opening saved play
 
 - Keep `PLAY_FORMAT` with the stored play. Under the [writer lock](./device.md#the-ports), check
@@ -368,7 +388,10 @@ adapters, and Playwright with real IndexedDB in Chromium, Firefox and WebKit. Co
 - a clock that goes back during a save: every time moves once;
 - steps read back after a reopen, sent ones included;
 - a full disk, which answers `cannot-save` and changes nothing;
-- the browser killed in mid-write, in Playwright alone.
+- the browser killed in mid-write, in Playwright's Chromium alone. Playwright gives a test no
+  process handle on a browser that keeps its profile, and the launcher that gets one is unproven in
+  Firefox and doesn't fit WebKit, which starts through a script of its own. Check both by hand
+  before players' data is saved there.
 
 Open a populated store and check each case:
 

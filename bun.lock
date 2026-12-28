@@ -38,6 +38,17 @@
         "zod": "catalog:",
       },
     },
+    "adapters/device-browser": {
+      "name": "@vers/device-browser",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "idb": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "adapters/device-disk": {
       "name": "@vers/device-disk",
       "dependencies": {
@@ -3673,6 +3684,8 @@
     "@vers/design-system": ["@vers/design-system@workspace:libs/design/design-system"],
 
     "@vers/device": ["@vers/device@workspace:modules/device"],
+
+    "@vers/device-browser": ["@vers/device-browser@workspace:adapters/device-browser"],
 
     "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
 

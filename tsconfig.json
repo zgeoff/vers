@@ -15,6 +15,7 @@
     // browser code, which tsconfig.web.json checks
     "apps/web",
     "apps/offline",
+    "adapters/device-browser",
     "adapters/link-worker",
     "adapters/sqlite-browser",
     "libs/core/email",
