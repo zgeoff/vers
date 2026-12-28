@@ -83,11 +83,11 @@ export type GameAnswer<Value> =
   | { readonly kind: 'not-found' }
   | { readonly kind: 'session-expired' };
 
-export interface WriterLock {
+interface WriterLock {
   readonly runAsWriter: (signal: AbortSignal, run: () => Promise<void>) => Promise<void>;
 }
 
-export interface SessionSource {
+interface SessionSource {
   readonly readSession: () => Promise<{
     accountID: string;
     deviceID: string;
@@ -95,17 +95,17 @@ export interface SessionSource {
   } | null>;
 }
 
-export interface WakeSource {
+interface WakeSource {
   readonly subscribe: (onWake: () => void) => () => void;
 }
 
-export interface ScreenFeed {
+interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void;
   readonly publishFrame: (avatarID: string, frame: StageSnapshot) => void;
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 
-export interface FaultReporter {
+interface FaultReporter {
   readonly recordFault: (fault: DeviceFault) => void;
 }
 
@@ -113,7 +113,7 @@ export type DeviceFault =
   | { readonly kind: 'cannot-save'; readonly cause: unknown }
   | { readonly kind: 'step-differs'; readonly openEntryID: string; readonly version: number };
 
-export interface AppUpdater {
+interface AppUpdater {
   readonly requestUpdate: () => void;
 }
 
@@ -375,7 +375,7 @@ export type LoadedRules =
   | { readonly kind: 'loaded'; readonly rules: Rules }
   | { readonly kind: 'not-here' };
 
-export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 export type Account = Mutable<SavedAccount>;
 
