@@ -1440,9 +1440,13 @@ test.skipIf(slow)('it refuses new starts during update and waits for a paid tip'
   const stopped = await Promise.allSettled([world.stop()]);
   const updated = await finished;
 
-  const failures: Array<unknown> = [...checked, ...updated, ...stopped].flatMap((result) =>
-    result.status === 'rejected' ? [result.reason] : [],
-  );
+  const failures: Array<unknown> = [];
+
+  for (const result of [...checked, ...updated, ...stopped]) {
+    if (result.status === 'rejected') {
+      failures.push(result.reason);
+    }
+  }
 
   if (failures.length > 0) {
     const [first] = failures;
