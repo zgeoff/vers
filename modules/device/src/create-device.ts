@@ -1,5 +1,6 @@
 import { createDeviceWriter } from './create-device-writer';
-import { sendAll, sendAvatars } from './delivery/send-all';
+import { sendAll } from './delivery/send-all';
+import { sendAvatars } from './delivery/send-avatars';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
@@ -153,23 +154,21 @@ export function createDevice(ports: PlayPorts): Device {
       run.catchUpFrom = null;
     }
 
-    const result = await Promise.race([
-      playStage({
-        clockSeenMs: account.clockSeenMs,
-        deviceID: run.deviceID,
-        signInNumber: account.signInNumber,
-        ports: { ...ports, store },
-        avatar,
-        action,
-        nowMs,
-        finishing: run.finishing,
-        current: () => current(run) && available(),
-      }),
-      run.stopped,
-    ]);
+    const result = await playStage({
+      stopped: run.stopped,
+      clockSeenMs: account.clockSeenMs,
+      deviceID: run.deviceID,
+      signInNumber: account.signInNumber,
+      ports: { ...ports, store },
+      avatar,
+      action,
+      nowMs,
+      finishing: run.finishing,
+      current: () => current(run) && available(),
+    });
 
-    if (!result || !current(run) || !available()) {
-      return { kind: 'refused', reason: 'signed-out' };
+    if (!current(run) || !available()) {
+      return result.kind === 'written' ? result : { kind: 'refused', reason: 'signed-out' };
     }
 
     if (result.kind === 'moved') {
@@ -183,7 +182,9 @@ export function createDevice(ports: PlayPorts): Device {
     if (result.kind === 'refused' && result.reason === 'update-needed') {
       ports.app.requestUpdate();
 
-      publish(run, { kind: 'stopped', reason: 'update-needed' });
+      if (!avatar.play.openStage) {
+        publish(run, { kind: 'stopped', reason: 'update-needed' });
+      }
     } else if (result.kind === 'stopped') {
       ports.faults.recordFault({ kind: 'cannot-save', cause: result });
 

@@ -443,3 +443,36 @@ test('it times out after fifteen seconds including the queued save without sendi
   expect(links).toHaveLength(1);
   expect(requests).toBe(0);
 });
+
+test('it rechecks a prefix confirmed by background delivery during a flush', async () => {
+  const ctx = setupTest();
+
+  const id = await ctx.seed();
+
+  const run: Run = {
+    ...ctx.session,
+    writer: ctx.writer,
+    signal: new AbortController().signal,
+    network: Promise.resolve(),
+    catchUpFrom: null,
+    stopped: Promise.withResolvers<void>().promise,
+    finishing: false,
+    wake: () => {},
+    notify: () => {},
+  };
+
+  const result = await sendAll(
+    run,
+    { now: () => 5, sleep: () => Promise.resolve(), schedule: () => () => {} },
+    () => Promise.resolve({ kind: 'idle' }),
+    async () => {
+      await ctx.writer.send('a', (input) =>
+        Promise.resolve({ ...ctx.reply, lastStoredID: id, planNumber: input.plan?.number ?? 0 }),
+      );
+
+      return { kind: 'landed', confirmed: [], askAgainMs: null };
+    },
+  );
+
+  expect(result.kind).toBe('sent');
+});

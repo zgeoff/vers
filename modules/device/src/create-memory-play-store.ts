@@ -1,10 +1,11 @@
 import { collectRows } from './collect-rows';
 import { collectUnsent } from './store/collect-unsent';
 import { countLost } from './store/count-lost';
-import { hasStored, removeSent } from './store/has-stored';
+import { hasStored } from './store/has-stored';
 import { keepClose } from './store/keep-close';
 import { matches } from './store/matches';
 import { readAvatar } from './store/read-avatar';
+import { removeSent } from './store/remove-sent';
 import { shiftClock } from './store/shift-clock';
 import { updateClose } from './store/update-close';
 import { writeBase } from './store/write-base';
@@ -160,24 +161,22 @@ export function createMemoryPlayStore() {
 
           const summary = row.avatar.summary;
           const previous = summary.absence;
+          const play = row.avatar.play;
+
+          const reachedMs =
+            play.playedUntilMs + (play.openStage ? (row.steps.at(-1)?.atMs ?? 0) : 0);
 
           if (
             (returning &&
               previous &&
               previous.cutoffMs !== null &&
-              (!cold ||
-                row.avatar.play.playedUntilMs < previous.cutoffMs ||
-                nowMs <= previous.cutoffMs)) ||
+              (!cold || reachedMs < previous.cutoffMs || nowMs <= previous.cutoffMs)) ||
             (!returning && previous?.cutoffMs === null)
           ) {
             return 'saved';
           }
 
-          if (
-            previous &&
-            previous.cutoffMs !== null &&
-            previous.cutoffMs > row.avatar.play.playedUntilMs
-          ) {
+          if (previous && previous.cutoffMs !== null && previous.cutoffMs > reachedMs) {
             row.cutoffs.push({ id: previous.id, cutoffMs: previous.cutoffMs });
           }
 

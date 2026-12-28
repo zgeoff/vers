@@ -3,7 +3,7 @@ import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
 import * as memory from './create-memory-play-store';
 import { APP_NUMBER, createDevice, createMemoryPlayStore } from './index';
-import type { PlayPorts } from './types';
+import type { PlayPoint, PlayPorts, PlayStore } from './types';
 
 function setupTest() {
   const store = createMemoryPlayStore();
@@ -153,7 +153,80 @@ function setupTest() {
     }
   };
 
+  const replaceBase = async (writer: PlayStore, from: PlayPoint, historyID: string) => {
+    const saved = await writer.readAvatar('a');
+
+    if (!saved) {
+      throw new Error('Missing avatar');
+    }
+
+    const stage = saved.play.openStage;
+
+    const result = await writer.writeBase(from, {
+      identity: { ...saved.identity, historyID },
+      play: { ...saved.play, openStage: stage && { ...stage, entryID: 'replacement' } },
+      sent: saved.sent,
+      notices: [],
+      records: [],
+      steps: [],
+      nowMs: time,
+      timeLeftMs: null,
+    });
+
+    if (result.kind !== 'saved') {
+      throw new Error('Replacement failed');
+    }
+  };
+
+  const setupMovedTap = async () => {
+    await seed();
+
+    let epoch = 1;
+
+    const session = spyOn(ports.session, 'readSession').mockImplementation(() => {
+      const original = epoch;
+
+      return Promise.resolve({
+        accountID: 'owner',
+        deviceID: 'local',
+        isCurrent: () => epoch === original,
+      });
+    });
+
+    const bind = memory.createWriter;
+    const attached = Promise.withResolvers<PlayStore>();
+
+    const hook = spyOn(memory, 'createWriter').mockImplementation((root, id, guard) => {
+      const writer = bind(root, id, guard);
+
+      attached.resolve(writer);
+
+      return writer;
+    });
+
+    const running = await start();
+
+    hook.mockRestore();
+
+    const writer = await attached.promise;
+
+    return {
+      writer,
+      advanceSession: () => {
+        epoch += 2;
+      },
+      stop: async () => {
+        session.mockRestore();
+        controller.abort();
+
+        await running.done;
+      },
+    };
+  };
+
   return {
+    setupMovedTap,
+    replaceBase,
     tap: {
       avatarID: 'a',
       run: { kind: 'start', nodeID: '0_0', activityID: 'map-fight' },
@@ -1335,124 +1408,89 @@ test('it refuses both stage taps without a selection', async () => {
 });
 
 test.each([
-  ['retry', false, 2, { kind: 'written' }],
-  ['history', false, 1, { kind: 'refused', reason: 'waiting-for-server' }],
-  ['base', false, 1, { kind: 'refused', reason: 'waiting-for-server' }],
-  ['base', true, 1, { kind: 'refused', reason: 'waiting-for-server' }],
-  ['session', true, 1, { kind: 'refused', reason: 'signed-out' }],
-] as const)(
-  'it binds a moved tap to the original %s with leave=%s',
-  async (change, leave, count, expected) => {
-    const ctx = setupTest();
+  ['retry', 'start', 'retry', { count: 2, changes: 1, open: true, answer: { kind: 'written' } }],
+  [
+    'history',
+    'start',
+    'history',
+    {
+      count: 1,
+      changes: 0,
+      open: false,
+      answer: { kind: 'refused', reason: 'waiting-for-server' },
+    },
+  ],
+  [
+    'start base',
+    'start',
+    'base',
+    {
+      count: 1,
+      changes: 0,
+      open: false,
+      answer: { kind: 'refused', reason: 'waiting-for-server' },
+    },
+  ],
+  [
+    'leave base',
+    'leave',
+    'base',
+    { count: 1, changes: 0, open: true, answer: { kind: 'refused', reason: 'waiting-for-server' } },
+  ],
+  [
+    'session',
+    'leave',
+    'session',
+    { count: 1, changes: 0, open: true, answer: { kind: 'refused', reason: 'signed-out' } },
+  ],
+] as const)('it binds a moved tap to the original %s', async (_, action, change, expected) => {
+  const ctx = setupTest();
 
-    await ctx.seed();
+  const running = await ctx.setupMovedTap();
 
-    let armed = false;
-    let attempts = 0;
-    let epoch = 1;
+  const writer = running.writer;
 
-    const session = spyOn(ctx.ports.session, 'readSession').mockImplementation(() => {
-      const original = epoch;
+  try {
+    const start = () => ctx.device.startStage(ctx.tap);
+    const prepare = { start: () => Promise.resolve(), leave: start };
 
-      return Promise.resolve({
-        accountID: 'owner',
-        deviceID: 'local',
-        isCurrent: () => epoch === original,
-      });
+    const tap = {
+      start,
+      leave: () => ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' }),
+    };
+
+    const move = {
+      retry: () => Promise.resolve(),
+      history: (from: PlayPoint) => ctx.replaceBase(writer, from, 'replacement'),
+      base: (from: PlayPoint) => ctx.replaceBase(writer, from, from.historyID),
+      session: () => {
+        running.advanceSession();
+
+        return Promise.resolve();
+      },
+    };
+
+    await prepare[action]();
+
+    const notify = spyOn(ctx.ports.screens, 'publishChange');
+
+    const write = spyOn(writer, 'writeLinks').mockImplementationOnce(async (from) => {
+      await move[change](from);
+
+      return { kind: 'moved' } as const;
     });
 
-    const bind = memory.createWriter;
+    const result = await tap[action]();
+    const saved = await writer.readAvatar('a');
 
-    const hook = spyOn(memory, 'createWriter').mockImplementation((store, id, guard) => {
-      const writer = bind(store, id, guard);
-
-      if (store !== ctx.store) {
-        return writer;
-      }
-
-      return {
-        ...writer,
-        async writeLinks(from, write) {
-          if (armed && ++attempts === 1) {
-            if (change === 'retry') {
-              return { kind: 'moved' } as const;
-            }
-
-            if (change === 'session') {
-              epoch += 2;
-            } else {
-              const saved = await writer.readAvatar('a');
-
-              if (!saved) {
-                throw new Error('Missing avatar');
-              }
-
-              const identity =
-                change === 'history'
-                  ? { ...saved.identity, historyID: 'replacement' }
-                  : saved.identity;
-
-              const result = await writer.writeBase(from, {
-                identity,
-                play: saved.play.openStage
-                  ? {
-                      ...saved.play,
-                      openStage: { ...saved.play.openStage, entryID: 'replacement' },
-                    }
-                  : saved.play,
-                sent: saved.sent,
-                notices: [],
-                records: [],
-                steps: [],
-                nowMs: 10,
-                timeLeftMs: null,
-              });
-
-              if (result.kind !== 'saved') {
-                throw new Error('Replacement failed');
-              }
-            }
-          }
-
-          return writer.writeLinks(from, write);
-        },
-      };
-    });
-
-    const running = await ctx.start();
-
-    try {
-      if (leave) {
-        await ctx.device.startStage(ctx.tap);
-      }
-
-      const notify = spyOn(ctx.ports.screens, 'publishChange');
-
-      armed = true;
-
-      const result = await (leave
-        ? ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' })
-        : ctx.device.startStage(ctx.tap));
-
-      expect(result).toStrictEqual(expected);
-      expect(attempts).toBe(count);
-
-      const changes = change === 'retry' ? 1 : 0;
-
-      expect(notify).toHaveBeenCalledTimes(changes);
-
-      const saved = await ctx.store.readAvatar('a');
-
-      expect(Boolean(saved?.play.openStage)).toBe(leave || change === 'retry');
-    } finally {
-      hook.mockRestore();
-      session.mockRestore();
-      ctx.controller.abort();
-
-      await running.done;
-    }
-  },
-);
+    expect(result).toStrictEqual(expected.answer);
+    expect(write).toHaveBeenCalledTimes(expected.count);
+    expect(notify).toHaveBeenCalledTimes(expected.changes);
+    expect(Boolean(saved?.play.openStage)).toBe(expected.open);
+  } finally {
+    await running.stop();
+  }
+});
 
 test('it refuses a stale stage before loading rules or shifting time', async () => {
   const ctx = setupTest();
@@ -1647,6 +1685,147 @@ test('it stops automatic play and notifications when the sign-in changes account
     expect(after).toStrictEqual(before);
     expect(change).not.toHaveBeenCalled();
     expect(frame).not.toHaveBeenCalled();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it drains a saved tap before shutdown returns', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const bind = memory.createWriter;
+
+  const hook = spyOn(memory, 'createWriter').mockImplementation((store, id, guard) => {
+    const writer = bind(store, id, guard);
+
+    return {
+      ...writer,
+      async writeLinks(from, write) {
+        const result = await writer.writeLinks(from, write);
+
+        saved.resolve();
+
+        await release.promise;
+
+        return result;
+      },
+    };
+  });
+
+  const running = await ctx.start();
+
+  try {
+    const tap = ctx.device.startStage(ctx.tap);
+
+    await saved.promise;
+
+    ctx.controller.abort();
+
+    const drained = await Promise.race([
+      running.done.then(() => true),
+      new Promise<false>((resolve) => {
+        setImmediate(() => {
+          resolve(false);
+        });
+      }),
+    ]);
+
+    release.resolve();
+
+    const answer = await tap;
+
+    expect(answer).toStrictEqual({ kind: 'written' });
+    expect(drained).toBeFalse();
+  } finally {
+    release.resolve();
+    ctx.controller.abort();
+
+    await running.done;
+
+    hook.mockRestore();
+  }
+});
+
+test('it finishes a pinned fight after refusing an expired replacement', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed(6000);
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    ctx.elapse(7000);
+
+    const answer = await ctx.device.startStage({ ...ctx.tap, leavesStageID: '0_0:0:0' });
+
+    expect(answer).toStrictEqual({ kind: 'refused', reason: 'update-needed' });
+
+    ctx.advance(60_000);
+
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+
+    const saved = await ctx.store.readAvatar('a');
+
+    expect(saved?.play.openStage).toBeNull();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it counts saved steps toward the cutoff on a second cold return', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    const readPoint = async () => {
+      const avatar = await ctx.store.readAvatar('a');
+
+      if (!avatar) {
+        throw new Error('missing avatar');
+      }
+
+      return { ...avatar.identity, lastLinkID: avatar.play.lastLinkID };
+    };
+
+    const initial = await readPoint();
+
+    await ctx.device.writeAbsence(initial, 10);
+    await ctx.device.writeReturn(initial, 5500);
+
+    ctx.elapse(6500);
+
+    await ctx.device.sendAll();
+
+    ctx.controller.abort();
+
+    await running.done;
+
+    const writer = memory.createWriter(ctx.store, 'owner');
+
+    const next = await readPoint();
+
+    await writer.writeReturn(next, 7000, { cold: true });
+
+    const saved = await writer.readAvatar('a');
+
+    expect(saved?.summary.absence?.cutoffMs).toBe(7000);
   } finally {
     ctx.controller.abort();
 

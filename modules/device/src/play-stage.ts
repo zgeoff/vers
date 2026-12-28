@@ -18,6 +18,7 @@ import type {
 type Action = StartTap | LeaveTap | null;
 
 interface Turn {
+  readonly stopped: Promise<void>;
   readonly clockSeenMs: number;
   readonly ports: PlayPorts;
   readonly avatar: SavedAvatar;
@@ -84,7 +85,10 @@ export async function playStage(
   let current = avatar;
   let pending: LinksWrite | null = null;
   let repeats = saved.plan?.repeats ?? null;
-  const loaded = open ? await ports.rulesFiles.load(open.version.number) : null;
+
+  const loaded = open
+    ? await Promise.race([ports.rulesFiles.load(open.version.number), turn.stopped])
+    : null;
 
   if (open && loaded?.kind !== 'loaded' && !start) {
     return refused('needs-connection');
@@ -230,9 +234,9 @@ export async function playStage(
       }
 
       if (account.timeLeftMs !== null) {
-        const candidate = await ports.rulesFiles.load(version.number);
+        const candidate = await Promise.race([ports.rulesFiles.load(version.number), turn.stopped]);
 
-        if (candidate.kind !== 'loaded' || opened.write.play.core === null) {
+        if (candidate?.kind !== 'loaded' || opened.write.play.core === null) {
           return refused('needs-connection');
         }
 
@@ -349,9 +353,9 @@ async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promis
   const id = avatar.identity.avatarID;
 
   const content = await store.readContent(version.contentVersion);
-  const loaded = await turn.ports.rulesFiles.load(version.number);
+  const loaded = await Promise.race([turn.ports.rulesFiles.load(version.number), turn.stopped]);
 
-  if (!content || loaded.kind !== 'loaded') {
+  if (!content || loaded?.kind !== 'loaded') {
     return refused('needs-connection');
   }
 
@@ -509,7 +513,7 @@ export async function submitTap(
     });
   });
 
-  if (result.kind === 'written') {
+  if (result.kind === 'written' && !run.signal.aborted && run.writer.current()) {
     run.notify();
   }
 

@@ -86,7 +86,11 @@ export async function sendAll(
         }
 
         if (answer.confirmed.length === 0) {
-          return false;
+          if (!available() || !(await run.writer.store.hasStored(target))) {
+            return false;
+          }
+
+          break;
         }
       }
     }
@@ -101,38 +105,4 @@ export async function sendAll(
   } finally {
     cancel();
   }
-}
-
-export async function sendAvatars(
-  run: Run,
-  send: (run: Run, avatarID: string) => ReturnType<Run['writer']['send']>,
-  retryMs = 1000,
-) {
-  let delayMs = Number.POSITIVE_INFINITY;
-  let unanswered = false;
-
-  const avatars = await run.writer.store.readAvatars(run.accountID);
-
-  for (const avatar of avatars) {
-    if (!run.writer.current() || run.signal.aborted) {
-      break;
-    }
-
-    const result = await send(run, avatar.identity.avatarID);
-
-    if (typeof result === 'string') {
-      unanswered = true;
-      delayMs = Math.min(delayMs, retryMs);
-    } else if (result.kind === 'wait') {
-      delayMs = Math.min(delayMs, result.retryAfterMs);
-    } else if (result.kind === 'landed' || result.kind === 'resend') {
-      const remainingLinks = await run.writer.store.readUnsent(avatar.identity.avatarID);
-
-      const next = remainingLinks.length > 0 ? 0 : (result.askAgainMs ?? 60_000);
-
-      delayMs = Math.min(delayMs, next);
-    }
-  }
-
-  return { delayMs: Number.isFinite(delayMs) ? delayMs : 60_000, unanswered };
 }
