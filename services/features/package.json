@@ -6,12 +6,12 @@
     ".": "./src/main.ts"
   },
   "dependencies": {
-    "@vers/caller": "workspace:*",
     "@vers/feature": "workspace:*",
     "@vers/features-tables": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/sqlite": "workspace:*",
-    "@vers/sqlite-bun": "workspace:*"
+    "@vers/sqlite-bun": "workspace:*",
+    "@vers/stats": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

@@ -1,4 +1,13 @@
-import { NoReplyError, signServiceToken, unbuilt } from '@vers/caller';
+import { signServiceToken, unbuilt } from '@vers/caller';
+import type { KeyAnswer, Unknown } from '@vers/caller';
+import { buildTraceparent, createTraceContext } from '@vers/trace';
+import { z } from 'zod';
+import {
+  createAvatarClient,
+  createCompletionReader,
+  createLedgerClient,
+} from './calls/create-ledger-client';
+import { requestTrace } from './calls/request-trace';
 import type { Boot } from './types';
 
 type Peer = 'game' | 'keys' | 'accounts' | 'replay';
@@ -30,35 +39,168 @@ export async function createServiceRequest(
   });
 
   const timeout = { game: 5000, keys: 2000, accounts: 5000, replay: 35_000 };
+  const trace = createTraceContext(requestTrace.getStore());
 
   return new Request(new URL(`/services/${call}`, origin).href, {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      traceparent: buildTraceparent(trace),
+    },
     body: JSON.stringify(args),
     redirect: 'error',
     signal: AbortSignal.timeout(timeout[to]),
   });
 }
 
-export function createPeerCall(boot: Boot, to: Peer, call: string) {
-  return async (...args: Array<unknown>) => {
-    const request = await createServiceRequest(boot, to, call, args);
+const keyReply = z.union([
+  z.strictObject({ kind: z.literal('unknown') }),
+  z.strictObject({ kind: z.literal('key'), key: z.string().regex(/^[0-9a-f]{64}$/u) }),
+]);
 
-    let response: Response;
+interface KeyCalls {
+  readStageKey: (avatarID: string, closingEntryID: string) => Promise<KeyAnswer>;
+  readCraftKey: (avatarID: string, burntItemID: string) => Promise<KeyAnswer>;
+  readNodeKey: (avatarID: string, nodeID: string) => Promise<KeyAnswer>;
+}
 
-    try {
-      response = await fetch(request);
-    } catch (error) {
-      throw new NoReplyError('Peer unavailable', { cause: error });
+export const accountReply = z.union([
+  z.strictObject({ kind: z.literal('found'), accountID: z.string().min(1) }),
+  z.strictObject({ kind: z.literal('not-found') }),
+  z.strictObject({ kind: z.literal('unknown') }),
+]);
+
+export function createPeerCall<Stat extends string>(
+  boot: Boot,
+  to: 'game',
+  call: 'openLedger',
+  names: ReadonlyArray<Stat>,
+): ReturnType<typeof createLedgerClient<Stat>>;
+
+export function createPeerCall<Stat extends string>(
+  boot: Boot,
+  to: 'game',
+  call: 'openAvatarLedger',
+  names: ReadonlyArray<Stat>,
+): ReturnType<typeof createAvatarClient<Stat>>;
+
+export function createPeerCall(
+  boot: Boot,
+  to: 'game',
+  call: 'readCompletion',
+): ReturnType<typeof createCompletionReader>;
+
+export function createPeerCall(
+  boot: Boot,
+  to: 'game',
+  call: 'readAccountID',
+): (avatarID: string) => Promise<z.infer<typeof accountReply>>;
+
+export function createPeerCall<Call extends keyof KeyCalls>(
+  boot: Boot,
+  to: 'keys',
+  call: Call,
+): KeyCalls[Call];
+
+export function createPeerCall(
+  boot: Boot,
+  to: 'accounts',
+  call: 'readSession',
+): (sessionID: string) => Promise<Unknown | { kind: 'live' | 'ended' }>;
+
+export function createPeerCall(
+  boot: Boot,
+  to: Exclude<Peer, 'keys' | 'accounts'>,
+  call: string,
+): (...args: Array<unknown>) => Promise<Unknown>;
+
+export function createPeerCall(boot: Boot, to: Peer, call: string, names?: ReadonlyArray<string>) {
+  if (to === 'game') {
+    const send = (args: ReadonlyArray<unknown>) => sendCall(boot, to, call, args);
+
+    if (call === 'openLedger' && names) {
+      return createLedgerClient(send, names);
     }
 
+    if (call === 'openAvatarLedger' && names) {
+      return createAvatarClient(send, names);
+    }
+
+    if (call === 'readCompletion') {
+      return createCompletionReader(send);
+    }
+  }
+
+  if (to === 'game' && call === 'readAccountID') {
+    return async (avatarID: string): Promise<z.infer<typeof accountReply>> => {
+      const body = await sendCall(boot, to, call, [avatarID]);
+
+      const reply = accountReply.safeParse(body);
+
+      return reply.success ? reply.data : { kind: 'unknown' };
+    };
+  }
+
+  if (to === 'keys') {
+    return async (avatarID: string, subject: string): Promise<KeyAnswer> => {
+      const body = await sendCall(boot, to, call, [avatarID, subject]);
+
+      const reply = keyReply.parse(body);
+
+      return reply.kind === 'unknown'
+        ? reply
+        : { kind: 'key', key: Uint8Array.from(Buffer.from(reply.key, 'hex')) };
+    };
+  }
+
+  if (to === 'accounts') {
+    return async (sessionID: string): Promise<Unknown | { kind: 'live' | 'ended' }> => {
+      const body = await sendCall(boot, to, call, [sessionID]);
+
+      const reply = sessionReply.safeParse(body);
+
+      return reply.success ? reply.data : { kind: 'unknown' };
+    };
+  }
+
+  return unbuilt;
+}
+
+const sessionReply = z.union([
+  z.strictObject({ kind: z.literal('unknown') }),
+  z.strictObject({ kind: z.enum(['live', 'ended']) }),
+]);
+
+async function sendCall(
+  boot: Boot,
+  to: Peer,
+  call: string,
+  args: ReadonlyArray<unknown>,
+): Promise<unknown> {
+  const request = await createServiceRequest(boot, to, call, args);
+
+  let response: Response;
+
+  try {
+    response = await fetch(request);
+  } catch {
+    return { kind: 'unknown' };
+  }
+
+  if (!response.ok) {
     await response.body?.cancel();
 
-    if (!response.ok) {
-      throw new Error(`${to} refused ${call} (${response.status})`);
+    if (response.status >= 500) {
+      return { kind: 'unknown' };
     }
 
-    // Each call's response decoder lands with its handler.
-    return unbuilt();
-  };
+    throw new Error(`${to} refused ${call} (${response.status})`);
+  }
+
+  try {
+    return await response.json();
+  } catch {
+    return { kind: 'unknown' };
+  }
 }

@@ -7,7 +7,8 @@
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
-    "@vers/play": "workspace:*"
+    "@vers/play": "workspace:*",
+    "@vers/rolls": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"

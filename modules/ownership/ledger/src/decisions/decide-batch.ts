@@ -542,7 +542,7 @@ export function decideBatch(
 
 type Move = NonNullable<ReturnType<typeof parseBatch>>['moves'][number];
 
-function findSigner(move: Move) {
+export function findSigner(move: Move) {
   return match(move)
     .with({ kind: 'burn' }, (row) => row.from.avatarID)
     .with({ kind: 'give' }, (row) => (row.from.kind === 'avatar' ? row.from.avatarID : null))

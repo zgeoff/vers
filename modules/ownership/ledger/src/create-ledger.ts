@@ -5,10 +5,18 @@ import { parseBatch } from './decisions/parse-batch';
 import type { Context } from './decisions/types';
 import { createTransaction } from './storage/create-transaction';
 import { queries } from './storage/queries';
+import { readCompletion } from './storage/read-completion';
 import { readRows } from './storage/read-rows';
 import { recordAnswer } from './storage/record-answer';
 import { runBatch } from './storage/run-batch';
-import type { AvatarLedger, FeatureLedger, FeatureLimits, Hold, LedgerPorts } from './types';
+import type {
+  AvatarLedger,
+  Completion,
+  FeatureLedger,
+  FeatureLimits,
+  Hold,
+  LedgerPorts,
+} from './types';
 
 export interface Options {
   readonly limits: FeatureLimits;
@@ -43,7 +51,7 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
     const removed = options.retired.includes(name);
 
     if (!name || (!removed && !Object.hasOwn(options.limits, name))) {
-      throw new Error('Unknown ledger feature');
+      throw new RangeError('Unknown ledger feature');
     }
 
     const caller: Context['caller'] = {
@@ -179,7 +187,20 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
     } satisfies Omit<FeatureLedger, 'readPurse'>;
   };
 
-  return { transaction, feature, avatar };
+  return {
+    transaction,
+    feature,
+    avatar,
+    readCompletion: (name: string, id: string, key: string): Promise<Completion> => {
+      if (!name || !key || !id || !Object.hasOwn(options.limits, name)) {
+        return Promise.resolve({ kind: 'unknown' });
+      }
+
+      return readAsync(() => file.run((tx) => readCompletion(tx, name, id, key))).catch(
+        (): Completion => ({ kind: 'unknown' }),
+      );
+    },
+  };
 }
 
 function readAsync<T>(read: () => T | Promise<T>): Promise<T> {

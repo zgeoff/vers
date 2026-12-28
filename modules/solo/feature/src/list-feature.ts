@@ -17,7 +17,7 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
 
       return {
         names: Object.keys(feature.contract),
-        serve: async (_player, sent, goods) => {
+        serve: async (_player, sent, goods, readCompletion) => {
           const call = feature.calls[sent.name];
           const procedure = feature.contract[sent.name];
 
@@ -42,8 +42,9 @@ export function listFeature<const ID extends string, Row, Contract extends Featu
           }
 
           const rows = createAvatarRows(file, folder, sent.avatarID, feature.rowSchema);
+          const player = { avatarID: sent.avatarID, goods, rows, readCompletion };
 
-          const answer = await call({ avatarID: sent.avatarID, goods, rows }, parsed.data);
+          const answer = await call(player, parsed.data);
 
           return { kind: 'answered', answer: z.json().parse(output.parse(answer)) };
         },

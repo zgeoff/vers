@@ -6,19 +6,28 @@
     ".": "./src/index.ts",
     "./contract": "./src/contract.ts"
   },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
   "dependencies": {
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
+    "@vers/game-tables": "workspace:*",
     "@vers/item": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/names": "workspace:*",
     "@vers/report": "workspace:*",
     "@vers/rules": "workspace:*",
-    "@vers/sqlite": "workspace:*"
+    "@vers/sqlite": "workspace:*",
+    "@vers/stats": "workspace:*"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/sqlite-test": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
     "typescript": "catalog:"
   }
 }

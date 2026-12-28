@@ -29,8 +29,13 @@ export function readSettings(
   environment: Record<string, string | undefined>,
 ) {
   const urls: Record<string, string> = {};
+  const fields = [...required[service]];
 
-  for (const field of required[service]) {
+  if (service === 'game' && environment['ACCOUNTS_URL'] !== undefined) {
+    fields.push('ACCOUNTS_URL');
+  }
+
+  for (const field of fields) {
     const parsed = z.url({ protocol: /^https?$/u }).safeParse(environment[field]);
 
     if (!parsed.success) {

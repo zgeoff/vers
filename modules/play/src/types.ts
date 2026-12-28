@@ -5,6 +5,7 @@ import type { Item } from '@vers/item';
 import type {
   Account,
   AvatarLedger,
+  Completion,
   FeatureLedger,
   FeatureLimits,
   GearRow,
@@ -222,6 +223,11 @@ export interface Sessions {
 }
 
 export interface CallsToGame {
+  readonly readCompletion: (
+    feature: string,
+    avatarID: AvatarID,
+    key: string,
+  ) => Promise<Completion>;
   readonly openLedger: (feature: string) => FeatureLedger;
   readonly openAvatarLedger: (avatarID: AvatarID) => AvatarLedger;
   readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
@@ -242,7 +248,7 @@ export type AccountAnswer =
 export interface GameParts {
   readonly link: Link<GameCalls>;
   readonly file: SQLiteFile;
-  readonly replay: Replay;
+  readonly replay: Replay & { readonly fightsAtOnce: number };
   readonly signer: Pick<LedgerPorts, 'isSigned'>;
   readonly keys: LootKeys;
   readonly limits: FeatureLimits;

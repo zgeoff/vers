@@ -1,0 +1,30 @@
+{
+  "name": "@vers/test-signer",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/start-test-signer.ts",
+    "./recovery": "./src/start-recovery-game.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/accounts": "workspace:*",
+    "@vers/caller": "workspace:*",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/game-tables": "workspace:*",
+    "@vers/ledger": "workspace:*",
+    "@vers/link-http": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
+    "@vers/stats": "workspace:*",
+    "jose": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

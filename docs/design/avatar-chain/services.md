@@ -42,7 +42,7 @@ const service = await startGame({ ...adapters, limits, dayLimitMs, random, clock
 interface GameParts {
   readonly link: Link<GameCalls>; // over HTTP, or to the page
   readonly file: SQLiteFile; // the SQLite design's, open and migrated
-  readonly replay: Replay;
+  readonly replay: Replay & { readonly fightsAtOnce: number };
   readonly signer: Pick<LedgerPorts, 'isSigned'>; // whether accounts signed a yes
   readonly keys: LootKeys;
   readonly limits: FeatureLimits; // of every feature in this build
@@ -125,8 +125,9 @@ interface KeysParts {
 }
 ```
 
-Settings hold the ports, the addresses of other services, the public keys, and `fightsAtOnce`, which
-is how many threads the copies of the replay service have between them.
+Settings hold the ports, service addresses and public keys. Fight proofs and rules checks share the
+replay adapter's `fightsAtOnce` limit. Online, it counts the threads across all copies of the replay
+service. Offline, the limit is one.
 
 ### The health call
 
