@@ -6,10 +6,6 @@ RUN bun --bun run --cwd libs/design/styled-system codegen && \
     bun --bun run --cwd libs/design/design-system codegen && \
     bun --bun run --cwd apps/web codegen && \
     bun testing/rules-file/src/bin/build-fight-preview.ts
-
-FROM oven/bun:1.5.0
-WORKDIR /vers
-COPY --from=build /vers/preview/dist ./preview/dist
-COPY testing/rules-file/src/bin/serve-fight-preview.ts .
+RUN bun scripts/src/bin/write-game-image.ts
 USER bun
-CMD ["bun", "serve-fight-preview.ts"]
+CMD ["bun", "--no-env-file", "testing/foundation/src/bin/activity-entry.ts"]

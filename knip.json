@@ -37,7 +37,9 @@
     },
     "adapters/telemetry-otel": { "entry": ["src/test-utils/setup.ts"] },
     "apps/offline": { "entry": ["src/main.ts", "src/*-worker.ts"] },
-    "testing/foundation": { "entry": ["src/check-replay.ts", "src/run-service-child.ts"] },
+    "testing/foundation": {
+      "entry": ["src/check-replay.ts", "src/run-service-child.ts", "src/bin/activity-entry.ts"]
+    },
     "testing/rules-file": {
       "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts", "src/bin/*.ts"]
     },
@@ -67,7 +69,7 @@
         "src/test-utils/verify/local/run-local-stack.ts",
         "src/test-utils/run-stub-*.ts",
         "e2e/*.test.ts",
-        "e2e/preview/playwright.config.ts",
+        "e2e/activity.tsx",
         "bench/*.spec.ts"
       ]
     },

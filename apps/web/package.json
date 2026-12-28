@@ -15,6 +15,8 @@
     "codegen": "panda cssgen",
     "dev": "vite dev",
     "e2e": "playwright test --config e2e/playwright.config.ts",
+    "e2e:activity": "playwright test --config e2e/playwright.preview.config.ts activity.spec.ts",
+    "e2e:sample": "playwright test --config e2e/playwright.preview.config.ts fight.spec.ts",
     "e2e:bench": "playwright test --config e2e/playwright.bench.config.ts",
     "e2e:stack": "playwright test --config e2e/playwright.stack.config.ts",
     "size": "size-limit",

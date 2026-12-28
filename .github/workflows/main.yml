@@ -229,6 +229,15 @@ jobs:
       - name: Install E2E browsers
         run: bun run ci:install-e2e-browsers chromium firefox webkit
 
+      - name: Activity smoke
+        if: matrix.leg == 'placeholder'
+        run: |
+          bun run --cwd libs/design/styled-system codegen
+          bun run --cwd libs/design/design-system codegen
+          bun run --cwd apps/web codegen
+          bun scripts/src/bin/write-game-image.ts
+          bun run --cwd apps/web e2e:activity --project desktop --grep 'reply: connected$'
+
       - name: E2E Tests
         id: e2e
         env:

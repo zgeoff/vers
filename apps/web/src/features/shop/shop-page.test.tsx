@@ -4,6 +4,7 @@ import { CatchBoundary } from '@tanstack/react-router';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { ScreenProvider, screens } from '../../shared/screens.generated';
+import { createFeatureMemory } from '../../shared/use-feature';
 
 function setupTest(avatarID: string, price = 20) {
   const party = { kind: 'avatar', avatarID };
@@ -38,12 +39,14 @@ test.each(['cancel', 'reprice', 'reprice-again', 'switch'])(
     const signed: Array<string> = [];
     const calls: Array<string> = [];
     const Page = screens.shop.Page;
+    const retained = createFeatureMemory();
 
     const hosts = (account: string) =>
       ['ada', 'bo'].map((avatarID) => (
         <section key={avatarID} aria-label={avatarID}>
           <ScreenProvider
             value={{
+              retained,
               hostID: trial + account + avatarID,
               avatarID,
               connected: true,
@@ -232,6 +235,7 @@ test.each(['cancel', 'reprice', 'reprice-again', 'switch'])(
 test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-reprice'])(
   'it checks the %s sale before pricing on remount',
   async (trial) => {
+    const consent = Promise.withResolvers<void>();
     let confirmations = 0;
     const Page = screens.shop.Page;
     const promptKind = 'needs-yes';
@@ -263,7 +267,10 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
       ],
     };
 
+    const retained = createFeatureMemory();
+
     const host: ComponentProps<typeof ScreenProvider>['value'] = {
+      retained,
       hostID: trial,
       avatarID: 'ada',
       connected: true,
@@ -275,7 +282,13 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
           return Promise.resolve({
             kind: 'answered',
             answer: {
-              offers: sales.length > 0 ? [] : [{ itemID: 'blade', base: 'Iron', price: 20 }],
+              offers:
+                sales.length > 0
+                  ? []
+                  : [
+                      { itemID: 'blade', base: 'Iron', price: 20 },
+                      { itemID: 'axe', base: 'Steel', price: 30 },
+                    ],
               nextID: null,
             },
           });
@@ -350,6 +363,10 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
 
         confirmations += 1;
 
+        if (trial === 'committed') {
+          await consent.promise;
+        }
+
         if (confirmations > 1 && trial !== 'absent') {
           return { kind: 'cancelled' as const };
         }
@@ -384,7 +401,61 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
 
     const button = await view.findByRole('button', { name: 'Sell Iron' });
 
+    const rival = trial === 'committed' ? render(mount()) : undefined;
+
+    const other = rival
+      ? await within(rival.container).findByRole('button', { name: 'Sell Steel' })
+      : undefined;
+
+    const simultaneous = trial === 'committed' ? render(mount()) : undefined;
+
+    const same = simultaneous
+      ? await within(simultaneous.container).findByRole('button', { name: 'Sell Iron' })
+      : undefined;
+
     fireEvent.click(button);
+
+    if (simultaneous && same) {
+      await waitFor(() => {
+        expect(confirmations).toBe(1);
+      });
+
+      fireEvent.click(same);
+
+      await within(simultaneous.container).findByRole('button', { name: 'Check sale' });
+
+      expect(confirmations).toBe(1);
+      expect(sales).toHaveLength(1);
+
+      simultaneous.unmount();
+      consent.resolve();
+    }
+
+    if (rival && other) {
+      await within(view.container).findByText('Sale pending. The result is still unknown.');
+
+      const slot = retained(trial, 'ada', 'shop');
+      const original = structuredClone(slot.value);
+
+      expect(original).toStrictEqual({
+        offer: { itemID: 'blade', base: 'Iron', price: 20 },
+        terms: JSON.stringify(ask),
+        submitted: true,
+      });
+
+      expect(retained(trial, 'ada', 'avatars').value).toBeUndefined();
+      expect(createFeatureMemory()(trial, 'ada', 'shop').value).toBeUndefined();
+
+      fireEvent.click(other);
+
+      await within(rival.container).findByRole('button', { name: 'Check sale' });
+
+      expect(slot.value).toStrictEqual(original);
+      expect(confirmations).toBe(1);
+      expect(sales).toHaveLength(5);
+
+      rival.unmount();
+    }
 
     if (trial === 'late') {
       await waitFor(() => {
@@ -430,10 +501,16 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
 
     calls.length = 0;
 
+    const fresh = await import('./shop-page.tsx?fresh');
+
+    expect(fresh.ShopPage).not.toBe(Page);
+
+    const renamed = { ...host, displayName: 'Renamed' };
+
     const reopened = render(
       <QueryClientProvider client={new QueryClient()}>
-        <ScreenProvider value={{ ...host }}>
-          <Page />
+        <ScreenProvider value={renamed}>
+          <fresh.ShopPage />
         </ScreenProvider>
       </QueryClientProvider>,
     );

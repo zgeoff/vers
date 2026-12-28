@@ -21,8 +21,9 @@ const hostname = '127.0.0.1';
 export async function startProcesses(
   onStarted: (child: Started) => void,
   routeReplay: (url: string) => string = (url) => url,
+  initialGeneration = 0,
 ) {
-  let generation = 0;
+  let generation = initialGeneration;
 
   const game = await createKeys();
   const accounts = await createKeys();
@@ -44,6 +45,9 @@ export async function startProcesses(
     },
     port: 0,
     gameKeys: [game.publicKey],
+  }).catch((error: unknown) => {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
   });
 
   const publicKeys = JSON.stringify({

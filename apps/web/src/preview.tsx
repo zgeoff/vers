@@ -1,44 +1,13 @@
-import '@fontsource/chakra-petch/latin-700.css';
-import '@fontsource/manrope/latin-500.css';
-import './styled-system/styles.css';
-import './preview.css';
-import {
-  Link,
-  RouterProvider,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { Button, Text } from '@vers/design-system';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { FightView } from './features/avatars/fight-view';
 import { recordPreviewFailure } from './fight/record-preview-failure';
 import type { FightFrame } from './fight/types';
+import { mountPreview } from './mount-preview';
 import { Engagement } from './shared/engagement';
-import { FightView } from './shared/fight-view';
-import { GameOutlet } from './shared/game-outlet';
-import { GameSheet } from './shared/game-sheet';
-import { getRouterOptions } from './shared/get-router-options';
-import { ScreenLayout } from './shared/screen-layout';
 
 const label = 'Fight 14 · Sample · No progress saved or rewards earned';
 const column = 'preview-column';
-
-function PreviewSheet(props: Readonly<{ children: ReactNode }>) {
-  return <GameSheet home="/">{props.children}</GameSheet>;
-}
-
-function PreviewIndex() {
-  return (
-    <div className={column}>
-      <ScreenLayout title="vers">
-        <Text>{label}</Text>
-        <Link to="/activity">Activity</Link>
-      </ScreenLayout>
-    </div>
-  );
-}
 
 function Sample() {
   const [run, setRun] = useState(0);
@@ -127,76 +96,4 @@ function Run(props: Readonly<{ onRetry: () => void }>) {
   );
 }
 
-const root = createRootRoute();
-const index = createRoute({ getParentRoute: () => root, path: '/', component: PreviewIndex });
-
-const game = createRoute({
-  getParentRoute: () => root,
-  id: '_game',
-  component: () => <GameOutlet sheet={PreviewSheet} />,
-});
-
-const activity = createRoute({ getParentRoute: () => game, path: 'activity', component: Sample });
-const tree = root.addChildren([index, game.addChildren([activity])]);
-const router = createRouter(getRouterOptions(tree, 'memory'));
-
-const positions = new Map<string, number>();
-
-let pending: ResizeObserver | undefined;
-
-router.subscribe('onBeforeLoad', (event) => {
-  const key = event.fromLocation?.state.__TSR_key;
-  const dialog = document.querySelector('dialog');
-
-  // A second navigation can interrupt restoration before the first frame.
-  if (key !== undefined && key !== '' && (!pending || (dialog?.scrollTop ?? 0) !== 0)) {
-    positions.set(key, dialog?.scrollTop ?? globalThis.scrollY);
-  }
-
-  pending?.disconnect();
-  pending = undefined;
-});
-
-router.subscribe('onRendered', (event) => {
-  const key = event.toLocation.state.__TSR_key;
-  const top = key !== undefined && key !== '' ? (positions.get(key) ?? 0) : 0;
-  const dialog = document.querySelector('dialog');
-  const content = dialog?.querySelector('main');
-
-  if (!dialog || !content || !top) {
-    (dialog ?? globalThis).scrollTo(0, top);
-
-    return;
-  }
-
-  // The loading sheet can be shorter than the saved position.
-  const observer = new ResizeObserver(() => {
-    if (dialog.scrollTop !== 0) {
-      cancel();
-    } else if (dialog.scrollHeight - dialog.clientHeight >= top) {
-      cancel();
-
-      dialog.scrollTo(0, top);
-    }
-  });
-
-  const cancel = () => {
-    observer.disconnect();
-
-    if (pending === observer) {
-      pending = undefined;
-    }
-  };
-
-  dialog.addEventListener('scroll', cancel, { once: true });
-
-  pending = observer;
-
-  observer.observe(content);
-});
-
-const container = document.querySelector('#root');
-
-if (container) {
-  createRoot(container).render(<RouterProvider router={router} />);
-}
+mountPreview(Sample, label);
