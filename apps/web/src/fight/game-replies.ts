@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const id = z.string();
 const optionalID = id.nullable();
-const number = z.number();
+const number = z.int();
 const time = number.nullable();
 const way = z.enum(['self-found', 'trade']);
 
@@ -119,24 +119,37 @@ const gear = z.discriminatedUnion('kind', [
 const count = z.object({ name: id, amount: number });
 const balance = count.extend({ grantID: id });
 const reward = z.object({ entryID: id, xp: number, items: z.array(item), counts: z.array(count) });
-const entry = z.object({ archetypeID: id, weight: number });
+const entry = z.object({ archetypeID: id, weight: number.min(1).max(2 ** 32) });
 const pool = z.object({ id, entries: z.tuple([entry], entry) });
-const drop = z.object({ name: id, chance: number, needs: optionalID });
-const skills = z.array(z.object({ id, damageMilli: number, attackMs: number }));
+const drop = z.object({ name: id, chance: number.min(1).max(1_000_000), needs: optionalID });
+const amount = 1_000_000_000_000;
+
+const skills = z
+  .array(
+    z.strictObject({
+      id: id.regex(/^[A-Za-z0-9_-]+$/u).refine((value) => value !== 'none'),
+      damageMilli: number.min(0).max(amount),
+      attackMs: number.min(25).max(7_200_000),
+    }),
+  )
+  .min(1)
+  .max(20);
 
 const archetypes = z.array(
   z.object({
     id,
     name: id,
-    baseLevel: number,
-    baseLife: number,
-    baseXP: number,
+    baseLevel: number.positive(),
+    baseLife: number.positive().max(amount),
+    baseXP: number.nonnegative(),
     lines,
     skills,
   }),
 );
 
-const bases = z.array(z.object({ name: id, title: id, class: id, slots: number, lines }));
+const bases = z.array(
+  z.object({ name: id, title: id, class: id, slots: number.min(0).max(10), lines }),
+);
 
 const affixes = z.array(
   z.object({
@@ -164,6 +177,11 @@ const counted = z.array(z.object({ name: id, title: id, trades: z.boolean(), mos
 const key = z.object({ kind: z.literal('node'), id });
 const records = z.array(z.object({ key, value: z.json() }));
 const kept = z.array(z.object({ avatarID: id, lastEntryID: optionalID }));
+const waveCount = number.min(1).max(999);
+const waveSize = number.min(1).max(2 ** 32 - 1);
+const positive = number.positive();
+const duration = positive.max(7_200_000);
+const cost = number.nonnegative();
 
 const content = z.object({
   contentVersion: id,
@@ -172,14 +190,20 @@ const content = z.object({
     archetypes,
     pools: z.tuple([pool], pool),
     tuning: z.object({
-      waveCountMin: number,
-      waveCountMax: number,
-      waveSizeMin: number,
-      waveSizeMax: number,
-      difficultyScalingFactor: number,
+      waveCountMin: waveCount,
+      waveCountMax: waveCount,
+      waveSizeMin: waveSize,
+      waveSizeMax: waveSize,
+      difficultyScalingFactor: positive,
     }),
   }),
-  activities: z.array(z.object({ id, startCostMs: number, maximumMs: number })),
+  activities: z.array(
+    z.object({
+      id,
+      startCostMs: cost,
+      maximumMs: duration,
+    }),
+  ),
   items: z.object({
     bases,
     affixes,

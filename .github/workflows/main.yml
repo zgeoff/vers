@@ -231,12 +231,7 @@ jobs:
 
       - name: Activity smoke
         if: matrix.leg == 'placeholder'
-        run: |
-          bun run --cwd libs/design/styled-system codegen
-          bun run --cwd libs/design/design-system codegen
-          bun run --cwd apps/web codegen
-          bun scripts/src/bin/write-game-image.ts
-          bun run --cwd apps/web e2e:activity --project desktop --grep 'reply: connected$'
+        run: bun run --silent ci:activity-smoke
 
       - name: E2E Tests
         id: e2e

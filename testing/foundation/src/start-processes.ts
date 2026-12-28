@@ -121,23 +121,29 @@ export async function startProcesses(
 
     closed = true;
 
-    for (const reservation of reservations.values()) {
-      reservation.close();
-    }
+    const results = await Promise.allSettled([
+      ...[...reservations.values()].map((reservation) =>
+        Promise.resolve().then(() => {
+          reservation.close();
 
-    await Promise.all(
-      [...children.values()].map(async (child) => {
+          return true;
+        }),
+      ),
+      ...[...children.values()].map(async (child) => {
         if (child.exitCode === null && child.signalCode === null) {
           child.kill('SIGKILL');
         }
 
         await child.exited;
       }),
-    );
-
-    await signer.stop();
+      signer.stop(),
+    ]);
 
     rmSync(directory, { recursive: true, force: true });
+
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error('Preview cleanup failed');
+    }
   };
 
   const restart = async (service: Service) => {

@@ -70,10 +70,7 @@ export async function serveActivity(preview?: Readonly<{ origin: string; commit:
 
           const id = entry.id;
 
-          headers.set(
-            'set-cookie',
-            `versActivity-${id}=${entry.key}; Max-Age=900; Path=/; HttpOnly; SameSite=Lax${origin.startsWith('https:') ? '; Secure' : ''}`,
-          );
+          headers.set('set-cookie', binding(id, entry.key, origin.startsWith('https:')));
 
           return new Response(
             `<!doctype html><meta name="activity-visit" content="${id}"><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>vers | Activity</title><link rel="stylesheet" href="/activity.css"><div id="root"></div><script type="module" src="/activity.js"></script></html>`,
@@ -100,13 +97,27 @@ export async function serveActivity(preview?: Readonly<{ origin: string; commit:
         return new Response(null, { status: 204 });
       }
 
-      const journey = sessions.read(id, cookie.get(`versActivity-${id}`));
+      const key = cookie.get(`versActivity-${id}`) ?? '';
+      const journey = sessions.read(id, key);
 
       if (!journey) {
-        return new Response(null, { status: 403 });
+        return new Response(null, { status: 403, headers: { 'x-activity-ended': '1' } });
       }
 
-      return journey.forwardRequest(request);
+      const response = await journey.forwardRequest(request);
+
+      if (response.ok && !request.headers.has('x-activity-background') && sessions.renew(id, key)) {
+        const headers = new Headers(response.headers);
+
+        headers.set('set-cookie', binding(id, key, origin.startsWith('https:')));
+
+        return new Response(response.body, {
+          status: response.status,
+          headers: [...headers.entries()],
+        });
+      }
+
+      return response;
     },
   });
 
@@ -201,8 +212,11 @@ async function startJourney() {
     try {
       await restart;
     } finally {
-      await gate.stop(true);
-      await services.stop();
+      try {
+        await gate.stop(true);
+      } finally {
+        await services.stop();
+      }
     }
   };
 
@@ -336,4 +350,8 @@ function isRow(value: unknown): value is Record<string, unknown> {
 
 if (import.meta.main) {
   await serveActivity();
+}
+
+function binding(id: string, key: string, secure: boolean) {
+  return `versActivity-${id}=${key}; Max-Age=900; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
 }

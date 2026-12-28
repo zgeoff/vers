@@ -1,12 +1,12 @@
 import { Button } from '@vers/design-system';
 import { useMemo, useState } from 'react';
 
-export function useDeviceSleep(stop: () => Promise<void>, restart: () => Promise<void>) {
+export function useDeviceSleep(flush: () => Promise<void>, restart: () => Promise<void>) {
   const pause = useMemo(() => createPause(), []);
   const [asleep, setAsleep] = useState(false);
 
   return {
-    check: () => pause.check(stop, restart, setAsleep),
+    check: () => pause.check(flush, restart, setAsleep),
     control: (
       <Button
         onClick={() => {
@@ -35,17 +35,15 @@ function createPause() {
       wake?.();
     },
     async check(
-      stop: () => Promise<void>,
+      flush: () => Promise<void>,
       restart: () => Promise<void>,
       show: (value: boolean) => void,
     ) {
       if (!requested) {
-        return 0;
+        return;
       }
 
-      await stop();
-
-      const start = performance.now();
+      await flush();
 
       show(true);
 
@@ -59,8 +57,6 @@ function createPause() {
       show(false);
 
       await restart();
-
-      return Math.floor(performance.now() - start);
     },
   };
 }

@@ -1,9 +1,12 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 
-const executablePath = process.env['RULES_CHROME'];
+const executablePath =
+  process.env['RULES_CHROME'] ??
+  (existsSync('/usr/local/bin/chromium') ? '/usr/local/bin/chromium' : undefined);
 
 export default defineConfig({
-  testMatch: ['**/fight.spec.ts', '**/activity.spec.ts'],
+  testMatch: ['**/fight.spec.ts', '**/activity.spec.ts', '**/lifecycle.spec.ts'],
   workers: 1,
   projects: [
     { name: 'phone', use: { viewport: { width: 360, height: 640 } } },

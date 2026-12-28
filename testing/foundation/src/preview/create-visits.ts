@@ -5,7 +5,7 @@ export function createVisits<T extends { stop: () => Promise<void> }>(
   interface Entry {
     key: string;
     expires: number;
-    deadline?: number;
+
     ready: Promise<T>;
     value?: T;
     closing?: Promise<void>;
@@ -64,7 +64,6 @@ export function createVisits<T extends { stop: () => Promise<void> }>(
           return null;
         }
 
-        entry.deadline = now() + 900_000;
         entry.expires = now() + 60_000;
 
         return { id, key: entry.key };
@@ -82,14 +81,23 @@ export function createVisits<T extends { stop: () => Promise<void> }>(
         entry.key === key &&
         !entry.closing &&
         now() < entry.expires &&
-        entry.deadline !== undefined
+        entry.value !== undefined
       ) {
-        entry.expires = entry.deadline;
-
         return entry.value;
       }
 
       return null;
+    },
+    renew(id: string, key: string) {
+      const entry = visits.get(id);
+
+      if (!entry?.value || entry.key !== key || entry.closing || now() >= entry.expires) {
+        return false;
+      }
+
+      entry.expires = now() + 900_000;
+
+      return true;
     },
     async release(id: string, key: string | null | undefined) {
       const entry = visits.get(id);

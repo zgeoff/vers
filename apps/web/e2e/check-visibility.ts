@@ -35,7 +35,7 @@ export async function watchSummary(page: Page, loss: string) {
   });
 }
 
-async function readSummary(page: Page) {
+export async function readSummary(page: Page) {
   const data = await page.locator('html').getAttribute('data-saved-summary');
 
   return summary.parse(JSON.parse(data ?? 'null'));

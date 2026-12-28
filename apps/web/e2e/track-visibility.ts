@@ -12,21 +12,20 @@ export function trackVisibility(options: Options) {
   let visible = true;
   let attached = true;
   let pending = Promise.resolve();
+  const signals: Array<{ show: boolean; at: number }> = [];
 
-  const write = async (previous: Promise<void>, show: boolean, at: number) => {
-    await previous;
-
+  const write = async (show: boolean, at: number) => {
     const writer = options.current();
 
     if (!writer) {
-      return;
+      return false;
     }
 
     while (writer === options.current()) {
       const row = await options.store.readAvatar(options.avatarID);
 
       if (!row) {
-        return;
+        return true;
       }
 
       const point = { ...row.identity, lastLinkID: row.play.lastLinkID };
@@ -36,18 +35,42 @@ export function trackVisibility(options: Options) {
         : await writer.writeAbsence(point, at);
 
       if (answer.kind === 'saved') {
-        return;
+        return true;
       }
 
       if (answer.kind !== 'moved') {
-        throw new Error('Cannot save visibility');
+        return false;
       }
 
       const latest = await options.store.readAvatar(options.avatarID);
 
       if (latest?.play.lastLinkID === point.lastLinkID) {
-        return;
+        return true;
       }
+    }
+
+    return false;
+  };
+
+  const drain = async () => {
+    while (signals.length > 0 && options.current()) {
+      const next = signals.at(0);
+
+      if (!next || !(await write(next.show, next.at))) {
+        break;
+      }
+
+      signals.shift();
+    }
+  };
+
+  const run = async (previous: Promise<void>) => {
+    await previous;
+
+    try {
+      await drain();
+    } catch {
+      // Keep the first unsaved transition for the next signal or flush.
     }
   };
 
@@ -62,7 +85,9 @@ export function trackVisibility(options: Options) {
 
     const at = options.time();
 
-    pending = write(pending, show, at);
+    signals.push({ show, at });
+
+    pending = run(pending);
   };
 
   document.addEventListener('visibilitychange', report);
@@ -82,9 +107,19 @@ export function trackVisibility(options: Options) {
   report();
 
   return {
-    flush: () => pending,
+    async flush() {
+      pending = run(pending);
+
+      await pending;
+
+      if (signals.length > 0 && options.current()) {
+        throw new Error('Cannot save visibility');
+      }
+    },
     resume() {
-      visible = true;
+      if (signals.length === 0) {
+        visible = true;
+      }
 
       report();
     },

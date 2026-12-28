@@ -101,3 +101,39 @@ test('it reclaims unused visits even after teardown rejects', async () => {
 
   expect(replacement).not.toBeNull();
 });
+
+test('it renews successful bound activity but background reads cannot keep a visit alive', async () => {
+  let now = 0;
+
+  const visits = createVisits(
+    () => Promise.resolve({ stop: () => Promise.resolve() }),
+    () => now,
+  );
+
+  const visit = await visits.open();
+
+  if (!visit) {
+    throw new Error('Expected visit');
+  }
+
+  const id = visit.id;
+  const key = visit.key;
+
+  expect(visits.renew(id, key)).toBe(true);
+
+  now = 899_999;
+
+  expect(visits.renew(id, key)).toBe(true);
+
+  now = 900_001;
+
+  expect(visits.read(id, key)).not.toBeNull();
+  expect(visits.renew(id, 'wrong')).toBe(false);
+
+  now = 1_799_999;
+
+  expect(visits.read(id, key)).toBeNull();
+  expect(visits.renew(id, key)).toBe(false);
+
+  await visits.sweep();
+});

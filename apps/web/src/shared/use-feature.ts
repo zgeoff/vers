@@ -58,12 +58,13 @@ interface ScreenProps {
   children: ReactNode;
 }
 
+const defaultMemory = createFeatureMemory();
+
 export function ScreenProvider(props: ScreenProps) {
   const key = JSON.stringify([props.value.hostID, props.value.avatarID]);
-  const local = useMemo(() => createFeatureMemory(), []);
 
   const value = useMemo(() => {
-    const { retained = local, ...host } = props.value;
+    const { retained = defaultMemory, ...host } = props.value;
 
     return {
       ...host,
@@ -72,7 +73,7 @@ export function ScreenProvider(props: ScreenProps) {
       },
       slot: (feature: string) => retained(host.hostID, host.avatarID, feature),
     };
-  }, [props.value, local]);
+  }, [props.value]);
 
   return createElement(ScreenContext.Provider, { key, value }, props.children);
 }

@@ -270,7 +270,7 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
     const retained = createFeatureMemory();
 
     const host: ComponentProps<typeof ScreenProvider>['value'] = {
-      retained,
+      ...(trial === 'absent' ? {} : { retained }),
       hostID: trial,
       avatarID: 'ada',
       connected: true,
@@ -301,7 +301,7 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
         }
 
         if (trial === 'signed-reprice' && sales.length > 5) {
-          const terms = sales.length < 8 ? setupTest('ada', 33) : ask;
+          const terms = setupTest('ada', 33);
 
           return Promise.resolve({ kind: 'answered', answer: { kind: 'needs-yes', ask: terms } });
         }
@@ -359,7 +359,10 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
 
         const received: unknown = quote;
 
-        expect(received).toStrictEqual({ kind: 'needs-yes', ask });
+        expect(received).toStrictEqual({
+          kind: 'needs-yes',
+          ask: trial === 'signed-reprice' && confirmations > 0 ? setupTest('ada', 33) : ask,
+        });
 
         confirmations += 1;
 
@@ -516,20 +519,18 @@ test.each(['committed', 'unresolved', 'not-wanted', 'late', 'absent', 'signed-re
     );
 
     if (trial === 'signed-reprice') {
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        const check = await reopened.findByRole('button', { name: 'Check sale' });
-
-        expect(reopened.queryByText('Iron · 33 gold')).toBeNull();
-
-        fireEvent.click(check);
-      }
-
-      await reopened.findByText('Iron · 20 gold');
+      await reopened.findByText('Iron · 33 gold');
 
       expect(confirmations).toBe(1);
 
+      fireEvent.click(reopened.getByRole('button', { name: 'Sell Iron' }));
+
+      await reopened.findByText('Sale cancelled.');
+
+      expect(confirmations).toBe(2);
+
       expect(sales.slice(5)).toStrictEqual(
-        Array.from({ length: 3 }, () => ({ itemID: 'blade', yes: null })),
+        Array.from({ length: 2 }, () => ({ itemID: 'blade', yes: null })),
       );
 
       return;

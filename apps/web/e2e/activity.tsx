@@ -2,21 +2,29 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@vers/design-system';
 import { createDevice, createMemoryPlayStore } from '@vers/device';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityContext } from '../src/features/avatars/activity';
-import type { Progress } from '../src/features/avatars/activity';
 import { createGameClient } from '../src/fight/create-game-client';
 import type { FightFrame } from '../src/fight/types';
 import { mountPreview } from '../src/mount-preview';
 import { ScreenLayout } from '../src/shared/screen-layout';
 import { ScreenProvider, screens } from '../src/shared/screens.generated';
 import { createFeatureMemory } from '../src/shared/use-feature';
-import { createSubscription, isCurrent, post, subscribeOnline, visit } from './activity-request';
+import {
+  createSubscription,
+  isCurrent,
+  post,
+  requestVisit,
+  subscribeOnline,
+  useVisitStatus,
+  visit,
+} from './activity-request';
 import { checkClose, createActivityRules, readClose } from './create-activity-rules';
 import { SaleConfirmation, createSaleHandler } from './sale-confirmation';
 import type { SaleScope } from './sale-confirmation';
 import { trackVisibility } from './track-visibility';
+import { refreshProgress, useActivityProgress } from './use-activity-progress';
 import { useDeviceSleep } from './use-device-sleep';
 
 let draw: ((frame: FightFrame) => void) | undefined;
@@ -26,12 +34,38 @@ let terminal: FightFrame | undefined;
 let savedClose: Awaited<ReturnType<typeof readClose>> | undefined;
 let failedSave = false;
 let connected = true;
-let refreshDelivery: (() => void) | undefined;
+let wakeDevice: (() => void) | undefined;
+let needsProof = false;
+let releasing: Promise<void> | undefined;
+
+async function resumeProof() {
+  try {
+    await post('/resume', null);
+
+    needsProof = false;
+    wakeDevice?.();
+  } finally {
+    releasing = undefined;
+  }
+}
+
+function startProof() {
+  needsProof = true;
+  releasing ??= resumeProof();
+
+  ignoreRejection(releasing, 'Retry on reconnect.');
+}
 
 async function reconnect() {
   connected = true;
 
-  await device.askForNews();
+  if (needsProof) {
+    releasing ??= resumeProof();
+
+    await releasing;
+  } else {
+    wakeDevice?.();
+  }
 }
 
 const game = createGameClient(location.origin, (request) => {
@@ -41,7 +75,7 @@ const game = createGameClient(location.origin, (request) => {
 
   request.headers.set('x-activity-visit', visit);
 
-  return fetch(request, { credentials: 'same-origin' });
+  return requestVisit(request);
 });
 
 const rulesFiles = createActivityRules(game, (frame) => {
@@ -67,9 +101,16 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
   writer: { runAsWriter: (_signal, run) => run() },
   wakes: {
     subscribe: (wake) => {
+      wakeDevice = wake;
+
       ready.resolve();
 
-      return subscribeOnline(wake, () => connected);
+      return subscribeOnline(
+        () => {
+          ignoreRejection(reconnect(), 'The visitor can reconnect again.');
+        },
+        () => connected,
+      );
     },
   },
   app: {
@@ -116,7 +157,7 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
         );
       }
 
-      refreshDelivery?.();
+      refreshProgress();
     },
   },
 };
@@ -189,6 +230,8 @@ function setConfirmation(scope: SaleScope | undefined) {
   confirmation = scope;
 }
 
+let salePending: Promise<unknown> | undefined;
+
 const host: ComponentProps<typeof ScreenProvider>['value'] = {
   avatarID,
   retained: createFeatureMemory(),
@@ -198,9 +241,19 @@ const host: ComponentProps<typeof ScreenProvider>['value'] = {
   },
   async call(input) {
     try {
-      return await post('/api/features/call', [input]);
+      const response = post('/api/features/call', [input]);
+
+      if (input.feature === 'shop' && input.name === 'sell') {
+        salePending = response;
+      }
+
+      return await response;
     } catch {
       return { kind: 'unknown' };
+    } finally {
+      if (input.feature === 'shop' && input.name === 'sell') {
+        salePending = undefined;
+      }
     }
   },
   askForNews: () => {
@@ -215,13 +268,13 @@ const host: ComponentProps<typeof ScreenProvider>['value'] = {
 
 async function fight(
   show: (frame: FightFrame) => void,
-  checkSleep: () => Promise<number>,
+  checkSleep: () => Promise<void>,
   disconnect: boolean,
 ) {
   if (failedSave) {
-    failedSave = false;
-
     await restart();
+
+    failedSave = false;
   }
 
   const retained = await store.readAvatar(avatarID);
@@ -272,9 +325,14 @@ async function fight(
         return saved;
       }
 
-      await checkSleep();
+      try {
+        await checkSleep();
 
-      await visibility.flush();
+        await visibility.flush();
+      } catch {
+        failedSave = true;
+        throw new Error('Cannot save visibility');
+      }
 
       // Advance only one preview tick even after sleep or a suspended browser tab.
       if (!terminal && !failedSave) {
@@ -294,161 +352,44 @@ interface JourneyProps {
   children: ReactNode;
 }
 
+const progressOptions = {
+  store,
+  game,
+  avatarID,
+  current: () => tracked,
+  connected: () => connected,
+};
+
 function useJourney() {
   const [hold, setHold] = useState(false);
   const [disconnect, setDisconnect] = useState(true);
-  const sleep = useDeviceSleep(stop, restart);
+  const sleep = useDeviceSleep(() => visibility.flush(), restart);
   const [shop, setShop] = useState(false);
   const [frame, setFrame] = useState<FightFrame>();
-  const [state, setState] = useState<Progress>('ready');
-  const [gear, setGear] = useState<ReadonlyArray<{ id: string; base: string }>>([]);
-  const [ledger, setLedger] = useState({ xp: 0, items: 0, gold: 0 });
-  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const update = useCallback(async () => {
-    const row = await store.readAvatar(avatarID);
-
-    const closes = row?.summary.closes;
-    const close = closes?.at(-1);
-
-    if (!tracked || !closes || closes.length > 1 || (close && close.entryID !== tracked.entryID)) {
-      throw new Error('Expected one close');
-    }
-
-    let status = close?.state;
-
-    if (status && status !== 'paid') {
-      setState(status);
-
-      return status;
-    }
-
-    if (connected) {
-      const rewards = await game.readRewards({ avatarID, cursor: null });
-      const goods = await game.readGoods({ avatarID, afterID: null });
-
-      if (
-        rewards.kind !== 'answered' ||
-        goods.kind !== 'answered' ||
-        rewards.value.kind !== 'page'
-      ) {
-        throw new Error('Missing ledger');
-      }
-
-      const rows = rewards.value.rewards;
-      const reward = rows.at(0);
-
-      if (
-        rows.length > 1 ||
-        rewards.value.nextCursor !== null ||
-        (reward &&
-          (reward.entryID !== tracked.entryID ||
-            reward.xp !== tracked.xp ||
-            reward.items.length !== 1))
-      ) {
-        throw new Error('Reward mismatch');
-      }
-
-      if (!reward) {
-        throw new Error('Missing reward');
-      }
-
-      if (!close && row?.sent.news?.settledID === tracked.entryID) {
-        status = 'paid';
-      }
-
-      const gold = goods.value.account.counts
-        .filter((count) => count.name === 'gold')
-        .reduce((sum, count) => sum + count.amount, 0);
-
-      setGear(goods.value.gear.map((entry) => entry.item));
-      setLedger({ xp: reward.xp, items: goods.value.gear.length, gold });
-    }
-
-    if (!status) {
-      throw new Error('Missing settled close');
-    }
-
-    setState(status);
-
-    return status;
-  }, []);
-
-  useEffect(() => {
-    if (state !== 'unsent' && state !== 'stored') {
-      return () => {};
-    }
-
-    let pending = false;
-    let dirty = false;
-
-    const refresh = async () => {
-      if (pending) {
-        return;
-      }
-
-      pending = true;
-
-      try {
-        while (dirty) {
-          if (refreshDelivery !== check) {
-            break;
-          }
-
-          dirty = false;
-
-          const status = await update();
-
-          setFailed(false);
-
-          if (status === 'paid' || status === 'lost') {
-            break;
-          }
-        }
-      } catch {
-        setFailed(true);
-      } finally {
-        pending = false;
-      }
-    };
-
-    const check = () => {
-      dirty = true;
-
-      ignoreRejection(refresh(), 'Activity reports reconciliation failures.');
-    };
-
-    refreshDelivery = check;
-
-    check();
-
-    return () => {
-      refreshDelivery = undefined;
-    };
-  }, [state, update]);
+  const progress = useActivityProgress(progressOptions);
 
   const runAction = async (action: () => Promise<void>) => {
     setBusy(true);
 
     try {
-      setFailed(false);
+      progress.setFailed(false);
 
       await action();
 
-      if (state === 'paid') {
-        await update();
+      if (progress.state === 'paid') {
+        await progress.update();
       } else {
-        refreshDelivery?.();
+        refreshProgress();
       }
     } catch {
       if (failedSave) {
-        setState('paused');
+        progress.setState('paused');
       } else if (!tracked) {
-        setState('ready');
+        progress.setState('ready');
       }
 
-      setFailed(true);
+      progress.setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -465,16 +406,16 @@ function useJourney() {
           <ScreenLayout title="Shop">
             <SaleConfirmation
               avatarName={avatarName}
-              gear={gear}
+              gear={progress.gear}
               avatarID={avatarID}
               onScope={setConfirmation}
             >
               <nav style={{ marginBottom: '1rem' }}>
                 <Button
-                  onClick={act(() => {
+                  onClick={act(async () => {
                     setShop(false);
 
-                    return Promise.resolve();
+                    await Promise.allSettled([salePending]);
                   })}
                 >
                   Back to Activity
@@ -487,19 +428,19 @@ function useJourney() {
           <ActivityContext
             value={{
               frame,
-              state,
-              ...ledger,
+              state: progress.state,
+              ...progress.ledger,
               children: (
                 <>
-                  {failed && (
+                  {progress.failed && (
                     <p role="alert">
-                      {state === 'paused'
+                      {progress.state === 'paused'
                         ? 'Retry saving this fight on your device.'
                         : 'Could not check progress. Reconnect to check again.'}
                     </p>
                   )}
                   {!frame && <a href="/activity?sample">Watch sample defeat</a>}
-                  {state === 'ready' && (
+                  {progress.state === 'ready' && (
                     <label>
                       <input
                         type="checkbox"
@@ -512,7 +453,7 @@ function useJourney() {
                       Hold proof for testing
                     </label>
                   )}
-                  {state === 'ready' && (
+                  {progress.state === 'ready' && (
                     <label>
                       <input
                         type="checkbox"
@@ -524,53 +465,55 @@ function useJourney() {
                       Disconnect during fight
                     </label>
                   )}
-                  {(state === 'ready' || state === 'paused') && (
+                  {(progress.state === 'ready' || progress.state === 'paused') && (
                     <Button
                       disabled={busy}
                       onClick={act(async () => {
                         if (!hold && !failedSave) {
-                          await post('/resume', null);
+                          startProof();
                         }
 
-                        setState('running');
+                        progress.setState('running');
 
                         const result = await fight(setFrame, sleep.check, disconnect);
 
                         setFrame(result.frame);
-                        setState(result.close.state);
+
+                        progress.setState(result.close.state);
                       })}
                     >
-                      {state === 'paused' ? 'Retry save' : 'Start fight'}
+                      {progress.state === 'paused' ? 'Retry save' : 'Start fight'}
                     </Button>
                   )}
-                  {state === 'running' && sleep.control}
-                  {state === 'paid' && ledger.items === 1 && <p>Rusty Sword ready to sell</p>}
-                  {state === 'paid' && ledger.gold > 0 && <p>Rusty Sword sold</p>}
-                  {frame && state !== 'running' && state !== 'paused' && (
+                  {progress.state === 'running' && sleep.control}
+                  {progress.state === 'paid' && progress.ledger.items === 1 && (
+                    <p>Rusty Sword ready to sell</p>
+                  )}
+                  {progress.state === 'paid' && progress.ledger.gold > 0 && <p>Rusty Sword sold</p>}
+                  {frame && progress.state !== 'running' && progress.state !== 'paused' && (
                     <Button disabled={busy} onClick={act(restart)}>
                       Restart device
                     </Button>
                   )}
-                  {state === 'unsent' && (
+                  {progress.state === 'unsent' && (
                     <Button disabled={busy} onClick={act(reconnect)}>
                       Reconnect
                     </Button>
                   )}
-                  {state === 'stored' && hold && (
+                  {progress.state === 'stored' && hold && (
                     <Button
                       disabled={busy}
                       onClick={act(async () => {
                         await post('/resume', null);
 
                         setHold(false);
-
-                        await device.askForNews();
+                        wakeDevice?.();
                       })}
                     >
                       Resume proof
                     </Button>
                   )}
-                  {state === 'paid' && (
+                  {progress.state === 'paid' && (
                     <Button
                       disabled={busy}
                       onClick={() => {
@@ -594,6 +537,47 @@ function useJourney() {
 
 function Journey(props: JourneyProps) {
   const content = useJourney();
+  const [ended, setEnded] = useState(!isCurrent());
+  const binding = useVisitStatus(avatarID);
+
+  useEffect(() => {
+    const expire = () => {
+      controller.abort();
+
+      setEnded(true);
+    };
+
+    globalThis.addEventListener('activity-ended', expire);
+
+    return () => {
+      globalThis.removeEventListener('activity-ended', expire);
+    };
+  }, []);
+
+  if (ended) {
+    return (
+      <p role="alert">
+        This disposable visit ended. <a href="/activity">Start fresh</a>
+      </p>
+    );
+  }
+
+  if (binding.status === 'checking') {
+    return <output>Checking visit…</output>;
+  }
+
+  if (binding.status === 'offline') {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          binding.checkVisit();
+        }}
+      >
+        Retry connection
+      </button>
+    );
+  }
 
   return <JourneyContext value={content}>{props.children}</JourneyContext>;
 }

@@ -47,21 +47,34 @@ export function SaleConfirmation(props: SaleConfirmationProps) {
   const onScope = props.onScope;
 
   useLayoutEffect(() => {
-    const scope = new AbortController();
+    let scope = new AbortController();
 
     onScope({ signal: scope.signal, show: setOffer });
 
     const interrupt = () => {
       scope.abort();
+
+      setOffer(undefined);
     };
 
+    const restore = () => {
+      if (scope.signal.aborted) {
+        scope = new AbortController();
+
+        onScope({ signal: scope.signal, show: setOffer });
+      }
+    };
+
+    window.addEventListener('pageshow', restore);
     window.addEventListener('pagehide', interrupt);
 
     return () => {
       window.removeEventListener('pagehide', interrupt);
+      window.removeEventListener('pageshow', restore);
 
       onScope(undefined);
-      interrupt();
+
+      scope.abort();
     };
   }, [onScope]);
 

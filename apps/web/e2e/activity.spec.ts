@@ -238,12 +238,6 @@ for (const loss of [
 
         await expect(button('Wake device')).toBeEnabled();
 
-        await page.evaluate(() => {
-          const time = performance.now.bind(performance);
-
-          performance.now = () => time() + 120_000;
-        });
-
         await button(/Close/u).click();
 
         await page.getByRole('link', { name: 'Activity' }).click();

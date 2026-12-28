@@ -174,7 +174,10 @@ function OpenShop(props: ShopProps) {
             return { kind: 'unknown' };
           }
 
-          const sale: Pending = readPending(slot.value, host.avatarID) ?? { offer };
+          const sale: Pending =
+            renew && input.yes === null
+              ? { ...saved }
+              : (readPending(slot.value, host.avatarID) ?? { offer });
 
           if (sale.offer.itemID !== input.itemID) {
             return { kind: 'unknown' };
@@ -345,8 +348,7 @@ function writeQuote(sale: Pending, ask: Quote, avatarID: string) {
     ask.key !== sale.offer.itemID ||
     ask.moves[0].goods.items[0] !== ask.key ||
     ask.moves[0].from.avatarID !== avatarID ||
-    ask.moves[1].to.avatarID !== avatarID ||
-    (sale.submitted === true && sale.terms !== terms)
+    ask.moves[1].to.avatarID !== avatarID
   ) {
     return false;
   }
