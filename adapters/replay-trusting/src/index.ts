@@ -1,4 +1,8 @@
 import { unbuilt } from '@vers/caller';
-import type { Replay } from '@vers/play/contract';
+import type { GameParts } from '@vers/play/contract';
 
-export const trustingReplay: Replay = { play: unbuilt, playChains: unbuilt };
+export const trustingReplay: GameParts['replay'] = {
+  fightsAtOnce: 1,
+  play: unbuilt,
+  playChains: unbuilt,
+};

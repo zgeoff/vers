@@ -68,9 +68,11 @@ const move = z.discriminatedUnion('kind', [
 
 const consent = z.strictObject({ by: name, signature: name, untilMs: z.int().nonnegative() });
 
+export const recordedMoves = z.array(move).min(1).max(100);
+
 const featureBatch = z.strictObject({
   key: name,
-  moves: z.array(move).min(1).max(100),
+  moves: recordedMoves,
   consents: z.array(consent),
 });
 

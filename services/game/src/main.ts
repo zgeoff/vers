@@ -1,14 +1,15 @@
-import { unbuilt } from '@vers/caller';
 import { gameShape } from '@vers/game-tables';
 import { createPeerCall, runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
 import { startGame } from '@vers/play';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { createConsentVerifier } from './create-consent-verifier';
 import { faucets } from './faucets.generated';
 
 export function main(boot: Boot) {
   const settings = boot.settings;
+  const signer = createConsentVerifier(settings.publicKeys.yeses);
 
   boot.beginStep?.('file');
   const opened = openFile(openBunEngine(settings.file), gameShape);
@@ -29,12 +30,13 @@ export function main(boot: Boot) {
           readCraftKey: createPeerCall(boot, 'keys', 'readCraftKey'),
         },
         replay: {
+          fightsAtOnce: settings.fightsAtOnce,
           play: createPeerCall(boot, 'replay', 'play'),
           playChains: createPeerCall(boot, 'replay', 'playChains'),
         },
-        signer: { isSigned: unbuilt },
+        signer,
         limits: faucets,
-        dayLimitMs: 86_400_000,
+        dayLimitMs: null,
         clock: boot.clock,
         random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
       }),

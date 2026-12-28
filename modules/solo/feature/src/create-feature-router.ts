@@ -20,7 +20,8 @@ export function createFeatureRouter(parts: Omit<FeaturesParts, 'link'>): Feature
   const owners = new Map<string, string>();
 
   return {
-    call: async (player, sent) => {
+    call: async (player, request) => {
+      const sent = { ...request };
       const feature = features.get(sent.feature);
 
       if (!feature || !feature.names.includes(sent.name)) {
@@ -51,7 +52,22 @@ export function createFeatureRouter(parts: Omit<FeaturesParts, 'link'>): Feature
           return { kind: 'no-such-avatar' };
         }
 
-        const answer = await feature.serve(player, sent, game.openAvatarLedger(sent.avatarID));
+        const id = sent.avatarID;
+        const name = sent.feature;
+        const goods = game.openAvatarLedger(id);
+
+        const answer = await feature.serve(player, sent, goods, async (key) => {
+          try {
+            return await game.readCompletion(name, id, key);
+          } catch (error) {
+            getLogger(['vers', 'features']).error('Completion lookup failed', {
+              feature: name,
+              error,
+            });
+
+            return { kind: 'unknown' };
+          }
+        });
 
         kind = answer.kind;
 

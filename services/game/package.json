@@ -5,8 +5,10 @@
   "exports": {
     ".": "./src/main.ts"
   },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
   "dependencies": {
-    "@vers/caller": "workspace:*",
     "@vers/game-tables": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
@@ -16,6 +18,7 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/test-signer": "workspace:*",
     "typescript": "catalog:"
   }
 }

@@ -18,6 +18,11 @@ export interface Account {
   readonly changeNumber: number;
 }
 
+export type Completion =
+  | { readonly kind: 'completed'; readonly receipt: Extract<LedgerAnswer, { kind: 'done' }> }
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'unknown' };
+
 export interface FeatureLedger {
   readonly submit: (batch: Batch) => Promise<LedgerAnswer>;
   readonly readHold: (holdID: string) => Promise<Hold | null>;

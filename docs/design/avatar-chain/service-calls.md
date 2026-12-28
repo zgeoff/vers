@@ -75,9 +75,19 @@ interface Sessions {
 interface CallsToGame {
   readonly openLedger: (feature: string) => FeatureLedger; // the ledger design's, for one feature
   readonly openAvatarLedger: (avatarID: AvatarID) => AvatarLedger; // what one avatar has
+  readonly readCompletion: (
+    feature: string,
+    avatarID: AvatarID,
+    key: string,
+  ) => Promise<Completion>;
   readonly readReports: (after: number, limit: number) => Promise<ReportPage | Unknown>;
   readonly readAccountID: (avatarID: AvatarID) => Promise<AccountAnswer>;
 }
+
+type Completion =
+  | { readonly kind: 'completed'; readonly receipt: Extract<LedgerAnswer, { kind: 'done' }> }
+  | { readonly kind: 'absent' }
+  | Unknown;
 
 interface ReportPage {
   readonly kind: 'reports';
@@ -91,9 +101,18 @@ type AccountAnswer =
   | { readonly kind: 'not-found' }; // or the avatar was deleted
 ```
 
-A read of the ledger changes nothing, so it has no `unknown` in its answer. When no reply comes, the
-adapter throws `NoReplyError`. The kit alone catches it: it answers a player's call with `unknown`,
-and tries background work again. [The formats](./formats.md#the-keys) say how each loot key is made.
+The game accepts only the operations of the requested ledger.
+
+The kit binds the feature and the calling avatar after checking ownership. The caller gets only
+`readCompletion(key)`. The game looks up the feature and key together. It returns the original
+receipt only when the recorded moves require exactly one signer and that signer is the caller. Extra
+consents confer no access. The game returns `absent` only when it confirms there is no row. On
+`unknown`, keep the offer pending and retry the read. Never price a new sale while the result is
+uncertain.
+
+Other ledger reads have no `unknown` in their answer. When no reply comes, the adapter throws
+`NoReplyError`. The kit alone catches it: it answers a player's call with `unknown`, and tries
+background work again. [The formats](./formats.md#the-keys) say how each loot key is made.
 
 ### Checking the caller
 

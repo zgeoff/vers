@@ -8,16 +8,12 @@ import { createFeatureRouter } from './create-feature-router';
 import { listFeature } from './list-feature';
 import type { Feature, FeatureDeps } from './types';
 
-function setupTest(fault?: 'output' | 'no-reply') {
+function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
   const opened = openTestFile();
 
   onTestFinished(opened.file.close);
 
-  opened.engine.all(
-    'CREATE TABLE feature_rows(feature TEXT NOT NULL,avatar_id TEXT NOT NULL,id TEXT NOT NULL,row TEXT NOT NULL,PRIMARY KEY(feature,avatar_id,id)) STRICT',
-    [],
-  );
-
+  const lookups: Array<ReadonlyArray<string>> = [];
   const output = z.number().refine(() => fault !== 'output');
   const contract = { add: oc.input(z.number()).output(output) };
 
@@ -28,11 +24,17 @@ function setupTest(fault?: 'output' | 'no-reply') {
     faucetPerDay: [],
     figures: [],
     calls: {
-      add: (player, amount) => {
+      add: async (player, amount) => {
+        const offer = await player.readCompletion('offer');
+
+        if (offer.kind === 'unknown') {
+          return 0;
+        }
+
         player.rows.update('counter', (value) => (value ?? 0) + amount);
         player.rows.updateAll((value) => value + 1);
 
-        return Promise.resolve(player.rows.read('counter') ?? 0);
+        return player.rows.read('counter') ?? 0;
       },
     },
   }));
@@ -50,6 +52,15 @@ function setupTest(fault?: 'output' | 'no-reply') {
         return Promise.resolve({ kind: 'found', accountID: 'one' });
       },
       readReports: unbuilt,
+      readCompletion: (feature, avatarID, key) => {
+        lookups.push([feature, avatarID, key]);
+
+        if (fault === 'refused') {
+          throw new Error('game refused readCompletion (401)');
+        }
+
+        return Promise.resolve({ kind: 'absent' });
+      },
       openAvatarLedger: () => ({ readAccount: unbuilt, listGear: unbuilt }),
       openLedger: () => ({
         submit: unbuilt,
@@ -63,11 +74,32 @@ function setupTest(fault?: 'output' | 'no-reply') {
 
   return {
     opened,
+    lookups,
     router,
     player: { accountID: 'one', sessionID: null },
     sent: { feature: 'counter', name: 'add', avatarID: 'ada', input: 2 },
   };
 }
+
+test('it keeps the offer pending when the game refuses the receipt lookup', async () => {
+  const ctx = setupTest('refused');
+
+  const reply = await ctx.router.call(ctx.player, ctx.sent);
+
+  expect(reply).toStrictEqual({ kind: 'answered', answer: 0 });
+});
+
+test('it binds receipt reads to the feature and avatar checked before the lookup', async () => {
+  const ctx = setupTest();
+  const pending = ctx.router.call(ctx.player, ctx.sent);
+
+  ctx.sent.avatarID = 'bo';
+  ctx.sent.feature = 'other';
+
+  await pending;
+
+  expect(ctx.lookups).toStrictEqual([['counter', 'ada', 'offer']]);
+});
 
 test('it persists validated rows per avatar', async () => {
   const ctx = setupTest();

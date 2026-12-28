@@ -1,11 +1,11 @@
 import type { Link, RunningService } from '@vers/caller';
+import { createQueries } from '@vers/sqlite';
+import type { SQLiteFile } from '@vers/sqlite';
 import { createHTTPLink } from './create-http-link';
 import { startWatchdog } from './start-watchdog';
 import type { Boot, Listening } from './types';
 
-interface FileHandle {
-  close: () => void;
-}
+type FileHandle = Pick<SQLiteFile, 'close'> | Pick<SQLiteFile, 'close' | 'read' | 'processNumber'>;
 
 export async function startListener(
   boot: Boot,
@@ -49,10 +49,38 @@ export async function startListener(
       },
     });
 
+    const url = http.readURL();
+
+    if (!file || !('read' in file)) {
+      return { ...running, url };
+    }
+
+    const replacement = Promise.withResolvers<void>();
+
+    const query = createQueries<{ process: { number: number } }>()
+      .selectFrom('process')
+      .select('number');
+
+    const check = () => {
+      try {
+        if (file.read(query)[0]?.number !== file.processNumber) {
+          replacement.resolve();
+        }
+      } catch (error) {
+        replacement.reject(error);
+      }
+    };
+
+    const timer = setInterval(check, 500);
+
     return {
-      url: http.readURL(),
-      replaced: running.replaced,
-      stop: running.stop,
+      url,
+      replaced: Promise.race([running.replaced, replacement.promise]),
+      stop: () => {
+        clearInterval(timer);
+
+        return running.stop();
+      },
     };
   } catch (error) {
     end?.();

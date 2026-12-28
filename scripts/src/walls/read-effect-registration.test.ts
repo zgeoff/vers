@@ -1,6 +1,18 @@
 import { expect, test } from 'bun:test';
+import { buildLists } from './build-lists';
 import { compareCore } from './compare-core';
 import { readEffectRegistration } from './read-effect-registration';
+
+test('it generates the same stat names for item readers and StatName', () => {
+  const lists = buildLists({ features: [], screens: [], retired: [], faucets: {} });
+  const names = Object.entries(lists).find(([path]) => path.endsWith('/stat-names.generated.ts'));
+
+  expect(names?.[1]).toContain('export const statNames');
+
+  expect(names?.[1].match(/"[^"]+"/gu)).toStrictEqual(
+    lists['modules/simulation/stats/src/names.generated.ts'].match(/"[^"]+"/gu),
+  );
+});
 
 function setupTest() {
   const rules = 'modules/simulation/rules/package.json';

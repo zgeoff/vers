@@ -21,7 +21,7 @@ export async function startServices(clock: Clock) {
     port: 0,
     release: 'test',
     file: ':memory:',
-    root: crypto.getRandomValues(new Uint8Array(32)),
+    root: new Uint8Array(),
     threads: 1,
     fightsAtOnce: 1,
     urls: {},
@@ -61,9 +61,11 @@ export async function startServices(clock: Clock) {
 
     running.push(featuresService);
 
+    const root = crypto.getRandomValues(new Uint8Array(32));
+
     const keysService = await startKeysService({
       ...local,
-      settings: { ...settings, service: 'keys' },
+      settings: { ...settings, service: 'keys', root },
     });
 
     running.push(keysService);
@@ -118,6 +120,7 @@ export async function startServices(clock: Clock) {
 
     return {
       gameBoot,
+      root,
       stages,
       urls: [...running.map((service) => service.url), web.url],
       privateKey: keys.privateKey,

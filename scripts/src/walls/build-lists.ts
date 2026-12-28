@@ -44,6 +44,7 @@ export function buildLists(data: Lists) {
     'apps/offline/src/faucets.generated.ts': limits,
     'services/game/src/faucets.generated.ts': limits,
     [statListPath]: buildStatList(stats),
+    'modules/simulation/stats/src/stat-names.generated.ts': `export const statNames = ${JSON.stringify(listStats(stats))} as const\n`,
     'libs/report/src/names.generated.ts': `export type FigureName = ${figures
       .toSorted()
       .map((name) => JSON.stringify(name))
@@ -66,6 +67,10 @@ function imports(folders: ReadonlyArray<Pick<FeatureFolder, 'name'>>) {
     .join('\n');
 }
 
+function listStats(stats: ReadonlyArray<string>) {
+  return ['fight/damage', 'fight/life', ...stats].toSorted();
+}
+
 export function getFactory(name: string) {
   const key = toName(name);
 
@@ -77,8 +82,7 @@ function toName(name: string) {
 }
 
 export function buildStatList(stats: ReadonlyArray<string>) {
-  return `export type StatName = ${['fight/damage', 'fight/life', ...stats]
-    .toSorted()
+  return `export type StatName = ${listStats(stats)
     .map((name) => JSON.stringify(name))
     .join(' | ')}\n`;
 }

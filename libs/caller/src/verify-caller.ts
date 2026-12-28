@@ -18,7 +18,12 @@ export async function verifyCaller(request: Request, options: Verification): Pro
   }
 
   try {
-    const from = issuer.parse(decodeJwt(token).iss);
+    const claims = decodeJwt(token);
+    const from = issuer.parse(claims.iss);
+
+    if (from === 'accounts' && Array.isArray(claims.aud)) {
+      return await verifyPlayer(token, options);
+    }
 
     for (const key of options.publicKeys.services[from]) {
       try {
@@ -49,6 +54,48 @@ export async function verifyCaller(request: Request, options: Verification): Pro
     }
   } catch {
     return { kind: 'refused' };
+  }
+
+  return { kind: 'refused' };
+}
+
+const player = z.object({
+  sub: z.string().min(1),
+  sid: z.string().min(1),
+  iat: z.int(),
+  exp: z.int(),
+  aud: z.array(z.enum(['game', 'features'])).length(2),
+  kind: z.never().optional(),
+});
+
+async function verifyPlayer(token: string, options: Verification): Promise<Caller> {
+  if (options.to !== 'features' && options.to !== 'game') {
+    return { kind: 'refused' };
+  }
+
+  for (const key of options.publicKeys.players) {
+    try {
+      const publicKey = await importSPKI(key, 'EdDSA');
+
+      const verified = await jwtVerify(token, publicKey, {
+        issuer: 'accounts',
+        audience: options.to,
+        algorithms: ['EdDSA'],
+        currentDate: new Date(options.nowMs),
+      });
+
+      const claims = player.parse(verified.payload);
+
+      if (
+        claims.aud[0] !== claims.aud[1] &&
+        claims.exp === claims.iat + 300 &&
+        claims.iat <= options.nowMs / 1000
+      ) {
+        return { kind: 'player', accountID: claims.sub, sessionID: claims.sid };
+      }
+    } catch {
+      continue;
+    }
   }
 
   return { kind: 'refused' };

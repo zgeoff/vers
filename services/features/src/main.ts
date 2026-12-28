@@ -1,10 +1,10 @@
-import { unbuilt } from '@vers/caller';
 import { startFeatures } from '@vers/feature';
 import { featuresShape } from '@vers/features-tables';
 import { createPeerCall, runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { statNames } from '@vers/stats/names';
 import { features } from './features.generated';
 
 export function main(boot: Boot) {
@@ -27,8 +27,9 @@ export function main(boot: Boot) {
         clock: boot.clock,
         game: {
           readAccountID: createPeerCall(boot, 'game', 'readAccountID'),
-          openAvatarLedger: unbuilt,
-          openLedger: unbuilt,
+          openAvatarLedger: createPeerCall(boot, 'game', 'openAvatarLedger', statNames),
+          openLedger: createPeerCall(boot, 'game', 'openLedger', statNames),
+          readCompletion: createPeerCall(boot, 'game', 'readCompletion'),
           readReports: createPeerCall(boot, 'game', 'readReports'),
         },
       }),

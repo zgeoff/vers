@@ -41,3 +41,13 @@ test('it starts game without an accounts address until player sessions are built
 
   expect(settings.kind).toBe('settings');
 });
+
+test('it refuses a malformed accounts URL when configured', () => {
+  expect(
+    readSettings('game', {
+      REPLAY_URL: 'http://localhost',
+      KEYS_URL: 'http://localhost',
+      ACCOUNTS_URL: 'wrong',
+    }),
+  ).toStrictEqual({ kind: 'refused', field: 'ACCOUNTS_URL', message: 'is not a URL' });
+});

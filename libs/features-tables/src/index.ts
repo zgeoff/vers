@@ -3,6 +3,18 @@ import type { FileShape } from '@vers/sqlite';
 export const featuresShape = {
   name: 'features.db',
   applicationID: 0x76670003,
-  migrations: [],
+  migrations: [
+    {
+      number: 1,
+      name: 'feature-rows',
+      up(all) {
+        all(
+          `CREATE TABLE feature_rows (feature TEXT NOT NULL, avatar_id TEXT NOT NULL, id TEXT NOT NULL,
+  row TEXT NOT NULL, PRIMARY KEY (feature, avatar_id, id)) STRICT`,
+          [],
+        );
+      },
+    },
+  ],
   onRestore: null,
 } as const satisfies FileShape;
