@@ -44,7 +44,7 @@ await device.startStage({
   leavesStageID: null,
 });
 // → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
-await device.leaveStage({ avatarID, stageID }); // The device works out the time and last step.
+await device.leaveStage({ avatarID, stageID }); // the same answers. The device works out the time and last step
 await device.setAfterDefeat('retry');
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
@@ -245,9 +245,9 @@ Three things can still differ, and each is settled:
   starts what the plan repeats.
 - Pass the ID of the avatar shown when the player tapped start or leave. With no selection, return
   `no-avatar-chosen`. If another avatar is selected, even idle, return `another-avatar-is-playing`.
-  For the same avatar with a different open stage, return `another-fight-is-open`. Two avatars can
-  have the same stage ID. Check the selection, writer, sign-in and history again at the save. If the
-  save returns `moved`, retry only with the original writer, sign-in and history.
+  For the same avatar with a different open stage, return `another-fight-is-open`. Check the
+  selection, writer, sign-in and history again at the save. If the save returns `moved`, retry only
+  with the original writer, sign-in and history.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
   the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
   player's choice. A defeat that stops the plan sets it to repeat nothing.

@@ -254,7 +254,7 @@ reopening without a visibility signal, use the saved play point. For every unres
 including watched play, retain its ID, history, position in that history and delivery state through
 compaction. Keep the mapping needed to locate the stored prefix independently of removed links. IDs
 alone carry no order. Mark a close lost only when reconciliation explicitly discards its play. A
-missing reward never proves loss. In step 16, run the same tests against IndexedDB.
+missing reward never proves loss. Run the same tests in IndexedDB at 16.
 
 ```text
 last visible tab hides → save absence start
@@ -263,8 +263,7 @@ acknowledge displayed IDs → mark those IDs seen in one transaction
 seen and resolved → discard membership
 ```
 
-In `writeAbsence` and `writeReturn`, check the saved play point. Save the first return time before
-catch-up. On retry, keep the original absence group and cutoff. In `acknowledgeCloses`, check the
+In `writeAbsence` and `writeReturn`, check the saved play point. In `acknowledgeCloses`, check the
 writer's account, avatar and history. Ignore `lastLinkID` here so a later fight or a second absence
 can't prevent acknowledgement of displayed closes. Keep acknowledgement separate from
 `dismissNotice`.
@@ -275,12 +274,11 @@ a generation, even after removing the account. Keep it when play advances.
 
 Read the generation before the first page. After the last page, call `writePaid` with the IDs that
 matched stored closes. Check account, avatar, history and generation in that write. Update only
-retained stored closes. Read paid amounts from the game. Leave a close pending if its ID is missing
-from the payment scan.
+retained stored closes. Read paid amounts from the game.
 
 - When the last visible tab hides, the writer starts an absence for the saved avatar. Repeated hide
-  signals keep the same group. On return, persist one cutoff before catch-up. Include closes through
-  that cutoff. Resume with that cutoff after a crash.
+  signals keep the same group. Save the first return time as the cutoff before catch-up. Include
+  closes through that cutoff. Keep the same group and cutoff on retry or after a crash.
 - Read retained groups with the avatar. Mark only displayed close IDs seen, even if another absence
   has started. Make acknowledgement safe to retry. Keep loss notices independent.
 - Save a new close as unsent. When delivery advances the stored prefix, mark included closes stored
