@@ -164,7 +164,34 @@ test('it reports superseded for a fresh access token whose session row is gone',
   );
 
   expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
+  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+});
+
+test('it reports superseded with no network call for a cookie that holds only the takeover marker', async () => {
+  const mockSession = buildContractMock({
+    baseUrl: SERVICE_URLS.session,
+    contract: sessionContract,
+    resolveContext: resolveSessionContext,
+  });
+
+  let callCount = 0;
+
+  network.use(
+    mockSession.getSession.handler(() => {
+      callCount += 1;
+
+      return null;
+    }),
+  );
+
+  const outcome = await withRequestContext(
+    { cookies: { en_session: { supersededSessionID: 'evicted-session' } } },
+    () => loadSessionActor(),
+  );
+
+  expect(outcome.value).toStrictEqual({ kind: 'superseded' });
+  expect(outcome.cookies['en_session']).toStrictEqual({ supersededSessionID: 'evicted-session' });
+  expect(callCount).toBe(0);
 });
 
 test('it hits getSession at most once per request for a fresh access token', async () => {
@@ -287,7 +314,10 @@ test('it reports superseded when the refresh finds no row to rotate', async () =
   );
 
   expect(outcome.value).toStrictEqual({ kind: 'superseded' });
-  expect(outcome.cookies['en_session']).toBeUndefined();
+
+  expect(outcome.cookies['en_session']).toStrictEqual({
+    supersededSessionID: 'session-with-no-matching-row',
+  });
 });
 
 test('it signs out without superseding when the session reached its own expiry', async () => {

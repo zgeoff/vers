@@ -7,6 +7,9 @@ export interface AuthSessionData {
   readonly expires?: string;
   readonly refreshToken?: string;
   readonly sessionID?: string;
+
+  // the session a takeover deleted, kept in place of the tokens until the next sign-in
+  readonly supersededSessionID?: string;
   readonly userID?: string;
 }
 

@@ -9,6 +9,8 @@ import type { AuthSessionData } from './types';
 import { writeSessionData } from './write-session-data';
 
 interface UpdateAuthSessionOptions {
+  // write only the update's fields, keeping the stored expiry and nothing else
+  readonly dropStoredFields?: boolean;
   readonly expiresAt?: Date;
 }
 
@@ -21,11 +23,16 @@ export async function updateAuthSession(
     readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS),
   );
 
-  const current = parseAuthSessionData(session);
-  const expires = opts?.expiresAt?.toISOString() ?? current.expires;
+  const stored = parseAuthSessionData(session);
+
+  // a sign-in starts a new session, which inherits nothing from the one before it: neither its
+  // expiry nor the marker a takeover left in its place
+  const isNewSession = update.sessionID !== undefined && update.sessionID !== stored.sessionID;
+  const expires = opts?.expiresAt?.toISOString() ?? (isNewSession ? undefined : stored.expires);
+  const kept: AuthSessionData = isNewSession || opts?.dropStoredFields === true ? {} : stored;
 
   const data: AuthSessionData = {
-    ...current,
+    ...kept,
     ...update,
     ...(expires !== undefined && { expires }),
   };

@@ -18,6 +18,18 @@ test('it clears the auth session cookie before redirecting home by default', asy
   expect(outcome.value).toStrictEqual({});
 });
 
+test("it keeps a takeover's marker, so the worker still hears of the takeover after the logout", async () => {
+  const marker = { supersededSessionID: 'session-taken-over' };
+
+  const outcome = await withRequestContext({ cookies: { en_session: marker } }, async () => {
+    await expect(runLogout()).rejects.toMatchObject({ options: { href: '/' } });
+
+    return readAuthSession();
+  });
+
+  expect(outcome.value).toStrictEqual(marker);
+});
+
 test('it redirects to a caller-supplied same-origin path', async () => {
   const promise = withRequestContext({}, () => runLogout({ redirectTo: '/goodbye' }));
 

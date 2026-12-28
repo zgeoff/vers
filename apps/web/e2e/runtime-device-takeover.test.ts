@@ -35,6 +35,16 @@ test('it starts a fresh context on the live run after a takeover, the browser ce
 
   const fresh = await waitForLiveRun(freshPage, activityID);
 
+  // a call from the tab reaches the web server before the worker's flush, as the tab's own queries
+  // often do on a reconnect, and the worker must still hear of the takeover after it
+  const tabCallSuperseded = await page.evaluate(async () => {
+    const response = await fetch('/api/rpc/avatar/getAvatars', { method: 'POST' });
+
+    return response.headers.get('x-session-superseded');
+  });
+
+  expect(tabCallSuperseded).toBe('1');
+
   // a reconnect flushes the queued checkpoints at once instead of on the flush interval, and
   // Chromium fires no online event inside a SharedWorker, so the tab relays this one to the worker;
   // a flush of an empty outbox calls no server, so the reconnect repeats until one meets the takeover

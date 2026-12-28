@@ -68,6 +68,25 @@ test('it sets the cookie lifetime from the time left until the expiry', async ()
   expect(outcome.setCookies.get('en_session')?.options?.maxAge).toBeWithin(3538, 3541);
 });
 
+test('it drops the takeover marker and its expiry when a sign-in writes a new session over it', async () => {
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_session: {
+          expires: new Date(Date.now() + 60_000).toISOString(),
+          supersededSessionID: 'session-taken-over',
+        },
+      },
+    },
+    () => updateAuthSession({ accessToken: 'access-2', sessionID: 'session-2' }),
+  );
+
+  expect(outcome.cookies['en_session']).toStrictEqual({
+    accessToken: 'access-2',
+    sessionID: 'session-2',
+  });
+});
+
 test('it lets a later commit move the expiry forward, as a rememberMe upgrade would', async () => {
   const firstExpiresAt = new Date(Date.now() + 60_000);
   const secondExpiresAt = new Date(Date.now() + 120_000);

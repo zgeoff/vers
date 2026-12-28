@@ -1,5 +1,7 @@
 import { isDefinedError, safe } from '@orpc/client';
 import { getRequest } from '@tanstack/react-start/server';
+import { isSupersededAuthSession } from '../auth/is-superseded-auth-session';
+import { markAuthSessionSuperseded } from '../auth/mark-auth-session-superseded';
 import { readAuthSession } from '../auth/read-auth-session';
 import { removeAuthSession } from '../auth/remove-auth-session';
 import { updateAuthSession } from '../auth/update-auth-session';
@@ -14,6 +16,12 @@ export type SessionActorOutcome =
 
 export async function loadSessionActor(): Promise<SessionActorOutcome> {
   const session = await readAuthSession();
+
+  // a browser a takeover displaced keeps hearing it on every call until it signs in again, so the
+  // worker learns of it even when one of the page's own calls reached the proxy first
+  if (isSupersededAuthSession(session)) {
+    return { kind: 'superseded' };
+  }
 
   if (
     session.userID === undefined ||
@@ -40,7 +48,7 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
     // the row is gone while the token this call carries is still valid: only a deletion does that,
     // never an expiry, which leaves the row in place for the refresh path below to judge
     if (!stillExists) {
-      await removeAuthSession();
+      await markAuthSessionSuperseded(session.sessionID);
 
       return { kind: 'superseded' };
     }
@@ -50,10 +58,16 @@ export async function loadSessionActor(): Promise<SessionActorOutcome> {
 
   const refreshed = await resolveRefreshedTokens(session.sessionID, session.refreshToken);
 
-  if (refreshed === 'expired' || refreshed === 'superseded') {
+  if (refreshed === 'expired') {
     await removeAuthSession();
 
-    return refreshed === 'expired' ? { kind: 'signed-out' } : { kind: 'superseded' };
+    return { kind: 'signed-out' };
+  }
+
+  if (refreshed === 'superseded') {
+    await markAuthSessionSuperseded(session.sessionID);
+
+    return { kind: 'superseded' };
   }
 
   await updateAuthSession({

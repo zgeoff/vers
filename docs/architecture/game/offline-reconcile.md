@@ -118,9 +118,12 @@ that session ended.
 
 A takeover discards the whole outbox, every account's avatars included, without asking, because
 delivering it later would write progress the player made elsewhere, and the device taking the
-account over warns the player first. The displaced device halts its live activity before the
-discard, so the activity queues no checkpoint behind it. Its tabs then show the activity as halted
-and playing on another device. On a sign-out, the player decides through the sign-out control
+account over warns the player first. The worker learns of a takeover from the `x-session-superseded`
+header on an activity response. The web server sends that header on every call from the displaced
+browser until it signs in again, so the worker hears it even when a call from a tab reaches the web
+server first. The displaced device halts its live activity before the discard, so the activity
+queues no checkpoint behind it. Its tabs then show the activity as halted and playing on another
+device. On a sign-out, the player decides through the sign-out control
 ([signing out](#signing-out)).
 
 A discard drops the cached node seeds of the avatars it covers: each node's cached genesis seed and
