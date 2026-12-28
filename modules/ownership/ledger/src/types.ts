@@ -32,6 +32,7 @@ export interface AvatarLedger {
 }
 
 export interface Hold {
+  readonly economy: Economy;
   readonly holdID: string;
   readonly owner: Party;
   readonly itemID: ItemID;

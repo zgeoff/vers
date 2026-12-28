@@ -425,8 +425,26 @@ the run or a named test fails each time.
 - **A held item can't be worn by its owner.** Every listed item can then be bought at once.
 - **One hold has one item.** No feature sells a bundle yet.
 - **A shop's purchase is a burn and a payment from its faucet,** because a shop owns nothing.
-- **Assumes that `game.db` holds every batch for good.** Measure a row in step 2. When a year of
-  play would take more than 10 GB, move old rows to a second file, and keep their keys.
+- **Keep every completed batch in `game.db` for the trial.** A mint and a feature batch each take
+  one row, however many moves they contain. Refusals and repeats add none.
+
+### A year of batches
+
+In the step 7 trial, we used Bun SQLite's `dbstat` to measure the space used by 1,000 mints of each
+kind. The averages include the pages for `ledger_batches` and its key index. They exclude the
+separate item and balance rows.
+
+| Mint                                | Bytes per batch | GB per year at one batch per minute |
+| ----------------------------------- | --------------- | ----------------------------------- |
+| One gold                            | 373             | 0.20                                |
+| One gold and a sword with one affix | 733             | 0.39                                |
+
+In step 24, measure the mix of mints and signed feature batches across the whole file. For each
+kind, multiply the average bytes per batch by the average daily count from observed play and by 365.
+Add the results.
+
+If the total exceeds 10 GB per year, archive old batch rows in a separate file. Keep their keys in
+`game.db` permanently so a retry can never pay twice.
 
 ## Accepted risks
 

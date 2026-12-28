@@ -1275,13 +1275,26 @@
     "modules/ownership/ledger": {
       "name": "@vers/ledger",
       "dependencies": {
+        "@opentelemetry/api": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/game-tables": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/names": "workspace:*",
         "@vers/report": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
+        "@playwright/test": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/sqlite-test": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "fast-check": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1878,6 +1891,9 @@
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
+    },
+    "testing/ledger-checks": {
+      "name": "@vers/ledger-checks",
     },
     "testing/load-harness": {
       "name": "@vers/load-harness",
@@ -3574,6 +3590,8 @@
     "@vers/keys-saved": ["@vers/keys-saved@workspace:adapters/keys-saved"],
 
     "@vers/ledger": ["@vers/ledger@workspace:modules/ownership/ledger"],
+
+    "@vers/ledger-checks": ["@vers/ledger-checks@workspace:testing/ledger-checks"],
 
     "@vers/ledger-contract": ["@vers/ledger-contract@workspace:libs/ledger-contract"],
 

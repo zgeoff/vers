@@ -1,0 +1,10 @@
+{
+  "name": "@vers/ledger-checks",
+  "private": true,
+  "type": "module",
+  "exports": {},
+  "scripts": {
+    "blast": "bun run --cwd ../../modules/ownership/ledger test",
+    "trial": "bun run --cwd ../../modules/ownership/ledger trial"
+  }
+}
