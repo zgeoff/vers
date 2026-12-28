@@ -34,9 +34,10 @@ flowchart LR
 - Only a start file, or an offline worker, calls an engine or `openFile`. It hands the open
   `SQLiteFile` to the module's create function, as [the services design](./services.md#contracts)
   shows.
-- A table's name starts with its owner: `ledger_`, `play_`, `reports_`, `feature_`, `accounts_`. A
-  tables package exports each owner's row types from an entry of their own, and only that owner may
-  import the entry. [The walls](./walls.md) hold both rules.
+- A table's name starts with its owner: `ledger_`, `play_`, `reports_`, `feature_`, `accounts_`,
+  `save_`. A tables package exports each owner's row types from an entry of their own, and only that
+  owner may import the entry. [The walls](./walls.md) hold both rules. Keep the loot root inside
+  `adapters/keys-saved`, which owns `save_`.
 
 ## Contracts
 

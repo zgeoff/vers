@@ -58,6 +58,14 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
     'modules/ownership/ledger/src/own.ts':
       "import type {LedgerTables} from '@vers/game-tables/ledger'",
     'libs/features-tables/src/feature.generated.ts': 'export type FeatureTables = {}',
+    'libs/save-tables/src/save.generated.ts': 'export type SaveTables = {}',
+    'adapters/keys-saved/src/own-rows.ts': "import type {SaveTables} from '@vers/save-tables/save'",
+    'adapters/link-worker/src/save-rows.ts':
+      "import type {SaveTables} from '@vers/save-tables/save'",
+    'apps/offline/src/save-rows.ts': "import type {SaveTables} from '@vers/save-tables/save'",
+    'modules/device/src/save-rows.ts': "import type {SaveTables} from '@vers/save-tables/save'",
+    'modules/keys/src/save-rows.ts': "export * from '../../../libs/save-tables/src/save.generated'",
+    'modules/play/src/save-rows.ts': "import type {SaveTables} from '@vers/save-tables/save'",
     'apps/web/src/start-planted.ts': "import './server/env'",
     'apps/web/src/server.ts': "import './server/env'",
     'apps/web/src/server/env.ts': 'export const env = {}',
@@ -110,6 +118,7 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
   for (const path of [
     'libs/game-tables',
     'libs/features-tables',
+    'libs/save-tables',
     'modules/solo/quest',
     'modules/solo/shop',
     'modules/simulation/item',
@@ -149,7 +158,15 @@ test('it identifies each planted lint fault in a copy of the workspace', async (
       .filter((entry) => entry.message.includes('table owner'))
       .map((entry) => entry.filename)
       .toSorted(),
-  ).toStrictEqual(['modules/play/src/foreign.ts', 'modules/solo/quest/src/rows.ts']);
+  ).toStrictEqual([
+    'adapters/link-worker/src/save-rows.ts',
+    'apps/offline/src/save-rows.ts',
+    'modules/device/src/save-rows.ts',
+    'modules/keys/src/save-rows.ts',
+    'modules/play/src/foreign.ts',
+    'modules/play/src/save-rows.ts',
+    'modules/solo/quest/src/rows.ts',
+  ]);
 
   expect(
     report.diagnostics

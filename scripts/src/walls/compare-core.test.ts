@@ -58,7 +58,7 @@ test('it sends a change that can relax a check to the owner', () => {
 });
 
 test.each([
-  { edit: 'reassigning save.db', from: "'save.db': ['device']", to: "'save.db': ['play']" },
+  { edit: 'reassigning save.db', from: "'save.db': ['save']", to: "'save.db': ['play']" },
   { edit: 'dropping the save shape', from: '  save: saveShape,\n', to: '' },
 ])('it asks the owner when $edit is the only change', async (scenario) => {
   const path = 'scripts/src/walls/constants.ts';

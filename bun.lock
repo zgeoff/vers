@@ -52,10 +52,18 @@
     "adapters/keys-saved": {
       "name": "@vers/keys-saved",
       "dependencies": {
-        "@vers/caller": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/rolls": "workspace:*",
+        "@vers/save-tables": "workspace:*",
+        "@vers/sqlite": "workspace:*",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/keys": "workspace:*",
+        "@vers/sqlite-test": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -174,6 +182,7 @@
         "@vers/link-worker": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-trusting": "workspace:*",
+        "@vers/save-tables": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/signer-yes": "workspace:*",
         "@vers/sqlite": "workspace:*",

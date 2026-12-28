@@ -1,8 +1,11 @@
-import { createSavedKeys } from '@vers/keys-saved';
+import { gameShape } from '@vers/game-tables';
+import { openSavedAccount } from '@vers/keys-saved';
 import { createPageLink, randomBytes, systemClock } from '@vers/link-worker';
 import { startGame } from '@vers/play';
 import { trustingReplay } from '@vers/replay-trusting';
+import { saveShape } from '@vers/save-tables';
 import { yesSigner } from '@vers/signer-yes';
+import { openBrowserFiles } from '@vers/sqlite-browser';
 import { faucets } from './faucets.generated';
 import { startFile } from './start-file';
 
@@ -28,10 +31,11 @@ async function startWorker(event: MessageEvent<{ accountID: string }>) {
     throw new Error('Missing page port');
   }
 
-  const file = await startFile('game');
+  const files = await openBrowserFiles('foundation/game');
 
-  const link = createPageLink(port, 'game', event.data.accountID, __REVISION__);
-  const keys = createSavedKeys(randomBytes(32));
+  const file = startFile(files, gameShape);
+  const keys = openSavedAccount(startFile(files, saveShape), randomBytes);
+  const link = createPageLink(port, 'game', keys.accountID, __REVISION__);
 
   await startGame({
     link,

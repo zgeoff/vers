@@ -222,7 +222,12 @@ test('it rolls back mint and XP on report failure, then pays once across restart
   const historyID = file.run((tx) => {
     const ticket = createSignInNumber(tx, player, 0);
 
-    takeDevice(tx, player, { ...ticket, deviceID, histories: [] }, 0);
+    takeDevice(
+      tx,
+      player,
+      { ...ticket, deviceID, histories: [] },
+      { ...clock, random: ctx.random, observed: 0 },
+    );
 
     const opened = openAvatar(
       tx,
@@ -459,7 +464,12 @@ test('it replaces a full stage at the account limit without spending another sta
   const historyID = game.file.run((tx) => {
     const ticket = createSignInNumber(tx, player, 0);
 
-    takeDevice(tx, player, { ...ticket, deviceID, histories: [] }, 0);
+    takeDevice(
+      tx,
+      player,
+      { ...ticket, deviceID, histories: [] },
+      { ...clock, random: ctx.random, observed: 0 },
+    );
 
     const opened = openAvatar(
       tx,

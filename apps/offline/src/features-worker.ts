@@ -1,6 +1,8 @@
 import { unbuiltGame } from '@vers/caller';
 import { startFeatures } from '@vers/feature';
+import { featuresShape } from '@vers/features-tables';
 import { createPageLink, systemClock } from '@vers/link-worker';
+import { openBrowserFiles } from '@vers/sqlite-browser';
 import { soloFeatures } from './features.generated';
 import { startFile } from './start-file';
 
@@ -26,8 +28,9 @@ async function startWorker(event: MessageEvent<{ accountID: string }>) {
     throw new Error('Missing page port');
   }
 
-  const file = await startFile('features');
+  const files = await openBrowserFiles('foundation/features');
 
+  const file = startFile(files, featuresShape);
   const link = createPageLink(port, 'features', event.data.accountID, __REVISION__);
 
   await startFeatures({

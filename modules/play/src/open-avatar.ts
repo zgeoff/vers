@@ -1,6 +1,7 @@
+import type { Clock } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
 import type { Tx } from '@vers/sqlite';
-import { createID, readAvatar } from './create-avatar';
+import { createID, listAvatars, readAvatar } from './create-avatar';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
 
@@ -45,7 +46,7 @@ export function takeDevice(
   tx: Tx,
   player: Player,
   input: Parameters<PlayerCalls['takeDevice']>[1],
-  observed: number,
+  ports: Clock & Pick<GameParts, 'random'> & { readonly observed: number },
 ): Awaited<ReturnType<PlayerCalls['takeDevice']>> {
   const writer = readWriter(tx, player);
   const deviceID = input.deviceID;
@@ -66,13 +67,15 @@ export function takeDevice(
   const repeat = writer.device_id === deviceID && writer.sign_in_number === signInNumber;
 
   if (!repeat) {
-    if (writer.sign_in_number !== observed) {
+    if (writer.sign_in_number !== ports.observed) {
       throw new Error('UNAUTHORIZED');
     }
 
-    if (writer.device_id !== null) {
+    if (writer.device_id !== null || signInNumber <= writer.sign_in_number) {
       return { kind: 'later-sign-in-won' };
     }
+
+    replaceHistories(tx, player, ports);
 
     tx.all(
       play
@@ -175,23 +178,7 @@ export function openAvatar(
   }
 
   const now = ports.now();
-  const historyID = avatar.history_id ?? createID(ports.random);
-
-  if (avatar.history_id === null) {
-    tx.all(
-      play.insertInto('play_histories').values({
-        id: historyID,
-        avatar_id: avatarID,
-        started_at_ms: now,
-        end_reason: null,
-        ended_at_ms: null,
-      }),
-    );
-
-    tx.all(
-      play.updateTable('play_avatars').set({ history_id: historyID }).where('id', '=', avatarID),
-    );
-  }
+  const historyID = avatar.history_id ?? createHistory(tx, avatarID, now, ports.random);
 
   const tip =
     avatar.tip_entry_id === null
@@ -255,7 +242,7 @@ export function openAvatar(
     way: avatar.way,
     mapSeed: avatar.map_seed,
     historyID,
-    historyAfterID: null,
+    historyAfterID: readHistoryAfterID(tx, avatarID, historyID),
     lastStoredID: avatar.tip_id,
     tipEntryID: avatar.tip_entry_id,
     core,
@@ -266,6 +253,66 @@ export function openAvatar(
       avatar.last_link_at_ms === null ? null : Math.max(0, now - avatar.last_link_at_ms),
     news: readNews(avatar, ports.readNews),
   };
+}
+
+function replaceHistories(tx: Tx, player: Player, ports: Clock & Pick<GameParts, 'random'>) {
+  const played = listAvatars(tx, player)
+    .map((listed) => readAvatar(tx, player, listed.avatarID))
+    .filter((avatar) => avatar.history_id !== null);
+
+  if (played.some((avatar) => avatar.open_entry_id !== null)) {
+    throw new Error('Expected an idle copy');
+  }
+
+  const now = ports.now();
+
+  for (const avatar of played) {
+    tx.all(
+      play
+        .updateTable('play_histories')
+        .set({ end_reason: 'taken-over', ended_at_ms: now })
+        .where('id', '=', avatar.history_id),
+    );
+
+    createHistory(tx, avatar.id, now, ports.random);
+  }
+}
+
+function createHistory(tx: Tx, avatarID: string, now: number, random: GameParts['random']) {
+  const id = createID(random);
+
+  tx.all(
+    play.insertInto('play_histories').values({
+      id,
+      avatar_id: avatarID,
+      started_at_ms: now,
+      end_reason: null,
+      ended_at_ms: null,
+    }),
+  );
+
+  tx.all(play.updateTable('play_avatars').set({ history_id: id }).where('id', '=', avatarID));
+
+  return id;
+}
+
+function readHistoryAfterID(tx: Tx, avatarID: string, historyID: string) {
+  const entries = play
+    .selectFrom('play_entries')
+    .select(['id', 'history_id'])
+    .where('avatar_id', '=', avatarID)
+    .where('void_at_ms', 'is', null)
+    .limit(1);
+
+  const [first] = tx.all(entries.orderBy('position'));
+
+  if (!first || first.history_id === historyID) {
+    return null;
+  }
+
+  const [last] = tx.all(entries.where('history_id', '!=', historyID).orderBy('position', 'desc'));
+
+  return last?.id ?? null;
 }
 
 export function isJson(value: unknown): value is Json {

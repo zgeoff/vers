@@ -146,7 +146,7 @@
             "libs/features-tables/feature",
             "libs/features-tables/src/feature.generated.ts"
           ],
-          "deviceRows": ["libs/save-tables/device", "libs/save-tables/src/device.generated.ts"],
+          "saveRows": ["libs/save-tables/save", "libs/save-tables/src/save.generated.ts"],
           "sqlite": ["libs/sqlite/**"],
           "bunEngine": ["adapters/sqlite-bun/**"],
           "browserEngine": ["adapters/sqlite-browser/**"],
@@ -561,8 +561,8 @@
           {
             "name": "wall 6",
             "from": ["all"],
-            "to": ["deviceRows"],
-            "ignore": ["modules/device/**"],
+            "to": ["saveRows"],
+            "ignore": ["adapters/keys-saved/**"],
             "reason": "Only the table owner can import its generated rows."
           }
         ],

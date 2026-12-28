@@ -14,5 +14,5 @@ export const owners = {
   'game.db': ['play', 'ledger', 'reports'],
   'features.db': ['feature'],
   'accounts.db': ['accounts'],
-  'save.db': ['device'],
+  'save.db': ['save'],
 };

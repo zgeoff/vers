@@ -182,9 +182,11 @@ The first sign-in on one device comes with [delivery's first step](./delivery.md
 **Step 9, with [SQLite's Load](./sqlite.md#build-steps).** Build only the shared part of
 `takeDevice` needed by a fresh device. With no saved histories, end the existing histories and start
 a new one for each avatar after its last stored link. Keep all stored links. End and start the
-histories in one transaction. Test a load with several avatars. Lose the reply after commit and
-retry with the same device and sign-in number. Repeat after a crash
-[before sign-in is saved](./offline-game.md#loading-the-copy). Check that the histories change once.
+histories in one transaction. Take over only a
+[copy with no device](./offline-game.md#a-portable-download) and no open stage. Test a load with
+several avatars. Lose the reply after commit and retry with the same device and sign-in number.
+Repeat after a crash [before sign-in is saved](./offline-game.md#loading-the-copy). Check that the
+histories change once.
 
 1. **Switch devices online in step 13.** Reuse the takeover transaction. Add `leaveDevice`, notices
    with loss counts, and tests for switching and signing out. Verify that the game refuses play from
