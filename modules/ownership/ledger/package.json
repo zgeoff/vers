@@ -6,6 +6,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "trial": "bun src/test-utils/trial.ts",
     "test": "bun test --randomize"
   },
   "dependencies": {
@@ -22,10 +23,13 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/sqlite-test": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

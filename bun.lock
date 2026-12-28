@@ -1288,10 +1288,13 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/sqlite-test": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "fast-check": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1891,24 +1894,6 @@
     },
     "testing/ledger-checks": {
       "name": "@vers/ledger-checks",
-      "dependencies": {
-        "@vers/canonical-json": "workspace:*",
-        "@vers/game-tables": "workspace:*",
-        "@vers/ledger": "workspace:*",
-        "@vers/ledger-contract": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-        "@vers/sqlite-browser": "workspace:*",
-        "@vers/sqlite-bun": "workspace:*",
-        "fast-check": "catalog:",
-      },
-      "devDependencies": {
-        "@playwright/test": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
     },
     "testing/load-harness": {
       "name": "@vers/load-harness",

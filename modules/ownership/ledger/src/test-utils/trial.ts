@@ -1,8 +1,10 @@
 import { dirname, join } from 'node:path';
 import { chromium } from '@playwright/test';
 
+const entrypoint = join(import.meta.dir, 'ledger-worker.ts');
+
 const build = await Bun.build({
-  entrypoints: [join(import.meta.dir, 'ledger-worker.ts')],
+  entrypoints: [entrypoint],
   target: 'browser',
 });
 
@@ -12,10 +14,9 @@ if (!build.success || !worker) {
   throw new AggregateError(build.logs, 'Ledger trial build failed');
 }
 
-const wasm = join(
-  dirname(Bun.resolveSync('@vers/sqlite-browser', import.meta.dir)),
-  '../node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm',
-);
+const fixture = Bun.resolveSync('@vers/sqlite-test/browser', import.meta.dir);
+const adapter = Bun.resolveSync('@vers/sqlite-browser', dirname(fixture));
+const wasm = join(dirname(adapter), '../node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm');
 
 const headers = {
   'Cross-Origin-Opener-Policy': 'same-origin',

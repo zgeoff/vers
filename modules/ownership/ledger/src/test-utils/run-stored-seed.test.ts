@@ -3,12 +3,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gameShape } from '@vers/game-tables';
-import type { Mint } from '@vers/ledger';
 import type { Batch } from '@vers/ledger-contract';
 import { ReplacedError, openFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-bun';
-import * as reporting from '../../../modules/ownership/ledger/src/storage/record-answer';
+import * as reporting from '../storage/record-answer';
+import type { Mint } from '../types';
 import { createPorts, createTrialLedger } from './create-trial-ledger';
+import { openLedgerEngine } from './open-ledger-engine';
 import { runStoredCases } from './run-stored-cases';
 import { runStoredSeed } from './run-stored-seed';
 
@@ -20,16 +20,12 @@ function setupTest() {
   let fail = false;
 
   const open = () => {
-    const engine = openBunEngine(path);
+    const engine = openLedgerEngine(path);
 
     const opened = openFile(
       {
         ...engine,
         all(sql, values) {
-          if (values.length > 32_766) {
-            throw new Error('too many SQL variables');
-          }
-
           if (fail && sql === 'COMMIT') {
             fail = false;
             throw new Error('commit failed');
@@ -223,15 +219,7 @@ test('it refuses an unregistered feature', () => {
 test.each(Array.from({ length: 100 }, (_, index) => index + 1))(
   'it checks 100 stored batches for seed %i',
   async (seed) => {
-    const opened = openFile(openBunEngine(':memory:'), gameShape);
-
-    if (opened.kind !== 'opened') {
-      throw new Error(opened.kind);
-    }
-
-    onTestFinished(opened.file.close);
-
-    const result = await runStoredSeed(opened.file, seed);
+    const result = await runStoredSeed(openLedgerEngine(), seed);
 
     expect(result.batches).toBe(100);
   },
@@ -405,7 +393,7 @@ test('it records issuance only after SQLite commits', async () => {
 });
 
 test('it runs the named ledger cases, restore and large burn on Bun SQLite', async () => {
-  const count = await runStoredCases(() => openBunEngine(':memory:'));
+  const count = await runStoredCases(() => openLedgerEngine());
 
   expect(count).toBe(119);
 });

@@ -1,14 +1,11 @@
 import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
 import type { Engine, SQLiteFile } from '@vers/sqlite';
-import { decideBatch } from '../../../modules/ownership/ledger/src/decisions/decide-batch';
-import type { State } from '../../../modules/ownership/ledger/src/decisions/types';
-import {
-  checkStoredBatch,
-  seedLedger,
-} from '../../../modules/ownership/ledger/src/test-utils/check-stored-batch';
-import { registerLedgerCases } from '../../../modules/ownership/ledger/src/test-utils/register-ledger-cases';
+import { decideBatch } from '../decisions/decide-batch';
+import type { State } from '../decisions/types';
+import { checkStoredBatch, seedLedger } from './check-stored-batch';
 import { createTrialLedger } from './create-trial-ledger';
+import { registerLedgerCases } from './register-ledger-cases';
 
 export async function runStoredCases(open: () => Engine) {
   const pending: Array<Parameters<typeof decideBatch>> = [];

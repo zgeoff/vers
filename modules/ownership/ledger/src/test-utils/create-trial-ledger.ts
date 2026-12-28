@@ -1,6 +1,6 @@
-import { createLedger } from '@vers/ledger';
-import type { LedgerPorts } from '@vers/ledger';
 import type { SQLiteFile } from '@vers/sqlite';
+import { createLedger } from '../index';
+import type { LedgerPorts } from '../index';
 
 export function createTrialLedger(
   file: SQLiteFile,
