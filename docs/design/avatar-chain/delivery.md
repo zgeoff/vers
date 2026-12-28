@@ -149,8 +149,9 @@ await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node recor
 await game.revealNodes({ avatarID, nodeIDs }); // → the RevealedNode of each one the avatar may see
 await game.readContent({ contentVersion }); // → ContentDocument
 await game.readRulesFile({ fileHash }); // → { source }. It never changes, so a browser may keep it
-await game.readRewards({ avatarID, afterEntryID: null }); // 100 at most, in the order they were paid
-// → [{ entryID: '9f2c…', xp: 195, items: [the sword], counts: [{ name: 'wolf-claw', amount: 2 }] }]
+await game.readRewards({ avatarID, cursor: null });
+// → { kind: 'page', rewards: ReadonlyArray<Reward>, nextCursor: string | null }
+//   | { kind: 'restart' }
 
 // one for each paid close. The items and the counts are those that the ledger made in the batch
 // with this entry's ID as its key
@@ -162,11 +163,19 @@ interface Reward {
 }
 ```
 
-In step 8, fix the last settled close when the reward scan starts. Read through that close, then
-pick up later payments on the next scan. If the cursor is invalid or a restore interrupts the scan,
-explicitly tell the reader to discard the partial result and restart. Never return an empty final
-page for either case. The array above shows the reward rows. Confirm the paging signatures before
-building step 8. Test the chosen response format with this sequence.
+Start with a null cursor. Read up to 100 rewards per page in payment order. Pass each `nextCursor`
+back unchanged until it is null. If the avatar has no paid closes, the first page is empty.
+
+When the game reads the first page, it sets the last paid close as the end of the scan. The next
+scan includes later payments. The cursor identifies the avatar, its history and the restore
+generation. It binds the position and ID of the last close in the scan and the last close returned.
+The game reads the restore generation and the page in one transaction. The game replaces the
+generation on every restore, in the restore transaction alone.
+
+The game returns `restart` if the cursor is invalid or its avatar, history or restore generation
+differs from the current one. It also returns `restart` if either close in the cursor no longer
+matches a paid close, a continuation has no rows or a reward lacks its ledger batch. On `restart` or
+an interrupted read, discard all pages from this scan and start again with a null cursor.
 
 ```text
 101 settled closes → read rows 1–100 → append close 102 → read row 101 → end
@@ -318,6 +327,12 @@ at most 500 links and 256 KiB of canonical JSON.
 - An account stores at most `MAX_UNPAID_BYTES` of play that isn't paid. The size of an entry or a
   step is that of its canonical JSON. While an avatar is held, its play uses up that room, and the
   rest waits on the device.
+- For each open stage, the game reserves room for every remaining step at its largest size, a 32 KiB
+  close and one 32 KiB replacement start. It rebuilds those reservations from stored play after a
+  restart. No other avatar can spend that room.
+- A replacement can use its reserved start. The old steps still count until the game settles the
+  replacement and frees them in the same transaction. Further starts and steps wait if the account
+  lacks room for the new stage's remaining steps, close and replacement.
 
 **Who may write:**
 

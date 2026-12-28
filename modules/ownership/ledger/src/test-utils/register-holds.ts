@@ -127,7 +127,7 @@ export function registerHolds(suite: Checks) {
         { nowMs: 100, expiresAtMs: 101, start: listed },
         [{ kind: 'release', holdID: 'listing' }],
         {
-          caller: { ...market, name: 'shop' },
+          caller: { ...market, name: 'ledger-fixture' },
         },
       ).answer,
     ).toStrictEqual({ kind: 'refused', why: 'no-such-hold' });

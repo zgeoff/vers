@@ -22,17 +22,19 @@ export function buildLists(data: Lists) {
     [
       folders.length > 0 ? "import { listFeature } from '@vers/feature'" : '',
       imports(folders),
-      soloLine,
+      folders.length > 0 ? `\n${soloLine}` : soloLine,
     ]
       .filter(Boolean)
       .join('\n');
 
-  const limits = `export const faucets = ${JSON.stringify(
-    data.faucets,
-  )} as const\nexport const retired = ${JSON.stringify(data.retired)} as const\n`;
+  const faucets = JSON.stringify(data.faucets).replaceAll(
+    /(?<="amount":-?)\d{5,}(?=[},])/gu,
+    (digits) => digits.replaceAll(/\B(?=(?:\d{3})+$)/gu, '_'),
+  );
 
+  const limits = `export const faucets = ${faucets} as const\nexport const retired = ${JSON.stringify(data.retired)} as const\n`;
   const stats = effects.flatMap((folder) => folder.stats);
-  const figures = ['fight/kills', ...data.features.flatMap((folder) => folder.figures)];
+  const figures = ['fight/kills', 'play/xp', ...data.features.flatMap((folder) => folder.figures)];
 
   return {
     [effectListPath]: buildEffectList(effects.map((folder) => folder.name)),
@@ -40,6 +42,7 @@ export function buildLists(data: Lists) {
       '...soloFeatures',
       ...calls(online),
     ].join(', ')}] as const\n`,
+    'modules/solo/feature/src/registration/retired.generated.ts': `export const retired = ${JSON.stringify(data.retired)} as const\n`,
     'apps/offline/src/features.generated.ts': `${features(solo)}\n`,
     'apps/offline/src/faucets.generated.ts': limits,
     'services/game/src/faucets.generated.ts': limits,
@@ -51,8 +54,10 @@ export function buildLists(data: Lists) {
       .join(' | ')}\n`,
     'apps/web/src/shared/screens.generated.ts': `${data.screens
       .map((name) => `import { screen as ${toName(name)} } from '../features/${name}'\n`)
-      .join('')}export const screens = {${data.screens
-      .map((name) => `${JSON.stringify(name)}: ${toName(name)}`)
+      .join(
+        '',
+      )}\nexport { ScreenProvider } from './use-feature'\nexport const screens = {${data.screens
+      .map((name) => (name === toName(name) ? name : `${JSON.stringify(name)}: ${toName(name)}`))
       .join(', ')}} as const\n`,
   };
 }

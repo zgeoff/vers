@@ -20,7 +20,6 @@
     "apps/web/src/features",
     "apps/web/src/fight",
     "apps/web/src/shared",
-    "scripts/src/walls",
-    "scripts/src/bin/walls.ts"
+    "scripts/src/walls"
   ]
 }

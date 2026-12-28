@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
+    "@vers/chain": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rules": "workspace:*"
   },

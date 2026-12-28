@@ -10,6 +10,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@opentelemetry/api": "catalog:",
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
@@ -18,12 +19,15 @@
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/names": "workspace:*",
+    "@vers/node-grid": "workspace:*",
     "@vers/report": "workspace:*",
+    "@vers/rolls": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/stats": "workspace:*"
   },
   "devDependencies": {
+    "@opentelemetry/sdk-metrics": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/sqlite-test": "workspace:*",

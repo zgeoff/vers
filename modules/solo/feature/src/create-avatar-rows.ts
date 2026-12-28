@@ -9,7 +9,7 @@ interface Tables {
 const queries = createQueries<Tables>();
 
 export function createAvatarRows<Row>(
-  file: SQLiteFile,
+  file: Pick<SQLiteFile, 'read' | 'run'>,
   feature: string,
   avatarID: string,
   schema: RowSchema<Row>,

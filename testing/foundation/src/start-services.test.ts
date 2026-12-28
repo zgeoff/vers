@@ -8,6 +8,7 @@ import { deriveCraftKey, deriveNodeKey, deriveStageKey } from '@vers/rolls';
 import { main as startGameService } from '@vers/service-game';
 import { main as startKeysService } from '@vers/service-keys';
 import { startTestSigner } from '@vers/test-signer';
+import { playExampleFight } from './start-online-example';
 import { startServices } from './start-services';
 
 test('it keeps a sale pending after a lost or unsupported completion reply', async () => {
@@ -400,4 +401,18 @@ test('it stops the watchdog before closing the file when binding the port fails'
   await expect(startListener(boot, (link) => openLink(link, {}, file), file)).rejects.toThrow();
 
   expect(events).toStrictEqual(['watchdog', 'file']);
+});
+
+test('it plays each fight once while keeping drop-0 through empty and later drops', async () => {
+  const drops = [null, 'first', null, 'later'];
+  const fight = () => Promise.resolve(drops.shift() ?? null);
+  let first: string | null = null;
+
+  for (const expected of [null, 'first', 'first', 'first']) {
+    first = await playExampleFight(first, fight);
+
+    expect(first).toBe(expected);
+  }
+
+  expect(drops).toHaveLength(0);
 });

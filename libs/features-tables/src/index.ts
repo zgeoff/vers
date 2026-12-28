@@ -1,4 +1,5 @@
 import type { FileShape } from '@vers/sqlite';
+import { createFeatureReports } from './create-feature-reports';
 
 export const featuresShape = {
   name: 'features.db',
@@ -15,6 +16,7 @@ export const featuresShape = {
         );
       },
     },
+    createFeatureReports,
   ],
   onRestore: null,
 } as const satisfies FileShape;

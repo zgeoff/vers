@@ -260,7 +260,7 @@ export function registerLimits(suite: Checks) {
     const paid = submit({ nowMs: 100, expiresAtMs: 101, start: initial }, [pay]).state;
 
     const result = submit({ nowMs: 100, expiresAtMs: 101, start: paid }, [pay], {
-      caller: { ...market, name: 'shop' },
+      caller: { ...market, name: 'ledger-fixture' },
     });
 
     const moved = [
@@ -283,7 +283,7 @@ export function registerLimits(suite: Checks) {
         batches: [
           ...paid.batches,
           {
-            feature: 'shop',
+            feature: 'ledger-fixture',
             key: 'one',
             doneAtMs: 100,
             consents: expect.any(Array),
@@ -292,7 +292,7 @@ export function registerLimits(suite: Checks) {
           },
         ],
         balances: [{ owner: 'ada', name: 'gold', amount: 20, grantID: 'new' }],
-        faucets: [...paid.faucets, { feature: 'shop', day: 0, name: 'gold', amount: 10 }],
+        faucets: [...paid.faucets, { feature: 'ledger-fixture', day: 0, name: 'gold', amount: 10 }],
       },
     });
   });

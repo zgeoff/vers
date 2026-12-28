@@ -8,7 +8,7 @@ import type { Boot, Listening } from './types';
 type FileHandle = Pick<SQLiteFile, 'close'> | Pick<SQLiteFile, 'close' | 'read' | 'processNumber'>;
 
 export async function startListener(
-  boot: Boot,
+  boot: Boot & { readonly statNames?: ReadonlyArray<string> },
   start: (link: Link<unknown>) => Promise<RunningService>,
   file?: FileHandle,
 ): Promise<Listening> {

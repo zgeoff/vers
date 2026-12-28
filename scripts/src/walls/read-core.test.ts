@@ -217,3 +217,43 @@ test('it inventories the exported generated rows of a tables package', async () 
 
   expect(result.types).toMatchObject({ 'game-tables/PlayTables': 'generated' });
 });
+
+test('it keeps core signatures stable when a feature figure retires and detects report edits', async () => {
+  const ctx = setupTest();
+  const names = 'libs/report/src/names.generated.ts';
+  const play = 'modules/play/src/index.ts';
+  const source = `import type {FigureName} from '../../../libs/report/src/names.generated'; export interface Figure {name:Exclude<FigureName,'play/xp'>; amount:number} export type OwnFigure<ID extends string> = Figure & {name:\`\${ID}/\${string}\`}`;
+
+  ctx.write(play, source);
+
+  ctx.write(
+    names,
+    "export type FigureName = 'fight/kills' | 'play/xp' | 'quality-counter/killed';",
+  );
+
+  const read = async () => {
+    const result = await readCore(['modules/play'], [], ctx.root);
+
+    return result.types;
+  };
+
+  const registered = await read();
+
+  ctx.write(names, "export type FigureName = 'fight/kills' | 'play/xp';");
+
+  const retired = await read();
+
+  expect(retired).toStrictEqual(registered);
+
+  ctx.write(
+    play,
+    source
+      .replace('amount:number', 'amount:string')
+      .replace("Exclude<FigureName,'play/xp'>", 'FigureName'),
+  );
+
+  const changed = await read();
+
+  expect(changed['play/Figure.amount']).toBe('string');
+  expect(changed['play/Figure.name']).not.toBe(registered['play/Figure.name']);
+});

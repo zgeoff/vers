@@ -2,12 +2,45 @@ import { verifyCaller } from '@vers/caller';
 import { z } from 'zod';
 import { createPeerCall } from '../create-service-request';
 import type { Boot } from '../types';
+import { delivery } from './handle-fight';
 
-const name = z.enum(['createSignInNumber', 'deleteAvatar', 'takeDevice', 'listAvatars']);
+const name = z.enum([
+  'createSignInNumber',
+  'deleteAvatar',
+  'takeDevice',
+  'listAvatars',
+  'createAvatar',
+  'readRulesFile',
+  'readContent',
+  'readRewards',
+  'readGoods',
+  'readRecords',
+  'revealNodes',
+  'openAvatar',
+  'deliver',
+]);
+
 const id = z.string().min(1);
 const history = z.strictObject({ avatarID: id, historyID: id, afterID: id.nullable() });
 
 const inputs = {
+  deliver: z.tuple([delivery]),
+  readRulesFile: z.tuple([z.strictObject({ fileHash: id })]),
+  readContent: z.tuple([z.strictObject({ contentVersion: id })]),
+  createAvatar: z.tuple([
+    z.strictObject({
+      name: z.string().regex(/^[A-Za-z]{3,16}$/u),
+      way: z.enum(['trade', 'self-found']),
+      requestID: id,
+    }),
+  ]),
+  readRewards: z.tuple([z.strictObject({ avatarID: id, cursor: z.string().nullable() })]),
+  readGoods: z.tuple([z.strictObject({ avatarID: id, afterID: id.nullable() })]),
+  readRecords: z.tuple([
+    z.strictObject({ avatarID: id, afterID: id.nullable(), lastStoredID: id.nullable() }),
+  ]),
+  revealNodes: z.tuple([z.strictObject({ avatarID: id, nodeIDs: z.array(id) })]),
+  openAvatar: z.tuple([z.strictObject({ avatarID: id, deviceID: id, unsentIDs: z.array(id) })]),
   createSignInNumber: z.tuple([]),
   listAvatars: z.tuple([]),
   deleteAvatar: z.tuple([z.strictObject({ avatarID: id, name: id })]),
@@ -88,7 +121,23 @@ export async function handlePlayer(boot: Boot, calls: unknown, path: string, req
     return new Response(null, { status: 400 });
   }
 
-  if (call !== 'listAvatars') {
+  const dispatch: Array<unknown> = [...args.data];
+
+  if (call === 'createSignInNumber' || call === 'takeDevice' || call === 'deleteAvatar') {
+    const readNumber = z.function({ input: [player], output: z.int().nonnegative() });
+
+    const observe = z
+      .object({
+        players: z.object({
+          readSignInNumber: readNumber.optional(),
+        }),
+      })
+      .parse(calls).players.readSignInNumber;
+
+    if (observe) {
+      dispatch.push(observe(actor));
+    }
+
     if (settings.urls['ACCOUNTS_URL'] === undefined) {
       return new Response(null, { status: 503 });
     }
@@ -114,7 +163,19 @@ export async function handlePlayer(boot: Boot, calls: unknown, path: string, req
     })
     .parse(calls);
 
-  const result = await handlers.players[call]?.(actor, ...args.data);
+  try {
+    const result = await handlers.players[call]?.(actor, ...dispatch);
 
-  return Response.json(result);
+    return Response.json(result);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'UNAUTHORIZED') {
+      return new Response(null, { status: 401 });
+    }
+
+    if (error instanceof Error && error.message === 'NOT_FOUND') {
+      return new Response(null, { status: 404 });
+    }
+
+    throw error;
+  }
 }

@@ -18,6 +18,29 @@ env:
   SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
 
 jobs:
+  replay-deadlines:
+    if:
+      github.event_name == 'schedule' || (github.event_name == 'push' && github.ref ==
+      'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check worker termination and the silent replay deadline
+        run: bun run rules:check service-deadlines
+
   # Running for every change covers imports from other packages and build inputs.
   rules-runtimes:
     runs-on: ubuntu-latest
@@ -163,10 +186,10 @@ jobs:
       - name: Check Content Digest
         run: bun run content:check-digest --base HEAD^1
 
-      - name: Compare the rules in Bun, compiled replay and a bare engine
+      - name: Compare the rules in Bun, both compiled replay checks and a bare engine
         env:
           RULES_BASE: HEAD^1
-        run: bun run rules:check compiled bare
+        run: bun run rules:check compiled bare service
 
       - name: Install shfmt and shellcheck
         run: bash scripts/install-shell-tools.sh

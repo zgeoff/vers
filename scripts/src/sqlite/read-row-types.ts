@@ -15,17 +15,17 @@ const types = {
 };
 
 // Keep Kysely in libs/sqlite. These private declarations match its ColumnType for writes.
-const generated = `type Generated<T> = {
+const generated = `interface Generated<T> {
   readonly __select__: T;
   readonly __insert__: T | undefined;
   readonly __update__: T;
-};`;
+}`;
 
-const computed = `type GeneratedAlways<T> = {
+const computed = `interface GeneratedAlways<T> {
   readonly __select__: T;
   readonly __insert__: never;
   readonly __update__: never;
-};`;
+}`;
 
 const column = z.object({
   name: z.string(),

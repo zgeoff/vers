@@ -12,8 +12,10 @@ import { compareCore, enforcementPath } from './compare-core';
 import { fileShapes } from './constants';
 import { readCore } from './read-core';
 import { readEffectRegistration } from './read-effect-registration';
-import { readFeatures, readPreviousFaucets } from './read-features';
+import { readFeatureExamples, readFeatures, readPreviousFaucets } from './read-features';
 import { readTableFaults } from './read-table-faults';
+import { runFeatureExamples } from './run-feature-examples';
+import { runRemoval } from './run-removal';
 
 const strings = z.array(z.string());
 const values = z.object({ dayLimitMs: z.null() }).strict();
@@ -35,7 +37,10 @@ const manifest = z.object({
   devDependencies: z.record(z.string(), z.string()).default({}),
 });
 
-export async function runWalls(args: Array<string>) {
+export async function runWalls(
+  args: Array<string>,
+  startOnline?: Parameters<typeof runFeatureExamples>[2],
+) {
   const parsed = schema.safeParse(JSON.parse(readFileSync('walls.json', 'utf8')));
 
   if (!parsed.success) {
@@ -323,6 +328,44 @@ export async function runWalls(args: Array<string>) {
   }
 
   faults.push(...checkEffectExamples(metadata.effects, createStage));
+
+  if (args[0] === '--delete' && faults.length === 0) {
+    const target = args.length === 2 ? args[1] : undefined;
+
+    faults.push(
+      ...(await runRemoval(
+        process.cwd(),
+        target ?? '',
+        { ...metadata, screens, retired },
+        async (_copy, run) => {
+          const filters = packages
+            .filter(
+              (path) =>
+                core.includes(path) || path.startsWith('services/') || path.startsWith('apps/'),
+            )
+            .map((path) => `--filter=./${path}`);
+
+          for (const command of [
+            ['scripts/src/bin/write-game-image.ts'],
+            ['run', 'walls', '--write'],
+            ['run', 'walls'],
+            ['run', 'typecheck'],
+            ['x', 'turbo', 'run', 'test', '--concurrency=1', ...filters],
+          ]) {
+            if ((await run(command)) !== 0) {
+              throw new Error(`check 9 — Fix failure after removal: bun ${command.join(' ')}`);
+            }
+          }
+        },
+      )),
+    );
+  } else if (faults.length === 0) {
+    for (const path of folders.filter((folder) => !folder.startsWith('modules/simulation/'))) {
+      const examples = await readFeatureExamples(path);
+
+      faults.push(...(await runFeatureExamples(basename(path), examples, startOnline)));
+    }
+  }
 
   for (const fault of faults) {
     console.error(`check ${fault.check} — ${fault.message}`);

@@ -348,7 +348,13 @@ export interface PlayerCalls {
   ) => Promise<ReadonlyArray<RevealedNode>>;
   readonly readContent: (player: Player, input: ReadContentInput) => Promise<ContentDocument>;
   readonly readRulesFile: (player: Player, input: ReadRulesInput) => Promise<{ source: string }>;
-  readonly readRewards: (player: Player, input: ReadRewardsInput) => Promise<ReadonlyArray<Reward>>;
+  readonly readRewards: (
+    player: Player,
+    input: ReadRewardsInput,
+  ) => Promise<
+    | { kind: 'page'; rewards: ReadonlyArray<Reward>; nextCursor: string | null }
+    | { kind: 'restart' }
+  >;
   readonly readGoods: (player: Player, input: ReadGoodsInput) => Promise<OwnGoods>;
   readonly createAvatar: (
     player: Player,
@@ -425,7 +431,7 @@ interface ReadRulesInput {
 
 interface ReadRewardsInput {
   avatarID: string;
-  afterEntryID: string | null;
+  cursor: string | null;
 }
 
 interface ReadGoodsInput {

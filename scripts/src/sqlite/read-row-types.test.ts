@@ -35,11 +35,11 @@ test('it generates separate query types from the final strict schema in stable o
   const rows = await readRowTypes(shape);
 
   expect(rows).toStrictEqual({
-    play: `type Generated<T> = {
+    play: `interface Generated<T> {
   readonly __select__: T;
   readonly __insert__: T | undefined;
   readonly __update__: T;
-};
+}
 
 export interface PlayTables {
   play_a: {
@@ -291,17 +291,17 @@ test.each([
 });
 
 function setupTest() {
-  const generated = `type Generated<T> = {
+  const generated = `interface Generated<T> {
   readonly __select__: T;
   readonly __insert__: T | undefined;
   readonly __update__: T;
-};`;
+}`;
 
-  const computed = `type GeneratedAlways<T> = {
+  const computed = `interface GeneratedAlways<T> {
   readonly __select__: T;
   readonly __insert__: never;
   readonly __update__: never;
-};`;
+}`;
 
   const empty = {
     ledger: 'export type LedgerTables = object;\n',

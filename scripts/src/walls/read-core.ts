@@ -5,6 +5,7 @@ import { isStringLiteralLikeNode } from 'typescript/unstable/ast';
 import { API, SymbolFlags } from 'typescript/unstable/async';
 import type { Project, Type } from 'typescript/unstable/async';
 import { z } from 'zod';
+import { buildLists } from './build-lists';
 import { readInputFaults } from './read-input-faults';
 import type { PublicType, Surface } from './types';
 import { writeTypeLines } from './write-type-lines';
@@ -15,7 +16,12 @@ export async function readCore(
   root = process.cwd(),
   files: Array<string> = [],
 ) {
-  const api = new API();
+  // Check 1 verifies the full list. Keep feature names out of derived core types such as OwnFigure.
+  const figurePath = 'libs/report/src/names.generated.ts';
+  const fileName = resolve(root, figurePath);
+  const baseline = buildLists({ features: [], screens: [], faucets: {}, retired: [] })[figurePath];
+
+  const api = new API({ fs: { readFile: (path) => (path === fileName ? baseline : undefined) } });
 
   try {
     const snapshot = await api.updateSnapshot({

@@ -10,5 +10,6 @@ export interface ReplayParts {
 
 export interface FightThread {
   readonly play: (fight: FightToReplay) => Promise<Proof>;
-  readonly end: () => void;
+  readonly playChains: Replay['playChains'];
+  readonly end: () => Promise<void>;
 }

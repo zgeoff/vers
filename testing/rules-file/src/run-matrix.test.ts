@@ -27,7 +27,13 @@ test('it gates compiled replay and each provisioned engine without path filters'
     jobs: {
       'checks-web': {
         steps: expect.arrayContaining([
-          expect.objectContaining({ run: 'bun run rules:check compiled bare' }),
+          expect.objectContaining({ run: 'bun run rules:check compiled bare service' }),
+        ]),
+      },
+      'replay-deadlines': {
+        if: "github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')",
+        steps: expect.arrayContaining([
+          expect.objectContaining({ run: 'bun run rules:check service-deadlines' }),
         ]),
       },
       'rules-runtimes': {
@@ -44,5 +50,6 @@ test('it gates compiled replay and each provisioned engine without path filters'
   });
 
   expect(ctx).not.toHaveProperty('jobs.rules-runtimes.if');
+  expect(ctx).not.toHaveProperty('jobs.replay-deadlines.continue-on-error');
   expect(ctx).not.toHaveProperty('jobs.rules-runtimes.continue-on-error');
 });

@@ -1,3 +1,9 @@
+interface Generated<T> {
+  readonly __select__: T;
+  readonly __insert__: T | undefined;
+  readonly __update__: T;
+}
+
 export interface PlayTables {
   play_avatars: {
     id: string;
@@ -22,5 +28,72 @@ export interface PlayTables {
     held_at_ms: number | null;
     hold_ended_at_ms: number | null;
     hold_json: string | null;
+  };
+  play_entries: {
+    id: string;
+    avatar_id: string;
+    history_id: string;
+    position: number;
+    session_id: string | null;
+    entry_json: string | null;
+    stated_json: string | null;
+    paid_xp: number | null;
+    bytes: Generated<number>;
+    landed_at_ms: number;
+    void_at_ms: number | null;
+    role: string;
+    version: number;
+  };
+  play_histories: {
+    id: string;
+    avatar_id: string;
+    started_at_ms: number;
+    end_reason: string | null;
+    ended_at_ms: number | null;
+  };
+  play_records: {
+    avatar_id: string;
+    kind: string;
+    id: string;
+    value_json: string;
+  };
+  play_revealed_nodes: {
+    avatar_id: string;
+    node_id: string;
+    seed: string;
+    contents_roll: number;
+  };
+  play_reward_generation: {
+    singleton: Generated<number>;
+    generation: string;
+  };
+  play_steps: {
+    history_id: string;
+    id: string;
+    open_entry_id: string;
+    position: number;
+    bytes: Generated<number>;
+    at_ms: number;
+    result: string;
+  };
+  play_versions: {
+    number: Generated<number>;
+    file_hash: string;
+    source: string;
+    content_version: string;
+    content_json: string;
+    lowest_app_number: number;
+    good_for_ms: number;
+  };
+  play_writers: {
+    account_id: string;
+    device_id: string | null;
+    sign_in_number: number;
+    issued_number: number;
+    time_left_ms: number | null;
+    time_left_at_ms: number;
+    time_rate: number;
+    restored_to_ms: number | null;
+    unpaid_bytes: number;
   };
 }
