@@ -2,10 +2,12 @@ import type { AccountsParts, YesAnswer, YesInput } from '@vers/accounts/contract
 import { openLink, signPlayerToken } from '@vers/caller';
 import type { Clock } from '@vers/caller';
 import { stringifyCanonical } from '@vers/canonical-json';
+import type { Boot } from '@vers/link-http';
 import { startListener } from '@vers/link-http';
 import { exportSPKI, generateKeyPair } from 'jose';
 
 interface Options {
+  listen?: Boot['listen'];
   clock: Clock;
   port: number;
   gameKeys: ReadonlyArray<string>;
@@ -106,6 +108,7 @@ export async function startTestSigner(options: Options) {
     {
       hostname: '127.0.0.1',
       clock: options.clock,
+      ...(options.listen ? { listen: options.listen, startWatchdog: () => () => {} } : {}),
       settings: {
         service: 'accounts',
         port: options.port,

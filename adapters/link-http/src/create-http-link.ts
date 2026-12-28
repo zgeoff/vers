@@ -20,104 +20,116 @@ export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray
     open: (calls) => {
       const health = { service, release: settings.release, startedAtMs: boot.clock.now() };
 
+      const routeRequest = (request: Request) => {
+        const parent = parseTraceparent(request.headers.get('traceparent'));
+        const trace = createTraceContext(parent ?? undefined);
+
+        return requestTrace.run(trace, async () => {
+          const path = new URL(request.url).pathname;
+
+          if (path === '/health' && request.method === 'GET') {
+            return Response.json(health);
+          }
+
+          if (request.method !== 'POST') {
+            return new Response(null, { status: 404 });
+          }
+
+          if (path.startsWith('/players/') && ['accounts', 'game', 'features'].includes(service)) {
+            return handlePlayer(boot, calls, path.slice(9), request);
+          }
+
+          if (!path.startsWith('/services/')) {
+            return new Response(null, { status: 404 });
+          }
+
+          const caller = await verifyCaller(request, {
+            publicKeys: settings.publicKeys,
+            to: service,
+            nowMs: boot.clock.now(),
+          });
+
+          if (caller.kind !== 'service') {
+            return new Response(null, { status: 401 });
+          }
+
+          if (!canCall(service, caller.from, path.slice(10))) {
+            return new Response(null, { status: 403 });
+          }
+
+          if (service === 'replay') {
+            return path === '/services/play'
+              ? handleFight(calls, request, boot.statNames ?? [])
+              : handleReplay(calls, request);
+          }
+
+          if (service === 'keys') {
+            return readKey(calls, path.slice(10), request);
+          }
+
+          if (service === 'accounts') {
+            return readSession(calls, request);
+          }
+
+          if (service === 'game' && path === '/services/readReports') {
+            const body: unknown = await request.json().catch(() => null);
+
+            const args = z
+              .tuple([z.int().nonnegative(), z.int().positive().max(500)])
+              .safeParse(body);
+
+            if (!args.success) {
+              return new Response(null, { status: 400 });
+            }
+
+            const readReports = z.function({
+              input: [z.int(), z.int()],
+              output: z.promise(reportReply),
+            });
+
+            const handlers = z.object({ services: z.object({ readReports }) }).parse(calls);
+
+            const reports = await handlers.services.readReports(...args.data);
+
+            return Response.json(reports);
+          }
+
+          if (service === 'game' && path === '/services/readAccountID') {
+            return readAccountID(calls, request);
+          }
+
+          if (
+            service === 'game' &&
+            caller.from === 'features' &&
+            path !== '/services/readReports'
+          ) {
+            return handleLedger(calls, path.slice(10), request);
+          }
+
+          return unbuilt();
+        });
+      };
+
+      if (boot.listen) {
+        const listener = boot.listen(async (request) => {
+          try {
+            return await routeRequest(request);
+          } catch (error) {
+            return fail(error);
+          }
+        });
+
+        url = listener.url;
+
+        return Promise.resolve({ stop: listener.stop });
+      }
+
       const server = Bun.serve({
         ...(service === 'replay' ? { idleTimeout: 40 } : {}),
         hostname: boot.hostname ?? '::',
         port: settings.port,
-        fetch: (request) => {
-          const parent = parseTraceparent(request.headers.get('traceparent'));
-          const trace = createTraceContext(parent ?? undefined);
-
-          return requestTrace.run(trace, async () => {
-            const path = new URL(request.url).pathname;
-
-            if (path === '/health' && request.method === 'GET') {
-              return Response.json(health);
-            }
-
-            if (request.method !== 'POST') {
-              return new Response(null, { status: 404 });
-            }
-
-            if (
-              path.startsWith('/players/') &&
-              ['accounts', 'game', 'features'].includes(service)
-            ) {
-              return handlePlayer(boot, calls, path.slice(9), request);
-            }
-
-            if (!path.startsWith('/services/')) {
-              return new Response(null, { status: 404 });
-            }
-
-            const caller = await verifyCaller(request, {
-              publicKeys: settings.publicKeys,
-              to: service,
-              nowMs: boot.clock.now(),
-            });
-
-            if (caller.kind !== 'service') {
-              return new Response(null, { status: 401 });
-            }
-
-            if (!canCall(service, caller.from, path.slice(10))) {
-              return new Response(null, { status: 403 });
-            }
-
-            if (service === 'replay') {
-              return path === '/services/play'
-                ? handleFight(calls, request, boot.statNames ?? [])
-                : handleReplay(calls, request);
-            }
-
-            if (service === 'keys') {
-              return readKey(calls, path.slice(10), request);
-            }
-
-            if (service === 'accounts') {
-              return readSession(calls, request);
-            }
-
-            if (service === 'game' && path === '/services/readReports') {
-              const body: unknown = await request.json().catch(() => null);
-
-              const args = z
-                .tuple([z.int().nonnegative(), z.int().positive().max(500)])
-                .safeParse(body);
-
-              if (!args.success) {
-                return new Response(null, { status: 400 });
-              }
-
-              const readReports = z.function({
-                input: [z.int(), z.int()],
-                output: z.promise(reportReply),
-              });
-
-              const handlers = z.object({ services: z.object({ readReports }) }).parse(calls);
-
-              const reports = await handlers.services.readReports(...args.data);
-
-              return Response.json(reports);
-            }
-
-            if (service === 'game' && path === '/services/readAccountID') {
-              return readAccountID(calls, request);
-            }
-
-            if (
-              service === 'game' &&
-              caller.from === 'features' &&
-              path !== '/services/readReports'
-            ) {
-              return handleLedger(calls, path.slice(10), request);
-            }
-
-            return unbuilt();
-          });
-        },
-        error: (error) =>
-          new Response(null, { status: error instanceof ReplacedError ? 503 : 500 }),
+        fetch: routeRequest,
+        error: fail,
       });
 
       url = server.url;
@@ -277,4 +289,8 @@ async function readAccountID(calls: unknown, request: Request) {
   const answer = await accountCalls.parse(calls).services.readAccountID(...args.data);
 
   return Response.json(answer);
+}
+
+function fail(error: unknown) {
+  return new Response(null, { status: error instanceof ReplacedError ? 503 : 500 });
 }

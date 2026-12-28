@@ -1921,6 +1921,35 @@
         "zod": "catalog:",
       },
     },
+    "testing/core-simulator": {
+      "name": "@vers/core-simulator",
+      "dependencies": {
+        "@opentelemetry/api": "catalog:",
+        "@opentelemetry/sdk-metrics": "catalog:",
+        "@vers/device": "workspace:*",
+        "@vers/ledger-checks": "workspace:*",
+        "@vers/link-http": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/rules-file": "workspace:*",
+        "@vers/service-accounts": "workspace:*",
+        "@vers/service-features": "workspace:*",
+        "@vers/service-game": "workspace:*",
+        "@vers/service-keys": "workspace:*",
+        "@vers/service-replay": "workspace:*",
+        "@vers/shop": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+        "@vers/test-signer": "workspace:*",
+        "jose": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "testing/foundation": {
       "name": "@vers/foundation",
       "dependencies": {
@@ -1955,6 +1984,13 @@
     },
     "testing/ledger-checks": {
       "name": "@vers/ledger-checks",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
     },
     "testing/load-harness": {
       "name": "@vers/load-harness",
@@ -3629,6 +3665,8 @@
     "@vers/contract-user": ["@vers/contract-user@workspace:contracts/user"],
 
     "@vers/contract-verification": ["@vers/contract-verification@workspace:contracts/verification"],
+
+    "@vers/core-simulator": ["@vers/core-simulator@workspace:testing/core-simulator"],
 
     "@vers/db": ["@vers/db@workspace:libs/data/db"],
 

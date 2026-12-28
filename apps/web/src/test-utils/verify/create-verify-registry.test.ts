@@ -40,3 +40,19 @@ test('it reads the file host and its token from the variables the verify skill t
     { name: 'CLOUD_FILES_TOKEN', value: 'test-upload-token', origin: 'collected' },
   ]);
 });
+
+test('it launches the simulator without a browser and restricts its commands to that target', () => {
+  const registry = setupTest().registry;
+
+  expect(registry.features).toContainEqual(expect.objectContaining({ name: 'simulator' }));
+
+  const target = registry.targets.get('simulator');
+
+  expect(target).toMatchObject({ mode: 'launch', access: 'read-write', evidence: 'local' });
+  expect(target?.drivers).toBeUndefined();
+
+  expect(registry.commands.get('simulator start-fight')).toMatchObject({
+    kind: 'repo',
+    targets: ['simulator'],
+  });
+});

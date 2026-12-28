@@ -654,6 +654,8 @@
       "error",
       {
         "exemptNames": [
+          // GameClient from @vers/device
+          "deleteAvatar",
           "deleteCookie",
           "executeQuery",
           "getCookie",
@@ -669,8 +671,16 @@
       "error",
       {
         "allowedKeys": [
-          // The pass-time example in the feature contract.
-          { "key": "ms", "files": ["modules/solo/feature/src/types.ts"] },
+          // The pass-time wire key in the feature contract and simulator.
+          {
+            "key": "ms",
+            "files": [
+              "modules/solo/feature/src/types.ts",
+              "testing/core-simulator/create-world.ts",
+              "testing/core-simulator/create-world.test.ts",
+              "apps/web/src/test-utils/verify/register-simulator.ts"
+            ]
+          },
           {
             "key": "src",
             "files": [

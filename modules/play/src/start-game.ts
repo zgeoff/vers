@@ -18,6 +18,16 @@ import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
 
 export async function startGame(parts: GameParts): Promise<RunningGame> {
+  const schedule =
+    parts.clock.schedule ??
+    ((fire: () => void, delay: number) => {
+      const timer = setTimeout(fire, delay);
+
+      return () => {
+        clearTimeout(timer);
+      };
+    });
+
   let currentContent: Parameters<AddVersion>[0]['content'] = null;
 
   const storage = await import('@vers/ledger');
@@ -90,13 +100,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     return startSettler({
       ...settlement,
       fightsAtOnce: parts.replay.fightsAtOnce,
-      schedule(delay, resume) {
-        const timer = setTimeout(resume, delay);
-
-        return () => {
-          clearTimeout(timer);
-        };
-      },
+      schedule: (delay, resume) => schedule(resume, delay),
       runBackground,
       reportFault(_id, error) {
         console.error('Settlement failed', error);
@@ -134,13 +138,9 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
             startIfReady();
           };
 
-          const timer = setTimeout(() => {
+          return schedule(() => {
             runBackground('Version retry failed', check);
           }, delay);
-
-          return () => {
-            clearTimeout(timer);
-          };
         },
       });
     }

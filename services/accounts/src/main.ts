@@ -10,7 +10,7 @@ export function main(boot: Boot) {
   const settings = boot.settings;
 
   boot.beginStep?.('file');
-  const opened = openFile(openBunEngine(settings.file), accountsShape);
+  const opened = openFile((boot.openEngine ?? openBunEngine)(settings.file), accountsShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(`file ${opened.kind}`);
