@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "bun src/build.ts",
-    "test:offline": "playwright test"
+    "test:offline": "bun run --cwd ../.. codegen:styles --filter=@vers/web && playwright test"
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
