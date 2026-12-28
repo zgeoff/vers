@@ -254,7 +254,7 @@ reopening without a visibility signal, use the saved play point. For every unres
 including watched play, retain its ID, history, position in that history and delivery state through
 compaction. Keep the mapping needed to locate the stored prefix independently of removed links. IDs
 alone carry no order. Mark a close lost only when reconciliation explicitly discards its play. A
-missing reward never proves loss. Run the same tests in IndexedDB at 16.
+missing reward never proves loss. In step 16, run the same tests against IndexedDB.
 
 ```text
 last visible tab hides → save absence start
@@ -263,8 +263,8 @@ acknowledge displayed IDs → mark those IDs seen in one transaction
 seen and resolved → discard membership
 ```
 
-`writeAbsence` and `writeReturn` check the saved play point. Save the first return time before
-catch-up. Retrying either call keeps the original group and cutoff. `acknowledgeCloses` checks the
+In `writeAbsence` and `writeReturn`, check the saved play point. Save the first return time before
+catch-up. On retry, keep the original absence group and cutoff. In `acknowledgeCloses`, check the
 writer's account, avatar and history. Ignore `lastLinkID` here so a later fight or a second absence
 can't prevent acknowledgement of displayed closes. Keep acknowledgement separate from
 `dismissNotice`.
@@ -275,7 +275,8 @@ a generation, even after removing the account. Keep it when play advances.
 
 Read the generation before the first page. After the last page, call `writePaid` with the IDs that
 matched stored closes. Check account, avatar, history and generation in that write. Update only
-retained stored closes. Read paid amounts from the game. A missing ID leaves the close pending.
+retained stored closes. Read paid amounts from the game. Leave a close pending if its ID is missing
+from the payment scan.
 
 - When the last visible tab hides, the writer starts an absence for the saved avatar. Repeated hide
   signals keep the same group. On return, persist one cutoff before catch-up. Include closes through
