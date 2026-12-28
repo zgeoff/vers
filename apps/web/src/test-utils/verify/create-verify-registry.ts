@@ -11,6 +11,7 @@ import { toCredentialedURL } from './local/create-postgres-container';
 import { pickAccountRefusal } from './pick-account-refusal';
 import { readServedBuild } from './prod/read-served-build';
 import { readLastEmail } from './read-last-email';
+import { registerSimulator } from './register-simulator';
 import { stackHealthEndpoints } from './stack-health-endpoints';
 
 export interface VerifyRegistryOptions {
@@ -45,42 +46,44 @@ const refusalHint =
 // The registry's name is not `vers`: gunshi reads a command group named like the program as the
 // program itself.
 export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
-  return createWringer({ name: 'vers-verify' })
-    .use(browser({ executablePath: options.chromiumLauncher, actionTimeoutMs: 15_000 }))
-    .use(http({}))
-    .use(db({}))
-    .use(game({ devtoolsPort: options.devtoolsPort }))
-    .target('local', {
-      mode: 'launch',
-      access: 'read-write',
+  return registerSimulator(
+    createWringer({ name: 'vers-verify' })
+      .use(browser({ executablePath: options.chromiumLauncher, actionTimeoutMs: 15_000 }))
+      .use(http({}))
+      .use(db({}))
+      .use(game({ devtoolsPort: options.devtoolsPort }))
+      .target('local', {
+        mode: 'launch',
+        access: 'read-write',
 
-      // a fresh database, a signed-out browser and a stub mailbox: the evidence holds no
-      // player's data
-      evidence: 'upload',
-      refusalHint,
-      host: local(),
-      launch: () => ({
-        command: [process.execPath, stackPath],
-        ready: (line) =>
-          line['event'] === 'ready'
-            ? Object.fromEntries(
-                Object.entries(line).flatMap(([key, value]) =>
-                  key === 'event' ? [] : [[key, String(value)]],
-                ),
-              )
-            : null,
-      }),
-      drivers: {
-        browser: () => ({}),
-        http: () => ({ healthPath: '/health' }),
-        db: (ctx) => ({
-          via: 'sql',
-          adapter: 'postgres',
-          url: toCredentialedURL(String(ctx.endpoints['db'])),
+        // a fresh database, a signed-out browser and a stub mailbox: the evidence holds no
+        // player's data
+        evidence: 'upload',
+        refusalHint,
+        host: local(),
+        launch: () => ({
+          command: [process.execPath, stackPath],
+          ready: (line) =>
+            line['event'] === 'ready'
+              ? Object.fromEntries(
+                  Object.entries(line).flatMap(([key, value]) =>
+                    key === 'event' ? [] : [[key, String(value)]],
+                  ),
+                )
+              : null,
         }),
-        game: () => ({}),
-      },
-    })
+        drivers: {
+          browser: () => ({}),
+          http: () => ({ healthPath: '/health' }),
+          db: (ctx) => ({
+            via: 'sql',
+            adapter: 'postgres',
+            url: toCredentialedURL(String(ctx.endpoints['db'])),
+          }),
+          game: () => ({}),
+        },
+      }),
+  )
     .target('workshop', {
       mode: 'attach',
       access: 'read-write',
@@ -317,6 +320,11 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         area: 'Runs',
         summary:
           'Sign in on a second device while a run plays, and see the first device signed out',
+      },
+      {
+        name: 'simulator',
+        area: 'Runs',
+        summary: 'Play a fight on a disposable laptop and check what survives an interruption',
       },
       {
         name: 'workshop-fights',

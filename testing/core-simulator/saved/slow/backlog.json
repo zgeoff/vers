@@ -1,0 +1,186 @@
+{
+  "kind": "online",
+  "seed": 1,
+  "steps": [
+    {
+      "kind": "open-tab",
+      "device": "laptop"
+    },
+    {
+      "kind": "lose-delivery-reply",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    },
+    {
+      "kind": "close-tab",
+      "device": "laptop"
+    },
+    {
+      "kind": "open-tab",
+      "device": "laptop"
+    },
+    {
+      "kind": "set-connection",
+      "device": "laptop",
+      "to": "on"
+    },
+    {
+      "kind": "settle"
+    },
+    {
+      "kind": "start-fight",
+      "device": "laptop",
+      "place": 0
+    },
+    {
+      "kind": "pass-time",
+      "ms": 60000
+    },
+    {
+      "kind": "leave-fight",
+      "device": "laptop"
+    }
+  ]
+}

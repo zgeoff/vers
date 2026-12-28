@@ -71,6 +71,13 @@ function setupTest() {
     symlinkSync(join(directory, path), join(directory, 'node_modules/@vers', name));
   };
 
+  writePackage('testing/ledger-checks', 'ledger-checks', { '.': './src/check-committed-batch.ts' });
+
+  writeFile(
+    'testing/ledger-checks/src/check-committed-batch.ts',
+    'export const checkCommittedBatch = 1;',
+  );
+
   writePackage('testing/wall-fixture', 'wall-fixture', {
     '.': './src/index.ts',
     './browser': './src/browser.ts',
@@ -129,6 +136,7 @@ function setupTest() {
         name: '@vers/importer',
         type: 'module',
         dependencies: {
+          '@vers/ledger-checks': 'workspace:*',
           '@vers/wall-fixture': 'workspace:*',
           '@vers/sqlite-test': 'workspace:*',
           '@vers/bleeding': 'workspace:*',
@@ -171,6 +179,21 @@ function setupTest() {
 }
 
 test.each([
+  [
+    'apps/web/src/server.ts',
+    "import { checkCommittedBatch } from '@vers/ledger-checks';",
+    'testing/ledger-checks/src/check-committed-batch.ts',
+  ],
+  [
+    'apps/web/src/server.ts',
+    "export * from '@vers/ledger-checks';",
+    'testing/ledger-checks/src/check-committed-batch.ts',
+  ],
+  [
+    'apps/web/src/server.ts',
+    "await import('@vers/ledger-checks');",
+    'testing/ledger-checks/src/check-committed-batch.ts',
+  ],
   [
     'apps/web/src/server.ts',
     "export { fixture } from '@vers/bleeding/server';",
@@ -310,6 +333,12 @@ test.each([
 });
 
 test.each([
+  [
+    'testing/core-simulator/src/collect-broken-rules.ts',
+    '@vers/ledger-checks',
+    'checkCommittedBatch',
+    'testing/ledger-checks/src/check-committed-batch.ts',
+  ],
   [
     'apps/web/src/mocks/legacy.ts',
     '@vers/test-utils',

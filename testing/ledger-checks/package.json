@@ -2,9 +2,19 @@
   "name": "@vers/ledger-checks",
   "private": true,
   "type": "module",
-  "exports": {},
+  "exports": {
+    ".": "./src/check-committed-batch.ts"
+  },
   "scripts": {
+    "test": "bun test --randomize",
     "blast": "bun run --cwd ../../modules/ownership/ledger test",
     "trial": "bun run --cwd ../../modules/ownership/ledger trial"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
   }
 }

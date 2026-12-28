@@ -28,6 +28,8 @@
   once the network returns
 - [device-takeover](feature-device-takeover.md): Sign in on a second device while a run plays, and
   see the first device signed out
+- [simulator](feature-simulator.md): Play a fight on a disposable laptop and check what survives an
+  interruption
 
 ## Workshop
 
