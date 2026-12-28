@@ -226,10 +226,10 @@ real code. Write these before the code that needs them:
 ## Designer's calls and assumptions
 
 - **The replay service does the second run.** The game then settles or holds on one answer.
-- **A stage lasts 2 hours, 1,000,000 events and 10,000,000 calls of effects at most, and gets 15
-  seconds for each run.** The two counts bound a run. In
-  [the engine's build](./engine.md#build-steps), the builder plays the largest stage on the replay
-  service's own machine size, and lowers the limit it reached if that takes over 7 seconds.
+- **Each replay run gets 15 seconds for up to two hours of stage time.** The
+  [Fly benchmarks](./engine.md#fight-times-on-fly) support both stage limits of 1,000,000 queue
+  entries and 10,000,000 effect calls. If either benchmark median exceeds seven seconds, lower the
+  limit it reached.
 - **The game sends every node record with every entry.** Only a rules file knows which ones an entry
   reads, and the game never runs one. A record is under 100 bytes, so 1,000 nodes add under 100 KB.
 - **The workshop can't play a held fight.** `fight explain` makes its own seed and plays the working
