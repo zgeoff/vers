@@ -1,0 +1,28 @@
+{
+  "name": "@vers/shop",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./contract": "./src/contract.ts",
+    "./examples": "./src/examples.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "@vers/feature": "workspace:*",
+    "@vers/ledger": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/names": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "typescript": "catalog:"
+  }
+}

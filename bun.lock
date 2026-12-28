@@ -174,6 +174,7 @@
         "@vers/link-worker": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-trusting": "workspace:*",
+        "@vers/shop": "workspace:*",
         "@vers/signer-yes": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-browser": "workspace:*",
@@ -231,6 +232,7 @@
         "@vers/service-auth": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "@vers/service-utils": "workspace:*",
+        "@vers/shop": "workspace:*",
         "@vers/styled-system": "workspace:*",
         "@vers/trace": "workspace:*",
         "@vers/utils": "workspace:*",
@@ -1490,6 +1492,24 @@
         "typescript": "catalog:",
       },
     },
+    "modules/solo/shop": {
+      "name": "@vers/shop",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/feature": "workspace:*",
+        "@vers/ledger": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "scripts": {
       "name": "@vers/scripts",
       "version": "0.0.0",
@@ -1663,6 +1683,7 @@
         "@vers/feature": "workspace:*",
         "@vers/features-tables": "workspace:*",
         "@vers/link-http": "workspace:*",
+        "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
@@ -3732,6 +3753,8 @@
     "@vers/service-utils": ["@vers/service-utils@workspace:libs/service/service-utils"],
 
     "@vers/service-verification": ["@vers/service-verification@workspace:services/verification"],
+
+    "@vers/shop": ["@vers/shop@workspace:modules/solo/shop"],
 
     "@vers/signer-yes": ["@vers/signer-yes@workspace:adapters/signer-yes"],
 

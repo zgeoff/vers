@@ -9,6 +9,7 @@
     "@vers/feature": "workspace:*",
     "@vers/features-tables": "workspace:*",
     "@vers/link-http": "workspace:*",
+    "@vers/shop": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*"

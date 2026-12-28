@@ -1,2 +1,4 @@
+import { screen as shop } from '../features/shop';
+
 export { ScreenProvider } from './use-feature';
-export const screens = {} as const;
+export const screens = { shop } as const;
