@@ -16,6 +16,11 @@
   ],
   "packageRules": [
     {
+      "description": "Bugsink 2.7's base image has no pip, so apps/bugsink/Dockerfile can't install boto3 on it, and the 2.7 bump was rolled back to 2.6.2. Remove this rule in the change that moves the Dockerfile to 2.7.",
+      "matchPackageNames": ["bugsink/bugsink"],
+      "allowedVersions": "/^2\\.[0-6]\\./"
+    },
+    {
       "description": "OpenTelemetry's 0.x packages move to a new hundred, such as 0.2xx to 0.3xx, with each stable major, and each SDK package caps its @opentelemetry/api peer below the next api minor. Renovate types those 0.x and api moves as minor, so a separate minor branch would get them without the major they need. One branch for the group keeps them with the major.",
       "extends": ["monorepo:opentelemetry-js"],
       "separateMajorMinor": false
