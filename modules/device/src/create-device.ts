@@ -1,0 +1,643 @@
+import { createDeviceWriter } from './create-device-writer';
+import { sendAll } from './delivery/send-all';
+import { sendAvatars } from './delivery/send-avatars';
+import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
+import { playStage, submitTap } from './play-stage';
+import type { BoundTap } from './play-stage';
+import type {
+  Device,
+  DeviceStatus,
+  GameAnswer,
+  LeaveTap,
+  PlayPoint,
+  PlayPorts,
+  PlayStore,
+  Run,
+  StartTap,
+  StoreAnswer,
+  TapAnswer,
+} from './types';
+
+export function createDevice(ports: PlayPorts): Device {
+  let running: Promise<void> | undefined;
+  let startup: PromiseWithResolvers<Run | null> | undefined;
+  let active: Run | undefined;
+  let status: DeviceStatus = { doing: { kind: 'signed-out' }, mustSignIn: false };
+  let tail = Promise.resolve();
+
+  const enqueue = async <T>(task: () => Promise<T>) => {
+    const previous = tail;
+    const gate = Promise.withResolvers<void>();
+
+    tail = gate.promise;
+
+    await previous;
+
+    try {
+      return await task();
+    } finally {
+      gate.resolve();
+    }
+  };
+
+  const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
+
+  const publish = (run: Run, doing: DeviceStatus['doing']) => {
+    if (current(run)) {
+      status = { doing, mustSignIn: status.mustSignIn };
+
+      ports.screens.publishStatus(status);
+    }
+  };
+
+  const record = (
+    from: PlayPoint,
+    write: (store: PlayStore) => Promise<StoreAnswer>,
+    visibility: boolean,
+  ): Promise<StoreAnswer> => {
+    const run = active;
+
+    return enqueue(async (): Promise<StoreAnswer> => {
+      if (!run || !current(run)) {
+        return { kind: 'moved' };
+      }
+
+      const store = run.writer.store;
+
+      if (visibility) {
+        const account = await store.readAccount(run.accountID);
+
+        if (!current(run) || account?.playingAvatarID !== from.avatarID) {
+          return { kind: 'moved' };
+        }
+      }
+
+      const result = await write(store);
+
+      if (current(run) && result.kind === 'saved') {
+        ports.screens.publishChange(from.avatarID);
+      }
+
+      return result;
+    });
+  };
+
+  const attach = (run: Run) =>
+    run.writer.attach({
+      createSignInNumber: () => readAnswer(ports.game.createSignInNumber()),
+      takeDevice: (input) => readAnswer(ports.game.takeDevice(input)),
+    });
+
+  const play = async (
+    run: Run,
+    action: BoundTap | null,
+    nowMs: number,
+    options: { retry?: boolean; available?: () => boolean } = {},
+  ): Promise<TapAnswer | { kind: 'idle' | 'step-differs' }> => {
+    const available = options.available ?? (() => true);
+    const store = run.writer.store;
+
+    const account = await store.readAccount(run.accountID);
+
+    if (!available() || !current(run) || !account) {
+      return { kind: 'refused', reason: 'signed-out' };
+    }
+
+    if (account.isLeaving) {
+      return { kind: 'refused', reason: 'waiting-for-server' };
+    }
+
+    if (account.playingAvatarID === null) {
+      return { kind: 'refused', reason: 'no-avatar-chosen' };
+    }
+
+    if (action && account.playingAvatarID !== action.avatarID) {
+      return { kind: 'refused', reason: 'another-avatar-is-playing' };
+    }
+
+    const avatar = await store.readAvatar(account.playingAvatarID);
+
+    if (!avatar || avatar.identity.accountID !== run.accountID) {
+      return { kind: 'refused', reason: 'no-avatar-chosen' };
+    }
+
+    if (
+      action &&
+      (action.generation !== avatar.summary.generation ||
+        action.historyID !== avatar.identity.historyID ||
+        action.signInNumber !== account.signInNumber)
+    ) {
+      return { kind: 'refused', reason: 'waiting-for-server' };
+    }
+
+    if (action && action.entryID !== avatar.play.openStage?.entryID) {
+      return { kind: 'refused', reason: 'another-fight-is-open' };
+    }
+
+    if (run.finishing && action && 'run' in action) {
+      return { kind: 'refused', reason: 'update-needed' };
+    }
+
+    if (
+      (avatar.play.openStage || avatar.play.plan?.repeats) &&
+      nowMs - avatar.play.playedUntilMs > 60_000
+    ) {
+      run.catchUpFrom ??= avatar.play.playedUntilMs;
+
+      publish(run, {
+        kind: 'catching-up',
+        fromMs: run.catchUpFrom,
+        atMs: avatar.play.playedUntilMs,
+        toMs: nowMs,
+      });
+    } else {
+      run.catchUpFrom = null;
+    }
+
+    const result = await playStage({
+      stopped: run.stopped,
+      clockSeenMs: account.clockSeenMs,
+      deviceID: run.deviceID,
+      signInNumber: account.signInNumber,
+      ports: { ...ports, store },
+      avatar,
+      action,
+      nowMs,
+      finishing: run.finishing,
+      current: () => current(run) && available(),
+    });
+
+    if (!current(run) || !available()) {
+      return result.kind === 'written' ? result : { kind: 'refused', reason: 'signed-out' };
+    }
+
+    if (result.kind === 'moved') {
+      if (options.retry !== false && action) {
+        return play(run, action, nowMs, { retry: false });
+      }
+
+      return { kind: 'refused', reason: 'waiting-for-server' };
+    }
+
+    if (result.kind === 'refused' && result.reason === 'update-needed') {
+      ports.app.requestUpdate();
+
+      if (!avatar.play.openStage) {
+        publish(run, { kind: 'stopped', reason: 'update-needed' });
+      }
+    } else if (result.kind === 'stopped') {
+      ports.faults.recordFault({ kind: 'cannot-save', cause: result });
+
+      publish(run, { kind: 'stopped', reason: 'cannot-save' });
+    } else if (result.kind === 'step-differs') {
+      publish(run, { kind: 'stopped', reason: 'step-differs' });
+    } else if (result.kind === 'written' || result.kind === 'idle') {
+      const saved = await store.readAvatar(account.playingAvatarID);
+
+      if (
+        run.catchUpFrom !== null &&
+        saved &&
+        (saved.play.openStage || saved.play.plan?.repeats) &&
+        nowMs - saved.play.playedUntilMs > 60_000
+      ) {
+        publish(run, {
+          kind: 'catching-up',
+          fromMs: run.catchUpFrom,
+          atMs: saved.play.playedUntilMs,
+          toMs: nowMs,
+        });
+      } else if (saved?.play.openStage) {
+        const atMs = saved.play.playedUntilMs;
+
+        const doing =
+          atMs > nowMs ? ({ kind: 'fight-starts', atMs } as const) : ({ kind: 'playing' } as const);
+
+        publish(run, doing);
+      } else {
+        publish(run, { kind: 'idle' });
+      }
+    }
+
+    return result;
+  };
+
+  const send = async (run: Run, avatarID: string, refresh = true) => {
+    const result = await queueRequest(run, () =>
+      run.writer.send(avatarID, async (input) => {
+        const reply = await ports.game.deliver(input);
+
+        if (!current(run)) {
+          return null;
+        }
+
+        if (reply.kind === 'app-outdated') {
+          ports.app.requestUpdate();
+        }
+
+        if (reply.kind === 'session-expired') {
+          status = { ...status, mustSignIn: true };
+
+          ports.screens.publishStatus(status);
+        }
+
+        return readAnswer(reply);
+      }),
+    );
+
+    if (current(run) && typeof result === 'object') {
+      if (!refresh) {
+        ports.screens.publishChange(avatarID);
+        run.notify();
+
+        return result;
+      }
+
+      await Promise.all([
+        refreshReveals(ports, run, avatarID),
+        prepareVersions(ports, run, avatarID),
+        run.writer.scan(avatarID, async (cursor) => {
+          if (!current(run)) {
+            return null;
+          }
+
+          const reply = await ports.game.readRewards({ avatarID, cursor });
+
+          return current(run) ? readAnswer(reply) : null;
+        }),
+      ]);
+
+      if (current(run)) {
+        ports.screens.publishChange(avatarID);
+      }
+    }
+
+    return result;
+  };
+
+  const tap = (action: StartTap | LeaveTap) =>
+    submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()));
+
+  const runLoop = async (signal: AbortSignal) => {
+    await ports.writer.runAsWriter(signal, async () => {
+      const session = await ports.session.readSession();
+
+      if (signal.aborted || !session || !session.isCurrent()) {
+        return;
+      }
+
+      const stop = Promise.withResolvers<void>();
+      const writer = createDeviceWriter(ports.store, session, ports.clock.now);
+
+      const run: Run = {
+        ...session,
+        writer,
+        signal,
+        stopped: stop.promise,
+        finishing: false,
+        network: Promise.resolve(),
+        catchUpFrom: null,
+        wake: () => {},
+        notify: () => {},
+      };
+
+      active = run;
+
+      const abort = () => {
+        stop.resolve();
+        writer.stop();
+      };
+
+      signal.addEventListener('abort', abort, { once: true });
+
+      let unsubscribe: (() => void) | undefined;
+
+      try {
+        const joined = await Promise.race([attach(run), stop.promise]);
+
+        if (!current(run) || joined !== 'signed-in') {
+          return;
+        }
+
+        status = { doing: { kind: 'idle' }, mustSignIn: false };
+
+        ports.screens.publishStatus(status);
+
+        const account = await writer.store.readAccount(run.accountID);
+
+        if (account && account.playingAvatarID !== null) {
+          const avatar = await writer.store.readAvatar(account.playingAvatarID);
+
+          if (avatar && (avatar.play.openStage || avatar.play.plan?.repeats)) {
+            await writer.store.writeReturn(
+              { ...avatar.identity, lastLinkID: avatar.play.lastLinkID },
+              ports.clock.now(),
+              { cold: true },
+            );
+          }
+        }
+
+        if (!current(run)) {
+          return;
+        }
+
+        const wait = async (delayMs: number, network: boolean) => {
+          const gate = Promise.withResolvers<void>();
+
+          if (network) {
+            run.notify = gate.resolve;
+          } else {
+            run.wake = gate.resolve;
+          }
+
+          const cancel = ports.clock.schedule(gate.resolve, delayMs);
+
+          try {
+            await Promise.race([gate.promise, stop.promise]);
+          } finally {
+            cancel();
+          }
+        };
+
+        const playLoop = async () => {
+          while (current(run)) {
+            const result =
+              status.doing.kind === 'stopped'
+                ? null
+                : await enqueue(() => play(run, null, ports.clock.now()));
+
+            if (!current(run)) {
+              return;
+            }
+
+            if (result?.kind === 'written') {
+              run.notify();
+            }
+
+            const delayMs = result?.kind === 'written' ? 0 : 100;
+
+            await wait(delayMs, false);
+          }
+        };
+
+        const sendLoop = async () => {
+          let retryMs = 1000;
+          let cleanupAt = 0;
+
+          while (current(run)) {
+            const nowMs = ports.clock.now();
+
+            if (nowMs >= cleanupAt) {
+              await writer.store.removeSent(nowMs - 3 * 86_400_000);
+
+              cleanupAt = nowMs + 86_400_000;
+            }
+
+            const result = await Promise.race([sendAvatars(run, send, retryMs), stop.promise]);
+
+            if (current(run) && result) {
+              retryMs = result.unanswered ? Math.min(60_000, retryMs * 2) : 1000;
+
+              await wait(result.delayMs, true);
+            }
+          }
+        };
+
+        unsubscribe = ports.wakes.subscribe(() => {
+          run.wake();
+          run.notify();
+        });
+
+        startup?.resolve(run);
+
+        await Promise.all([playLoop(), sendLoop()]);
+      } finally {
+        signal.removeEventListener('abort', abort);
+        unsubscribe?.();
+        writer.stop();
+
+        active = undefined;
+
+        await tail;
+
+        status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+      }
+    });
+  };
+
+  const chooseAvatar: Device['chooseAvatar'] = async (avatarID) => {
+    const run = active;
+
+    if (!run || !current(run)) {
+      return { kind: 'refused', reason: 'signed-out' };
+    }
+
+    const store = run.writer.store;
+
+    const existing = await store.readAvatar(avatarID);
+
+    if (!existing) {
+      const rows = await store.readAvatars(run.accountID);
+
+      if (rows.some((row) => row.play.openStage ?? row.play.plan?.repeats)) {
+        return { kind: 'refused', reason: 'another-avatar-is-playing' };
+      }
+
+      const opened = await queueRequest(run, () => {
+        if (!current(run)) {
+          return Promise.resolve(false);
+        }
+
+        return openAvatar(ports, run, avatarID);
+      });
+
+      if (!opened) {
+        return { kind: 'refused', reason: 'needs-connection' };
+      }
+    }
+
+    return enqueue(async () => {
+      const avatars = await store.readAvatars(run.accountID);
+
+      if (
+        avatars.some(
+          (row) =>
+            row.identity.avatarID !== avatarID &&
+            (row.play.openStage !== null || Boolean(row.play.plan?.repeats)),
+        )
+      ) {
+        return { kind: 'refused', reason: 'another-avatar-is-playing' } as const;
+      }
+
+      const saved = await store.writePlaying(run.accountID, avatarID);
+
+      if (saved.kind !== 'saved' || !current(run)) {
+        return { kind: 'refused', reason: 'waiting-for-server' } as const;
+      }
+
+      ports.screens.publishChange(avatarID);
+
+      return { kind: 'chosen' } as const;
+    });
+  };
+
+  return {
+    run: async (signal) => {
+      let previous = running;
+
+      while (previous) {
+        await previous;
+
+        previous = running;
+      }
+
+      if (signal.aborted) {
+        return;
+      }
+
+      startup = Promise.withResolvers<Run | null>();
+      running = runLoop(signal);
+
+      try {
+        await running;
+      } finally {
+        startup.resolve(null);
+
+        startup = undefined;
+        running = undefined;
+      }
+    },
+    writeAbsence: (from, nowMs) => record(from, (store) => store.writeAbsence(from, nowMs), true),
+    writeReturn: (from, nowMs) => record(from, (store) => store.writeReturn(from, nowMs), true),
+    acknowledgeCloses: (from, ids) =>
+      record(from, (store) => store.acknowledgeCloses(from, ids), false),
+    readStatus: () => status,
+    signIn: async () => {
+      const run = active;
+
+      if (!run) {
+        return { kind: 'stopped', reason: 'signed-out' };
+      }
+
+      const answer = await attach(run);
+
+      if (!current(run)) {
+        return { kind: 'stopped', reason: 'signed-out' };
+      }
+
+      if (answer === 'signed-in' || answer === 'later-sign-in-won') {
+        return { kind: answer };
+      }
+
+      return {
+        kind: 'stopped',
+        reason: answer === 'cannot-save' ? 'cannot-save' : 'needs-connection',
+      };
+    },
+    chooseAvatar,
+    startStage: tap,
+    leaveStage: tap,
+    setAfterDefeat: async (afterDefeat) => {
+      const run = active;
+
+      if (!run) {
+        return;
+      }
+
+      await enqueue(async () => {
+        const store = run.writer.store;
+
+        const account = await store.readAccount(run.accountID);
+
+        if (!account || account.playingAvatarID === null) {
+          return;
+        }
+
+        const avatar = await store.readAvatar(account.playingAvatarID);
+
+        if (!avatar || !current(run)) {
+          return;
+        }
+
+        const plan = avatar.play.plan;
+
+        await store.writePlan(account.playingAvatarID, avatar.identity.historyID, {
+          afterDefeat,
+          number: Math.max(plan?.number ?? 0, avatar.sent.planNumber) + 1,
+          repeats: plan?.repeats ?? null,
+        });
+      });
+    },
+    dismissNotice: async (id) => {
+      await active?.writer.store.removeNotice(id);
+    },
+    askForNews: async () => {
+      if (active) {
+        await sendAvatars(active, send);
+      }
+    },
+    sendAll: () => {
+      const run = active;
+
+      if (!run) {
+        return Promise.resolve({ kind: 'no-answer' } as const);
+      }
+
+      return sendAll(
+        run,
+        ports.clock,
+        (cutoff, available) => enqueue(() => play(run, null, cutoff, { available })),
+        (id) => send(run, id, false),
+      );
+    },
+    finishForUpdate: async () => {
+      const run = await startup?.promise;
+
+      if (!run) {
+        throw new Error('No active run');
+      }
+
+      run.finishing = true;
+
+      await Promise.race([tail, run.stopped]);
+
+      while (current(run)) {
+        const avatars = await run.writer.store.readAvatars(run.accountID);
+
+        if (
+          current(run) &&
+          avatars.every(
+            (avatar) =>
+              !avatar.play.openStage && avatar.play.tipEntryID === avatar.sent.news?.settledID,
+          )
+        ) {
+          return { kind: 'finished' };
+        }
+
+        await Promise.race([ports.clock.sleep(100, run.signal), run.stopped]);
+      }
+
+      throw run.signal.reason;
+    },
+  };
+}
+
+async function readAnswer<T>(answer: GameAnswer<T> | Promise<GameAnswer<T>>) {
+  const result = await answer;
+
+  return result.kind === 'answered' ? result.value : null;
+}
+
+async function queueRequest<T>(run: Run, task: () => Promise<T>) {
+  const previous = run.network;
+  const gate = Promise.withResolvers<void>();
+
+  run.network = gate.promise;
+
+  try {
+    await previous;
+
+    return await task();
+  } finally {
+    gate.resolve();
+  }
+}

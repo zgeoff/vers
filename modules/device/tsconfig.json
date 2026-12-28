@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2024", "WebWorker"],
-    "types": []
+    "types": ["bun", "node", "@zgeoff/bun-test-extended"]
   },
   "include": ["src", "e2e"]
 }

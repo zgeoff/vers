@@ -32,7 +32,20 @@ flowchart LR
 
 await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → { kind: 'saved' }
 
+declare function createMemoryPlayStore(): PlayStore;
+
 interface PlayStore {
+  readonly writePaid: (input: PaidWrite) => Promise<StoreAnswer>;
+  readonly writeAbsence: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
+  readonly writeReturn: (
+    from: PlayPoint,
+    nowMs: number,
+    options?: { readonly cold: true },
+  ) => Promise<StoreAnswer>;
+  readonly acknowledgeCloses: (
+    from: PlayPoint,
+    displayedIDs: ReadonlyArray<string>,
+  ) => Promise<StoreAnswer>;
   readonly readAccount: (accountID: string) => Promise<SavedAccount | undefined>;
   readonly readAvatar: (avatarID: string) => Promise<SavedAvatar | undefined>;
   readonly readAvatars: (accountID: string) => Promise<ReadonlyArray<SavedAvatar>>;
@@ -41,6 +54,7 @@ interface PlayStore {
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
   // the open stage's steps in order, sent ones and those from openAvatar included
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
+  readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>; // the next request's worth
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
@@ -81,6 +95,7 @@ interface PlayStore {
 type StoreAnswer = { readonly kind: 'cannot-save' | 'ended' | 'moved' | 'saved' };
 
 interface PlayPoint {
+  readonly generation?: number;
   readonly avatarID: string;
   readonly historyID: string;
   readonly lastLinkID: string | null;
@@ -94,6 +109,7 @@ interface LinksWrite {
 }
 
 interface ReplyWrite {
+  readonly generation?: number;
   readonly avatarID: string;
   readonly historyID: string;
   readonly reply: DeliverReply;
@@ -136,7 +152,33 @@ interface SavedAccount {
   readonly isLeaving: boolean; // a sign-out waits for its answer
 }
 
+interface PaidWrite {
+  readonly accountID: string;
+  readonly avatarID: string;
+  readonly historyID: string;
+  readonly generation: number;
+  readonly paidEntryIDs: ReadonlyArray<string>;
+}
+
+interface SavedSummary {
+  readonly absence: { readonly id: string; readonly cutoffMs: number | null } | null;
+  readonly generation: number;
+  readonly closes: ReadonlyArray<SavedClose>;
+}
+
+interface SavedClose {
+  readonly entryID: string;
+  readonly historyID: string;
+  readonly position: number;
+  readonly absenceID: string | null;
+  readonly xp: number;
+  readonly kills: number;
+  readonly seen: boolean;
+  readonly state: 'unsent' | 'stored' | 'paid' | 'lost';
+}
+
 interface SavedAvatar {
+  readonly summary: SavedSummary;
   readonly identity: SavedIdentity;
   readonly play: SavedPlay;
   readonly sent: SavedSent;
@@ -156,7 +198,11 @@ interface SavedPlay {
   readonly lastLinkID: string | null; // the last link here
   readonly tipEntryID: string | null;
   // steps hang from entryID, also after a gear change. The version stays usable after its days are up
-  readonly openStage: { readonly entryID: string; readonly version: RulesVersion } | null;
+  readonly openStage: {
+    readonly entryID: string;
+    readonly stageID?: string;
+    readonly version: RulesVersion;
+  } | null;
   readonly core: Json | null; // null before the first entry
   readonly plan: Plan | null;
   readonly playedUntilMs: number; // the wall-clock time that play has reached
@@ -219,8 +265,7 @@ reopening without a visibility signal, use the saved play point. For every unres
 including watched play, retain its ID, history, position in that history and delivery state through
 compaction. Keep the mapping needed to locate the stored prefix independently of removed links. IDs
 alone carry no order. Mark a close lost only when reconciliation explicitly discards its play. A
-missing reward never proves loss. Confirm the local writer signatures here before implementing
-memory. Run the same tests in IndexedDB at 16.
+missing reward never proves loss. Run the same tests in IndexedDB at 16.
 
 ```text
 last visible tab hides → save absence start
@@ -229,11 +274,22 @@ acknowledge displayed IDs → mark those IDs seen in one transaction
 seen and resolved → discard membership
 ```
 
-Keep acknowledgement separate from `dismissNotice`.
+In `writeAbsence` and `writeReturn`, check the saved play point. On a cold start, open a new absence
+only after play reaches the previous cutoff. In `acknowledgeCloses`, check the writer's account,
+avatar and history. Ignore `lastLinkID` here so a later fight or a second absence can't prevent
+acknowledgement of displayed closes. Keep acknowledgement separate from `dismissNotice`.
+
+Bind the writer to the account and a fresh token. Check both again just before committing each
+write. Replace the scan generation on sign-in, resend, a new base or a change of writer. Never reuse
+a generation, even after removing the account. Keep it when play advances.
+
+Read the generation before the first page. After the last page, call `writePaid` with the IDs that
+matched stored closes. Check account, avatar, history and generation in that write. Update only
+retained stored closes. Read paid amounts from the game.
 
 - When the last visible tab hides, the writer starts an absence for the saved avatar. Repeated hide
-  signals keep the same group. On return, persist one cutoff before catch-up. Include closes through
-  that cutoff. Resume with that cutoff after a crash.
+  signals keep the same group. Save the first return time as the cutoff before catch-up. Include
+  closes through that cutoff. Keep the same group and cutoff on retry or after a crash.
 - Read retained groups with the avatar. Mark only displayed close IDs seen, even if another absence
   has started. Make acknowledgement safe to retry. Keep loss notices independent.
 - Save a new close as unsent. When delivery advances the stored prefix, mark included closes stored

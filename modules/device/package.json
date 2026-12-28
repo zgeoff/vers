@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./examples": "./src/examples/create-observed-play-store.ts"
   },
   "dependencies": {
     "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
+    "@vers/node-grid": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rules": "workspace:*"
   },

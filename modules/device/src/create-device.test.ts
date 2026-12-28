@@ -1,0 +1,1834 @@
+import { expect, spyOn, test } from 'bun:test';
+import * as rules from '@vers/rules';
+import { buildContent } from '@vers/rules/fixtures';
+import * as memory from './create-memory-play-store';
+import { APP_NUMBER, createDevice, createMemoryPlayStore } from './index';
+import type { PlayPoint, PlayPorts, PlayStore } from './types';
+
+function setupTest() {
+  const store = createMemoryPlayStore();
+  const ready = Promise.withResolvers<void>();
+
+  const controller = new AbortController();
+
+  let time = 10;
+  let wake: (() => void) | undefined;
+  const unavailable = { kind: 'no-answer' } as const;
+  const offline = () => Promise.resolve(unavailable);
+
+  const ports: PlayPorts = {
+    store,
+    app: { requestUpdate: () => {} },
+    rulesFiles: {
+      prepare: () => Promise.resolve({ kind: 'ready' }),
+      load: () => Promise.resolve({ kind: 'loaded', rules }),
+    },
+    faults: {
+      recordFault: () => {
+        throw new Error('unexpected fault');
+      },
+    },
+    session: {
+      readSession: () =>
+        Promise.resolve({ accountID: 'owner', deviceID: 'local', isCurrent: () => true }),
+    },
+    clock: { now: () => time, schedule: () => () => {}, sleep: () => Promise.resolve() },
+    screens: { publishChange: () => {}, publishFrame: () => {}, publishStatus: () => {} },
+    wakes: {
+      subscribe: (onWake) => {
+        wake = onWake;
+
+        ready.resolve();
+
+        return () => {
+          wake = undefined;
+        };
+      },
+    },
+    writer: { runAsWriter: (_signal, run) => run() },
+    game: {
+      createSignInNumber: () => Promise.resolve({ kind: 'answered', value: { signInNumber: 1 } }),
+      takeDevice: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: { kind: 'taken', timeLeftMs: null, restoredToMs: null },
+        }),
+      openAvatar: offline,
+      readRecords: offline,
+      revealNodes: offline,
+      readContent: offline,
+      readRulesFile: offline,
+      readRewards: offline,
+      readGoods: offline,
+      createAvatar: offline,
+      listAvatars: offline,
+      renameAvatar: offline,
+      deleteAvatar: offline,
+      leaveDevice: offline,
+      deliver: offline,
+    },
+  };
+
+  const device = createDevice(ports);
+
+  const start = async () => {
+    const done = device.run(controller.signal);
+
+    await ready.promise;
+
+    return { done };
+  };
+
+  const seed = async (goodForMs = 1_000_000, selected = true) => {
+    const version = {
+      number: 7,
+      contentVersion: 'one',
+      fileHash: 'file',
+      lowestAppNumber: 1,
+      goodForMs,
+    };
+
+    const identity = {
+      accountID: 'owner',
+      avatarID: 'a',
+      name: 'one',
+      historyID: 'h',
+      historyAfterID: null,
+      way: 'trade',
+      mapSeed: 1,
+    } as const;
+
+    await store.writeSignIn({
+      accountID: 'owner',
+      signInNumber: 1,
+      nowMs: time,
+      timeLeftMs: null,
+      bases: [
+        {
+          identity,
+          play: {
+            core: null,
+            tipEntryID: null,
+            lastLinkID: null,
+            playedUntilMs: time,
+            openStage: null,
+            plan: null,
+          },
+          sent: {
+            lastStoredID: null,
+            newsAtMs: time,
+            endedBy: null,
+            planNumber: 0,
+            news: {
+              settledID: null,
+              isHeld: false,
+              askAgainMs: null,
+              marks: [],
+              versions: [version],
+              timeLeftMs: null,
+            },
+          },
+          records: [],
+          steps: [],
+          notices: [],
+        },
+      ],
+      kept: [],
+      notices: [],
+    });
+
+    await store.writeContent('one', buildContent());
+
+    await store.writeFacts('a', [
+      {
+        kind: 'revealed-node',
+        id: '0_0',
+        seed: '000102030405060708090a0b0c0d0e0f',
+        contentsRoll: 7,
+      },
+    ]);
+
+    if (selected) {
+      await store.writePlaying('owner', 'a');
+    }
+  };
+
+  const replaceBase = async (writer: PlayStore, from: PlayPoint, historyID: string) => {
+    const saved = await writer.readAvatar('a');
+
+    if (!saved) {
+      throw new Error('Missing avatar');
+    }
+
+    const stage = saved.play.openStage;
+
+    const result = await writer.writeBase(from, {
+      identity: { ...saved.identity, historyID },
+      play: { ...saved.play, openStage: stage && { ...stage, entryID: 'replacement' } },
+      sent: saved.sent,
+      notices: [],
+      records: [],
+      steps: [],
+      nowMs: time,
+      timeLeftMs: null,
+    });
+
+    if (result.kind !== 'saved') {
+      throw new Error('Replacement failed');
+    }
+  };
+
+  const setupMovedTap = async () => {
+    await seed();
+
+    let epoch = 1;
+
+    const session = spyOn(ports.session, 'readSession').mockImplementation(() => {
+      const original = epoch;
+
+      return Promise.resolve({
+        accountID: 'owner',
+        deviceID: 'local',
+        isCurrent: () => epoch === original,
+      });
+    });
+
+    const bind = memory.createWriter;
+    const attached = Promise.withResolvers<PlayStore>();
+
+    const hook = spyOn(memory, 'createWriter').mockImplementation((root, id, guard) => {
+      const writer = bind(root, id, guard);
+
+      attached.resolve(writer);
+
+      return writer;
+    });
+
+    const running = await start();
+
+    hook.mockRestore();
+
+    const writer = await attached.promise;
+
+    return {
+      writer,
+      advanceSession: () => {
+        epoch += 2;
+      },
+      stop: async () => {
+        session.mockRestore();
+        controller.abort();
+
+        await running.done;
+      },
+    };
+  };
+
+  return {
+    setupMovedTap,
+    replaceBase,
+    tap: {
+      avatarID: 'a',
+      run: { kind: 'start', nodeID: '0_0', activityID: 'map-fight' },
+      leavesStageID: null,
+    } as const,
+    ready: ready.promise,
+    device,
+    store,
+    ports,
+    controller,
+    start,
+    seed,
+    elapse: (elapsedMs: number) => {
+      time += elapsedMs;
+    },
+    advance: (elapsedMs: number) => {
+      time += elapsedMs;
+      wake?.();
+    },
+  };
+}
+
+test('it exposes the current client build number', () => {
+  expect(APP_NUMBER).toBe(1);
+});
+
+test('it requests an update on an outdated delivery and retains the unsent start', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const update = Promise.withResolvers<void>();
+
+  const device = createDevice({
+    ...ctx.ports,
+    app: {
+      requestUpdate: () => {
+        update.resolve();
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: (input) => {
+        if (input.links.length > 0) {
+          return Promise.resolve({ kind: 'app-outdated' });
+        }
+
+        return Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await ctx.ready;
+
+    const start = await device.startStage(ctx.tap);
+
+    expect(start.kind).toBe('written');
+
+    await device.askForNews();
+
+    await update.promise;
+
+    const saved = await ctx.store.readAvatar('a');
+
+    expect(saved?.play.lastLinkID).toBeString();
+    expect(saved?.sent.lastStoredID).toBeNull();
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it requests an update when all advertised versions have expired', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const update = spyOn(ctx.ports.app, 'requestUpdate');
+
+  ctx.advance(1_000_001);
+
+  const running = await ctx.start();
+
+  try {
+    const result = await ctx.device.startStage(ctx.tap);
+
+    expect(result).toStrictEqual({ kind: 'refused', reason: 'update-needed' });
+    expect(update).toHaveBeenCalledTimes(1);
+
+    expect(ctx.device.readStatus().doing).toStrictEqual({
+      kind: 'stopped',
+      reason: 'update-needed',
+    });
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it prepares the newest compatible version received during delivery', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const news = saved?.sent.news;
+  const version = news?.versions[0];
+
+  if (!news || !version) {
+    throw new Error('missing version');
+  }
+
+  const prepared: Array<number> = [];
+  const changed = Promise.withResolvers<void>();
+
+  const device = createDevice({
+    ...ctx.ports,
+    screens: {
+      ...ctx.ports.screens,
+      publishChange: () => {
+        changed.resolve();
+      },
+    },
+    rulesFiles: {
+      ...ctx.ports.rulesFiles,
+      prepare: (row) => {
+        prepared.push(row.number);
+
+        return Promise.resolve({ kind: 'ready' });
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: {
+              ...news,
+              versions: [
+                { ...version, number: 9, lowestAppNumber: 2 },
+                { ...version, number: 8, contentVersion: 'two' },
+                version,
+              ],
+            },
+            outcome: { kind: 'landed' },
+          },
+        }),
+      readContent: () => Promise.resolve({ kind: 'answered', value: buildContent() }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await changed.promise;
+
+    expect(prepared).toStrictEqual([8]);
+
+    await device.startStage(ctx.tap);
+
+    const started = await ctx.store.readAvatar('a');
+
+    expect(started?.play.openStage?.version.number).toBe(8);
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it stops the first run before resuming on the retained store', async () => {
+  const ctx = setupTest();
+
+  const running = await ctx.start();
+
+  try {
+    const account = await ctx.store.readAccount('owner');
+
+    expect(account?.signInNumber).toBe(1);
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+
+  const controller = new AbortController();
+
+  const started = Promise.withResolvers<void>();
+
+  const second = createDevice({
+    ...ctx.ports,
+    wakes: {
+      subscribe: () => {
+        started.resolve();
+
+        return () => {};
+      },
+    },
+  });
+
+  const done = second.run(controller.signal);
+
+  await started.promise;
+
+  controller.abort();
+
+  await done;
+
+  expect(second.readStatus().doing.kind).toBe('signed-out');
+});
+
+test('it saves an opening under the loaded rules and closes offline without issuing payment', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    const answer = await ctx.device.startStage({
+      avatarID: 'a',
+      run: { kind: 'start', nodeID: '0_0', activityID: 'map-fight' },
+      leavesStageID: null,
+    });
+
+    expect(answer).toStrictEqual({ kind: 'written' });
+
+    const open = await ctx.store.readAvatar('a');
+
+    expect(open?.play.openStage?.version.number).toBe(7);
+
+    ctx.advance(6000);
+
+    const leave = await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+
+    expect(leave).toStrictEqual({ kind: 'written' });
+
+    const saved = await ctx.store.readAvatar('a');
+
+    expect(saved?.summary.closes.map((close) => close.state)).toStrictEqual(['unsent']);
+    expect(saved?.play.plan?.repeats).toBeNull();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it keeps a stored close through a restart until the complete reward scan matches', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage({
+      avatarID: 'a',
+      run: { kind: 'start', nodeID: '0_0', activityID: 'map-fight' },
+      leavesStageID: null,
+    });
+
+    ctx.advance(6000);
+
+    await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+
+  const saved = await ctx.store.readAvatar('a');
+
+  const close = saved?.summary.closes[0];
+  const news = saved?.sent.news;
+
+  if (!saved || !close || !news) {
+    throw new Error('Expected an offline close');
+  }
+
+  const cursors: Array<string | null> = [];
+  const published = Promise.withResolvers<void>();
+
+  const device = createDevice({
+    ...ctx.ports,
+    screens: {
+      ...ctx.ports.screens,
+      publishChange: () => {
+        published.resolve();
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: saved.play.lastLinkID,
+            planNumber: 0,
+            news: { ...news, settledID: close.entryID },
+            outcome: { kind: 'landed' },
+          },
+        }),
+      readRewards: (input) => {
+        expect(input.avatarID).toBe('a');
+
+        cursors.push(input.cursor);
+
+        return Promise.resolve({
+          kind: 'answered',
+          value:
+            cursors.length === 2
+              ? { kind: 'restart' }
+              : {
+                  kind: 'page',
+                  rewards: [{ entryID: close.entryID, xp: 7, items: [], counts: [] }],
+                  nextCursor: input.cursor === null ? 'next' : null,
+                },
+        });
+      },
+    },
+  });
+
+  const controller = new AbortController();
+
+  const done = device.run(controller.signal);
+
+  try {
+    await published.promise;
+
+    expect(cursors).toStrictEqual([null, 'next']);
+
+    const pending = await ctx.store.readAvatar('a');
+
+    expect(pending?.summary.closes[0]?.state).toBe('stored');
+
+    await device.askForNews();
+
+    expect(cursors).toStrictEqual([null, 'next', null, 'next']);
+
+    const paid = await ctx.store.readAvatar('a');
+
+    expect(paid?.summary.closes).toStrictEqual([]);
+  } finally {
+    controller.abort();
+
+    await done;
+  }
+});
+
+test('it refuses a stale leave after the fight has already finished', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    const answer = await ctx.device.startStage({
+      avatarID: 'a',
+      run: { kind: 'start', nodeID: '0_0', activityID: 'map-fight' },
+      leavesStageID: null,
+    });
+
+    expect(answer).toStrictEqual({ kind: 'written' });
+
+    const open = await ctx.store.readAvatar('a');
+
+    expect(open?.play.openStage?.version.number).toBe(7);
+
+    ctx.advance(8000);
+
+    const flush = await ctx.device.sendAll();
+
+    expect(flush).toStrictEqual({ kind: 'no-answer' });
+
+    const closed = await ctx.store.readAvatar('a');
+
+    expect(closed?.play.openStage).toBeNull();
+
+    const leave = await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+
+    expect(leave).toStrictEqual({ kind: 'refused', reason: 'another-fight-is-open' });
+
+    const saved = await ctx.store.readAvatar('a');
+
+    expect(saved?.summary.closes.map((close) => close.state)).toStrictEqual(['unsent']);
+    expect(saved?.play.plan?.repeats?.nodeID).toBe('0_0');
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it asks around clears and caches only facts game returns', async () => {
+  const ctx = setupTest();
+  let settled = false;
+  let attempts = 0;
+  let requested: ReadonlyArray<string> = [];
+
+  const fact = {
+    kind: 'revealed-node',
+    id: '4_0',
+    seed: '000102030405060708090a0b0c0d0e0f',
+    contentsRoll: 7,
+  } as const;
+
+  const device = createDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      openAvatar: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'opened',
+            name: 'one',
+            way: 'trade',
+            mapSeed: 1,
+            historyID: 'h',
+            historyAfterID: null,
+            lastStoredID: 'paid',
+            tipEntryID: 'paid',
+            core: null,
+            openStage: null,
+            storedIDs: [],
+            plan: null,
+            sinceLastLinkMs: null,
+            news: {
+              settledID: null,
+              isHeld: false,
+              askAgainMs: null,
+              marks: [],
+              versions: [],
+              timeLeftMs: null,
+            },
+          },
+        }),
+      deliver: () => {
+        settled = true;
+
+        return Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: 'paid',
+            planNumber: 0,
+            news: {
+              settledID: 'paid',
+              isHeld: false,
+              askAgainMs: null,
+              marks: [],
+              versions: [],
+              timeLeftMs: null,
+            },
+            outcome: { kind: 'landed' },
+          },
+        });
+      },
+      readRecords: (input) =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            kind: 'page',
+            records: [
+              {
+                key: { kind: 'node', id: settled && input.lastStoredID === 'paid' ? '4_0' : '2_0' },
+                value: { shape: 1, starts: 1, isCleared: true },
+              },
+              {
+                key: { kind: 'node', id: '0_2' },
+                value: { shape: 1, starts: 1, isCleared: false },
+              },
+            ],
+            nextID: null,
+          },
+        }),
+      revealNodes: (input) => {
+        requested = input.nodeIDs;
+
+        if (settled) {
+          attempts += 1;
+
+          if (attempts === 1) {
+            return Promise.resolve({ kind: 'no-answer' });
+          }
+
+          return Promise.resolve({ kind: 'answered', value: [{ ...fact, id: '6_0' }] });
+        }
+
+        return Promise.resolve({ kind: 'answered', value: [fact] });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await ctx.ready;
+
+    await device.chooseAvatar('a');
+
+    expect(requested).toContain('4_0');
+    expect(requested).toContain('0_0');
+    expect(requested).not.toContain('0_4');
+
+    const origin = { kind: 'revealed-node', id: '0_0' } as const;
+
+    const reader = await ctx.store.readFacts('a', [fact, origin]);
+
+    expect(reader.read(fact)).toStrictEqual(fact);
+    expect(reader.read(origin)).toBeUndefined();
+
+    await device.askForNews();
+
+    expect(requested).toContain('6_0');
+
+    const next = { ...origin, id: '6_0' };
+
+    const before = await ctx.store.readFacts('a', [next]);
+
+    expect(before.read(next)).toBeUndefined();
+
+    await device.askForNews();
+
+    const after = await ctx.store.readFacts('a', [next]);
+
+    expect(after.read(next)).toStrictEqual({
+      ...fact,
+      id: '6_0',
+    });
+
+    await device.askForNews();
+
+    expect(attempts).toBe(2);
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it records absence and acknowledges only displayed IDs on the active writer', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  const point = { avatarID: 'a', historyID: 'h', lastLinkID: null };
+
+  try {
+    const hidden = await ctx.device.writeAbsence(point, 10);
+
+    expect(hidden.kind).toBe('saved');
+
+    await ctx.device.startStage(ctx.tap);
+
+    ctx.elapse(6000);
+
+    await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+
+    const away = await ctx.store.readAvatar('a');
+
+    const close = away?.summary.closes[0];
+
+    if (!away || !close) {
+      throw new Error('missing close');
+    }
+
+    expect(close.seen).toBeFalse();
+
+    const latest = { ...point, lastLinkID: away.play.lastLinkID };
+
+    await ctx.device.writeReturn(latest, 6010);
+    await ctx.device.writeAbsence(latest, 6010);
+
+    const foreign = await ctx.device.acknowledgeCloses({ ...point, historyID: 'old' }, [
+      close.entryID,
+    ]);
+
+    expect(foreign.kind).toBe('moved');
+
+    await ctx.device.acknowledgeCloses(point, [close.entryID]);
+
+    const saved = await ctx.store.readAvatar('a');
+
+    expect(saved?.summary.closes[0]).toMatchObject({ seen: true, state: 'unsent' });
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+
+  const stopped = await ctx.device.writeReturn(point, 6010);
+
+  expect(stopped.kind).toBe('moved');
+});
+
+test('it waits for a delayed close and an outstanding delivery before confirming sendAll', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saving = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
+  const waiting = Promise.withResolvers<void>();
+  const reply = Promise.withResolvers<void>();
+  let delay = false;
+  const rewards = Promise.withResolvers<void>();
+  const ids: Array<string> = [];
+
+  const device = createDevice({
+    ...ctx.ports,
+    rulesFiles: {
+      ...ctx.ports.rulesFiles,
+      load: async () => {
+        if (delay) {
+          saving.resolve();
+
+          await resume.promise;
+        }
+
+        return { kind: 'loaded', rules };
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      readRewards: async () => {
+        await rewards.promise;
+
+        return { kind: 'no-answer' };
+      },
+      deliver: async (input) => {
+        waiting.resolve();
+
+        await reply.promise;
+
+        const last = input.links.at(-1);
+        let lastStoredID = input.afterID;
+
+        if (last) {
+          lastStoredID = last.kind === 'entry' ? last.entry.id : last.step.id;
+        }
+
+        if (lastStoredID !== null) {
+          ids.push(lastStoredID);
+        }
+
+        return {
+          kind: 'answered',
+          value: {
+            lastStoredID,
+            planNumber: 0,
+            outcome: { kind: 'landed' },
+            news: {
+              settledID: null,
+              versions: [],
+              marks: [],
+              timeLeftMs: null,
+              isHeld: false,
+              askAgainMs: null,
+            },
+          },
+        };
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await waiting.promise;
+
+    await device.startStage(ctx.tap);
+
+    ctx.elapse(6000);
+
+    delay = true;
+
+    const leaving = device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+
+    await saving.promise;
+
+    const flush = device.sendAll();
+
+    resume.resolve();
+
+    await leaving;
+
+    const closed = await ctx.store.readAvatar('a');
+
+    expect(closed?.summary.closes[0]?.state).toBe('unsent');
+
+    reply.resolve();
+
+    const result = await flush;
+
+    expect(result.kind).toBe('sent');
+    expect(ids.at(-1)).toBe(closed?.play.lastLinkID ?? undefined);
+  } finally {
+    rewards.resolve();
+    resume.resolve();
+    reply.resolve();
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it refuses to open an unsaved avatar during a fight and shows catch-up progress', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const statuses: Array<string> = [];
+
+  const device = createDevice({
+    ...ctx.ports,
+    screens: {
+      ...ctx.ports.screens,
+      publishStatus: (status) => {
+        statuses.push(status.doing.kind);
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await ctx.ready;
+
+    await device.startStage(ctx.tap);
+
+    const refused = await device.chooseAvatar('b');
+
+    expect(refused).toStrictEqual({ kind: 'refused', reason: 'another-avatar-is-playing' });
+
+    ctx.advance(120_000);
+
+    await device.askForNews();
+    await device.setAfterDefeat('retry');
+
+    expect(statuses).toContain('catching-up');
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it blocks starts for an update requested as the run begins and releases them on restart', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const ready = Promise.withResolvers<void>();
+  let first = true;
+
+  const device = createDevice({
+    ...ctx.ports,
+    wakes: {
+      subscribe: (wake) => {
+        if (!first) {
+          ready.resolve();
+        }
+
+        first = false;
+
+        return ctx.ports.wakes.subscribe(wake);
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    const result = await device.finishForUpdate();
+
+    expect(result.kind).toBe('finished');
+
+    const blocked = await device.startStage(ctx.tap);
+
+    expect(blocked).toStrictEqual({
+      kind: 'refused',
+      reason: 'update-needed',
+    });
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+
+  const next = new AbortController();
+
+  const restarted = device.run(next.signal);
+
+  try {
+    await ready.promise;
+
+    const started = await device.startStage(ctx.tap);
+
+    expect(started.kind).toBe('written');
+  } finally {
+    next.abort();
+
+    await restarted;
+  }
+});
+
+test('it increases the retry interval after unanswered deliveries', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const first = Promise.withResolvers<() => void>();
+  const second = Promise.withResolvers<number>();
+  let delay = 0;
+
+  const device = createDevice({
+    ...ctx.ports,
+    clock: {
+      ...ctx.ports.clock,
+      schedule: (fire, delayMs) => {
+        if (delayMs > 100) {
+          if (delay === 0) {
+            delay = delayMs;
+
+            first.resolve(fire);
+          } else {
+            second.resolve(delayMs);
+          }
+        }
+
+        return () => {};
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    const retry = await first.promise;
+
+    retry();
+
+    const next = await second.promise;
+
+    expect(next).toBeGreaterThan(delay);
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it starts over a missing pinned file only for the matching stage and charges from now', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const initial = await ctx.store.readAvatar('a');
+
+  const news = initial?.sent.news;
+  const pinned = news?.versions[0];
+
+  if (!news || !pinned) {
+    throw new Error('missing news');
+  }
+
+  let missing = false;
+
+  const device = createDevice({
+    ...ctx.ports,
+    rulesFiles: {
+      ...ctx.ports.rulesFiles,
+      load: (number) => {
+        if (missing && number === pinned.number) {
+          return Promise.resolve({ kind: 'not-here' });
+        }
+
+        return Promise.resolve({ kind: 'loaded', rules });
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: () => {
+        if (!missing) {
+          return Promise.resolve({ kind: 'no-answer' });
+        }
+
+        return Promise.resolve({
+          kind: 'answered',
+          value: {
+            outcome: { kind: 'landed' },
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions: [{ ...pinned, number: 8 }] },
+          },
+        });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await ctx.ready;
+
+    await device.startStage(ctx.tap);
+
+    missing = true;
+
+    ctx.elapse(12_000);
+
+    await device.askForNews();
+
+    const stale = await device.startStage({ ...ctx.tap, leavesStageID: 'stale' });
+    const result = await device.startStage({ ...ctx.tap, leavesStageID: '0_0:0:0' });
+    const saved = await ctx.store.readAvatar('a');
+    const links = await ctx.store.readUnsent('a');
+
+    expect(stale).toStrictEqual({ kind: 'refused', reason: 'another-fight-is-open' });
+    expect(result.kind).toBe('written');
+    expect(saved?.play.playedUntilMs).toBe(17_010);
+    expect(saved?.play.openStage?.version.number).toBe(8);
+    expect(saved?.summary.closes).toBeEmpty();
+
+    expect(links.map((link) => link.kind === 'entry' && link.entry.role)).toStrictEqual([
+      'opens',
+      'opens',
+    ]);
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
+test('it refuses the second simultaneous start and stale visibility writes', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    const starts = await Promise.all([
+      ctx.device.startStage(ctx.tap),
+      ctx.device.startStage(ctx.tap),
+    ]);
+
+    const point = { avatarID: 'a', historyID: 'h', lastLinkID: null };
+
+    const stale = await ctx.device.writeAbsence(point, 10);
+    const wrong = await ctx.device.writeReturn({ ...point, avatarID: 'b' }, 10);
+    const links = await ctx.store.readUnsent('a');
+
+    expect(starts).toStrictEqual([
+      { kind: 'written' },
+      { kind: 'refused', reason: 'another-fight-is-open' },
+    ]);
+
+    expect(stale.kind).toBe('moved');
+    expect(wrong.kind).toBe('moved');
+    expect(links).toHaveLength(1);
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it waits for each previous run to stop when two restarts are requested together', async () => {
+  const ctx = setupTest();
+  let writers = 0;
+  let peak = 0;
+  const second = Promise.withResolvers<void>();
+  let runs = 0;
+
+  const device = createDevice({
+    ...ctx.ports,
+    writer: {
+      runAsWriter: async (_signal, run) => {
+        writers++;
+        peak = Math.max(peak, writers);
+
+        if (++runs === 2) {
+          second.resolve();
+        }
+
+        try {
+          await run();
+        } finally {
+          writers--;
+        }
+      },
+    },
+  });
+
+  const first = device.run(ctx.controller.signal);
+
+  const next = new AbortController();
+  const last = new AbortController();
+
+  await ctx.ready;
+
+  const again = device.run(next.signal);
+  const final = device.run(last.signal);
+
+  ctx.controller.abort();
+
+  await second.promise;
+
+  next.abort();
+  last.abort();
+
+  await Promise.all([first, again, final]);
+
+  expect(peak).toBe(1);
+});
+
+test.each(['retry', 'stop'] as const)(
+  'it reproduces eight hours of defeats with %s across delayed wakes and a cold restart',
+  async (afterDefeat) => {
+    const play = async (wakes: Array<number>, restart: boolean) => {
+      const ctx = setupTest();
+
+      await ctx.seed(86_400_000);
+
+      const content = buildContent();
+
+      await ctx.store.writeContent(
+        'one',
+        buildContent({
+          ...content,
+          activities: content.activities.map((activity) => ({
+            ...activity,
+            startCostMs: 1_800_000,
+          })),
+          encounter: {
+            ...content.encounter,
+            archetypes: content.encounter.archetypes.map((enemy) =>
+              Object.assign(structuredClone(enemy), {
+                baseLife: 1_000_000,
+                skills: [{ id: 'weapon', damageMilli: 1_000_000, attackMs: 1000 }],
+              }),
+            ),
+          },
+        }),
+      );
+
+      const running = await ctx.start();
+
+      try {
+        await ctx.device.setAfterDefeat(afterDefeat);
+        await ctx.device.startStage(ctx.tap);
+
+        ctx.elapse(1_800_500);
+
+        await ctx.device.sendAll();
+
+        if (!restart) {
+          for (const elapsedMs of wakes) {
+            ctx.elapse(elapsedMs);
+
+            await ctx.device.sendAll();
+          }
+        }
+      } finally {
+        ctx.controller.abort();
+
+        await running.done;
+      }
+
+      if (restart) {
+        ctx.elapse(26_999_500);
+
+        const ready = Promise.withResolvers<void>();
+
+        const device = createDevice({
+          ...ctx.ports,
+          wakes: {
+            subscribe: () => {
+              ready.resolve();
+
+              return () => {};
+            },
+          },
+        });
+
+        const controller = new AbortController();
+
+        const done = device.run(controller.signal);
+
+        try {
+          await ready.promise;
+
+          await device.sendAll();
+        } finally {
+          controller.abort();
+
+          await done;
+        }
+      }
+
+      const saved = await ctx.store.readAvatar('a');
+      const links = await ctx.store.readUnsent('a');
+
+      const key = { kind: 'node', id: '0_0' } as const;
+
+      const records = await ctx.store.readRecords('a', [key]);
+
+      return {
+        play: saved?.play,
+        record: records.read(key),
+        closes: saved?.summary.closes.length,
+        links: links.map((link) =>
+          link.kind === 'step'
+            ? link
+            : Object.assign(structuredClone(link.entry), { deviceAtMs: 0 }),
+        ),
+      };
+    };
+
+    const watched = await play(
+      Array.from({ length: 15 }, (_, index) => (index === 0 ? 1_799_500 : 1_800_000)),
+      false,
+    );
+
+    const minutes = Array.from({ length: 450 }, () => 60_000);
+
+    minutes[0] = 59_500;
+
+    minutes.splice(180, 60, 3_600_000);
+
+    const away = await play(minutes, false);
+    const reopened = await play([], true);
+
+    const expected = afterDefeat === 'retry' ? 15 : 1;
+
+    expect(watched.closes).toBe(expected);
+    expect(away).toStrictEqual(watched);
+    expect(reopened).toStrictEqual(watched);
+  },
+);
+
+test('it refuses both stage taps without a selection', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed(undefined, false);
+
+  const running = await ctx.start();
+
+  try {
+    const refusal = { kind: 'refused', reason: 'no-avatar-chosen' } as const;
+
+    const start = await ctx.device.startStage(ctx.tap);
+    const leave = await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+    const links = await ctx.store.readUnsent('a');
+
+    expect(start).toStrictEqual(refusal);
+    expect(leave).toStrictEqual(refusal);
+    expect(links).toBeEmpty();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test.each([
+  ['retry', 'start', 'retry', { count: 2, changes: 1, open: true, answer: { kind: 'written' } }],
+  [
+    'history',
+    'start',
+    'history',
+    {
+      count: 1,
+      changes: 0,
+      open: false,
+      answer: { kind: 'refused', reason: 'waiting-for-server' },
+    },
+  ],
+  [
+    'start base',
+    'start',
+    'base',
+    {
+      count: 1,
+      changes: 0,
+      open: false,
+      answer: { kind: 'refused', reason: 'waiting-for-server' },
+    },
+  ],
+  [
+    'leave base',
+    'leave',
+    'base',
+    { count: 1, changes: 0, open: true, answer: { kind: 'refused', reason: 'waiting-for-server' } },
+  ],
+  [
+    'session',
+    'leave',
+    'session',
+    { count: 1, changes: 0, open: true, answer: { kind: 'refused', reason: 'signed-out' } },
+  ],
+] as const)('it binds a moved tap to the original %s', async (_, action, change, expected) => {
+  const ctx = setupTest();
+
+  const running = await ctx.setupMovedTap();
+
+  const writer = running.writer;
+
+  try {
+    const start = () => ctx.device.startStage(ctx.tap);
+    const prepare = { start: () => Promise.resolve(), leave: start };
+
+    const tap = {
+      start,
+      leave: () => ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' }),
+    };
+
+    const move = {
+      retry: () => Promise.resolve(),
+      history: (from: PlayPoint) => ctx.replaceBase(writer, from, 'replacement'),
+      base: (from: PlayPoint) => ctx.replaceBase(writer, from, from.historyID),
+      session: () => {
+        running.advanceSession();
+
+        return Promise.resolve();
+      },
+    };
+
+    await prepare[action]();
+
+    const notify = spyOn(ctx.ports.screens, 'publishChange');
+
+    const write = spyOn(writer, 'writeLinks').mockImplementationOnce(async (from) => {
+      await move[change](from);
+
+      return { kind: 'moved' } as const;
+    });
+
+    const result = await tap[action]();
+    const saved = await writer.readAvatar('a');
+
+    expect(result).toStrictEqual(expected.answer);
+    expect(write).toHaveBeenCalledTimes(expected.count);
+    expect(notify).toHaveBeenCalledTimes(expected.changes);
+    expect(Boolean(saved?.play.openStage)).toBe(expected.open);
+  } finally {
+    await running.stop();
+  }
+});
+
+test('it refuses a stale stage before loading rules or shifting time', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    ctx.elapse(-1);
+
+    const load = spyOn(ctx.ports.rulesFiles, 'load').mockResolvedValue({ kind: 'not-here' });
+
+    const result = await ctx.device.leaveStage({ avatarID: 'a', stageID: 'other' });
+
+    expect(result).toStrictEqual({ kind: 'refused', reason: 'another-fight-is-open' });
+    expect(load).not.toHaveBeenCalled();
+
+    const account = await ctx.store.readAccount('owner');
+
+    expect(account?.clockSeenMs).toBe(10);
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it refuses stale starts and leaves on another avatar even with the same stage ID', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const first = await ctx.store.readAvatar('a');
+
+  if (!first) {
+    throw new Error('Missing seeded avatar');
+  }
+
+  await ctx.store.writeBase(null, {
+    identity: { ...first.identity, avatarID: 'b', historyID: 'second' },
+    play: first.play,
+    sent: first.sent,
+    records: [],
+    notices: [],
+    steps: [],
+    timeLeftMs: null,
+    nowMs: 10,
+  });
+
+  await ctx.store.writeFacts('b', [
+    {
+      kind: 'revealed-node',
+      id: '0_0',
+      seed: '000102030405060708090a0b0c0d0e0f',
+      contentsRoll: 7,
+    },
+  ]);
+
+  const running = await ctx.start();
+
+  try {
+    const stageID = '0_0:0:0';
+    const oldLeave = { avatarID: 'a', stageID };
+    const refusal = { kind: 'refused', reason: 'another-avatar-is-playing' } as const;
+
+    const opened = await ctx.device.startStage(ctx.tap);
+
+    expect(opened).toStrictEqual({ kind: 'written' });
+
+    ctx.advance(6000);
+
+    const left = await ctx.device.leaveStage(oldLeave);
+
+    expect(left).toStrictEqual({ kind: 'written' });
+
+    const chosen = await ctx.device.chooseAvatar('b');
+
+    expect(chosen).toStrictEqual({ kind: 'chosen' });
+
+    const idleStart = await ctx.device.startStage(ctx.tap);
+
+    expect(idleStart).toStrictEqual(refusal);
+
+    const idleLeave = await ctx.device.leaveStage(oldLeave);
+
+    expect(idleLeave).toStrictEqual(refusal);
+
+    const idleLinks = await ctx.store.readUnsent('b');
+
+    expect(idleLinks).toBeEmpty();
+
+    const started = await ctx.device.startStage({ ...ctx.tap, avatarID: 'b' });
+
+    expect(started).toStrictEqual({ kind: 'written' });
+
+    ctx.advance(6000);
+
+    const before = await ctx.store.readUnsent('b');
+    const replacement = await ctx.device.startStage({ ...ctx.tap, leavesStageID: stageID });
+    const leave = await ctx.device.leaveStage(oldLeave);
+
+    expect(replacement).toStrictEqual(refusal);
+    expect(leave).toStrictEqual(refusal);
+
+    const after = await ctx.store.readUnsent('b');
+
+    expect(after).toStrictEqual(before);
+
+    const current = await ctx.device.leaveStage({ avatarID: 'b', stageID });
+
+    expect(current).toStrictEqual({ kind: 'written' });
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it releases the writer while a rules load is pending', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+
+  spyOn(ctx.ports.rulesFiles, 'load').mockImplementation(async () => {
+    entered.resolve();
+
+    await release.promise;
+
+    return { kind: 'loaded', rules };
+  });
+
+  const tap = ctx.device.startStage(ctx.tap);
+
+  await entered.promise;
+
+  ctx.controller.abort();
+
+  try {
+    await running.done;
+  } finally {
+    release.resolve();
+  }
+
+  const result = await tap;
+  const unsent = await ctx.store.readUnsent('a');
+
+  expect(result).toStrictEqual({ kind: 'refused', reason: 'signed-out' });
+  expect(unsent).toBeEmpty();
+});
+
+test('it stops automatic play and notifications when the sign-in changes accounts', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  let owner = 'owner';
+
+  spyOn(ctx.ports.session, 'readSession').mockResolvedValue({
+    accountID: 'owner',
+    deviceID: 'local',
+    isCurrent: () => owner === 'owner',
+  });
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    const before = await ctx.store.readAvatar('a');
+
+    const change = spyOn(ctx.ports.screens, 'publishChange');
+    const frame = spyOn(ctx.ports.screens, 'publishFrame');
+
+    owner = 'other';
+
+    ctx.advance(60_000);
+
+    const signed = await ctx.device.signIn();
+
+    expect(signed).toStrictEqual({ kind: 'stopped', reason: 'signed-out' });
+
+    const after = await ctx.store.readAvatar('a');
+
+    expect(after).toStrictEqual(before);
+    expect(change).not.toHaveBeenCalled();
+    expect(frame).not.toHaveBeenCalled();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it drains a saved tap before shutdown returns', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const saved = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const bind = memory.createWriter;
+
+  const hook = spyOn(memory, 'createWriter').mockImplementation((store, id, guard) => {
+    const writer = bind(store, id, guard);
+
+    return {
+      ...writer,
+      async writeLinks(from, write) {
+        const result = await writer.writeLinks(from, write);
+
+        saved.resolve();
+
+        await release.promise;
+
+        return result;
+      },
+    };
+  });
+
+  const running = await ctx.start();
+
+  try {
+    const tap = ctx.device.startStage(ctx.tap);
+
+    await saved.promise;
+
+    ctx.controller.abort();
+
+    const drained = await Promise.race([
+      running.done.then(() => true),
+      new Promise<false>((resolve) => {
+        setImmediate(() => {
+          resolve(false);
+        });
+      }),
+    ]);
+
+    release.resolve();
+
+    const answer = await tap;
+
+    expect(answer).toStrictEqual({ kind: 'written' });
+    expect(drained).toBeFalse();
+  } finally {
+    release.resolve();
+    ctx.controller.abort();
+
+    await running.done;
+
+    hook.mockRestore();
+  }
+});
+
+test('it finishes a pinned fight after refusing an expired replacement', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed(6000);
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    ctx.elapse(7000);
+
+    const answer = await ctx.device.startStage({ ...ctx.tap, leavesStageID: '0_0:0:0' });
+
+    expect(answer).toStrictEqual({ kind: 'refused', reason: 'update-needed' });
+
+    ctx.advance(60_000);
+
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+
+    const saved = await ctx.store.readAvatar('a');
+
+    expect(saved?.play.openStage).toBeNull();
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});
+
+test('it counts saved steps toward the cutoff on a second cold return', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    const readPoint = async () => {
+      const avatar = await ctx.store.readAvatar('a');
+
+      if (!avatar) {
+        throw new Error('missing avatar');
+      }
+
+      return { ...avatar.identity, lastLinkID: avatar.play.lastLinkID };
+    };
+
+    const initial = await readPoint();
+
+    await ctx.device.writeAbsence(initial, 10);
+    await ctx.device.writeReturn(initial, 5500);
+
+    ctx.elapse(6500);
+
+    await ctx.device.sendAll();
+
+    ctx.controller.abort();
+
+    await running.done;
+
+    const writer = memory.createWriter(ctx.store, 'owner');
+
+    const next = await readPoint();
+
+    await writer.writeReturn(next, 7000, { cold: true });
+
+    const saved = await writer.readAvatar('a');
+
+    expect(saved?.summary.absence?.cutoffMs).toBe(7000);
+  } finally {
+    ctx.controller.abort();
+
+    await running.done;
+  }
+});

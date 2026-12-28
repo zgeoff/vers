@@ -38,9 +38,13 @@ await device.run(signal); // plays and sends until the signal. It returns when n
 await device.chooseAvatar(avatarID); // → { kind: 'chosen' } | { kind: 'refused', reason }
 // the device adds the marks of its last news, which a drop may need.
 // leavesStageID is the open stage that the player's screen showed, such as '0_0:0:0', or null.
-await device.startStage({ run: { kind: 'start', activityID, nodeID }, leavesStageID: null });
+await device.startStage({
+  avatarID,
+  run: { kind: 'start', activityID, nodeID },
+  leavesStageID: null,
+});
 // → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
-await device.leaveStage({ stageID }); // the same answers. The device works out the time and last step
+await device.leaveStage({ avatarID, stageID }); // the same answers. The device works out the time and last step
 await device.setAfterDefeat('retry');
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, for a page that has just opened
@@ -128,7 +132,12 @@ interface WriterLock {
 interface SessionSource {
   // known with no connection, and after the session expired. deviceID belongs to this install, and no
   // backup may copy it or the store
-  readonly readSession: () => Promise<{ accountID: string; deviceID: string } | null>;
+  // isCurrent stays false once this sign-in ends, even if the same account signs in again.
+  readonly readSession: () => Promise<{
+    accountID: string;
+    deviceID: string;
+    isCurrent: () => boolean;
+  } | null>;
 }
 
 interface WakeSource {
@@ -239,6 +248,11 @@ Three things can still differ, and each is settled:
 - One loop plays live, offline and [time away](#watched-away-or-closed), and nothing in it asks
   which. It plays the open stage up to now, saves each step as it comes, closes the stage, and then
   starts what the plan repeats.
+- Pass the ID of the avatar shown when the player tapped start or leave. With no selection, return
+  `no-avatar-chosen`. If another avatar is selected, even idle, return `another-avatar-is-playing`.
+  For the same avatar with a different open stage, return `another-fight-is-open`. Check the
+  selection, writer, sign-in and history again at the save. If the save returns `moved`, retry only
+  with the original writer, sign-in and history.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
   the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
   player's choice. A defeat that stops the plan sets it to repeat nothing.
