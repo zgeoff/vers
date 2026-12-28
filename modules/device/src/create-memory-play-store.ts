@@ -1,18 +1,16 @@
-import {
-  collectRows,
-  collectUnsent,
-  countLost,
-  keepClose,
-  matches,
-  readAvatar,
-  updateClose,
-  writeBase,
-  writeNotices,
-  writePrefix,
-} from './collect-rows';
+import { collectRows } from './collect-rows';
+import { collectUnsent } from './store/collect-unsent';
+import { countLost } from './store/count-lost';
 import { hasStored, removeSent } from './store/has-stored';
+import { keepClose } from './store/keep-close';
+import { matches } from './store/matches';
+import { readAvatar } from './store/read-avatar';
 import { shiftClock } from './store/shift-clock';
+import { updateClose } from './store/update-close';
+import { writeBase } from './store/write-base';
 import { writeLinks } from './store/write-links';
+import { writeNotices } from './store/write-notices';
+import { writePrefix } from './store/write-prefix';
 import type {
   Account,
   Answer,

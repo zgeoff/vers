@@ -1,11 +1,7 @@
-import type {
-  ChainLink,
-  DeliverInput,
-  DeliverReply,
-  PlayerCalls,
-  Reward,
-} from '@vers/play/contract';
+import type { DeliverInput, DeliverReply, PlayerCalls } from '@vers/play/contract';
 import { createWriter } from './create-memory-play-store';
+import { buildDelivery } from './delivery/build-delivery';
+import { readPayments } from './delivery/read-payments';
 import type { PlayStore } from './types';
 
 interface Session {
@@ -20,16 +16,6 @@ interface Attachment {
     input: Parameters<PlayerCalls['takeDevice']>[1],
   ) => Promise<Awaited<ReturnType<PlayerCalls['takeDevice']>> | null>;
 }
-
-type Page =
-  | {
-      readonly kind: 'page';
-      readonly rewards: ReadonlyArray<Reward>;
-      readonly nextCursor: string | null;
-    }
-  | { readonly kind: 'restart' };
-
-type ReadPage = (cursor: string | null) => Promise<Page | null>;
 
 type Deliver = (input: DeliverInput) => Promise<DeliverReply | null>;
 
@@ -191,7 +177,7 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
     }
   };
 
-  const scan = async (avatarID: string, read: ReadPage) => {
+  const scan = async (avatarID: string, read: Parameters<typeof readPayments>[0]) => {
     const avatar = await store.readAvatar(avatarID);
 
     if (!current() || !avatar || avatar.identity.accountID !== accountID) {
@@ -252,57 +238,4 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
       }
     },
   };
-}
-
-export async function readPayments(read: ReadPage, ids: ReadonlyArray<string>) {
-  const wanted = new Set(ids);
-  const payments = new Map<string, Reward>();
-  const seen = new Set<string>();
-
-  let cursor: string | null = null;
-
-  do {
-    const page: Page | null = await read(cursor);
-
-    if (!page || page.kind === 'restart') {
-      return null;
-    }
-
-    for (const reward of page.rewards) {
-      if (wanted.has(reward.entryID)) {
-        payments.set(reward.entryID, reward);
-      }
-    }
-
-    cursor = page.nextCursor;
-
-    if (cursor !== null) {
-      if (seen.has(cursor)) {
-        return null;
-      }
-
-      seen.add(cursor);
-    }
-  } while (cursor !== null);
-
-  return [...payments.values()];
-}
-
-export function buildDelivery(input: DeliverInput): DeliverInput {
-  const encoder = new TextEncoder();
-
-  const links: Array<ChainLink> = [];
-  let bytes = encoder.encode(JSON.stringify({ ...input, links })).length;
-
-  for (const link of input.links) {
-    bytes += encoder.encode(JSON.stringify(link)).length + (links.length > 0 ? 1 : 0);
-
-    if (bytes > 256 * 1024 || links.length === 500) {
-      break;
-    }
-
-    links.push(link);
-  }
-
-  return { ...input, links };
 }

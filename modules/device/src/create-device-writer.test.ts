@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
-import { buildDelivery, createDeviceWriter, readPayments } from './create-device-writer';
+import { createDeviceWriter } from './create-device-writer';
 import { createMemoryPlayStore } from './create-memory-play-store';
+import { buildDelivery } from './delivery/build-delivery';
+import { readPayments } from './delivery/read-payments';
 import { sendAll } from './delivery/send-all';
 import { buildPlay, hasMatchingSteps } from './play/build-play';
 import type { Run } from './types';

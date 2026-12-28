@@ -1,7 +1,7 @@
 import type { Json } from '@vers/canonical-json';
-import { writeRecords } from '../collect-rows';
 import { resolveSave } from '../resolve-save';
 import type { Answer, LinksWrite, Row } from '../types';
+import { writeRecords } from './write-records';
 
 export function writeLinks(row: Row, write: LinksWrite, clockSeenMs: number): Answer {
   const avatar = row.avatar;
