@@ -324,7 +324,7 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       {
         name: 'simulator',
         area: 'Runs',
-        summary: 'Play a fight on a disposable laptop and check what survives an interruption',
+        summary: 'Play a fight in the simulator and check what survives an interruption',
       },
       {
         name: 'workshop-fights',

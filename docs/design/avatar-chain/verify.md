@@ -67,8 +67,8 @@ bun verify simulator blast --minutes 5
   step 9, online device switching in [step 13](./change-device.md#build-steps), and
   [the blast](#the-blast) and both backup commands in step 15. Expose commands only when their step
   lands. Default to the laptop when `--device` is omitted.
-- From step 8a, report an unavailable update with the part and the step that adds it. Leave the
-  world and its recorded steps unchanged. Give no credit for an update until it takes effect.
+- From step 8a, when an update is unavailable, report the requested part and the step that adds it.
+  Preserve the world and its recorded steps. Count the update only when it takes effect.
 - Parse `--world offline` in vers before Wringer's `up`, which takes only `restart`. Reject it on
   other targets. Pass the choice through the supervisor environment to the launch plan. New runs
   default to online. Check an explicit choice against `GET /steps` before reporting success. On a
@@ -217,10 +217,10 @@ drill in step 23.
 ## What an agent breaks becomes a test
 
 1. The process records each command that changes the world as a step, a refused tap included. `up`
-   signs the laptop in, as a random run does before its first step. A step that breaks a rule
-   returns `duringPlay` with its one-based step number and broken rules in table order. Replay lists
-   those findings in step order. Both omit the field when there are no findings. Only failures at
-   rest count for a manual save.
+   signs the laptop in, as a random run does before its first step. When a step breaks a rule,
+   include `duringPlay` in the reply with the one-based step number and the broken rules in table
+   order. In replay, list findings in step order. Include `duringPlay` only in responses with
+   findings.
 2. `bun verify simulator save-steps --name lost-second-fight` plays the steps again in a new world
    with the same seed, and checks the rules at rest.
 3. When a rule breaks, the command takes the first broken one in the table's order. It drops steps
@@ -367,8 +367,8 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 2. **Add the online `simulator` in step 8a** with
    [the device's first step](./device.md#build-steps). Until then, the services' tests make entries
    with the rules file. Include the six rules, [independent checks](./tests.md#what-to-count),
-   `save-steps` and the slow folder's job. Check that both forms of `ship-update` report that
-   updates are unavailable. From this step, ask an independent agent to attack each change.
+   `save-steps` and the slow folder's job. Check that both forms of `ship-update` report an
+   unavailable update. From this step, ask an independent agent to attack each change.
 3. **Add the offline world and the `offline` browser target in step 9** with the
    [offline adapters](./services.md#completely-offline). Run the same rules in the simulator. Keep
    the `offline` target and [coverage comparison](./walls.md#play-both-versions) in Chromium.

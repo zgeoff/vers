@@ -1,7 +1,7 @@
 # simulator
 
-The simulator runs one laptop against disposable services. It keeps the laptop's saves when you
-close the tab.
+Play on one simulated laptop with disposable services. The laptop keeps its saves when you close the
+tab.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ close the tab.
 
 ## How a user reaches it
 
-Choose the simulator target with `bun verify use --target simulator` before starting the world.
+Before starting the world, select the simulator target with `bun verify use --target simulator`.
 
 ## How to drive it
 
@@ -28,5 +28,5 @@ bun verify simulator read-steps
 
 ## Gotchas
 
-A delayed reply stays pending through the next step. Reading the player takes no step. A manual save
-writes a file only if replay finds a broken rule at rest.
+A delayed reply stays pending through the next step. Reading the player takes no step. `save-steps`
+writes a file only if replay finds a rule violation at rest.
