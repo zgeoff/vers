@@ -22,6 +22,7 @@
   },
   "rules": {
     "vers/walls": "error",
+    "vers/test-only-imports": "error",
     "zgeoff/import-zones": [
       "error",
       {

@@ -1,3 +1,4 @@
+import testOnlyImports from './test-only-imports.js';
 import walls from './walls.js';
 
 const noUnportableMath = {
@@ -57,6 +58,7 @@ const plugin = {
   meta: { name: 'vers' },
   rules: {
     'no-unportable-math': noUnportableMath,
+    'test-only-imports': testOnlyImports,
     walls,
   },
 };

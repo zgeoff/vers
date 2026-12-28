@@ -4,7 +4,6 @@ import { afterEach, expect } from 'bun:test';
 import { faker } from '@faker-js/faker';
 import { registerMockDBReset } from '@vers/mock-services/bun';
 import { registerBunTestCleanup, registerHappyDOM } from '@vers/test-utils/bun';
-import { resetZustandStores } from './reset-zustand-stores';
 import { registerAvatarViewerMock } from './src/test-utils/register-avatar-viewer-mock';
 import { registerGameCanvasMock } from './src/test-utils/register-game-canvas-mock';
 import { registerIdleCheckpointDBReset } from './src/test-utils/register-idle-checkpoint-db-reset';
@@ -13,6 +12,7 @@ import { registerRequestContextMock } from './src/test-utils/register-request-co
 import { registerRespiteSceneMock } from './src/test-utils/register-respite-scene-mock';
 import { registerWorldMapNodeCodexSlotMock } from './src/test-utils/register-world-map-node-codex-slot-mock';
 import { registerWorldmapSceneMock } from './src/test-utils/register-worldmap-scene-mock';
+import { resetZustandStores } from './src/test-utils/reset-zustand-stores';
 
 process.env['SESSION_SECRET'] = 'test-session-secret-test-session-secret';
 
