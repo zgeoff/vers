@@ -1,4 +1,5 @@
-import { createMemoryPlayStore, writerKey } from '../create-memory-play-store';
+import { createMemoryPlayStore } from '../create-memory-play-store';
+import { writerKey } from '../store/create-play-store';
 import type { PlayStore } from '../types';
 
 export function createObservedPlayStore(

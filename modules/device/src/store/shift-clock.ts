@@ -1,35 +1,27 @@
-import { collectRows } from '../collect-rows';
-import type { Account, State } from '../types';
+import type { AvatarRow } from '../types';
 
-export function shiftClock(draft: State, account: Account, nowMs: number) {
-  const delta = account.clockSeenMs - nowMs;
+export function shiftClock(row: AvatarRow, deltaMs: number): AvatarRow {
+  const avatar = row.avatar;
+  const play = avatar.play;
+  const sent = avatar.sent;
+  const summary = avatar.summary;
+  const absence = summary.absence;
 
-  account.clockSeenMs = nowMs;
-  account.repliedAtMs -= delta;
-
-  for (const row of collectRows(draft, account.accountID)) {
-    const play = row.avatar.play;
-    const sent = row.avatar.sent;
-    const summary = row.avatar.summary;
-
-    row.avatar.play = { ...play, playedUntilMs: play.playedUntilMs - delta };
-    row.avatar.sent = { ...sent, newsAtMs: sent.newsAtMs - delta };
-
-    const absence = summary.absence;
-
-    if (absence && absence.cutoffMs !== null) {
-      row.avatar.summary = {
+  return {
+    ...row,
+    shiftMs: row.shiftMs + deltaMs,
+    cutoffs: row.cutoffs.map((group) => ({ ...group, cutoffMs: group.cutoffMs - deltaMs })),
+    avatar: {
+      ...avatar,
+      play: { ...play, playedUntilMs: play.playedUntilMs - deltaMs },
+      sent: { ...sent, newsAtMs: sent.newsAtMs - deltaMs },
+      summary: {
         ...summary,
-        absence: { ...absence, cutoffMs: absence.cutoffMs - delta },
-      };
-    }
-
-    for (const group of row.cutoffs) {
-      group.cutoffMs -= delta;
-    }
-
-    for (const link of row.links) {
-      link.atMs -= delta;
-    }
-  }
+        absence:
+          absence && absence.cutoffMs !== null
+            ? { ...absence, cutoffMs: absence.cutoffMs - deltaMs }
+            : absence,
+      },
+    },
+  };
 }

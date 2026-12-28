@@ -1,44 +1,64 @@
 import { resolvePrefix } from '../resolve-save';
-import type { Row, SavedClose, State } from '../types';
+import type { AvatarRow, Draft, Place, SavedClose } from '../types';
+import { buildNumber } from './build-number';
 import { updateClose } from './update-close';
 
-export function writePrefix(state: State, row: Row, lastStoredID: string | null, reset: boolean) {
-  const prefix = resolvePrefix(row.positions, lastStoredID, row.links[0]?.position ?? row.tip + 1);
+interface Prefix {
+  readonly lastStoredID: string | null;
+  readonly place: Place | null;
+  readonly reset: boolean;
+}
+
+export function writePrefix(draft: Draft, row: AvatarRow, input: Prefix): AvatarRow {
+  const lastStoredID = input.lastStoredID;
+  const place = input.place;
+  const reset = input.reset;
+  const known = place ? ([[lastStoredID, place]] as const) : [];
+
+  const places = new Map(known);
+
+  const prefix = resolvePrefix(places, lastStoredID, row.firstLink);
   const avatar = row.avatar;
   const summary = avatar.summary;
   const stored = prefix.stored;
 
-  if (stored !== undefined) {
-    row.stored = stored;
-  }
+  return {
+    ...row,
+    stored: {
+      position: stored ?? row.stored.position,
+      playedMs: Math.max(place?.playedMs ?? 0, row.baseMs),
+    },
+    avatar: {
+      ...avatar,
+      sent: {
+        ...avatar.sent,
+        lastStoredID,
+        endedBy: prefix.kind === 'missing' ? 'missing-link' : avatar.sent.endedBy,
+      },
+      summary: {
+        ...summary,
+        generation: reset ? buildNumber(draft) : summary.generation,
+        closes: summary.closes.map((close): SavedClose => {
+          if (
+            close.historyID !== avatar.identity.historyID ||
+            close.state === 'lost' ||
+            (close.state === 'paid' &&
+              (!reset || (stored !== undefined && close.position <= stored)))
+          ) {
+            return close;
+          }
 
-  avatar.sent = {
-    ...avatar.sent,
-    lastStoredID,
-    endedBy: prefix.kind === 'missing' ? 'missing-link' : avatar.sent.endedBy,
-  };
+          if (stored !== undefined && close.position <= stored) {
+            return updateClose(close, { state: 'stored' });
+          }
 
-  avatar.summary = {
-    ...summary,
-    generation: reset ? ++state.sequence : summary.generation,
-    closes: summary.closes.map((close): SavedClose => {
-      if (
-        close.historyID !== avatar.identity.historyID ||
-        close.state === 'lost' ||
-        (close.state === 'paid' && (!reset || (stored !== undefined && close.position <= stored)))
-      ) {
-        return close;
-      }
+          if (prefix.kind === 'missing') {
+            return close;
+          }
 
-      if (stored !== undefined && close.position <= stored) {
-        return updateClose(close, { state: 'stored' });
-      }
-
-      if (prefix.kind === 'missing') {
-        return close;
-      }
-
-      return updateClose(close, { state: 'unsent' });
-    }),
+          return updateClose(close, { state: 'unsent' });
+        }),
+      },
+    },
   };
 }

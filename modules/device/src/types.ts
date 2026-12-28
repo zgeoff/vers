@@ -375,32 +375,112 @@ export type LoadedRules =
   | { readonly kind: 'loaded'; readonly rules: Rules }
   | { readonly kind: 'not-here' };
 
-type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-
-export type Account = Mutable<SavedAccount>;
-
-export interface Row {
-  cutoffs: Array<{ id: string; cutoffMs: number }>;
-  avatar: Mutable<SavedAvatar>;
-  links: Array<{ link: ChainLink; position: number; atMs: number }>;
-  positions: Map<string | null, { position: number; playedMs: number }>;
-  stored: number;
-  tip: number;
-  totalMs: number;
-  steps: Array<Step>;
-  records: Map<string, Json>;
-  facts: Map<string, RevealedNode>;
+export interface Place {
+  readonly position: number;
+  readonly playedMs: number;
 }
 
-export interface State {
-  accounts: Map<string, Account>;
-  rows: Map<string, Row>;
-  notices: Map<string, PlayNotice>;
-  content: Map<string, ContentDocument>;
-  sequence: number;
+export interface AvatarRow {
+  readonly avatar: SavedAvatar;
+  readonly cutoffs: ReadonlyArray<{ readonly id: string; readonly cutoffMs: number }>;
+  readonly origin: Place | null;
+  readonly baseMs: number;
+  readonly stored: Place;
+  readonly tip: Place;
+  readonly firstLink: number;
+  readonly shiftMs: number;
+  readonly steps: number;
+  readonly lastStepMs: number;
+}
+
+export interface Meta {
+  readonly sequence: number;
+  readonly writer: number | null;
+}
+
+export type PlayRow =
+  | { readonly table: 'account'; readonly id: readonly [string]; readonly value: SavedAccount }
+  | { readonly table: 'avatar'; readonly id: readonly [string]; readonly value: AvatarRow }
+  | { readonly table: 'content'; readonly id: readonly [string]; readonly value: ContentDocument }
+  | { readonly table: 'fact'; readonly id: readonly [string, string]; readonly value: RevealedNode }
+  | {
+      readonly table: 'link';
+      readonly id: readonly [string, number];
+      readonly value: { readonly link: ChainLink; readonly savedAtMs: number };
+    }
+  | { readonly table: 'meta'; readonly id: readonly []; readonly value: Meta }
+  | { readonly table: 'notice'; readonly id: readonly [string]; readonly value: PlayNotice }
+  | { readonly table: 'place'; readonly id: readonly [string, string]; readonly value: Place }
+  | { readonly table: 'record'; readonly id: readonly [string, string]; readonly value: Json }
+  | { readonly table: 'step'; readonly id: readonly [string, number]; readonly value: Step };
+
+export type PlayTable = PlayRow['table'];
+
+export type PlaySelection =
+  | { readonly table: PlayTable; readonly ids: ReadonlyArray<PlayRow['id']> }
+  | {
+      readonly table: PlayTable;
+      readonly under: readonly [] | readonly [string];
+      readonly after?: number | string;
+      readonly limit?: number;
+    };
+
+export type PlayScope = ReadonlyArray<PlaySelection>;
+
+export type PlayRows = ReadonlyArray<PlayRow>;
+
+export interface PlayRead<Value> {
+  readonly scope: PlayScope;
+  readonly visit: (
+    rows: PlayRows,
+  ) => { readonly value: Value } | { readonly next: PlayRead<Value> };
+}
+
+export interface PlayStep {
+  readonly scope: PlayScope;
+  readonly decide: (rows: PlayRows) => PlayChange | null;
+}
+
+interface PlayChange {
+  readonly removes: ReadonlyArray<PlaySelection>;
+  readonly puts: ReadonlyArray<PlayRow>;
+  readonly next: PlayStep | null;
+}
+
+export interface PlayStorage {
+  readonly read: <Value>(read: PlayRead<Value>) => Promise<Value>;
+  readonly change: (step: PlayStep, canCommit: () => boolean) => Promise<boolean>;
+}
+
+export interface Draft {
+  readonly removes: Array<PlaySelection>;
+  readonly puts: Array<PlayRow>;
+  next: PlayStep | null;
+  meta: Meta;
+}
+
+export interface Mark {
+  readonly nowMs: number;
+  readonly returning: boolean;
+  readonly cold: boolean;
 }
 
 export type Answer = StoreAnswer['kind'];
+
+export interface StoreWriter {
+  readonly isBound: boolean;
+  readonly claim: () => Promise<Answer>;
+  readonly waitForClaim: () => Promise<void>;
+  readonly isCurrent: () => boolean;
+  readonly isNamed: (meta: Meta) => boolean;
+  readonly owns: (accountID: string) => boolean;
+}
+
+export type Commit = <Input>(
+  input: Input,
+  pickScope: (copy: Input) => PlayScope,
+  decide: (draft: Draft, rows: PlayRows, copy: Input) => Answer,
+) => Promise<StoreAnswer>;
 
 export interface Run {
   network: Promise<void>;

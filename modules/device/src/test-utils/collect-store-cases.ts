@@ -1,0 +1,20 @@
+import { collectAtomicCases } from './collect-atomic-cases';
+import { collectBacklogCases } from './collect-backlog-cases';
+import { collectCleanupCases } from './collect-cleanup-cases';
+import { collectGuardCases } from './collect-guard-cases';
+import { collectPlayStoreCases } from './collect-play-store-cases';
+import { collectSavedPlayCases } from './collect-saved-play-cases';
+import { collectWriterCases } from './collect-writer-cases';
+import type { PlayStoreCase } from './types';
+
+export function collectStoreCases(): ReadonlyArray<PlayStoreCase> {
+  return [
+    ...collectPlayStoreCases(),
+    ...collectGuardCases(),
+    ...collectSavedPlayCases(),
+    ...collectAtomicCases(),
+    ...collectCleanupCases(),
+    ...collectWriterCases(),
+    ...collectBacklogCases(),
+  ];
+}

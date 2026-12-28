@@ -30,10 +30,11 @@ export async function rejectClose(page: Page, opening = false) {
       if (
         typeof value === 'object' &&
         value !== null &&
-        'rows' in value &&
-        value.rows instanceof Map
+        'table' in value &&
+        value.table === 'avatar' &&
+        'value' in value
       ) {
-        const rows: Iterable<unknown> = value.rows.values();
+        const rows: Iterable<unknown> = [value.value];
 
         for (const row of rows) {
           if (
