@@ -275,29 +275,36 @@ test('it returns a completed sale even when signature checks are down', async ()
   expect(retry).toStrictEqual(receipt);
 });
 
-test('it returns the craft receipt after reopening without a key service', async () => {
+test('it returns the craft receipt after reopening without wear or key lookups', async () => {
   const ctx = setupTest();
 
   ctx.mintSword();
 
   const receipt = await ctx.ledger.feature('market').submit(ctx.craft);
 
-  expect(receipt.kind).toBe('done');
-
   const next = ctx.reopen();
-  let calls = 0;
+  let keyCalls = 0;
+  let wearCalls = 0;
 
   Object.assign(ctx.ports, {
+    readInUse: () => {
+      wearCalls += 1;
+      throw new Error('wear unavailable');
+    },
     readCraftKey: () => {
-      calls += 1;
+      keyCalls += 1;
       throw new Error('keys unavailable');
     },
   });
 
   const retry = await next.ledger.feature('market').submit(ctx.craft);
 
-  expect(calls).toBe(0);
-  expect(retry).toStrictEqual(receipt);
+  expect({ retry, kind: retry.kind, keyCalls, wearCalls }).toStrictEqual({
+    retry: receipt,
+    kind: 'done',
+    keyCalls: 0,
+    wearCalls: 0,
+  });
 });
 
 test('it leaves the craft retryable when the key request rejects', async () => {
