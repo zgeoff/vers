@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import type { OwnGoods } from '@vers/play/contract';
 import { z } from 'zod';
 import type { Observations } from './src/collect-broken-rules';
@@ -11,30 +10,7 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   const avatar = await world.read();
   const paid = await world.scan();
 
-  const reports = [];
-  let after = 0;
-
-  while (true) {
-    const page = await world.reports(after, 500);
-
-    if (page.kind !== 'reports') {
-      throw new Error('report scan interrupted');
-    }
-
-    reports.push(
-      ...page.reports.filter((row) => row.avatarID === avatarID && row.stream === 'play'),
-    );
-
-    if (page.reports.length < 500) {
-      break;
-    }
-
-    if (page.last <= after) {
-      throw new Error('report cursor did not advance');
-    }
-
-    after = page.last;
-  }
+  const reports = world.reports.filter((row) => row.avatarID === avatarID);
 
   const nodes = await world.records(avatar.lastStoredID);
 
@@ -82,7 +58,7 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   const saves = [];
   const closes: Array<Observations['closes'][number]> = [];
   const pending = [];
-  const accepted = [];
+  const accepted = world.accepted;
   let prior = 0;
 
   const cleared = new Set<string>();
@@ -147,18 +123,7 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
   }
 
   for (const delivery of world.deliveries) {
-    const input = delivery.input;
     const reply = delivery.reply;
-
-    if (reply.outcome.kind === 'landed' && input.links.length > 0) {
-      assert.ok(reply.lastStoredID !== null && reply.lastStoredID.length > 0);
-
-      accepted.push({
-        linkID: reply.lastStoredID,
-        history: input.historyID,
-        live: delivery.live,
-      });
-    }
 
     if (reply.outcome.kind === 'never') {
       pending.push(reply.outcome.reason);
@@ -191,9 +156,9 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
         closeID: batch.key,
         items: batch.moves.filter((move) => move.kind === 'item').map((move) => move.itemID),
       })),
-    reports: reports.map((row, index) => ({
+    reports: reports.map((row) => ({
       avatarID,
-      closeID: closes[index]?.closeID ?? 'missing',
+      closeID: row.closeID ?? 'missing',
       reportID: String(row.number),
     })),
     batches: world.batches,
@@ -210,7 +175,22 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     ),
   };
 
+  world.checkObservations();
+
   const broken = [];
+
+  if (world.unexplainedGoods()) {
+    broken.push({ rule: 'goods-wrong', detail: 'unbatched change' });
+  }
+
+  for (const row of world.settlements) {
+    const checked = world.proofs.get(row.entryID);
+
+    if (row.avatarID === avatarID && checked && checked.proof.state.xp !== row.xp) {
+      broken.push({ rule: 'fight-half-paid', detail: 'committed XP' });
+    }
+  }
+
   const final = world.batches.at(-1)?.after ?? { counts: [], items: [] };
 
   if (!Bun.deepEquals(inventory, final)) {
@@ -318,9 +298,9 @@ export async function checkWorld(world: World, when: 'now' | 'at-rest') {
     }
   }
 
-  for (const [index, row] of reports.entries()) {
+  for (const row of reports) {
     const xp = row.figures.filter((figure) => figure.name === 'play/xp');
-    const close = closes[index];
+    const close = closes.find((entry) => entry.closeID === row.closeID);
     const proof = close ? world.proofs.get(close.closeID)?.proof : undefined;
 
     const saved = world.commits

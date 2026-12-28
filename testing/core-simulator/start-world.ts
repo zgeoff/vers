@@ -13,18 +13,17 @@ import type {
   RulesFiles,
 } from '@vers/device';
 import { createObservedPlayStore } from '@vers/device/examples';
-import type {
-  DeliverInput,
-  DeliverReply,
-  PlayerCalls,
-  Proof,
-  Replay,
-  Reward,
-} from '@vers/play/contract';
+import type { DeliverInput, DeliverReply, PlayerCalls, Proof, Reward } from '@vers/play/contract';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { createShopCall } from './create-shop-call';
+import { createClock } from './src/create-clock';
+import { createReplies } from './src/create-replies';
 import { sendPlayerCall } from './src/send-player-call.ts';
 import { startServices } from './start-services';
+
+interface Fight {
+  entry: { role: string; id: string };
+}
 
 type Hook<K extends 'deliver' | 'takeDevice'> = (
   input: Parameters<GameClient[K]>[0],
@@ -36,9 +35,9 @@ export interface Controls {
   takeDevice?: Hook<'takeDevice'>;
   deliver?: Hook<'deliver'>;
   replay?: (
-    fight: Parameters<Replay['play']>[0],
-    play: () => Promise<Proof>,
-  ) => Promise<Proof> | Proof;
+    fight: Fight,
+    play: () => Promise<Response>,
+  ) => Promise<Response | Proof> | Response | Proof;
   report?: PlayPorts['faults']['recordFault'];
   load?: (load: () => ReturnType<RulesFiles['load']>) => ReturnType<RulesFiles['load']>;
 }
@@ -57,7 +56,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
   let status: DeviceStatus | null = null;
   let frame: Parameters<PlayPorts['screens']['publishFrame']>[1] | null = null;
-  const deliveries: Array<{ input: DeliverInput; reply: DeliverReply; live: string | null }> = [];
+  const deliveries: Array<{ input: DeliverInput; reply: DeliverReply }> = [];
 
   const provider = new MeterProvider();
 
@@ -103,25 +102,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
   };
 
   try {
-    let now = 1_700_000_000_000;
-
-    const timers = new Map<() => void, number>();
-
-    const clock: PlayPorts['clock'] = {
-      now: () => now,
-      schedule(fire, delay) {
-        timers.set(fire, now + delay);
-
-        return () => {
-          timers.delete(fire);
-        };
-      },
-      sleep(delay) {
-        return new Promise<void>((resolve) => {
-          clock.schedule(resolve, delay);
-        });
-      },
-    };
+    const clock = createClock(1_700_000_000_000);
 
     const services = await startServices(clock, random, running, controls);
 
@@ -136,7 +117,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       const token = await services.signer.createToken(services.session);
 
       const value = await sendPlayerCall(
-        { origin: services.GAME_URL, appNumber: APP_NUMBER, token },
+        { send: services.send, origin: services.GAME_URL, appNumber: APP_NUMBER, token },
         name,
         args,
       );
@@ -155,14 +136,10 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     };
 
     const deliverLinks = async (input: DeliverInput) => {
-      const live = await post('openAvatar', { avatarID: id, deviceID, unsentIDs: [] });
       const reply = await post('deliver', input);
 
       replies.push(structuredClone(reply));
-
-      deliveries.push(
-        structuredClone({ input, reply, live: live.kind === 'opened' ? live.historyID : null }),
-      );
+      deliveries.push(structuredClone({ input, reply }));
 
       return reply;
     };
@@ -193,10 +170,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     const loader = createFakeRulesFiles(files);
     let connected = true;
     let loseReply = false;
-    let lostReplies = 0;
-    let next: 'lose-reply' | 'delay-reply' | undefined;
-    let held: PromiseWithResolvers<void> | undefined;
-    let paused = Promise.withResolvers<null>();
+    let lostDeliveries = 0;
+    const faults = createReplies();
 
     const request = async <T>(send: () => Promise<T>) => {
       if (!connected) {
@@ -215,27 +190,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         return { kind: 'no-answer' as const };
       }
 
-      const fault = held ? undefined : next;
-
-      if (!held) {
-        next = undefined;
-      }
-
-      if (fault === 'lose-reply') {
-        lostReplies++;
-
-        return { kind: 'no-answer' as const };
-      }
-
-      if (fault === 'delay-reply') {
-        held = Promise.withResolvers<void>();
-
-        paused.resolve(null);
-
-        await held.promise;
-      }
-
-      return { kind: 'answered' as const, value };
+      return faults.answer(value);
     };
 
     const game: GameClient = {
@@ -370,7 +325,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
                 input.links.length > 0
               ) {
                 loseReply = false;
-                lostReplies++;
+                lostDeliveries++;
                 connected = false;
 
                 return { kind: 'no-answer' };
@@ -524,25 +479,25 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       killService: services.kill,
       restarts: services.restarts,
       recover: services.recover,
-      armReply(fault: 'lose-reply' | 'delay-reply') {
-        next = fault;
-      },
+      armReply: faults.armReply,
+      disarmDelay: faults.disarmDelay,
       reply: request,
-      delayed: () => held !== undefined,
-      waitForDelay: () => paused.promise,
-      releaseReply() {
-        held?.resolve();
-        held = undefined;
-        paused = Promise.withResolvers<null>();
-      },
+      delayed: faults.delayed,
+      waitForDelay: faults.waitForDelay,
+      releaseReply: faults.releaseReply,
       deliver: deliverLinks,
       loseNextReply: () => {
         loseReply = true;
       },
-      lostReplies: () => lostReplies,
+      lostReplies: () => lostDeliveries + faults.lostReplies(),
       frame: () => frame,
+      checkObservations: services.checkObservations,
+      unexplainedGoods: services.unexplainedGoods,
       batches: services.batches,
       reports: services.reports,
+      accepted: services.accepted,
+      settlements: services.settlements,
+      advanceRetry: services.advanceRetry,
       scan,
       now: clock.now,
       status: () => (tab ? status : null),
@@ -566,17 +521,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       connect(value: boolean) {
         connected = value;
       },
-      advance(delta: number) {
-        now += delta;
-
-        for (const [fire, at] of timers) {
-          if (at <= now) {
-            timers.delete(fire);
-
-            fire();
-          }
-        }
-      },
+      advance: clock.jump,
+      passTime: clock.advance,
       read: readOpened,
     };
   } catch (error) {

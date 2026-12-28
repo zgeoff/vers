@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Device } from '@vers/device';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
+import { leaveFight } from './src/commands/leave-fight.ts';
 import { serve } from './src/serve.ts';
 import { writeSteps } from './src/write-steps.ts';
 import { startWorld } from './start-world.ts';
@@ -180,12 +181,12 @@ export async function createWorld(options: Options) {
           leavesStageID: null,
         });
       }
-    } else if (step.kind === 'leave-fight') {
-      const fight = await stage();
 
-      if (device && fight) {
-        return device.leaveStage({ avatarID: world.id, stageID: fight.id });
-      }
+      return { kind: 'refused', reason: 'no-avatar-chosen' };
+    } else if (step.kind === 'leave-fight') {
+      const fight = device ? await stage() : null;
+
+      return leaveFight(device, world.id, fight);
     } else if (step.kind === 'set-connection') {
       world.connect(step.to === 'on');
 
@@ -193,7 +194,7 @@ export async function createWorld(options: Options) {
         await device.askForNews();
       }
     } else if (step.kind === 'pass-time') {
-      world.advance(step.ms);
+      await world.passTime(step.ms);
 
       await new Promise((resolve) => {
         setImmediate(resolve);
@@ -207,6 +208,8 @@ export async function createWorld(options: Options) {
         await device.askForNews();
       }
 
+      let retries = 0;
+
       while (true) {
         await world.recover();
 
@@ -219,15 +222,19 @@ export async function createWorld(options: Options) {
         if (!visited.has(avatar.news.settledID)) {
           visited.add(avatar.news.settledID);
 
-          // The settler waits ten seconds before retrying a dropped peer call.
+          retries = 0;
           deadline = performance.now() + 15_000;
         }
 
-        if (performance.now() > deadline) {
+        if (performance.now() > deadline || retries >= 64) {
           throw new Error('Settlement stopped advancing');
         }
 
-        await Bun.sleep(10);
+        if (world.advanceRetry()) {
+          retries++;
+        } else {
+          await Bun.sleep(10);
+        }
       }
 
       if (device) {
@@ -319,6 +326,8 @@ export async function createWorld(options: Options) {
     const isOpen = () => device !== undefined;
 
     const rest = async () => {
+      world.disarmDelay();
+
       await resume();
 
       world.connect(true);

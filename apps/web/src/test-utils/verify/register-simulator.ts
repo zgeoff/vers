@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { WringerError, local } from '@wringer/core';
 import type { AnyDrivers, DriveContext, WringerBuilder } from '@wringer/core';
 import { z } from 'zod';
+import { parseShopInput } from './parse-shop-input';
 
 const device = z.literal('laptop').optional();
 const saves = z.int().nonnegative();
@@ -11,7 +12,12 @@ const commands = {
   'close-tab': { device },
   'start-fight': { device, place: z.int().nonnegative() },
   'leave-fight': { device },
-  call: { device, feature: z.literal('shop'), name: z.literal('sell'), sent: z.string() },
+  call: {
+    device,
+    feature: z.literal('shop'),
+    name: z.enum(['sell', 'listOffers']),
+    sent: z.string(),
+  },
   'set-connection': { device, to: z.enum(['on', 'off']) },
   'pass-time': {
     minutes: z
@@ -103,9 +109,7 @@ export function registerSimulator<D extends AnyDrivers>(builder: WringerBuilder<
         }
 
         if (kind === 'call') {
-          args['sent'] = z
-            .strictObject({ itemID: z.string().min(1) })
-            .parse(JSON.parse(String(args['sent'])));
+          args['sent'] = parseShopInput(args['name'], String(args['sent']));
         }
 
         if (kind === 'pass-time') {

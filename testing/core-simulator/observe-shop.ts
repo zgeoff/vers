@@ -1,131 +1,138 @@
-import assert from 'node:assert/strict';
-import { AsyncLocalStorage } from 'node:async_hooks';
-import type { FeatureLedger, createLedger } from '@vers/ledger';
-import type { Boot } from '@vers/link-http';
-import { readState } from './src/observe-transactions.ts';
-import type { observeTransactions } from './src/observe-transactions.ts';
+import type { CommittedBatch } from '@vers/ledger-checks';
+import type { openBunEngine } from '@vers/sqlite-bun';
+import { z } from 'zod';
 
-type Batches = ReturnType<typeof observeTransactions>;
+const count = z.object({ name: z.string(), amount: z.int() });
+const balance = count.extend({ owner: z.string(), grantID: z.string() });
+const item = z.object({ owner: z.string(), itemID: z.string() });
+const party = z.object({ avatarID: z.string() });
+const burned = z.object({ items: z.array(z.string()) });
+const given = z.object({ counts: z.array(count) });
+const gearSchema = z.object({ id: z.string() });
 
-interface LedgerFile {
-  run: Parameters<typeof createLedger>[0]['run'];
-}
+const sale = z.tuple([
+  z.object({
+    kind: z.literal('burn'),
+    from: party,
+    goods: burned,
+  }),
+  z.object({ kind: z.literal('give'), to: party, goods: given }),
+]);
 
-interface Context {
-  approvals: Map<string, unknown>;
-  clock: Boot['clock'];
-}
+const consent = z.object({ signature: z.string(), untilMs: z.int(), by: z.string() });
 
-type Batch = Parameters<FeatureLedger['submit']>[0];
+const mint = z.object({
+  kind: z.literal('mint'),
+  to: z.string(),
+  items: z.array(gearSchema),
+  counts: z.array(count),
+});
+
+const batch = z.object({
+  rowid: z.int(),
+  feature: z.string(),
+  key: z.string(),
+  moves: z.string(),
+  consents: z.string(),
+  done_at_ms: z.int(),
+});
 
 export function observeShop(
-  file: LedgerFile,
-  ledger: ReturnType<typeof createLedger>,
-  batches: Batches,
-  context: Context,
+  engine: ReturnType<typeof openBunEngine>,
+  approvals: ReadonlyMap<string, unknown>,
 ) {
-  const current = new AsyncLocalStorage<Batch>();
+  const all = engine.all;
+  const batches: Array<CommittedBatch & { key: string; feature?: string }> = [];
+  let cursor = 0;
 
-  const feature = ledger.feature.bind(ledger);
+  const read = () => ({
+    items: z
+      .array(item)
+      .parse(
+        all(
+          'SELECT owner,id AS itemID FROM ledger_items WHERE owner IS NOT NULL ORDER BY owner,id',
+          [],
+        ),
+      ),
+    counts: z
+      .array(balance)
+      .parse(
+        all(
+          'SELECT owner,name,amount,grant_id AS grantID FROM ledger_balances ORDER BY owner,name',
+          [],
+        ),
+      ),
+  });
 
-  ledger.feature = (name) => {
-    const port = feature(name);
+  let before = read();
+  let unexplained = false;
 
-    if (name !== 'shop') {
-      return port;
+  const commit = () => {
+    const rows = z
+      .array(batch)
+      .parse(all('SELECT rowid,* FROM ledger_batches WHERE rowid>? ORDER BY rowid', [cursor]));
+
+    const after = read();
+
+    if (rows.length > 1) {
+      throw new Error('Ambiguous ledger transaction');
     }
 
-    return {
-      ...port,
-      submit: (batch) => current.run(structuredClone(batch), () => port.submit(batch)),
-    };
-  };
+    for (const row of rows) {
+      const input: unknown = JSON.parse(row.moves);
+      const key = row.key;
+      const moves: Array<CommittedBatch['moves'][number]> = [];
+      const consents = [];
 
-  const run = file.run.bind(file);
+      if (row.feature === 'shop') {
+        const [burn, give] = sale.parse(input);
 
-  const seen = new Set(batches.filter((row) => row.feature === 'shop').map((row) => row.key));
+        for (const itemID of burn.goods.items) {
+          moves.push({ kind: 'item', itemID, from: burn.from.avatarID, to: null });
+        }
 
-  file.run = (work) => {
-    const batch = current.getStore();
+        for (const value of give.goods.counts) {
+          moves.push({ kind: 'count', ...value, from: null, to: give.to.avatarID });
+        }
 
-    if (!batch) {
-      return run(work);
-    }
-
-    const records: Batches = [];
-
-    const result = run((tx) => {
-      const [burn, give] = batch.moves;
-
-      assert.ok(
-        burn?.kind === 'burn' &&
-          burn.from.kind === 'avatar' &&
-          give?.kind === 'give' &&
-          give.to.kind === 'avatar',
-      );
-
-      const recipient = give.to.avatarID;
-      const owner = burn.from.avatarID;
-
-      const owners = new Set([owner, give.to.avatarID]);
-
-      const port = ledger.transaction(tx);
-      const before = readState(port, owners);
-      const value = work(tx);
-      const after = readState(port, owners);
-
-      if (
-        value !== null &&
-        typeof value === 'object' &&
-        'answer' in value &&
-        value.answer !== null &&
-        typeof value.answer === 'object' &&
-        'kind' in value.answer &&
-        value.answer.kind === 'done' &&
-        !seen.has(batch.key)
-      ) {
-        const moves = [
-          ...burn.goods.items.map((itemID) => ({
-            kind: 'item' as const,
-            itemID,
-            from: owner,
-            to: null,
-          })),
-          ...give.goods.counts.map((count) => ({
-            kind: 'count' as const,
-            name: count.name,
-            amount: count.amount,
-            from: null,
-            to: recipient,
-          })),
-        ];
-
-        const consents = [];
-
-        for (const yes of batch.consents) {
-          const approval = context.approvals.get(yes.signature);
-
+        for (const yes of z.array(consent).parse(JSON.parse(row.consents))) {
           if (
-            yes.untilMs > context.clock.now() &&
-            Bun.deepEquals(approval, { key: batch.key, moves: batch.moves, yes })
+            yes.untilMs > row.done_at_ms &&
+            Bun.deepEquals(approvals.get(yes.signature), { key, moves: input, yes })
           ) {
             consents.push({ owner: yes.by, moves: structuredClone(moves) });
           }
         }
-
-        records.push({ feature: 'shop', key: batch.key, before, after, moves, consents });
       } else {
-        assert.deepEqual(after, before);
+        for (const move of z.array(mint).parse(input)) {
+          for (const gear of move.items) {
+            moves.push({ kind: 'item', itemID: gear.id, from: null, to: move.to });
+          }
+
+          for (const value of move.counts) {
+            moves.push({ kind: 'count', ...value, from: null, to: move.to });
+          }
+        }
       }
 
-      return value;
-    });
+      batches.push({
+        key,
+        ...(row.feature ? { feature: row.feature } : {}),
+        before,
+        after,
+        moves,
+        consents,
+      });
 
-    for (const record of records) {
-      seen.add(record.key);
-      batches.push(record);
+      cursor = row.rowid;
     }
 
-    return result;
+    if (rows.length === 0 && !Bun.deepEquals(before, after)) {
+      unexplained = true;
+    }
+
+    before = after;
   };
+
+  return { batches, commit, unexplainedGoods: () => unexplained };
 }

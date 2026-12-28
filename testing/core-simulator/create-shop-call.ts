@@ -29,7 +29,7 @@ export function createShopCall(
       const token = await services.signer.createToken(services.session);
 
       const result = await sendPlayerCall(
-        { origin: services.origin, appNumber: APP_NUMBER, token },
+        { send: services.send, origin: services.origin, appNumber: APP_NUMBER, token },
         'call',
         [{ avatarID: id, feature: 'shop', name, input }],
       );

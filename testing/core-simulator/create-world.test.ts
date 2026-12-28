@@ -58,6 +58,8 @@ test.skipIf(!slow).each(['keys', 'replay'] as const)(
           gate.resolve();
         }
 
+        await waitForCondition(world.advanceRetry);
+
         await waitForCondition(async () => {
           const rows = await world.scan();
 
@@ -713,11 +715,11 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
 
     await verify({ batches }, 'goods-wrong');
 
-    const deliveries = structuredClone(world.deliveries);
+    const accepted = structuredClone(world.accepted);
 
-    required(deliveries[0]).live = 'ended';
+    required(accepted[0]).live = 'ended';
 
-    await verify({ deliveries }, 'landed-on-ended-history');
+    await verify({ accepted }, 'landed-on-ended-history');
     await verify({ scan: () => Promise.resolve(paid.slice(1)) }, 'loss-untold');
 
     const avatar = await world.read();
@@ -1207,17 +1209,20 @@ test.skipIf(!slow)(
   async () => {
     const attempts: Array<number> = [];
     const calls = Array.from({ length: 11 }, () => Promise.withResolvers<void>());
+    let now: () => number;
 
     await withDevice(
       {
         replay: (_, run) => {
           calls[attempts.length]?.resolve();
-          attempts.push(performance.now());
+          attempts.push(now());
 
           return attempts.length <= 10 ? { kind: 'busy' } : run();
         },
       },
       async (world, device) => {
+        now = world.now;
+
         await playFight(world, device);
 
         for (const call of calls.slice(0, 10)) {
@@ -1230,6 +1235,8 @@ test.skipIf(!slow)(
           const scanResult = await world.scan();
 
           expect(scanResult).toHaveLength(0);
+
+          await waitForCondition(world.advanceRetry);
         }
 
         await required(calls[10]).promise;
@@ -1249,7 +1256,7 @@ test.skipIf(!slow)(
           intervals.map((interval) => Math.round(interval)).join(','),
         );
 
-        expect(intervals.every((intervalMs) => intervalMs >= 999 && intervalMs < 1500)).toBe(true);
+        expect(intervals.every((intervalMs) => intervalMs === 1000)).toBe(true);
 
         const readResult2 = await world.read();
 
@@ -2012,6 +2019,8 @@ test.skipIf(slow)(
         const readResult = await world.read();
 
         expect(readResult.news.isHeld).toBe(false);
+
+        await waitForCondition(world.advanceRetry);
 
         await waitForCondition(async () => {
           const settledRows = await world.scan();

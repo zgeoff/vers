@@ -14,7 +14,7 @@ export function main(boot: Boot, random = secureRandom) {
   const signer = createConsentVerifier(settings.publicKeys.yeses);
 
   boot.beginStep?.('file');
-  const opened = openFile(openBunEngine(settings.file), gameShape);
+  const opened = openFile((boot.openEngine ?? openBunEngine)(settings.file), gameShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(`file ${opened.kind}`);

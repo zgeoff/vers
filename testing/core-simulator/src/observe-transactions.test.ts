@@ -2,85 +2,95 @@ import { expect, test } from 'bun:test';
 import { observeTransactions } from './observe-transactions';
 
 function setupTest() {
-  let amount = 0;
+  let pending = false;
+  let committed = false;
+  const published: Array<string> = [];
 
-  const file = {
-    run(work: (tx: object) => void) {
-      const before = amount;
-
-      try {
-        work({});
-      } catch (error) {
-        amount = before;
-        throw error;
+  const engine = {
+    close: () => {},
+    all: (sql: string) => {
+      if (sql === 'INSERT mint') {
+        pending = !committed;
       }
+
+      if (sql === 'ROLLBACK') {
+        pending = false;
+      }
+
+      if (sql === 'COMMIT' && pending) {
+        committed = true;
+        pending = false;
+      }
+
+      return [{ changed: Number(pending) }];
     },
   };
 
-  const ledger = {
-    transaction: (_tx: object) => ({
-      readBatch: () => (amount ? {} : null),
-      readAccount: () => ({ counts: amount ? [{ name: 'gold', amount }] : [] }),
-      listGear: () => [],
-      submit: (_batch: unknown) => {
-        amount ||= 2;
+  const lease = observeTransactions(
+    engine,
+    () => false,
+    () => {
+      published.push('mint');
+    },
+  );
 
-        return { kind: 'done' };
-      },
-    }),
-  };
-
-  const batches = observeTransactions(file, ledger);
-
-  const submit = (tx: object) =>
-    ledger.transaction(tx).submit({
-      key: 'close',
-      moves: [{ kind: 'mint', to: 'a', items: [], counts: [{ name: 'gold', amount: 2 }] }],
-    });
-
-  return { file, submit, batches };
+  return { published, all: (sql: string) => lease.all(sql, []) };
 }
 
 test('it publishes a mint only after commit and ignores the recorded retry', () => {
   const context = setupTest();
 
-  context.file.run((tx) => {
-    context.submit(tx);
-    context.submit(tx);
+  context.all('BEGIN IMMEDIATE');
+  context.all('INSERT mint');
 
-    expect(context.batches).toHaveLength(0);
-  });
+  expect(context.published).toHaveLength(0);
 
-  context.file.run((tx) => {
-    context.submit(tx);
-  });
+  context.all('COMMIT');
+  context.all('BEGIN IMMEDIATE');
+  context.all('INSERT mint');
+  context.all('COMMIT');
 
-  expect(context.batches).toStrictEqual([
-    {
-      key: 'close',
-      before: { items: [], counts: [] },
-      after: { items: [], counts: [{ owner: 'a', name: 'gold', amount: 2 }] },
-      moves: [{ kind: 'count', name: 'gold', amount: 2, from: null, to: 'a' }],
-      consents: [],
-    },
-  ]);
+  expect(context.published).toStrictEqual(['mint']);
 });
 
 test('it discards a rolled back mint and observes the successful retry', () => {
   const context = setupTest();
 
-  expect(() => {
-    context.file.run((tx) => {
-      context.submit(tx);
-      throw new Error('rollback');
-    });
-  }).toThrow('rollback');
+  context.all('BEGIN IMMEDIATE');
+  context.all('INSERT mint');
+  context.all('ROLLBACK');
 
-  expect(context.batches).toHaveLength(0);
+  expect(context.published).toHaveLength(0);
 
-  context.file.run((tx) => {
-    context.submit(tx);
-  });
+  context.all('BEGIN IMMEDIATE');
+  context.all('INSERT mint');
+  context.all('COMMIT');
 
-  expect(context.batches).toHaveLength(1);
+  expect(context.published).toStrictEqual(['mint']);
+});
+
+test('it rolls back and fences a crashed writer synchronously', () => {
+  const calls: Array<string> = [];
+
+  const lease = observeTransactions(
+    {
+      close: () => {},
+      all: (sql) => {
+        calls.push(sql);
+
+        return [{ changed: 1 }];
+      },
+    },
+    () => true,
+    () => {
+      throw new Error('published');
+    },
+  );
+
+  lease.all('BEGIN IMMEDIATE', []);
+  lease.all('INSERT mint', []);
+
+  expect(() => lease.all('COMMIT', [])).toThrow('Interrupted');
+  expect(() => lease.all('INSERT late', [])).toThrow('Stopped');
+  expect(calls.at(-1)).toBe('ROLLBACK');
 });

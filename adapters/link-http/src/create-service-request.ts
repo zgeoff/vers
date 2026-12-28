@@ -52,7 +52,7 @@ export async function createServiceRequest(
     },
     body: JSON.stringify(args),
     redirect: 'error',
-    signal: AbortSignal.timeout(timeout[to]),
+    ...(boot.send ? {} : { signal: AbortSignal.timeout(timeout[to]) }),
   });
 }
 
@@ -251,7 +251,7 @@ async function sendCall(
   let response: Response;
 
   try {
-    response = await fetch(request);
+    response = boot.send ? await boot.send(request) : await fetch(request);
   } catch {
     return { kind: 'unknown' };
   }

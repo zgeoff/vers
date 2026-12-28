@@ -1,147 +1,50 @@
-import type { CommittedBatch } from '@vers/ledger-checks';
+import type { openBunEngine } from '@vers/sqlite-bun';
 
-interface Count {
-  name: string;
-  amount: number;
-}
+type Engine = ReturnType<typeof openBunEngine>;
 
-interface Mint {
-  to: string;
-  items: ReadonlyArray<{ id: string }>;
-  counts: ReadonlyArray<Count>;
-}
+export function observeTransactions(
+  engine: Engine,
+  interrupt: () => boolean,
+  committed: () => void,
+): Engine {
+  let active = true;
+  let dirty = false;
 
-interface Submission {
-  key: string;
-  moves: ReadonlyArray<Mint>;
-}
-
-interface FilePort<T> {
-  run: (work: (tx: T) => unknown) => unknown;
-}
-
-interface Transaction<S extends Submission = Submission> {
-  readAccount: (id: string) => { counts: ReadonlyArray<Count> };
-  listGear: (id: string, after: string | null) => ReadonlyArray<{ item: { id: string } }>;
-  readBatch: (key: string) => unknown;
-  submit: (batch: S) => { kind: string };
-}
-
-interface LedgerPort<T, S extends Submission> {
-  transaction: (tx: T) => Transaction<S>;
-}
-
-export function observeTransactions<T extends object, S extends Submission>(
-  file: FilePort<T>,
-  ledger: LedgerPort<T, S>,
-  committed: Array<CommittedBatch & { key: string; feature?: string }> = [],
-) {
-  type Batch = CommittedBatch & { key: string; feature?: string };
-
-  const pending = new WeakMap<T, Array<Batch>>();
-
-  const run = file.run.bind(file);
-  const transaction = ledger.transaction.bind(ledger);
-
-  file.run = (work) => {
-    const writes: Array<Batch> = [];
-
-    const result = run((tx) => {
-      pending.set(tx, writes);
-
-      try {
-        return work(tx);
-      } finally {
-        pending.delete(tx);
-      }
-    });
-
-    committed.push(...writes);
-
-    return result;
+  const close = () => {
+    active = false;
   };
 
-  ledger.transaction = (tx) => {
-    const original = transaction(tx);
+  return {
+    close,
+    all(sql, values) {
+      if (!active) {
+        throw new Error('Stopped simulator writer');
+      }
 
-    return {
-      ...original,
-      submit(batch) {
-        const writes = pending.get(tx);
+      if (sql === 'BEGIN IMMEDIATE' || sql === 'ROLLBACK') {
+        dirty = false;
+      }
 
-        if (!writes) {
-          throw new Error('No active transaction');
-        }
+      if (dirty && sql === 'COMMIT' && interrupt()) {
+        close();
 
-        const owners = new Set(batch.moves.map((move) => move.to));
+        engine.all('ROLLBACK', []);
+        throw new Error('Interrupted simulator save');
+      }
 
-        const before = readState(original, owners);
-        const existing = original.readBatch(batch.key);
-        const answer = original.submit(batch);
-        const after = readState(original, owners);
-        const moves: Array<CommittedBatch['moves'][number]> = [];
+      const result = engine.all(sql, values);
 
-        if (existing === null && answer.kind === 'done') {
-          for (const move of batch.moves) {
-            for (const item of move.items) {
-              moves.push({ kind: 'item', itemID: item.id, from: null, to: move.to });
-            }
+      if (/^(?:insert|update|delete|replace) /iu.test(sql)) {
+        dirty ||= Boolean(engine.all('SELECT changes() AS changed', [])[0]?.['changed']);
+      }
 
-            for (const count of move.counts) {
-              moves.push({
-                kind: 'count',
-                name: count.name,
-                amount: count.amount,
-                from: null,
-                to: move.to,
-              });
-            }
-          }
+      if (sql === 'COMMIT' && dirty) {
+        dirty = false;
 
-          writes.push({ key: batch.key, before, after, moves, consents: [] });
-        } else if (!Bun.deepEquals(before, after)) {
-          throw new Error('Recorded or refused operation changed goods');
-        }
+        committed();
+      }
 
-        return answer;
-      },
-    };
+      return result;
+    },
   };
-
-  return committed;
-}
-
-export function readState(tx: Pick<Transaction, 'listGear' | 'readAccount'>, owners: Set<string>) {
-  const items: Array<{ owner: string; itemID: string }> = [];
-  const counts: Array<Count & { owner: string }> = [];
-
-  for (const owner of owners) {
-    for (const count of tx.readAccount(owner).counts) {
-      counts.push({ owner, ...count });
-    }
-
-    let after: string | null = null;
-
-    while (true) {
-      const page = tx.listGear(owner, after);
-
-      if (page.length === 0) {
-        break;
-      }
-
-      for (const row of page) {
-        const item = row.item;
-
-        if (item.id === after) {
-          throw new Error('Repeated gear cursor');
-        }
-
-        items.push({ owner, itemID: item.id });
-
-        after = item.id;
-      }
-    }
-  }
-
-  return { items, counts };
 }

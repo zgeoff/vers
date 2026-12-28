@@ -254,7 +254,7 @@ export interface GameParts {
   readonly limits: FeatureLimits;
   readonly dayLimitMs: number | null;
   readonly random: (byteCount: number) => Uint8Array;
-  readonly clock: Clock;
+  readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
 }
 
 export interface GameCalls {

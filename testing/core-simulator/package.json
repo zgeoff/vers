@@ -12,7 +12,6 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
     "@vers/device": "workspace:*",
-    "@vers/ledger": "workspace:*",
     "@vers/ledger-checks": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",

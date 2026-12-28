@@ -51,7 +51,7 @@ export async function startListener(
 
     const url = http.readURL();
 
-    if (!file || !('read' in file)) {
+    if (boot.listen || !file || !('read' in file)) {
       return { ...running, url };
     }
 

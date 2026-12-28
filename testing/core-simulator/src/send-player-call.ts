@@ -3,6 +3,7 @@ import type { PlayerCalls } from '@vers/play/contract';
 
 interface Client {
   origin: string;
+  send?: (request: Request) => Promise<Response>;
   appNumber: number;
   token: string;
 }
@@ -40,7 +41,7 @@ export async function sendPlayerCall(
     throw new Error('Expected a local game and device build');
   }
 
-  const response = await fetch(url, {
+  const request = new Request(url.href, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${token}`,
@@ -49,8 +50,10 @@ export async function sendPlayerCall(
     },
     body: JSON.stringify(args),
     redirect: 'error',
-    signal: AbortSignal.timeout(3000),
+    ...(client.send ? {} : { signal: AbortSignal.timeout(3000) }),
   });
+
+  const response = client.send ? await client.send(request) : await fetch(request);
 
   if (response.status !== 200) {
     throw new Error(`${name} ${response.status}`);

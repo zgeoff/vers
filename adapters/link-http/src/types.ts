@@ -1,4 +1,5 @@
 import type { Clock, Health, PublicKeys, RunningService } from '@vers/caller';
+import type { Engine } from '@vers/sqlite';
 
 export interface Settings {
   readonly service: Exclude<Health['service'], 'web'>;
@@ -14,7 +15,13 @@ export interface Settings {
 }
 
 export interface Boot {
-  readonly clock: Clock;
+  readonly listen?: (handle: (request: Request) => Promise<Response>) => {
+    url: URL;
+    stop: () => Promise<void>;
+  };
+  readonly send?: (request: Request) => Promise<Response>;
+  readonly openEngine?: (path: string) => Engine;
+  readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
   readonly startWatchdog?: () => () => void;
   readonly hostname?: string;
   readonly beginStep?: (stage: 'file' | 'loops' | 'link') => void;
