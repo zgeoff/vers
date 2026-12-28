@@ -251,7 +251,15 @@ export async function createWorld(options: Options) {
 
     const check = async (when: 'now' | 'at-rest') => {
       for (let attempt = 0; attempt < 10; attempt++) {
-        const result = await checkWorld(world, when);
+        const result = await checkWorld(world, when).catch(async (error: unknown) => {
+          const restarted = await world.recover();
+
+          if (restarted) {
+            return null;
+          }
+
+          throw error;
+        });
 
         if (result) {
           return new Set(result.map((failure) => failure.rule));

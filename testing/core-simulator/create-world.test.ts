@@ -1100,11 +1100,13 @@ test.skipIf(slow)(
     await withDevice(
       {
         replay: async (_, run) => {
+          const proof = await run();
+
           calls++;
 
           await gate.promise;
 
-          return run();
+          return proof;
         },
       },
       async (world, device) => {

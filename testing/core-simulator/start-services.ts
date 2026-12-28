@@ -78,7 +78,7 @@ export async function startServices(
 
   const recover = async () => {
     if (!interrupted) {
-      return;
+      return false;
     }
 
     const service = interrupted;
@@ -91,6 +91,8 @@ export async function startServices(
     restarts.push(service);
 
     interrupted = undefined;
+
+    return true;
   };
 
   const kill = async (service: Service, saves: number) => {
