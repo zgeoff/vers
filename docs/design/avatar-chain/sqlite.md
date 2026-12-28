@@ -351,8 +351,9 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters and the suite, with the
    `process` table alone. This step comes with the services, which open their files with
    `libs/sqlite`. Playwright's WebKit needs its container image in CI.
-2. **Run the [SQLite trials](../../runbooks/sqlite-trials.md).** Record results here. We still need
-   forced write times and 20 Machine kills on a Fly volume, plus Safari results on iPhone and Mac.
+2. **Finish the [SQLite trials](../../runbooks/sqlite-trials.md) in Safari on Mac and iPhone.** Keep
+   step 3 of the build order open until both trials pass. The owner authorized steps 7, 8 and 8a
+   before the Safari results arrive. Stop affected work if measurements contradict the design.
 3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
 4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
    page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
@@ -373,12 +374,30 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
   to a second folder and a kill during saves all passed in Playwright's Chromium 159, Firefox 159
   and WebKit 27.2 on Linux. SQLite lists Safari from 16.4. Step 2 checks it. If it fails,
   [the architecture page](./architecture.md) is wrong, and the owner decides.
-- **Assumes a forced save is fast enough.** It took 5 to 8 ms in Bun and 9 to 11 ms in the browsers,
-  on one desktop PC. If a Fly volume takes more than 20 ms, owners share one commit between the
-  requests that wait, behind the same `run`.
 - **Linux imp only.** After 20 process kills in Bun 1.5.0, all 2,000 acknowledged saves survived
   with no partial saves. Forced writes took 0.632 ms at the median, 1.888 ms at p95 and 28.647 ms at
   most. Two exceeded 20 ms. Playwright simulated the background interval.
+
+### Fly volume
+
+Keep one commit per save. None of the 4,000 forced writes on Fly exceeded 20 ms. If a forced write
+on Fly exceeds 20 ms, owners share one commit across waiting requests behind the same `run`.
+
+The [trials](../../runbooks/sqlite-trials.md#fly-volume) ran on 2026-12-28 UTC at `42f2059e` in
+Sydney (`syd`) on one shared CPU with 256 MiB of memory and a dedicated 1 GB encrypted volume. Bun
+1.5.0 ran SQLite in WAL mode with `synchronous = FULL`.
+
+Each kill interrupted save 101 after the first of two inserts. All 20 process kills used `SIGKILL`.
+All 20 subsequent Machine kills returned exit code 137. In all 40 trials, SQLite reopened the
+database on the same volume, recovered all 100 acknowledged saves and kept neither row of save 101.
+Every database passed `quick_check`.
+
+Each row covers 2,000 writes from transaction start through commit. Percentiles use nearest rank.
+
+| Kill    | Median   | p95      | Maximum   | Above 20 ms |
+| ------- | -------- | -------- | --------- | ----------- |
+| Process | 0.653 ms | 2.388 ms | 16.030 ms | 0           |
+| Machine | 0.639 ms | 2.599 ms | 6.955 ms  | 0           |
 
 ## Accepted risks
 

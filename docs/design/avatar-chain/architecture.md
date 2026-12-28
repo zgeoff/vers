@@ -8,8 +8,12 @@ disagree.
 ## Bring the game into vers
 
 Start [the web preview](./web-app.md) with fight 14 in step 22a after 6 and 18. Keep the same web
-app through settlement, offline play and [the switch](./switch.md). Build the ledger in step 7 after
-step 3. Build the preview independently of storage and the hardware trials.
+app through settlement, offline play and [the switch](./switch.md). Build the preview independently
+of storage and the hardware trials.
+
+Start the ledger in step 7 after the [Fly trials](./sqlite.md#fly-volume) in step 3. Keep step 3
+open for Safari on Mac and iPhone. The owner authorized steps 7, 8 and 8a while those trials are
+pending. Stop affected work if measurements contradict the design.
 
 For each affected player flow, use its design to compare the current and replacement behaviour and
 tests. Keep existing player decisions. Identify the requirement behind each change and any effect on
@@ -313,7 +317,7 @@ what players can lose.
 - **An offline save can be wiped until the owner says that avatars are kept.** Say so on the page of
   the first public offline game. From then on, migrations read every old save.
 - **Assumes the parts work together.** Test Safari, two tabs, a real volume and a restore in the
-  build order's step 3, before anything is built on them. If one fails, correct this page.
+  build order's step 3. If one fails, correct this page.
 - **Assumes that one file is enough.** The figure for saves is from one PC. Step 3 measures a
   volume.
 

@@ -286,10 +286,6 @@ moves of one answer happen in their order.
 - **The count of work:** the engine counts its entries, its calls to effects and the sequences it
   began. A test records the three counts for the heaviest fight in the content and for one where
   every sample effect runs. It fails on any change until the author records them again.
-- **The time, measured once:** in step 2, the builder plays the largest stage for each limit on the
-  machine that the replay service will have: 1,000,000 entries, and 10,000,000 calls from 40
-  effects. When either takes more than [7 seconds](./proving.md#designers-calls-and-assumptions),
-  lower that limit.
 - [The shared chains](./rules-versions.md#what-the-shared-chains-prove) run in every place that the
   engine does.
 
@@ -302,8 +298,7 @@ moves of one answer happen in their order.
    tests.
    - The step ends when a fight cut at random moments ends the same, and the bleeding example ends
      differently without bleeding.
-   - Ask the owner for the Fly machine that the timing run needs. Until then, the limits stand on
-     the trial's numbers.
+   - Keep both limits from the [Fly measurements](#fight-times-on-fly).
 3. **Go on to [the rules file](./rules-versions.md#build-steps),** which gives the engine its list
    of effects.
 
@@ -327,9 +322,26 @@ moves of one answer happen in their order.
   on every fighter, so a build with 40 effects costs far more for each entry than a plain one.
 - **The shape was tried.** An engine with more in it, such as steps of a hit and changing speeds,
   played with ten effects: 500 fights cut at random moments, with a listener and with the effects
-  listed in another order, ended the same as when one call played them. On a desktop PC, 1,000,000
-  entries took 0.5 to 1.4 seconds, and 20,000,000 calls took 1.6. Its rolls weren't the real ones,
-  it had no snapshot, and it hasn't run in the replay service.
+  listed in another order, ended the same as when one call played them. That trial used stand-in
+  rolls and omitted snapshots.
+
+### Fight times on Fly
+
+Both medians met the [seven-second budget](./proving.md#designers-calls-and-assumptions) on the
+intended replay Machine size. If a stage at either limit takes longer, lower that limit.
+
+| Limit reached           | Effects | Median     | Interquartile range |
+| ----------------------- | ------- | ---------- | ------------------- |
+| 1,000,000 queue entries | 0       | 121.436 ms | 8.635 ms            |
+| 10,000,000 effect calls | 40      | 97.914 ms  | 5.963 ms            |
+
+On 2026-12-28 UTC, Bun 1.5.0 ran the bundled JavaScript benchmarks from `42f2059e` on an otherwise
+idle Fly Machine in Sydney (`syd`) with one shared CPU and 256 MiB of memory. Each benchmark ran 5
+warmups, then 20 timed runs, one at a time. Timings cover only the fight loop and exclude startup
+and service handlers.
+
+Separate runs counted the work and confirmed that both stages ended with `event-limit`. The first
+made no effect calls. The second processed 187,500 queue entries.
 
 ## Accepted risks
 
