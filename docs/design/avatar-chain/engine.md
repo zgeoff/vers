@@ -327,9 +327,8 @@ moves of one answer happen in their order.
 
 ### Fight times on Fly
 
-On the planned replay Machine size, both median fight times were under the
-[seven-second budget](./proving.md#designers-calls-and-assumptions). If a stage at either limit
-takes more than seven seconds, lower the limit it reached.
+On the planned replay Machine size, both benchmark medians met the
+[seven-second budget](./proving.md#designers-calls-and-assumptions).
 
 | Limit reached           | Effects | Median     | Interquartile range |
 | ----------------------- | ------- | ---------- | ------------------- |
@@ -338,8 +337,9 @@ takes more than seven seconds, lower the limit it reached.
 
 On 2026-12-28 UTC, Bun 1.5.0 ran the bundled JavaScript benchmarks from `42f2059e` on an otherwise
 idle Fly Machine in Sydney (`syd`) with one shared CPU and 256 MiB of memory. Each benchmark ran 5
-warmups, then 20 timed runs, one at a time. Timings cover only the fight loop and exclude startup
-and service handlers.
+warmups, then 20 timed runs, one at a time. The rig timed the whole `runLimit` callback. It sets up
+the effects and loop, advances the stage and checks the outcome and work count. The timings exclude
+process startup and service handlers.
 
 Separate runs counted the work and confirmed that both stages ended with `event-limit`. The first
 made no effect calls. The second processed 187,500 queue entries.

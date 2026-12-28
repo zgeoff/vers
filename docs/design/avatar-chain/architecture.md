@@ -12,9 +12,9 @@ app through settlement, offline play and [the switch](./switch.md). Build the pr
 of storage and the hardware trials.
 
 Start the ledger in step 7 after the [Fly trials](./sqlite.md#fly-volume) in step 3. Keep step 3
-open until the Safari trials pass on both Mac and iPhone. The owner authorized steps 7, 8 and 8a
-while the Safari trials are pending. If a trial result contradicts the design, stop work that
-depends on that part of the design.
+open until the Safari trials pass on both Mac and iPhone. While Safari is pending, steps 7, 8 and 8a
+can proceed once their other prerequisites hold. If a trial contradicts the design, stop work that
+depends on the affected part.
 
 For each affected player flow, use its design to compare the current and replacement behaviour and
 tests. Keep existing player decisions. Identify the requirement behind each change and any effect on
@@ -177,10 +177,9 @@ return owners.run(avatarID, (tx) => {
 - **An old copy of a service can't save.** Each copy takes the next number when it starts, and every
   save checks it.
 
-**One file is enough until late.** Checking fights uses the most processor time, and the replay
-service can run as several copies. Saves are the next limit: one desktop PC does about 200 a second
-when each is forced to the disk. Past that, saves share one write. When that isn't enough either,
-the XP board and market can read a copy of the file.
+Checking fights uses the most processor time, and the replay service can run as several copies.
+Follow the [Fly measurements and batching rule](./sqlite.md#fly-volume) for saves. If sharing
+commits isn't enough, the XP board and market can read a copy of the file.
 
 ## Items and the ledger
 
@@ -319,8 +318,8 @@ what players can lose.
   the first public offline game. From then on, migrations read every old save.
 - **Assumes the parts work together.** Test Safari, two tabs, a real volume and a restore in the
   build order's step 3. If a trial fails, correct this page.
-- **Assumes that one file is enough.** The figure for saves is from one PC. Step 3 measures a
-  volume.
+- **Assumes one file can sustain the service's load.** The Fly trials measured individual write
+  times. Sustained service throughput remains unknown.
 
 ## Accepted risks
 

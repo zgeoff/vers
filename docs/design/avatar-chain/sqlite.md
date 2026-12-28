@@ -351,9 +351,8 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 1. **Open a file on both sides.** Write `libs/sqlite`, the two adapters and the suite, with the
    `process` table alone. This step comes with the services, which open their files with
    `libs/sqlite`. Playwright's WebKit needs its container image in CI.
-2. **Finish the [SQLite trials](../../runbooks/sqlite-trials.md) in Safari on Mac and iPhone.** Keep
-   step 3 of the build order open until both trials pass. Follow the
-   [owner's exception for steps 7, 8 and 8a](./architecture.md#bring-the-game-into-vers).
+2. **Finish the [Safari trials](../../runbooks/sqlite-trials.md#safari-on-mac-and-iphone).** Follow
+   the [step 3 gate and exception](./architecture.md#bring-the-game-into-vers).
 3. **Migrate.** Add the tables packages, the script for row types and the check for stale ones.
 4. **Keep the offline save.** Add the lock, `CurrentSave`, replacing, download and load, on a plain
    page. In step 9, use [the shared takeover](./change-device.md#build-steps) to load a copy. Check
@@ -380,20 +379,17 @@ covers every constraint on a transaction, a value, opening and migrating. Then, 
 
 ### Fly volume
 
-Keep one commit per save because all 4,000 forced writes on Fly took 20 ms or less. If a forced
-write on Fly takes more than 20 ms, owners share one commit across waiting requests behind the same
-`run`.
+Keep one commit per save. If a forced write on Fly exceeds 20 ms, owners share one commit across
+waiting requests behind the same `run`.
 
-The [trials](../../runbooks/sqlite-trials.md#fly-volume) ran on 2026-12-28 UTC at `42f2059e` in
-Sydney (`syd`) on one shared CPU with 256 MiB of memory and a dedicated 1 GB encrypted volume. Bun
-1.5.0 ran SQLite in WAL mode with `synchronous = FULL`.
+The [Fly trials](../../runbooks/sqlite-trials.md#fly-volume) used 40 distinct IDs on 2026-12-28 UTC
+at `42f2059e` in Sydney (`syd`), with one shared CPU, 256 MiB of memory, a dedicated 1 GB encrypted
+volume and Bun 1.5.0 (WAL, `synchronous = FULL`). Each of 20 process kills (`SIGKILL`) and then 20
+Machine kills (exit 137) interrupted save 101 after its first insert. Every database reopened on the
+same volume with all 100 acknowledged saves, neither row of save 101 and a passing `quick_check`.
 
-Each kill interrupted save 101 after the first of two inserts. All 20 process kills used `SIGKILL`.
-Each of the next 20 trials killed the Machine and recorded exit code 137. SQLite reopened every
-database on the same volume. Each database contained all 100 acknowledged saves and zero rows from
-save 101. Every database passed `quick_check`.
-
-Each row covers 2,000 writes from transaction start through commit. Percentiles use nearest rank.
+Each row covers 2,000 forced writes from transaction start through commit, with nearest-rank
+percentiles.
 
 | Kill    | Median   | p95      | Maximum   | Above 20 ms |
 | ------- | -------- | -------- | --------- | ----------- |

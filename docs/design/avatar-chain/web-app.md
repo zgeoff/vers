@@ -201,28 +201,18 @@ provisioning. Include `preview/compose.yaml` in the vers revision to preview.
 
 ## Build steps
 
-| Issue step     | Prerequisites                                                                      | Evidence for the owner                                                                                                                                                                                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 22a first      | 6 and 18                                                                           | Watch [fight 14](#fight-14-in-step-22a) at the preview link. Verify the [extracted layout and reload](#constraints).                                                                                                                                                                                 |
-| 7 and 8        | 7 after the [Fly trials](./sqlite.md#fly-volume) in step 3. 8 after steps 6 and 7. | Prove the ledger, replay and shop in real processes, including process stops, retries and holds.                                                                                                                                                                                                     |
-| 8a             | 8 and 22a                                                                          | In an isolated browser harness, disconnect a disposable avatar mid-fight. See pending rewards, reconnect and sell a verified drop. Repeat delivery and sale. Count one XP grant, one drop and one payment. Restart the device on the retained memory store. Only the harness starts the test signer. |
-| 9              | 8a                                                                                 | Fight, loot, sell and reopen in three browsers without a network. Compare rows using identical random inputs. Publish at the owner's separate offline address in 11 after 10.                                                                                                                        |
-| 16 alongside 9 | 8a                                                                                 | Compare [eight hours watched, away and closed](./device.md#watched-away-or-closed). Kill a browser during a write. Keep crash controls private.                                                                                                                                                      |
-| 17             | 16 and 24                                                                          | Use the [signed-in trial route](./offline-game.md#the-online-game-in-flight-mode). Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                                                                                                        |
-| 21             | 8                                                                                  | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                                                                                                |
-| 22             | 9, 13, 16, 21 and 22a                                                              | Test map, start, fight, result, rewards, avatar, roster and shop in both builds. Test save controls only in the offline build. Test online sign-in and sign-out separately. Check the eight-hour summary through payment.                                                                            |
+| Issue step     | Prerequisites                                                                      | Evidence for the owner                                                                                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 22a first      | 6 and 18                                                                           | Watch [fight 14](#fight-14-in-step-22a) at the preview link. Verify the [extracted layout and reload](#constraints).                                                                                                      |
+| 7 and 8        | 7 after the [Fly trials](./sqlite.md#fly-volume) in step 3. 8 after steps 6 and 7. | Prove the ledger, replay and shop in real processes, including process stops, retries and holds.                                                                                                                          |
+| 8a             | 8 and 22a                                                                          | Complete the [isolated journey](#step-8a) in the browser harness and at the owner's Stickybeak link.                                                                                                                      |
+| 9              | 8a                                                                                 | Fight, loot, sell and reopen in three browsers without a network. Compare rows using identical random inputs. Publish at the owner's separate offline address in 11 after 10.                                             |
+| 16 alongside 9 | 8a                                                                                 | Compare [eight hours watched, away and closed](./device.md#watched-away-or-closed). Kill a browser during a write. Keep crash controls private.                                                                           |
+| 17             | 16 and 24                                                                          | Use the [signed-in trial route](./offline-game.md#the-online-game-in-flight-mode). Reopen in flight mode on the owner's iPhone and Android phone, lock, resume and reconnect for one payment.                             |
+| 21             | 8                                                                                  | Use [a copied account](./accounts.md#tests) in isolation. Complete two-factor sign-in and authorize one sale without the test signer.                                                                                     |
+| 22             | 9, 13, 16, 21 and 22a                                                              | Test map, start, fight, result, rewards, avatar, roster and shop in both builds. Test save controls only in the offline build. Test online sign-in and sign-out separately. Check the eight-hour summary through payment. |
 
-Keep step 3 open until the Safari trials pass on Mac and iPhone. Follow the
-[owner's exception for steps 7, 8 and 8a](./architecture.md#bring-the-game-into-vers).
-
-Use a winning fixture with a priced drop for both the 8a browser test and the owner's isolated
-Stickybeak link. Keep the sample defeat unchanged. Finish 8a only when the owner can play a
-disposable avatar at the link, disconnect mid-fight, see pending rewards, reconnect and sell the
-verified drop. Keep production sign-in unchanged and the test signer inside the isolated harness.
-
-Send the browser's calls through the web forwarder to the step 8 services. Disconnect before sending
-the close and show the close as unsent. After delivery, pause proof and show the close as stored but
-unpaid. Lose a delivery reply and a sale reply in separate runs. Keep the step 12 delivery checks.
+Follow the [step 3 gate and exception for 7, 8 and 8a](./architecture.md#bring-the-game-into-vers).
 
 In 21 use the existing forms and real account, feature and game calls for the copied-account sale.
 Use an unattached avatar. Session takeover grants no right to replace a game device. Leave device
@@ -235,6 +225,23 @@ after the restore drill.
 At each milestone, give the owner the revision and a link or steps to reproduce the result. List any
 limits, decisions that changed and code kept or removed. Review the integrated app together before
 [step 25](./switch.md#the-switch).
+
+### Step 8a
+
+Finish 8a only when the owner can play the browser harness journey through an isolated Stickybeak
+link with a disposable avatar. Keep production sign-in unchanged. Confine the test signer to the
+isolated harness. Use a winning fixture with a priced drop. Keep the sample defeat unchanged. Send
+browser calls through the web forwarder to the step 8 services.
+
+1. Disconnect mid-fight. When the fight ends, the page shows the close as unsent and rewards as
+   pending.
+2. Reconnect. The harness pauses proof after delivery. The page shows the close as stored but
+   unpaid.
+3. Once proof resumes and the drop is verified, sell it.
+
+In the harness, lose a delivery reply and a sale reply in separate runs. Repeat delivery and sale.
+Expect one XP grant, one drop and one payment. Restart the device on the retained memory store.
+Check that play resumes from the last save. Keep the step 12 delivery checks.
 
 ## Decisions
 
