@@ -35,8 +35,9 @@ test('it starts a fresh context on the live run after a takeover, the browser ce
 
   const fresh = await waitForLiveRun(freshPage, activityID);
 
-  // a call from the tab reaches the web server before the worker's flush, as the tab's own queries
-  // often do on a reconnect, and the worker must still hear of the takeover after it
+  // the tab calls the web server after the takeover, usually before the worker's next flush, as its
+  // own queries do on a reconnect, and the worker must still hear of the takeover after it; the
+  // proxy's unit tests pin this order, which the worker's flush timer leaves open here
   const tabCallSuperseded = await page.evaluate(async () => {
     const response = await fetch('/api/rpc/avatar/getAvatars', { method: 'POST' });
 
