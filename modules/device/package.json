@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./storage": "./src/store/index.ts",
-    "./examples": "./src/examples/create-observed-play-store.ts"
+    "./examples": "./src/examples/create-observed-play-store.ts",
+    "./examples/store": "./src/examples/collect-store-cases.ts"
   },
   "dependencies": {
     "@vers/canonical-json": "workspace:*",

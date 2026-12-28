@@ -127,6 +127,21 @@ function setupTest() {
     "export { openBrowserFiles } from '@vers/sqlite-browser';",
   );
 
+  const deviceText = readFileSync(join(root, 'modules/device/package.json'), 'utf8');
+
+  const device = z
+    .object({ exports: z.record(z.string(), z.string()) })
+    .parse(JSON.parse(deviceText));
+
+  writePackage('modules/device', 'device', device.exports);
+
+  writeFile(
+    'modules/device/src/examples/collect-store-cases.ts',
+    'export const collectStoreCases = 7;',
+  );
+
+  writeFile('modules/device/src/store/index.ts', 'export const createPlayStore = 8;');
+
   const runLint = async (path: string, source: string) => {
     const name = /^(?<package>(?:apps|modules)\/[^/]+)/u.exec(path)?.groups?.['package'];
 
@@ -315,6 +330,16 @@ test.each([
     "export { openBrowserFiles } from '@vers/sqlite-test/browser';",
     'testing/sqlite-test/src/browser.ts',
   ],
+  [
+    'apps/web/src/fight/open-store.ts',
+    "export { collectStoreCases } from '@vers/device/examples/store';",
+    'modules/device/src/examples/collect-store-cases.ts',
+  ],
+  [
+    'adapters/device-browser/src/open-browser-play-store.ts',
+    "export { collectStoreCases } from '@vers/device/examples/store';",
+    'modules/device/src/examples/collect-store-cases.ts',
+  ],
 ])('it refuses a production import from %s using %s', async (path, source, target) => {
   const ctx = setupTest();
 
@@ -374,6 +399,18 @@ test.each([
     '@vers/bleeding/ordinary',
     'fixture',
     'modules/simulation/bleeding/src/ordinary.ts',
+  ],
+  [
+    'testing/device-browser-test/src/browser/run-case.ts',
+    '@vers/device/examples/store',
+    'collectStoreCases',
+    'modules/device/src/examples/collect-store-cases.ts',
+  ],
+  [
+    'adapters/device-browser/src/open-browser-play-store.ts',
+    '@vers/device/storage',
+    'createPlayStore',
+    'modules/device/src/store/index.ts',
   ],
 ])('it allows %s to import %s', async (path, specifier, name, target) => {
   const ctx = setupTest();
