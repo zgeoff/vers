@@ -346,16 +346,16 @@ the write and a second opening before settlement.
 ### When the connection ends
 
 A browser store that closes stays closed. Every later write answers `cannot-save`, and every read
-fails. The store never opens itself again and never repeats a write.
+fails. The store never repeats a write.
 
-- `replaced`: another page is upgrading or deleting the database. The adapter closes at once, so the
-  other page doesn't wait. A write under way still finishes. Stop the device and ask the player to
-  reload, because an older build can't open the newer database.
-- `lost`: the browser ended the connection, such as when the player clears the site's data. A write
-  under way answers `cannot-save`, though it may have been saved. Never send that write again. Stop
-  the device, then open one new store under the [writer lock](./device.md#the-ports) with a fresh
-  sign-in, and go on from what it holds. When that store doesn't open or is lost too, ask the player
-  to reload.
+- When the reason is `replaced`, another page is upgrading or deleting the database. The adapter
+  closes at once, so the other page doesn't wait. A write under way still finishes. Stop the device
+  and ask the player to reload, because an older build can't open an upgraded database.
+- When the reason is `lost`, the browser ended the connection, such as when the player clears the
+  site's data. A write under way answers `cannot-save`, though it may have been saved. Never send
+  that write again. Stop the device, then open one new store under the
+  [writer lock](./device.md#the-ports) with a fresh sign-in, and go on from what it holds. When that
+  store doesn't open or is lost too, ask the player to reload.
 
 ### Opening saved play
 
@@ -388,10 +388,7 @@ adapters, and Playwright with real IndexedDB in Chromium, Firefox and WebKit. Co
 - a clock that goes back during a save: every time moves once;
 - steps read back after a reopen, sent ones included;
 - a full disk, which answers `cannot-save` and changes nothing;
-- the browser killed in mid-write, in Playwright's Chromium alone. Playwright gives a test no
-  process handle on a browser that keeps its profile, and the launcher that gets one is unproven in
-  Firefox and doesn't fit WebKit, which starts through a script of its own. Check both by hand
-  before players' data is saved there.
+- the browser killed in mid-write, in Playwright alone.
 
 Open a populated store and check each case:
 
