@@ -3,13 +3,15 @@ import { Button, Text } from '@vers/design-system';
 import type { Consent } from '@vers/ledger-contract';
 import { contract } from '@vers/shop/contract';
 import { ignoreRejection } from '@zgeoff/std';
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { P, isMatching } from 'ts-pattern';
+import { z } from 'zod';
 import { useFeature, useScreen } from '../../shared/use-feature';
 import { ShopView } from './shop-view';
 
 export function ShopPage() {
   const host = useScreen();
+  const slot = host.slot('shop');
   const [attempt, setAttempt] = useState(0);
 
   if (!host.connected) {
@@ -20,24 +22,23 @@ export function ShopPage() {
     setAttempt(attempt + 1);
   };
 
-  return <OpenShop key={attempt} handleCheck={handleCheck} />;
+  return <OpenShop slot={slot} key={attempt} handleCheck={handleCheck} />;
 }
 
-interface Offer {
-  itemID: string;
-  base: string;
-  price: number;
-}
+const pendingSale = z.strictObject({
+  offer: z.strictObject({
+    itemID: z.string().min(1),
+    base: z.string().min(1),
+    price: z.int().positive(),
+  }),
+  terms: z.string().optional(),
+  submitted: z.boolean().optional(),
+});
 
-interface Pending {
-  offer: Offer;
-  terms?: string;
-  submitted?: boolean;
-}
-
-const pending = new Map<string, Pending>();
+type Pending = z.infer<typeof pendingSale>;
 
 interface ShopProps {
+  slot: ReturnType<ReturnType<typeof useScreen>['slot']>;
   handleCheck: () => void;
 }
 
@@ -46,10 +47,22 @@ function OpenShop(props: ShopProps) {
   const shop = useFeature('shop', contract);
   const instance = useId();
   const scope = JSON.stringify([host.hostID, host.avatarID]);
+  const slot = props.slot;
+  const occupied = () => Boolean(slot.owner);
+  const owner = useMemo(() => Symbol('sale'), []);
+
+  useLayoutEffect(
+    () => () => {
+      slot.release(owner);
+    },
+    [slot, owner],
+  );
+
   const revised = useRef(false);
   const [message, setMessage] = useState('');
   const [waiting, setWaiting] = useState(false);
-  const [saved, setSaved] = useState(() => pending.get(scope));
+  const original = useMemo(() => slot.value, [slot]);
+  const [saved, setSaved] = useState(() => readPending(original, host.avatarID));
 
   const recovery = useQuery({
     queryKey: ['shop', scope, instance, 'receipt'],
@@ -62,22 +75,26 @@ function OpenShop(props: ShopProps) {
         throw new Error('Missing sale');
       }
 
+      if (occupied() || slot.value !== original) {
+        return { kind: 'unknown' } as const;
+      }
+
       const signal = context.signal;
 
       const result = await shop.sell({ itemID: saved.offer.itemID, yes: null });
 
       signal.throwIfAborted();
 
+      if (occupied() || slot.value !== original) {
+        return { kind: 'unknown' } as const;
+      }
+
       if (result.kind === 'needs-yes' && !writeQuote(saved, result.ask, host.avatarID)) {
         return { kind: 'unknown' } as const;
       }
 
-      if (
-        result.kind !== 'unknown' &&
-        result.kind !== 'needs-yes' &&
-        pending.get(scope) === saved
-      ) {
-        pending.delete(scope);
+      if (result.kind !== 'unknown' && result.kind !== 'needs-yes') {
+        slot.write(undefined);
       }
 
       return result;
@@ -141,81 +158,179 @@ function OpenShop(props: ShopProps) {
   }
 
   return (
-    <ShopView<Consent>
-      connected
-      avatarID={host.avatarID}
-      offers={offers}
-      sell={async (input) => {
-        const offer = offers.find((row) => row.itemID === input.itemID);
+    <>
+      <ShopView<Consent>
+        connected
+        avatarID={host.avatarID}
+        offers={offers}
+        sell={async (input) => {
+          const offer = offers.find((row) => row.itemID === input.itemID);
 
-        if (!offer) {
-          throw new Error('Missing offer');
-        }
+          if (!offer) {
+            throw new Error('Missing offer');
+          }
 
-        const sale: Pending = pending.get(scope) ?? { offer };
-
-        if (sale.offer.itemID !== input.itemID) {
-          return { kind: 'unknown' };
-        }
-
-        if (input.yes !== null) {
-          sale.submitted = true;
-        }
-
-        pending.set(scope, sale);
-
-        const answer = await shop.sell(input);
-
-        if (answer.kind === 'needs-yes') {
-          const previousTerms = sale.terms;
-
-          if (!writeQuote(sale, answer.ask, host.avatarID)) {
+          if (slot.owner !== owner) {
             return { kind: 'unknown' };
+          }
+
+          const sale: Pending =
+            renew && input.yes === null
+              ? { ...saved }
+              : (readPending(slot.value, host.avatarID) ?? { offer });
+
+          if (sale.offer.itemID !== input.itemID) {
+            return { kind: 'unknown' };
+          }
+
+          if (input.yes !== null) {
+            if (sale.terms === undefined || sale.terms === '') {
+              return { kind: 'unknown' };
+            }
+
+            sale.submitted = true;
+          }
+
+          slot.write(sale);
+
+          const answer = await shop.sell(input);
+
+          if (slot.owner !== owner || slot.value !== sale) {
+            return { kind: 'unknown' };
+          }
+
+          if (answer.kind === 'needs-yes') {
+            if (input.yes !== null) {
+              sale.submitted = false;
+
+              return writeQuote(sale, answer.ask, host.avatarID) ? answer : { kind: 'unknown' };
+            }
+
+            const previousTerms = sale.terms;
+
+            if (!writeQuote(sale, answer.ask, host.avatarID)) {
+              return { kind: 'unknown' };
+            }
+
+            if (
+              sale.offer.price !== offer.price ||
+              (previousTerms !== undefined && previousTerms !== sale.terms)
+            ) {
+              revised.current = true;
+
+              return { kind: 'unknown' };
+            }
+
+            sale.submitted = false;
+          }
+
+          return answer;
+        }}
+        receipt={receipt}
+        payWithYes={async (feature, call) => {
+          const expected = renew ? original : undefined;
+
+          if (!slot.claim(owner, expected)) {
+            return { kind: 'unknown' as const };
+          }
+
+          try {
+            return await host.payWithYes(feature, call);
+          } catch (error) {
+            slot.release(owner);
+            throw error;
+          }
+        }}
+        refresh={(kind, status) => {
+          if (slot.owner !== owner) {
+            setWaiting(true);
+
+            return;
+          }
+
+          slot.release(owner);
+
+          if (revised.current) {
+            props.handleCheck();
+
+            return;
           }
 
           if (
-            sale.offer.price !== offer.price ||
-            (previousTerms !== undefined && previousTerms !== sale.terms)
+            kind === 'unknown' ||
+            (kind === 'cancelled' && readPending(slot.value, host.avatarID)?.submitted === true)
           ) {
-            revised.current = true;
+            setWaiting(true);
 
-            return { kind: 'unknown' };
+            return;
           }
-        }
 
-        return answer;
-      }}
-      receipt={receipt}
-      payWithYes={host.payWithYes}
-      refresh={(kind, status) => {
-        if (revised.current) {
-          props.handleCheck();
+          setMessage(status);
 
-          return;
-        }
+          if (renew && kind === 'cancelled') {
+            slot.write(original);
 
-        if (
-          kind === 'unknown' ||
-          (kind === 'cancelled' && pending.get(scope)?.submitted === true)
-        ) {
-          setWaiting(true);
+            return;
+          }
 
-          return;
-        }
+          slot.write(undefined);
 
-        setMessage(status);
+          setSaved(undefined);
 
-        pending.delete(scope);
-
-        setSaved(undefined);
-
-        if (!renew) {
-          ignoreRejection(query.refetch(), 'The offers query reports errors to the boundary.');
-        }
-      }}
-      describe={describeSale}
-    />
+          if (!renew) {
+            ignoreRejection(query.refetch(), 'The offers query reports errors to the boundary.');
+          }
+        }}
+        describe={describeSale}
+      />
+      {renew && message && (
+        <Button type="button" onClick={props.handleCheck}>
+          Check sale
+        </Button>
+      )}
+    </>
   );
+}
+
+function readPending(value: unknown, avatarID: string): Pending | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const sale = pendingSale.parse(value);
+
+  if (sale.terms !== undefined) {
+    const schema = contract.sell['~orpc'].outputSchemas?.[0];
+
+    if (!(schema instanceof z.ZodType)) {
+      throw new TypeError('Missing sale schema');
+    }
+
+    const ask: unknown = JSON.parse(sale.terms);
+    const quote: unknown = schema.parse({ kind: 'needs-yes', ask });
+
+    if (
+      !isMatching(
+        {
+          kind: 'needs-yes',
+          ask: {
+            key: sale.offer.itemID,
+            moves: [
+              { from: { avatarID }, goods: { items: [sale.offer.itemID] } },
+              { to: { avatarID }, goods: { counts: [{ amount: sale.offer.price }] } },
+            ],
+          },
+        },
+        quote,
+      )
+    ) {
+      throw new Error('Invalid retained quote');
+    }
+  } else if (sale.submitted === true) {
+    throw new Error('Missing submitted terms');
+  }
+
+  return sale;
 }
 
 interface Quote {
@@ -233,8 +348,7 @@ function writeQuote(sale: Pending, ask: Quote, avatarID: string) {
     ask.key !== sale.offer.itemID ||
     ask.moves[0].goods.items[0] !== ask.key ||
     ask.moves[0].from.avatarID !== avatarID ||
-    ask.moves[1].to.avatarID !== avatarID ||
-    (sale.submitted === true && sale.terms !== terms)
+    ask.moves[1].to.avatarID !== avatarID
   ) {
     return false;
   }

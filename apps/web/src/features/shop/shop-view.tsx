@@ -53,8 +53,17 @@ function Offers<Yes>(props: OpenShop<Yes>) {
   }, []);
 
   const [busy, startTransition] = useTransition();
+  const restore = useRef<HTMLButtonElement | null>(null);
 
-  const sell = (itemID: string) => {
+  useLayoutEffect(() => {
+    if (!busy && restore.current) {
+      restore.current.focus();
+
+      restore.current = null;
+    }
+  }, [busy]);
+
+  const sell = (itemID: string, origin: HTMLButtonElement) => {
     if (busy) {
       return;
     }
@@ -88,6 +97,10 @@ function Offers<Yes>(props: OpenShop<Yes>) {
         .with({ kind: 'unknown' }, () => 'Sale pending. The result is still unknown.')
         .exhaustive();
 
+      if (answer.kind === 'cancelled' && origin.isConnected) {
+        restore.current = origin;
+      }
+
       setMessage(status);
 
       props.refresh(answer.kind, status);
@@ -112,8 +125,8 @@ function Offers<Yes>(props: OpenShop<Yes>) {
             type="button"
             disabled={busy}
             aria-label={`Sell ${offer.base}`}
-            onClick={() => {
-              sell(offer.itemID);
+            onClick={(event) => {
+              sell(offer.itemID, event.currentTarget);
             }}
           >
             Sell

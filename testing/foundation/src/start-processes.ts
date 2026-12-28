@@ -21,8 +21,9 @@ const hostname = '127.0.0.1';
 export async function startProcesses(
   onStarted: (child: Started) => void,
   routeReplay: (url: string) => string = (url) => url,
+  initialGeneration = 0,
 ) {
-  let generation = 0;
+  let generation = initialGeneration;
 
   const game = await createKeys();
   const accounts = await createKeys();
@@ -44,6 +45,9 @@ export async function startProcesses(
     },
     port: 0,
     gameKeys: [game.publicKey],
+  }).catch((error: unknown) => {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
   });
 
   const publicKeys = JSON.stringify({
@@ -117,23 +121,29 @@ export async function startProcesses(
 
     closed = true;
 
-    for (const reservation of reservations.values()) {
-      reservation.close();
-    }
+    const results = await Promise.allSettled([
+      ...[...reservations.values()].map((reservation) =>
+        Promise.resolve().then(() => {
+          reservation.close();
 
-    await Promise.all(
-      [...children.values()].map(async (child) => {
+          return true;
+        }),
+      ),
+      ...[...children.values()].map(async (child) => {
         if (child.exitCode === null && child.signalCode === null) {
           child.kill('SIGKILL');
         }
 
         await child.exited;
       }),
-    );
-
-    await signer.stop();
+      signer.stop(),
+    ]);
 
     rmSync(directory, { recursive: true, force: true });
+
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error('Preview cleanup failed');
+    }
   };
 
   const restart = async (service: Service) => {

@@ -213,6 +213,7 @@
     "ci:infra-record-applied": "bun scripts/src/bin/infra-record-applied.ts",
     "ci:infra-plan-check": "bun scripts/src/bin/infra-plan-check.ts",
     "ci:infra-step": "bun scripts/src/bin/infra-step.ts",
+    "ci:activity-smoke": "bun scripts/src/bin/check-activity-smoke.ts",
     "ci:install-e2e-browsers": "bun scripts/src/bin/install-e2e-browsers.ts",
     "ci:outdated-report": "bun scripts/src/bin/outdated-report.ts",
     "ci:run-e2e": "bun scripts/src/bin/run-e2e.ts",

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
-import type { FightFrame } from '../../src/fight/types';
+import type { FightFrame } from '../src/fight/types';
 
 const report = z.object({
   moments: z.array(z.unknown()).length(77),
@@ -138,7 +138,7 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
     });
   }, 'recordFrame' as const);
 
-  await page.goto(`${origin}/activity`);
+  await page.goto(`${origin}/activity?sample`);
   await page.getByText('Wave 1 of 5').waitFor();
   await page.reload();
   await page.getByText('Wave 1 of 5').waitFor();
@@ -253,12 +253,16 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
   assert.deepEqual(writes, []);
   assert.deepEqual(unexpected, []);
 
-  await expect(page).toHaveURL(`${origin}/activity`);
+  await expect(page).toHaveURL(`${origin}/activity?sample=true`);
+
+  await page.reload();
+
+  await expect(page.getByText('Wave 1 of 5')).toBeVisible();
 });
 
 test('stops on changed release bytes', async ({ page }) => {
   await page.route('**/rules.js', (route) => route.fulfill({ body: 'changed' }));
-  await page.goto('http://127.0.0.1:8080/activity');
+  await page.goto('http://127.0.0.1:8080/activity?sample');
 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect.poll(() => page.workers().length).toBe(0);
@@ -267,7 +271,7 @@ test('stops on changed release bytes', async ({ page }) => {
 
 test('restores landscape Activity after the first frame', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto('http://127.0.0.1:8080/activity');
+  await page.goto('http://127.0.0.1:8080/activity?sample');
 
   const dialog = page.getByRole('dialog');
 
@@ -319,7 +323,7 @@ test('restores each history entry once and respects scrolling while loading', as
   const activity = page.getByRole('link', { name: 'Activity' });
   const wave = page.getByText('Wave 1 of 5');
 
-  await page.goto('http://127.0.0.1:8080/activity');
+  await page.goto('http://127.0.0.1:8080/activity?sample');
   await wave.waitFor();
 
   await dialog.evaluate((element) => {
@@ -374,6 +378,10 @@ test('restores each history entry once and respects scrolling while loading', as
 
   await page.keyboard.press('Escape');
   await activity.click();
+
+  await expect(page).toHaveURL(/activity\?sample=true$/u);
+
+  await page.reload();
   await wave.waitFor();
 
   await expect(dialog).toHaveJSProperty('scrollTop', 0);

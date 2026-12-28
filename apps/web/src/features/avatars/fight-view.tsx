@@ -1,7 +1,14 @@
 import { Heading, Text } from '@vers/design-system';
-import type { FightFrame } from '../fight/types';
-import { LifeReadout } from './life-readout';
-import { MissionHeader } from './mission-header';
+import { LifeReadout } from '../../shared/life-readout';
+import { MissionHeader } from '../../shared/mission-header';
+
+export interface FightFrame {
+  readonly atMs: number;
+  readonly wave: number;
+  readonly waves: number;
+  readonly end: string;
+  readonly fighters: ReadonlyArray<{ id: string; lifeMilli: number; maxLifeMilli: number }>;
+}
 
 export function FightView(props: Readonly<{ frame: FightFrame }>) {
   const frame = props.frame;

@@ -15,7 +15,26 @@ interface RequestInput {
   input: unknown;
 }
 
+export function createFeatureMemory() {
+  const slots = new Map<string, ReturnType<typeof createSlot>>();
+
+  return (hostID: string, avatarID: string, feature: string) => {
+    const key = JSON.stringify([hostID, avatarID, feature]);
+    let slot = slots.get(key);
+
+    if (!slot) {
+      slot = createSlot();
+
+      slots.set(key, slot);
+    }
+
+    return slot;
+  };
+}
+
 interface Host {
+  readonly retained?: ReturnType<typeof createFeatureMemory>;
+
   // A host keeps this across remounts and changes it on account switch.
   readonly hostID: string;
   readonly avatarID: string;
@@ -28,17 +47,35 @@ interface Host {
   ) => Promise<Exclude<Answer, { readonly kind: 'needs-yes' }> | { readonly kind: 'cancelled' }>;
 }
 
-const ScreenContext = createContext<Host | null>(null);
+type Screen = Omit<Host, 'retained'> & {
+  readonly slot: (feature: string) => ReturnType<typeof createSlot>;
+};
+
+const ScreenContext = createContext<Screen | null>(null);
 
 interface ScreenProps {
   value: Host;
   children: ReactNode;
 }
 
+const defaultMemory = createFeatureMemory();
+
 export function ScreenProvider(props: ScreenProps) {
   const key = JSON.stringify([props.value.hostID, props.value.avatarID]);
 
-  return createElement(ScreenContext.Provider, { key, value: props.value }, props.children);
+  const value = useMemo(() => {
+    const { retained = defaultMemory, ...host } = props.value;
+
+    return {
+      ...host,
+      get connected() {
+        return props.value.connected;
+      },
+      slot: (feature: string) => retained(host.hostID, host.avatarID, feature),
+    };
+  }, [props.value]);
+
+  return createElement(ScreenContext.Provider, { key, value }, props.children);
 }
 
 export function useScreen() {
@@ -131,4 +168,35 @@ export function useFeature(feature: string, contract: Contract) {
       ),
     [contract, feature, host],
   );
+}
+
+function createSlot() {
+  let value: unknown;
+  let owner: symbol | undefined;
+
+  return {
+    get value() {
+      return value;
+    },
+    get owner() {
+      return owner;
+    },
+    write(next: unknown) {
+      value = next;
+    },
+    claim(token: symbol, expected: unknown) {
+      if (owner || value !== expected) {
+        return false;
+      }
+
+      owner = token;
+
+      return true;
+    },
+    release(token: symbol) {
+      if (owner === token) {
+        owner = undefined;
+      }
+    },
+  };
 }

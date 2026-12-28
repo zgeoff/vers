@@ -26,7 +26,7 @@ services:
           }
           console.warn('Hosted preview publishing on all IPv4 interfaces at port 8080.');
         }
-        await import('./serve-fight-preview.ts');
+        await import('./testing/foundation/src/bin/activity-entry.ts');
     environment:
       PREVIEW_PROJECT:
         ${PREVIEW_URL:+${PREVIEW_COMMIT:+${COMPOSE_PROJECT_NAME:?Missing project name}}}
