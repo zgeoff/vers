@@ -298,7 +298,7 @@ moves of one answer happen in their order.
    tests.
    - The step ends when a fight cut at random moments ends the same, and the bleeding example ends
      differently without bleeding.
-   - Keep both limits from the [Fly measurements](#fight-times-on-fly).
+   - Keep both limits based on the [Fly measurements](#fight-times-on-fly).
 3. **Go on to [the rules file](./rules-versions.md#build-steps),** which gives the engine its list
    of effects.
 
@@ -327,8 +327,9 @@ moves of one answer happen in their order.
 
 ### Fight times on Fly
 
-Both medians met the [seven-second budget](./proving.md#designers-calls-and-assumptions) on the
-intended replay Machine size. If a stage at either limit takes longer, lower that limit.
+On the planned replay Machine size, both median fight times were under the
+[seven-second budget](./proving.md#designers-calls-and-assumptions). If a stage at either limit
+takes more than seven seconds, lower the limit it reached.
 
 | Limit reached           | Effects | Median     | Interquartile range |
 | ----------------------- | ------- | ---------- | ------------------- |

@@ -12,8 +12,9 @@ app through settlement, offline play and [the switch](./switch.md). Build the pr
 of storage and the hardware trials.
 
 Start the ledger in step 7 after the [Fly trials](./sqlite.md#fly-volume) in step 3. Keep step 3
-open for Safari on Mac and iPhone. The owner authorized steps 7, 8 and 8a while those trials are
-pending. Stop affected work if measurements contradict the design.
+open until the Safari trials pass on both Mac and iPhone. The owner authorized steps 7, 8 and 8a
+while the Safari trials are pending. If a trial result contradicts the design, stop work that
+depends on that part of the design.
 
 For each affected player flow, use its design to compare the current and replacement behaviour and
 tests. Keep existing player decisions. Identify the requirement behind each change and any effect on
@@ -317,7 +318,7 @@ what players can lose.
 - **An offline save can be wiped until the owner says that avatars are kept.** Say so on the page of
   the first public offline game. From then on, migrations read every old save.
 - **Assumes the parts work together.** Test Safari, two tabs, a real volume and a restore in the
-  build order's step 3. If one fails, correct this page.
+  build order's step 3. If a trial fails, correct this page.
 - **Assumes that one file is enough.** The figure for saves is from one PC. Step 3 measures a
   volume.
 
