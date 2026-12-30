@@ -316,12 +316,11 @@ For [step 6 of the rebuild](https://github.com/zgeoff/vers/issues/1921), build t
 from the final commit and require matching SHA-256 hashes. Check the same file against the recording
 in every runtime below.
 
-| Where                                                       | When                                         |
-| ----------------------------------------------------------- | -------------------------------------------- |
-| Bun and a compiled executable that uses the replay module   | Every PR and release                         |
-| Chromium, Firefox and WebKit, inside a worker               | Every PR that changes the file or its inputs |
-| A bare engine with only `TextEncoder` added                 | Every PR that changes the file or its inputs |
-| Hermes 0.13.0 and the Hermes version pinned by React Native | Every PR that changes the file or its inputs |
+| Where                                                     | When                                         |
+| --------------------------------------------------------- | -------------------------------------------- |
+| Bun and a compiled executable that uses the replay module | Every PR and release                         |
+| Chromium, Firefox and WebKit, inside a worker             | Every PR that changes the file or its inputs |
+| A bare engine with only `TextEncoder` added               | Every PR that changes the file or its inputs |
 
 - The compiled executable passes the file's SHA-256 and byte-identical UTF-8 source to
   `readReplayRules` and plays the 19 recorded chains through `createChainPlayer`.
@@ -390,9 +389,9 @@ in every runtime below.
   across Bun, a compiled binary and the workers of Chromium, Firefox and Playwright's WebKit. Step 2
   checks drops and map nodes there too. If a place gives different results, find the operation that
   causes them, ban it in the lint rule that guards the engine's arithmetic, and use another.
-- **Assumes** both Hermes runtimes match Bun after lowering the syntax and supplying the missing
-  built-ins. Run the [runtime checks](../../runbooks/rules-file.md) on the final commit and require
-  matching results before shipping an app on Hermes.
+- **An app that runs fights on a new engine first passes the comparison there.** Add the engine to
+  the [runtime checks](../../runbooks/rules-file.md), or its fights could replay differently on the
+  server and pay nothing.
 
 ## Accepted risks
 
@@ -404,7 +403,7 @@ in every runtime below.
 
 ## Builder decides
 
-- The bucket's provider and address, and how CI gets its Hermes and bare engines.
+- The bucket's provider and address, and how CI gets its bare engine.
 - How the build finds the versions that still take entries.
 - The names of the CI jobs.
 

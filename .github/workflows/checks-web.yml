@@ -74,25 +74,11 @@ jobs:
       - name: Create a private browser home
         run: mkdir -m 700 /tmp/rules-home
 
-      - name: Download the Hermes 0.13.0 Linux release
-        run:
-          curl -fsSL --max-time 45
-          https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz -o
-          /tmp/rules-home/old.tar.gz
-
-      - name: Check the archive before extracting it
-        run: sha256sum -c testing/rules-file/hermes-013.sha256
-
-      - name: Extract the runtime
-        run: tar -xzf /tmp/rules-home/old.tar.gz -C /tmp/rules-home ./hermes
-
-      - name: Compare the three workers and Hermes 0.13.0 with Bun
+      - name: Compare the three browser workers with Bun
         timeout-minutes: 2
         env:
           RULES_BROWSER_HOME: /tmp/rules-home
-          HERMES_013: /tmp/rules-home/hermes
-          HERMES_013_ARCHIVE: /tmp/rules-home/old.tar.gz
-        run: bun run rules:check chromium firefox webkit hermes-013
+        run: bun run rules:check chromium firefox webkit
 
   checks-web:
     runs-on: ubuntu-latest

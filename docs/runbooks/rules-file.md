@@ -1,21 +1,13 @@
 # Check the rules file
 
 Use a clean cloud checkout and the Bun version in `.bun-version`. From the root, run
-`bun install --frozen-lockfile`, then `bun run rules:portable`. To check both Hermes runtimes, use
-Linux x86-64 with GNU tar, xz and coreutils. Set `runtime` to the directory with both archives.
+`bun install --frozen-lockfile`, then `bun run rules:portable`. With all three Playwright browsers
+and Node installed, run `bun run rules:check` for the full set. A missing runtime or a different
+result fails the check.
 
-```sh
-set -eu
-export HERMES_013_ARCHIVE="$runtime/old.tar.gz" HERMES_013="$runtime/old/hermes"
-export HERMES_V1_ARCHIVE="$runtime/hermes-v260318099.0.9-linux-x64.tar.xz"
-echo "aead6eb0b8f563bb022354352eae32dad96c933330b6c1941b6db17674ca68ae  $HERMES_013_ARCHIVE" | sha256sum -c -
-mkdir -p "$runtime/old"
-tar -xzf "$HERMES_013_ARCHIVE" -C "$runtime/old" ./hermes
-timeout 120s bun run rules:check hermes-013 hermes-v1
-```
-
-With all three Playwright browsers and Node installed, run `bun run rules:check` in the same shell
-for the full set. A missing pin, missing runtime or different result fails the check.
+Before an app runs fights on an engine that isn't in the set, add the engine to
+[the matrix](../../testing/rules-file/src/run-matrix.ts) and compare the recorded fights there.
+Otherwise its fights could replay differently on the server and pay nothing.
 
 ## Compare the results
 
@@ -36,11 +28,6 @@ refusals, fingerprints and final states together.
 - `chromium`, `firefox` and `webkit` each import the unchanged bytes in a module worker. For a
   separate check with installed Chrome, set `RULES_CHROME` to its executable and run
   `bun run rules:check chromium`.
-- `hermes-013` and `hermes-v1` each verify the module bytes against the file name. Both CLIs take
-  scripts. The repository's TypeScript compiler lowers the module and the fixture runner separately
-  to ES2015 CommonJS. The host wraps each in its own function and supplies a UTF-8 `TextEncoder`
-  and, when absent, `Object.hasOwn`. Each CLI executes the resulting script and prints the results.
-  Pass `-Xes6-class` to the old CLI to enable classes. The original module stays intact.
 
 ## Load a version from disk
 
@@ -110,32 +97,12 @@ recording. Run the contract tests for the [disk adapter and fake](#load-a-versio
    and bare engine results against the recording. Both pull requests and main use
    `RULES_BASE=HEAD^1` to compare the compiler's type inventory and the previous saved states. The
    first file has no earlier recording.
-2. Check `rules-runtimes` in the same workflow. It runs all three workers and Hermes 0.13.0 in
-   parallel with `checks-web` on every pull request and main run.
-3. Until CI has a Hermes V1 distribution, run the Hermes command above in the cloud on the reviewed
-   commit with the verified binaries. Before merging, confirm that the commit and module hash match
-   across runners.
-4. Record the cold build time separately from replay. Reuse only binaries from the checked
-   distributions. Keep the two-minute test budget. If a runtime is unavailable or the checks exceed
-   the budget, report the missing proof and hold the merge.
+2. Check `rules-runtimes` in the same workflow. It runs all three workers in parallel with
+   `checks-web` on every pull request and main run. Before merging, confirm that the module hash
+   matches across runners.
+3. Record the cold build time separately from replay. Keep the two-minute test budget. If a runtime
+   is unavailable or the checks exceed the budget, report the missing proof and hold the merge.
 
 From step 8 onward, check that CI starts the compiled replay service at its normal entry point on
 every pull request and release. Verify the
 [chain, mismatch and retry cases](../design/avatar-chain/rules-versions.md#build-steps).
-
-## Linux distributions
-
-Unpack
-[Hermes 0.13.0](https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz)
-under `old`. The published CLI prints `0.12.0`. The check requires HBC 96 and executable SHA-256
-`ae13b09993b46ae44d85880cc2adebf76290adb52ee0f7fad9f0dde270a2eb08`. Record both CLI versions and the
-module hash with the result.
-
-For React Native 0.89.1, use the reviewed [Linux build of Hermes V1](./hermes-runtime.md). Compare
-the [consumer pins](../../testing/rules-file/src/runtime/run-hermes.ts) with `archiveSHA256` and
-`runtimeSHA256` in the [build record](../../scripts/hermes/outputs.json). Verify both hashes even on
-cache hits. Use the embedded manifest for reference only.
-
-Before adding V1 to CI, check the approved asset from an empty cache on the reviewed commit. Time
-both downloads, verification, extraction and replay together. Require the whole run to finish within
-120 seconds. Keep publishing separate from the pull request jobs.

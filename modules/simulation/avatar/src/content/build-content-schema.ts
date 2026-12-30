@@ -33,7 +33,7 @@ export function buildContentSchema(
   ]);
 
   const poolEntry = z.strictObject({ archetypeID: id, weight: buildRange(1, 2 ** 32) });
-  const pool = z.strictObject({ id, entries: buildNonemptyList(poolEntry) });
+  const pool = z.strictObject({ id, entries: z.tuple([poolEntry], poolEntry) });
 
   const skill = z.strictObject({
     id: id.check(z.refine((value) => value !== 'none')),
@@ -67,7 +67,7 @@ export function buildContentSchema(
   const encounter = z.strictObject({
     contentVersion: title,
     archetypes: z.array(enemy),
-    pools: buildNonemptyList(pool),
+    pools: z.tuple([pool], pool),
     tuning: z.strictObject({
       waveCountMin: waveCount,
       waveCountMax: waveCount,
@@ -138,16 +138,6 @@ export function buildContentSchema(
 
 function buildRange(low: number, high = Number.MAX_SAFE_INTEGER) {
   return z.int().check(z.minimum(low), z.maximum(high));
-}
-
-// Hermes 0.13 treats the rest schema of a Zod Mini tuple as options.
-function buildNonemptyList<T extends z.ZodMiniType>(item: T) {
-  type Value = z.output<T>;
-
-  return z.pipe(
-    z.array(item),
-    z.custom<[Value, ...Array<Value>], Array<Value>>((values) => values.length > 0),
-  );
 }
 
 function isUnique(values: ReadonlyArray<string>) {
