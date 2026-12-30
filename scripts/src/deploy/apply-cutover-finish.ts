@@ -3,8 +3,8 @@ import { runFlyctl } from '../utils/run-flyctl';
 import { applyMachineSweepActions } from './apply-machine-sweep-actions';
 import type { MachineSweepTarget } from './types';
 
-const UNCORDON_RETRIES = 4;
-const UNCORDON_DELAY_MS = 3000;
+// flyctl's own bluegreen waits this long between cordoning blue and stopping it
+const DRAIN_MS = 10_000;
 
 interface CutoverFinish {
   readonly green: ReadonlyArray<string>;
@@ -12,16 +12,31 @@ interface CutoverFinish {
 }
 
 export async function applyCutoverFinish(app: string, finish: CutoverFinish): Promise<void> {
-  // Fly reports no cordon state, so green is uncordoned whether or not flyctl got that far: a
-  // destroyed blue fleet beside a cordoned green one would leave nothing routable
+  // Fly reports no cordon state, so both moves run whether or not flyctl got that far: blue is
+  // destroyed only once green takes requests and blue takes none
   for (const id of finish.green) {
     console.log(`uncordoning green machine ${id}`);
 
-    await pRetry(() => runFlyctl(['machine', 'uncordon', id, '-a', app]), {
-      minTimeout: UNCORDON_DELAY_MS,
-      retries: UNCORDON_RETRIES,
-    });
+    await writeRouting(app, id, 'uncordon');
   }
 
+  for (const machine of finish.blue) {
+    console.log(`cordoning blue machine ${machine.id}`);
+
+    await writeRouting(app, machine.id, 'cordon');
+  }
+
+  await Bun.sleep(DRAIN_MS);
+
   await applyMachineSweepActions(app, finish.blue);
+}
+
+const ROUTING_RETRIES = 4;
+const ROUTING_DELAY_MS = 3000;
+
+async function writeRouting(app: string, id: string, move: 'cordon' | 'uncordon'): Promise<void> {
+  await pRetry(() => runFlyctl(['machine', move, id, '-a', app]), {
+    minTimeout: ROUTING_DELAY_MS,
+    retries: ROUTING_RETRIES,
+  });
 }

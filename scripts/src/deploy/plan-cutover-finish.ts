@@ -10,8 +10,9 @@ export type CutoverFinishPlan =
       readonly blue: ReadonlyArray<MachineSweepTarget>;
     };
 
-// the states the proxy's autostop leaves an idle machine in, which say nothing about its health
-const IDLE_STATES: ReadonlySet<string> = new Set(['stopped', 'suspended']);
+// only autostop suspends a machine, so a suspended one was idle, not failing; a stopped one may
+// have crashed on start, and holds recovery back
+const IDLE_STATES: ReadonlySet<string> = new Set(['suspended']);
 
 // flyctl's bluegreen marks the green machines ready only once every one passes its checks, then
 // uncordons them and cordons and stops the blue ones; a Fly API error during those steps fails

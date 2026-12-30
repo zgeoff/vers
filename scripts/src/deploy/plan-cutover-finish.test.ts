@@ -37,10 +37,7 @@ test('it uncordons green and destroys the blue machines that a failed stop left 
   });
 });
 
-test.each([
-  { name: 'suspended', state: 'suspended' },
-  { name: 'stopped', state: 'stopped' },
-])('it finishes the cutover when autostop left a green machine $name', (row) => {
+test('it finishes the cutover when autostop suspended a green machine', () => {
   const machines = [
     {
       checks: [{ name: 'http', status: 'passing' }],
@@ -49,7 +46,7 @@ test.each([
       image: 'img-new',
       state: 'started',
     },
-    { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: row.state },
+    { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: 'suspended' },
     {
       checks: [{ name: 'http', status: 'passing' }],
       gitSHA: 'shaOLD',
@@ -157,6 +154,26 @@ test.each([
         state: 'started',
       },
       { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: 'created' },
+      {
+        checks: [{ name: 'http', status: 'passing' }],
+        gitSHA: 'shaOLD',
+        id: 'b1',
+        image: 'img-old',
+        state: 'started',
+      },
+    ],
+  },
+  {
+    name: 'a green machine is stopped',
+    machines: [
+      {
+        checks: [{ name: 'http', status: 'passing' }],
+        gitSHA: 'shaNEW',
+        id: 'g1',
+        image: 'img-new',
+        state: 'started',
+      },
+      { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: 'stopped' },
       {
         checks: [{ name: 'http', status: 'passing' }],
         gitSHA: 'shaOLD',
