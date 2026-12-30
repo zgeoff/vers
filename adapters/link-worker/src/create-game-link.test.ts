@@ -214,6 +214,33 @@ test('it serves a second features port with the same account', async () => {
   });
 });
 
+test('it closes the port of a features worker once another takes its place', async () => {
+  const ctx = setupTest();
+
+  const next = new MessageChannel();
+
+  const closed = Promise.withResolvers<string>();
+
+  onTestFinished(() => {
+    next.port1.close();
+  });
+
+  ctx.featuresPort.addEventListener('close', () => {
+    closed.resolve('closed');
+  });
+
+  await ctx.link.open(buildMockGameCalls());
+
+  await openGamePeer(ctx.featuresPort);
+
+  ctx.pagePort.postMessage({ kind: 'features-port' }, [next.port2]);
+
+  const peer = await openGamePeer(next.port1);
+  const outcome = await closed.promise;
+
+  expect([outcome, peer.accountID]).toStrictEqual(['closed', 'saved-account']);
+});
+
 test('it carries ledger calls for the feature and avatar that opened them', async () => {
   const ctx = setupTest();
 

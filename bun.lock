@@ -88,6 +88,7 @@
       "name": "@vers/link-worker",
       "dependencies": {
         "@vers/caller": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {

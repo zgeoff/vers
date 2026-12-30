@@ -1,4 +1,5 @@
 import type { Link } from '@vers/caller';
+import { ignoreRejection } from '@zgeoff/std';
 import { z } from 'zod';
 import { pagePlayer } from './page-player';
 import { PortRefusalError } from './ports/port-refusal-error';
@@ -63,8 +64,16 @@ export function createGameLink(parts: GameLinkParts): Link<unknown> {
         callPlayer(calls.players, player, name, args[0]),
       );
 
-      const serving = [page];
+      const serving = new Set([page]);
+
+      let features: typeof page | undefined;
       let stopping = false;
+
+      const retire = async (served: typeof page) => {
+        await served.stop();
+
+        serving.delete(served);
+      };
 
       const serveFeatures = (port: MessagePort) => {
         if (stopping) {
@@ -73,11 +82,15 @@ export function createGameLink(parts: GameLinkParts): Link<unknown> {
           return;
         }
 
-        const features = servePortCalls(port, (name, args) =>
+        if (features) {
+          ignoreRejection(retire(features), 'the port answers each failed call itself');
+        }
+
+        features = servePortCalls(port, (name, args) =>
           callService(calls.services, [name, ...args]),
         );
 
-        serving.push(features);
+        serving.add(features);
         port.postMessage({ kind: 'account', accountID: player.accountID } satisfies AccountMessage);
       };
 
@@ -93,7 +106,7 @@ export function createGameLink(parts: GameLinkParts): Link<unknown> {
         stop: async () => {
           stopping = true;
 
-          await Promise.all(serving.map((served) => served.stop()));
+          await Promise.all([...serving].map((served) => served.stop()));
         },
       });
     },

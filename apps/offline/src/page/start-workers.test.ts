@@ -141,6 +141,42 @@ test('it is ready with the game alone when the features worker fails to start', 
   });
 });
 
+test('it is ready with the game alone when the browser refuses the features worker, and tries again', async () => {
+  const ctx = setupTest();
+  const refusals = ['blocked'];
+
+  const ready = startWorkers((service) => {
+    const refusal = service === 'features' ? refusals.pop() : undefined;
+
+    if (refusal !== undefined) {
+      throw new Error(refusal);
+    }
+
+    return ctx.openWorker(service);
+  }, ctx.recordStates);
+
+  await ctx.answer('game');
+
+  await ready;
+
+  jest.advanceTimersByTime(10_000);
+
+  await ctx.answer('game');
+  await ctx.answer('features');
+
+  expect({ log: ctx.log, seen: ctx.seen }).toStrictEqual({
+    log: ['open game', 'open features'],
+    seen: [
+      {
+        game: { kind: 'starting', why: null },
+        features: { kind: 'failed', why: 'blocked' },
+      },
+      { game: { kind: 'ready', why: null }, features: { kind: 'failed', why: 'blocked' } },
+      { game: { kind: 'ready', why: null }, features: { kind: 'ready', why: null } },
+    ],
+  });
+});
+
 test('it reports no reason when a worker script fails to load', async () => {
   const ctx = setupTest();
 

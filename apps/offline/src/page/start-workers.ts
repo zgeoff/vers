@@ -107,9 +107,17 @@ export function startWorkers(
   const connectFeatures = () => {
     const peers = new MessageChannel();
 
-    game.port.postMessage({ kind: 'features-port' }, [peers.port1]);
+    try {
+      const opened = connect('features', [peers.port2]);
 
-    return connect('features', [peers.port2]);
+      game.port.postMessage({ kind: 'features-port' }, [peers.port1]);
+
+      return opened;
+    } catch (error) {
+      report('features', { kind: 'failed', why: error instanceof Error ? error.message : null });
+
+      return null;
+    }
   };
 
   let features = connectFeatures();
@@ -119,8 +127,7 @@ export function startWorkers(
     waiting.features = true;
 
     game.port.postMessage({ kind: 'health' });
-    features.port.postMessage({ kind: 'health' });
-
+    features?.port.postMessage({ kind: 'health' });
     timer = setTimeout(reportSilentGame, healthDelayMs);
   };
 
@@ -135,8 +142,7 @@ export function startWorkers(
       report('features', { kind: 'silent', why: null });
     }
 
-    features.end();
-
+    features?.end();
     features = connectFeatures();
 
     askBoth();
