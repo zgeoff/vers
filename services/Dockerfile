@@ -4,7 +4,7 @@ FROM oven/bun:${BUN_VERSION}-slim AS base
 
 WORKDIR /app
 
-# --- prune the workspace down to what @vers/service-${SERVICE} needs ---
+# --- prune the workspace down to what the service's package needs ---
 FROM base AS pruner
 
 # the service's folder under services/, which each app's fly.toml and compose service set
@@ -17,7 +17,7 @@ COPY . .
 RUN --mount=type=cache,target=/root/.bun/install/cache \
   test -n "$SERVICE" && \
   bun add --global "turbo@$(bun -p "require('./package.json').workspaces.catalog.turbo")" && \
-  turbo prune "@vers/service-${SERVICE}" --docker
+  turbo prune "$(bun -p "require('./services/${SERVICE}/package.json').name")" --docker
 
 # --- compile the service's entrypoints to self-contained executables ---
 # the full dependency set is needed here: `bun build --compile` inlines every JS
@@ -35,7 +35,8 @@ ARG SIM_ENGINE_HASH
 COPY --from=pruner /app/out/json/ .
 
 RUN --mount=type=cache,target=/root/.bun/install/cache \
-  bun install --frozen-lockfile --filter="@vers/service-${SERVICE}"
+  bun install --frozen-lockfile \
+    --filter="$(bun -p "require('./services/${SERVICE}/package.json').name")"
 
 COPY --from=pruner /app/out/full/ .
 
