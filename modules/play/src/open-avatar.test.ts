@@ -119,7 +119,7 @@ function setupTest() {
       previousID: start.id,
     });
 
-    const entries = ends ? [start, close] : [start];
+    const played = ends ? [start, close] : [start];
 
     const reply = deliver(
       tx,
@@ -129,7 +129,7 @@ function setupTest() {
         deviceID,
         historyID,
         afterID: opened.lastStoredID,
-        links: entries.map((entry) => ({ kind: 'entry', entry })),
+        links: played.map((entry) => ({ kind: 'entry', entry })),
         plan: null,
       },
       ports,
@@ -152,8 +152,20 @@ function setupTest() {
     .orderBy('id');
 
   const listHistories = (tx: Tx) => tx.all(histories);
+  const entries = play.selectFrom('play_entries').selectAll().orderBy('id');
+  const listEntries = (tx: Tx) => tx.all(entries);
 
-  return { withGame, signIn, take, open, create, playFight, copyDetached, listHistories };
+  return {
+    withGame,
+    signIn,
+    take,
+    open,
+    create,
+    playFight,
+    copyDetached,
+    listHistories,
+    listEntries,
+  };
 }
 
 test('it continues each played avatar after its last entry when a device takes a detached copy', () => {
@@ -165,7 +177,11 @@ test('it continues each played avatar after its last entry when a device takes a
 
     ctx.signIn(tx, 'laptop');
 
-    return { unplayed, played: played.map((id) => ctx.playFight(tx, 'laptop', id, true)) };
+    return {
+      unplayed,
+      played: played.map((id) => ctx.playFight(tx, 'laptop', id, true)),
+      entries: ctx.listEntries(tx),
+    };
   });
 
   ctx.copyDetached('source.db', 'copy.db');
@@ -175,8 +191,11 @@ test('it continues each played avatar after its last entry when a device takes a
     ended: ctx.listHistories(tx).filter((row) => row.end_reason !== null),
     played: source.played.map((avatar) => ctx.open(tx, 'phone', avatar.id)),
     unplayed: ctx.open(tx, 'phone', source.unplayed),
+    entries: ctx.listEntries(tx),
   }));
 
+  expect(result.entries).toHaveLength(4);
+  expect(result.entries).toStrictEqual(source.entries);
   expect(result.answer).toStrictEqual({ kind: 'taken', timeLeftMs: null, restoredToMs: null });
 
   expect(result.ended).toStrictEqual(

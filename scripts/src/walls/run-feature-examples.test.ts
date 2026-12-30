@@ -61,7 +61,7 @@ test('it plays a planted example in order against a fresh avatar', async () => {
   ]}]`,
   );
 
-  const inventory = await readFeatures([folder], new Map([[folder, 1]]));
+  const inventory = await readFeatures([folder]);
   const source = await readFeatureExamples(folder);
 
   const rows = new Map<string, number>();

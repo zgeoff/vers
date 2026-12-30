@@ -160,9 +160,6 @@ record to select the build that opens the save, even after a service worker chan
   node starts and time already charged. Clear the open stage in the settled core and its open entry
   pointer. Drop the stage's steps. Set the last link and its time from the last retained entry.
   Correct the link and unpaid byte counts. Never rewrite a hashed entry.
-- In the transaction that makes the avatars idle, clear `device_id` in the copy's `play_writers` row
-  so that [Load's takeover](./change-device.md#build-steps) can attach a fresh device. Keep both
-  sign-in numbers.
 - For an omitted stage, keep the avatar and last retained entry ID in the game's own tables. After
   replaying that entry, clear the stage before the next entry. No close, partial payment or report
   follows from the omission. Keep each such mark once across further downloads and conversions, as
