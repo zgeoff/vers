@@ -43,13 +43,14 @@ COPY --from=pruner /app/out/full/ .
 WORKDIR /app/services/${SERVICE}
 
 # each entrypoint a service has becomes the binary its fly.toml and scheduled machines run:
-# serve.ts the server, drain.ts the scheduled replay drain, serve-provider.ts the per-version
+# serve.ts or main.ts the server, server-file.ts the program that copies and restores the service's
+# SQLite file, drain.ts the scheduled replay drain, serve-provider.ts the per-version
 # replay provider, and sweep.ts the scheduled email sweep. musl matches the alpine runtime below.
 # --development keeps the message on each failed invariant: a production build drops it. It also
 # replaces each `process.env.NODE_ENV` with "development", so code that needs the run's own value
 # reads `globalThis.process.env.NODE_ENV`.
 RUN mkdir /tmp/bin && \
-  for entry in serve:server drain:drain serve-provider:provider sweep:sweep; do \
+  for entry in serve:server main:server server-file:server-file drain:drain serve-provider:provider sweep:sweep; do \
     source="src/${entry%%:*}.ts"; \
     if [ -f "$source" ]; then \
       bun build "$source" --compile --development --target=bun-linux-x64-musl \
@@ -59,7 +60,7 @@ RUN mkdir /tmp/bin && \
   done
 
 # --- runtime: the binaries on alpine (busybox shell kept for `fly ssh console`) ---
-FROM alpine:3.25
+FROM alpine:3.25 AS runtime
 
 # bun's musl binaries link against libgcc and libstdc++
 RUN apk add --no-cache libgcc libstdc++
@@ -68,7 +69,21 @@ COPY --from=builder /tmp/bin/ /usr/local/bin/
 
 ENV NODE_ENV="production"
 
-USER nobody
 EXPOSE 3000
+
+# --- a service that holds a SQLite file, built with `--target with-file` ---
+FROM runtime AS with-file
+
+COPY --from=litestream/litestream:0.5.21@sha256:6b1f965e3f8d6bc6b8b6664f956526b340e10b5f7ae04dc2b51c9cbce097d1a1 \
+  /usr/local/bin/litestream /usr/local/bin/litestream
+COPY adapters/file-copies-litestream/litestream.yml /etc/litestream.yml
+
+# it starts as root to hand the mounted volume to nobody, then runs everything as nobody
+CMD ["server-file", "start"]
+
+# --- any other service, and the default target ---
+FROM runtime AS plain
+
+USER nobody
 
 CMD ["server"]

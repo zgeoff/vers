@@ -186,6 +186,10 @@ jobs:
       - name: Start Test Database
         run: bun run pg:test-container:start
 
+      # the tests of the servers' file copies run the program that the service images ship
+      - name: Install Litestream
+        run: bun run litestream:install
+
       - name: Unit Tests
         run:
           bun run test --concurrency=4 -- --reporter=junit --reporter-outfile=test-report.junit.xml

@@ -1,9 +1,10 @@
-import { ignoreRejection, toRows } from '@zgeoff/std';
+import { toRows } from '@zgeoff/std';
 import type { Compilable } from 'kysely';
 import invariant from 'tiny-invariant';
 import { checkValues } from './check-values';
 import { ReplacedError } from './replaced-error';
 import type { Engine, FileShape, OpenedFile, SQLiteFile, Tx } from './types';
+import { checkSynchronous, withTransaction } from './with-transaction';
 
 export function openFile(engine: Engine, shape: FileShape): OpenedFile {
   const all = engine.all;
@@ -41,46 +42,6 @@ export function openFile(engine: Engine, shape: FileShape): OpenedFile {
   } catch (error) {
     engine.close();
     throw error;
-  }
-}
-
-function withTransaction<Value>(engine: Engine, work: () => Value): Value {
-  engine.all('BEGIN IMMEDIATE', []);
-
-  try {
-    const answer = work();
-
-    checkSynchronous(answer);
-
-    engine.all('COMMIT', []);
-
-    return answer;
-  } catch (error) {
-    try {
-      engine.all('ROLLBACK', []);
-    } catch {
-      // SQLite can roll back a full disk error itself.
-    }
-
-    throw error;
-  }
-}
-
-function checkSynchronous(answer: unknown) {
-  if (
-    answer !== null &&
-    (typeof answer === 'object' || typeof answer === 'function') &&
-    'then' in answer &&
-    typeof answer.then === 'function'
-  ) {
-    if (answer instanceof Promise) {
-      ignoreRejection(
-        answer,
-        'The caller receives the synchronous refusal and the transaction rolls back',
-      );
-    }
-
-    throw new TypeError('A SQLite transaction must finish synchronously');
   }
 }
 

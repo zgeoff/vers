@@ -2,8 +2,14 @@ import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ReplacedError, StorageError, createQueries, openFile } from '@vers/sqlite';
-import type { NotAPromise, Tx } from '@vers/sqlite';
+import {
+  ReplacedError,
+  StorageError,
+  createQueries,
+  openFile,
+  openRestoredFile,
+} from '@vers/sqlite';
+import type { FileShape, NotAPromise, Tx } from '@vers/sqlite';
 import { openBunEngine } from './open-bun-engine';
 
 function setupTest() {
@@ -109,4 +115,47 @@ test('it reports a future version on a file that belongs to this game', () => {
   engine.all('PRAGMA user_version=8', []);
 
   expect(openFile(engine, ctx.shape)).toStrictEqual({ kind: 'newer', version: 8, newest: 0 });
+});
+
+test('it migrates an older copy before it ends what a restore ends', () => {
+  const ctx = setupTest();
+  const engine = openBunEngine(ctx.path);
+
+  const shape: FileShape = {
+    ...ctx.shape,
+    migrations: [
+      {
+        number: 1,
+        name: 'restores-create',
+        up: (all) => {
+          all('CREATE TABLE play_restores(copied_at_ms INT, lost_ms INT) STRICT', []);
+        },
+      },
+    ],
+    onRestore: (all, copiedAtMs, lostMs) => {
+      all('INSERT INTO play_restores VALUES (?, ?)', [copiedAtMs, lostMs]);
+    },
+  };
+
+  openRestoredFile(engine, shape, { copiedAtMs: 5000, lostMs: 70 });
+  onTestFinished(engine.close);
+
+  expect(engine.all('SELECT * FROM play_restores', [])).toStrictEqual([
+    { copied_at_ms: 5000, lost_ms: 70 },
+  ]);
+});
+
+test('it closes a restored file when its restore step throws', () => {
+  const ctx = setupTest();
+  const engine = openBunEngine(ctx.path);
+
+  const shape: FileShape = {
+    ...ctx.shape,
+    onRestore: () => {
+      throw new Error('planted');
+    },
+  };
+
+  expect(() => openRestoredFile(engine, shape, { copiedAtMs: 0, lostMs: 0 })).toThrow('planted');
+  expect(() => engine.all('SELECT 1', [])).toThrow();
 });

@@ -10,6 +10,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/file-copies-litestream": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/sqlite": "workspace:*",
