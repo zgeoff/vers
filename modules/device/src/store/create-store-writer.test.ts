@@ -39,3 +39,28 @@ test('it drops a claim that is still saving when its device writer stops', async
 
   expect([late.kind, next.kind]).toStrictEqual(['moved', 'saved']);
 });
+
+test('it saves nothing when a newer writer binds during the last ownership check', async () => {
+  const ctx = createStoreScenario(createPlayStore(createMemoryStorage()));
+
+  await ctx.store.writeSignIn(ctx.signIn);
+
+  const checks = { replaces: false };
+
+  const old = createWriter(ctx.store, 'owner', () => {
+    if (checks.replaces) {
+      createWriter(ctx.store, 'owner');
+    }
+
+    return true;
+  });
+
+  await old.writePlaying('owner', 'a');
+
+  checks.replaces = true;
+
+  const late = await old.writePlaying('owner', 'b');
+  const account = await ctx.store.readAccount('owner');
+
+  expect([late.kind, account?.playingAvatarID]).toStrictEqual(['moved', 'a']);
+});

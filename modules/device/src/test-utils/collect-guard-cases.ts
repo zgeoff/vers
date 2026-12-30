@@ -102,13 +102,9 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
           kept: [{ avatarID: 'a', historyID: 'a', lastStoredID: 'z' }],
         };
 
-        const failed = await ctx.store.writeSignIn({
-          ...restore,
-          get notices(): never {
-            throw new Error('full');
-          },
-        });
+        host.failPut(1);
 
+        const failed = await ctx.store.writeSignIn(restore);
         const unchanged = await ctx.read();
 
         const writer = createWriter(ctx.store, 'owner');

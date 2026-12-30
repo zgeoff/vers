@@ -26,7 +26,7 @@ export function createPlayStore(storage: PlayStorage) {
 
     const writer = createStoreWriter(storage, {
       accountID,
-      isCurrent: () => active === key && current?.() !== false,
+      isCurrent: () => current?.() !== false && active === key,
     });
 
     return createPort(storage, writer);

@@ -228,7 +228,35 @@ export function collectPlayStoreCases(): ReadonlyArray<PlayStoreCase> {
       },
     },
     {
-      name: 'it rolls back an unreadable second base and preserves notices',
+      name: 'it keeps the avatars and notices in ID order',
+      run: async (host) => {
+        const opened = await host.open();
+
+        const ctx = createStoreScenario(opened);
+
+        const notices = ['n2', 'n1'].map((id) => ({
+          id,
+          accountID: 'owner',
+          avatarID: null,
+          reason: 'restored',
+          lost: null,
+        }));
+
+        await ctx.store.writeSignIn({
+          ...ctx.signIn,
+          bases: ctx.signIn.bases.toReversed(),
+          notices,
+        });
+
+        const avatars = await ctx.store.readAvatars('owner');
+        const saved = await ctx.store.readNotices('owner');
+
+        host.expect(avatars.map((row) => row.identity.avatarID)).toStrictEqual(['a', 'b']);
+        host.expect(saved).toStrictEqual(notices.toReversed());
+      },
+    },
+    {
+      name: 'it rolls back a sign-in when its second base fails to save',
       run: async (host) => {
         const opened = await host.open();
 
@@ -238,18 +266,9 @@ export function collectPlayStoreCases(): ReadonlyArray<PlayStoreCase> {
 
         const before = await ctx.store.readAvatars('owner');
 
-        const bases = ctx.signIn.bases.map((base, index) => ({
-          ...base,
-          get records() {
-            if (index === 1) {
-              throw new Error('disk');
-            }
+        host.failPut(1);
 
-            return base.records;
-          },
-        }));
-
-        const result14 = await ctx.store.writeSignIn({ ...ctx.signIn, bases, signInNumber: 2 });
+        const result14 = await ctx.store.writeSignIn({ ...ctx.signIn, signInNumber: 2 });
 
         host.expect(result14).toStrictEqual({
           kind: 'cannot-save',

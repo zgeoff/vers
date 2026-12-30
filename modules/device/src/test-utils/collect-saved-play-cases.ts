@@ -95,25 +95,21 @@ export function collectSavedPlayCases(): ReadonlyArray<PlayStoreCase> {
       },
     },
     {
-      name: 'it leaves the first put invisible when a later put cannot be cloned',
+      name: 'it leaves the first record of a base invisible when a later put fails',
       run: async (host) => {
         const opened = await host.open();
         const ctx = await setupTest(opened);
 
-        const value = {
-          get starts(): number {
-            throw new Error('full');
-          },
-        };
-
         const key = { kind: 'node', id: '0_0' } as const;
+
+        host.failPut(1);
 
         const answer = await ctx.store.writeBase(ctx.point, {
           ...ctx.base,
           nowMs: 20,
           records: [
             { key, value: { starts: 1 } },
-            { key: { kind: 'node', id: '1_0' }, value },
+            { key: { kind: 'node', id: '1_0' }, value: { starts: 2 } },
           ],
         });
 
