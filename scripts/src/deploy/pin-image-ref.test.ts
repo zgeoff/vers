@@ -37,28 +37,30 @@ test('it asks docker for the digest of the ref', async () => {
 test('it fails when the registry holds no image for the ref', async () => {
   setupTest(() => "echo 'manifest unknown' >&2; exit 1");
 
-  const failure = await pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', {
-    retryDelaysMs: [0, 0],
-  }).catch((error: unknown) => error);
-
-  expect(String(failure)).toContain('has no stored image to pin: manifest unknown');
+  await expect(
+    pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', { retryDelaysMs: [0, 0] }),
+  ).rejects.toThrowWithMessage(
+    Error,
+    'registry.fly.io/vers-app-web:deployment-a1b2c3d has no stored image to pin: manifest unknown',
+  );
 });
 
 test('it fails when docker prints something that is not a digest', async () => {
   setupTest(() => 'echo not-a-digest');
 
-  const failure = await pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', {
-    retryDelaysMs: [0, 0],
-  }).catch((error: unknown) => error);
-
-  expect(String(failure)).toContain('has no stored image to pin: not-a-digest');
+  await expect(
+    pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', { retryDelaysMs: [0, 0] }),
+  ).rejects.toThrowWithMessage(
+    Error,
+    'registry.fly.io/vers-app-web:deployment-a1b2c3d has no stored image to pin: not-a-digest',
+  );
 });
 
 test('it pins the image when a read fails and a later read finds it', async () => {
   const ctx = setupTest(
-    (digest) => `count="$(dirname "$0")/count"
-echo x >> "$count"
-if [ "$(wc -l < "$count")" -lt 3 ]; then echo 'not found' >&2; exit 1; fi
+    (digest) => `reads_path="$(dirname "$0")/reads"
+echo x >> "$reads_path"
+if [ "$(wc -l < "$reads_path")" -lt 3 ]; then echo 'not found' >&2; exit 1; fi
 echo ${digest}`,
   );
 
@@ -70,13 +72,13 @@ echo ${digest}`,
 });
 
 test('it reads the registry once more for each retry delay before it fails', async () => {
-  const ctx = setupTest(() => `echo x >> "$(dirname "$0")/count"\necho 'not found' >&2; exit 1`);
+  const ctx = setupTest(() => `echo x >> "$(dirname "$0")/reads"\necho 'not found' >&2; exit 1`);
 
-  await pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', {
+  const failure = await pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', {
     retryDelaysMs: [0, 0],
   }).catch((error: unknown) => error);
 
-  const reads = await Bun.file(`${ctx.stubDirectory}/count`).text();
+  const reads = await Bun.file(`${ctx.stubDirectory}/reads`).text();
 
-  expect(reads).toBe('x\nx\nx\n');
+  expect({ failure, reads }).toStrictEqual({ failure: expect.any(Error), reads: 'x\nx\nx\n' });
 });

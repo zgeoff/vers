@@ -17,6 +17,8 @@ export async function pinImageRef(ref: string, options?: PinImageRefOptions): Pr
 
   let read = await readImageDigest(ref);
 
+  let retryCount = 0;
+
   for (const delayMs of retryDelaysMs) {
     if (read.digest !== null) {
       break;
@@ -29,10 +31,16 @@ export async function pinImageRef(ref: string, options?: PinImageRefOptions): Pr
     await Bun.sleep(delayMs);
 
     read = await readImageDigest(ref);
+
+    retryCount += 1;
   }
 
   if (read.digest === null) {
     throw new Error(`${ref} has no stored image to pin: ${read.problem}`);
+  }
+
+  if (retryCount > 0) {
+    console.warn(`${ref} found after ${retryCount} retries`);
   }
 
   const repository = ref.slice(0, ref.lastIndexOf(':'));
