@@ -58,9 +58,13 @@ test('it refuses structural copies of stored state in a call', async () => {
 test('it skips an effect, which has no contract', async () => {
   const ctx = setupTest();
 
-  ctx.write('modules/simulation/flame/src/index.ts', 'export function createFlame() {}');
+  ctx.write('modules/simulation/effect-flame/src/index.ts', 'export function createFlame() {}');
 
-  const faults = await readCallFaults(['modules/play'], ['modules/simulation/flame'], ctx.root);
+  const faults = await readCallFaults(
+    ['modules/play'],
+    ['modules/simulation/effect-flame'],
+    ctx.root,
+  );
 
   expect(faults).toStrictEqual([]);
 });

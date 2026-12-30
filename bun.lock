@@ -1406,20 +1406,6 @@
         "typescript": "catalog:",
       },
     },
-    "modules/simulation/bleeding": {
-      "name": "@vers/bleeding",
-      "dependencies": {
-        "@vers/fight": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "tiny-invariant": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "modules/simulation/chain": {
       "name": "@vers/chain",
       "dependencies": {
@@ -1430,6 +1416,20 @@
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/simulation/effect-bleeding": {
+      "name": "@vers/effect-bleeding",
+      "dependencies": {
+        "@vers/fight": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1473,9 +1473,9 @@
       "name": "@vers/rules",
       "dependencies": {
         "@vers/avatar": "workspace:*",
-        "@vers/bleeding": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
+        "@vers/effect-bleeding": "workspace:*",
         "@vers/fight": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
@@ -3671,8 +3671,6 @@
 
     "@vers/avatar": ["@vers/avatar@workspace:modules/simulation/avatar"],
 
-    "@vers/bleeding": ["@vers/bleeding@workspace:modules/simulation/bleeding"],
-
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
 
     "@vers/caller": ["@vers/caller@workspace:libs/caller"],
@@ -3718,6 +3716,8 @@
     "@vers/device-browser-test": ["@vers/device-browser-test@workspace:testing/device-browser-test"],
 
     "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
+
+    "@vers/effect-bleeding": ["@vers/effect-bleeding@workspace:modules/simulation/effect-bleeding"],
 
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
 

@@ -48,7 +48,7 @@ export async function runWalls(
 
   const former = await readPreviousEffects();
 
-  const removed = former.filter((name) => !folders.includes(`modules/simulation/${name}`));
+  const removed = former.filter((name) => !folders.includes(`modules/simulation/effect-${name}`));
   const generating = names.length > 0 || removed.length > 0;
 
   if (generating) {
