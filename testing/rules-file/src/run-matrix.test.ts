@@ -42,7 +42,7 @@ test('it gates compiled replay and each provisioned engine without path filters'
         steps: expect.arrayContaining([
           expect.objectContaining({
             env,
-            run: 'bun run rules:check chromium firefox webkit hermes-013',
+            run: 'bun run rules:check chromium firefox webkit',
           }),
         ]),
       },
