@@ -8,21 +8,19 @@ import type { GearRowOf } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { createPlayerLink } from './create-player-link';
 import { readGameAnswer } from './read-game-answer';
+import type { LinkOptions } from './types';
 
 type Goods =
   Awaited<ReturnType<GameClient['readGoods']>> extends GameAnswer<infer Value> ? Value : never;
 
 type StatName = Goods['gear'][number] extends GearRowOf<infer Stat> ? Stat : never;
 
-interface GameClientOptions {
-  // where the players' calls start, such as https://versidle.com/api/game
-  readonly url: string;
+interface GameClientOptions extends LinkOptions {
   readonly statNames: ReadonlyArray<StatName>;
-  readonly send: (request: Request) => Promise<Response>;
 }
 
 export function createGameClient(options: GameClientOptions): GameClient {
-  const link = createPlayerLink(playersContract, options.url, options.send);
+  const link = createPlayerLink(playersContract, options);
   const client: RouterContractClient<typeof playersContract> = createORPCClient(link);
 
   // the contract takes any short name as a stat, because its lib doesn't know the game's list

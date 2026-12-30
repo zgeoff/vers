@@ -1,5 +1,4 @@
-import { createGameClient } from '@vers/device-http';
-import { statNames } from '@vers/stats/names';
+import type { GameClient } from '@vers/device';
 import { ignoreRejection } from '@zgeoff/std';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -87,13 +86,7 @@ export async function post(path: string, input: unknown) {
   return value;
 }
 
-export function createActivityGame(send: (request: Request) => Promise<Response>) {
-  return createGameClient({ url: `${location.origin}/api/game`, statNames, send });
-}
-
-const visitGame = createActivityGame(requestVisit);
-
-export function useVisitStatus(avatarID: string) {
+export function useVisitStatus(avatarID: string, game: GameClient) {
   const [status, setStatus] = useState<'live' | 'checking' | 'offline'>('live');
   const generation = useRef(0);
 
@@ -105,7 +98,7 @@ export function useVisitStatus(avatarID: string) {
     setStatus('checking');
 
     const verify = async () => {
-      const reply = await visitGame.listAvatars();
+      const reply = await game.listAvatars();
 
       const valid =
         reply.kind === 'answered' && reply.value.some((avatar) => avatar.avatarID === avatarID);
@@ -119,7 +112,7 @@ export function useVisitStatus(avatarID: string) {
     };
 
     ignoreRejection(verify(), 'Keep the same visit available for retry.');
-  }, [avatarID]);
+  }, [avatarID, game]);
 
   useLayoutEffect(() => {
     const hide = (event: PageTransitionEvent) => {

@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@vers/design-system';
 import { createDevice, createMemoryPlayStore } from '@vers/device';
+import { createGameClient } from '@vers/device-http';
+import { statNames } from '@vers/stats/names';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -11,7 +13,6 @@ import { ScreenLayout } from '../src/shared/screen-layout';
 import { ScreenProvider, screens } from '../src/shared/screens.generated';
 import { createFeatureMemory } from '../src/shared/use-feature';
 import {
-  createActivityGame,
   createSubscription,
   isCurrent,
   post,
@@ -67,12 +68,15 @@ async function reconnect() {
   }
 }
 
-const game = createActivityGame((request) => {
-  if (!connected) {
-    throw new Error('Disconnected');
-  }
+const gameOptions = { url: `${location.origin}/api/game`, statNames, clock: systemClock };
 
-  return requestVisit(request);
+// checks the visit even while the player has the device disconnected
+const visitGame = createGameClient({ ...gameOptions, send: requestVisit });
+
+const game = createGameClient({
+  ...gameOptions,
+  send: (request) =>
+    connected ? requestVisit(request) : Promise.reject(new Error('Disconnected')),
 });
 
 const rulesFiles = createActivityRules(game, (frame) => {
@@ -535,7 +539,7 @@ function useJourney() {
 function Journey(props: JourneyProps) {
   const content = useJourney();
   const [ended, setEnded] = useState(!isCurrent());
-  const binding = useVisitStatus(avatarID);
+  const binding = useVisitStatus(avatarID, visitGame);
 
   useEffect(() => {
     const expire = () => {

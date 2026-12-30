@@ -112,6 +112,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     const replies: Array<DeliverReply> = [];
 
     const peer = {
+      clock,
       origin: services.GAME_URL,
       createToken: () => services.signer.createToken(services.session),
       send: async (sent: Request) => {

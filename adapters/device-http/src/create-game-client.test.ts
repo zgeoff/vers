@@ -22,13 +22,26 @@ function setupTest() {
 
   onTestFinished(() => server.stop(true));
 
+  const timers = new Map<() => void, number>();
+
+  const clock = {
+    schedule: (fire: () => void, delayMs: number) => {
+      timers.set(fire, delayMs);
+
+      return () => {
+        timers.delete(fire);
+      };
+    },
+  };
+
   const client = createGameClient({
     url: `${server.url.origin}/api/game`,
     statNames: ['fight/damage'],
     send: (request) => fetch(request),
+    clock,
   });
 
-  return { client, replies, requests, server };
+  return { client, clock, replies, requests, server, timers };
 }
 
 test('it sends a call under its address with the app number and returns the answer', async () => {
@@ -100,16 +113,81 @@ test('it answers no-answer when nothing listens', async () => {
   expect(answer).toStrictEqual({ kind: 'no-answer' });
 });
 
-test.each([
-  { stat: 'fight/damage', kind: 'answered' },
-  { stat: 'fight/luck', kind: 'no-answer' },
-])('it answers $kind to a reward with the stat $stat', async (row) => {
+test('it gives up on a call after 15 seconds and aborts its request', async () => {
+  const ctx = setupTest();
+  const sent = Promise.withResolvers<AbortSignal>();
+
+  const client = createGameClient({
+    url: `${ctx.server.url.origin}/api/game`,
+    statNames: ['fight/damage'],
+    send: (request) => {
+      sent.resolve(request.signal);
+
+      return new Promise(() => {});
+    },
+    clock: ctx.clock,
+  });
+
+  const pending = client.listAvatars();
+
+  const signal = await sent.promise;
+
+  const [[fire, delayMs] = []] = ctx.timers;
+
+  fire?.();
+
+  const answer = await pending;
+
+  expect({ answer, delayMs, aborted: signal.aborted }).toStrictEqual({
+    answer: { kind: 'no-answer' },
+    delayMs: 15_000,
+    aborted: true,
+  });
+});
+
+test('it leaves no timer behind once the game answers', async () => {
+  const ctx = setupTest();
+
+  ctx.replies.push(Response.json({ json: [] }));
+
+  const answer = await ctx.client.listAvatars();
+
+  expect(answer).toStrictEqual({ kind: 'answered', value: [] });
+  expect(ctx.timers.size).toBe(0);
+});
+
+test('it returns a page of rewards whose stats the game knows', async () => {
   const ctx = setupTest();
 
   const item = {
     id: 'drop',
     base: 'rusty-sword',
-    baseLines: [{ stat: row.stat, amount: 1 }],
+    baseLines: [{ stat: 'fight/damage' as const, amount: 1 }],
+    class: 'sword',
+    affixes: [],
+    madeFrom: [],
+  };
+
+  const page = {
+    kind: 'page' as const,
+    rewards: [{ entryID: 'one', xp: 1, items: [item], counts: [] }],
+    nextCursor: null,
+  };
+
+  ctx.replies.push(Response.json({ json: page }));
+
+  const answer = await ctx.client.readRewards({ avatarID: 'a', cursor: null });
+
+  expect(answer).toStrictEqual({ kind: 'answered', value: page });
+});
+
+test('it answers no-answer to an item with a stat the game does not know', async () => {
+  const ctx = setupTest();
+
+  const item = {
+    id: 'drop',
+    base: 'rusty-sword',
+    baseLines: [{ stat: 'fight/luck', amount: 1 }],
     class: 'sword',
     affixes: [],
     madeFrom: [],
@@ -121,7 +199,7 @@ test.each([
 
   const answer = await ctx.client.readRewards({ avatarID: 'a', cursor: null });
 
-  expect(answer.kind).toBe(row.kind);
+  expect(answer).toStrictEqual({ kind: 'no-answer' });
 });
 
 test('it returns content in a shape it does not know when the content names its version', async () => {
