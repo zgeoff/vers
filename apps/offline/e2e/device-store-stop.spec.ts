@@ -48,7 +48,6 @@ test('it keeps a whole save that answered before the browser is killed', async (
   await page.evaluate("storeTrial.writeAccount('answered', 1)");
 
   const answer = await page.evaluate("storeTrial.writeAccount('answered', 2)");
-  const before = await page.evaluate<Contents>("storeTrial.readDatabase('answered')");
 
   await owned.stop();
 
@@ -59,7 +58,12 @@ test('it keeps a whole save that answered before the browser is killed', async (
 
   const after = await reopened.evaluate<Contents>("storeTrial.readDatabase('answered')");
 
+  await reopened.evaluate("storeTrial.writeAccount('expected', 1)");
+  await reopened.evaluate("storeTrial.writeAccount('expected', 2)");
+
+  const expected = await reopened.evaluate<Contents>("storeTrial.readDatabase('expected')");
+
   expect(answer).toBe('saved');
-  expect(before['account']).toMatchObject([{ value: { signInNumber: 2 } }]);
-  expect(after).toStrictEqual(before);
+  expect(after['account']).toMatchObject([{ value: { signInNumber: 2 } }]);
+  expect(after).toStrictEqual(expected);
 });

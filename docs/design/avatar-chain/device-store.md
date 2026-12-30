@@ -36,12 +36,6 @@ await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → { kin
 
 declare function createMemoryPlayStore(): PlayStore;
 
-// onClosed is called once, when the connection ends and the owner didn't close it
-declare function openBrowserPlayStore(
-  name: string,
-  onClosed: (reason: 'lost' | 'replaced') => void,
-): Promise<{ readonly store: PlayStore; readonly close: () => void }>;
-
 interface PlayStore {
   readonly writePaid: (input: PaidWrite) => Promise<StoreAnswer>;
   readonly writeAbsence: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
@@ -342,20 +336,6 @@ the write and a second opening before settlement.
 - The adapter is given the name of the database to open. A signed-in account has one name. A
   completely offline game takes `playDatabase` from [its save](./offline-game.md#the-save), because
   a loaded save needs a fresh one.
-
-### When the connection ends
-
-A browser store that closes stays closed. Every later write answers `cannot-save`, and every read
-fails. The store never repeats a write.
-
-- When the reason is `replaced`, another page is upgrading or deleting the database. The adapter
-  closes at once, so the other page doesn't wait. A write under way still finishes. Stop the device
-  and ask the player to reload, because an older build can't open an upgraded database.
-- When the reason is `lost`, the browser ended the connection, such as when the player clears the
-  site's data. A write under way answers `cannot-save`, though it may have been saved. Never send
-  that write again. Stop the device, then open one new store under the
-  [writer lock](./device.md#the-ports) with a fresh sign-in, and go on from what it holds. When that
-  store doesn't open or is lost too, ask the player to reload.
 
 ### Opening saved play
 
