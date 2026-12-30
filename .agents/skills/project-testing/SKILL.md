@@ -62,10 +62,19 @@ skill. Several vers modules write `activities`, `activityChains`, `avatars`, `av
 When the folder you read through has no read function for the column you check, add one to it, with
 a test.
 
+## The new game
+
+- Use
+  [the table of what each test proves](../../../docs/design/avatar-chain/tests.md#where-to-prove-a-rule)
+  to pick the smallest test that reaches the fault.
+- When you move original code into `modules/`, move its tests too, and keep what they assert.
+
 ## Real-database services
 
-- Copy the test files of [`services/avatar`](../../../services/avatar/) for a new service: its
-  service test, its router test and its access tests.
+Follow these rules for the original services on Postgres.
+
+- Copy the test files of [`services/avatar`](../../../services/avatar/) for a service on Postgres:
+  its service test, its router test and its access tests.
 - Name the service test `create-<service>-service.test.ts`. In it, drive one write through an
   injected database, and read the row back from that database through a read function in the
   service's `src/handlers/`. When the write's result already holds the row's fields, check the

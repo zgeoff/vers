@@ -3,8 +3,8 @@
 The device sends an avatar's entries and steps in order. The `game` service checks who may write,
 the order, the facts, the version and the time, and stores the entries and steps without running a
 rule. [It pays for them later](./proving.md). This design has the calls that a device may make to
-the service, and the tables that hold its play. The offline game runs the same code in a worker, on
-its own file.
+the service, and the tables that hold its play. A completely offline game runs the same code, on its
+own file.
 
 ## Shape
 
@@ -31,7 +31,7 @@ flowchart LR
 ### Delivering
 
 ```ts
-// modules/play, in its contract
+// libs/game-contract
 
 await game.deliver({ avatarID, deviceID, historyID, afterID: '77ab…', links, plan: null });
 // → { lastStoredID: '9f2c…', planNumber: 3, news, outcome: { kind: 'landed' } }
@@ -97,6 +97,7 @@ interface Plan {
   readonly number: number; // counts up by one for each change
   readonly repeats: OpenStageTap['run'] | null; // what to start next; null once the player stops
   readonly afterDefeat: 'retry' | 'stop';
+  readonly atBreak: 'go-on' | 'wait'; // of a run: open the next stage, or wait for a tap
 }
 
 const APP_NUMBER = 1; // raised when this contract, or what a rules file needs from its app, changes
@@ -111,7 +112,7 @@ const MAX_STAGE_STEPS = 1_000;
 ### Opening an avatar
 
 ```ts
-// modules/play, in its contract. unsentIDs names entries alone
+// libs/game-contract. unsentIDs names entries alone
 await game.openAvatar({ avatarID, deviceID, unsentIDs });
 
 // what it answers, or { kind: 'not-your-device', storedIDs }
@@ -131,6 +132,7 @@ interface OpenedAvatar {
     readonly steps: ReadonlyArray<Step>;
   } | null;
   readonly storedIDs: ReadonlyArray<string>; // those of unsentIDs that were stored
+  readonly gear: ReadonlyArray<WearFact>; // the live rights, in the gear design. readRecords gives the build
   readonly plan: Plan | null;
   readonly sinceLastLinkMs: number | null; // how long ago the last link landed
   readonly news: News;
@@ -140,9 +142,9 @@ interface OpenedAvatar {
 ### What the device reads
 
 ```ts
-// modules/play, in its contract
+// libs/game-contract
 
-await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node records alone
+await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node records and the build record
 // as they are after lastStoredID: the settled ones, with each unsettled entry's puts laid over them
 // → { kind: 'page', records: [{ key: { kind: 'node', id: '0_0' }, value }], nextID: null }
 //   | { kind: 'moved' }, when lastStoredID is no longer the last link
@@ -184,7 +186,7 @@ restore or invalid cursor between pages → discard the partial result → resta
 ```
 
 ```ts
-// modules/play, in its contract. What the avatar owns now, read from the ledger
+// libs/game-contract. What the avatar owns now, read from the ledger
 
 await game.readGoods({ avatarID, afterID: null }); // the player's own avatar alone
 // → { account: { economy: 'trade', counts: […], changeNumber: 12 }, gear: [the first 500 rows] }
@@ -201,7 +203,7 @@ interface OwnGoods {
 
 ```ts
 // modules/play. PlayerCalls is every call above and those for avatars, each with a Player in front of
-// its input. The link fills it in, and no input names an account
+// its input. The service fills it in, and no input names an account
 
 interface Player {
   readonly accountID: AccountID; // online, from the player's token. Offline, made with the save
@@ -233,7 +235,8 @@ play_histories (id PRIMARY KEY, avatar_id, started_at_ms INTEGER,
 play_entries (id PRIMARY KEY, avatar_id, history_id, position INTEGER, session_id,
   entry_json, stated_json,                    -- entry_json leaves stated out, and is null once void
                                               -- stated_json is null once settled or void
-  paid_xp INTEGER,                            -- null until settled
+  settled_at_ms INTEGER,                      -- null until settled. Nothing else says so
+  paid_xp INTEGER,                            -- the change, which can be 0 or below
   landed_at_ms INTEGER, void_at_ms INTEGER)
 play_steps (history_id, id, PRIMARY KEY (history_id, id), -- a new history can hold the same step IDs
   open_entry_id, position INTEGER, at_ms INTEGER, result)
@@ -302,16 +305,16 @@ at most 500 links and 256 KiB of canonical JSON.
   root is replaced. When the `keys` service doesn't answer, a link that needs a missing reveal gets
   `wait`, with `server-catching-up`.
 - The server stores the steps of an open stage so that the player's next device carries on from
-  them, and so that when a fight differs, they show at which wave. They are deleted once the stage
-  settles, because playing the entry again makes them again. The entries are enough to say what was
-  stored: they are kept until a wipe, a stored close stands for every step before it, and lost play
-  is counted in entries.
+  them, and so that when a fight differs, they show where. They are deleted once the stage settles,
+  because playing the entry again makes them again. The entries are enough to say what was stored:
+  they are kept until a wipe, a stored close stands for every step before it, and lost play is
+  counted in entries.
 - No check here looks at the marks that a start names. [Settling](./drops.md#constraints) does, so a
   mark that is gone never stops play from landing.
 - `isCleared` stays in every shape of a node's record, because `revealNodes` reads it without the
   rules.
-- The content check refuses an activity whose `maximumMs` is over 2 hours, or that can have over 999
-  waves.
+- The content check refuses an activity whose `maximumMs` is over 2 hours, or whose encounter breaks
+  [its kind's limits](./engine.md#kinds-of-encounter).
 
 **Time:**
 
@@ -372,21 +375,6 @@ Make each of these a test against the real handlers, on a file or in [the simula
   both. Both versions come back with their own content, and play under each is paid.
 - Each row of the two tables above.
 
-## Build steps
-
-1. **Take play from one device.** Add the contract, the tables, `openAvatar`, `revealNodes`,
-   `createSignInNumber`, `takeDevice` and `deliver`, with `landed` and `resend`. Land it with
-   [the first proving step](./proving.md#build-steps), so that a fight sent twice pays once. Start
-   the game with a `dayLimitMs` of null until step 2 adds the meter. Add `readRewards` and
-   `readGoods` so tests can check the rewards. Start with the first sign-in. Use
-   [the takeover steps](./change-device.md#build-steps) for Load in step 9 and online switching in
-   step 13.
-2. **Refuse what can't land.** Add every check in the two tables above, the time meter and the limit
-   on unpaid play, with a test for each row.
-3. **Come back from a restore.** Test the restored servers above. A restored `game.db` can lack the
-   newest rules versions. The restore reads them, with their files and content, from the newest copy
-   of `game.db`, adds them before the service starts, and leaves one version live.
-
 ## Decisions
 
 - **The device writes the chain, and the server adds nothing to it.** Later play then never depends
@@ -398,12 +386,13 @@ Make each of these a test against the real handlers, on a file or in [the simula
 - **The day's limit is a value that the game is started with.** Offline it is null, and no rule asks
   which version it runs in.
 - **An app that is too old for the newest rules can still send.** It plays on under the last version
-  that it can load, until that one's days run out. Only a change to the calls themselves shuts it
-  out.
+  that it can load, until that one's days run out. Only a change to the calls themselves, or a wipe,
+  shuts it out.
 - **The server checks who sends play, in what order and how much, and never what a choice says.**
   `body` and `stated` stay plain JSON here, and [proving](./proving.md) works out what each one
   means.
-- **A stage has 1,000 steps at most.** A wave takes about 12 seconds, so 2 hours holds about 600.
+- **A stage has 1,000 steps at most.** Enemies arrive about every 12 seconds, so 2 hours holds about
+  600 arrivals.
 
 ## Accepted risks
 
@@ -423,7 +412,7 @@ Make each of these a test against the real handlers, on a file or in [the simula
 
 - [What a takeover and a sign-out do](./change-device.md).
 - [How an avatar is made, named and deleted](./avatars.md), and which economy it joins.
-- Gear. A worn item reaches the chain as a fact, as a revealed node does.
+- [How worn gear reaches the chain](./avatar-build.md).
 
 ## Open questions
 

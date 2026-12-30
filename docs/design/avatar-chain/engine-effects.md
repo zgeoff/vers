@@ -10,7 +10,7 @@ The first engine is small on purpose: one kind of damage, one pool of life, and 
 
 Read this doc to build what the loop runs, or to add an effect, a skill or a stat later.
 [Play a fight event by event](./engine.md) covers the loop, its clock and the order of the queue,
-and its [build steps](./engine.md#build-steps) cover this doc too.
+and the kinds of encounter.
 
 ## Shape
 
@@ -28,14 +28,14 @@ flowchart LR
 ## Contracts
 
 Every field is readonly in the code. The sketches leave the word out. All of it is in
-`simulation/fight`.
+`modules/fight`.
 
 ### A skill and a hit
 
 ```ts
 const strike: Skill = { id: 'weapon', damageMilli: 10_000, attackMs: 1_000 }; // 10 damage a second
 
-// 'avatar-0', or 'wave-0-enemy-2'
+// 'avatar-0', or 'group-0-enemy-2'
 type FighterID = string;
 
 interface Skill {
@@ -56,7 +56,7 @@ interface Hit {
 ### An effect
 
 ```ts
-// simulation/bleeding, in src/index.ts. A hit may open a wound that hurts every half second for four seconds
+// modules/effect-bleeding, in src/index.ts. A hit may open a wound that hurts every half second for four seconds
 type Wound = { by: FighterID; tickMilli: number; ticksLeft: number };
 export function createBleeding() {
   return defineEffect<'bleeding', Wound>({
@@ -100,7 +100,7 @@ type FightEvent =
   | { kind: 'died'; who: FighterID; by: FighterID }
   | { kind: 'hit-finished'; hit: Hit; lostMilli: number } // the life that the target lost to it
   | { kind: 'skill-used'; by: FighterID; skill: string }
-  | { kind: 'wave-started'; wave: number }
+  | { kind: 'enemies-arrived'; group: number } // a wave, or the next wolf
   | { kind: 'woke' }; // your own timer went off
 
 interface Answer<State> {
@@ -144,12 +144,12 @@ A stat is the sum of its lines.
 | Any other               | What its effect says                              | 0      |
 
 These two names and the ones that effects list make up `StatName`, which
-[a script writes](./walls.md#core-packages-and-feature-folders). Content uses the same units.
+[a script writes](./walls.md#generated-lists). Content uses the same units.
 
 ### An example fight
 
 ```ts
-// simulation/bleeding, in src/examples.ts
+// modules/effect-bleeding, in src/examples.ts
 export function examples(): ReadonlyArray<ExampleFight> {
   return [
     buildExampleFight({
@@ -158,7 +158,10 @@ export function examples(): ReadonlyArray<ExampleFight> {
         { stat: 'bleeding/chance', amount: 1_000_000 },
         { stat: 'bleeding/damage', amount: 1_400 },
       ],
-      waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
+      encounter: {
+        kind: 'waves',
+        waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
+      },
     }),
   ];
 }
@@ -168,7 +171,8 @@ type ExampleFight = { name: string; input: StageInput };
 
 `buildExampleFight` adds the lines to plain fighters, each with 100 life and one skill that deals 10
 damage every second. Here the wolf dies after 8 seconds, and after 9 without bleeding.
-[The walls](./walls.md#checks) check that each example needs its effect and each of its stats.
+[Test each example](./walls.md#the-checks-that-vers-keeps) with the effect removed and with each of
+its stats set to zero in turn. Each change must alter the fight's outcome or length.
 
 ## Constraints
 
@@ -219,10 +223,10 @@ damage every second. Here the wolf dies after 8 seconds, and after 9 without ble
 
 - No skill may have the ID `none`.
 - The third hit of one fighter on another therefore has the same luck whatever came before it, and a
-  new skill, effect or roll never moves the luck of another. An enemy's ID is its place in the wave,
-  so an enemy put earlier in the content takes the luck of the enemy that stood there.
-- A sequence begins from the first 16 bytes of an HMAC, which are the starting state of today's RNG.
-  A roll always draws, even when its two ends are equal.
+  new skill, effect or roll never moves the luck of another. An enemy's ID is its place in its
+  group, so an enemy put earlier in the content takes the luck of the enemy that stood there.
+- A sequence begins from [the starting state that the fight's seed gives](./formats.md#the-keys). A
+  roll always draws, even when its two ends are equal.
 
 ## Where later mechanics fit
 

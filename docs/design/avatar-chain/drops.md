@@ -25,7 +25,7 @@ Every field is readonly in the code. The sketches leave the word out.
 ### What the content says
 
 ```ts
-// simulation/item. Two more parts of a ContentDocument, beside `items`
+// modules/item. Two more parts of a ContentDocument, beside `items`
 const counted: ReadonlyArray<CountedContent> = [
   { name: 'gold', title: 'Gold', trades: true, most: 1_000_000_000_000 },
   { name: 'wolf-claw', title: 'Wolf claw', trades: true, most: 1_000_000 },
@@ -62,13 +62,13 @@ type EnemyDrop = {
 
 A mark is any counted thing that a drop needs. Nothing else sets it apart. In a start, it comes with
 the [`grantID`](./ledger.md#reading) that the ledger gave the avatar's balance of it, so that nobody
-can name a mark before they have it. Neither the ledger nor the simulation knows what a quest is, or
-that one gave the mark.
+can name a mark before they have it. Neither the ledger nor the rules know what a quest is, or that
+one gave the mark.
 
 ### Rolling them
 
 ```ts
-// simulation/item. The rules file's rollDrops gives these to the game with the proof
+// modules/item. The rules file's rollDrops gives these to the game with the proof
 type Drop = {
   needs: Mark | null; // as the start named it
 } & ({ kind: 'item'; item: Item } | { kind: 'count'; count: Count });
@@ -84,7 +84,7 @@ declare function pickPaidDrops(
 ### The wolf hunt
 
 ```ts
-// solo/quest. The hunt pays 100 gold for one wolf head
+// modules/quests. The hunt pays 100 gold for one wolf head
 
 // take: the mark comes from the quest's faucet, so it needs no yes
 await ledger.submit({
@@ -117,9 +117,9 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 
 **Rolling:**
 
-- Each enemy of a cleared wave rolls its own list, once. The enemies of a stage are numbered from 0,
-  in the order of the stage's [`drops`](./engine.md#the-stage): every enemy of the first kind, then
-  the next.
+- Each enemy killed rolls its own list, once. The enemies of a stage are numbered from 0, in the
+  order of the stage's [`drops`](./engine.md#the-stage): every enemy of the first kind, then the
+  next.
 - Each line has [a roll of its own](./formats.md#formats), named by the enemy's number and the
   line's name. Draw from 0 to 999,999, and the line gives something when that is below its `chance`.
   Then draw how many, from `least` to `most`, or [roll the item](./items.md#rolling-an-item).
@@ -177,25 +177,27 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 | They take the hunt and lose the connection before the news comes   | The fights give no head until the device is connected and has asked again. The quest's screen says so                     |
 
 A page that gets `done` from a feature's call has the device
-[ask for news at once](./device.md#playing), so a fight that starts after the reply names a new
-mark.
+[ask for news at once](./device.md#playing). Each fight that starts once that news is saved names
+the new mark.
 
 ## Worked example
 
 Take [the items' list](./items.md#worked-example), the content above with `leather-vest` beside the
 sword at the same chance, and the keys in [the formats' examples](./formats.md#examples).
 
-| Wolf | Without the mark                          | What the mark adds |
-| ---- | ----------------------------------------- | ------------------ |
-| 0    | 2 claws, and a sword with `sturdy` at 858 | Nothing            |
-| 1, 2 | Nothing                                   | Nothing            |
-| 3    | 1 claw                                    | A head             |
-| 4    | 2 claws, and a vest with `sturdy` at 112  | A head             |
-| 5    | 2 claws, and a vest with `sturdy` at 126  | Nothing            |
+| Wolf | Without the mark                  | What the mark adds |
+| ---- | --------------------------------- | ------------------ |
+| 0    | 2 claws and a common sword        | Nothing            |
+| 1, 2 | Nothing                           | Nothing            |
+| 3    | 1 claw                            | A head             |
+| 4    | 2 claws and a common vest         | A head             |
+| 5    | 2 claws and a common vest         | Nothing            |
+| 6    | Nothing                           | Nothing            |
+| 7    | A magic sword, with `keen` at 477 | Nothing            |
 
-With the mark, a fight with all six wolves pays 7 claws, a sword, two vests and one head. The sword
-stores 2,000 damage and 8,730 life. Each vest stores 5,000 base life and a separate `sturdy` line.
-That line adds 2,009 life to wolf 4's vest and 2,135 to wolf 5's.
+With the mark, a fight with all eight wolves pays 7 claws, two swords, two vests and one head. Wolf
+0's sword stores 2,000 damage. Wolf 7's stores a separate line of 739 more. Each vest stores 5,000
+life.
 
 ## Tests
 
@@ -215,16 +217,6 @@ That line adds 2,009 life to wolf 4's vest and 2,135 to wolf 5's.
   the repo, and put one other enemy in. Every core test passes with no change to the core. In
   [the simulator](./verify.md), a new avatar then fights the other enemy, and is paid.
 - One test for each line of what the content check refuses.
-
-## Build steps
-
-1. **Roll drops,** with [the rules file](./rules-versions.md#build-steps): the two content lists,
-   their check, `rollDrops` and the marks in a start. The first content has a claw, a sword and a
-   vest, and no mark.
-2. **Pay them,** with [the first settled fight](./proving.md#build-steps): `pickPaidDrops`, the
-   counts in a mint, and the marks in the news.
-3. **Add the four quests,** with the tests of the cases above. The two that count kills
-   [read reports](./reports.md#reading-one), and the other two take claws and a head.
 
 ## Decisions
 
@@ -259,5 +251,6 @@ That line adds 2,009 life to wolf 4's vest and 2,135 to wolf 5's.
 
 ## Out of scope
 
-- Drops that depend on the place, which `world-map.md` designs.
-- Which quests the game has, and where their content lives, which belongs to `content.md`.
+- Drops that depend on the place. `rollDrops` already gets the place, so content can use it with no
+  change to the file's calls.
+- Which quests the game has. A quest keeps its content in its own factory.
