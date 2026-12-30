@@ -5,7 +5,7 @@ import { createChainPlayer, createFightPlayer, startReplay } from '@vers/service
 import { readRules } from '../read-rules';
 import { runRulesBuild } from '../run-rules-build';
 
-test('it plays the supplied chains through the replay module and identifies the first difference', async () => {
+test('it plays the supplied chains through the replay code and identifies the first difference', async () => {
   const file = await runRulesBuild();
   const rules = await readRules(file.source);
 
