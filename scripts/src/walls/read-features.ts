@@ -3,6 +3,7 @@ import { basename, resolve } from 'node:path';
 import type { ExampleFight } from '@vers/fight';
 import { z } from 'zod';
 import { getFactory } from './build-lists';
+import { pickEffectName } from './pick-effect-name';
 import type { EffectExamples, FeatureFolder } from './types';
 
 const effectFactory = z.function().input([]).output(z.unknown());
@@ -35,7 +36,7 @@ export async function readFeatures(folders: Array<string>) {
   const faucets: Record<string, unknown> = {};
 
   for (const path of folders) {
-    const name = basename(path);
+    const name = pickEffectName(path) ?? basename(path);
     const area = path.split('/')[1] ?? '';
 
     const source: unknown = await import(resolve(path, 'src/index.ts'));

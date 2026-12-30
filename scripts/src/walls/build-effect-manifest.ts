@@ -1,4 +1,5 @@
 import { isRecord } from '@zgeoff/std';
+import { getEffectPackage } from './get-effect-package';
 
 export const rulesManifest = 'modules/simulation/rules/package.json';
 
@@ -37,7 +38,7 @@ export function buildEffectManifest(
   }
 
   for (const name of [...names, ...removed]) {
-    const key = `@vers/${name}`;
+    const key = getEffectPackage(name);
 
     if (Object.hasOwn(dependencies, key) && dependencies[key] !== 'workspace:*') {
       return null;
@@ -61,11 +62,11 @@ export function buildEffectManifest(
   }
 
   for (const name of removed) {
-    delete dependencies[`@vers/${name}`];
+    delete dependencies[getEffectPackage(name)];
   }
 
   for (const name of names) {
-    dependencies[`@vers/${name}`] = 'workspace:*';
+    dependencies[getEffectPackage(name)] = 'workspace:*';
   }
 
   if (names.length > 0 || removed.length > 0) {

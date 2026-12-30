@@ -13,9 +13,9 @@
   },
   "dependencies": {
     "@vers/avatar": "workspace:*",
-    "@vers/bleeding": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
+    "@vers/effect-bleeding": "workspace:*",
     "@vers/fight": "workspace:*",
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",

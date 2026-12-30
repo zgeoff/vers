@@ -68,7 +68,7 @@ function setupTest() {
 
 test('it plays a planted effect example and refuses an effect and stat that change nothing', async () => {
   const ctx = setupTest();
-  const folder = 'modules/simulation/flame';
+  const folder = 'modules/simulation/effect-flame';
 
   mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
 
@@ -80,7 +80,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
   ctx.write(
     `${folder}/package.json`,
     JSON.stringify({
-      name: '@vers/flame',
+      name: '@vers/effect-flame',
       exports: { '.': './src/index.ts' },
       dependencies: { '@vers/fight': 'workspace:*' },
     }),
@@ -113,7 +113,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
 
   expect(JSON.parse(manifest)).toStrictEqual({
     name: '@vers/rules',
-    dependencies: { '@vers/flame': 'workspace:*' },
+    dependencies: { '@vers/effect-flame': 'workspace:*' },
   });
 
   const list = readFileSync(
@@ -122,7 +122,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
   );
 
   expect(list).toBe(
-    "import { createFlame } from '@vers/flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
+    "import { createFlame } from '@vers/effect-flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
   );
 
   const unused = [
@@ -143,7 +143,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
 
   ctx.write(
     'modules/simulation/rules/package.json',
-    '{"name":"@vers/rules","dependencies":{"@vers/flame":"workspace:^"}}',
+    '{"name":"@vers/rules","dependencies":{"@vers/effect-flame":"workspace:^"}}',
   );
 
   const wrong = await ctx.run([]);
@@ -175,12 +175,12 @@ test.each([
   );
 
   for (const name of names.slice(0, lines.length)) {
-    const folder = `modules/simulation/${name}`;
+    const folder = `modules/simulation/effect-${name}`;
 
     ctx.write(
       `${folder}/package.json`,
       JSON.stringify({
-        name: `@vers/${name}`,
+        name: `@vers/effect-${name}`,
         dependencies: { '@vers/fight': 'workspace:*' },
       }),
     );

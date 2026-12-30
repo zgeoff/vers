@@ -1,4 +1,5 @@
 import { format } from 'oxfmt';
+import { getEffectPackage } from './get-effect-package';
 import type { FeatureFolder } from './types';
 
 interface Lists {
@@ -68,8 +69,12 @@ function calls(folders: Array<FeatureFolder>) {
 
 function imports(folders: ReadonlyArray<Pick<FeatureFolder, 'name'>>) {
   return folders
-    .map((folder) => `import { ${getFactory(folder.name)} } from '@vers/${folder.name}'`)
+    .map((folder) => buildFactoryImport(folder.name, `@vers/${folder.name}`))
     .join('\n');
+}
+
+function buildFactoryImport(name: string, source: string) {
+  return `import { ${getFactory(name)} } from '${source}'`;
 }
 
 function listStats(stats: ReadonlyArray<string>) {
@@ -93,9 +98,9 @@ export function buildStatList(stats: ReadonlyArray<string>) {
 }
 
 export function buildEffectList(names: ReadonlyArray<string>) {
-  const effects = names.map((name) => ({ name }));
+  const lines = names.map((name) => buildFactoryImport(name, getEffectPackage(name)));
 
-  return `${imports(effects)}\n\nexport function createEffects() { return [${names.map((name) => `${getFactory(name)}()`).join(', ')}]; }\n`;
+  return `${lines.join('\n')}\n\nexport function createEffects() { return [${names.map((name) => `${getFactory(name)}()`).join(', ')}]; }\n`;
 }
 
 export async function readFormattedList(path: string, source: string) {

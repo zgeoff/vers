@@ -1,4 +1,3 @@
-import { basename } from 'node:path';
 import { SyntaxKind } from 'typescript/unstable/ast';
 import { createScanner } from 'typescript/unstable/ast/scanner';
 import { z } from 'zod';
@@ -11,6 +10,8 @@ import {
   readFormattedList,
   statListPath,
 } from './build-lists';
+import { getEffectPackage } from './get-effect-package';
+import { pickEffectName } from './pick-effect-name';
 import type { EffectRegistration } from './types';
 
 const effectPackage = z.object({
@@ -23,7 +24,7 @@ export async function readEffectRegistration(
   read: (path: string) => string | undefined,
 ): Promise<EffectRegistration | null> {
   const manifest = read(rulesManifest);
-  const names = folders.map((folder) => basename(folder)).toSorted();
+  const names = folders.flatMap((folder) => pickEffectName(folder) ?? []).toSorted();
 
   if (manifest === undefined || buildEffectManifest(manifest, names, []) !== manifest) {
     return null;
@@ -34,13 +35,14 @@ export async function readEffectRegistration(
   const scanner = new Bun.Transpiler({ loader: 'ts' });
 
   for (const folder of folders) {
-    const name = basename(folder);
+    const name = pickEffectName(folder);
     const source = read(`${folder}/package.json`);
     const entry = read(`${folder}/src/index.ts`);
 
     if (
       source === undefined ||
       entry === undefined ||
+      name === null ||
       !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(name)
     ) {
       return null;
@@ -50,7 +52,7 @@ export async function readEffectRegistration(
       const pkg = effectPackage.parse(JSON.parse(source));
       const values = scanner.scan(entry).exports;
 
-      if (pkg.name !== `@vers/${name}` || !values.includes(getFactory(name))) {
+      if (pkg.name !== getEffectPackage(name) || !values.includes(getFactory(name))) {
         return null;
       }
 

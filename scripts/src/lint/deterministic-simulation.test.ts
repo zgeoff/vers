@@ -54,27 +54,29 @@ test('it refuses clocks, chance, waiting and shared state in the simulation', as
   const ctx = setupTest();
 
   const files = await ctx.readFaults('deterministic-simulation', {
-    'modules/simulation/burn/src/angle.ts': 'const state=<string[]>[];state.push("hit")',
-    'modules/simulation/burn/src/asserted.ts': 'const state=[] as string[];state.push("hit")',
-    'modules/simulation/burn/src/checked.ts': 'const state=[] satisfies Array<number>;',
-    'modules/simulation/burn/src/clock.ts': 'export function read(){return Date.now()}',
-    'modules/simulation/burn/src/mutable.ts': 'export let state=0',
-    'modules/simulation/burn/src/nonnull.ts': 'const state=([] as string[] | undefined)!',
-    'modules/simulation/burn/src/random.ts': 'export function roll(){return Math.random()}',
-    'modules/simulation/burn/src/sorted.ts': 'export function sort(a:string[]){return a.sort()}',
-    'modules/simulation/burn/src/waiting.ts': 'export async function wait(){}',
+    'modules/simulation/effect-burn/src/angle.ts': 'const state=<string[]>[];state.push("hit")',
+    'modules/simulation/effect-burn/src/asserted.ts':
+      'const state=[] as string[];state.push("hit")',
+    'modules/simulation/effect-burn/src/checked.ts': 'const state=[] satisfies Array<number>;',
+    'modules/simulation/effect-burn/src/clock.ts': 'export function read(){return Date.now()}',
+    'modules/simulation/effect-burn/src/mutable.ts': 'export let state=0',
+    'modules/simulation/effect-burn/src/nonnull.ts': 'const state=([] as string[] | undefined)!',
+    'modules/simulation/effect-burn/src/random.ts': 'export function roll(){return Math.random()}',
+    'modules/simulation/effect-burn/src/sorted.ts':
+      'export function sort(a:string[]){return a.sort()}',
+    'modules/simulation/effect-burn/src/waiting.ts': 'export async function wait(){}',
   });
 
   expect([...new Set(files)].toSorted()).toStrictEqual([
-    'modules/simulation/burn/src/angle.ts',
-    'modules/simulation/burn/src/asserted.ts',
-    'modules/simulation/burn/src/checked.ts',
-    'modules/simulation/burn/src/clock.ts',
-    'modules/simulation/burn/src/mutable.ts',
-    'modules/simulation/burn/src/nonnull.ts',
-    'modules/simulation/burn/src/random.ts',
-    'modules/simulation/burn/src/sorted.ts',
-    'modules/simulation/burn/src/waiting.ts',
+    'modules/simulation/effect-burn/src/angle.ts',
+    'modules/simulation/effect-burn/src/asserted.ts',
+    'modules/simulation/effect-burn/src/checked.ts',
+    'modules/simulation/effect-burn/src/clock.ts',
+    'modules/simulation/effect-burn/src/mutable.ts',
+    'modules/simulation/effect-burn/src/nonnull.ts',
+    'modules/simulation/effect-burn/src/random.ts',
+    'modules/simulation/effect-burn/src/sorted.ts',
+    'modules/simulation/effect-burn/src/waiting.ts',
   ]);
 });
 
@@ -82,11 +84,11 @@ test('it allows constants in the simulation, and clocks in its tests and in othe
   const ctx = setupTest();
 
   const files = await ctx.readFaults('deterministic-simulation', {
-    'modules/simulation/burn/src/scalar.ts': 'export const constant=Math.abs(-1)',
-    'modules/simulation/burn/src/immutable.ts':
+    'modules/simulation/effect-burn/src/scalar.ts': 'export const constant=Math.abs(-1)',
+    'modules/simulation/effect-burn/src/immutable.ts':
       'export const count=(Math.abs(-1) as number) satisfies number',
     'modules/simulation/rules/src/effects.generated.ts': 'export const effects = [] as const;',
-    'modules/simulation/burn/src/clock.test.ts': 'export function read(){return Date.now()}',
+    'modules/simulation/effect-burn/src/clock.test.ts': 'export function read(){return Date.now()}',
     'modules/play/src/clock.ts': 'export function read(){return Date.now()}',
   });
 

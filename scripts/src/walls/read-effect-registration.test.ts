@@ -6,21 +6,21 @@ function setupTest() {
   const rules = 'modules/simulation/rules/package.json';
   const stats = 'modules/simulation/stats/src/names.generated.ts';
   const list = 'modules/simulation/rules/src/effects.generated.ts';
-  const folder = 'modules/simulation/flame';
+  const folder = 'modules/simulation/effect-flame';
   const entry = `${folder}/src/index.ts`;
   const pkg = `${folder}/package.json`;
 
   const manifest =
-    '{"name":"@vers/rules","dependencies":{"@vers/fight":"workspace:*","@vers/flame":"workspace:*"}}';
+    '{"name":"@vers/rules","dependencies":{"@vers/effect-flame":"workspace:*","@vers/fight":"workspace:*"}}';
 
   const files = new Map([
     [stats, "export type StatName = 'fight/damage' | 'fight/life' | 'flame/power';\n"],
     [rules, manifest],
     [
       list,
-      "import { createFlame } from '@vers/flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
+      "import { createFlame } from '@vers/effect-flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
     ],
-    [pkg, '{"name":"@vers/flame","exports":{".":"./src/index.ts"}}'],
+    [pkg, '{"name":"@vers/effect-flame","exports":{".":"./src/index.ts"}}'],
     [
       entry,
       "import { defineEffect } from '@vers/fight'; export function createFlame() { return defineEffect({ id: 'flame', stats: ['flame/power'], start: 0, react: () => null }); }",
@@ -72,12 +72,13 @@ test.each([
   {
     reason: 'a wrong version',
     file: 'rules',
-    value: '{"name":"@vers/rules","dependencies":{"@vers/flame":"workspace:^"}}',
+    value: '{"name":"@vers/rules","dependencies":{"@vers/effect-flame":"workspace:^"}}',
   },
   {
     reason: 'a duplicate key',
     file: 'rules',
-    value: '{"name":"@vers/rules","dependencies":{"@vers/flame":"1","@vers/flame":"workspace:*"}}',
+    value:
+      '{"name":"@vers/rules","dependencies":{"@vers/effect-flame":"1","@vers/effect-flame":"workspace:*"}}',
   },
   {
     reason: 'a missing dependency',

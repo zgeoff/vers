@@ -88,7 +88,7 @@ function setupTest() {
   writeFile('testing/wall-fixture/src/private.ts', 'export const fixture = 3;');
   writeFile('testing/wall-fixture/src/private-types.d.ts', 'export type Fixture = number;');
 
-  writePackage('modules/simulation/bleeding', 'bleeding', {
+  writePackage('modules/simulation/effect-bleeding', 'effect-bleeding', {
     './examples': './src/examples.ts',
     './sample': './src/examples.ts',
     './conditional': { import: './src/examples.ts', default: './src/ordinary.ts' },
@@ -107,11 +107,11 @@ function setupTest() {
   });
 
   writeFile(
-    'modules/simulation/bleeding/src/examples.ts',
+    'modules/simulation/effect-bleeding/src/examples.ts',
     'export const fixture = 4; export type Fixture = number;',
   );
 
-  writeFile('modules/simulation/bleeding/src/ordinary.ts', 'export const fixture = 5;');
+  writeFile('modules/simulation/effect-bleeding/src/ordinary.ts', 'export const fixture = 5;');
   writePackage('testing/test-utils', 'test-utils', { '.': './src/index.ts' });
   writeFile('testing/test-utils/src/index.ts', 'export const fixture = 6;');
 
@@ -159,7 +159,7 @@ function setupTest() {
           '@vers/ledger-checks': 'workspace:*',
           '@vers/wall-fixture': 'workspace:*',
           '@vers/sqlite-test': 'workspace:*',
-          '@vers/bleeding': 'workspace:*',
+          '@vers/effect-bleeding': 'workspace:*',
           '@vers/test-utils': 'workspace:*',
         },
         imports: { '#fixture': '@vers/wall-fixture/browser' },
@@ -216,13 +216,13 @@ test.each([
   ],
   [
     'apps/web/src/server.ts',
-    "export { fixture } from '@vers/bleeding/server';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export { fixture } from '@vers/effect-bleeding/server';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/server.ts',
-    "export { fixture } from '@vers/bleeding/react-server';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export { fixture } from '@vers/effect-bleeding/react-server';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/server.ts',
@@ -236,13 +236,13 @@ test.each([
   ],
   [
     'apps/web/src/client.tsx',
-    "export { fixture } from '@vers/bleeding/client';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export { fixture } from '@vers/effect-bleeding/client';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/server.ts',
-    "export { fixture, type Fixture } from '@vers/bleeding/typed';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export { fixture, type Fixture } from '@vers/effect-bleeding/typed';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/server.ts',
@@ -251,8 +251,8 @@ test.each([
   ],
   [
     'apps/workshop/src/main.ts',
-    "export { fixture } from '@vers/bleeding/conditional';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export { fixture } from '@vers/effect-bleeding/conditional';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/workshop/src/main.ts',
@@ -287,23 +287,23 @@ test.each([
   ],
   [
     'apps/workshop/src/main.ts',
-    "import { fixture } from '@vers/bleeding/examples'; export { fixture };",
-    'modules/simulation/bleeding/src/examples.ts',
+    "import { fixture } from '@vers/effect-bleeding/examples'; export { fixture };",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/server.ts',
-    "export type { fixture } from '@vers/bleeding/sample';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export type { fixture } from '@vers/effect-bleeding/sample';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'modules/play/src/index.ts',
-    'export const sample = import(`@vers/bleeding/sample`);',
-    'modules/simulation/bleeding/src/examples.ts',
+    'export const sample = import(`@vers/effect-bleeding/sample`);',
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/lib/legacy.ts',
-    "export * from '@vers/bleeding/sample';",
-    'modules/simulation/bleeding/src/examples.ts',
+    "export * from '@vers/effect-bleeding/sample';",
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/workshop/src/main.ts',
@@ -399,9 +399,9 @@ test.each([
   ],
   [
     'modules/play/src/index.test.ts',
-    '@vers/bleeding/examples',
+    '@vers/effect-bleeding/examples',
     'fixture',
-    'modules/simulation/bleeding/src/examples.ts',
+    'modules/simulation/effect-bleeding/src/examples.ts',
   ],
   [
     'apps/web/src/test-utils/wall-fixture.ts',
@@ -411,9 +411,9 @@ test.each([
   ],
   [
     'apps/web/src/server.ts',
-    '@vers/bleeding/ordinary',
+    '@vers/effect-bleeding/ordinary',
     'fixture',
-    'modules/simulation/bleeding/src/ordinary.ts',
+    'modules/simulation/effect-bleeding/src/ordinary.ts',
   ],
   [
     'testing/device-browser-test/src/browser/run-case.ts',
