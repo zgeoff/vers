@@ -258,7 +258,7 @@ test('it serves the same avatar after both workers reopen the save', async () =>
   const gear = await again.countGear(avatarID);
 
   expect(listed).toMatchObject({ kind: 'answered', value: [{ avatarID, name: 'Heron' }] });
-  expect(gear).toMatchObject({ kind: 'answered', value: { kind: 'answered' } });
+  expect(gear).toStrictEqual({ kind: 'answered', value: { kind: 'answered', answer: 0 } });
 });
 
 test('it refuses a feature call for an avatar of another save', async () => {
