@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": [],
+    "types": ["bun", "node", "@zgeoff/bun-test-extended"],
     "lib": ["ESNext", "DOM", "WebWorker"]
   },
   "include": ["src", "e2e"]

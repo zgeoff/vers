@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "prebuild": "test -n \"$TURBO_HASH\" || bun run --cwd ../.. codegen:styles --filter=@vers/design-system",
-    "build": "bun src/build.ts",
+    "build": "bun src/bin/build.ts",
+    "test": "bun test --randomize src",
     "test:offline": "playwright test"
   },
   "dependencies": {
-    "@vers/caller": "workspace:*",
     "@vers/feature": "workspace:*",
     "@vers/features-tables": "workspace:*",
     "@vers/game-tables": "workspace:*",
@@ -28,6 +28,7 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/device-browser-test": "workspace:*",
+    "@vers/sqlite-test": "workspace:*",
     "typescript": "catalog:"
   }
 }

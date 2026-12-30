@@ -1,4 +1,6 @@
 import { screens } from '@vers/web/screens';
+import { formatWorkerStates } from './page/format-worker-states';
+import { startWorkers } from './page/start-workers';
 
 const status = document.querySelector('output');
 
@@ -14,31 +16,13 @@ if (!registration.active) {
   throw new Error('Cache unavailable');
 }
 
-const accountID = crypto.randomUUID();
-
-await Promise.all([connect('game'), connect('features')]);
-
-status.textContent = 'Game and features ready';
+await startWorkers(
+  (service) => new Worker(`./${service}-worker.js`, { type: 'module' }),
+  (states) => {
+    status.textContent = formatWorkerStates(states);
+  },
+);
 
 for (const name of Object.keys(screens)) {
   document.body.append(name);
-}
-
-function connect(service: string) {
-  const worker = new Worker(`./${service}-worker.js`, { type: 'module' });
-  const channel = new MessageChannel();
-
-  return new Promise<void>((resolve, reject) => {
-    worker.addEventListener('error', reject);
-
-    channel.port1.addEventListener('message', (event: MessageEvent<{ service: string }>) => {
-      if (event.data.service === service) {
-        resolve();
-      }
-    });
-
-    channel.port1.start();
-    worker.postMessage({ accountID }, [channel.port2]);
-    channel.port1.postMessage({ kind: 'health' });
-  });
 }
