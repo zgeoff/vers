@@ -107,6 +107,10 @@ test.each([
     'a form it cannot decode',
     () => new Response('hello', { headers: { 'content-type': 'multipart/form-data' } }),
   ],
+  [
+    'a header that names a decoder',
+    () => new Response('hello', { headers: { 'standard-server': 'form-data' } }),
+  ],
 ])('it answers unknown when the keys service replies with %s', async (_title, reply) => {
   const ctx = await setupTest();
 

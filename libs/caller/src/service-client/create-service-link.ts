@@ -41,15 +41,14 @@ export function createServiceLink(
       throw new Error(`${peer.to} refused ${call} (${reply.status})`);
     }
 
-    const type = reply.headers.get('content-type') ?? '';
-
-    if (reply.status !== 200 || !type.startsWith('application/json')) {
-      throw new NoReplyError(`${peer.to} failed ${call} (${reply.status} ${type})`);
+    if (reply.status !== 200) {
+      throw new NoReplyError(`${peer.to} failed ${call} (${reply.status})`);
     }
 
     const body = await waitForReply(peer, () => reply.text());
 
-    return new Response(body, { headers: reply.headers });
+    // oRPC picks a decoder from the headers, and every contract between services answers in JSON
+    return new Response(body, { headers: { 'content-type': 'application/json' } });
   };
 
   return new RPCLink({
