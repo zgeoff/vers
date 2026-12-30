@@ -1,7 +1,7 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
+import { sessionContract } from '@vers/accounts-contract';
 import { buildRPCLink } from '@vers/contract-base';
-import { sessionContract } from '@vers/contract-session';
 import { makeIsRetryable, makeTracingInterceptor } from '@vers/service-utils/orpc';
 import { createEdgeServiceToken } from '../create-edge-service-token';
 import { makeBoundedFetch } from '../make-bounded-fetch';

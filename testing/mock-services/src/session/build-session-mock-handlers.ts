@@ -1,5 +1,5 @@
+import { sessionContract } from '@vers/accounts-contract';
 import { buildMockService } from '@vers/client-test-utils/orpc';
-import { sessionContract } from '@vers/contract-session';
 import type { HttpHandler } from 'msw';
 import { resolveSessionContext } from '../resolve-session-context';
 import { sessionRouter } from './session-router';

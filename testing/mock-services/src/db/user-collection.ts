@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { Collection } from '@msw/data';
 import { createId } from '@paralleldrive/cuid2';
-import { UserDataSchema } from '@vers/contract-user';
+import { UserDataSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 export const UserRowSchema = UserDataSchema.extend({

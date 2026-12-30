@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
+import { verificationContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
 import { SERVICE_URLS } from '../../lib/rpc/service-urls';
 import { network } from '../../mocks/network';

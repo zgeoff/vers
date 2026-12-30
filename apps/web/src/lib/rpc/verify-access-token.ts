@@ -1,4 +1,4 @@
-import { toJSONWebKeySet } from '@vers/contract-session';
+import { toJSONWebKeySet } from '@vers/accounts-contract';
 import * as jose from 'jose';
 import { sessionKeysClient } from './clients/session-keys-client';
 

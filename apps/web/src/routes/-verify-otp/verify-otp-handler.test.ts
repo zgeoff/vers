@@ -1,9 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { ORPCError } from '@orpc/client';
+import { sessionContract, userContract, verificationContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { sessionContract } from '@vers/contract-session';
-import { userContract } from '@vers/contract-user';
-import { verificationContract } from '@vers/contract-verification';
 import * as db from '@vers/mock-services/db';
 import { waitFor } from '@zgeoff/testing';
 import invariant from 'tiny-invariant';

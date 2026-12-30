@@ -2,7 +2,7 @@ import { expect, expectTypeOf, mock, onTestFinished, spyOn, test } from 'bun:tes
 import { getLogger } from '@logtape/logtape';
 import { call } from '@orpc/server';
 import type { ErrorEvent } from '@sentry/bun';
-import type { EmailContract } from '@vers/contract-email';
+import type { EmailContract } from '@vers/accounts-contract';
 import { RESEND_ENDPOINT_URL, network, sentEmails } from '@vers/email/mocks';
 import type { JobQueue, JobState } from '@vers/jobs';
 import { setSentryHandleForTesting, startErrorReporting } from '@vers/service-runtime';

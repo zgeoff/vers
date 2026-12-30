@@ -1,4 +1,4 @@
-import { VerificationTypeSchema } from '@vers/contract-verification';
+import { VerificationTypeSchema } from '@vers/accounts-contract';
 import type * as z from 'zod';
 
 // the account's own 2FA setup page confirms a `2fa-setup` code, against the signed-in player

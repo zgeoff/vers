@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
+import { userContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { userContract } from '@vers/contract-user';
 import * as db from '@vers/mock-services/db';
 import { waitFor } from '@zgeoff/testing';
 import { delay } from 'msw';

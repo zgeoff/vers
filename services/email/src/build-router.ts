@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { implement } from '@orpc/server';
-import { emailContract } from '@vers/contract-email';
-import type { EmailJobOutput } from '@vers/contract-email';
+import { emailContract } from '@vers/accounts-contract';
+import type { EmailJobOutput } from '@vers/accounts-contract';
 import type { JobQueue } from '@vers/jobs';
 import type { ServiceContext } from '@vers/service-runtime';
 import { reportUnexpectedError } from '@vers/service-runtime';

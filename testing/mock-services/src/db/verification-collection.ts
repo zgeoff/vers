@@ -1,6 +1,6 @@
 import { Collection } from '@msw/data';
 import { createId } from '@paralleldrive/cuid2';
-import { VerificationDataSchema } from '@vers/contract-verification';
+import { VerificationDataSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 const VerificationRowSchema = VerificationDataSchema.extend({

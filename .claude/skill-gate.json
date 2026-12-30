@@ -23,7 +23,7 @@
     { "match": "libs/core/**", "skills": ["verify"] },
     { "match": "libs/data/**", "skills": ["verify"] },
     {
-      "match": "libs/{contract-base,design-system,panda-preset,styled-system,trace}/**",
+      "match": "libs/{accounts-contract,contract-base,design-system,panda-preset,styled-system,trace}/**",
       "skills": ["verify"]
     },
     { "match": "libs/game/**", "skills": ["verify"] },

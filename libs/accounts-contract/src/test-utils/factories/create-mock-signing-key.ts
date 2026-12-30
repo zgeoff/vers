@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { SigningKey } from '../../signing-key-set-schema';
+import type { SigningKey } from '../../session/signing-key-set-schema';
 
 export function createMockSigningKey(overrides: Partial<SigningKey> = {}): SigningKey {
   return {

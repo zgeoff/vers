@@ -1,4 +1,4 @@
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 import type { Users } from '@vers/db';
 import type { Selectable } from 'kysely';
 

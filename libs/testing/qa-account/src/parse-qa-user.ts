@@ -1,5 +1,5 @@
+import { USERNAME_MAX_LENGTH, UsernameSchema } from '@vers/accounts-contract';
 import { AvatarNameSchema } from '@vers/contract-avatar';
-import { USERNAME_MAX_LENGTH, UsernameSchema } from '@vers/contract-user';
 import type { QAUserParse } from './types';
 
 export const QA_DOMAIN = 'qa.versidle.com';

@@ -1,5 +1,5 @@
 import { implement } from '@orpc/server';
-import { userContract } from '@vers/contract-user';
+import { userContract } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { ServiceContext } from '@vers/service-runtime';
 import type { Kysely } from 'kysely';

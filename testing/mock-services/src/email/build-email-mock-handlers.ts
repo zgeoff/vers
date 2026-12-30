@@ -1,5 +1,5 @@
+import { emailContract } from '@vers/accounts-contract';
 import { buildMockService } from '@vers/client-test-utils/orpc';
-import { emailContract } from '@vers/contract-email';
 import type { HttpHandler } from 'msw';
 import { resolveSessionContext } from '../resolve-session-context';
 import { emailRouter } from './email-router';

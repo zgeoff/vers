@@ -1,6 +1,6 @@
 import { RPCHandler } from '@orpc/server/fetch';
+import { VerificationTypeSchema } from '@vers/accounts-contract';
 import { ERROR_STATUS_MAP } from '@vers/contract-base';
-import { VerificationTypeSchema } from '@vers/contract-verification';
 import type { MockContext } from '@vers/mock-services';
 import { createDemoSeed, resolveServiceURL, resolveSessionContext } from '@vers/mock-services';
 import { activityRouter } from '@vers/mock-services/activity';

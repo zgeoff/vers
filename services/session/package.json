@@ -14,7 +14,7 @@
     "@opentelemetry/api": "catalog:",
     "@orpc/server": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
-    "@vers/contract-session": "workspace:*",
+    "@vers/accounts-contract": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/service-runtime": "workspace:*",
     "jose": "catalog:",

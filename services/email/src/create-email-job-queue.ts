@@ -5,7 +5,7 @@ import {
   SendPasswordChangedInputSchema,
   SendResetPasswordInputSchema,
   SendWelcomeInputSchema,
-} from '@vers/contract-email';
+} from '@vers/accounts-contract';
 import type { EmailClient } from '@vers/email';
 import {
   renderChangeEmailNotificationEmail,

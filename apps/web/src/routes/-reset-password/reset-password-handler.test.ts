@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
+import { userContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { userContract } from '@vers/contract-user';
 import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';

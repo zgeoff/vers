@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { Collection } from '@msw/data';
 import { createId } from '@paralleldrive/cuid2';
-import { PendingTransactionDataSchema } from '@vers/contract-session';
+import { PendingTransactionDataSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 const PendingTransactionRowSchema = PendingTransactionDataSchema.extend({

@@ -1,4 +1,4 @@
-import type { SecureAction } from '@vers/contract-session';
+import type { SecureAction } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { buildGrantTokenHash } from '../build-grant-token-hash';

@@ -1,5 +1,5 @@
 import { useServerFn } from '@tanstack/react-start';
-import type { SecureAction } from '@vers/contract-session';
+import type { SecureAction } from '@vers/accounts-contract';
 import { OTPField, StatusButton, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { NEW_CODE_HINT, STEP_UP_GONE_ERROR, USED_CODE_ERROR } from '../lib/auth/constants';

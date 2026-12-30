@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { SessionContract } from '@vers/contract-session';
+import type { SessionContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
 import * as jose from 'jose';

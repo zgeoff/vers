@@ -1,4 +1,4 @@
-import type { SigningKeySet } from '@vers/contract-session';
+import type { SigningKeySet } from '@vers/accounts-contract';
 import * as jose from 'jose';
 import { readTestSigningPrivateKey } from './read-test-signing-private-key';
 

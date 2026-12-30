@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
+import { sessionContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { sessionContract } from '@vers/contract-session';
 import { resolveTestSigningKeySet } from '@vers/mock-services';
 import { network } from '../../../mocks/network';
 import { SERVICE_URLS } from '../service-urls';

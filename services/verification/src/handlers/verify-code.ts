@@ -1,5 +1,5 @@
 import { verifyTOTP } from '@epic-web/totp';
-import type { VerificationData, VerificationType } from '@vers/contract-verification';
+import type { VerificationData, VerificationType } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import type { EmptyErrorPayload } from '../types';

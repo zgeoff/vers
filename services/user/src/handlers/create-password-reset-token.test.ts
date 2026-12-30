@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import type { UserContract } from '@vers/contract-user';
+import type { UserContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createUserService } from '../create-user-service';

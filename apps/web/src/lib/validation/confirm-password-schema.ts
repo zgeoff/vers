@@ -1,4 +1,4 @@
-import { PasswordSchema } from '@vers/contract-user';
+import { PasswordSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 export const ConfirmPasswordSchema = z

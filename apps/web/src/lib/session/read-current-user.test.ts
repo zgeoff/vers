@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
+import { userContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { userContract } from '@vers/contract-user';
 import { resolveSessionContext } from '@vers/mock-services';
 import { network } from '../../mocks/network';
 import { createSignedInUser } from '../../test-utils/create-signed-in-user';

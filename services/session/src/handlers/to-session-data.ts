@@ -1,4 +1,4 @@
-import type { SessionData } from '@vers/contract-session';
+import type { SessionData } from '@vers/accounts-contract';
 import type { Sessions } from '@vers/db';
 import type { Selectable } from 'kysely';
 

@@ -1,6 +1,6 @@
 import { createId } from '@paralleldrive/cuid2';
 import { getRequestIP } from '@tanstack/react-start/server';
-import type { SecureAction } from '@vers/contract-session';
+import type { SecureAction } from '@vers/accounts-contract';
 import { sessionClient } from '../rpc/clients/session-client';
 import { verificationClient } from '../rpc/clients/verification-client';
 import { readAuthSession } from './read-auth-session';

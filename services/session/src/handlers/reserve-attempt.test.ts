@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { SessionContract } from '@vers/contract-session';
+import type { SessionContract } from '@vers/accounts-contract';
 import type { Isolation } from '@vers/service-test-utils/bun';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';

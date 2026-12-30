@@ -1,7 +1,7 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
+import type { sessionContract } from '@vers/accounts-contract';
 import { buildRPCLink } from '@vers/contract-base';
-import type { sessionContract } from '@vers/contract-session';
 import { createServiceToken } from '@vers/service-auth';
 import { sealData } from 'iron-session';
 import type { CryptoKey } from 'jose';

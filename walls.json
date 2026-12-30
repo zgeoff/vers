@@ -24,6 +24,7 @@
     "services/verification",
     "libs/core",
     "libs/data",
+    "libs/accounts-contract",
     "libs/contract-base",
     "libs/design-system",
     "libs/panda-preset",

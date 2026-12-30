@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2';
-import type { SessionData } from '@vers/contract-session';
+import type { SessionData } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { SESSION_DURATION_LONG, SESSION_DURATION_SHORT } from '../consts';
