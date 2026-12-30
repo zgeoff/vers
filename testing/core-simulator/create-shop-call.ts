@@ -26,11 +26,14 @@ export function createShopCall(
     createToken: () => services.signer.createToken(services.session),
   };
 
-  const dropReply = async (request: Request): Promise<never> => {
+  const dropReply = async (request: Request) => {
     const reply = await services.send(request);
-    const answered: unknown = await reply.json();
+    const answered: unknown = await reply.clone().json();
 
-    doneReply.parse(answered);
+    if (!doneReply.safeParse(answered).success) {
+      return reply;
+    }
+
     throw new Error('The reply was lost');
   };
 
