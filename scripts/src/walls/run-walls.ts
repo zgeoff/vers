@@ -21,9 +21,10 @@ export async function runWalls(
 ) {
   const walls = schema.parse(JSON.parse(readFileSync('walls.json', 'utf8')));
 
-  const folders = readFolders('modules')
-    .map((name) => `modules/${name}`)
-    .filter((path) => !walls.core.includes(path));
+  const folders = listManifests('modules/*')
+    .map((path) => dirname(path))
+    .filter((path) => !walls.core.includes(path))
+    .toSorted();
 
   const screens = readFolders('apps/web/src/features');
 
@@ -120,6 +121,10 @@ export async function runWalls(
   return faults.length > 0 ? 1 : 0;
 }
 
+function listManifests(pattern: string) {
+  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
+}
+
 function readFolders(path: string) {
   return readdirSync(path, { withFileTypes: true })
     .filter(
@@ -207,8 +212,4 @@ function listTested(walls: z.output<typeof schema>) {
         (/^(?:libs|services|apps)\//u.test(path) || walls.core.includes(path)),
     )
     .toSorted();
-}
-
-function listManifests(pattern: string) {
-  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }

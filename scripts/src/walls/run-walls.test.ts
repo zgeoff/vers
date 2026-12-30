@@ -60,6 +60,16 @@ function setupTest() {
   return { root, repo, write, run };
 }
 
+test('it ignores the installed packages that a moved module leaves in its old folder', async () => {
+  const ctx = setupTest();
+
+  mkdirSync(join(ctx.root, 'modules/moved/node_modules'), { recursive: true });
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({ code: 0, errors: '' });
+});
+
 test('it plays a planted effect example and refuses an effect and stat that change nothing', async () => {
   const ctx = setupTest();
   const folder = 'modules/effect-flame';
