@@ -459,6 +459,30 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
       },
     },
     {
+      name: 'it takes the unsent time of a removed history off the account',
+      run: async (host) => {
+        const opened = await host.open();
+
+        const ctx = createStoreScenario(opened);
+
+        await ctx.store.writeSignIn(ctx.signIn);
+
+        const removed = await ctx.read('a');
+        const kept = await ctx.read('b');
+
+        await ctx.close(removed, 'z', 13);
+        await ctx.close(kept, 'y', 14);
+
+        const both = await ctx.store.readAccount('owner');
+
+        await ctx.store.removeHistory('a', null);
+
+        const left = await ctx.store.readAccount('owner');
+
+        host.expect([both?.undeliveredMs, left?.undeliveredMs]).toStrictEqual([6, 3]);
+      },
+    },
+    {
       name: 'it keeps an unseen paid close when the server repeats the same prefix',
       run: async (host) => {
         const opened = await host.open();

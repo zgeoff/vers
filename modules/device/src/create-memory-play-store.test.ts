@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createMemoryPlayStore, createWriter } from './create-memory-play-store';
+import { createWriter } from './create-memory-play-store';
 import { createObservedPlayStore } from './examples/create-observed-play-store';
 import { createStoreScenario } from './test-utils/create-store-scenario';
 
@@ -43,105 +43,98 @@ test('it reports only committed links and isolates a failing observer', async ()
   expect(observed).toStrictEqual(['a']);
 });
 
-test.each(['ordinary', 'observed'])(
-  'it forwards a cold return only on a new absence through the %s writer',
-  async (kind) => {
-    const root = kind === 'ordinary' ? createMemoryPlayStore() : createObservedPlayStore(() => {});
-    const ctx = createStoreScenario(createWriter(root, 'owner'));
+test('it forwards a cold return only on a new absence through an observed writer', async () => {
+  const ctx = createStoreScenario(
+    createWriter(
+      createObservedPlayStore(() => {}),
+      'owner',
+    ),
+  );
 
-    await ctx.store.writeSignIn(ctx.signIn);
+  await ctx.store.writeSignIn(ctx.signIn);
 
-    const before = await ctx.read();
+  const before = await ctx.read();
 
-    await ctx.store.writeReturn(ctx.point(before), 13, { cold: true });
-    await ctx.store.writeReturn(ctx.point(before), 14, { cold: true });
+  await ctx.store.writeReturn(ctx.point(before), 13, { cold: true });
+  await ctx.store.writeReturn(ctx.point(before), 14, { cold: true });
 
-    const pending = await ctx.read();
+  const pending = await ctx.read();
 
-    expect(pending.summary.absence?.cutoffMs).toBe(13);
+  expect(pending.summary.absence?.cutoffMs).toBe(13);
 
-    await ctx.close(before, 'z', 14);
+  await ctx.close(before, 'z', 14);
 
-    const first = await ctx.read();
+  const first = await ctx.read();
 
-    await ctx.store.writeReturn(ctx.point(first), 20, { cold: true });
+  await ctx.store.writeReturn(ctx.point(first), 20, { cold: true });
 
-    const next = await ctx.read();
+  const next = await ctx.read();
 
-    expect(next.summary.absence?.id).not.toBe(first.summary.absence?.id);
-    expect(next.summary.absence?.cutoffMs).toBe(20);
-  },
-);
+  expect(next.summary.absence?.id).not.toBe(first.summary.absence?.id);
+  expect(next.summary.absence?.cutoffMs).toBe(20);
+});
 
-test.each(['ordinary', 'observed'])(
-  'it checks the target and writer before confirming a later prefix through the %s store',
-  async (kind) => {
-    const observed: Array<string> = [];
+test('it checks the target and writer before confirming a later prefix through an observed store', async () => {
+  const observed: Array<string> = [];
 
-    const root =
-      kind === 'ordinary'
-        ? createMemoryPlayStore()
-        : createObservedPlayStore((from) => {
-            observed.push(from.avatarID);
-          });
+  const root = createObservedPlayStore((from) => {
+    observed.push(from.avatarID);
+  });
 
-    let current = true;
-    const ctx = createStoreScenario(createWriter(root, 'owner', () => current));
+  let current = true;
+  const ctx = createStoreScenario(createWriter(root, 'owner', () => current));
 
-    await ctx.store.writeSignIn(ctx.signIn);
+  await ctx.store.writeSignIn(ctx.signIn);
 
-    const before = await ctx.read();
+  const before = await ctx.read();
 
-    await ctx.close(before, 'z', 14);
+  await ctx.close(before, 'z', 14);
 
-    const first = await ctx.read();
+  const first = await ctx.read();
 
-    await ctx.close(first, 'later', 18);
-    await ctx.reply('later', 19);
+  await ctx.close(first, 'later', 18);
+  await ctx.reply('later', 19);
 
-    const confirmed = await ctx.store.hasStored(first);
+  const confirmed = await ctx.store.hasStored(first);
 
-    const generation = await ctx.store.hasStored({
-      ...first,
-      summary: { ...first.summary, generation: first.summary.generation + 1 },
-    });
+  const generation = await ctx.store.hasStored({
+    ...first,
+    summary: { ...first.summary, generation: first.summary.generation + 1 },
+  });
 
-    const history = await ctx.store.hasStored({
-      ...first,
-      identity: { ...first.identity, historyID: 'other' },
-    });
+  const history = await ctx.store.hasStored({
+    ...first,
+    identity: { ...first.identity, historyID: 'other' },
+  });
 
-    const account = await ctx.store.hasStored({
-      ...first,
-      identity: { ...first.identity, accountID: 'other' },
-    });
+  const account = await ctx.store.hasStored({
+    ...first,
+    identity: { ...first.identity, accountID: 'other' },
+  });
 
-    const avatar = await ctx.store.hasStored({
-      ...first,
-      identity: { ...first.identity, avatarID: 'b' },
-    });
+  const avatar = await ctx.store.hasStored({
+    ...first,
+    identity: { ...first.identity, avatarID: 'b' },
+  });
 
-    const latest = await ctx.read();
+  const latest = await ctx.read();
 
-    current = false;
+  current = false;
 
-    const revoked = await ctx.store.hasStored(first);
-    const rejected = await ctx.close(latest, 'blocked', 22);
-    const after = await ctx.read();
+  const revoked = await ctx.store.hasStored(first);
+  const rejected = await ctx.close(latest, 'blocked', 22);
+  const after = await ctx.read();
 
-    const expected = kind === 'ordinary' ? [] : ['a', 'a'];
+  expect(observed).toStrictEqual(['a', 'a']);
+  expect(after).toStrictEqual(latest);
+  expect(rejected.kind).toBe('moved');
+  expect(confirmed).toBe(true);
 
-    expect(observed).toStrictEqual(expected);
-    expect(after).toStrictEqual(latest);
-    expect(rejected.kind).toBe('moved');
-    expect(confirmed).toBe(true);
-
-    expect([generation, history, account, avatar, revoked]).toStrictEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
-  },
-);
+  expect([generation, history, account, avatar, revoked]).toStrictEqual([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
+});

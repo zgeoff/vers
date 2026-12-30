@@ -91,12 +91,18 @@ export function collectWriterCases(): ReadonlyArray<PlayStoreCase> {
         const writer = createWriter(root, 'owner');
 
         const failed = await writer.writePlaying('owner', 'a');
+        const before = await ctx.read();
+        const unclaimed = await writer.hasStored(before);
         const retried = await writer.writePlaying('owner', 'a');
+        const after = await ctx.read();
+        const claimed = await writer.hasStored(after);
         const reopened = await host.reopen();
         const account = await reopened.readAccount('owner');
 
         host.expect(failed).toStrictEqual({ kind: 'cannot-save' });
+        host.expect(unclaimed).toBe(false);
         host.expect(retried).toStrictEqual({ kind: 'saved' });
+        host.expect(claimed).toBe(true);
         host.expect(account?.playingAvatarID).toBe('a');
       },
     },
