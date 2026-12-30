@@ -146,6 +146,8 @@ test('it copies what follows a restore to an earlier time', async () => {
 
   const at = new Date().toISOString();
 
+  // two, so that a copy from before the restore has more notes than one from after it
+  await ctx.writeNote();
   await ctx.writeNote();
   await ctx.waitForCopy();
   await first.stop();

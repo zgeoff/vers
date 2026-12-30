@@ -12,7 +12,8 @@ export function buildFilePaths(path: string) {
     lock: `${path}.lock`,
     socket: `${path}.sock`,
 
-    // what belongs to the file that a restore replaces
-    leftovers: [`${path}-wal`, `${path}-shm`, join(dirname(path), `.${basename(path)}-litestream`)],
+    // what belongs to the file that a restore replaces, in the order to delete it: the old file still
+    // opens whole until its log goes
+    leftovers: [join(dirname(path), `.${basename(path)}-litestream`), `${path}-shm`, `${path}-wal`],
   };
 }

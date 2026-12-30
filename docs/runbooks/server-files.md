@@ -28,8 +28,8 @@ place of the real one. Fix the address or the key that the log names, and it sta
 
 Go back to a moment before the write. Everything after that moment is lost to the players, so choose
 the latest one that is still good. After about five minutes, Litestream merges the changes of each
-30 seconds. A restore to an older time can then land up to 30 seconds before it, and `copiedAtMs`
-has the time it landed on.
+30 seconds. A restore to an older time can then miss up to the last 30 seconds before it. The time
+of the last change it kept is in `copiedAtMs`.
 
 1. Run the restore on the service's machine, with a time in UTC:
 
