@@ -97,6 +97,7 @@ interface Plan {
   readonly number: number; // counts up by one for each change
   readonly repeats: OpenStageTap['run'] | null; // what to start next; null once the player stops
   readonly afterDefeat: 'retry' | 'stop';
+  readonly atBreak: 'go-on' | 'wait'; // of a run: open the next stage, or wait for a tap
 }
 
 const APP_NUMBER = 1; // raised when this contract, or what a rules file needs from its app, changes

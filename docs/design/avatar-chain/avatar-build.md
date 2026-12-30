@@ -133,7 +133,8 @@ damage and attack times. Gear never changes the choice.
 - At `prepareGear`, and for each item that a delivered entry names, the game checks in the owner's
   transaction that [`readRight`](./ledger.md#what-the-games-own-code-gets) gives this avatar the
   item and that the right is live. The entry has the hash of each fact, and the hash covers the
-  `rightID`, so the entry names one preparation.
+  `rightID`, so the entry names one preparation. The game looks for that very one, in the entry's
+  own history.
 - The game saves each fact with the first entry that names it, and keeps it while any entry needs
   it.
 - After a restore, an entry can name a right that the game no longer has. The game builds the fact
@@ -154,7 +155,7 @@ fight. Omit empty slots and the starting weapon.
 | Wear [wolf 7's sword and wolf 4's vest](./drops.md#worked-example)                             | 2,739 more damage in place of the starting weapon's, and 5,000 more life, on the device and in replay |
 | Change both slots and the skill during a fight, with no connection, and reopen before delivery | The running fight ends as it would have. The next one uses the new build. Each pays once              |
 | Wear a held item, another avatar's item, or an item in the wrong slot                          | Nothing is written                                                                                    |
-| Send a start with a false build, or a fact with a changed line                                 | The game takes the first, and holds it once replay has differed twice. The second never lands         |
+| Send a start that is right but for its build, or one with a changed fact                       | The game takes the first, and holds it once replay has differed twice. The second never lands         |
 | List a sword on the market while a disconnected device wears it                                | `in-use`, until the device takes it off, sends its last use and returns the right                     |
 | Remove the sword's affix from the content while a fight waits for proof                        | The fight proves, and the sword keeps its lines in the next one                                       |
 | Take over in the middle of a fight, after a choice                                             | The fight goes on from the same step, and the choice counts from the next one                         |

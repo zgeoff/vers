@@ -90,7 +90,7 @@ skips those it holds. When the game is ahead, the device goes on from what the g
 // one more item in the feature list that the client gets, so no other screen knows of it
 await localSave.download(); // → { kind: 'ready', file } | { kind: 'refused' }
 await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloads
-//   | { kind: 'refused', why: 'damaged' | 'newer' | 'no-room' | 'not-a-save' }
+//   | { kind: 'refused', why: 'cannot-open' | 'damaged' | 'newer' | 'no-room' | 'not-a-save' }
 ```
 
 ## Constraints

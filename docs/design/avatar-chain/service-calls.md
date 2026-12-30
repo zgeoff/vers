@@ -7,15 +7,15 @@ port, and one small typed client fills it.
 
 ## Contracts
 
-| Contract                             | Who calls it                                                               | Client                           |
-| ------------------------------------ | -------------------------------------------------------------------------- | -------------------------------- |
-| `device-contract`                    | The game client. The device's side answers it                              | A message port, or lines of JSON |
-| `game-contract`                      | The device, the features service and the operators' tools                  | `device-http`, `game-http`       |
-| `shop-contract`, and one per feature | That feature's screen                                                      | `device-http`                    |
-| `replay-contract`, `keys-contract`   | The game                                                                   | `replay-http`, `keys-http`       |
-| `accounts-contract`                  | The web service, and the game for `readSession`                            | `accounts-http`                  |
-| `workshop-contract`                  | [The workshop's](./workshop.md) CLI and page                               | None. Each app runs the router   |
-| `ledger-contract`                    | Nobody. It holds the item, the moves and the answers, and others import it | None                             |
+| Contract                             | Who calls it                                                               | Client                                                                                    |
+| ------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `device-contract`                    | The game client. The device's side answers it                              | A message port, or lines of JSON                                                          |
+| `game-contract`                      | The device, the features service and the operators' tools                  | `device-http`, `game-http`                                                                |
+| `shop-contract`, and one per feature | That feature's screen                                                      | `device-http`                                                                             |
+| `replay-contract`, `keys-contract`   | The game                                                                   | `replay-http`, `keys-http`                                                                |
+| `accounts-contract`                  | The web service, and the game for `readSession`                            | `accounts-http`                                                                           |
+| `workshop-contract`                  | [The workshop's](./workshop.md) CLI and page                               | None. Each app runs the router, and the page asks its local server for drafts and content |
+| `ledger-contract`                    | Nobody. It holds the item, the moves and the answers, and others import it | None                                                                                      |
 
 A CLI needs no client of its own, because its commands are generated from the contract. Two things
 cross as plain JSON: what an entry of the avatar's history says, and the game's content. Each rules

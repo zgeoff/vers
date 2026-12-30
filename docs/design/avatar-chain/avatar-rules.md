@@ -196,7 +196,7 @@ interface ActivityPolicy {
 
 ```ts
 // content: ActivityPolicy gains stages, 1 by default. Each stage has its own encounter
-// modules/rules: two more members of OpenStageTap['run'], and one more entry
+// modules/rules: one more member of OpenStageTap['run'], and one more entry
 type NextStage = { readonly kind: 'next' }; // opens the stage that the break waits for
 type EndRunBody = Record<string, never>; // the entry 'end-run'. The player gives the run up at a break
 
@@ -206,9 +206,6 @@ type RunBreak = {
   readonly nodeID: string;
   readonly nextStage: number;
 } | null;
-
-// in Plan: whether the loop opens the next stage by itself, or waits for a tap
-type AtBreak = 'go-on' | 'wait';
 ```
 
 - Winning a stage that isn't the last writes the break in its close, and pays that stage.
@@ -216,6 +213,8 @@ type AtBreak = 'go-on' | 'wait';
   break counts from the next stage. The next stage starts with full life.
 - Losing or leaving a stage ends the run, and so does `end-run`, which pays nothing. The next start
   begins at stage one.
+- At a break, the device goes on or waits, as [the plan's `atBreak`](./delivery.md#contracts) has
+  it.
 - While a break waits, `start` answers `run-at-break`, and `next` with no break answers the same.
 
 A player with 120 XP taps the origin for the first time:

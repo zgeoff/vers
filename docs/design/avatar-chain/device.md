@@ -45,6 +45,9 @@ await device.startStage({
 // → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
 await device.leaveStage({ avatarID, stageID }); // the same answers. The device works out the time and last step
 await device.setAfterDefeat('retry');
+await device.setAtBreak('wait'); // between the stages of a run
+await device.startStage({ avatarID, run: { kind: 'next' }, leavesStageID: null }); // goes on with it
+await device.endRun({ avatarID }); // or gives it up
 await device.dismissNotice(noticeID); // a screen has shown it
 device.readStatus(); // → DeviceStatus, the first item that a screen's watch gets
 
@@ -108,11 +111,11 @@ await device.readUnsent(); // → LostPlay, for the sign-out warning
 await device.setVisible({ visible: true }); // the page came to the front or left it, or it is closing
 ```
 
-| Calls                                                        | What they answer          |
-| ------------------------------------------------------------ | ------------------------- |
-| `chooseAvatar`, `startStage`, `leaveStage`, `setAfterDefeat` | As in [Playing](#playing) |
-| `signIn`, `signOut`, `sendAll`, `askForNews`                 | The same                  |
-| `acknowledgeCloses`, `dismissNotice`                         | Saved, or why not         |
+| Calls                                                                                | What they answer          |
+| ------------------------------------------------------------------------------------ | ------------------------- |
+| `chooseAvatar`, `startStage`, `leaveStage`, `endRun`, `setAfterDefeat`, `setAtBreak` | As in [Playing](#playing) |
+| `signIn`, `signOut`, `sendAll`, `askForNews`                                         | The same                  |
+| `acknowledgeCloses`, `dismissNotice`                                                 | Saved, or why not         |
 
 - A frame may be dropped, and its hit numbers go with it. The next one still has the right life. An
   answer is never dropped.

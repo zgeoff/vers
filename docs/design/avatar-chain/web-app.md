@@ -54,7 +54,7 @@ list therefore opens with no connection, and without SQLite.
 | Signed out  | The local avatars, and sign in                                                                 |
 | Signed in   | Both kinds. With no connection, an account avatar that was never opened here says it needs one |
 
-A first visit needs a connection. After it, the list opens without one.
+A first visit needs a connection. Once the page is saved, the list opens without one.
 
 One form [makes an avatar of any kind](./avatars.md#constraints). Signing out never touches a local
 avatar.
@@ -115,8 +115,8 @@ Show the progress, the drops and the kills of the time away, once.
   entry ID.
 - After a restore, count the paid fights of each unseen summary again from the rewards. A fight that
   is no longer paid waits until it's paid again or lost. A summary that the player has seen never
-  comes back. When a read of the rewards answers `restart`, or the session changes, start that read
-  again.
+  comes back. When a read of the rewards answers `restart`, the session changes or play is sent
+  again, drop what was read, and start again with fresh news.
 - Say when a fight waits to be sent, and when it waits to be checked. When the avatar is held, say
   that the fight is being checked.
 
