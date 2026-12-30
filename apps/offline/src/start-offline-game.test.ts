@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFeatures } from '@vers/feature';
 import type { FeatureCalls, ListedFeature } from '@vers/feature';
-import { featuresShape } from '@vers/features-tables';
+import { featuresShape } from '@vers/feature/tables';
 import {
   createFeaturesLink,
   createGameCalls,

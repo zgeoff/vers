@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { createDiskRulesFiles } from '@vers/device-disk';
+import { createDiskRulesFiles } from './create-disk-rules-files';
 import { createFakeRulesFiles } from './create-fake-rules-files';
 import { readRules } from './read-rules';
 import { runRulesBuild } from './run-rules-build';

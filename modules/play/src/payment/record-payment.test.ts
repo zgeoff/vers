@@ -6,9 +6,9 @@ import {
   MeterProvider,
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics';
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-test/bun';
+import { openBunEngine } from '@vers/sqlite-bun';
+import { gameShape } from '../tables';
 
 test('it observes payment state until shutdown and counts holds and retries by cause', async () => {
   const exporter = new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE);

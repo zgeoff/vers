@@ -1,5 +1,5 @@
 import { startFeatures } from '@vers/feature';
-import { featuresShape } from '@vers/features-tables';
+import { featuresShape } from '@vers/feature/tables';
 import { createPeerCall, runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
 import { openFile } from '@vers/sqlite';

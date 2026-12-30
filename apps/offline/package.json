@@ -10,15 +10,10 @@
   },
   "dependencies": {
     "@vers/feature": "workspace:*",
-    "@vers/features-tables": "workspace:*",
-    "@vers/game-tables": "workspace:*",
-    "@vers/keys-saved": "workspace:*",
     "@vers/link-worker": "workspace:*",
+    "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",
-    "@vers/replay-trusting": "workspace:*",
-    "@vers/save-tables": "workspace:*",
     "@vers/shop": "workspace:*",
-    "@vers/signer-yes": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-browser": "workspace:*",
     "@vers/web": "workspace:*"

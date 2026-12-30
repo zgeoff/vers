@@ -1,6 +1,6 @@
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
-import { openBrowserFiles } from '@vers/sqlite-test/browser';
+import { openBrowserFiles } from '@vers/sqlite-browser';
+import { ledgerShape } from './ledger-shape';
 import { runStoredCases } from './run-stored-cases';
 import { runStoredSeed } from './run-stored-seed';
 
@@ -8,7 +8,7 @@ const files = await openBrowserFiles(`ledger-${crypto.randomUUID()}`);
 
 try {
   const name = 'game.db';
-  const initial = openFile(files.open(name), gameShape);
+  const initial = openFile(files.open(name), ledgerShape);
 
   if (initial.kind !== 'opened') {
     throw new Error(initial.kind);

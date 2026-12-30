@@ -49,35 +49,6 @@
         "typescript": "catalog:",
       },
     },
-    "adapters/device-disk": {
-      "name": "@vers/device-disk",
-      "dependencies": {
-        "@vers/device": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "adapters/keys-saved": {
-      "name": "@vers/keys-saved",
-      "dependencies": {
-        "@vers/play": "workspace:*",
-        "@vers/rolls": "workspace:*",
-        "@vers/save-tables": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@vers/keys": "workspace:*",
-        "@vers/sqlite-test": "workspace:*",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "adapters/link-http": {
       "name": "@vers/link-http",
       "dependencies": {
@@ -107,25 +78,6 @@
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "adapters/replay-trusting": {
-      "name": "@vers/replay-trusting",
-      "dependencies": {
-        "@vers/caller": "workspace:*",
-        "@vers/play": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
-    "adapters/signer-yes": {
-      "name": "@vers/signer-yes",
-      "dependencies": {
-        "@vers/caller": "workspace:*",
-      },
-      "devDependencies": {
         "typescript": "catalog:",
       },
     },
@@ -192,15 +144,10 @@
       "name": "@vers/offline",
       "dependencies": {
         "@vers/feature": "workspace:*",
-        "@vers/features-tables": "workspace:*",
-        "@vers/game-tables": "workspace:*",
-        "@vers/keys-saved": "workspace:*",
         "@vers/link-worker": "workspace:*",
+        "@vers/local-game": "workspace:*",
         "@vers/play": "workspace:*",
-        "@vers/replay-trusting": "workspace:*",
-        "@vers/save-tables": "workspace:*",
         "@vers/shop": "workspace:*",
-        "@vers/signer-yes": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-browser": "workspace:*",
         "@vers/web": "workspace:*",
@@ -323,22 +270,16 @@
         "vite": "catalog:",
       },
     },
-    "apps/workshop": {
-      "name": "@vers/workshop",
+    "apps/workshop-cli": {
+      "name": "@vers/workshop-cli",
       "dependencies": {
-        "@noble/hashes": "catalog:",
         "@orpc/client": "catalog:",
-        "@orpc/contract": "catalog:",
-        "@orpc/mcp": "catalog:",
         "@orpc/server": "catalog:",
-        "@vers/canonical-json": "workspace:*",
-        "@vers/fight": "workspace:*",
         "@vers/rules": "workspace:*",
-        "@vers/stats": "workspace:*",
+        "@vers/workshop": "workspace:*",
         "@zgeoff/orpc-cli": "catalog:",
         "gunshi": "catalog:",
         "tiny-invariant": "catalog:",
-        "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -704,24 +645,6 @@
         "zod": "catalog:",
       },
     },
-    "libs/features-tables": {
-      "name": "@vers/features-tables",
-      "dependencies": {
-        "@vers/sqlite": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
-    "libs/game-tables": {
-      "name": "@vers/game-tables",
-      "dependencies": {
-        "@vers/sqlite": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
     "libs/game/content-version": {
       "name": "@vers/content-version",
       "version": "0.0.0",
@@ -997,15 +920,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/save-tables": {
-      "name": "@vers/save-tables",
-      "dependencies": {
-        "@vers/sqlite": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
     "libs/service/jobs": {
       "name": "@vers/jobs",
       "version": "0.0.0",
@@ -1240,7 +1154,7 @@
         "@orpc/contract": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/sqlite-test": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
@@ -1288,7 +1202,6 @@
         "@opentelemetry/api": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
-        "@vers/game-tables": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/report": "workspace:*",
@@ -1300,10 +1213,29 @@
         "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/sqlite-test": "workspace:*",
+        "@vers/sqlite-browser": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "fast-check": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/local-game": {
+      "name": "@vers/local-game",
+      "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/rolls": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/keys": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1314,7 +1246,6 @@
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
-        "@vers/game-tables": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
@@ -1329,7 +1260,7 @@
         "@opentelemetry/sdk-metrics": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/sqlite-test": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
@@ -1403,6 +1334,29 @@
         "typescript": "catalog:",
       },
     },
+    "modules/workshop": {
+      "name": "@vers/workshop",
+      "dependencies": {
+        "@noble/hashes": "catalog:",
+        "@orpc/contract": "catalog:",
+        "@orpc/mcp": "catalog:",
+        "@orpc/server": "catalog:",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/fight": "workspace:*",
+        "@vers/rules": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "tiny-invariant": "catalog:",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "scripts": {
       "name": "@vers/scripts",
       "version": "0.0.0",
@@ -1413,11 +1367,11 @@
         "@vers/content-version": "workspace:*",
         "@vers/contract-activity": "workspace:*",
         "@vers/db": "workspace:*",
-        "@vers/features-tables": "workspace:*",
+        "@vers/feature": "workspace:*",
         "@vers/fight": "workspace:*",
-        "@vers/game-tables": "workspace:*",
+        "@vers/local-game": "workspace:*",
+        "@vers/play": "workspace:*",
         "@vers/release-registry": "workspace:*",
-        "@vers/save-tables": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "@vers/sim-registry": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1557,7 +1511,6 @@
       "name": "@vers/features",
       "dependencies": {
         "@vers/feature": "workspace:*",
-        "@vers/features-tables": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1573,7 +1526,6 @@
     "services/game": {
       "name": "@vers/game",
       "dependencies": {
-        "@vers/game-tables": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1856,7 +1808,6 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/chain": "workspace:*",
-        "@vers/game-tables": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/rules": "workspace:*",
@@ -2006,7 +1957,6 @@
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/device": "workspace:*",
-        "@vers/device-disk": "workspace:*",
         "@vers/replay": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/scripts": "workspace:*",
@@ -2047,9 +1997,9 @@
     "testing/sqlite-test": {
       "name": "@vers/sqlite-test",
       "dependencies": {
-        "@vers/features-tables": "workspace:*",
-        "@vers/game-tables": "workspace:*",
-        "@vers/save-tables": "workspace:*",
+        "@vers/feature": "workspace:*",
+        "@vers/local-game": "workspace:*",
+        "@vers/play": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-browser": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
@@ -2068,7 +2018,6 @@
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
-        "@vers/game-tables": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/link-http": "workspace:*",
@@ -3549,8 +3498,6 @@
 
     "@vers/device-browser-test": ["@vers/device-browser-test@workspace:testing/device-browser-test"],
 
-    "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
-
     "@vers/effect-bleeding": ["@vers/effect-bleeding@workspace:modules/effect-bleeding"],
 
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
@@ -3558,8 +3505,6 @@
     "@vers/feature": ["@vers/feature@workspace:modules/feature"],
 
     "@vers/features": ["@vers/features@workspace:services/features"],
-
-    "@vers/features-tables": ["@vers/features-tables@workspace:libs/features-tables"],
 
     "@vers/fight": ["@vers/fight@workspace:modules/fight"],
 
@@ -3570,8 +3515,6 @@
     "@vers/game": ["@vers/game@workspace:services/game"],
 
     "@vers/game-rendering": ["@vers/game-rendering@workspace:libs/game/game-rendering"],
-
-    "@vers/game-tables": ["@vers/game-tables@workspace:libs/game-tables"],
 
     "@vers/game-utils": ["@vers/game-utils@workspace:libs/game/game-utils"],
 
@@ -3589,8 +3532,6 @@
 
     "@vers/keys": ["@vers/keys@workspace:services/keys"],
 
-    "@vers/keys-saved": ["@vers/keys-saved@workspace:adapters/keys-saved"],
-
     "@vers/ledger": ["@vers/ledger@workspace:modules/ledger"],
 
     "@vers/ledger-checks": ["@vers/ledger-checks@workspace:testing/ledger-checks"],
@@ -3602,6 +3543,8 @@
     "@vers/link-worker": ["@vers/link-worker@workspace:adapters/link-worker"],
 
     "@vers/load-harness": ["@vers/load-harness@workspace:testing/load-harness"],
+
+    "@vers/local-game": ["@vers/local-game@workspace:modules/local-game"],
 
     "@vers/mock-services": ["@vers/mock-services@workspace:testing/mock-services"],
 
@@ -3623,8 +3566,6 @@
 
     "@vers/replay": ["@vers/replay@workspace:services/replay"],
 
-    "@vers/replay-trusting": ["@vers/replay-trusting@workspace:adapters/replay-trusting"],
-
     "@vers/report": ["@vers/report@workspace:libs/report"],
 
     "@vers/roll-crypto": ["@vers/roll-crypto@workspace:libs/game/roll-crypto"],
@@ -3634,8 +3575,6 @@
     "@vers/rules": ["@vers/rules@workspace:modules/rules"],
 
     "@vers/rules-file": ["@vers/rules-file@workspace:testing/rules-file"],
-
-    "@vers/save-tables": ["@vers/save-tables@workspace:libs/save-tables"],
 
     "@vers/scripts": ["@vers/scripts@workspace:scripts"],
 
@@ -3665,8 +3604,6 @@
 
     "@vers/shop": ["@vers/shop@workspace:modules/shop"],
 
-    "@vers/signer-yes": ["@vers/signer-yes@workspace:adapters/signer-yes"],
-
     "@vers/sim-registry": ["@vers/sim-registry@workspace:libs/data/sim-registry"],
 
     "@vers/sqlite": ["@vers/sqlite@workspace:modules/sqlite"],
@@ -3695,7 +3632,9 @@
 
     "@vers/web": ["@vers/web@workspace:apps/web"],
 
-    "@vers/workshop": ["@vers/workshop@workspace:apps/workshop"],
+    "@vers/workshop": ["@vers/workshop@workspace:modules/workshop"],
+
+    "@vers/workshop-cli": ["@vers/workshop-cli@workspace:apps/workshop-cli"],
 
     "@vers/worldmap-client": ["@vers/worldmap-client@workspace:libs/game/worldmap-client"],
 

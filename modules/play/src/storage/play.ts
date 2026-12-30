@@ -1,5 +1,5 @@
-import type { PlayTables } from '@vers/game-tables/play';
 import { createQueries } from '@vers/sqlite';
+import type { PlayTables } from '../tables/play.generated';
 import type { ListedAvatar } from '../types';
 
 export const play = createQueries<

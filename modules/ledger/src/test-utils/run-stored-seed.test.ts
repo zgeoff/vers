@@ -2,12 +2,12 @@ import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gameShape } from '@vers/game-tables';
 import type { Batch } from '@vers/ledger-contract';
 import { ReplacedError, openFile } from '@vers/sqlite';
 import * as reporting from '../storage/record-answer';
 import type { Mint } from '../types';
 import { createPorts, createTrialLedger } from './create-trial-ledger';
+import { ledgerShape } from './ledger-shape';
 import { openLedgerEngine } from './open-ledger-engine';
 import { runStoredCases } from './run-stored-cases';
 import { runStoredSeed } from './run-stored-seed';
@@ -34,7 +34,7 @@ function setupTest() {
           return engine.all(sql, values);
         },
       },
-      gameShape,
+      ledgerShape,
     );
 
     if (opened.kind !== 'opened') {

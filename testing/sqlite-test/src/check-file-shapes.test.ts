@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { featuresShape } from '@vers/features-tables';
-import { saveShape } from '@vers/save-tables';
+import { featuresShape } from '@vers/feature/tables';
+import { saveShape } from '@vers/local-game/tables';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from './open-bun-engine';
 

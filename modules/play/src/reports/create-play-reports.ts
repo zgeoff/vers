@@ -1,7 +1,7 @@
-import type { ReportsTables } from '@vers/game-tables/reports';
 import type { Report } from '@vers/report';
 import { createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
+import type { ReportsTables } from '../tables/reports.generated';
 import type { ReportPage } from '../types';
 import { buildPlayReport } from './build-play-report';
 

@@ -1,5 +1,5 @@
-import { featuresShape } from '@vers/features-tables';
-import { gameShape } from '@vers/game-tables';
+import { featuresShape } from '@vers/feature/tables';
+import { gameShape } from '@vers/play/tables';
 import { ReplacedError, StorageError, checkValues, createQueries, openFile } from '@vers/sqlite';
 import type { Engine, FileShape } from '@vers/sqlite';
 

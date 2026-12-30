@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { unbuilt } from '@vers/caller';
-import { gameShape } from '@vers/game-tables';
 import { createPeerCall, createServiceRequest, startListener } from '@vers/link-http';
 import { startGame } from '@vers/play';
 import type { GameParts } from '@vers/play';
+import { gameShape } from '@vers/play/tables';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';

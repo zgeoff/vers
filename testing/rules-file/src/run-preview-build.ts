@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { runRulesBuild } from './run-rules-build';
 
 export async function runPreviewBuild() {
-  const fixture = await Bun.file('apps/workshop/woods.json').text();
+  const fixture = await Bun.file('modules/workshop/woods.json').text();
 
   assert.equal(sha(fixture), '7da5c7e571902e0310a90e4b3f1db7026a5943a8ca8f0e0880d79cf2f1472f7d');
 
@@ -46,7 +46,7 @@ export async function runPreviewBuild() {
     for (const path of Object.keys(result.metafile.inputs)) {
       assert.doesNotMatch(
         path,
-        /apps\/workshop|libs\/game\/|modules\/(?:chain|effect-[^/]+|fight|item|rules|stats)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
+        /(?:apps|modules)\/workshop|libs\/game\/|modules\/(?:chain|effect-[^/]+|fight|item|rules|stats)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
       );
     }
   }

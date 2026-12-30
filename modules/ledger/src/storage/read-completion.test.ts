@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
 import { createTrialLedger } from '../test-utils/create-trial-ledger';
+import { ledgerShape } from '../test-utils/ledger-shape';
 import { openLedgerEngine } from '../test-utils/open-ledger-engine';
 
 function setupTest() {
-  const opened = openFile(openLedgerEngine(), gameShape);
+  const opened = openFile(openLedgerEngine(), ledgerShape);
 
   assert.ok(opened.kind === 'opened');
 
@@ -76,7 +76,7 @@ test.each([
 
 test('it keeps a completion pending on unreadable records and replaced files', async () => {
   const engine = openLedgerEngine();
-  const opened = openFile(engine, gameShape);
+  const opened = openFile(engine, ledgerShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(opened.kind);
@@ -114,7 +114,7 @@ test('it recovers only the required signer’s receipt under the original featur
   });
 
   const path = join(root, 'game.db');
-  const opened = openFile(openLedgerEngine(path), gameShape);
+  const opened = openFile(openLedgerEngine(path), ledgerShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(opened.kind);
@@ -178,7 +178,7 @@ test('it recovers only the required signer’s receipt under the original featur
   opened.file.close();
 
   const engine = openLedgerEngine(path);
-  const reopened = openFile(engine, gameShape);
+  const reopened = openFile(engine, ledgerShape);
 
   if (reopened.kind !== 'opened') {
     throw new Error(reopened.kind);

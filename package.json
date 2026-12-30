@@ -246,7 +246,7 @@
     "verify": "bun apps/web/src/test-utils/verify/verify.ts",
     "verify:install-browser": "bun run --cwd apps/web verify:install-browser",
     "verify:lint": "bun apps/web/src/test-utils/verify/verify.ts lint",
-    "workshop": "bun apps/workshop/src/main.ts",
+    "workshop": "bun apps/workshop-cli/src/main.ts",
     "workflows:check-cancelled-needs": "bun scripts/src/bin/check-cancelled-need-gates.ts",
     "---PROJECT-SPECIFIC": "",
     "dev:app-web": "turbo run dev --filter=@vers/web",

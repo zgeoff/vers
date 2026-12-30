@@ -45,7 +45,7 @@ test.each(["export const table='ledger_items'", 'export const table=`ledger_item
 
 test.each([
   'modules/ledger/src/read-items.ts',
-  'libs/game-tables/src/migrations.ts',
+  'modules/ledger/src/tables/create-ledger.ts',
   'services/game/src/read-items.test.ts',
 ])('it accepts a ledger table name in %s', (path) => {
   const ctx = setupTest();

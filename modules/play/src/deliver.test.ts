@@ -3,15 +3,15 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildEntry, buildStep } from '@vers/chain';
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-test/bun';
+import { openBunEngine } from '@vers/sqlite-bun';
 import { createAvatar, listAvatars } from './create-avatar';
 import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
 import { createSignInNumber, openAvatar, takeDevice } from './open-avatar';
 import { readGoods, readRewards } from './read-rewards';
 import { play } from './storage/play';
+import { gameShape } from './tables';
 
 function setupTest() {
   const shape = gameShape;

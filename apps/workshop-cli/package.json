@@ -1,0 +1,26 @@
+{
+  "name": "@vers/workshop-cli",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "snapshot": "bun src/write-snapshot.ts && oxfmt cli.json",
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/server": "catalog:",
+    "@vers/rules": "workspace:*",
+    "@vers/workshop": "workspace:*",
+    "@zgeoff/orpc-cli": "catalog:",
+    "gunshi": "catalog:",
+    "tiny-invariant": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}

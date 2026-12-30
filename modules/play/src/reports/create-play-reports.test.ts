@@ -1,8 +1,8 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-test/bun';
+import { openBunEngine } from '@vers/sqlite-bun';
+import { gameShape } from '../tables';
 import { createPlayReports } from './create-play-reports';
 
 function setupTest() {

@@ -1,10 +1,8 @@
-import { gameShape } from '@vers/game-tables';
-import { openSavedAccount } from '@vers/keys-saved';
 import { createGameLink, randomBytes, systemClock } from '@vers/link-worker';
+import { openSavedAccount, trustingReplay, yesSigner } from '@vers/local-game';
+import { saveShape } from '@vers/local-game/tables';
 import { startGame } from '@vers/play';
-import { trustingReplay } from '@vers/replay-trusting';
-import { saveShape } from '@vers/save-tables';
-import { yesSigner } from '@vers/signer-yes';
+import { gameShape } from '@vers/play/tables';
 import type { BrowserFiles } from '@vers/sqlite-browser';
 import { faucets } from './faucets.generated';
 import { startFile } from './files/start-file';

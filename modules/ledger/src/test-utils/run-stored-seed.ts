@@ -1,12 +1,12 @@
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
 import type { Engine, SQLiteFile } from '@vers/sqlite';
 import { decideBatch } from '../decisions/decide-batch';
 import { checkLedger } from './check-ledger';
 import { checkStoredBatch, seedLedger } from './check-stored-batch';
+import { ledgerShape } from './ledger-shape';
 
 export async function runStoredSeed(engine: Engine, seed: number) {
-  const opened = openFile(engine, gameShape);
+  const opened = openFile(engine, ledgerShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(opened.kind);

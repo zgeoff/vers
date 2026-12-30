@@ -4,9 +4,7 @@
   "type": "module",
   "exports": {
     "./suite": "./src/run-sqlite-suite.ts",
-    ".": "./src/index.ts",
-    "./bun": "./src/open-bun-engine.ts",
-    "./browser": "./src/browser/index.ts"
+    "./bun": "./src/open-bun-engine.ts"
   },
   "scripts": {
     "build": "bun src/build.ts",
@@ -14,9 +12,9 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@vers/features-tables": "workspace:*",
-    "@vers/game-tables": "workspace:*",
-    "@vers/save-tables": "workspace:*",
+    "@vers/feature": "workspace:*",
+    "@vers/local-game": "workspace:*",
+    "@vers/play": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-browser": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",

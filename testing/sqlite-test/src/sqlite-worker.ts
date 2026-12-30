@@ -1,4 +1,4 @@
-import { featuresShape } from '@vers/features-tables';
+import { featuresShape } from '@vers/feature/tables';
 import { openFile } from '@vers/sqlite';
 import { openBrowserFiles } from '@vers/sqlite-browser';
 import { checkFileShapes } from './check-file-shapes';
