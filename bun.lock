@@ -53,6 +53,7 @@
       "name": "@vers/link-http",
       "dependencies": {
         "@vers/caller": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
@@ -203,7 +204,7 @@
         "@vers/service-auth": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "@vers/service-utils": "workspace:*",
-        "@vers/shop": "workspace:*",
+        "@vers/shop-contract": "workspace:*",
         "@vers/styled-system": "workspace:*",
         "@vers/trace": "workspace:*",
         "@vers/utils": "workspace:*",
@@ -815,7 +816,13 @@
     },
     "libs/ledger-contract": {
       "name": "@vers/ledger-contract",
+      "dependencies": {
+        "zod": "catalog:",
+      },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -959,6 +966,21 @@
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "libs/shop-contract": {
+      "name": "@vers/shop-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1174,7 +1196,6 @@
         "@vers/canonical-json": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/report": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "ts-pattern": "catalog:",
         "zod": "catalog:",
@@ -1273,10 +1294,10 @@
     "modules/shop": {
       "name": "@vers/shop",
       "dependencies": {
-        "@orpc/contract": "catalog:",
         "@vers/feature": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
+        "@vers/shop-contract": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1722,6 +1743,21 @@
         "zod": "catalog:",
       },
     },
+    "testing/contract-snapshot": {
+      "name": "@vers/contract-snapshot",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@orpc/openapi": "catalog:",
+        "@orpc/zod": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "testing/core-simulator": {
       "name": "@vers/core-simulator",
       "dependencies": {
@@ -1736,7 +1772,7 @@
         "@vers/play": "workspace:*",
         "@vers/replay": "workspace:*",
         "@vers/rules-file": "workspace:*",
-        "@vers/shop": "workspace:*",
+        "@vers/shop-contract": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "jose": "catalog:",
@@ -3456,6 +3492,8 @@
 
     "@vers/contract-replay": ["@vers/contract-replay@workspace:contracts/replay"],
 
+    "@vers/contract-snapshot": ["@vers/contract-snapshot@workspace:testing/contract-snapshot"],
+
     "@vers/core-simulator": ["@vers/core-simulator@workspace:testing/core-simulator"],
 
     "@vers/db": ["@vers/db@workspace:libs/data/db"],
@@ -3573,6 +3611,8 @@
     "@vers/service-verification": ["@vers/service-verification@workspace:services/verification"],
 
     "@vers/shop": ["@vers/shop@workspace:modules/shop"],
+
+    "@vers/shop-contract": ["@vers/shop-contract@workspace:libs/shop-contract"],
 
     "@vers/sim-registry": ["@vers/sim-registry@workspace:libs/data/sim-registry"],
 

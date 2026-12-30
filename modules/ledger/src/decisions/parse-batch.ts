@@ -1,82 +1,9 @@
+import { batchSchema, buildItemSchema, countsSchema, nameSchema } from '@vers/ledger-contract';
+import type { Move } from '@vers/ledger-contract';
 import { z } from 'zod';
 import type { Context } from './types';
 
-const name = z
-  .string()
-  .min(1)
-  .regex(/^[^\uD800-\uDFFF]+$/u);
-
-const party = z.strictObject({ kind: z.literal('avatar'), avatarID: name });
-const count = z.strictObject({ name, amount: z.int().min(1).max(1_000_000_000_000) });
-
-const counts = z
-  .array(count)
-  .refine((rows) => new Set(rows.map((row) => row.name)).size === rows.length);
-
-const goods = z
-  .strictObject({ items: z.array(name).refine((ids) => new Set(ids).size === ids.length), counts })
-  .refine((row) => row.items.length + row.counts.length > 0);
-
-const term = z.strictObject({
-  kind: z.literal('sell'),
-  to: z.union([z.literal('anyone'), z.array(name).min(1).max(100)]),
-  for: count,
-});
-
-const faucet = z.strictObject({ kind: z.literal('faucet'), reason: name.max(200) });
-
-export const termsSchema = z.array(term).max(10);
-
-const moved = z.union([
-  z.strictObject({
-    kind: z.literal('item'),
-    itemID: name,
-    from: party.nullable(),
-    to: party.nullable(),
-  }),
-  z.strictObject({
-    kind: z.literal('count'),
-    count,
-    from: party.nullable(),
-    to: party.nullable(),
-  }),
-  z.strictObject({ kind: z.literal('held'), itemID: name, holdID: name }),
-  z.strictObject({ kind: z.literal('released'), holdID: name, itemID: name }),
-]);
-
-export const receiptSchema = z.array(moved);
-
-const move = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('burn'), from: party, goods }),
-  z.strictObject({
-    kind: z.literal('give'),
-    from: z.union([party, faucet]),
-    to: party,
-    goods,
-  }),
-  z.strictObject({ kind: z.literal('craft'), by: name, itemID: name, craft: name, revision: name }),
-  z.strictObject({
-    kind: z.literal('hold'),
-    owner: party,
-    holdID: name,
-    itemID: name,
-    terms: termsSchema,
-  }),
-  z.strictObject({ kind: z.literal('sell'), holdID: name, to: name, itemID: name, price: count }),
-  z.strictObject({ kind: z.literal('release'), holdID: name }),
-]);
-
-const consent = z.strictObject({ by: name, signature: name, untilMs: z.int().nonnegative() });
-
-export const recordedMoves = z.array(move).min(1).max(100);
-
-const featureBatch = z.strictObject({
-  key: name,
-  moves: recordedMoves,
-  consents: z.array(consent),
-});
-
-const mintBatch = buildMintSchema(name);
+const mintBatch = buildMintSchema(nameSchema);
 
 type KnownBatch = z.infer<ReturnType<typeof buildMintSchema<Context['statNames'][number]>>>;
 
@@ -100,7 +27,7 @@ export function parseBatch(context: Context, input: unknown) {
     };
   }
 
-  const parsed = featureBatch.safeParse(input);
+  const parsed = batchSchema.safeParse(input);
 
   if (
     !parsed.success ||
@@ -120,32 +47,15 @@ export function parseBatch(context: Context, input: unknown) {
   };
 }
 
-function buildMintSchema<T extends string>(stat: z.ZodType<T>) {
-  const item = buildItemSchema(stat);
-  const mint = z.strictObject({ kind: z.literal('mint'), to: name, items: z.array(item), counts });
-
-  return z.strictObject({
-    key: name,
-    moves: z.array(mint).max(100),
-  });
-}
-
-function buildItemSchema<T extends string>(stat: z.ZodType<T>) {
-  const line = z.strictObject({
-    stat,
-    amount: z.int(),
+function buildMintSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>) {
+  const mint = z.strictObject({
+    kind: z.literal('mint'),
+    to: nameSchema,
+    items: z.array(buildItemSchema(stat)).readonly(),
+    counts: countsSchema,
   });
 
-  const affix = z.strictObject({ affix: name, roll: z.int().min(0).max(999), line });
-
-  return z.strictObject({
-    id: name,
-    base: name,
-    class: name,
-    baseLines: z.array(line),
-    madeFrom: z.array(name),
-    affixes: z.array(affix),
-  });
+  return z.strictObject({ key: nameSchema, moves: z.array(mint).max(100).readonly() });
 }
 
 export function parseItem(statNames: Context['statNames'], text: string) {
@@ -192,9 +102,6 @@ function hasKnownStats(
   );
 }
 
-function bindCaller(
-  row: z.infer<typeof move>,
-  caller: Extract<Context['caller'], { kind: 'feature' }>,
-) {
+function bindCaller(row: Move, caller: Extract<Context['caller'], { kind: 'feature' }>) {
   return { ...row, caller };
 }

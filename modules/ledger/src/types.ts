@@ -1,37 +1,26 @@
 import type { KeyAnswer } from '@vers/caller';
 import type { Item } from '@vers/item';
 import type {
+  Account,
   AvatarID,
   Batch,
   Consent,
   Count,
   CountedContent,
   Economy,
-  Goods,
+  GearRowOf,
+  Hold,
   ItemID,
   LedgerAnswer,
   Name,
-  Party,
-  Term,
 } from '@vers/ledger-contract';
-import type { Lender } from '@vers/report';
 
-export interface Account {
-  readonly economy: Economy;
-  readonly counts: ReadonlyArray<HeldCount>;
-  readonly changeNumber: number;
-}
-
-export type Completion =
-  | { readonly kind: 'completed'; readonly receipt: Extract<LedgerAnswer, { kind: 'done' }> }
-  | { readonly kind: 'absent' }
-  | { readonly kind: 'unknown' };
+export type { Account, Completion, HeldCount, Hold } from '@vers/ledger-contract';
 
 export interface FeatureLedger {
   readonly submit: (batch: Batch) => Promise<LedgerAnswer>;
   readonly readHold: (holdID: string) => Promise<Hold | null>;
   readonly listHolds: (afterID: string | null) => Promise<ReadonlyArray<Hold>>;
-  readonly readPurse: (economy: Economy, id: string) => Promise<Goods>;
   readonly readItems: (itemIDs: ReadonlyArray<ItemID>) => Promise<ReadonlyArray<Item>>;
 }
 
@@ -40,28 +29,7 @@ export interface AvatarLedger {
   readonly listGear: (afterID: ItemID | null) => Promise<ReadonlyArray<GearRow>>;
 }
 
-export interface Hold {
-  readonly economy: Economy;
-  readonly holdID: string;
-  readonly owner: Party;
-  readonly itemID: ItemID;
-  readonly terms: ReadonlyArray<Term>;
-  readonly lentTo: AvatarID | null;
-  readonly endedAtMs: number | null;
-}
-
-export type HeldCount = Count & { readonly grantID: string };
-
-export type GearRow = { readonly item: Item } & (
-  | { readonly kind: 'free' }
-  | {
-      readonly kind: 'held';
-      readonly feature: string;
-      readonly holdID: string;
-      readonly lentTo: AvatarID | null;
-    }
-  | { readonly kind: 'borrowed'; readonly lentBy: Lender }
-);
+export type GearRow = GearRowOf<Item['baseLines'][number]['stat']>;
 
 export interface LedgerTransaction {
   readonly addAvatar: (avatarID: AvatarID, economy: Economy) => void;
@@ -75,7 +43,7 @@ export interface LedgerTransaction {
   readonly readRight: (
     avatarID: AvatarID,
     itemID: ItemID,
-  ) => { readonly item: Item; readonly lentBy: Lender | null } | null;
+  ) => { readonly item: Item; readonly lentBy: null } | null;
 }
 
 export interface MintBatch {

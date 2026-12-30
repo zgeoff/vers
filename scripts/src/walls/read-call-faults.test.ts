@@ -22,7 +22,7 @@ function setupTest() {
     'tsconfig.foundation.json',
     JSON.stringify({
       compilerOptions: { strict: true, types: [], module: 'preserve', target: 'esnext' },
-      include: ['modules'],
+      include: ['modules', 'libs'],
     }),
   );
 
@@ -52,6 +52,25 @@ test('it refuses structural copies of stored state in a call', async () => {
     'play/PlayerCalls.sendAnything.input.stuff',
     'play/PlayerCalls.save.input',
   ]);
+});
+
+test("it refuses an input that could hide state in a feature's contract", async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/counter/src/index.ts', 'export {}');
+
+  ctx.write(
+    'libs/counter-contract/src/contract.ts',
+    `export declare const contract: {
+      count: { '~orpc': { __TInputSchema: { type: { _input: { stuff: unknown } } } } };
+    };`,
+  );
+
+  ctx.write('libs/counter-contract/src/index.ts', "export { contract } from './contract';");
+
+  const faults = await readCallFaults(['modules/play'], ['modules/counter'], ctx.root);
+
+  expect(faults).toStrictEqual(['counter/contract.count.stuff']);
 });
 
 test('it skips an effect, which has no contract', async () => {

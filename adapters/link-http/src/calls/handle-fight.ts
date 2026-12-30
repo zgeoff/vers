@@ -1,3 +1,4 @@
+import { buildItemSchema, countSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -135,28 +136,12 @@ function createHandlers(names: ReadonlyArray<string>) {
 }
 
 function createProofSchema<Name extends string>(statNames: ReadonlyArray<Name>) {
-  const line = z.strictObject({
-    stat: z.enum(statNames),
-    amount: z.int(),
-  });
-
-  const affix = z.strictObject({ affix: id, roll: z.int(), line });
-
-  const item = z.strictObject({
-    id,
-    base: id,
-    class: id,
-    baseLines: z.array(line),
-    affixes: z.array(affix),
-    madeFrom: z.array(id),
-  });
-
+  const item = buildItemSchema(z.enum(statNames));
   const needs = z.strictObject({ name: id, grantID: id }).nullable();
-  const count = z.strictObject({ name: id, amount: z.int().positive() });
 
   const drop = z.union([
     z.strictObject({ kind: z.literal('item'), item, needs }),
-    z.strictObject({ kind: z.literal('count'), count, needs }),
+    z.strictObject({ kind: z.literal('count'), count: countSchema, needs }),
   ]);
 
   const figure = z.strictObject({

@@ -192,9 +192,5 @@ export function checkChanges(
 }
 
 function getID(party: Party | null) {
-  if (party?.kind === 'purse') {
-    throw new Error('Unsupported party');
-  }
-
   return party?.avatarID ?? null;
 }

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/telemetry-otel": "workspace:*",
     "@vers/trace": "workspace:*",

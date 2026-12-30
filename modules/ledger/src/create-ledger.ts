@@ -184,7 +184,7 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
 
         return result.answer;
       },
-    } satisfies Omit<FeatureLedger, 'readPurse'>;
+    } satisfies FeatureLedger;
   };
 
   return {

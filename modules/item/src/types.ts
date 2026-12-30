@@ -1,20 +1,9 @@
-import type { ItemClass, ItemID, Name } from '@vers/ledger-contract';
+import type { ItemClass, ItemOf, Name } from '@vers/ledger-contract';
 import type { StatLine, StatName } from '@vers/stats';
 
-export interface Item {
-  readonly id: ItemID;
-  readonly base: Name;
-  readonly baseLines: ReadonlyArray<StatLine>;
-  readonly class: ItemClass;
-  readonly affixes: ReadonlyArray<Affix>;
-  readonly madeFrom: ReadonlyArray<ItemID>;
-}
+export type Item = ItemOf<StatName>;
 
-export interface Affix {
-  readonly affix: Name;
-  readonly roll: number;
-  readonly line: StatLine;
-}
+export type Affix = Item['affixes'][number];
 
 export interface ItemContent {
   readonly bases: ReadonlyArray<BaseContent>;

@@ -61,7 +61,7 @@
     "@vers/service-auth": "workspace:*",
     "@vers/service-runtime": "workspace:*",
     "@vers/service-utils": "workspace:*",
-    "@vers/shop": "workspace:*",
+    "@vers/shop-contract": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/trace": "workspace:*",
     "@vers/utils": "workspace:*",

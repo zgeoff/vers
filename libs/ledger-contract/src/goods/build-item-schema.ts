@@ -1,0 +1,16 @@
+import { z } from 'zod';
+import { nameSchema } from './name-schema';
+
+export function buildItemSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>) {
+  const line = z.strictObject({ stat, amount: z.int() });
+  const affix = z.strictObject({ affix: nameSchema, roll: z.int().min(0).max(999), line });
+
+  return z.strictObject({
+    id: nameSchema,
+    base: nameSchema,
+    baseLines: z.array(line).readonly(),
+    class: nameSchema,
+    affixes: z.array(affix).readonly(),
+    madeFrom: z.array(nameSchema).readonly(),
+  });
+}
