@@ -1,5 +1,6 @@
+import deterministicSimulation from './deterministic-simulation.js';
+import ledgerTables from './ledger-tables.js';
 import testOnlyImports from './test-only-imports.js';
-import walls from './walls.js';
 
 const noUnportableMath = {
   meta: {
@@ -57,9 +58,10 @@ const noUnportableMath = {
 const plugin = {
   meta: { name: 'vers' },
   rules: {
+    'deterministic-simulation': deterministicSimulation,
+    'ledger-tables': ledgerTables,
     'no-unportable-math': noUnportableMath,
     'test-only-imports': testOnlyImports,
-    walls,
   },
 };
 

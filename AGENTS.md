@@ -84,10 +84,10 @@ testing/    the simulator and other tools that only tests import
   side.
 - Keep a move and a change of behaviour in separate pull requests.
 
-The plan turns the import rules off while the folders move, and names the step that brings each one
-back. While a rule is on, follow it, and run `bun run walls` before you push. While it's off, follow
-the table of where code lives, because the rule lists each crossing when it comes back. The rules
-that keep a fight the same on every machine never go off.
+The import rules are off while the folders move, and the plan names the step that brings each one
+back. Follow the table of where code lives meanwhile, because a rule that comes back lists each
+crossing. The rules that keep a fight the same on every machine stay on. When you add a feature or
+an effect, run `bun run walls --write` to regenerate the lists. Run `bun run walls` before you push.
 [Hold the boundaries](docs/design/avatar-chain/walls.md) has the final set.
 
 The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
