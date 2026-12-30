@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@vers/file-copies-litestream": "workspace:*",
-    "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
+    "@vers/service-http": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*"

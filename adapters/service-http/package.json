@@ -1,5 +1,5 @@
 {
-  "name": "@vers/link-http",
+  "name": "@vers/service-http",
   "private": true,
   "type": "module",
   "exports": {

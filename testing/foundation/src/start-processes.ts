@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createPeerCall, readSettings } from '@vers/link-http';
-import type { Boot, Settings } from '@vers/link-http';
+import { createPeerCall, readSettings } from '@vers/service-http';
+import type { Boot, Settings } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 

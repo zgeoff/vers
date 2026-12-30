@@ -9,9 +9,9 @@
   "dependencies": {
     "@vers/caller": "workspace:*",
     "@vers/chain": "workspace:*",
-    "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rules": "workspace:*",
+    "@vers/service-http": "workspace:*",
     "@vers/stats": "workspace:*"
   },
   "devDependencies": {

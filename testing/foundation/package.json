@@ -13,8 +13,8 @@
     "@vers/features": "workspace:*",
     "@vers/game": "workspace:*",
     "@vers/keys": "workspace:*",
-    "@vers/link-http": "workspace:*",
     "@vers/replay": "workspace:*",
+    "@vers/service-http": "workspace:*",
     "@vers/web": "workspace:*",
     "jose": "catalog:"
   },

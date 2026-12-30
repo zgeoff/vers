@@ -2,8 +2,8 @@ import type { Clock } from '@vers/caller';
 import { main as startFeaturesService } from '@vers/features';
 import { main as startGameService } from '@vers/game';
 import { main as startKeysService } from '@vers/keys';
-import type { Listening, Settings } from '@vers/link-http';
 import { main as startReplayService } from '@vers/replay';
+import type { Listening, Settings } from '@vers/service-http';
 import { buildWebHealth, makeForwarder } from '@vers/web/forwarding';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 

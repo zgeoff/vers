@@ -3,9 +3,9 @@ import type { Clock, Unknown } from '@vers/caller';
 import { stringifyCanonical } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
 import type { AvatarID, Consent } from '@vers/ledger-contract';
-import type { Boot } from '@vers/link-http';
-import { startListener } from '@vers/link-http';
 import type { CallsToGame } from '@vers/play/contract';
+import type { Boot } from '@vers/service-http';
+import { startListener } from '@vers/service-http';
 import { exportSPKI, generateKeyPair } from 'jose';
 
 interface Options {

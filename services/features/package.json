@@ -8,7 +8,7 @@
   "dependencies": {
     "@vers/feature": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
-    "@vers/link-http": "workspace:*",
+    "@vers/service-http": "workspace:*",
     "@vers/shop": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
