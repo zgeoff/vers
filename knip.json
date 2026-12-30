@@ -43,7 +43,7 @@
     "testing/rules-file": {
       "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts", "src/bin/*.ts"]
     },
-    "modules/ownership/ledger": { "entry": ["src/test-utils/ledger-worker.ts"] },
+    "modules/ledger": { "entry": ["src/test-utils/ledger-worker.ts"] },
     "testing/device-browser-test": { "entry": ["src/browser/store-trial.ts"] },
     "testing/sqlite-test": {
       "entry": ["src/sqlite-worker.ts", "src/measure-volume.ts", "src/browser/*.ts"]
@@ -86,10 +86,10 @@
     "libs/game/idle-core": {
       "entry": ["src/*.bench.ts"]
     },
-    "modules/simulation/fight": {
+    "modules/fight": {
       "entry": ["src/*.bench.ts"]
     },
-    "modules/simulation/rules": {
+    "modules/rules": {
       "entry": ["src/effects.generated.ts"]
     },
     "libs/data/db": {

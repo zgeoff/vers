@@ -3,7 +3,7 @@ import { buildLists, readFormattedList } from './build-lists';
 
 test('it reserves settled XP alongside fight and feature figures', () => {
   const lists = buildLists({
-    features: [{ area: 'solo', name: 'quest', exports: 1, figures: ['quest/finished'], stats: [] }],
+    features: [{ kind: 'solo', name: 'quest', exports: 1, figures: ['quest/finished'], stats: [] }],
     screens: [],
     faucets: {},
     retired: [],
@@ -19,13 +19,13 @@ test('it keeps reader retirement independent of new registrations and in sync wi
   const empty = buildLists({ features: [], screens: [], faucets: {}, retired });
 
   const registered = buildLists({
-    features: [{ area: 'solo', name: 'shop', exports: 1, figures: [], stats: [] }],
+    features: [{ kind: 'solo', name: 'shop', exports: 1, figures: [], stats: [] }],
     screens: ['shop'],
     faucets: { shop: {} },
     retired,
   });
 
-  const path = 'modules/solo/feature/src/registration/retired.generated.ts';
+  const path = 'modules/feature/src/registration/retired.generated.ts';
 
   expect(registered[path]).toBe(empty[path]);
   expect(registered[path]).toBe('export const retired = ["former"] as const\n');
@@ -34,7 +34,7 @@ test('it keeps reader retirement independent of new registrations and in sync wi
 
 test('it separates imports and groups faucet amounts without changing names', async () => {
   const lists = buildLists({
-    features: [{ area: 'solo', name: 'stall', exports: 1, figures: [], stats: [] }],
+    features: [{ kind: 'solo', name: 'stall', exports: 1, figures: [], stats: [] }],
     screens: ['stall', 'rare-stall'],
     faucets: { stall: [{ name: 'coin123456', amount: 1_000_000_000_000 }] },
     retired: [],

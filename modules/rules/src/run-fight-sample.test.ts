@@ -289,7 +289,7 @@ test('it counts the original damage even if a listener rewrites its copy of the 
 });
 
 test('it sends the pinned woods fight 14 input to the stage', async () => {
-  const root = new URL('../../../../', import.meta.url);
+  const root = new URL('../../../', import.meta.url);
 
   const fixture = await Bun.file(new URL('apps/workshop/woods.json', root)).text();
   const pinned: unknown = await Bun.file(new URL('preview/fight-14.json', root)).json();

@@ -37,8 +37,8 @@ export async function runRemoval(
 ): Promise<Array<Fault>> {
   const matches = data.features.filter(
     (feature) =>
-      (feature.area === 'solo' || feature.area === 'online') &&
-      (folder === feature.name || folder === `modules/${feature.area}/${feature.name}`),
+      feature.kind !== 'effect' &&
+      (folder === feature.name || folder === `modules/${feature.name}`),
   );
 
   const [target] = matches;
@@ -49,7 +49,7 @@ export async function runRemoval(
 
   const removed = data.features.filter(
     (feature) =>
-      feature.area !== 'simulation' &&
+      feature.kind !== 'effect' &&
       (feature.name.split('-and-').includes(target.name) || feature.name === target.name),
   );
 
@@ -59,7 +59,7 @@ export async function runRemoval(
   const paths = readPaths(root, ['--cached']).filter((path) => !deleted.has(path));
 
   const folders = removed.flatMap((feature) => [
-    `modules/${feature.area}/${feature.name}/`,
+    `modules/${feature.name}/`,
     `apps/web/src/features/${feature.name}/`,
   ]);
 

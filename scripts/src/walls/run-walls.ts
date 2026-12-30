@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { buildEffectManifest, rulesManifest } from './build-effect-manifest';
 import { buildLists, readFormattedList } from './build-lists';
 import { checkEffectExamples } from './check-effect-examples';
+import { pickEffectName } from './pick-effect-name';
 import { readEffectRegistration } from './read-effect-registration';
 import { readFeatureExamples, readFeatures, readPreviousFaucets } from './read-features';
 import { runFeatureExamples } from './run-feature-examples';
@@ -20,9 +21,10 @@ export async function runWalls(
 ) {
   const walls = schema.parse(JSON.parse(readFileSync('walls.json', 'utf8')));
 
-  const folders = ['simulation', 'solo', 'online']
-    .flatMap((area) => readFolders(`modules/${area}`).map((name) => `modules/${area}/${name}`))
-    .filter((path) => !walls.core.includes(path));
+  const folders = listManifests('modules/*')
+    .map((path) => dirname(path))
+    .filter((path) => !walls.core.includes(path))
+    .toSorted();
 
   const screens = readFolders('apps/web/src/features');
 
@@ -48,7 +50,7 @@ export async function runWalls(
 
   const former = await readPreviousEffects();
 
-  const removed = former.filter((name) => !folders.includes(`modules/simulation/effect-${name}`));
+  const removed = former.filter((name) => !folders.includes(`modules/effect-${name}`));
   const generating = names.length > 0 || removed.length > 0;
 
   if (generating) {
@@ -105,7 +107,7 @@ export async function runWalls(
       )),
     );
   } else if (faults.length === 0) {
-    for (const path of folders.filter((folder) => !folder.startsWith('modules/simulation/'))) {
+    for (const path of folders.filter((folder) => pickEffectName(folder) === null)) {
       const examples = await readFeatureExamples(path);
 
       faults.push(...(await runFeatureExamples(basename(path), examples, startOnline)));
@@ -117,6 +119,10 @@ export async function runWalls(
   }
 
   return faults.length > 0 ? 1 : 0;
+}
+
+function listManifests(pattern: string) {
+  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }
 
 function readFolders(path: string) {
@@ -134,8 +140,7 @@ async function readPreviousEffects() {
     return [];
   }
 
-  const previous = schema.parse(JSON.parse(readGit(['show', 'HEAD:walls.json'])));
-  const tree = readSimulationTree('HEAD', previous.core);
+  const tree = readEffectTree('HEAD');
 
   const registration = await readEffectRegistration(tree.folders, tree.read);
 
@@ -152,29 +157,22 @@ function readGit(args: Array<string>) {
   return result.stdout.toString();
 }
 
-function readSimulationTree(base: string, core: ReadonlyArray<string>) {
-  const tree = readGit(['ls-tree', '-r', '-z', base, '--', 'modules/simulation']);
+function readEffectTree(base: string) {
+  const tree = readGit(['ls-tree', '-r', '-z', base, '--', 'modules']);
 
   const files = new Set<string>();
   const folders = new Set<string>();
 
   for (const line of tree.split('\0')) {
     const path = line.slice(line.indexOf('\t') + 1);
-    const [name, child] = path.slice('modules/simulation/'.length).split('/');
+    const [name, child] = path.slice('modules/'.length).split('/');
 
-    if (
-      name === undefined ||
-      child === undefined ||
-      name.startsWith('.') ||
-      name === 'node_modules'
-    ) {
+    if (name === undefined || child === undefined) {
       continue;
     }
 
-    const folder = `modules/simulation/${name}`;
-
-    if (!core.includes(folder)) {
-      folders.add(folder);
+    if (pickEffectName(name) !== null) {
+      folders.add(`modules/${name}`);
     }
 
     if (line.startsWith('100644 blob ')) {
@@ -205,18 +203,13 @@ function readText(path: string) {
 }
 
 function listTested(walls: z.output<typeof schema>) {
-  return ['libs/*', 'modules/*', 'modules/*/*', 'services/*', 'apps/*']
+  return ['libs/*', 'modules/*', 'services/*', 'apps/*']
     .flatMap((pattern) => listManifests(pattern))
     .map((path) => dirname(path))
     .filter(
       (path) =>
         !walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`)) &&
-        (/^(?:libs|services|apps|modules\/(?:ownership|play|replay|keys))\//u.test(`${path}/`) ||
-          walls.core.includes(path)),
+        (/^(?:libs|services|apps)\//u.test(path) || walls.core.includes(path)),
     )
     .toSorted();
-}
-
-function listManifests(pattern: string) {
-  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }

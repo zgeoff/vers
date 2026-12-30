@@ -3,6 +3,7 @@ import { basename, resolve } from 'node:path';
 import invariant from 'tiny-invariant';
 import { API, SymbolFlags } from 'typescript/unstable/async';
 import type { Project, Type } from 'typescript/unstable/async';
+import { pickEffectName } from './pick-effect-name';
 import { readInputFaults } from './read-input-faults';
 import type { PublicType } from './types';
 
@@ -24,7 +25,7 @@ export async function readCallFaults(
 
     const all: Array<PublicType> = [];
 
-    for (const folder of [...core, 'modules/accounts', 'modules/device']) {
+    for (const folder of new Set([...core, 'modules/accounts', 'modules/device'])) {
       const exports = await readExports(project, resolve(root, folder), 'index');
 
       all.push(...exports);
@@ -36,7 +37,7 @@ export async function readCallFaults(
       }
     }
 
-    for (const folder of features.filter((path) => !path.startsWith('modules/simulation/'))) {
+    for (const folder of features.filter((path) => pickEffectName(path) === null)) {
       const contract = await readExports(project, resolve(root, folder), 'contract', true);
 
       all.push(...contract.filter((entry) => entry.contract));

@@ -4,7 +4,7 @@ import { checkWalls } from './check-walls';
 test('it refuses planted violations of each inventory check', () => {
   const faults = checkWalls({
     features: [
-      { name: 'guild-and-market', exports: 2, figures: ['quest/kills'], stats: [], area: 'solo' },
+      { name: 'guild-and-market', exports: 2, figures: ['quest/kills'], stats: [], kind: 'solo' },
     ],
     retired: [],
     inputs: ['deliver.bad'],

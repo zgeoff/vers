@@ -7,7 +7,7 @@ export function checkRevision(rules: Rules, root: string, ref: string) {
     execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 
   const revision = git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim();
-  const path = 'modules/simulation/rules/chains/results.json';
+  const path = 'modules/rules/chains/results.json';
 
   if (!git('ls-tree', '--name-only', revision, '--', path).trim()) {
     return;

@@ -1,7 +1,7 @@
 import { isRecord } from '@zgeoff/std';
 import { getEffectPackage } from './get-effect-package';
 
-export const rulesManifest = 'modules/simulation/rules/package.json';
+export const rulesManifest = 'modules/rules/package.json';
 
 export function buildEffectManifest(
   source: string,

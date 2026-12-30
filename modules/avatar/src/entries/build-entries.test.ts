@@ -5,7 +5,7 @@ import { pickStagePay } from './pick-stage-pay';
 
 test('it documents every entry and shared pay rule exactly once', () => {
   const doc = readFileSync(
-    new URL('../../../../../docs/architecture/game/avatar-rules.md', import.meta.url),
+    new URL('../../../../docs/architecture/game/avatar-rules.md', import.meta.url),
     'utf8',
   );
 

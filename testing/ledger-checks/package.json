@@ -7,8 +7,8 @@
   },
   "scripts": {
     "test": "bun test --randomize",
-    "blast": "bun run --cwd ../../modules/ownership/ledger test",
-    "trial": "bun run --cwd ../../modules/ownership/ledger trial"
+    "blast": "bun run --cwd ../../modules/ledger test",
+    "trial": "bun run --cwd ../../modules/ledger trial"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

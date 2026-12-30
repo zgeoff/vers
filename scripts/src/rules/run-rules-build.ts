@@ -13,7 +13,7 @@ export async function runRulesBuild(plugins: Array<BunPlugin> = []) {
   }
 
   const build = await Bun.build({
-    entrypoints: [resolve(root, 'modules/simulation/rules/src/index.ts')],
+    entrypoints: [resolve(root, 'modules/rules/src/index.ts')],
     target: 'browser',
     format: 'esm',
     splitting: false,

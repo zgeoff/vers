@@ -14,7 +14,7 @@ const types = {
   ANY: 'number | string | Uint8Array',
 };
 
-// Keep Kysely in libs/sqlite. These private declarations match its ColumnType for writes.
+// Keep Kysely in modules/sqlite. These private declarations match its ColumnType for writes.
 const generated = `interface Generated<T> {
   readonly __select__: T;
   readonly __insert__: T | undefined;

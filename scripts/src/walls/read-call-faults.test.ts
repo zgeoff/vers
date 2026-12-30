@@ -26,7 +26,7 @@ function setupTest() {
     }),
   );
 
-  for (const folder of ['accounts', 'device', 'play', 'simulation/fight']) {
+  for (const folder of ['accounts', 'device', 'play', 'fight']) {
     write(`modules/${folder}/src/index.ts`, 'export {}');
   }
 
@@ -58,13 +58,9 @@ test('it refuses structural copies of stored state in a call', async () => {
 test('it skips an effect, which has no contract', async () => {
   const ctx = setupTest();
 
-  ctx.write('modules/simulation/effect-flame/src/index.ts', 'export function createFlame() {}');
+  ctx.write('modules/effect-flame/src/index.ts', 'export function createFlame() {}');
 
-  const faults = await readCallFaults(
-    ['modules/play'],
-    ['modules/simulation/effect-flame'],
-    ctx.root,
-  );
+  const faults = await readCallFaults(['modules/play'], ['modules/effect-flame'], ctx.root);
 
   expect(faults).toStrictEqual([]);
 });
@@ -89,17 +85,12 @@ test('it refuses a nested pick of the real Item and accepts the real deliver inp
 
   mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
 
-  for (const source of [
-    'modules/play',
-    'modules/simulation/item',
-    'modules/simulation/chain',
-    'libs/canonical-json',
-  ]) {
+  for (const source of ['modules/play', 'modules/item', 'modules/chain', 'libs/canonical-json']) {
     symlinkSync(join(repo, source), join(ctx.root, 'node_modules/@vers', basename(source)));
   }
 
   for (const name of ['item', 'chain']) {
-    const folder = `modules/simulation/${name}`;
+    const folder = `modules/${name}`;
     const types = relative(join(ctx.root, folder, 'src'), join(repo, folder, 'src/types'));
 
     ctx.write(`${folder}/src/index.ts`, `export type * from '${types}'`);
@@ -120,7 +111,7 @@ test('it refuses a nested pick of the real Item and accepts the real deliver inp
   );
 
   const faults = await readCallFaults(
-    ['modules/play', 'modules/simulation/item', 'modules/simulation/chain'],
+    ['modules/play', 'modules/item', 'modules/chain'],
     [],
     ctx.root,
   );
