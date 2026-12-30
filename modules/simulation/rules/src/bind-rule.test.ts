@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { buildEntries, createCore } from '@vers/avatar';
 import { bindRule } from './bind-rule';
-import { buildContent } from './chains/build-content';
 import { completeDraft } from './index';
+import { buildContent } from './test-utils/chains/build-content';
 import type { ApplyInput } from './types';
 
 function setupTest() {

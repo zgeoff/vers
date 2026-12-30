@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { buildContent } from './chains/build-content';
 import { rollDrops } from './roll-drops';
+import { buildContent } from './test-utils/chains/build-content';
 import type { Drop, RollDropsInput } from './types';
 
 function setupTest() {

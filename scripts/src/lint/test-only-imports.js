@@ -4,9 +4,9 @@ import { dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testSource =
-  /(?:^testing\/|(?:^|\/)(?:test-utils|e2e)\/|(?:^|\/)test-setup\.[cm]?[jt]sx?$|\.(?:test|spec)\.[cm]?[jt]sx?$)/u;
+  /(?:^testing\/|^modules\/[^/]+\/[^/]+\/(?:src\/)?examples(?:\/|\.[cm]?[jt]sx?$)|(?:^|\/)(?:test-utils|e2e)\/|(?:^|\/)test-setup\.[cm]?[jt]sx?$|\.(?:bench|test|spec)\.[cm]?[jt]sx?$)/u;
 const testTarget =
-  /^(?:testing\/|modules\/[^/]+\/[^/]+\/(?:src\/)?examples(?:\/|\.(?:d\.)?[cm]?[jt]sx?$))/u;
+  /(?:^testing\/|^modules\/[^/]+\/[^/]+\/(?:src\/)?examples(?:\/|\.(?:d\.)?[cm]?[jt]sx?$)|(?:^|\/)test-utils\/)/u;
 const legacyTestTool = /(?:\/mocks\/|\/bin\/[^/]*\btest\b[^/]*\.[cm]?[jt]sx?$)/u;
 const testOnlyImports = {
   meta: { type: 'problem', schema: [] },

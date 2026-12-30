@@ -1,6 +1,6 @@
-import type { FileResults, Rules } from '../types';
+import { runChain } from '../../run-chain';
+import type { FileResults, Rules } from '../../types';
 import { buildChains } from './build-chains';
-import { runChain } from './run-chain';
 
 export function checkPrevious(rules: Rules, previous: Pick<FileResults, 'shape' | 'lastStates'>) {
   if (previous.shape !== rules.createCore().shape) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { buildContent } from './chains/build-content';
 import * as rules from './index';
+import { buildContent } from './test-utils/chains/build-content';
 import type { ApplyInput, EntryDraft } from './types';
 
 function setupTest() {

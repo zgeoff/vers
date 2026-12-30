@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import * as rules from '../index';
+import * as rules from '../../index';
 import { buildChains } from './build-chains';
 import { checkPrevious } from './check-previous';
 import { playChains } from './play-chains';
