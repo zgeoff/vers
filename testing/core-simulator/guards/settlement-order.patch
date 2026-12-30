@@ -1,0 +1,26 @@
+--- a/modules/play/src/payment/create-settlement.ts
++++ b/modules/play/src/payment/create-settlement.ts
+@@ -60,5 +60,5 @@
+           .where('avatar_id', '=', id)
+           .where('paid_xp', 'is', null)
+           .where('void_at_ms', 'is', null)
+-          .orderBy('position')
++          .orderBy('position', 'desc')
+           .limit(1),
+--- a/modules/play/src/payment/read-pending-entry.ts
++++ b/modules/play/src/payment/read-pending-entry.ts
+@@ -31,5 +31,5 @@
+       .where('avatar_id', '=', id)
+       .where('paid_xp', 'is', null)
+       .where('void_at_ms', 'is', null)
+-      .orderBy('position')
++      .orderBy('position', 'desc')
+       .limit(1),
+@@ -52,7 +52,6 @@
+     !isStoredEntry(entry) ||
+     entry.id !== next.id ||
+     entry.avatarID !== id ||
+-    entry.previousID !== (avatar.settled_entry_id ?? next.history_id) ||
+     entry.version !== next.version ||
+     entry.role !== next.role
+   ) {

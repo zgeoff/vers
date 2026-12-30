@@ -19,7 +19,7 @@ export interface Boot {
     url: URL;
     stop: () => Promise<void>;
   };
-  readonly send?: (request: Request) => Promise<Response>;
+  readonly send?: (request: Request, timeoutMs?: number) => Promise<Response>;
   readonly openEngine?: (path: string) => Engine;
   readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
   readonly startWatchdog?: () => () => void;

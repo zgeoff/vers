@@ -1,0 +1,29 @@
+--- a/modules/play/src/delivery/reveal-nodes.ts
++++ b/modules/play/src/delivery/reveal-nodes.ts
+@@ -42,7 +42,7 @@
+     const avatar = readAvatar(tx, player, input.avatarID);
+
+     return [...new Set(input.nodeIDs)].filter(
+-      (id) => !findNode(tx, avatar.id, id) && readRevealPosition(tx, avatar.id, id) !== null,
++      (id) => readRevealPosition(tx, avatar.id, id) !== null,
+     );
+   });
+
+@@ -67,7 +67,7 @@
+ ) {
+   const stored = findNode(tx, avatar.id, id);
+
+-  if (stored) {
++  if (stored && !keys.has(id)) {
+     return stored;
+   }
+
+@@ -86,7 +86,7 @@
+   const roll = buildNodeRoll(key, position.x, position.y, avatar.map_seed);
+
+   tx.all(
+-    play.insertInto('play_revealed_nodes').values({
++    play.replaceInto('play_revealed_nodes').values({
+       avatar_id: avatar.id,
+       node_id: id,
+       seed: roll.seed,

@@ -9,6 +9,7 @@ import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { observeShop } from './observe-shop';
 import type { createClock } from './src/create-clock';
 import { createNetwork } from './src/create-network';
+import { limitCall } from './src/limit-call';
 import { collectCommits } from './src/observations/collect-commits';
 import { observeGameWrites } from './src/observations/observe-game-writes';
 import { observePeers } from './src/observations/observe-peers';
@@ -66,8 +67,8 @@ export async function startServices(
     release: 'test',
     file: ':memory:',
     port: 0,
-    threads: 1,
-    fightsAtOnce: 1,
+    threads: controls.fightsAtOnce ?? 1,
+    fightsAtOnce: controls.fightsAtOnce ?? 1,
     root: new Uint8Array(32).fill(9),
     signingKey: await exportPKCS8(keys.privateKey),
     publicKeys: { services, ...signer.publicKeys },
@@ -162,7 +163,16 @@ export async function startServices(
         listen: (handle) => endpoint.listen(peers.receive(service, handle)),
         send:
           service === 'game'
-            ? endpoint.protect(peers.send(endpoint.send, endpoint.active))
+            ? (request, timeoutMs) => {
+                const call = peers.send(endpoint.send, endpoint.active);
+
+                const limited =
+                  controls.hasDeadlines === true && timeoutMs !== undefined
+                    ? limitCall(call, clock.schedule, timeoutMs)
+                    : call;
+
+                return endpoint.protect(limited)(request);
+              }
             : endpoint.send,
         openEngine(path) {
           assert.equal(path, ':memory:');
@@ -280,6 +290,11 @@ export async function startServices(
   return {
     clock,
     kill,
+    replaceKeyRoot: () => {
+      base.root = new Uint8Array(32).fill(7);
+
+      return kill('keys', 0);
+    },
     recover,
     restarts,
     interrupted: () => Boolean(interrupted),

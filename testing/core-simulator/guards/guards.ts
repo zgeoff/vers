@@ -1,0 +1,86 @@
+import type { Guard } from './types';
+
+const retryTests = 'situations/wait-for-retry.test.ts';
+const payTests = 'situations/wait-for-pay.test.ts';
+const awayTests = 'situations/play-offline.test.ts';
+const worldTests = 'create-world.test.ts';
+
+// Each guard has a patch that takes it out, and the assertion that must then fail.
+export const guards: ReadonlyArray<Guard> = [
+  {
+    // the check of the entry before hides a wrong order, so the patch takes out both
+    patch: 'settlement-order',
+    file: payTests,
+    test: 'it pays no later fight while the check of the first one is blocked',
+    assertion: 'expect(early).toStrictEqual(entries.slice(0, 2));',
+  },
+  {
+    // one check at a time hides a late proof, so the patch takes out both
+    patch: 'late-proof',
+    file: payTests,
+    test: 'it pays a fight once when its proof comes back after later play has landed',
+    assertion: 'expect(early).toStrictEqual(entries.slice(0, 2));',
+  },
+  {
+    // the search for the last link stored hides the check of the whole request
+    patch: 'stored-links',
+    file: worldTests,
+    test: 'it returns no-answer after storage and sends the same close once on retry',
+    assertion: "expect(sendAllResult2).toStrictEqual({ kind: 'sent' });",
+  },
+  {
+    patch: 'stored-links',
+    file: worldTests,
+    test: 'it requests missing play, stores concurrent starts once and pays only on close',
+    assertion: "expect(reply.outcome.kind).toBe('landed');",
+  },
+  {
+    // the game checks which entry a proof is for, and that hides a proof of a changed one
+    patch: 'false-result',
+    file: 'situations/rebuild-links.test.ts',
+    test: 'it holds a fight that states an XP one higher, and pays nothing for it',
+    assertion: 'expect(opened.news.isHeld).toBe(true);',
+  },
+  {
+    patch: 'link-order',
+    file: 'situations/deliver-links.test.ts',
+    test: 'it refuses an opening that goes back to an earlier one, and still pays the honest play',
+    assertion: 'expect(refused).toStrictEqual({',
+  },
+  {
+    patch: 'leave-stops-repeat',
+    file: worldTests,
+    test: 'it queues leave during catch-up and stops only a saved stage',
+    assertion: 'expect(required(stopped.plan).repeats).toBeNull();',
+  },
+  {
+    patch: 'lost-answer-retry',
+    file: retryTests,
+    test: 'it tries replay again after ten lost answers, and pays the fight once',
+    assertion: 'expect(waits).toStrictEqual([',
+  },
+  {
+    patch: 'busy-retry',
+    file: worldTests,
+    test: 'it drains a mixed outage after missing and delayed delivery and busy proof',
+    assertion: 'expect(waitedMs).toBe(1000);',
+  },
+  {
+    patch: 'open-steps',
+    file: awayTests,
+    test: 'it drops the steps of a paid fight, and keeps its entries and the steps of an open one',
+    assertion: 'expect(after.openStage).toStrictEqual(before.openStage);',
+  },
+  {
+    patch: 'restart-scan',
+    file: retryTests,
+    test: 'it pays a stored fight after the game restarts, with no more play sent',
+    assertion: 'expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);',
+  },
+  {
+    patch: 'stored-node',
+    file: awayTests,
+    test: 'it keeps what a player saw of a node after the key root is replaced',
+    assertion: 'expect(again).toStrictEqual(seen);',
+  },
+];

@@ -32,6 +32,10 @@ type Hook<K extends 'deliver' | 'takeDevice'> = (
 ) => ReturnType<GameClient[K]>;
 
 export interface Controls {
+  fightsAtOnce?: number;
+
+  // a run that jumps minutes ahead would time out each call in flight, so a test asks for them
+  hasDeadlines?: boolean;
   beforeCloseReply?: (service: 'keys' | 'replay', id: string, kind: string) => Promise<void>;
   takeDevice?: Hook<'takeDevice'>;
   deliver?: Hook<'deliver'>;
@@ -481,6 +485,9 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       },
       killed: () => tab?.controller.signal.aborted === true,
       killService: services.kill,
+      replaceKeyRoot: services.replaceKeyRoot,
+      reveal: (nodeIDs: ReadonlyArray<string>) =>
+        post((client) => client.revealNodes({ avatarID: id, nodeIDs })),
       restarts: services.restarts,
       recover: services.recover,
       armReply: faults.armReply,

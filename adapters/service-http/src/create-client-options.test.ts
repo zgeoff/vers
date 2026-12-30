@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createClientOptions } from './create-client-options';
 
-test('it calls the root of the host that a setting with a path names', () => {
+function setupTest() {
   const services = {
     accounts: [],
     features: [],
@@ -24,7 +24,29 @@ test('it calls the root of the host that a setting with a path names', () => {
     publicKeys: { players: [], yeses: [], services },
   } as const;
 
-  const options = createClientOptions({ settings, clock: { now: () => 100_000 } }, 'keys');
+  return { settings, clock: { now: () => 100_000 } };
+}
+
+test('it calls the root of the host that a setting with a path names', () => {
+  const ctx = setupTest();
+  const options = createClientOptions(ctx, 'keys');
 
   expect(options.origin).toBe('http://keys.internal:8080');
+});
+
+test('it hands a request and its time limit to the sender that the service starts with', async () => {
+  const ctx = setupTest();
+
+  const options = createClientOptions(
+    {
+      ...ctx,
+      send: (request, timeoutMs) => Promise.resolve(Response.json([request.url, timeoutMs])),
+    },
+    'keys',
+  );
+
+  const response = await options.send(new Request('http://keys.internal:8080/rpc'), 2000);
+  const sent = await response.json();
+
+  expect(sent).toStrictEqual(['http://keys.internal:8080/rpc', 2000]);
 });

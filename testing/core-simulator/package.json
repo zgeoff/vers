@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {},
   "scripts": {
+    "guards": "bun guards/run-guards.ts",
     "replay": "bun replay.ts",
     "test": "bun test --randomize",
     "test:slow": "VERS_SLOW_SIMULATOR=1 bun test ./create-world.test.ts"
@@ -11,6 +12,7 @@
   "dependencies": {
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
+    "@vers/chain": "workspace:*",
     "@vers/device": "workspace:*",
     "@vers/device-http": "workspace:*",
     "@vers/feature-contract": "workspace:*",

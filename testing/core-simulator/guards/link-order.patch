@@ -1,0 +1,10 @@
+--- a/modules/play/src/deliver.ts
++++ b/modules/play/src/deliver.ts
+@@ -202,7 +202,6 @@
+         !isEntryIntact(entry) ||
+         entry.avatarID !== avatarID ||
+         entry.historyID !== historyID ||
+-        entry.previousID !== (avatar.tip_entry_id ?? historyID) ||
+         (entry.role === 'closes' && avatar.open_entry_id === null) ||
+         (entry.role === 'other' && avatar.open_entry_id !== null)
+       ) {

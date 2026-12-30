@@ -1,0 +1,11 @@
+--- a/modules/device/src/play-stage.ts
++++ b/modules/device/src/play-stage.ts
+@@ -175,7 +175,7 @@
+         return close;
+       }
+
+-      if (leave || (outcome.end === 'defeated' && saved.plan?.afterDefeat !== 'retry')) {
++      if (outcome.end === 'defeated' && saved.plan?.afterDefeat !== 'retry') {
+         repeats = null;
+       }
+
