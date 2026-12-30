@@ -24,49 +24,8 @@
     // Off while folders move. It comes back with the rule that only the ledger names its tables.
     "vers/ledger-tables": "off",
     "vers/test-only-imports": "error",
-    // The other import entries are off while folders move. Add each one back here, written for the
-    // new folders, with a test that plants the mistake it refuses.
-    "zgeoff/import-zones": [
-      "error",
-      {
-        "workspaces": [
-          "libs/*",
-          "libs/*/*",
-          "services/*",
-          "apps/*",
-          "contracts/*",
-          "modules/*",
-          "modules/*/*",
-          "testing/*",
-          "adapters/*",
-          "scripts",
-          "infra"
-        ],
-        "zones": {
-          "new": [
-            "modules/**",
-            "adapters/**",
-            "services/{game,accounts,features,keys,replay}/**",
-            "apps/offline/**",
-            "apps/web/src/{features,shared,fight,forwarding}/**",
-            "libs/*/src/**",
-            "testing/foundation/**",
-            "scripts/src/walls/**"
-          ],
-          "testing": ["testing", "testing/**"],
-          "examples": ["modules/*/*/examples", "modules/*/*/src/examples.ts"]
-        },
-        "edges": [
-          {
-            "name": "test code",
-            "from": ["new"],
-            "to": ["testing", "examples"],
-            "reason": "Only tests can import test code and examples.",
-            "ignore": ["testing/**", "**/*.test.*", "**/*.spec.*", "**/test-utils/**"]
-          }
-        ]
-      }
-    ],
+    // zgeoff/import-zones is off while folders move. Turn it on again here, with entries written for
+    // the new folders and a test that plants the mistake each one refuses.
     // See the port-rule allowances note in "overrides".
     "zgeoff/no-unported-call": [
       "error",

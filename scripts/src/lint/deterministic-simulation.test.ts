@@ -27,7 +27,6 @@ function setupTest() {
   };
 
   return {
-    write,
     readFaults: async (rule: string, plants: Record<string, string>) => {
       for (const [path, source] of Object.entries(plants)) {
         write(path, source);
@@ -92,25 +91,6 @@ test('it allows constants in the simulation, and clocks in its tests and in othe
   });
 
   expect(files).toStrictEqual([]);
-});
-
-test('it refuses examples and test packages outside tests', async () => {
-  const ctx = setupTest();
-
-  for (const path of ['testing/world', 'modules/solo/quest']) {
-    ctx.write(`${path}/package.json`, JSON.stringify({ name: `@vers/${path.split('/').at(-1)}` }));
-  }
-
-  ctx.write('modules/solo/quest/src/examples.ts', 'export const examples=1');
-
-  const files = await ctx.readFaults('import-zones', {
-    'modules/play/src/bad.ts': "export * from '../../solo/quest/src/examples'",
-    'services/game/src/bad.ts': "import '@vers/world'",
-    'services/game/src/good.test.ts': "import '@vers/world'",
-    'services/game/src/good.ts': "import '@vers/quest'",
-  });
-
-  expect(files.toSorted()).toStrictEqual(['modules/play/src/bad.ts', 'services/game/src/bad.ts']);
 });
 
 test('it requires a namespace import of AsyncLocalStorage in the trace packages', async () => {
