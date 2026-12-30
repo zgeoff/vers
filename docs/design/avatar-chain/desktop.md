@@ -1,0 +1,126 @@
+# The game on the desktop
+
+The desktop app is the same game in a small [Tauri](https://v2.tauri.app/) window. A compiled Bun
+program beside the window holds the device, the rules and the saves, and the window only draws. The
+app offers everything that [the browser](./web-app.md) does.
+
+## Shape
+
+```mermaid
+flowchart LR
+  subgraph V["web view"]
+    C["game client: screens, map, fight view"]
+  end
+  subgraph B["Bun program"]
+    D["main thread: device and rules"]
+    G["worker: game"]
+    F["worker: features"]
+  end
+  C <-->|"lines of JSON"| D
+  D --> G
+  D --> F
+  D -->|"signed in"| S["web service"]
+```
+
+## Contracts
+
+```ts
+// apps/desktop, the Bun program's start file
+const folder = await openSaveFolder(settings.saveFolder); // adapters/device-desktop: locks it, or says who has it
+const ports = createDesktopPorts({ folder, keychain, clock: systemClock });
+const device = createDevice({ ...ports, game: choice.kind === 'local' ? local.game : deviceHTTP });
+serveDeviceContract(device, createLinePort(standardInput, standardOutput));
+
+// apps/desktop, the page: the same mountGame as the browser's
+mountGame({ device: connectOverLines(program), features, address });
+```
+
+- The page starts the Bun program through Tauri's official
+  [shell plugin](https://v2.tauri.app/plugin/shell/), which allows that one program and nothing
+  else. The [single-instance plugin](https://v2.tauri.app/plugin/single-instance/) keeps one window.
+- [`libs/device-contract`](./device.md#the-interface) crosses as one JSON message for each line. The
+  program writes its log to standard error, never among the messages.
+- `adapters/device-desktop` holds the save folder's lock, the rules files on the disk and the
+  session in the system's keychain.
+
+## Constraints
+
+**The files:**
+
+- One folder holds the whole save: `play.db` for the device, and `game.db`, `features.db` and
+  `save.db` for [a completely offline game](./offline-game.md#the-save). Bun's SQLite opens them, so
+  nothing is copied across to the window.
+- The window stores nothing. Clearing its data loses no play.
+
+**When one half dies:**
+
+- When the Bun program ends, the page starts it again on the same files.
+- When the window ends, the program's input closes, and it exits.
+- When the page reloads during a fight, it connects again, and the fight goes on.
+
+Have the program
+[sign in through the system's browser](./accounts.md#signing-in-from-the-desktop-app). The window
+can ask the program to sign in or sign a yes. Keep the session and tokens in the program.
+
+Let only the game's bundled page talk to the program. Open every external link in the system's
+browser.
+
+### Updates
+
+- The app checks for a newer build hourly and at each start. It downloads it whole, and shows a
+  button. The player's press installs it and restarts the app.
+- The new build [finishes an open fight](./rules-versions.md#constraints) with the rules file that
+  it started on.
+
+### Builds
+
+- CI makes an unsigned build for Windows, macOS and Linux on each release.
+- Each system draws with its own web view: Chromium on Windows, WebKit on macOS, and WebKitGTK on
+  Linux. None of them runs the game or keeps a save, so the desktop app proves nothing about
+  Safari's storage or its workers.
+
+## Tests
+
+- Before building the rest of the app, test the connection between the window and the Bun program.
+  Start the program from the window, reload the window mid-fight and check that it shows the saved
+  play.
+- Run the device's shared cases against the compiled program, over its input and output, in
+  `bun test`. They need no window.
+- Run the browser's journey tests in the app, unchanged.
+- Run one window test in CI on Linux, through
+  [Tauri's WebDriver support](https://v2.tauri.app/develop/tests/webdriver/) and a display with no
+  screen. Sell a drop, kill the Bun program, reopen, and check the gold.
+- On each system, a save survives a crash, a full disk and an update.
+
+## Decisions
+
+- **The fights run in the Bun program,** on the other side of the line from the screens. It is the
+  same runtime as the replay service's.
+- **The app has every feature that the browser has.**
+
+## Designer's calls and assumptions
+
+- **Use the Bun program for storage.** Tauri's store plugin saves after a delay, and its SQL plugin
+  can't answer at once.
+- In a trial, a compiled Bun program with SQLite in a worker handled 300 saves over lines of JSON
+  with a median save time of 3.8 ms. A 2 MB message arrived intact. All 301 rows survived a forced
+  kill.
+- **Assumes that frames are smooth through the shell plugin.** Play a recorded fight through it
+  first, and reload the page in the middle. If frames stutter or lines arrive broken, send them
+  through a [Tauri channel](https://v2.tauri.app/develop/calling-frontend/). If a reload loses the
+  program, let the Rust side own it.
+
+## Accepted risks
+
+- **The download is large.** The test program alone was 109 MB.
+- **An unsigned build makes each system warn before it opens.** Only the owner installs it.
+
+## Builder decides
+
+- Where the save's folder is on each system, and how an update is fetched.
+
+## Out of scope
+
+- Signed installers, which cost money.
+- A phone app. An iPhone doesn't let an app start another program, as far as anyone here knows, so a
+  phone needs its own way to run the device.
