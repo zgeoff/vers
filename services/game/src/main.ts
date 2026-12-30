@@ -4,7 +4,9 @@ import { gameShape } from '@vers/play/tables';
 import { createReplayClient } from '@vers/replay-http';
 import {
   createClientOptions,
+  createPlayerRoutes,
   createServiceRoutes,
+  createSessionReader,
   runService,
   startListener,
 } from '@vers/service-http';
@@ -15,6 +17,7 @@ import { statNames } from '@vers/stats/names';
 import { image } from '../tmp/image';
 import { serviceCallers } from './constants';
 import { createConsentVerifier } from './create-consent-verifier';
+import { createPlayersRouter } from './create-players-router';
 import { createServicesRouter } from './create-services-router';
 import { faucets } from './faucets.generated';
 
@@ -35,10 +38,13 @@ export function main(boot: Boot, random = secureRandom) {
       const game = await startGame({
         link: {
           open: (calls) => {
-            const router = createServicesRouter(calls.services);
-            const services = createServiceRoutes(router, serviceCallers);
+            const players = createPlayersRouter(calls.players, createSessionReader(boot));
+            const services = createServicesRouter(calls.services);
 
-            return link.open({ ...services, players: calls.players });
+            return link.open({
+              ...createPlayerRoutes(players),
+              ...createServiceRoutes(services, serviceCallers),
+            });
           },
         },
         file: opened.file,

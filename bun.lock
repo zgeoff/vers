@@ -49,6 +49,25 @@
         "typescript": "catalog:",
       },
     },
+    "adapters/device-http": {
+      "name": "@vers/device-http",
+      "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
+        "@vers/device": "workspace:*",
+        "@vers/game-contract": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/file-copies-litestream": {
       "name": "@vers/file-copies-litestream",
       "dependencies": {
@@ -148,7 +167,6 @@
       "dependencies": {
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
-        "@vers/chain-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
@@ -275,6 +293,7 @@
         "@vers/contract-base": "workspace:*",
         "@vers/design-system": "workspace:*",
         "@vers/device": "workspace:*",
+        "@vers/device-http": "workspace:*",
         "@vers/flags": "workspace:*",
         "@vers/game-client": "workspace:*",
         "@vers/idle-client": "workspace:*",
@@ -286,6 +305,7 @@
         "@vers/service-runtime": "workspace:*",
         "@vers/service-utils": "workspace:*",
         "@vers/shop-contract": "workspace:*",
+        "@vers/stats": "workspace:*",
         "@vers/styled-system": "workspace:*",
         "@vers/trace": "workspace:*",
         "@vers/utils": "workspace:*",
@@ -747,6 +767,7 @@
       "name": "@vers/game-contract",
       "dependencies": {
         "@orpc/contract": "catalog:",
+        "@vers/chain-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "zod": "catalog:",
       },
@@ -1923,6 +1944,7 @@
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
         "@vers/device": "workspace:*",
+        "@vers/device-http": "workspace:*",
         "@vers/features": "workspace:*",
         "@vers/game": "workspace:*",
         "@vers/game-http": "workspace:*",
@@ -3675,6 +3697,8 @@
     "@vers/device-browser": ["@vers/device-browser@workspace:adapters/device-browser"],
 
     "@vers/device-browser-test": ["@vers/device-browser-test@workspace:testing/device-browser-test"],
+
+    "@vers/device-http": ["@vers/device-http@workspace:adapters/device-http"],
 
     "@vers/effect-bleeding": ["@vers/effect-bleeding@workspace:modules/effect-bleeding"],
 

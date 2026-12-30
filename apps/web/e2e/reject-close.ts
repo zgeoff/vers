@@ -13,9 +13,9 @@ export async function rejectClose(page: Page, opening = false) {
       });
 
       const links = z.array(z.object({ entry: entry.optional() }));
-      const [batch] = z.array(z.object({ links })).parse(request.postDataJSON());
+      const batch = z.object({ json: z.object({ links }) }).parse(request.postDataJSON());
 
-      for (const link of batch?.links ?? []) {
+      for (const link of batch.json.links) {
         if (link.entry) {
           entries.push(link.entry);
         }

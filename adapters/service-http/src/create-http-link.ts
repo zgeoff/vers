@@ -3,8 +3,9 @@ import type { Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { z } from 'zod';
-import { handlePlayer } from './calls/handle-player';
+import { handleFeatureCall } from './calls/handle-feature-call';
 import { requestTrace } from './calls/request-trace';
+import { isPlayerRoutes } from './routes/is-player-routes';
 import { isServiceRoutes } from './routes/is-service-routes';
 import type { Boot } from './types';
 
@@ -32,11 +33,7 @@ export function createHTTPLink(boot: Boot) {
             return new Response(null, { status: 404 });
           }
 
-          if (path.startsWith('/players/') && ['accounts', 'game', 'features'].includes(service)) {
-            return handlePlayer(boot, calls, path.slice(9), request);
-          }
-
-          if (!path.startsWith('/services/')) {
+          if (!path.startsWith('/players/') && !path.startsWith('/services/')) {
             return new Response(null, { status: 404 });
           }
 
@@ -45,6 +42,22 @@ export function createHTTPLink(boot: Boot) {
             to: service,
             nowMs: boot.clock.now(),
           });
+
+          if (path.startsWith('/players/')) {
+            if (caller.kind !== 'player') {
+              return new Response(null, { status: 401 });
+            }
+
+            const player = { accountID: caller.accountID, sessionID: caller.sessionID };
+
+            if (isPlayerRoutes(calls)) {
+              return calls.handlePlayerCall(request, player);
+            }
+
+            return service === 'features' && path === '/players/call'
+              ? handleFeatureCall(calls, player, request)
+              : new Response(null, { status: 404 });
+          }
 
           if (caller.kind !== 'service') {
             return new Response(null, { status: 401 });

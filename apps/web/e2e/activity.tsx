@@ -5,20 +5,19 @@ import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityContext } from '../src/features/avatars/activity';
-import { createGameClient } from '../src/fight/create-game-client';
 import type { FightFrame } from '../src/fight/types';
 import { mountPreview } from '../src/mount-preview';
 import { ScreenLayout } from '../src/shared/screen-layout';
 import { ScreenProvider, screens } from '../src/shared/screens.generated';
 import { createFeatureMemory } from '../src/shared/use-feature';
 import {
+  createActivityGame,
   createSubscription,
   isCurrent,
   post,
   requestVisit,
   subscribeOnline,
   useVisitStatus,
-  visit,
 } from './activity-request';
 import { checkClose, createActivityRules, readClose } from './create-activity-rules';
 import { SaleConfirmation, createSaleHandler } from './sale-confirmation';
@@ -68,12 +67,10 @@ async function reconnect() {
   }
 }
 
-const game = createGameClient(location.origin, (request) => {
+const game = createActivityGame((request) => {
   if (!connected) {
     throw new Error('Disconnected');
   }
-
-  request.headers.set('x-activity-visit', visit);
 
   return requestVisit(request);
 });

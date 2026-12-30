@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { metrics } from '@opentelemetry/api';
 import { MeterProvider } from '@opentelemetry/sdk-metrics';
-import { APP_NUMBER, createDevice } from '@vers/device';
+import { createDevice } from '@vers/device';
 import type {
   Device,
   DeviceStatus,
+  GameAnswer,
   GameClient,
   LinksWrite,
   PlayNotice,
@@ -16,9 +17,9 @@ import { createObservedPlayStore } from '@vers/device/examples';
 import type { DeliverInput, DeliverReply, PlayerCalls, Proof, Reward } from '@vers/play/contract';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { createShopCall } from './create-shop-call';
+import { readGameCall } from './src/calls/read-game-call.ts';
 import { createClock } from './src/create-clock';
 import { createReplies } from './src/create-replies';
-import { sendPlayerCall } from './src/send-player-call.ts';
 import { startServices } from './start-services';
 
 interface Fight {
@@ -110,25 +111,27 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     const calls: Array<string> = [];
     const replies: Array<DeliverReply> = [];
 
-    const post = async <K extends keyof GameClient>(
-      name: K,
-      ...args: Parameters<GameClient[K]>
-    ): Promise<Awaited<ReturnType<PlayerCalls[K]>>> => {
-      const token = await services.signer.createToken(services.session);
+    const peer = {
+      origin: services.GAME_URL,
+      createToken: () => services.signer.createToken(services.session),
+      send: async (sent: Request) => {
+        const reply = await services.send(sent);
 
-      const value = await sendPlayerCall(
-        { send: services.send, origin: services.GAME_URL, appNumber: APP_NUMBER, token },
-        name,
-        args,
-      );
+        if (reply.status === 200) {
+          calls.push(sent.url.slice(sent.url.lastIndexOf('/') + 1));
+        }
 
-      calls.push(name);
-
-      return value;
+        return reply;
+      },
     };
 
+    const post = <Value>(run: (client: GameClient) => Promise<GameAnswer<Value>>) =>
+      readGameCall(peer, run);
+
     const readOpened = async () => {
-      const live = await post('openAvatar', { avatarID: id, deviceID, unsentIDs: [] });
+      const live = await post((client) =>
+        client.openAvatar({ avatarID: id, deviceID, unsentIDs: [] }),
+      );
 
       assert.equal(live.kind, 'opened');
 
@@ -136,7 +139,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     };
 
     const deliverLinks = async (input: DeliverInput) => {
-      const reply = await post('deliver', input);
+      const reply = await post((client) => client.deliver(input));
 
       replies.push(structuredClone(reply));
       deliveries.push(structuredClone({ input, reply }));
@@ -144,15 +147,20 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       return reply;
     };
 
-    const created = await post('createAvatar', {
-      name: 'Sage',
-      way: 'trade',
-      requestID: crypto.randomUUID(),
-    });
+    const createAvatar = async (name: string): Promise<string> => {
+      const requestID = crypto.randomUUID();
 
-    assert.equal(created.kind, 'created');
+      const created = await post((client) =>
+        client.createAvatar({ name, way: 'trade', requestID }),
+      );
 
-    const id: string = created.avatar.avatarID;
+      assert.ok(created.kind === 'created');
+
+      return created.avatar.avatarID;
+    };
+
+    const id = await createAvatar('Sage');
+
     const commits: Array<{ from: PlayPoint; write: LinksWrite }> = [];
     let remaining: number | undefined;
 
@@ -194,19 +202,19 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     };
 
     const game: GameClient = {
-      createSignInNumber: (...args) => request(() => post('createSignInNumber', ...args)),
-      openAvatar: (...args) => request(() => post('openAvatar', ...args)),
-      revealNodes: (...args) => request(() => post('revealNodes', ...args)),
-      readContent: (...args) => request(() => post('readContent', ...args)),
-      readRecords: (...args) => request(() => post('readRecords', ...args)),
-      readRulesFile: (...args) => request(() => post('readRulesFile', ...args)),
-      readRewards: (...args) => request(() => post('readRewards', ...args)),
-      readGoods: (...args) => request(() => post('readGoods', ...args)),
-      createAvatar: (...args) => request(() => post('createAvatar', ...args)),
-      listAvatars: (...args) => request(() => post('listAvatars', ...args)),
-      renameAvatar: (...args) => request(() => post('renameAvatar', ...args)),
-      deleteAvatar: (...args) => request(() => post('deleteAvatar', ...args)),
-      leaveDevice: (...args) => request(() => post('leaveDevice', ...args)),
+      createSignInNumber: () => request(() => post((client) => client.createSignInNumber())),
+      openAvatar: (input) => request(() => post((client) => client.openAvatar(input))),
+      revealNodes: (input) => request(() => post((client) => client.revealNodes(input))),
+      readContent: (input) => request(() => post((client) => client.readContent(input))),
+      readRecords: (input) => request(() => post((client) => client.readRecords(input))),
+      readRulesFile: (input) => request(() => post((client) => client.readRulesFile(input))),
+      readRewards: (input) => request(() => post((client) => client.readRewards(input))),
+      readGoods: (input) => request(() => post((client) => client.readGoods(input))),
+      createAvatar: (input) => request(() => post((client) => client.createAvatar(input))),
+      listAvatars: () => request(() => post((client) => client.listAvatars())),
+      renameAvatar: (input) => request(() => post((client) => client.renameAvatar(input))),
+      deleteAvatar: (input) => request(() => post((client) => client.deleteAvatar(input))),
+      leaveDevice: (input) => request(() => post((client) => client.leaveDevice(input))),
 
       deliver(input) {
         const send = () => request(() => deliverLinks(input));
@@ -214,7 +222,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         return controls.deliver ? controls.deliver(input, send) : send();
       },
       takeDevice(input) {
-        const send = () => request(() => post('takeDevice', input));
+        const send = () => request(() => post((client) => client.takeDevice(input)));
 
         return controls.takeDevice ? controls.takeDevice(input, send) : send();
       },
@@ -412,10 +420,11 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       let cursor: string | null = null;
 
       do {
-        const page: Awaited<ReturnType<PlayerCalls['readRewards']>> = await post('readRewards', {
-          avatarID: id,
-          cursor,
-        });
+        const input: Parameters<GameClient['readRewards']>[0] = { avatarID: id, cursor };
+
+        const page: Awaited<ReturnType<PlayerCalls['readRewards']>> = await post((client) =>
+          client.readRewards(input),
+        );
 
         if (page.kind !== 'page') {
           throw new Error('reward scan interrupted');
@@ -431,17 +440,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
     return {
       shop: createShopCall(services, id, () => connected),
-      async createSecondAvatar() {
-        const result = await post('createAvatar', {
-          name: 'Ash',
-          way: 'trade',
-          requestID: crypto.randomUUID(),
-        });
-
-        assert.equal(result.kind, 'created');
-
-        return result.avatar.avatarID;
-      },
+      createSecondAvatar: () => createAvatar('Ash'),
       proofs: services.proofs,
       clears: services.clears,
       async records(lastStoredID: string | null) {
@@ -449,11 +448,15 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         let afterID: string | null = null;
 
         do {
-          const page: Awaited<ReturnType<PlayerCalls['readRecords']>> = await post('readRecords', {
+          const input: Parameters<GameClient['readRecords']>[0] = {
             avatarID: id,
             lastStoredID,
             afterID,
-          });
+          };
+
+          const page: Awaited<ReturnType<PlayerCalls['readRecords']>> = await post((client) =>
+            client.readRecords(input),
+          );
 
           if (page.kind === 'moved') {
             return null;
@@ -501,13 +504,14 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       scan,
       now: clock.now,
       status: () => (tab ? status : null),
-      goods: (afterID: string | null = null) => post('readGoods', { avatarID: id, afterID }),
+      goods: (afterID: string | null = null) =>
+        post((client) => client.readGoods({ avatarID: id, afterID })),
       unsent: () => store.readUnsentSummary(services.session.accountID),
       scans,
       commits,
       visible,
       told,
-      rewards: () => post('readRewards', { avatarID: id, cursor: null }),
+      rewards: () => post((client) => client.readRewards({ avatarID: id, cursor: null })),
       loader,
       open,
       close,

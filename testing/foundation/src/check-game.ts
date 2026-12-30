@@ -4,6 +4,7 @@ import { buildContent } from '@vers/rules/fixtures';
 import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
+import { sendGameCall } from './calls/send-game-call';
 import { runJourney } from './play-for-item';
 import type { startProcesses } from './start-processes';
 
@@ -12,22 +13,8 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
 
   const token = await services.signer.createToken(session);
 
-  const send = (name: string, ...args: ReadonlyArray<unknown>) =>
-    fetch(new URL(`/players/${name}`, services.current('game').url), {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
-      body: JSON.stringify(args),
-      redirect: 'error',
-      signal: AbortSignal.timeout(2000),
-    });
-
-  const call = async (name: string, ...args: ReadonlyArray<unknown>): Promise<unknown> => {
-    const response = await send(name, ...args);
-
-    assert.equal(response.status, 200, name);
-
-    return response.json();
-  };
+  const call = (name: string, input?: unknown, status?: number) =>
+    sendGameCall({ url: services.current('game').url, token }, name, input, status);
 
   const input = { requestID: crypto.randomUUID(), name: 'Sage', way: 'trade' };
 
@@ -224,7 +211,5 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
 
   services.signer.endSession(session.sessionID);
 
-  const ended = await send('createSignInNumber');
-
-  assert.equal(ended.status, 401);
+  await call('createSignInNumber', undefined, 401);
 }

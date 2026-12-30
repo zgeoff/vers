@@ -9,68 +9,62 @@ import { createKeysClient } from '@vers/keys-http';
 import { deriveCraftKey, deriveNodeKey, deriveStageKey } from '@vers/rolls';
 import { createClientOptions, startListener } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
+import { sendGameCall } from './calls/send-game-call';
 import { playExampleFight } from './start-online-example';
 import { startServices } from './start-services';
 
-test.each([
-  { name: 'createSignInNumber', args: [] },
-  { name: 'takeDevice', args: [{ deviceID: 'first', signInNumber: 1, histories: [] }] },
-  { name: 'deleteAvatar', args: [{ avatarID: 'a', name: 'Ada' }] },
-])('it checks the live session on $name before dispatch', async (row) => {
+test('it asks accounts whether the session is live before it takes a sign-in number', async () => {
   const ctx = await startServices({ now: () => 100_000 });
 
   onTestFinished(ctx.stop);
 
+  const settings = ctx.gameBoot.settings;
+
   const signer = await startTestSigner({
     clock: ctx.gameBoot.clock,
     port: 0,
-    gameKeys: ctx.gameBoot.settings.publicKeys.services.game,
+    gameKeys: settings.publicKeys.services.game,
   });
 
   onTestFinished(signer.stop);
 
-  const session = signer.startSession('ada');
+  const folder = mkdtempSync(join(tmpdir(), 'vers-session-'));
 
-  const token = await signer.createToken(session);
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
 
-  const settings = ctx.gameBoot.settings;
-
-  const game = await startListener(
-    {
-      ...ctx.gameBoot,
-      settings: {
-        ...settings,
-        publicKeys: { ...settings.publicKeys, ...signer.publicKeys },
-        urls: { ...settings.urls, ACCOUNTS_URL: signer.url },
-      },
+  const game = await startGameService({
+    ...ctx.gameBoot,
+    settings: {
+      ...settings,
+      file: join(folder, 'game.db'),
+      publicKeys: { ...settings.publicKeys, ...signer.publicKeys },
+      urls: { ...settings.urls, ACCOUNTS_URL: signer.url },
     },
-    (link) =>
-      openLink(link, { players: { [row.name]: (player: unknown) => Promise.resolve(player) } }),
-  );
+  });
 
   onTestFinished(game.stop);
 
-  const send = () =>
-    fetch(new URL(`/players/${row.name}`, game.url), {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
-      body: JSON.stringify(row.args),
-    });
+  const token = await signer.createToken(signer.startSession('ada'));
 
-  const live = await send();
-  const player: unknown = await live.json();
+  const target = { url: game.url.origin, token };
+
+  const live = await sendGameCall(target, 'createSignInNumber');
 
   signer.startSession('ada');
 
-  const ended = await send();
+  const ended = await sendGameCall(target, 'createSignInNumber', undefined, 401);
 
   await signer.stop();
 
-  const missing = await send();
+  const missing = await sendGameCall(target, 'createSignInNumber', undefined, 503);
 
-  expect({ player, live: live.status, ended: ended.status, missing: missing.status }).toStrictEqual(
-    { player: session, live: 200, ended: 401, missing: 503 },
-  );
+  expect([live, ended, missing]).toMatchObject([
+    { signInNumber: expect.toBeNumber() },
+    { code: 'UNAUTHORIZED' },
+    { code: 'SERVICE_UNAVAILABLE' },
+  ]);
 });
 
 test('it signals replacement when a second game opens the same file', async () => {

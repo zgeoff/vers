@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./players": "./src/players/players-contract.ts"
   },
   "scripts": {
     "snapshot": "bun ../../testing/contract-snapshot/src/bin/write-snapshot.ts && oxfmt contract.json",
@@ -11,6 +12,7 @@
   },
   "dependencies": {
     "@orpc/contract": "catalog:",
+    "@vers/chain-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "zod": "catalog:"
   },

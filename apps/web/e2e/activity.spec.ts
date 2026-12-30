@@ -10,6 +10,7 @@ import { checkReturn, hidePage, watchSummary } from './check-visibility';
 import { holdDelivery } from './hold-delivery';
 import { rejectClose } from './reject-close';
 
+const replySchema = z.object({ json: z.unknown() });
 const avatarsSchema = z.array(z.looseObject({ avatarID: z.string() })).nonempty();
 const itemSchema = z.looseObject({ id: z.string() });
 const countsSchema = z.array(z.unknown());
@@ -80,25 +81,25 @@ for (const loss of [
 
       await expect(button('Start fight')).toBeEnabled();
 
-      const call = async (method: string, input: Array<unknown>, target = page) => {
+      const call = async (method: string, input?: object, target = page) => {
         const origin = new URL(target.url()).origin;
 
         const visit = await target.locator('meta[name=activity-visit]').getAttribute('content');
 
         const response = await target.request.post(new URL(`/api/game/${method}`, origin).href, {
           headers: { origin, 'x-vers-app': '1', 'x-activity-visit': z.string().parse(visit) },
-          data: input,
+          data: { json: input },
         });
 
         expect(response.status()).toBe(200);
 
         const data: unknown = await response.json();
 
-        return data;
+        return replySchema.parse(data).json;
       };
 
       const readAvatars = async () => {
-        const data = await call('listAvatars', []);
+        const data = await call('listAvatars');
 
         return avatarsSchema.parse(data);
       };
@@ -108,12 +109,12 @@ for (const loss of [
 
         const avatarID = z.string().parse(avatars[0]?.avatarID);
 
-        const data = await call('readRewards', [{ avatarID, cursor: null }]);
+        const data = await call('readRewards', { avatarID, cursor: null });
 
         const rewards = rewardsSchema.parse(data);
 
         const readGoods = async (afterID: string | null) => {
-          const response = await call('readGoods', [{ avatarID, afterID }]);
+          const response = await call('readGoods', { avatarID, afterID });
 
           return goodsSchema.parse(response);
         };
@@ -271,11 +272,10 @@ for (const loss of [
 
       await page.route('**/api/**', async (route) => {
         const req = route.request();
-        const [body] = z.array(z.unknown()).parse(req.postDataJSON());
 
-        const feature = req.url().endsWith('/api/features/call')
-          ? featureCall.parse(body)
-          : undefined;
+        const [feature] = req.url().endsWith('/api/features/call')
+          ? z.tuple([featureCall]).parse(req.postDataJSON())
+          : [];
 
         const selling = feature?.name === 'sell' && saleInput.parse(feature.input).yes !== null;
 
@@ -302,9 +302,9 @@ for (const loss of [
 
           attempts.push(Date.now());
 
-          original ||= JSON.stringify(body);
+          original ||= req.postData() ?? '';
 
-          expect(JSON.stringify(body) === original).toBe(true);
+          expect(req.postData() === original).toBe(true);
 
           if (
             loss === 'never-arrived' ||
@@ -327,7 +327,7 @@ for (const loss of [
           !dropped &&
           ((loss === 'delivery' &&
             req.url().endsWith('/deliver') &&
-            delivery.parse(body).links.length > 0) ||
+            delivery.parse(req.postDataJSON()).json.links.length > 0) ||
             ((loss === 'sale' || loss === 'lost-once' || loss === 'failed-save') && selling))
         ) {
           const reply = await route.fetch();
@@ -339,7 +339,7 @@ for (const loss of [
           if (loss === 'sale' || loss === 'lost-once' || loss === 'failed-save') {
             expect(data).toMatchObject({ answer: { kind: 'done' } });
           } else {
-            expect(data).toMatchObject({ outcome: { kind: 'landed' } });
+            expect(data).toMatchObject({ json: { outcome: { kind: 'landed' } } });
           }
 
           dropped++;
@@ -666,8 +666,8 @@ for (const loss of [
 
       const sold = {
         avatars: current,
-        rewards: rewardsSchema.parse(rewardData),
-        goods: goodsSchema.parse(goodsData),
+        rewards: rewardsSchema.parse(replySchema.parse(rewardData).json),
+        goods: goodsSchema.parse(replySchema.parse(goodsData).json),
       };
 
       expect(sold.avatars).toMatchObject([{ avatarID, xp: 45 }]);

@@ -4,6 +4,7 @@ import type { Stated, Step } from '@vers/chain';
 import type { ApplyInput, RevealedNode, RuleAnswer } from '@vers/rules';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { buildContent, isJson } from '@vers/rules/fixtures';
+import { sendGameCall } from './calls/send-game-call';
 import type { startProcesses } from './start-processes';
 
 type Services = Awaited<ReturnType<typeof startProcesses>>;
@@ -39,25 +40,8 @@ export async function runJourney(journey: Journey) {
 
   const token = await services.signer.createToken(player);
 
-  const call = async (name: string, input: unknown, status = 200): Promise<unknown> => {
-    const response = await fetch(new URL(`/players/${name}`, services.current('game').url), {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}` },
-      body: JSON.stringify([input]),
-      redirect: 'error',
-      signal: AbortSignal.timeout(3000),
-    });
-
-    assert.equal(response.status, status, name);
-
-    if (status !== 200) {
-      await response.body?.cancel();
-
-      return null;
-    }
-
-    return response.json();
-  };
+  const call = (name: string, input: unknown, status?: number) =>
+    sendGameCall({ url: services.current('game').url, token }, name, input, status);
 
   const deviceID = 'one';
   const request = { avatarID, deviceID, unsentIDs: [] };
