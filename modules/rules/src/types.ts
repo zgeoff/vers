@@ -1,3 +1,8 @@
+import type { Json } from '@vers/canonical-json';
+import type { Entry, Stated } from '@vers/chain';
+import type { Stage, StageInput, StageOutcome } from '@vers/fight';
+import type { Item } from '@vers/item';
+import type { Count, Mark } from '@vers/ledger-contract';
 import type {
   AvatarCore,
   ContentDocument,
@@ -11,15 +16,9 @@ import type {
   Sources,
   StagePay,
   StagePlace,
-} from '@vers/avatar';
-import type { Json } from '@vers/canonical-json';
-import type { Entry, Stated } from '@vers/chain';
-import type { Stage, StageInput, StageOutcome } from '@vers/fight';
-import type { Item } from '@vers/item';
-import type { Count } from '@vers/ledger-contract';
-import type { Mark } from '@vers/names';
+} from './avatar/index';
 
-export type * from '@vers/avatar';
+export type * from './avatar/index';
 
 export type Drop = {
   readonly needs: Mark | null;

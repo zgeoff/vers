@@ -1,8 +1,7 @@
 import { submitWithYes } from '@vers/feature';
 import type { CallingAvatar, PayAnswer } from '@vers/feature';
 import type { FeatureLedger } from '@vers/ledger';
-import type { Ask, Consent, Party } from '@vers/ledger-contract';
-import type { AvatarID, ItemID } from '@vers/names';
+import type { Ask, AvatarID, Consent, ItemID, Party } from '@vers/ledger-contract';
 import { z } from 'zod';
 
 const rowSchema = z.object({ price: z.number().int().positive() });

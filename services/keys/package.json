@@ -3,11 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./start-keys": "./src/start-keys.ts"
   },
   "dependencies": {
-    "@vers/keys": "workspace:*",
-    "@vers/link-http": "workspace:*"
+    "@vers/caller": "workspace:*",
+    "@vers/link-http": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/rolls": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

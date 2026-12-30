@@ -1,6 +1,6 @@
 import type { Item } from '@vers/item';
 import type { Account, Mint } from '@vers/ledger';
-import type { Name } from '@vers/names';
+import type { Name } from '@vers/ledger-contract';
 import type { Drop } from '@vers/rules';
 
 export function pickPaidDrops(

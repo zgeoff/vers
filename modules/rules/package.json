@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./content": "./src/avatar/content/build-content-schema.ts",
     "./contract": "./src/contract.ts",
     "./fixtures": "./src/test-utils/chains/index.ts",
     "./workshop": "./src/workshop/index.ts"
@@ -12,15 +13,16 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@vers/avatar": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/effect-bleeding": "workspace:*",
     "@vers/fight": "workspace:*",
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
-    "@vers/names": "workspace:*",
-    "@vers/rolls": "workspace:*"
+    "@vers/report": "workspace:*",
+    "@vers/rolls": "workspace:*",
+    "@vers/stats": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

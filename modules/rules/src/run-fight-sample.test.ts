@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { buildHalfwayXP, buildStartingAvatar } from '@vers/avatar';
-import { buildContentSchema } from '@vers/avatar/content';
 import { createStage } from '@vers/fight';
 import type { StageInput } from '@vers/fight';
+import { buildContentSchema } from './avatar/content/build-content-schema';
+import { buildHalfwayXP, buildStartingAvatar } from './avatar/index';
 import * as rules from './index';
 import { runSample } from './run-fight-sample';
 import { buildContent } from './test-utils/chains/build-content';

@@ -1,5 +1,5 @@
 import type { Account, MintBatch } from '@vers/ledger';
-import type { AvatarID, Economy } from '@vers/names';
+import type { AvatarID, Economy } from '@vers/ledger-contract';
 import type { Figure, Worn } from '@vers/report';
 import type { Difference, FightToReplay, PlayedEntry, Proof, SettledState } from '../types';
 

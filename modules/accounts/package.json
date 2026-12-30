@@ -10,7 +10,6 @@
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
-    "@vers/names": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/sqlite": "workspace:*"
   },

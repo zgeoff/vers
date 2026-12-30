@@ -1,6 +1,6 @@
 import type { Clock } from '@vers/caller';
 import type { LedgerTransaction } from '@vers/ledger';
-import type { AvatarID } from '@vers/names';
+import type { AvatarID } from '@vers/ledger-contract';
 import type { NotAPromise, SQLiteFile, Tx } from '@vers/sqlite';
 
 interface OwnerParts {

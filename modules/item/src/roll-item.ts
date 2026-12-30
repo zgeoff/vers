@@ -1,4 +1,4 @@
-import type { ItemID, Name } from '@vers/names';
+import type { ItemID, Name } from '@vers/ledger-contract';
 import type { RollStream } from '@vers/rolls';
 import type { Affix, Item, ItemContent } from './types';
 

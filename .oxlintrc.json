@@ -526,7 +526,6 @@
         "**/libs/game/idle-core/src/**",
         "**/libs/game/game-utils/src/**",
         "**/libs/game/item-gen/src/**",
-        "modules/avatar/**",
         "modules/chain/**",
         "modules/effect-*/**",
         "modules/fight/**",
@@ -540,7 +539,6 @@
     },
     {
       "files": [
-        "modules/avatar/**",
         "modules/chain/**",
         "modules/effect-*/**",
         "modules/fight/**",

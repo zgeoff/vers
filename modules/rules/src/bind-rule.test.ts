@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { buildEntries, createCore } from '@vers/avatar';
+import { buildEntries, createCore } from './avatar/index';
 import { bindRule } from './bind-rule';
 import { completeDraft } from './index';
 import { buildContent } from './test-utils/chains/build-content';

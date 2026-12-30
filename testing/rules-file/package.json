@@ -14,9 +14,9 @@
     "@vers/chain": "workspace:*",
     "@vers/device": "workspace:*",
     "@vers/device-disk": "workspace:*",
-    "@vers/replay": "workspace:*",
     "@vers/rules": "workspace:*",
-    "@vers/scripts": "workspace:*"
+    "@vers/scripts": "workspace:*",
+    "@vers/service-replay": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

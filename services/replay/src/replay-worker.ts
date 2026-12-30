@@ -1,5 +1,6 @@
 import { SourceTextModule } from 'node:vm';
-import { createChainPlayer, createFightPlayer } from '@vers/replay';
+import { createChainPlayer } from './create-chain-player';
+import { createFightPlayer } from './create-fight-player';
 
 async function importRules(source: string) {
   const rules = new SourceTextModule(source);

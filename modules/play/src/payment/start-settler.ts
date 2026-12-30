@@ -1,4 +1,4 @@
-import type { AvatarID } from '@vers/names';
+import type { AvatarID } from '@vers/ledger-contract';
 import { ReplacedError } from '@vers/sqlite';
 import { recordRetry } from './record-payment';
 import type { Pass, Wait } from './types';

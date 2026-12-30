@@ -1,4 +1,4 @@
-import type { AccountID } from '@vers/names';
+import type { AccountID } from '@vers/ledger-contract';
 
 export interface Health {
   readonly service: 'accounts' | 'features' | 'game' | 'keys' | 'replay' | 'web';

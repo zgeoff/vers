@@ -71,7 +71,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/keys": "workspace:*",
+        "@vers/service-keys": "workspace:*",
         "@vers/sqlite-test": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
@@ -334,7 +334,6 @@
         "@orpc/contract": "catalog:",
         "@orpc/mcp": "catalog:",
         "@orpc/server": "catalog:",
-        "@vers/avatar": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/fight": "workspace:*",
         "@vers/rules": "workspace:*",
@@ -547,7 +546,7 @@
     "libs/caller": {
       "name": "@vers/caller",
       "dependencies": {
-        "@vers/names": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "jose": "catalog:",
         "zod": "catalog:",
       },
@@ -1063,15 +1062,6 @@
     },
     "libs/ledger-contract": {
       "name": "@vers/ledger-contract",
-      "dependencies": {
-        "@vers/names": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
-    "libs/names": {
-      "name": "@vers/names",
       "devDependencies": {
         "typescript": "catalog:",
       },
@@ -1090,7 +1080,6 @@
       "name": "@vers/report",
       "dependencies": {
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1262,32 +1251,10 @@
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/sqlite": "workspace:*",
       },
       "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
-    "modules/avatar": {
-      "name": "@vers/avatar",
-      "dependencies": {
-        "@vers/canonical-json": "workspace:*",
-        "@vers/chain": "workspace:*",
-        "@vers/fight": "workspace:*",
-        "@vers/item": "workspace:*",
-        "@vers/names": "workspace:*",
-        "@vers/report": "workspace:*",
-        "@vers/rolls": "workspace:*",
-        "@vers/stats": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1340,7 +1307,6 @@
         "@vers/canonical-json": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/report": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1380,7 +1346,7 @@
     "modules/item": {
       "name": "@vers/item",
       "dependencies": {
-        "@vers/names": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/stats": "workspace:*",
       },
@@ -1389,17 +1355,6 @@
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/keys": {
-      "name": "@vers/keys",
-      "dependencies": {
-        "@vers/caller": "workspace:*",
-        "@vers/play": "workspace:*",
-        "@vers/rolls": "workspace:*",
-      },
-      "devDependencies": {
         "typescript": "catalog:",
       },
     },
@@ -1412,7 +1367,6 @@
         "@vers/game-tables": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
         "@vers/report": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "ts-pattern": "catalog:",
@@ -1440,7 +1394,6 @@
         "@vers/item": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
         "@vers/node-grid": "workspace:*",
         "@vers/report": "workspace:*",
         "@vers/rolls": "workspace:*",
@@ -1454,19 +1407,6 @@
         "@types/node": "catalog:",
         "@vers/sqlite-test": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/replay": {
-      "name": "@vers/replay",
-      "dependencies": {
-        "@vers/caller": "workspace:*",
-        "@vers/chain": "workspace:*",
-        "@vers/play": "workspace:*",
-        "@vers/rules": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1486,15 +1426,16 @@
     "modules/rules": {
       "name": "@vers/rules",
       "dependencies": {
-        "@vers/avatar": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/effect-bleeding": "workspace:*",
         "@vers/fight": "workspace:*",
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
+        "@vers/report": "workspace:*",
         "@vers/rolls": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1511,7 +1452,6 @@
         "@vers/feature": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1743,8 +1683,10 @@
     "services/keys": {
       "name": "@vers/service-keys",
       "dependencies": {
-        "@vers/keys": "workspace:*",
+        "@vers/caller": "workspace:*",
         "@vers/link-http": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/rolls": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1780,8 +1722,11 @@
     "services/replay": {
       "name": "@vers/service-replay",
       "dependencies": {
+        "@vers/caller": "workspace:*",
+        "@vers/chain": "workspace:*",
         "@vers/link-http": "workspace:*",
-        "@vers/replay": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/rules": "workspace:*",
         "@vers/stats": "workspace:*",
       },
       "devDependencies": {
@@ -2160,9 +2105,9 @@
         "@vers/chain": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-disk": "workspace:*",
-        "@vers/replay": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/scripts": "workspace:*",
+        "@vers/service-replay": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -3669,8 +3614,6 @@
 
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 
-    "@vers/avatar": ["@vers/avatar@workspace:modules/avatar"],
-
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
 
     "@vers/caller": ["@vers/caller@workspace:libs/caller"],
@@ -3749,8 +3692,6 @@
 
     "@vers/jobs": ["@vers/jobs@workspace:libs/service/jobs"],
 
-    "@vers/keys": ["@vers/keys@workspace:modules/keys"],
-
     "@vers/keys-saved": ["@vers/keys-saved@workspace:adapters/keys-saved"],
 
     "@vers/ledger": ["@vers/ledger@workspace:modules/ledger"],
@@ -3767,8 +3708,6 @@
 
     "@vers/mock-services": ["@vers/mock-services@workspace:testing/mock-services"],
 
-    "@vers/names": ["@vers/names@workspace:libs/names"],
-
     "@vers/node-grid": ["@vers/node-grid@workspace:libs/node-grid"],
 
     "@vers/offline": ["@vers/offline@workspace:apps/offline"],
@@ -3784,8 +3723,6 @@
     "@vers/qa-account": ["@vers/qa-account@workspace:libs/testing/qa-account"],
 
     "@vers/release-registry": ["@vers/release-registry@workspace:libs/data/release-registry"],
-
-    "@vers/replay": ["@vers/replay@workspace:modules/replay"],
 
     "@vers/replay-trusting": ["@vers/replay-trusting@workspace:adapters/replay-trusting"],
 

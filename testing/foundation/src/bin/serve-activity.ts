@@ -17,7 +17,7 @@ assert.ok(bundle.metafile);
 for (const path of Object.keys(bundle.metafile.inputs)) {
   assert.doesNotMatch(
     path,
-    /testing\/|modules\/(?:avatar|effect-[^/]+|fight|item|stats)\/|modules\/rules\/(?!src\/(?:is-rules|is-json|run-chain|contract)\.ts$)|services\/|test-signer|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)/u,
+    /testing\/|modules\/(?:effect-[^/]+|fight|item|stats)\/|modules\/rules\/(?!src\/(?:is-rules|is-json|run-chain|contract)\.ts$)|services\/|test-signer|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)/u,
   );
 }
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import type { ReplayParts } from '@vers/replay';
-import { createChainPlayer, createFightPlayer, startReplay } from '@vers/replay';
 import { buildChains, playChains as record, runReplay } from '@vers/rules/fixtures';
+import type { ReplayParts } from '@vers/service-replay/core';
+import { createChainPlayer, createFightPlayer, startReplay } from '@vers/service-replay/core';
 import { readRules } from '../read-rules';
 import { runRulesBuild } from '../run-rules-build';
 

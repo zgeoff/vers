@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/main.ts"
+    ".": "./src/main.ts",
+    "./core": "./src/index.ts"
   },
   "dependencies": {
+    "@vers/caller": "workspace:*",
+    "@vers/chain": "workspace:*",
     "@vers/link-http": "workspace:*",
-    "@vers/replay": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/rules": "workspace:*",
     "@vers/stats": "workspace:*"
   },
   "devDependencies": {

@@ -1,8 +1,8 @@
 import { runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
-import { startReplay } from '@vers/replay';
 import { statNames } from '@vers/stats/names';
 import { openThread } from './open-thread';
+import { startReplay } from './start-replay';
 
 export function main(boot: Boot) {
   const settings = boot.settings;

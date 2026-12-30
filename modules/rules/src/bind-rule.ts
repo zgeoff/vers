@@ -1,4 +1,4 @@
-import { readRecord } from '@vers/avatar';
+import { readRecord } from './avatar/index';
 import { createStage } from './create-stage';
 import { isJson } from './is-json';
 import type {

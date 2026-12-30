@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { buildContentSchema } from '@vers/avatar/content';
+import { buildContentSchema } from './avatar/content/build-content-schema';
 import * as rules from './index';
 import { runChain } from './run-chain';
 import { buildChains } from './test-utils/chains/build-chains';

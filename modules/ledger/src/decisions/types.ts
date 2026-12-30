@@ -1,6 +1,5 @@
 import type { Item } from '@vers/item';
-import type { Consent, Count, Moved } from '@vers/ledger-contract';
-import type { CountedContent } from '@vers/names';
+import type { Consent, Count, CountedContent, Moved } from '@vers/ledger-contract';
 import type { HeldCount, MakeCrafted } from '../types';
 
 export interface State {

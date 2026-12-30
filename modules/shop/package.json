@@ -15,7 +15,6 @@
     "@vers/feature": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
-    "@vers/names": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
