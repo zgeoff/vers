@@ -27,10 +27,10 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
   const deviceID = session.deviceID;
   const token = Symbol('device');
   const current = () => active.get(root) === token && session.isCurrent();
-  const store = createWriter(root, accountID, current);
 
   active.set(root, token);
 
+  const store = createWriter(root, accountID, current);
   const numbers = pending.get(root) ?? new Map<string, number>();
 
   pending.set(root, numbers);

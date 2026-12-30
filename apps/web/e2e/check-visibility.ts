@@ -25,9 +25,26 @@ export async function watchSummary(page: Page, loss: string) {
 
     globalThis.structuredClone = <T>(value: T, options?: StructuredSerializeOptions) => {
       const copy = clone(value, options);
+      const rows: ReadonlyArray<unknown> = Array.isArray(copy) && copy.length === 1 ? copy : [];
 
-      if (copy !== null && typeof copy === 'object' && 'summary' in copy && 'play' in copy) {
-        document.documentElement.dataset['savedSummary'] = JSON.stringify(copy.summary);
+      for (const row of rows) {
+        if (
+          row !== null &&
+          typeof row === 'object' &&
+          'table' in row &&
+          row.table === 'avatar' &&
+          'value' in row &&
+          row.value !== null &&
+          typeof row.value === 'object' &&
+          'avatar' in row.value &&
+          row.value.avatar !== null &&
+          typeof row.value.avatar === 'object' &&
+          'summary' in row.value.avatar
+        ) {
+          document.documentElement.dataset['savedSummary'] = JSON.stringify(
+            row.value.avatar.summary,
+          );
+        }
       }
 
       return copy;

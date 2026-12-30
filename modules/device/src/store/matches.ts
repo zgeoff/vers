@@ -1,6 +1,6 @@
-import type { PlayPoint, Row } from '../types';
+import type { AvatarRow, PlayPoint } from '../types';
 
-export function matches(row: Row, from: PlayPoint) {
+export function matches(row: AvatarRow, from: PlayPoint) {
   return (
     row.avatar.identity.avatarID === from.avatarID &&
     row.avatar.identity.historyID === from.historyID &&

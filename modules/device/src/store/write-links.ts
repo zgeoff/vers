@@ -1,10 +1,21 @@
 import type { Json } from '@vers/canonical-json';
 import { resolveSave } from '../resolve-save';
-import type { Answer, LinksWrite, Row } from '../types';
+import type { AvatarRow, Draft, LinksWrite, PlayRow } from '../types';
 import { writeRecords } from './write-records';
 
-export function writeLinks(row: Row, write: LinksWrite, clockSeenMs: number): Answer {
+interface LinksOptions {
+  readonly isSaved: (linkID: string) => boolean;
+  readonly clockSeenMs: number;
+}
+
+export function writeLinks(
+  draft: Draft,
+  row: AvatarRow,
+  write: LinksWrite,
+  options: LinksOptions,
+): AvatarRow | null {
   const avatar = row.avatar;
+  const avatarID = avatar.identity.avatarID;
   const summary = avatar.summary;
   const closes = [...summary.closes];
   let core = avatar.play.core;
@@ -28,42 +39,52 @@ export function writeLinks(row: Row, write: LinksWrite, clockSeenMs: number): An
       prepared: atMs,
       current: fresh ? write.nowMs : avatar.play.playedUntilMs,
       nowMs: write.nowMs,
-      clockSeenMs,
+      clockSeenMs: options.clockSeenMs,
     },
     avatar.play.plan,
     write.play.plan,
   );
 
   if (save.kind === 'moved') {
-    return 'moved';
+    return null;
   }
 
   let last = avatar.play.lastLinkID;
+  let position = row.tip.position;
+  let playedMs = row.tip.playedMs;
+  let isStepsCleared = false;
+  let steps: Array<PlayRow & { table: 'step' }> = [];
+  let stepCount = row.steps;
+  let lastStepMs = row.lastStepMs;
+
+  const written = new Set<string>();
 
   for (const link of write.links) {
     const id = link.kind === 'entry' ? link.entry.id : link.step.id;
 
-    if (row.positions.has(id)) {
-      return 'moved';
+    if (options.isSaved(id) || written.has(id)) {
+      return null;
     }
 
-    row.tip++;
+    written.add(id);
+
+    position++;
     last = id;
 
     if (link.kind === 'entry') {
       const entry = link.entry;
 
-      if (
-        entry.avatarID !== avatar.identity.avatarID ||
-        entry.historyID !== avatar.identity.historyID
-      ) {
-        return 'moved';
+      if (entry.avatarID !== avatarID || entry.historyID !== avatar.identity.historyID) {
+        return null;
       }
 
-      row.totalMs += entry.playedMs;
+      playedMs += entry.playedMs;
 
       if (entry.role === 'opens' || entry.role === 'closes') {
-        row.steps = [];
+        isStepsCleared = true;
+        steps = [];
+        stepCount = 0;
+        lastStepMs = 0;
       }
 
       if (entry.role === 'closes') {
@@ -74,7 +95,7 @@ export function writeLinks(row: Row, write: LinksWrite, clockSeenMs: number): An
         closes.push({
           entryID: id,
           historyID: entry.historyID,
-          position: row.tip,
+          position,
           absenceID: away ? absence.id : null,
           seen: !away,
           state: 'unsent',
@@ -85,24 +106,46 @@ export function writeLinks(row: Row, write: LinksWrite, clockSeenMs: number): An
 
       core = entry.stated.core;
     } else {
-      row.steps.push(link.step);
+      steps.push({ table: 'step', id: [avatarID, stepCount], value: link.step });
+
+      stepCount++;
+      lastStepMs = link.step.atMs;
     }
 
-    row.positions.set(id, { position: row.tip, playedMs: row.totalMs });
-    row.links.push({ link, position: row.tip, atMs: write.nowMs });
+    draft.puts.push(
+      { table: 'place', id: [avatarID, id], value: { position, playedMs } },
+      {
+        table: 'link',
+        id: [avatarID, position],
+        value: { link, savedAtMs: write.nowMs + row.shiftMs },
+      },
+    );
   }
 
   if (last !== write.play.lastLinkID || write.links.length === 0) {
-    return 'moved';
+    return null;
   }
 
-  row.cutoffs = row.cutoffs.filter((group) => group.cutoffMs > write.play.playedUntilMs);
-  avatar.play = { ...write.play, plan: save.plan };
-  avatar.summary = { ...summary, closes };
+  if (isStepsCleared) {
+    draft.removes.push({ table: 'step', under: [avatarID] });
+  }
 
-  writeRecords(row, write.puts);
+  draft.puts.push(...steps);
 
-  return 'saved';
+  writeRecords(draft, avatarID, write.puts);
+
+  return {
+    ...row,
+    cutoffs: row.cutoffs.filter((group) => group.cutoffMs > write.play.playedUntilMs),
+    avatar: {
+      ...avatar,
+      play: { ...write.play, plan: save.plan },
+      summary: { ...summary, closes },
+    },
+    tip: { position, playedMs },
+    steps: stepCount,
+    lastStepMs,
+  };
 }
 
 function pickXP(core: Json) {

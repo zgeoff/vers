@@ -1,8 +1,7 @@
-import type { Row, SavedAvatar } from '../types';
+import type { AvatarRow, Place, SavedAvatar } from '../types';
 
-export function hasStored(row: Row | undefined, target: SavedAvatar) {
+export function hasStored(row: AvatarRow, target: SavedAvatar, place: Place | null) {
   if (
-    !row ||
     row.avatar.identity.accountID !== target.identity.accountID ||
     row.avatar.identity.avatarID !== target.identity.avatarID ||
     row.avatar.identity.historyID !== target.identity.historyID ||
@@ -12,13 +11,9 @@ export function hasStored(row: Row | undefined, target: SavedAvatar) {
     return false;
   }
 
-  const linkID = target.play.lastLinkID;
-
-  if (linkID === null) {
+  if (target.play.lastLinkID === null) {
     return row.avatar.sent.lastStoredID === null;
   }
 
-  const prefix = row.positions.get(linkID);
-
-  return prefix !== undefined && prefix.position <= row.stored;
+  return place !== null && place.position <= row.stored.position;
 }
