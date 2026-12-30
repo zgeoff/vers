@@ -35,17 +35,21 @@ export function createServiceLink(
 
     const request = new Request(url, { ...init, headers, redirect: 'error' });
 
-    const reply = await readReply(request, peer, options.send);
+    const reply = await waitForReply(peer, () => options.send(request, peer.timeoutMs));
 
-    if (reply.status >= 500) {
-      throw new NoReplyError(`${peer.to} failed ${call} (${reply.status})`);
-    }
-
-    if (reply.status >= 400) {
+    if (reply.status >= 400 && reply.status < 500) {
       throw new Error(`${peer.to} refused ${call} (${reply.status})`);
     }
 
-    return reply;
+    const type = reply.headers.get('content-type') ?? '';
+
+    if (reply.status !== 200 || !type.startsWith('application/json')) {
+      throw new NoReplyError(`${peer.to} failed ${call} (${reply.status} ${type})`);
+    }
+
+    const body = await waitForReply(peer, () => reply.text());
+
+    return new Response(body, { headers: reply.headers });
   };
 
   return new RPCLink({
@@ -67,12 +71,9 @@ export function createServiceLink(
   });
 }
 
-async function readReply(request: Request, peer: Peer, send: ServiceClientOptions['send']) {
+async function waitForReply<Part>(peer: Peer, read: () => Promise<Part>) {
   try {
-    const response = await send(request, peer.timeoutMs);
-    const body = await response.text();
-
-    return new Response(body, { status: response.status, headers: response.headers });
+    return await read();
   } catch (error) {
     throw new NoReplyError(`${peer.to} sent no reply`, { cause: error });
   }

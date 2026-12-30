@@ -8,20 +8,20 @@ export function createClientOptions(
 ): ServiceClientOptions {
   const settings = boot.settings;
   const from = settings.service;
-  const origin = settings.urls[`${to.toUpperCase()}_URL`];
+  const url = settings.urls[`${to.toUpperCase()}_URL`];
 
   if (
     from === 'keys' ||
     from === 'replay' ||
     settings.signingKey === undefined ||
-    origin === undefined
+    url === undefined
   ) {
     throw new Error(`Missing settings to call ${to}`);
   }
 
   return {
     from,
-    origin,
+    origin: new URL(url).origin,
     privateKey: settings.signingKey,
     clock: boot.clock,
     send: (request, timeoutMs) =>

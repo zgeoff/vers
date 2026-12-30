@@ -24,20 +24,23 @@ async function setupTest() {
 
   onTestFinished(() => server.stop(true));
 
-  const client = createKeysClient({
-    from: 'game',
-    origin: server.url.origin,
-    privateKey,
-    clock: { now: () => 100_000 },
-    send: (request, timeoutMs) => {
-      timeouts.push(timeoutMs);
+  const createClient = (origin: string) =>
+    createKeysClient({
+      from: 'game',
+      origin,
+      privateKey,
+      clock: { now: () => 100_000 },
+      send: (request, timeoutMs) => {
+        timeouts.push(timeoutMs);
 
-      return fetch(request);
-    },
-    readTrace: () => ({ traceID: 'ab'.repeat(16), spanID: 'cd'.repeat(8) }),
-  });
+        return fetch(request);
+      },
+      readTrace: () => ({ traceID: 'ab'.repeat(16), spanID: 'cd'.repeat(8) }),
+    });
 
-  return { client, publicKey, replies, requests, server, timeouts };
+  const client = createClient(server.url.origin);
+
+  return { client, createClient, publicKey, replies, requests, server, timeouts };
 }
 
 test('it returns the bytes of the key', async () => {
@@ -55,30 +58,33 @@ test('it sends the call once, signed for the keys service, under the current tra
 
   await ctx.client.readNodeKey('ada', 'node');
 
-  const [request] = ctx.requests;
+  const services = {
+    accounts: [],
+    features: [],
+    game: [ctx.publicKey],
+    operator: [],
+    publisher: [],
+    release: [],
+  };
 
-  expect(ctx.requests).toHaveLength(1);
-  expect(ctx.timeouts).toStrictEqual([2000]);
-  expect(request?.headers.get('traceparent')).toStartWith(`00-${'ab'.repeat(16)}-`);
+  const publicKeys = { players: [], yeses: [], services };
 
-  const caller = await verifyCaller(request ?? new Request('http://localhost'), {
-    publicKeys: {
-      players: [],
-      yeses: [],
-      services: {
-        accounts: [],
-        features: [],
-        game: [ctx.publicKey],
-        operator: [],
-        publisher: [],
-        release: [],
+  const sent = await Promise.all(
+    ctx.requests.map(async (request) => ({
+      caller: await verifyCaller(request, { publicKeys, to: 'keys', nowMs: 100_000 }),
+      trace: request.headers.get('traceparent'),
+    })),
+  );
+
+  expect({ sent, timeouts: ctx.timeouts }).toStrictEqual({
+    sent: [
+      {
+        caller: { kind: 'service', from: 'game' },
+        trace: expect.stringMatching(/^00-(?:ab){16}-[\da-f]{16}-[\da-f]{2}$/u),
       },
-    },
-    to: 'keys',
-    nowMs: 100_000,
+    ],
+    timeouts: [2000],
   });
-
-  expect(caller).toStrictEqual({ kind: 'service', from: 'game' });
 });
 
 test.each([
@@ -93,6 +99,14 @@ test.each([
     () => new Response('{"json":', { headers: { 'content-type': 'application/json' } }),
   ],
   ['a key of the wrong length', () => Response.json({ json: { kind: 'key', key: '0f' } })],
+  [
+    'a key under another status',
+    () => Response.json({ json: { kind: 'key', key: '0f'.repeat(32) } }, { status: 206 }),
+  ],
+  [
+    'a form it cannot decode',
+    () => new Response('hello', { headers: { 'content-type': 'multipart/form-data' } }),
+  ],
 ])('it answers unknown when the keys service replies with %s', async (_title, reply) => {
   const ctx = await setupTest();
 
@@ -121,4 +135,26 @@ test.each([400, 401, 403])('it throws when the keys service refuses with %i', as
   await expect(ctx.client.readNodeKey('ada', 'node')).rejects.toThrow(
     `keys refused readNodeKey (${status})`,
   );
+});
+
+test('it throws a refusal whose body breaks off', async () => {
+  const ctx = await setupTest();
+
+  const listener = Bun.listen({
+    hostname: '127.0.0.1',
+    port: 0,
+    socket: {
+      data: (socket) => {
+        socket.end('HTTP/1.1 403 Forbidden\r\ncontent-length: 10\r\n\r\npart');
+      },
+    },
+  });
+
+  onTestFinished(() => {
+    listener.stop(true);
+  });
+
+  const client = ctx.createClient(`http://127.0.0.1:${listener.port}`);
+
+  await expect(client.readNodeKey('ada', 'node')).rejects.toThrow('keys refused readNodeKey (403)');
 });
