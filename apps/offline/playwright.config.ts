@@ -29,5 +29,9 @@ export default defineConfig({
       command: 'bun run --cwd ../../testing/sqlite-test trial',
       url: 'http://127.0.0.1:43168/trial.html',
     },
+    {
+      command: 'bun run --cwd ../../testing/device-browser-test trial',
+      url: 'http://127.0.0.1:43169/store-trial.html',
+    },
   ],
 });

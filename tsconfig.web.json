@@ -7,6 +7,7 @@
   "include": [
     "apps/web",
     "apps/offline",
+    "adapters/device-browser",
     "adapters/link-worker",
     "adapters/sqlite-browser",
     "libs/core/email",
@@ -16,6 +17,7 @@
     "libs/game/idle-client",
     "libs/game/worldmap-client",
     "testing/client-test-utils",
+    "testing/device-browser-test/src/browser",
     "testing/load-harness",
     "testing/mock-services",
     "modules/ownership/ledger/src/test-utils/ledger-worker.ts",

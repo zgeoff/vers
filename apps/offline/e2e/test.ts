@@ -1,6 +1,11 @@
 import { test as base } from '@playwright/test';
+import { createOwnedBrowser } from './create-owned-browser';
 
-export const test = base.extend({
+interface OfflineFixtures {
+  readonly owned: ReturnType<typeof createOwnedBrowser>;
+}
+
+export const test = base.extend<OfflineFixtures>({
   context: async ({ browserName, context, playwright, baseURL }, runTest) => {
     if (browserName !== 'webkit') {
       await runTest(context);
@@ -20,6 +25,19 @@ export const test = base.extend({
       await runTest(profile);
     } finally {
       await profile.close();
+    }
+  },
+  owned: async ({ browserName, launchOptions, playwright, baseURL }, runTest) => {
+    if (baseURL === undefined) {
+      throw new Error('The offline suite requires a base URL');
+    }
+
+    const owned = createOwnedBrowser(playwright[browserName], { ...launchOptions, baseURL });
+
+    try {
+      await runTest(owned);
+    } finally {
+      await owned.remove();
     }
   },
 });

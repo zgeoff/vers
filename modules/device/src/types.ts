@@ -441,8 +441,12 @@ export interface PlayStep {
   readonly decide: (rows: PlayRows) => PlayChange | null;
 }
 
+type PlayRemoval =
+  | { readonly table: PlayTable; readonly ids: ReadonlyArray<PlayRow['id']> }
+  | { readonly table: PlayTable; readonly under: readonly [string] };
+
 interface PlayChange {
-  readonly removes: ReadonlyArray<PlaySelection>;
+  readonly removes: ReadonlyArray<PlayRemoval>;
   readonly puts: ReadonlyArray<PlayRow>;
   readonly next: PlayStep | null;
 }
@@ -453,7 +457,7 @@ export interface PlayStorage {
 }
 
 export interface Draft {
-  readonly removes: Array<PlaySelection>;
+  readonly removes: Array<PlayRemoval>;
   readonly puts: Array<PlayRow>;
   next: PlayStep | null;
   meta: Meta;
