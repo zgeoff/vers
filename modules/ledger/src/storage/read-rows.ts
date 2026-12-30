@@ -1,6 +1,6 @@
 import { receiptSchema, termsSchema } from '@vers/ledger-contract';
 import type { Tx } from '@vers/sqlite';
-import { parseItem } from '../decisions/parse-batch';
+import { parseItem } from '../decisions/parse-item';
 import type { Context, State } from '../decisions/types';
 import { queries } from './queries';
 

@@ -254,7 +254,25 @@
                                   {
                                     "type": "object",
                                     "properties": {
-                                      "kind": { "type": "string", "enum": ["held", "released"] },
+                                      "kind": { "type": "string", "const": "held" },
+                                      "itemID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                      },
+                                      "holdID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                      }
+                                    },
+                                    "required": ["kind", "itemID", "holdID"],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": { "type": "string", "const": "released" },
                                       "holdID": {
                                         "type": "string",
                                         "minLength": 1,

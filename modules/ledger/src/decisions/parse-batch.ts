@@ -1,11 +1,11 @@
-import { batchSchema, buildItemSchema, countsSchema, nameSchema } from '@vers/ledger-contract';
+import { batchSchema, nameSchema } from '@vers/ledger-contract';
 import type { Move } from '@vers/ledger-contract';
-import { z } from 'zod';
+import type { z } from 'zod';
+import type { MintBatch } from '../types';
+import { buildMintBatchSchema } from './build-mint-batch-schema';
 import type { Context } from './types';
 
-const mintBatch = buildMintSchema(nameSchema);
-
-type KnownBatch = z.infer<ReturnType<typeof buildMintSchema<Context['statNames'][number]>>>;
+const mintBatch = buildMintBatchSchema(nameSchema);
 
 export function parseBatch(context: Context, input: unknown) {
   const caller = context.caller;
@@ -17,7 +17,7 @@ export function parseBatch(context: Context, input: unknown) {
       return null;
     }
 
-    const checked: KnownBatch = parsed.data;
+    const checked: MintBatch = parsed.data;
 
     return {
       key: checked.key,
@@ -47,23 +47,6 @@ export function parseBatch(context: Context, input: unknown) {
   };
 }
 
-function buildMintSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>) {
-  const mint = z.strictObject({
-    kind: z.literal('mint'),
-    to: nameSchema,
-    items: z.array(buildItemSchema(stat)).readonly(),
-    counts: countsSchema,
-  });
-
-  return z.strictObject({ key: nameSchema, moves: z.array(mint).max(100).readonly() });
-}
-
-export function parseItem(statNames: Context['statNames'], text: string) {
-  const schema = buildItemSchema(z.enum(statNames));
-
-  return schema.parse(JSON.parse(text));
-}
-
 function hasOnlyJSONFields(input: unknown): boolean {
   if (input === null || typeof input !== 'object') {
     return true;
@@ -90,7 +73,7 @@ function hasOnlyJSONFields(input: unknown): boolean {
 function hasKnownStats(
   batch: z.infer<typeof mintBatch>,
   context: Pick<Context, 'statNames'>,
-): batch is KnownBatch {
+): batch is MintBatch {
   const names = new Set<string>(context.statNames);
 
   return batch.moves.every((moveRow) =>

@@ -14,6 +14,8 @@ import type {
   LedgerAnswer,
   Name,
 } from '@vers/ledger-contract';
+import type { z } from 'zod';
+import type { buildMintBatchSchema } from './decisions/build-mint-batch-schema';
 
 export type { Account, Completion, HeldCount, Hold } from '@vers/ledger-contract';
 
@@ -29,7 +31,9 @@ export interface AvatarLedger {
   readonly listGear: (afterID: ItemID | null) => Promise<ReadonlyArray<GearRow>>;
 }
 
-export type GearRow = GearRowOf<Item['baseLines'][number]['stat']>;
+type StatName = Item['baseLines'][number]['stat'];
+
+export type GearRow = GearRowOf<StatName>;
 
 export interface LedgerTransaction {
   readonly addAvatar: (avatarID: AvatarID, economy: Economy) => void;
@@ -46,17 +50,9 @@ export interface LedgerTransaction {
   ) => { readonly item: Item; readonly lentBy: null } | null;
 }
 
-export interface MintBatch {
-  readonly key: string;
-  readonly moves: ReadonlyArray<Mint>;
-}
+export type MintBatch = Readonly<z.output<ReturnType<typeof buildMintBatchSchema<StatName>>>>;
 
-export interface Mint {
-  readonly kind: 'mint';
-  readonly to: AvatarID;
-  readonly items: ReadonlyArray<Item>;
-  readonly counts: ReadonlyArray<Count>;
-}
+export type Mint = MintBatch['moves'][number];
 
 export interface LedgerPorts {
   readonly readInUse: (

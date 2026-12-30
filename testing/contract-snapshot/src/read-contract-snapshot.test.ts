@@ -3,24 +3,40 @@ import { oc } from '@orpc/contract';
 import { z } from 'zod';
 import { readContractSnapshot } from './read-contract-snapshot';
 
-test('it changes when a field deep in an answer changes', async () => {
-  const titled = z.strictObject({ title: z.string() });
-  const named = z.strictObject({ name: z.string() });
+test('it holds each field deep in an answer', async () => {
+  const note = z.strictObject({ title: z.string() });
+  const list = oc.output(z.array(note));
 
-  const before = await readContractSnapshot('notes', { list: oc.output(z.array(titled)) });
-  const after = await readContractSnapshot('notes', { list: oc.output(z.array(named)) });
+  const text = await readContractSnapshot('notes', { list });
 
-  expect(after).not.toBe(before);
+  const snapshot: unknown = JSON.parse(text);
+
+  expect(snapshot).toHaveProperty(
+    ['paths', '/list', 'post', 'responses', '200', 'content', 'application/json', 'schema'],
+    {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { title: { type: 'string' } },
+        required: ['title'],
+        additionalProperties: false,
+      },
+    },
+  );
 });
 
-test('it holds each declared error beside the answer', async () => {
-  const note = z.strictObject({ id: z.string() });
+test('it holds the data of each declared error', async () => {
+  const missing = z.strictObject({ id: z.string() });
+  const read = oc.errors({ NOT_FOUND: { data: missing } }).output(z.string());
 
-  const plain = await readContractSnapshot('notes', { read: oc.output(note) });
+  const text = await readContractSnapshot('notes', { read });
 
-  const refusing = await readContractSnapshot('notes', {
-    read: oc.errors({ NOT_FOUND: { data: note } }).output(note),
+  const snapshot: unknown = JSON.parse(text);
+
+  expect(snapshot).toHaveProperty(['components', 'schemas', 'NotFound', 'properties', 'data'], {
+    type: 'object',
+    properties: { id: { type: 'string' } },
+    required: ['id'],
+    additionalProperties: false,
   });
-
-  expect(refusing).not.toBe(plain);
 });

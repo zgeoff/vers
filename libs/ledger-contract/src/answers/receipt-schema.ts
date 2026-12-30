@@ -8,7 +8,10 @@ const transfer = { from: partySchema.nullable(), to: partySchema.nullable() };
 const movedSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('item'), itemID: nameSchema, ...transfer }),
   z.strictObject({ kind: z.literal('count'), count: countSchema, ...transfer }),
-  z.strictObject({ kind: z.enum(['held', 'released']), holdID: nameSchema, itemID: nameSchema }),
+
+  // A parse writes fields in schema order, so each kind keeps the order its decision writes them.
+  z.strictObject({ kind: z.literal('held'), itemID: nameSchema, holdID: nameSchema }),
+  z.strictObject({ kind: z.literal('released'), holdID: nameSchema, itemID: nameSchema }),
 ]);
 
 export const receiptSchema = z.array(movedSchema).readonly();

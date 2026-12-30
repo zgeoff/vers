@@ -4,7 +4,9 @@ import snapshot from '../contract.json';
 import { contract } from './contract';
 
 test('it matches the committed snapshot', async () => {
-  const current = await readContractSnapshot('shop-contract', contract);
+  const text = await readContractSnapshot('shop-contract', contract);
 
-  expect(JSON.parse(current)).toStrictEqual(snapshot);
+  const current: unknown = JSON.parse(text);
+
+  expect(current).toStrictEqual(snapshot);
 });
