@@ -1,9 +1,11 @@
-import type { AccountsParts, YesAnswer, YesInput } from '@vers/accounts/contract';
 import { openLink, signPlayerToken } from '@vers/caller';
-import type { Clock } from '@vers/caller';
+import type { Clock, Unknown } from '@vers/caller';
 import { stringifyCanonical } from '@vers/canonical-json';
+import type { Json } from '@vers/canonical-json';
+import type { AvatarID, Consent } from '@vers/ledger-contract';
 import type { Boot } from '@vers/link-http';
 import { startListener } from '@vers/link-http';
+import type { CallsToGame } from '@vers/play/contract';
 import { exportSPKI, generateKeyPair } from 'jose';
 
 interface Options {
@@ -11,13 +13,25 @@ interface Options {
   clock: Clock;
   port: number;
   gameKeys: ReadonlyArray<string>;
-  callsToGame?: AccountsParts['game'];
+  callsToGame?: Pick<CallsToGame, 'readAccountID'>;
 }
 
 interface TestSession {
   accountID: string;
   sessionID: string;
 }
+
+interface YesInput {
+  readonly by: AvatarID;
+  readonly feature: string;
+  readonly key: string;
+  readonly moves: Json;
+}
+
+type YesAnswer =
+  | Unknown
+  | { readonly kind: 'not-yours' | 'signed-out' }
+  | { readonly kind: 'signed'; readonly consent: Consent };
 
 export async function startTestSigner(options: Options) {
   const players = await generateKeyPair('Ed25519');

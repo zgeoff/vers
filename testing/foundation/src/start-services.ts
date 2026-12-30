@@ -4,7 +4,6 @@ import { main as startGameService } from '@vers/game';
 import { main as startKeysService } from '@vers/keys';
 import type { Listening, Settings } from '@vers/link-http';
 import { main as startReplayService } from '@vers/replay';
-import { main as startAccountsService } from '@vers/service-accounts';
 import { buildWebHealth, makeForwarder } from '@vers/web/forwarding';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
@@ -47,13 +46,6 @@ export async function startServices(clock: Clock) {
   };
 
   try {
-    const accountsService = await startAccountsService({
-      ...local,
-      settings: { ...settings, service: 'accounts' },
-    });
-
-    running.push(accountsService);
-
     const featuresService = await startFeaturesService({
       ...local,
       settings: { ...settings, service: 'features' },
@@ -85,24 +77,16 @@ export async function startServices(clock: Clock) {
       settings: {
         ...settings,
         service: 'game',
-        urls: {
-          KEYS_URL: keysService.url.origin,
-          REPLAY_URL: replayService.url.origin,
-          ACCOUNTS_URL: accountsService.url.origin,
-        },
+        urls: { KEYS_URL: keysService.url.origin, REPLAY_URL: replayService.url.origin },
       },
     } as const;
 
     const gameService = await startGameService(gameBoot);
 
-    running.splice(2, 0, gameService);
+    running.splice(1, 0, gameService);
 
     const forward = makeForwarder(
-      {
-        accounts: accountsService.url.origin,
-        game: gameService.url.origin,
-        features: featuresService.url.origin,
-      },
+      { game: gameService.url.origin, features: featuresService.url.origin },
       clock,
       fetch,
     );

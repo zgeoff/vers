@@ -2,17 +2,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readSettings } from '@vers/link-http';
 import type { Settings } from '@vers/link-http';
 
+type ChildService = Exclude<Settings['service'], 'accounts'>;
+
 const entries = {
   game: () => import('@vers/game'),
   features: () => import('@vers/features'),
-  accounts: () => import('@vers/service-accounts'),
   keys: () => import('@vers/keys'),
   replay: () => import('@vers/replay'),
-} satisfies Record<Settings['service'], unknown>;
+} satisfies Record<ChildService, unknown>;
 
-const service = Object.keys(entries).find(
-  (name): name is Settings['service'] => name === process.argv[2],
-);
+const service = Object.keys(entries).find((name): name is ChildService => name === process.argv[2]);
 
 if (!service || !process.send) {
   throw new Error('Expected a service and a parent');

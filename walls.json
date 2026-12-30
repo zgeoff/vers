@@ -1,6 +1,5 @@
 {
   "core": [
-    "modules/accounts",
     "modules/chain",
     "modules/device",
     "modules/feature",

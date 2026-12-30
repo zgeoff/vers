@@ -26,7 +26,7 @@ function setupTest() {
     }),
   );
 
-  for (const folder of ['accounts', 'device', 'play', 'fight']) {
+  for (const folder of ['device', 'play', 'fight']) {
     write(`modules/${folder}/src/index.ts`, 'export {}');
   }
 
@@ -37,9 +37,8 @@ test('it refuses structural copies of stored state in a call', async () => {
   const ctx = setupTest();
 
   const folders = {
-    play: `interface Base{ extra?:number };export interface Item extends Base { base:string; affixes:readonly Affix[] };export type Affix={roll:number};export interface PlayerCalls { send:(input:{items:readonly {base:string;affixes:Affix[]}[]})=>Promise<void>; sendAnything:(input:{stuff:unknown})=>void; }`,
+    play: `interface Base{ extra?:number };export interface Item extends Base { base:string; affixes:readonly Affix[] };export type Affix={roll:number};export interface PlayerCalls { send:(input:{items:readonly {base:string;affixes:Affix[]}[]})=>Promise<void>; sendAnything:(input:{stuff:unknown})=>void; save:(input:{id:string;version:number})=>void; }`,
     device: 'export type SavedAvatar={id:string;version:number}',
-    accounts: 'export interface PageCalls { save:(input:{id:string;version:number})=>void; }',
   };
 
   for (const [folder, source] of Object.entries(folders)) {
@@ -51,7 +50,7 @@ test('it refuses structural copies of stored state in a call', async () => {
   expect(faults).toStrictEqual([
     'play/PlayerCalls.send.input.items[]',
     'play/PlayerCalls.sendAnything.input.stuff',
-    'accounts/PageCalls.save.input',
+    'play/PlayerCalls.save.input',
   ]);
 });
 
@@ -96,15 +95,14 @@ test('it refuses a nested pick of the real Item and accepts the real deliver inp
     ctx.write(`${folder}/src/index.ts`, `export type * from '${types}'`);
   }
 
-  ctx.write('modules/play/src/index.ts', "export type {Json} from '@vers/canonical-json'");
-
   ctx.write(
-    'modules/accounts/src/index.ts',
+    'modules/play/src/index.ts',
     `
+    export type {Json} from '@vers/canonical-json';
     import type {Item} from '@vers/item';
-    import type {PlayerCalls} from '@vers/play/contract';
+    import type {PlayerCalls as RealCalls} from '@vers/play/contract';
     type Offer = Pick<Item, 'base' | 'affixes'>;
-    export interface PageCalls extends Pick<PlayerCalls, 'deliver'> {
+    export interface PlayerCalls extends Pick<RealCalls, 'deliver'> {
       send(input:{payload:{offer:Offer}}):void;
     }
   `,
@@ -116,7 +114,7 @@ test('it refuses a nested pick of the real Item and accepts the real deliver inp
     ctx.root,
   );
 
-  expect(faults).toStrictEqual(['accounts/PageCalls.send.input.payload.offer.affixes[]']);
+  expect(faults).toStrictEqual(['play/PlayerCalls.send.input.payload.offer.affixes[]']);
 });
 
 test('it typechecks the page taking a device with the sign-in reply from the game contract', () => {

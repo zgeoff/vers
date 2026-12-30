@@ -11,7 +11,6 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
 
   const faults: Array<string> = [];
   const entry = all.find((value) => value.path === buildPath('chain', 'Entry'))?.type;
-  const yes = all.find((value) => value.path === buildPath('accounts', 'YesInput'))?.type;
   const feature = all.find((value) => value.path === buildPath('feature', 'FeatureCall'))?.type;
   const json = all.find((value) => value.path.endsWith('/Json'))?.type;
 
@@ -70,7 +69,6 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
     for (const [index, field] of fields.entries()) {
       if (
         (type === entry && ['stated', 'body'].includes(field.name)) ||
-        (type === yes && field.name === 'moves') ||
         (type === feature && field.name === 'input')
       ) {
         continue;
@@ -130,11 +128,9 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
     }
 
     if (
-      ![
-        buildPath('play', 'PlayerCalls'),
-        buildPath('accounts', 'PageCalls'),
-        buildPath('feature', 'FeatureCalls'),
-      ].includes(root.path) &&
+      ![buildPath('play', 'PlayerCalls'), buildPath('feature', 'FeatureCalls')].includes(
+        root.path,
+      ) &&
       !root.path.endsWith('/contract')
     ) {
       continue;

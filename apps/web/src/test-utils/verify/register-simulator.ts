@@ -39,7 +39,7 @@ const commands = {
   'ship-update': { part: z.enum(['content', 'rules']) },
   'kill-tab': { device, afterSaves: saves },
   'kill-service': {
-    service: z.enum(['accounts', 'features', 'game', 'keys', 'replay']),
+    service: z.enum(['features', 'game', 'keys', 'replay']),
     afterSaves: saves,
   },
 };
