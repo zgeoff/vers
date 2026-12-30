@@ -3,16 +3,14 @@ import type { CallingService, Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { z } from 'zod';
-import { handleFight } from './calls/handle-fight';
 import { handleLedger } from './calls/handle-ledger';
 import { handlePlayer } from './calls/handle-player';
-import { handleReplay } from './calls/handle-replay';
 import { requestTrace } from './calls/request-trace';
 import { accountReply, reportReply } from './create-service-request';
 import { isServiceRoutes } from './routes/is-service-routes';
 import type { Boot } from './types';
 
-export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray<string> }) {
+export function createHTTPLink(boot: Boot) {
   const settings = boot.settings;
   const service = settings.service;
   let url: URL | undefined;
@@ -60,12 +58,6 @@ export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray
 
           if (!canCall(service, caller.from, path.slice(10))) {
             return new Response(null, { status: 403 });
-          }
-
-          if (service === 'replay') {
-            return path === '/services/play'
-              ? handleFight(calls, request, boot.statNames ?? [])
-              : handleReplay(calls, request);
           }
 
           if (service === 'accounts') {
@@ -152,10 +144,6 @@ export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray
 }
 
 function canCall(service: string, from: CallingService, call: string) {
-  if (service === 'replay') {
-    return from === 'game' && ['play', 'playChains'].includes(call);
-  }
-
   if (service === 'accounts') {
     return from === 'game' && call === 'readSession';
   }

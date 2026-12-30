@@ -1,12 +1,16 @@
 import { buildEntry, buildStep, hashFact } from '@vers/chain';
 import type { Stated, Step } from '@vers/chain';
-import type { Difference, FightToReplay, Proof, Replay } from '@vers/play/contract';
+import type { Difference } from '@vers/play/contract';
+import type { SentProof } from '@vers/replay-contract';
 import type { FactKey, Rules } from '@vers/rules';
+import { isContentDocument } from '@vers/rules/contract';
+import invariant from 'tiny-invariant';
 import { readReplayRules } from './read-replay-rules';
+import type { Fight, ReplayCalls } from './types';
 
 export function createFightPlayer(
   importRules: (source: string) => Promise<unknown>,
-): Replay['play'] {
+): ReplayCalls['play'] {
   return async (fight) => {
     let rules: Rules;
 
@@ -20,9 +24,13 @@ export function createFightPlayer(
   };
 }
 
-function proveEntry(rules: Rules, fight: FightToReplay): Proof {
+function proveEntry(rules: Rules, fight: Fight): SentProof {
   const settled = fight.settled;
   const entry = fight.entry;
+  const content = entry.content;
+
+  invariant(isContentDocument(content));
+
   const stageKey = fight.stageKey;
   const avatarID = settled.avatarID;
   const mapSeed = settled.mapSeed;
@@ -89,7 +97,7 @@ function proveEntry(rules: Rules, fight: FightToReplay): Proof {
       avatarID,
       mapSeed,
       version: entry.version,
-      content: entry.content,
+      content,
       facts,
       records: { read: (key) => records.get(key.id) },
       stage,
@@ -209,7 +217,7 @@ function proveEntry(rules: Rules, fight: FightToReplay): Proof {
     drops:
       pay && stageKey
         ? rules.rollDrops({
-            content: entry.content,
+            content,
             stageKey,
             entryID: rebuilt.id,
             drops: pay.drops,

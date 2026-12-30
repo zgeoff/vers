@@ -1,6 +1,6 @@
 import { openLink } from '@vers/caller';
 import type { RunningService } from '@vers/caller';
-import type { ChainsAnswer, Proof } from '@vers/play/contract';
+import type { SentChainsAnswer, SentProof } from '@vers/replay-contract';
 import type { FightThread, ReplayParts } from './types';
 
 export async function startReplay(parts: ReplayParts): Promise<RunningService> {
@@ -8,7 +8,7 @@ export async function startReplay(parts: ReplayParts): Promise<RunningService> {
 
   let closed = false;
 
-  const run = async <T extends Proof | ChainsAnswer>(
+  const run = async <T extends SentProof | SentChainsAnswer>(
     play: (thread: FightThread) => Promise<T>,
     stopped: (reason: 'crashed' | 'deadline') => T,
   ): Promise<T | { kind: 'busy' }> => {
@@ -61,12 +61,12 @@ export async function startReplay(parts: ReplayParts): Promise<RunningService> {
 
   const running = await openLink(parts.link, {
     playChains: (file, chains) =>
-      run<ChainsAnswer>(
+      run<SentChainsAnswer>(
         (thread) => thread.playChains(file, chains),
         () => ({ kind: 'stopped' }),
       ),
     play: (fight) =>
-      run<Proof>(
+      run<SentProof>(
         (thread) => thread.play(fight),
         (reason) => ({ kind: 'stopped', reason }),
       ),

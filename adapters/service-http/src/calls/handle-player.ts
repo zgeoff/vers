@@ -2,7 +2,7 @@ import { verifyCaller } from '@vers/caller';
 import { z } from 'zod';
 import { createPeerCall } from '../create-service-request';
 import type { Boot } from '../types';
-import { delivery } from './handle-fight';
+import { deliverySchema } from './delivery-schema';
 
 const name = z.enum([
   'createSignInNumber',
@@ -24,7 +24,7 @@ const id = z.string().min(1);
 const history = z.strictObject({ avatarID: id, historyID: id, afterID: id.nullable() });
 
 const inputs = {
-  deliver: z.tuple([delivery]),
+  deliver: z.tuple([deliverySchema]),
   readRulesFile: z.tuple([z.strictObject({ fileHash: id })]),
   readContent: z.tuple([z.strictObject({ contentVersion: id })]),
   createAvatar: z.tuple([

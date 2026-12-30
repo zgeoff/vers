@@ -29,7 +29,11 @@ export async function checkAdmission(deadlines: boolean) {
         return response;
       }
 
-      const answer: unknown = await response.json();
+      const body: unknown = await response.json();
+
+      assert.ok(body !== null && typeof body === 'object' && 'json' in body);
+
+      const answer = body.json;
 
       if (path === '/services/playChains') {
         assert.deepEqual(answer, { kind: 'match' });
@@ -37,14 +41,14 @@ export async function checkAdmission(deadlines: boolean) {
         attempts++;
 
         if (!release) {
-          return Response.json({ kind: 'busy' });
+          return Response.json({ json: { kind: 'busy' } });
         }
 
         if (failedAt === 0) {
           failedAt = Date.now();
 
           return deadlines
-            ? Response.json({ kind: 'stopped' })
+            ? Response.json({ json: { kind: 'stopped' } })
             : new Response(null, { status: 503 });
         }
       }
@@ -58,13 +62,12 @@ export async function checkAdmission(deadlines: boolean) {
         Array.isArray(answer.figures) &&
         answer.figures.length > 0
       ) {
-        return Response.json({
-          ...answer,
-          figures: [{ name: figure, subject: 'wolf', amount: figure === 'play/xp' ? 1 : -1 }],
-        });
+        const figures = [{ name: figure, subject: 'wolf', amount: figure === 'play/xp' ? 1 : -1 }];
+
+        return Response.json({ json: { ...answer, figures } });
       }
 
-      return Response.json(answer);
+      return Response.json(body);
     },
   });
 

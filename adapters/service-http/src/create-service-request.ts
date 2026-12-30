@@ -7,8 +7,6 @@ import {
   createCompletionReader,
   createLedgerClient,
 } from './calls/create-ledger-client';
-import { buildFightArgs, readProof } from './calls/handle-fight';
-import { readChainsReply } from './calls/handle-replay';
 import { requestTrace } from './calls/request-trace';
 import type { Boot } from './types';
 
@@ -121,19 +119,6 @@ export function createPeerCall(
   call: 'readSession',
 ): (sessionID: string) => Promise<Unknown | { kind: 'live' | 'ended' }>;
 
-export function createPeerCall<Name extends string>(
-  boot: Boot,
-  to: 'replay',
-  call: 'play',
-  statNames: ReadonlyArray<Name>,
-): (...args: Array<unknown>) => Promise<ReturnType<typeof readProof<Name>>>;
-
-export function createPeerCall(
-  boot: Boot,
-  to: 'replay',
-  call: 'playChains',
-): (...args: Array<unknown>) => Promise<ReturnType<typeof readChainsReply>>;
-
 export function createPeerCall(
   boot: Boot,
   to: 'game',
@@ -141,22 +126,6 @@ export function createPeerCall(
 ): (...args: Array<unknown>) => Promise<Unknown>;
 
 export function createPeerCall(boot: Boot, to: Peer, call: string, names?: ReadonlyArray<string>) {
-  if (to === 'replay' && call === 'play' && names) {
-    return async (...args: Array<unknown>) => {
-      const body = await sendCall(boot, to, call, buildFightArgs(args));
-
-      return readProof(body, names);
-    };
-  }
-
-  if (to === 'replay' && call === 'playChains') {
-    return async (...args: Array<unknown>) => {
-      const body = await sendCall(boot, to, call, args);
-
-      return readChainsReply(body);
-    };
-  }
-
   if (to === 'game') {
     const send = (args: ReadonlyArray<unknown>) => sendCall(boot, to, call, args);
 

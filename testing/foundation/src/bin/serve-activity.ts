@@ -184,7 +184,7 @@ async function startJourney() {
 
       await response.arrayBuffer();
 
-      return Response.json({ kind: 'busy' });
+      return Response.json({ json: { kind: 'busy' } });
     },
   });
 
