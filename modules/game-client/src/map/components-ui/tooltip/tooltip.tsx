@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { withContext, withProvider } from './context';
 import { TooltipContent } from './tooltip-content';
 import { TooltipHeader } from './tooltip-header';
+import { withContext, withProvider } from './with-context';
 
 interface TooltipProps {
   children: React.ReactNode;

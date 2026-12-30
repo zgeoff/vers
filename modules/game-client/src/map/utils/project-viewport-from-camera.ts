@@ -2,7 +2,7 @@ import type { Viewport } from '@vers/worldmap-core';
 import { HEX_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
 import type { PerspectiveCamera } from 'three';
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { NODE_POSITION_SCALING_FACTOR } from '../consts';
+import { NODE_POSITION_SCALING_FACTOR } from '../constants';
 
 const GROUND_PLANE = new Plane(new Vector3(0, 1, 0), 0);
 

@@ -3,7 +3,7 @@ import { REVEAL_VIEWPORT_CELL_CAP } from '@vers/contract-activity';
 import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
 import { PerspectiveCamera } from 'three';
 import invariant from 'tiny-invariant';
-import { CAMERA_ROTATION_X, CAMERA_ROTATION_Y, ZOOM_MAX_DISTANCE } from '../consts';
+import { CAMERA_ROTATION_X, CAMERA_ROTATION_Y, ZOOM_MAX_DISTANCE } from '../constants';
 import { buildChunkAlignedViewport } from './build-chunk-aligned-viewport';
 import { projectViewportFromCamera } from './project-viewport-from-camera';
 

@@ -1,4 +1,4 @@
-import { NODE_POSITION_SCALING_FACTOR } from '../consts';
+import { NODE_POSITION_SCALING_FACTOR } from '../constants';
 import type { VectorTuple } from '../types';
 
 export function getScenePosition(position: readonly [number, number]): VectorTuple {

@@ -13,7 +13,7 @@ import {
 import { mx_noise_float, positionWorld, texture, time } from 'three/tsl';
 import type { TextureNode } from 'three/webgpu';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { NODE_POSITION_SCALING_FACTOR } from '../consts';
+import { NODE_POSITION_SCALING_FACTOR } from '../constants';
 import { useFogViewport } from '../state/use-fog-viewport';
 import { useRevealSources } from '../state/use-reveal-sources';
 

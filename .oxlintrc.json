@@ -188,7 +188,6 @@
           "libs/game/idle-core",
           "libs/game/worldmap-core",
           "libs/service/service-auth",
-          "modules/game-client",
           "testing/test-utils",
           "scripts",
           "services/email",

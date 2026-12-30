@@ -22,7 +22,7 @@ import {
   NODE_POSITION_SCALING_FACTOR,
   ZOOM_MAX_DISTANCE,
   ZOOM_MIN_DISTANCE,
-} from '../consts';
+} from '../constants';
 import { setCamera } from '../state/set-camera';
 import { useCamera } from '../state/use-camera';
 import { useIsDevCameraActive } from '../state/use-is-dev-camera-active';
