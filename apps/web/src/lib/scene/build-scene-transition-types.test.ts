@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { SceneState } from '@vers/game-rendering';
+import type { SceneState } from '@vers/game-client/rendering';
 import { buildSceneTransitionTypes } from './build-scene-transition-types';
 
 test('it returns scene-swap when the scene key changes and presentation stays the same', () => {

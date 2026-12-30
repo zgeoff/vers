@@ -1,4 +1,4 @@
-import type { Presentation, SceneKey } from '@vers/game-rendering';
+import type { Presentation, SceneKey } from '@vers/game-client/rendering';
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {

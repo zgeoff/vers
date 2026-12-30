@@ -2,6 +2,8 @@ import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
+import { setSelectedNode } from '@vers/game-client/map';
+import { createMockWorldMapNode } from '@vers/game-client/map/test-utils';
 import type { StartStatus } from '@vers/idle-client';
 import {
   advanceWriterGeneration,
@@ -13,8 +15,6 @@ import { createMockRunOutcome } from '@vers/idle-client/test-utils';
 import { ActivityCheckpointType, ActivityFailureAction } from '@vers/idle-core';
 import { createMockActivitySnapshot } from '@vers/idle-core/test-utils';
 import * as db from '@vers/mock-services/db';
-import { setSelectedNode } from '@vers/worldmap-client';
-import { createMockWorldMapNode } from '@vers/worldmap-client/test-utils';
 import invariant from 'tiny-invariant';
 import { orpc } from '../../lib/rpc/orpc';
 import { createActiveAvatar } from '../../test-utils/create-active-avatar';

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { render, screen } from '@testing-library/react';
-import { setSceneState } from '@vers/game-rendering';
+import { setSceneState } from '@vers/game-client/rendering';
 import { GameCanvasMount } from './game-canvas-mount';
 
 test('it renders the world behind a code-split boundary', async () => {

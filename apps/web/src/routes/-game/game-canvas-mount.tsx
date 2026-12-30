@@ -1,4 +1,4 @@
-import { useSceneState } from '@vers/game-rendering';
+import { useSceneState } from '@vers/game-client/rendering';
 import { css, cx } from '@vers/styled-system/css';
 import { Suspense, lazy, memo } from 'react';
 

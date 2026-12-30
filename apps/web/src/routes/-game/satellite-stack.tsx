@@ -1,4 +1,4 @@
-import { SatelliteHost } from '@vers/game-rendering';
+import { SatelliteHost } from '@vers/game-client/rendering';
 import { css } from '@vers/styled-system/css';
 
 const stack = css({

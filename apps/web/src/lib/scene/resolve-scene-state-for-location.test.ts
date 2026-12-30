@@ -5,7 +5,7 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
-import type { SceneState } from '@vers/game-rendering';
+import type { SceneState } from '@vers/game-client/rendering';
 import { resolveSceneStateForLocation } from './resolve-scene-state-for-location';
 
 function setupTest() {

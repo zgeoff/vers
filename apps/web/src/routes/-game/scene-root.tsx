@@ -1,5 +1,5 @@
-import { useSceneState } from '@vers/game-rendering';
-import { Scene } from '@vers/worldmap-client';
+import { Scene } from '@vers/game-client/map';
+import { useSceneState } from '@vers/game-client/rendering';
 import type { ReactNode } from 'react';
 import { RespiteScene } from './respite-scene';
 

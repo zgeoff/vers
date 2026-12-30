@@ -1,11 +1,15 @@
 {
-  "name": "@vers/worldmap-client",
+  "name": "@vers/game-client",
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./src/map/**"
+  ],
   "exports": {
-    ".": "./src/index.ts",
-    "./test-utils": "./src/test-utils/index.ts"
+    "./map": "./src/map/index.ts",
+    "./map/test-utils": "./src/map/test-utils/index.ts",
+    "./rendering": "./src/rendering/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
@@ -13,10 +17,10 @@
   "dependencies": {
     "@faker-js/faker": "catalog:",
     "@react-hookz/web": "catalog:",
+    "@react-spring/rafz": "catalog:",
     "@react-three/fiber": "catalog:",
     "@vers/client-test-utils": "workspace:*",
     "@vers/design-system": "workspace:*",
-    "@vers/game-rendering": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/worldmap-core": "workspace:*",
     "@zgeoff/std": "catalog:",

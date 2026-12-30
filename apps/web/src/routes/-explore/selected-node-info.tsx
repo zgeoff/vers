@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Text } from '@vers/design-system';
-import { useSelectedNode } from '@vers/worldmap-client';
+import { useSelectedNode } from '@vers/game-client/map';
 
 export function SelectedNodeInfo() {
   const node = useSelectedNode().node;

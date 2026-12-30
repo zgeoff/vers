@@ -1,4 +1,4 @@
-import { setSelectedNode, useSelectableNodeIDs, useWorldGraph } from '@vers/worldmap-client';
+import { setSelectedNode, useSelectableNodeIDs, useWorldGraph } from '@vers/game-client/map';
 import { useEffect } from 'react';
 
 interface ExploreNodeFocusProps {

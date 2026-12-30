@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { screen } from '@testing-library/react';
-import { setSelectedNode } from '@vers/worldmap-client';
-import { createMockWorldMapNode } from '@vers/worldmap-client/test-utils';
+import { setSelectedNode } from '@vers/game-client/map';
+import { createMockWorldMapNode } from '@vers/game-client/map/test-utils';
 import { renderWithRouter } from '../../test-utils/render-with-router';
 import { SelectedNodeInfo } from './selected-node-info';
 

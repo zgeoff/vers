@@ -115,13 +115,10 @@
     "libs/styled-system": {
       "ignoreDependencies": ["react"]
     },
-    "libs/game/worldmap-client": {
-      "ignoreDependencies": ["happy-dom"]
-    },
     "libs/game/idle-client": {
       "ignoreDependencies": ["happy-dom"]
     },
-    "libs/game/game-rendering": {
+    "modules/game-client": {
       "ignoreDependencies": ["happy-dom"]
     }
   }

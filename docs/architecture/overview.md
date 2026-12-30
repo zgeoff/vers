@@ -83,7 +83,7 @@ The world map (`@vers/worldmap-*`) gives every avatar a distinct graph generated
 client derives its geometry locally from a deterministic hex lattice while the server seals each
 node's content behind a per-avatar secret, so map shape reveals nothing about reward
 ([world map](./game/worldmap.md)). The client renders that graph with three.js through
-react-three-fiber.
+react-three-fiber, in `@vers/game-client`.
 
 ## Cross-cutting
 

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { render, renderHook } from '@testing-library/react';
-import { setWorldRegion, useSelectedNode } from '@vers/worldmap-client';
-import type { WorldGraph } from '@vers/worldmap-client';
-import { createMockWorldMapNode } from '@vers/worldmap-client/test-utils';
+import { setWorldRegion, useSelectedNode } from '@vers/game-client/map';
+import type { WorldGraph } from '@vers/game-client/map';
+import { createMockWorldMapNode } from '@vers/game-client/map/test-utils';
 import { ExploreNodeFocus } from './explore-node-focus';
 
 test('it selects the graph node matching the route param when it is selectable', () => {

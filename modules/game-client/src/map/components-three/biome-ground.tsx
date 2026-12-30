@@ -15,7 +15,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import invariant from 'tiny-invariant';
 import { buildChunkKey } from '../chunk-stream/build-chunk-key';
 import { useChunkStream } from '../chunk-stream/use-chunk-stream';
-import { NODE_POSITION_SCALING_FACTOR } from '../consts';
+import { NODE_POSITION_SCALING_FACTOR } from '../constants';
 import { scatterBuildStats } from '../scatter-build-stats';
 import { useFogViewport } from '../state/use-fog-viewport';
 import { useUserSeed } from '../state/use-user-seed';

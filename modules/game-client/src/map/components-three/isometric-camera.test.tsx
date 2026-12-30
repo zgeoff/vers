@@ -8,7 +8,7 @@ import {
   CAMERA_ROTATION_Y,
   ZOOM_MAX_DISTANCE,
   ZOOM_MIN_DISTANCE,
-} from '../consts';
+} from '../constants';
 import { setSelectedNode } from '../state/set-selected-node';
 import { useWorldmapStore } from '../state/use-worldmap-store';
 import { createMockWorldMapNode } from '../test-utils/factories/create-mock-world-map-node';

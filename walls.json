@@ -4,6 +4,7 @@
     "modules/device",
     "modules/feature",
     "modules/fight",
+    "modules/game-client",
     "modules/item",
     "modules/ledger",
     "modules/local-game",

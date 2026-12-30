@@ -28,6 +28,7 @@
     "libs/contract-base",
     "libs/design-system",
     "libs/panda-preset",
-    "libs/trace"
+    "libs/trace",
+    "modules/game-client"
   ]
 }
