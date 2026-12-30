@@ -137,6 +137,37 @@ test('it puts a restored copy in place of the file while the service runs', asyn
   expect(ctx.readNotes()).toStrictEqual(['ended', 'open']);
 });
 
+test('it copies what follows a restore to an earlier time', async () => {
+  const ctx = setupTest();
+  const first = ctx.start();
+
+  await ctx.writeNote();
+  await ctx.waitForCopy();
+
+  const at = new Date().toISOString();
+
+  await ctx.writeNote();
+  await ctx.waitForCopy();
+  await first.stop();
+
+  await restoreFile(ctx.file, at);
+
+  const second = ctx.start();
+
+  await ctx.writeNote();
+  await ctx.waitForCopy();
+  await second.stop();
+
+  rmSync(ctx.disk, { recursive: true });
+  mkdirSync(ctx.disk);
+
+  ctx.start();
+
+  await ctx.writeNote();
+
+  expect(ctx.readNotes()).toStrictEqual(['ended', 'ended', 'open']);
+});
+
 test('it tells when the file last matched its copy', async () => {
   const ctx = setupTest();
 
@@ -167,7 +198,8 @@ test('it refuses to start on an empty file when the copies cannot be read', asyn
     new AbortController().signal,
   );
 
-  expect({ code, files: readdirSync(ctx.disk) }).toStrictEqual({ code: 1, files: [] });
+  expect(code).toBe(1);
+  expect(readdirSync(ctx.disk)).not.toContain('game.db');
 });
 
 test('it keeps the service down for the wait after a restore', async () => {

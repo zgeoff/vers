@@ -1,22 +1,32 @@
-import { existsSync } from 'node:fs';
 import { rename, rm, utimes } from 'node:fs/promises';
 import { openRestoredFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { withFileLock } from '@zgeoff/std/with-file-lock';
 import { z } from 'zod';
 import { buildFilePaths } from '../build-file-paths';
 import { runLitestream } from '../litestream/run-litestream';
 import type { Restored, ServerFile } from '../types';
 
-const summarySchema = z.object({ txid: z.string() });
-
-const copiesSchema = z.array(
-  z.object({
-    max_txid: z.string(),
-    timestamp: z.iso.datetime().transform((text) => Date.parse(text)),
-  }),
-);
-
 export async function restoreFile(file: ServerFile, at: string | null): Promise<Restored> {
+  const locked = await withFileLock(buildFilePaths(file.path).lock, () =>
+    writeRestoredFile(file, at),
+  );
+
+  return locked.kind === 'busy'
+    ? { kind: 'failed', why: 'Another restore of this file is running. Wait for it to end.' }
+    : locked.value;
+}
+
+const copiesSchema = z.array(z.unknown());
+const timestampSchema = z.iso.datetime().transform((text) => Date.parse(text));
+const plannedCopySchema = z.object({ timestamp: timestampSchema });
+const planSchema = z.object({ max_txid: z.string(), files: z.array(plannedCopySchema) });
+
+// Litestream reads when each change was written only for a restore to a time. Otherwise it gives the
+// time of the upload, which is later after an outage.
+const NEWEST = '9999-01-01T00:00:00Z';
+
+async function writeRestoredFile(file: ServerFile, at: string | null): Promise<Restored> {
   const paths = buildFilePaths(file.path);
   const config = ['-config', file.litestream.config];
 
@@ -24,17 +34,47 @@ export async function restoreFile(file: ServerFile, at: string | null): Promise<
     await rm(`${paths.checking}${suffix}`, { force: true });
   }
 
-  // With a time, -if-replica-exists reports success for a time before the first copy, and restores
-  // nothing.
-  const moment = at === null ? ['-if-replica-exists'] : ['-timestamp', at];
+  // Only an empty bucket means no copy. Litestream's -if-replica-exists also passes over a broken one.
+  const listed = await runLitestream(file.litestream, [
+    'ltx',
+    ...config,
+    '-level',
+    'all',
+    '-json',
+    file.path,
+  ]);
+
+  if (listed.code !== 0) {
+    return { kind: 'failed', why: listed.stderr.trim() };
+  }
+
+  if (copiesSchema.parse(JSON.parse(listed.stdout)).length === 0) {
+    return { kind: 'no-copy' };
+  }
+
+  const planned = await runLitestream(file.litestream, [
+    'restore',
+    ...config,
+    '-json',
+    '-dry-run',
+    '-timestamp',
+    at ?? NEWEST,
+    file.path,
+  ]);
+
+  if (planned.code !== 0) {
+    return { kind: 'failed', why: planned.stderr.trim() };
+  }
+
+  const plan = planSchema.parse(JSON.parse(planned.stdout));
 
   const run = await runLitestream(file.litestream, [
     'restore',
     ...config,
-    '-json',
     '-integrity-check',
     'full',
-    ...moment,
+    '-txid',
+    plan.max_txid,
     '-o',
     paths.checking,
     file.path,
@@ -44,37 +84,8 @@ export async function restoreFile(file: ServerFile, at: string | null): Promise<
     return { kind: 'failed', why: run.stderr.trim() };
   }
 
-  if (!existsSync(paths.checking)) {
-    return { kind: 'no-copy' };
-  }
-
-  const summary = summarySchema.parse(JSON.parse(run.stdout));
-
-  const copies = await runLitestream(file.litestream, [
-    'ltx',
-    ...config,
-    '-level',
-    'all',
-    '-json',
-    file.path,
-  ]);
-
-  if (copies.code !== 0) {
-    return { kind: 'failed', why: copies.stderr.trim() };
-  }
-
-  const times = copiesSchema
-    .parse(JSON.parse(copies.stdout))
-    .filter((copy) => copy.max_txid === summary.txid)
-    .map((copy) => copy.timestamp);
-
-  if (times.length === 0) {
-    return { kind: 'failed', why: 'The copy was merged into a newer one. Run the restore again.' };
-  }
-
-  const nowMs = file.clock.now();
-  const copiedAtMs = Math.min(...times);
-  const lostMs = Math.max(0, nowMs - copiedAtMs);
+  const copiedAtMs = Math.max(...plan.files.map((copy) => copy.timestamp));
+  const lostMs = Math.max(0, file.clock.now() - copiedAtMs);
   const engine = openBunEngine(paths.checking);
   const opened = openRestoredFile(engine, file.shape, { copiedAtMs, lostMs });
 
@@ -86,8 +97,10 @@ export async function restoreFile(file: ServerFile, at: string | null): Promise<
   opened.file.close();
 
   // The next start counts the wait from this time, so a restart can't skip it.
-  await utimes(paths.checking, nowMs / 1000, nowMs / 1000);
+  const readyAtMs = file.clock.now();
+
+  await utimes(paths.checking, readyAtMs / 1000, readyAtMs / 1000);
   await rename(paths.checking, paths.restored);
 
-  return { kind: 'restored', copiedAtMs, lostMs, startsAtMs: nowMs + file.waitMs };
+  return { kind: 'restored', copiedAtMs, lostMs, startsAtMs: readyAtMs + file.waitMs };
 }

@@ -7,6 +7,9 @@ export function buildFilePaths(path: string) {
 
     // a checked copy, which the next start puts in place
     restored: `${path}.restored`,
+
+    // held while a copy is written or put in place
+    lock: `${path}.lock`,
     socket: `${path}.sock`,
 
     // what belongs to the file that a restore replaces

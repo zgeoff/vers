@@ -13,7 +13,7 @@ function setupTest() {
 test('it reads the start command', () => {
   const ctx = setupTest();
 
-  expect(readServerFileSettings(['start'], undefined, ctx)).toStrictEqual({
+  expect(readServerFileSettings(['start'], ctx)).toStrictEqual({
     kind: 'settings',
     path: '/data/game.db',
     command: { kind: 'start' },
@@ -21,27 +21,29 @@ test('it reads the start command', () => {
 });
 
 test.each([
-  [undefined, null],
-  ['2026-12-30T20:15:00Z', '2026-12-30T20:15:00Z'],
-])('it reads the restore command with the time %p', (at, expected) => {
+  [['restore'], null],
+  [['restore', '--at', '2026-12-30T20:15:00Z'], '2026-12-30T20:15:00Z'],
+])('it reads the command %j', (words, at) => {
   const ctx = setupTest();
 
-  expect(readServerFileSettings(['restore'], at, ctx)).toStrictEqual({
+  expect(readServerFileSettings(words, ctx)).toStrictEqual({
     kind: 'settings',
     path: '/data/game.db',
-    command: { kind: 'restore', at: expected },
+    command: { kind: 'restore', at },
   });
 });
 
 test.each([
-  [[], undefined],
-  [['start'], '2026-12-30T20:15:00Z'],
-  [['restore'], 'yesterday'],
-  [['remove'], undefined],
-])('it refuses the command %j with the time %p', (words, at) => {
+  [[]],
+  [['start', '--at', '2026-12-30T20:15:00Z']],
+  [['restore', '--at']],
+  [['restore', '--at', 'yesterday']],
+  [['restore', '--to', '2026-12-30T20:15:00Z']],
+  [['remove']],
+])('it refuses the command %j', (words) => {
   const ctx = setupTest();
 
-  expect(readServerFileSettings(words, at, ctx)).toMatchObject({
+  expect(readServerFileSettings(words, ctx)).toMatchObject({
     kind: 'refused',
     field: 'command',
   });
@@ -55,7 +57,7 @@ test.each([
 ])('it refuses %s set to %p', (field, value) => {
   const ctx = setupTest();
 
-  expect(readServerFileSettings(['start'], undefined, { ...ctx, [field]: value })).toMatchObject({
+  expect(readServerFileSettings(['start'], { ...ctx, [field]: value })).toMatchObject({
     kind: 'refused',
     field,
   });

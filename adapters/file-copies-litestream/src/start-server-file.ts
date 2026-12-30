@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
-import { stat } from 'node:fs/promises';
 import { buildFilePaths } from './build-file-paths';
 import { placeRestoredFile } from './restore/place-restored-file';
 import { restoreFile } from './restore/restore-file';
 import type { ServerFile } from './types';
+
+const POLL_MS = 250;
 
 // Runs the service beside its copier until the service ends or `signal` stops it, and returns the
 // exit code. A restore that finishes meanwhile stops both, and they start again on the restored file.
@@ -27,14 +28,12 @@ export async function startServerFile(
       }
     }
 
-    if (existsSync(paths.restored)) {
-      await waitForStart(file, paths.restored, signal);
-
+    while (existsSync(paths.restored) && !(await placeRestoredFile(file))) {
       if (signal.aborted) {
         return 0;
       }
 
-      await placeRestoredFile(file.path);
+      await Bun.sleep(POLL_MS);
     }
 
     const code = await runService(file, command, signal);
@@ -45,21 +44,6 @@ export async function startServerFile(
   }
 
   return 0;
-}
-
-const POLL_MS = 250;
-
-async function waitForStart(file: ServerFile, restored: string, signal: AbortSignal) {
-  while (!signal.aborted) {
-    // Read it each time, because a second restore replaces the file and starts the wait again.
-    const status = await stat(restored);
-
-    if (file.clock.now() >= status.mtimeMs + file.waitMs) {
-      return;
-    }
-
-    await Bun.sleep(POLL_MS);
-  }
 }
 
 async function runService(file: ServerFile, command: string, signal: AbortSignal) {

@@ -2,7 +2,8 @@
 
 Bring back `game.db`, `features.db` or `accounts.db` after a disk is lost or a bad write spoils the
 file. Each service's machine runs [Litestream](https://litestream.io) beside the service. Litestream
-sends each change to the service's own Cloudflare R2 bucket within about a second, and keeps 7 days.
+sends each change to the service's own Cloudflare R2 bucket within about two seconds, and keeps 7
+days.
 
 Every restore ends
 [what a player may have withdrawn since the copy](../design/avatar-chain/sqlite.md#constraints). For
@@ -13,10 +14,12 @@ Every restore ends
 A machine that starts with no file fetches the newest copy by itself. Give the service a new machine
 with an empty volume:
 
-1. Remove the old machine, so that two machines never send copies to one bucket:
-   `fly machine destroy <machine_id> --app <app> --force`.
-2. Deploy the app again: `bun run deploy cutover --app <app>`. Expect a log line with
-   `"kind":"restored"`, the time of the copy in `copiedAtMs` and how much was lost in `lostMs`.
+1. Stop the old machine, so that two machines never send copies to one bucket:
+   `fly machine stop <machine_id> --app <app>`. Go on when it no longer answers.
+2. Clone it: `fly machine clone <machine_id> --app <app>`. The clone runs the same image on an empty
+   volume. Expect a log line with `"kind":"restored"`, the time of the copy in `copiedAtMs` and how
+   much was lost in `lostMs`.
+3. Remove the old machine: `fly machine destroy <machine_id> --app <app> --force`.
 
 When the machine can't read the bucket, it refuses to start, so that an empty file never takes the
 place of the real one. Fix the address or the key that the log names, and it starts by itself.
@@ -24,7 +27,9 @@ place of the real one. Fix the address or the key that the log names, and it sta
 ## A bad write spoiled the file
 
 Go back to a moment before the write. Everything after that moment is lost to the players, so choose
-the latest one that is still good.
+the latest one that is still good. After about five minutes, Litestream merges the changes of each
+30 seconds. A restore to an older time can then land up to 30 seconds before it, and `copiedAtMs`
+has the time it landed on.
 
 1. Run the restore on the service's machine, with a time in UTC:
 

@@ -18,10 +18,9 @@ const schema = z.object({
 
 export function readServerFileSettings(
   words: ReadonlyArray<string>,
-  at: string | undefined,
   environment: Readonly<Record<string, string | undefined>>,
 ): ServerFileSettings {
-  const command = parseCommand(words, at);
+  const command = parseCommand(words);
 
   if (command === null) {
     return {
@@ -46,17 +45,21 @@ export function readServerFileSettings(
   return { kind: 'settings', path: parsed.data.FILE, command };
 }
 
-function parseCommand(words: ReadonlyArray<string>, at: string | undefined): Command | null {
-  if (words.length !== 1) {
-    return null;
-  }
+function parseCommand(words: ReadonlyArray<string>): Command | null {
+  const [name, option, at] = words;
 
-  if (words[0] === 'start' && at === undefined) {
+  if (words.length === 1 && name === 'start') {
     return { kind: 'start' };
   }
 
-  if (words[0] === 'restore' && (at === undefined || z.iso.datetime().safeParse(at).success)) {
-    return { kind: 'restore', at: at ?? null };
+  if (words.length === 1 && name === 'restore') {
+    return { kind: 'restore', at: null };
+  }
+
+  if (words.length === 3 && name === 'restore' && option === '--at') {
+    const parsed = z.iso.datetime().safeParse(at);
+
+    return parsed.success ? { kind: 'restore', at: parsed.data } : null;
   }
 
   return null;

@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { withFileLock } from '@zgeoff/std/with-file-lock';
+import { buildFilePaths } from '../build-file-paths';
 import { runLitestream } from '../litestream/run-litestream';
 import { notesShape } from '../test-utils/notes-shape';
 import { readTestLitestream } from '../test-utils/read-test-litestream';
@@ -20,10 +22,12 @@ function setupTest() {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  const litestream = readTestLitestream(path, join(directory, 'copies'));
+  const copies = join(directory, 'copies');
+  const litestream = readTestLitestream(path, copies);
 
   return {
     disk,
+    copies,
     file: { shape: notesShape, path, waitMs: 60_000, litestream, clock: { now: Date.now } },
     writeCopy: async () => {
       const engine = openBunEngine(path);
@@ -74,6 +78,39 @@ test('it reports a file with no copy', async () => {
   const restored = await restoreFile(ctx.file, null);
 
   expect(restored).toStrictEqual({ kind: 'no-copy' });
+});
+
+test('it fails when the first change is missing from the copy', async () => {
+  const ctx = setupTest();
+
+  await ctx.writeCopy();
+  await ctx.writeCopy();
+
+  // the whole copies of the file, which its later changes build on
+  rmSync(join(ctx.copies, 'ltx/9'), { recursive: true });
+
+  const restored = await restoreFile(ctx.file, null);
+
+  expect(restored).toMatchObject({ kind: 'failed' });
+  expect(readdirSync(ctx.disk)).not.toContain('game.db.restored');
+});
+
+test('it fails while another restore of the file runs', async () => {
+  const ctx = setupTest();
+
+  await ctx.writeCopy();
+
+  const locked = await withFileLock(buildFilePaths(ctx.file.path).lock, () =>
+    restoreFile(ctx.file, null),
+  );
+
+  expect(locked).toStrictEqual({
+    kind: 'ran',
+    value: {
+      kind: 'failed',
+      why: 'Another restore of this file is running. Wait for it to end.',
+    },
+  });
 });
 
 test('it refuses a time before the first copy', async () => {

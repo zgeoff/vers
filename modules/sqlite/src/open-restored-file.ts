@@ -16,9 +16,7 @@ export function openRestoredFile(engine: Engine, shape: FileShape, times: CopyTi
   }
 
   try {
-    withTransaction(engine, () => {
-      onRestore(engine.all, times.copiedAtMs, times.lostMs);
-    });
+    withTransaction(engine, () => onRestore(engine.all, times.copiedAtMs, times.lostMs));
 
     return opened;
   } catch (error) {

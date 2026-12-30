@@ -1,6 +1,5 @@
 import { chownSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { parseArgs } from 'node:util';
 import type { FileShape } from '@vers/sqlite';
 import { startMetricsExport } from '@vers/telemetry-otel/otel';
 import { systemClock } from '@zgeoff/std';
@@ -18,12 +17,7 @@ interface ServerFileOptions {
 
 // The program `server-file`, which each service that holds a file ships beside itself.
 export async function runServerFile(options: ServerFileOptions): Promise<void> {
-  const parsed = parseArgs({
-    allowPositionals: true,
-    options: { at: { type: 'string' } },
-  });
-
-  const settings = readServerFileSettings(parsed.positionals, parsed.values.at, process.env);
+  const settings = readServerFileSettings(process.argv.slice(2), process.env);
 
   if (settings.kind === 'refused') {
     console.error('settings', settings.field, settings.message);

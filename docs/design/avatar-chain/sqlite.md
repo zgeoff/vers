@@ -214,17 +214,16 @@ answer. An older `game.db` could leave a quest marked paid with no gold in the g
 **Copies of a server's file:**
 
 - `server-file start` runs each service that has a file. It runs Litestream beside the service, and
-  Litestream sends each change to the service's own R2 bucket within about a second and keeps 7
+  Litestream sends each change to the service's own R2 bucket within about two seconds and keeps 7
   days.
 - A service that starts with no file first fetches the newest copy. When it can't read the bucket,
   it exits with code 1, so that an empty file never takes the place of the real one.
-- `server-file restore` fetches a copy beside the live file and checks it. A copy that fails the
-  check changes nothing.
+- `server-file restore` fetches a copy beside the live file and checks it.
 
 [The runbook](../../runbooks/server-files.md) has each command.
 
-**A restore of a server's file** migrates the copy and runs its `onRestore` in one transaction, then
-stops the service, puts the copy in place and starts the service again. `onRestore` ends what a
+**A restore of a server's file** migrates the copy, then runs its `onRestore` in one transaction. It
+then stops the service, puts the copy in place and starts the service again. `onRestore` ends what a
 player may have withdrawn since the copy was made:
 
 | File          | `onRestore`                                                                                                                                                                          |
