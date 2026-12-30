@@ -70,9 +70,9 @@ metadata:
 
 ## Styling
 
-- Compose Panda's presets yourself, as
-  [`preset.ts`](../../../libs/design/panda-preset/src/preset.ts) in `@vers/panda-preset` does with
-  `presets: [presetBase, presetPanda]`. Panda 2 ships no default preset.
+- Compose Panda's presets yourself, as [`preset.ts`](../../../libs/panda-preset/src/preset.ts) in
+  `@vers/panda-preset` does with `presets: [presetBase, presetPanda]`. Panda 2 ships no default
+  preset.
 - Wrap each CSS value that isn't a theme token in brackets: `cursor: '[pointer]'`,
   `borderWidth: '[1px]'`. Panda 2's `SystemStyleObject` types reject a bare string or number.
 

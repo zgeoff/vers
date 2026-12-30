@@ -19,7 +19,7 @@ depend on the contract, neither on each other.
 | Package                    | Folder                         | Depended on by                                                      |
 | -------------------------- | ------------------------------ | ------------------------------------------------------------------- |
 | `@vers/contract-<service>` | `contracts/<service>`          | that service, its callers, and any contract that reuses its schemas |
-| `@vers/contract-base`      | `contracts/base`               | contract packages, the service runtime, and every client            |
+| `@vers/contract-base`      | `libs/contract-base`           | contract packages, the service runtime, and every client            |
 | `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/contract-base`

@@ -2,8 +2,8 @@
   "ignore": [
     "node_modules/",
     "apps/web/src/styled-system/",
-    "libs/design/design-system/src/styled-system/",
-    "libs/design/styled-system/styled-system/",
+    "libs/design-system/src/styled-system/",
+    "libs/styled-system/styled-system/",
     "dist/",
     ".generated."
   ],
@@ -22,7 +22,10 @@
     { "match": "contracts/**", "skills": ["verify"] },
     { "match": "libs/core/**", "skills": ["verify"] },
     { "match": "libs/data/**", "skills": ["verify"] },
-    { "match": "libs/design/**", "skills": ["verify"] },
+    {
+      "match": "libs/{contract-base,design-system,panda-preset,styled-system,trace}/**",
+      "skills": ["verify"]
+    },
     { "match": "libs/game/**", "skills": ["verify"] },
     { "match": "libs/service/**", "skills": ["verify"] },
     { "match": "patches/**", "skills": ["verify"] },

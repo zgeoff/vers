@@ -377,11 +377,12 @@
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.kill"] }] }
     },
     {
-      "files": ["libs/design/design-system/src/bin/write-scene-colors.ts"],
+      "files": ["libs/design-system/src/bin/write-scene-colors.ts"],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Bun.write"] }] }
     },
     {
       "files": [
+        "libs/contract-base/src/link/make-link-fetch.ts",
         "libs/game/idle-client/src/submission/create-activity-service-client.ts",
         "libs/service/product-analytics/src/make-product-event-sender.ts"
       ],
@@ -568,9 +569,9 @@
     "**/.react-router/**",
     "**/infra/sdks/**",
     "**/apps/web/src/styled-system/**",
-    "**/libs/design/design-system/src/styled-system/**",
-    "**/libs/design/design-system/src/scene-colors.generated.ts",
-    "**/libs/design/styled-system/styled-system/**",
+    "**/libs/design-system/src/styled-system/**",
+    "**/libs/design-system/src/scene-colors.generated.ts",
+    "**/libs/styled-system/styled-system/**",
     "**/.ladle/**",
     // kysely-codegen output: generated, so lint has nothing to teach it
     "**/schema.generated.ts"

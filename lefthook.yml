@@ -37,8 +37,8 @@ pre-commit:
       exclude:
         - 'infra/sdks/**'
         - 'apps/web/src/styled-system/**'
-        - 'libs/design/design-system/src/styled-system/**'
-        - 'libs/design/styled-system/styled-system/**'
+        - 'libs/design-system/src/styled-system/**'
+        - 'libs/styled-system/styled-system/**'
         - '**/.react-router/**'
         - '.react-router/**'
         - '**/routeTree.gen.ts'

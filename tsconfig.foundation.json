@@ -21,5 +21,13 @@
     "apps/web/src/fight",
     "apps/web/src/shared",
     "scripts/src/walls"
+  ],
+  "exclude": [
+    "**/node_modules",
+    // original code, which tsconfig.json and tsconfig.web.json check
+    "libs/contract-base",
+    "libs/design-system",
+    "libs/panda-preset",
+    "libs/trace"
   ]
 }
