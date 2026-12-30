@@ -1,13 +1,17 @@
-import { buildItemSchema, countsSchema, nameSchema } from '@vers/ledger-contract';
+import { buildItemSchema, countsSchema, nameSchema, toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 
 export function buildMintBatchSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>) {
+  const item = buildItemSchema(stat);
+
   const mint = z.strictObject({
     kind: z.literal('mint'),
     to: nameSchema,
-    items: z.array(buildItemSchema(stat)).readonly(),
+    items: toListSchema(z.array(item)),
     counts: countsSchema,
   });
 
-  return z.strictObject({ key: nameSchema, moves: z.array(mint).max(100).readonly() });
+  const moves = z.array(mint).max(100);
+
+  return z.strictObject({ key: nameSchema, moves: toListSchema(moves) });
 }

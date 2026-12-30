@@ -14,6 +14,7 @@ import type {
   LedgerAnswer,
   Name,
 } from '@vers/ledger-contract';
+import type { ReadonlyDeep } from '@zgeoff/std';
 import type { z } from 'zod';
 import type { buildMintBatchSchema } from './decisions/build-mint-batch-schema';
 
@@ -50,7 +51,7 @@ export interface LedgerTransaction {
   ) => { readonly item: Item; readonly lentBy: null } | null;
 }
 
-export type MintBatch = Readonly<z.output<ReturnType<typeof buildMintBatchSchema<StatName>>>>;
+export type MintBatch = ReadonlyDeep<z.output<ReturnType<typeof buildMintBatchSchema<StatName>>>>;
 
 export type Mint = MintBatch['moves'][number];
 

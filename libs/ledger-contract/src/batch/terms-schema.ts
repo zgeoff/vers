@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import { countSchema } from '../goods/count-schema';
 import { nameSchema } from '../goods/name-schema';
+import { toListSchema } from '../goods/to-list-schema';
+
+const buyers = toListSchema(z.array(nameSchema).min(1).max(100));
 
 const termSchema = z.strictObject({
   kind: z.literal('sell'),
-  to: z.union([z.literal('anyone'), z.array(nameSchema).min(1).max(100).readonly()]),
+  to: z.union([z.literal('anyone'), buyers]),
   for: countSchema,
 });
 
-export const termsSchema = z.array(termSchema).max(10).readonly();
+export const termsSchema = toListSchema(z.array(termSchema).max(10));

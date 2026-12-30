@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { nameSchema } from './name-schema';
+import { toListSchema } from './to-list-schema';
 
 export function buildItemSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>) {
   const line = z.strictObject({ stat, amount: z.int() });
@@ -8,9 +9,9 @@ export function buildItemSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>
   return z.strictObject({
     id: nameSchema,
     base: nameSchema,
-    baseLines: z.array(line).readonly(),
+    baseLines: toListSchema(z.array(line)),
     class: nameSchema,
-    affixes: z.array(affix).readonly(),
-    madeFrom: z.array(nameSchema).readonly(),
+    affixes: toListSchema(z.array(affix)),
+    madeFrom: toListSchema(z.array(nameSchema)),
   });
 }

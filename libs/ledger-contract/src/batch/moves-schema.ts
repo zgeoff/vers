@@ -3,6 +3,7 @@ import { countSchema } from '../goods/count-schema';
 import { goodsSchema } from '../goods/goods-schema';
 import { nameSchema } from '../goods/name-schema';
 import { partySchema } from '../goods/party-schema';
+import { toListSchema } from '../goods/to-list-schema';
 import { faucetSchema } from './faucet-schema';
 import { termsSchema } from './terms-schema';
 
@@ -38,4 +39,4 @@ const moveSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('release'), holdID: nameSchema }),
 ]);
 
-export const movesSchema = z.array(moveSchema).min(1).max(100).readonly();
+export const movesSchema = toListSchema(z.array(moveSchema).min(1).max(100));

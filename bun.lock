@@ -817,6 +817,7 @@
     "libs/ledger-contract": {
       "name": "@vers/ledger-contract",
       "dependencies": {
+        "@zgeoff/std": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1197,6 +1198,7 @@
         "@vers/item": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "ts-pattern": "catalog:",
         "zod": "catalog:",
       },

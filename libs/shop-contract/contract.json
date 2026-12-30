@@ -137,7 +137,6 @@
                           "properties": {
                             "kind": { "type": "string", "const": "done" },
                             "moved": {
-                              "readOnly": true,
                               "type": "array",
                               "items": {
                                 "oneOf": [

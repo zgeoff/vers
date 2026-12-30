@@ -1,3 +1,4 @@
+import type { ReadonlyDeep } from '@zgeoff/std';
 import type { z } from 'zod';
 import type { completionSchema } from './answers/completion-schema';
 import type { ledgerAnswerSchema } from './answers/ledger-answer-schema';
@@ -38,49 +39,49 @@ export interface CountedContent {
   readonly most: number;
 }
 
-export type Account = Readonly<z.output<typeof accountSchema>>;
+export type Account = ReadonlyDeep<z.output<typeof accountSchema>>;
 
 export type Ask = Omit<Batch, 'consents'>;
 
-export type Batch = Readonly<z.output<typeof batchSchema>>;
+export type Batch = ReadonlyDeep<z.output<typeof batchSchema>>;
 
 export type Burn = Extract<Move, { kind: 'burn' }>;
 
-export type Completion = Readonly<z.output<typeof completionSchema>>;
+export type Completion = ReadonlyDeep<z.output<typeof completionSchema>>;
 
-export type Consent = Readonly<z.output<typeof consentSchema>>;
+export type Consent = ReadonlyDeep<z.output<typeof consentSchema>>;
 
-export type Count = Readonly<z.output<typeof countSchema>>;
+export type Count = ReadonlyDeep<z.output<typeof countSchema>>;
 
 export type Craft = Extract<Move, { kind: 'craft' }>;
 
-export type Faucet = Readonly<z.output<typeof faucetSchema>>;
+export type Faucet = ReadonlyDeep<z.output<typeof faucetSchema>>;
 
-export type GearRowOf<Stat extends string> = Readonly<
+export type GearRowOf<Stat extends string> = ReadonlyDeep<
   z.output<ReturnType<typeof buildGearRowSchema<Stat>>>
 >;
 
 export type Give = Extract<Move, { kind: 'give' }>;
 
-export type Goods = Readonly<z.output<typeof goodsSchema>>;
+export type Goods = ReadonlyDeep<z.output<typeof goodsSchema>>;
 
 export type HeldCount = Account['counts'][number];
 
-export type Hold = Readonly<z.output<typeof holdSchema>>;
+export type Hold = ReadonlyDeep<z.output<typeof holdSchema>>;
 
 export type HoldGoods = Extract<Move, { kind: 'hold' }>;
 
-export type ItemOf<Stat extends string> = Readonly<
+export type ItemOf<Stat extends string> = ReadonlyDeep<
   z.output<ReturnType<typeof buildItemSchema<Stat>>>
 >;
 
-export type LedgerAnswer = Readonly<z.output<typeof ledgerAnswerSchema>>;
+export type LedgerAnswer = ReadonlyDeep<z.output<typeof ledgerAnswerSchema>>;
 
 export type Move = Batch['moves'][number];
 
-export type Moved = z.output<typeof receiptSchema>[number];
+export type Moved = ReadonlyDeep<z.output<typeof receiptSchema>[number]>;
 
-export type Party = Readonly<z.output<typeof partySchema>>;
+export type Party = ReadonlyDeep<z.output<typeof partySchema>>;
 
 export type Refusal = z.output<typeof refusalSchema>;
 

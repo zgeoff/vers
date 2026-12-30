@@ -17,6 +17,7 @@
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/sqlite": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "ts-pattern": "catalog:",
     "zod": "catalog:"
   },

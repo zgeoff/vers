@@ -12,6 +12,7 @@ export { countSchema } from './goods/count-schema';
 export { countsSchema } from './goods/counts-schema';
 export { nameSchema } from './goods/name-schema';
 export { partySchema } from './goods/party-schema';
+export { toListSchema } from './goods/to-list-schema';
 export { accountSchema } from './holdings/account-schema';
 export { buildGearRowSchema } from './holdings/build-gear-row-schema';
 export { holdSchema } from './holdings/hold-schema';
