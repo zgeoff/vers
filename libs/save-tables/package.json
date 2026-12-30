@@ -4,7 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./device": "./src/device.generated.ts"
+    "./save": "./src/save.generated.ts"
   },
   "dependencies": {
     "@vers/sqlite": "workspace:*"

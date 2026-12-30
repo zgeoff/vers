@@ -55,7 +55,12 @@ function setupTest() {
       const ticket = createSignInNumber(tx, player, 0);
 
       const takePhone = () =>
-        takeDevice(tx, player, { ...ticket, deviceID: 'phone', histories: [] }, 0);
+        takeDevice(
+          tx,
+          player,
+          { ...ticket, deviceID: 'phone', histories: [] },
+          { ...source, observed: 0 },
+        );
 
       takePhone();
       takePhone();

@@ -162,8 +162,20 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     readSignInNumber,
     createSignInNumber: (player, observed = readSignInNumber(player)) =>
       Promise.resolve(file.run((tx) => createSignInNumber(tx, player, observed))),
-    takeDevice: (player, input, observed = readSignInNumber(player)) =>
-      Promise.resolve(file.run((tx) => takeDevice(tx, player, input, observed))),
+    takeDevice(player, input, observed = readSignInNumber(player)) {
+      const ids = file.run((tx) => listAvatars(tx, player)).map((avatar) => avatar.avatarID);
+      const ports = { observed, now: parts.clock.now, random: parts.random };
+
+      return ids.length === 0
+        ? Promise.resolve(file.run((tx) => takeDevice(tx, player, input, ports)))
+        : owners.runAll(ids, ([owner]) => {
+            if (!owner) {
+              throw new Error('Missing owner');
+            }
+
+            return takeDevice(owner.tx, player, input, ports);
+          });
+    },
     createAvatar: (player, input) =>
       Promise.resolve(
         file.run((tx) =>

@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { featuresShape } from '@vers/features-tables';
+import { saveShape } from '@vers/save-tables';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from './open-bun-engine';
 
@@ -14,14 +15,27 @@ function setupTest() {
     rmSync(root, { recursive: true, force: true });
   });
 
-  return () => openBunEngine(join(root, featuresShape.name));
+  const openEngine = () => openBunEngine(join(root, 'test.db'));
+
+  const openSave = () => {
+    const engine = openEngine();
+    const opened = openFile(engine, saveShape);
+
+    assert.ok(opened.kind === 'opened');
+
+    onTestFinished(opened.file.close);
+
+    return { all: engine.all, close: opened.file.close };
+  };
+
+  return { openEngine, openSave };
 }
 
 test.each([false, true])('it opens reader storage with existing feature rows %s', (upgrade) => {
-  const open = setupTest();
+  const ctx = setupTest();
 
   if (upgrade) {
-    const engine = open();
+    const engine = ctx.openEngine();
 
     const previous = openFile(engine, {
       ...featuresShape,
@@ -37,7 +51,7 @@ test.each([false, true])('it opens reader storage with existing feature rows %s'
     }
   }
 
-  const engine = open();
+  const engine = ctx.openEngine();
   const current = openFile(engine, featuresShape);
 
   assert.ok(current.kind === 'opened');
@@ -58,8 +72,8 @@ test.each([false, true])('it opens reader storage with existing feature rows %s'
 });
 
 test('it refuses unowned tables in a version zero features file', () => {
-  const open = setupTest();
-  const engine = open();
+  const ctx = setupTest();
+  const engine = ctx.openEngine();
   const initial = openFile(engine, { ...featuresShape, migrations: [] });
 
   assert.ok(initial.kind === 'opened');
@@ -70,5 +84,51 @@ test('it refuses unowned tables in a version zero features file', () => {
     initial.file.close();
   }
 
-  expect(openFile(open(), featuresShape)).toStrictEqual({ kind: 'wrong-file' });
+  expect(openFile(ctx.openEngine(), featuresShape)).toStrictEqual({ kind: 'wrong-file' });
+});
+
+test('it keeps the account and loot root of a save after a reopen', () => {
+  const ctx = setupTest();
+  const first = ctx.openSave();
+
+  first.all('INSERT INTO save_identity VALUES (1, ?, ?)', ['ada', new Uint8Array(32).fill(7)]);
+  first.close();
+
+  expect(ctx.openSave().all('SELECT account_id, loot_root FROM save_identity', [])).toStrictEqual([
+    { account_id: 'ada', loot_root: new Uint8Array(32).fill(7) },
+  ]);
+});
+
+test('it starts a new save with no account', () => {
+  const ctx = setupTest();
+
+  expect(ctx.openSave().all('SELECT * FROM save_identity', [])).toStrictEqual([]);
+});
+
+test.each([
+  { name: 'a second account', values: [2, 'bo', new Uint8Array(32)] },
+  { name: 'another root for the same save', values: [1, 'ada', new Uint8Array(32)] },
+])('it refuses $name in a save', (row) => {
+  const ctx = setupTest();
+  const save = ctx.openSave();
+
+  save.all('INSERT INTO save_identity VALUES (1, ?, ?)', ['ada', new Uint8Array(32).fill(7)]);
+
+  expect(() => save.all('INSERT INTO save_identity VALUES (?, ?, ?)', row.values)).toThrow(
+    /constraint failed/u,
+  );
+});
+
+test.each([
+  { name: 'an empty account ID', values: ['', new Uint8Array(32)] },
+  { name: 'a root of 31 bytes', values: ['ada', new Uint8Array(31)] },
+  { name: 'a root of 33 bytes', values: ['ada', new Uint8Array(33)] },
+  { name: 'a root saved as text', values: ['ada', 'a'.repeat(32)] },
+])('it refuses $name in a save', (row) => {
+  const ctx = setupTest();
+  const save = ctx.openSave();
+
+  expect(() => save.all('INSERT INTO save_identity VALUES (1, ?, ?)', row.values)).toThrow(
+    /constraint failed|cannot store/u,
+  );
 });
