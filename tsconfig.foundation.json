@@ -11,7 +11,6 @@
     "apps/offline",
     "apps/web/src/forwarding",
     "services/game",
-    "services/accounts",
     "services/features",
     "services/keys",
     "services/replay",

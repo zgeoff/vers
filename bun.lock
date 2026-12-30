@@ -516,15 +516,6 @@
         "@types/node": "catalog:",
       },
     },
-    "libs/accounts-tables": {
-      "name": "@vers/accounts-tables",
-      "dependencies": {
-        "@vers/sqlite": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
     "libs/caller": {
       "name": "@vers/caller",
       "dependencies": {
@@ -1245,19 +1236,6 @@
         "typescript": "catalog:",
       },
     },
-    "modules/accounts": {
-      "name": "@vers/accounts",
-      "dependencies": {
-        "@vers/caller": "workspace:*",
-        "@vers/canonical-json": "workspace:*",
-        "@vers/ledger-contract": "workspace:*",
-        "@vers/play": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
     "modules/chain": {
       "name": "@vers/chain",
       "dependencies": {
@@ -1485,7 +1463,6 @@
       "dependencies": {
         "@actions/expressions": "catalog:",
         "@dotenvx/dotenvx": "catalog:",
-        "@vers/accounts-tables": "workspace:*",
         "@vers/content-registry": "workspace:*",
         "@vers/content-version": "workspace:*",
         "@vers/contract-activity": "workspace:*",
@@ -1526,22 +1503,6 @@
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "msw": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "services/accounts": {
-      "name": "@vers/service-accounts",
-      "dependencies": {
-        "@vers/accounts": "workspace:*",
-        "@vers/accounts-tables": "workspace:*",
-        "@vers/caller": "workspace:*",
-        "@vers/link-http": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-        "@vers/sqlite-bun": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1907,7 +1868,6 @@
         "@vers/play": "workspace:*",
         "@vers/replay": "workspace:*",
         "@vers/rules-file": "workspace:*",
-        "@vers/service-accounts": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/test-signer": "workspace:*",
@@ -1943,7 +1903,6 @@
         "@vers/keys": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/replay": "workspace:*",
-        "@vers/service-accounts": "workspace:*",
         "@vers/web": "workspace:*",
         "jose": "catalog:",
       },
@@ -2145,7 +2104,6 @@
     "testing/sqlite-test": {
       "name": "@vers/sqlite-test",
       "dependencies": {
-        "@vers/accounts-tables": "workspace:*",
         "@vers/features-tables": "workspace:*",
         "@vers/game-tables": "workspace:*",
         "@vers/save-tables": "workspace:*",
@@ -2165,11 +2123,11 @@
     "testing/test-signer": {
       "name": "@vers/test-signer",
       "dependencies": {
-        "@vers/accounts": "workspace:*",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/game-tables": "workspace:*",
         "@vers/ledger": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -3608,10 +3566,6 @@
 
     "@ver0/deep-equal": ["@ver0/deep-equal@2.0.1", "", {}, "sha512-JVSbDwzKASqorJum+ATnnZNIkni4K4G3aeJDsTgEhHcm0CiCwAVaLbhFByeNAir1HExEWjHxhIXVR+d8ZzeJGw=="],
 
-    "@vers/accounts": ["@vers/accounts@workspace:modules/accounts"],
-
-    "@vers/accounts-tables": ["@vers/accounts-tables@workspace:libs/accounts-tables"],
-
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
@@ -3747,8 +3701,6 @@
     "@vers/save-tables": ["@vers/save-tables@workspace:libs/save-tables"],
 
     "@vers/scripts": ["@vers/scripts@workspace:scripts"],
-
-    "@vers/service-accounts": ["@vers/service-accounts@workspace:services/accounts"],
 
     "@vers/service-activity": ["@vers/service-activity@workspace:services/activity"],
 

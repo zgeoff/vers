@@ -4,9 +4,11 @@ import { main as startGameService } from '@vers/game';
 import { main as startKeysService } from '@vers/keys';
 import type { Listening, Settings } from '@vers/link-http';
 import { main as startReplayService } from '@vers/replay';
-import { main as startAccountsService } from '@vers/service-accounts';
 import { buildWebHealth, makeForwarder } from '@vers/web/forwarding';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+
+// a test that needs a session starts the test signer
+const noAccounts = 'http://accounts.invalid';
 
 export async function startServices(clock: Clock) {
   const running: Array<Listening> = [];
@@ -47,13 +49,6 @@ export async function startServices(clock: Clock) {
   };
 
   try {
-    const accountsService = await startAccountsService({
-      ...local,
-      settings: { ...settings, service: 'accounts' },
-    });
-
-    running.push(accountsService);
-
     const featuresService = await startFeaturesService({
       ...local,
       settings: { ...settings, service: 'features' },
@@ -88,18 +83,18 @@ export async function startServices(clock: Clock) {
         urls: {
           KEYS_URL: keysService.url.origin,
           REPLAY_URL: replayService.url.origin,
-          ACCOUNTS_URL: accountsService.url.origin,
+          ACCOUNTS_URL: noAccounts,
         },
       },
     } as const;
 
     const gameService = await startGameService(gameBoot);
 
-    running.splice(2, 0, gameService);
+    running.splice(1, 0, gameService);
 
     const forward = makeForwarder(
       {
-        accounts: accountsService.url.origin,
+        accounts: noAccounts,
         game: gameService.url.origin,
         features: featuresService.url.origin,
       },

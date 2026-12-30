@@ -252,8 +252,6 @@ export async function startServices(
     return launch();
   };
 
-  await start('accounts', import('@vers/service-accounts'));
-
   const KEYS_URL = await start('keys', import('@vers/keys'));
   const REPLAY_URL = await start('replay', import('@vers/replay'));
 

@@ -10,11 +10,11 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@vers/accounts": "workspace:*",
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/game-tables": "workspace:*",
     "@vers/ledger": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/sqlite": "workspace:*",

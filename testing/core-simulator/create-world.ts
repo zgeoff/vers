@@ -31,7 +31,7 @@ const stepSchema = z.union([
   z.strictObject({ ...laptop, kind: z.literal('kill-tab'), afterSaves: z.int().nonnegative() }),
   z.strictObject({
     kind: z.literal('kill-service'),
-    service: z.enum(['accounts', 'game', 'features', 'keys', 'replay']),
+    service: z.enum(['game', 'features', 'keys', 'replay']),
     afterSaves: z.int().nonnegative(),
   }),
   z.strictObject({ ...laptop, kind: z.literal('set-connection'), to: z.enum(['on', 'off']) }),

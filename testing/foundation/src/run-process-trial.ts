@@ -14,18 +14,15 @@ export async function runProcessTrial(fight: unknown, expected: unknown) {
   });
 
   try {
-    assert.equal(new Set(started.map((child) => child.pid)).size, 5);
-    assert.equal(new Set(started.map((child) => child.url)).size, 5);
+    assert.equal(new Set(started.map((child) => child.pid)).size, 4);
+    assert.equal(new Set(started.map((child) => child.url)).size, 4);
     assert.ok(started.every((child) => child.pid !== process.pid));
     assert.ok(started.every((child) => new URL(child.url).hostname === '127.0.0.1'));
 
     const file = services.gameBoot.settings.file;
 
     assert.equal(file, join(services.directory, 'game.db'));
-
-    for (const name of ['features', 'accounts']) {
-      assert.ok(statSync(join(services.directory, `${name}.db`)).isFile());
-    }
+    assert.ok(statSync(join(services.directory, 'features.db')).isFile());
 
     await checkGame(services);
 
@@ -122,7 +119,7 @@ export async function runProcessTrial(fight: unknown, expected: unknown) {
   await checkStopped(partial);
 
   assert.ok(partial.every((child) => !existsSync(child.directory)));
-  console.log('Five processes, game restart, service auth, replay outage and cleanup passed');
+  console.log('Four processes, game restart, service auth, replay outage and cleanup passed');
 }
 
 async function checkStopped(children: ReadonlyArray<{ pid: number; url: string }>) {

@@ -25,7 +25,7 @@ export async function readCallFaults(
 
     const all: Array<PublicType> = [];
 
-    for (const folder of new Set([...core, 'modules/accounts', 'modules/device'])) {
+    for (const folder of new Set([...core, 'modules/device'])) {
       const exports = await readExports(project, resolve(root, folder), 'index');
 
       all.push(...exports);

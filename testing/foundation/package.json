@@ -15,7 +15,6 @@
     "@vers/keys": "workspace:*",
     "@vers/link-http": "workspace:*",
     "@vers/replay": "workspace:*",
-    "@vers/service-accounts": "workspace:*",
     "@vers/web": "workspace:*",
     "jose": "catalog:"
   },

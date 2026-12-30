@@ -204,7 +204,7 @@ test('it signals replacement when a second game opens the same file', async () =
   await expect(first.replaced).resolves.toBeUndefined();
 }, 1500);
 
-test('it starts five independent listeners and web in one process on one clock', async () => {
+test('it starts four independent listeners and web in one process on one clock', async () => {
   const services = await startServices({ now: () => 123 });
 
   onTestFinished(services.stop);
@@ -218,7 +218,7 @@ test('it starts five independent listeners and web in one process on one clock',
   );
 
   expect(health).toStrictEqual([
-    ...['accounts', 'features', 'game', 'keys', 'replay'].map((service) => ({
+    ...['features', 'game', 'keys', 'replay'].map((service) => ({
       service,
       release: 'test',
       startedAtMs: 123,
@@ -242,12 +242,12 @@ test('it limits the service token to its intended listener and permitted calls',
   const results = [];
 
   for (const [index, path] of [
-    [3, '/services/readStageKey'],
-    [3, '/services/readSession'],
-    [4, '/services/play'],
-    [2, '/players/deliver'],
-    [5, '/api/keys/readStageKey'],
-    [5, '/api/game/services/readStageKey'],
+    [2, '/services/readStageKey'],
+    [2, '/services/readSession'],
+    [3, '/services/play'],
+    [1, '/players/deliver'],
+    [4, '/api/keys/readStageKey'],
+    [4, '/api/game/services/readStageKey'],
   ] as const) {
     const response = await fetch(new URL(path, services.urls[index]), {
       method: 'POST',
@@ -384,7 +384,7 @@ test('it stops the watchdog before closing the file when binding the port fails'
     },
   };
 
-  const active = ctx.urls.at(2);
+  const active = ctx.urls.at(1);
 
   if (!active) {
     throw new Error('Missing game listener');

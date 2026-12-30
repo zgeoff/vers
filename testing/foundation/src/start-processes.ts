@@ -7,7 +7,7 @@ import type { Boot, Settings } from '@vers/link-http';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
-type Service = Settings['service'];
+type Service = Exclude<Settings['service'], 'accounts'>;
 
 interface Started {
   readonly service: Service;
@@ -210,7 +210,7 @@ export async function startProcesses(
   };
 
   try {
-    const order = ['keys', 'replay', 'game', 'features', 'accounts'] as const;
+    const order = ['keys', 'replay', 'game', 'features'] as const;
 
     for (const service of order) {
       reservations.set(service, reservePort());
@@ -227,7 +227,6 @@ export async function startProcesses(
         FIGHTS_AT_ONCE: '1',
       },
       features: { SIGNING_KEY: features.privateKey, GAME_URL: readURL('game') },
-      accounts: { SIGNING_KEY: accounts.privateKey, GAME_URL: readURL('game') },
     };
 
     for (const service of order) {
@@ -249,7 +248,15 @@ export async function startProcesses(
     assert.ok(parsed.kind === 'settings');
 
     const gameBoot = { hostname, clock, settings: parsed.settings };
-    const accountSettings = readSettings('accounts', environments.get('accounts') ?? {});
+
+    const accountSettings = readSettings('accounts', {
+      PORT: '3000',
+      GIT_SHA: release,
+      PUBLIC_KEYS: publicKeys,
+      FILE: ':memory:',
+      SIGNING_KEY: accounts.privateKey,
+      GAME_URL: readURL('game'),
+    });
 
     assert.ok(accountSettings.kind === 'settings');
 
