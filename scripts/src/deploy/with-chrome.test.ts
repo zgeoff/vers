@@ -22,7 +22,7 @@ test('it kills a Chrome whose launch never opens a debug port', async () => {
 
   await expect(launch).rejects.toThrow();
 
-  const pidText = await readFile(join(dirname(chromePath), 'pid'), 'utf8');
+  const pidText = await readFile(join(dirname(chromePath), 'chrome.pid'), 'utf8');
 
   const pid = Number(pidText);
 
