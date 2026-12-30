@@ -74,11 +74,14 @@ echo ${digest}`,
 test('it reads the registry once more for each retry delay before it fails', async () => {
   const ctx = setupTest(() => `echo x >> "$(dirname "$0")/reads"\necho 'not found' >&2; exit 1`);
 
-  const failure = await pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', {
-    retryDelaysMs: [0, 0],
-  }).catch((error: unknown) => error);
+  await expect(
+    pinImageRef('registry.fly.io/vers-app-web:deployment-a1b2c3d', { retryDelaysMs: [0, 0] }),
+  ).rejects.toThrowWithMessage(
+    Error,
+    'registry.fly.io/vers-app-web:deployment-a1b2c3d has no stored image to pin: not found',
+  );
 
   const reads = await Bun.file(`${ctx.stubDirectory}/reads`).text();
 
-  expect({ failure, reads }).toStrictEqual({ failure: expect.any(Error), reads: 'x\nx\nx\n' });
+  expect(reads).toBe('x\nx\nx\n');
 });
