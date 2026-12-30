@@ -291,8 +291,9 @@ in [the formats' examples](./formats.md#examples).
 
 - Wolf 0 drops a common rusty sword with 2,000 damage and no affixes.
 - Wolf 7 drops a magic one with `keen` at 477, for 739 more damage.
-- Change the base to 4,000 damage and remove `keen` before sharpening wolf 7's sword.
-  [The sharpened sword](#an-item) keeps 2,000 damage and 739 more, and adds only `jagged`.
+- Change the base to 4,000 damage, and take `keen` out of the affixes and the recipe, before
+  sharpening wolf 7's sword. [The sharpened sword](#an-item) keeps 2,000 damage and 739 more, and
+  adds only `jagged`.
 
 ## Tests
 

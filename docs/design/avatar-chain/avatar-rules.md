@@ -307,7 +307,7 @@ and its recorded results in one pull request.
   fight.
 - **Every start costs a few seconds.** A player can't burn starts for free, and each start leaves a
   count behind.
-- **Loot, XP and losses arrive only when a stage closes.**
+- **The pay for each kill arrives when the stage closes,** and so do the losses.
 - **Active play is rewarded only through better choices.** The same choices pay the same.
 - **Each kill pays in full.** Dying costs the usual loss of XP and nothing else, and leaving costs
   nothing. No content can change it.

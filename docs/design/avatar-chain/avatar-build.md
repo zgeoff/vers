@@ -180,7 +180,7 @@ Play the valid cases online and completely offline.
 ## Accepted risks
 
 - **An item that was prepared on a lost device stays in use** until the player signs in on another
-  one, which ends that device's rights.
+  one, which goes on with what is worn and returns the rest.
 
 ## Builder decides
 

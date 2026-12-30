@@ -177,8 +177,8 @@ A quest for five claws has no mark. Its hand-in burns five claws in the same way
 | They take the hunt and lose the connection before the news comes   | The fights give no head until the device is connected and has asked again. The quest's screen says so                     |
 
 A page that gets `done` from a feature's call has the device
-[ask for news at once](./device.md#playing), so a fight that starts after the reply names a new
-mark.
+[ask for news at once](./device.md#playing). Each fight that starts once that news is saved names
+the new mark.
 
 ## Worked example
 

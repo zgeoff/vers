@@ -58,7 +58,7 @@ interface StageInput {
   avatars: ReadonlyArray<{ build: Build; condition: StageCondition }>;
   encounter: EncounterDefinition;
   seed: string; // the fight's, as 32 hex characters
-  maximumMs: number; // the stage ends here as a defeat. At most 7,200,000
+  maximumMs: number; // a stage still going then is a defeat. At most 7,200,000
 }
 
 interface FighterSetup {
@@ -171,7 +171,7 @@ interface EncounterAnswer<State> {
   isOver: boolean; // the stage is won if an avatar still lives
 }
 
-// one group after another. The next arrives at the microsecond that the last enemy dies
+// one group after another. The next arrives once the last enemy is dead and the effects have answered
 interface WavesDefinition {
   kind: 'waves';
   waves: ReadonlyArray<ReadonlyArray<EnemySetup>>; // 1 to 999, each with 1 enemy or more
@@ -189,8 +189,8 @@ type EncounterView =
 ```
 
 A **group** is the enemies that arrive together, numbered from 0. What the player has earned never
-depends on the kind: each kill pays as it lands. Add a kind when content needs one, as
-[a core change](./architecture.md#when-something-is-missing).
+depends on the kind: each kill counts as it lands, and pays when the stage closes. Add a kind when
+content needs one, as [a core change](./architecture.md#when-something-is-missing).
 
 ## Constraints
 
@@ -228,14 +228,13 @@ moves of one answer happen in their order.
   clock never passes that time, and a timer booked for later never wakes.
 - When a use is due, the loop books the next one first, and then plays this one.
 - When several uses are booked at once, take the avatars first and then the enemies, each in order.
-- An entry finishes before the next one begins. After it, the loop asks
-  [the encounter](#kinds-of-encounter) what comes next.
+- An entry finishes before the next one begins.
 
 **Arrivals and the end of a stage:**
 
-- The loop asks the encounter only while no fight event waits to reach the effects. An enemy that
-  explodes as it dies can therefore still kill an avatar, and the last death still reaches the
-  effects that count it.
+- After each entry of the queue, the loop asks [the encounter](#kinds-of-encounter) what comes next,
+  but only while no fight event waits to reach the effects. An enemy that explodes as it dies can
+  therefore still kill an avatar, and the last death still reaches the effects that count it.
 - The stage is a defeat when every avatar is dead. When the last enemy is dead by then too, it is
   still a defeat, and that enemy's kill counts.
 - When enemies arrive and none was living, every living fighter starts again from its first skill,
@@ -333,7 +332,7 @@ moves of one answer happen in their order.
 ## Decisions
 
 - **The engine moves from event to event, on whole-number time,** with no hidden breakpoints.
-- **At the same moment, the avatars' side goes before the enemies'.**
+- **When two skills are due at the same moment, the avatars' side goes first.**
 - **Fight events are few, and the lead decides each new one.**
 
 ## Designer's calls and assumptions

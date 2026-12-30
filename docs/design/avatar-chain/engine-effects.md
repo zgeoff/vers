@@ -225,8 +225,8 @@ of its stats.
 - The third hit of one fighter on another therefore has the same luck whatever came before it, and a
   new skill, effect or roll never moves the luck of another. An enemy's ID is its place in its
   group, so an enemy put earlier in the content takes the luck of the enemy that stood there.
-- A sequence begins from the first 16 bytes of an HMAC, which are the starting state of today's RNG.
-  A roll always draws, even when its two ends are equal.
+- A sequence begins from [the starting state that the fight's seed gives](./formats.md#the-keys). A
+  roll always draws, even when its two ends are equal.
 
 ## Where later mechanics fit
 

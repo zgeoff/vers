@@ -98,9 +98,11 @@ for await (const item of await device.watch({ avatarID })) show(item);
 // { kind: 'frame', frame, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
 //                               hits has each one since the last frame, for the numbers on screen
 
-await device.listAvatars(); // plain rows from the save, and so are the next three
-await device.readAvatar({ avatarID });
-await device.readNotices();
+await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next four
+await device.readAvatar({ avatarID }); // → SavedAvatar without news and records, and its build, or null
+await device.readMap({ avatarID });
+// → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
+await device.readNotices(); // → ReadonlyArray<PlayNotice>
 await device.readUnsent(); // → LostPlay, for the sign-out warning
 
 await device.setVisible({ visible: true }); // the page came to the front or left it, or it is closing
@@ -114,12 +116,20 @@ await device.setVisible({ visible: true }); // the page came to the front or lef
 
 - A frame may be dropped, and its hit numbers go with it. The next one still has the right life. An
   answer is never dropped.
-- When the port closes, each open call answers `no-answer`.
+- A watch ends when the page stops reading it. A frame names its stage, so a page drops a frame of
+  any other stage. A new stage in the same history needs no new watch.
+- Every page on one worker may read, watch and send taps, and [the queue](#constraints) puts the
+  taps in order. A page of another build has a worker of its own. That worker reads the save, and
+  answers `other-tab-plays` to each tap until the first one's pages close.
+- The game is visible while any of its pages is. A page whose port closed counts as hidden.
+- When the port closes, each open call answers `no-answer`. The page connects again, reads, and
+  never sends a tap a second time by itself.
 - The start file on the device's side calls `run`, and stops it. A screen never does.
 - `readRecords` and `readFacts` stay on the device's side, because they answer with functions.
-- The same port carries the screens' calls to the game, the features and accounts. The device's side
-  adds the player's token and sends them on, or hands them to [the local game](./offline-game.md). A
-  screen holds no token, and can't tell which it reached.
+- The same port carries the screens' calls to the game, the features and accounts, each by its own
+  contract. The device's side adds the player's token and sends them on, or hands them to
+  [the local game](./offline-game.md). Each answers a [`GameAnswer`](#the-ports), and its 15 seconds
+  include getting a token. A screen holds no token, and can't tell which it reached.
 
 ### The ports
 
@@ -439,9 +449,9 @@ for the other.
 
 ### A changed avatar or a reload
 
-Each screen's watch belongs to one account, avatar, history and open stage. When any of them
-changes, or the page reloads, start a new watch and read the status before you show a frame. Discard
-frames and replies of the earlier one, even after switching back to the same avatar.
+Each screen's watch belongs to one account, avatar and history. When any of them changes, or the
+page reloads, start a new watch and read the status before you show a frame. Discard frames and
+replies of the earlier one, even after switching back to the same avatar.
 
 ## Decisions
 

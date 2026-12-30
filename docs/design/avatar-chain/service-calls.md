@@ -18,8 +18,8 @@ port, and one small typed client fills it.
 | `ledger-contract`                    | Nobody. It holds the item, the moves and the answers, and others import it | None                             |
 
 A CLI needs no client of its own, because its commands are generated from the contract. Two things
-cross as plain JSON: a choice in the avatar's history, and the game's content. Each rules version
-decides their shape and checks them, and several versions run at once.
+cross as plain JSON: what an entry of the avatar's history says, and the game's content. Each rules
+version decides their shape and checks them, and several versions run at once.
 
 ### Calls between services
 
@@ -161,8 +161,8 @@ interface PublicKeys {
 
 **Calls:**
 
-- Every call between services is safe to send again. The ledger's batch key makes a payment happen
-  once, and the others change nothing.
+- Every call between services is safe to send again. A repeated write answers as the first did. The
+  ledger's batch key does that for a payment.
 - An adapter sends each call once and never retries. The loop that asked retries, and a player's
   call passes `unknown` back, so that the device sends the same key again.
 - An adapter gives up when it can't connect, and after 2 seconds with no reply from `keys`, 5 from
@@ -189,9 +189,9 @@ interface PublicKeys {
 - No service has the last two keys. Agents and the owner read the operator's from 1Password, and the
   release job has its own. Both reach the game's services' port over the private network, because
   the web service passes nothing on to that port.
-- A device sends every call to the web service, with the player token in the `Authorization` header.
-  `/api/game/` and `/api/features/` each lead to that service's players' port, and the rest of the
-  path goes on unchanged. The web service answers
+- A device sends every call for the game and the features to the web service, with the player token
+  in the `Authorization` header. `/api/game/` and `/api/features/` each lead to that service's
+  players' port, and the rest of the path goes on unchanged. The web service answers
   [two routes under `/api/accounts/`](./accounts.md#the-web-services-two-routes) itself. The web
   service passes the call and its answer on unchanged. It checks no token, because each service
   does. It keeps the original limits on how many calls one address makes in a minute, with the lower

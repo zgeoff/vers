@@ -81,6 +81,8 @@ opens in the system's browser.
 
 ## Tests
 
+- Before the rest of the app exists, prove the line itself: a window that starts the program, plays
+  a fight, reloads in the middle and shows the saved play.
 - Run the device's shared cases against the compiled program, over its input and output, in
   `bun test`. They need no window.
 - Run the browser's journey tests in the app, unchanged.

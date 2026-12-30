@@ -118,8 +118,9 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
 A restore can leave `game.db` with a completed sale whose offer is missing from an older
-`features.db`. The item is gone, so the shop answers `not-wanted`, and the page reads the player's
-goods again. The gold is there.
+`features.db`. The shop may then ask for a yes again. The item's ID is the batch's key, so the
+ledger gives the recorded answer, or `key-used` when the price has changed. It pays nothing twice,
+and the page reads the player's goods again.
 
 ### Its screen
 
@@ -315,15 +316,15 @@ interface FeatureScreen {
 
 - `submitWithYes` answers `needs-yes` when `yes` is null, and when the ledger refuses with
   `no-consent`. It submits otherwise, and gives the ledger's answer.
-- During render, read `ScreenContext` with React's `useContext`. [The app](./web-app.md) mounts the
-  client with a `payWithYes` that is bound to its own signer.
+- During render, read `ScreenContext` with React's `useContext`. The game client fills it, with a
+  `payWithYes` that asks for each yes through [the device's port](./device.md#the-interface).
 - `payWithYes` calls with null first. On `needs-yes`, it shows the player the moves, and asks
   [accounts](./accounts.md) to sign them for `feature`. It then calls again with the yes. Offline,
   it shows the same moves, and the signer agrees at once.
 - It asks twice at most for one press. After that, it shows a fault, because a yes that was just
   signed can't be refused twice.
-- When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing), so
-  that the next fight names a mark that the call gave.
+- When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing). Each
+  fight that starts once that news is saved names a mark that the call gave.
 - On `unknown`, `payWithYes` sends the same yes after 1, 2 and 4 seconds. It then tells the player
   that the answer isn't known yet.
 - Give the call's input a field named `yes`. A runner of examples and [`bun verify`](./verify.md)
@@ -394,7 +395,7 @@ the feature's row. A feature that holds items also releases each hold whose term
 | The day's gold runs out in the middle of two sales                  | The second is refused, and its item stays                  |
 | The features service is killed before and after the ledger's answer | One sale, once the screen sends it again                   |
 | A player names an avatar of another account                         | `no-such-avatar`, and the feature never ran                |
-| A row in an old shape                                               | It reads as the new one                                    |
+| A row in an old shape                                               | The call throws, and changes nothing                       |
 | A feature loops for ever on one report                              | Fights are paid, and an agent is told                      |
 | Remove the market with an open hold. Lose the first release reply   | The hold ends and the seller can use the item again        |
 | Buy a listing after its time, with the loop stopped                 | The sale is refused                                        |

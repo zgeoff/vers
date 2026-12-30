@@ -10,8 +10,8 @@ first plays a fight and is paid for it. `bun verify` gets three targets for that
 | `workshop`  | [The workshop's CLI](./workshop.md)                                             |
 
 Turn whatever an agent breaks into a test, by
-[the steps below](#what-an-agent-breaks-becomes-a-test). `bun verify` records what an agent saw, and
-never checks it again.
+[the steps below](#what-an-agent-breaks-becomes-a-test). A verdict records what an agent saw once.
+The saved test checks it from then on.
 
 ## Shape
 

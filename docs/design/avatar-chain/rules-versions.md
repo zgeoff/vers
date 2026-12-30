@@ -252,8 +252,9 @@ version that went live, and its author pulls the content and publishes again. A 
 - A version's days start when another replaces it, so the live version never ends by its own date.
   They last `versionWindowDays`, which is 3.
 - After its days are up, a version opens no new stage and takes no other new entry. The steps and
-  the close of a stage that opened in time are still taken, proved and paid. For a held avatar, the
-  days [don't run out](./proving.md).
+  the close of a stage that opened in time are still taken, proved and paid, and so is
+  [a choice of gear or skill](./avatar-build.md) made while it was open. For a held avatar, the days
+  [don't run out](./proving.md).
 - A version is usable on a device only when its file and its content are both saved there.
 
 **The play format:**

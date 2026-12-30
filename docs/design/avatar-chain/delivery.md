@@ -142,7 +142,7 @@ interface OpenedAvatar {
 ```ts
 // libs/game-contract
 
-await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node records alone
+await game.readRecords({ avatarID, lastStoredID, afterID: null }); // node records and the build record
 // as they are after lastStoredID: the settled ones, with each unsettled entry's puts laid over them
 // → { kind: 'page', records: [{ key: { kind: 'node', id: '0_0' }, value }], nextID: null }
 //   | { kind: 'moved' }, when lastStoredID is no longer the last link
@@ -384,8 +384,8 @@ Make each of these a test against the real handlers, on a file or in [the simula
 - **The day's limit is a value that the game is started with.** Offline it is null, and no rule asks
   which version it runs in.
 - **An app that is too old for the newest rules can still send.** It plays on under the last version
-  that it can load, until that one's days run out. Only a change to the calls themselves shuts it
-  out.
+  that it can load, until that one's days run out. Only a change to the calls themselves, or a wipe,
+  shuts it out.
 - **The server checks who sends play, in what order and how much, and never what a choice says.**
   `body` and `stated` stay plain JSON here, and [proving](./proving.md) works out what each one
   means.

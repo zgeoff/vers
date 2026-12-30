@@ -107,7 +107,7 @@ interface LinksWrite {
   readonly links: ReadonlyArray<ChainLink>; // in order. Several when a start closes a fight, or in a catch-up
   readonly nowMs: number;
   readonly play: SavedPlay; // as it is after the last link
-  readonly puts: Stated['puts']; // node records alone are kept
+  readonly puts: Stated['puts']; // node records and the build record are kept
 }
 
 interface ReplyWrite {

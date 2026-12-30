@@ -4,9 +4,9 @@ Use these formats for the entry, and for every hash, written ID, key and roll th
 this folder store or send. You need them to build `libs/canonical-json`, `modules/rolls`,
 `modules/chain` and the rules, to reveal a node, to roll a drop, to craft and to sign a yes.
 
-An avatar's play is a chain of entries. An **entry** is one link: a stage opened, or a stage closed.
-A **step** marks a moment inside a stage, and hangs from the entry that opened it. A **fact** is
-something that only the game service can state, such as a revealed node.
+An avatar's play is a chain of entries. An **entry** is one link: a stage opened, a stage closed, or
+a choice of gear or skill. A **step** marks a moment inside a stage, and hangs from the entry that
+opened it. A **fact** is something that only the game service can state, such as a revealed node.
 
 ## Shape
 

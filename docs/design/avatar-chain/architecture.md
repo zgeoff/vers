@@ -24,7 +24,8 @@ state.
 
 ## The shape
 
-Each layer uses only the layers below it. A client reaches a server only through a contract.
+Code in a layer imports only from the layers below it. Two parts of one layer, and a client and a
+server, reach each other only through a contract.
 
 ```text
 what people open   apps/web     apps/desktop
@@ -180,7 +181,7 @@ return owners.run(avatarID, (tx) => {
   if (proof.kind === 'differs') return tx.play.hold(entry, proof); // kept, and an agent is told
   const fault = checkReportFigures(proof.figures);
   if (fault) return tx.play.hold(entry, fault); // keep the entry unpaid for repair
-  const worn = readWorn(settled); // gear at the stage's start
+  const worn = readWorn(settled); // the gear in the build that this stage opened with
   tx.play.settle(entry, proof); // the entry, its XP and the level
   const paid = pickPaidDrops(proof.drops, tx.ledger.readAccount(avatarID)); // without lost marks
   const mint: Mint = { kind: 'mint', to: avatarID, ...paid };

@@ -432,8 +432,8 @@ workshop command may touch a player.
 
 ## Designer's calls and assumptions
 
-- **Every command but `content pull` takes whole content,** because an edited file has no version
-  yet.
+- **Every command that plays, checks or publishes takes whole content,** because an edited file has
+  no version yet.
 - **Both apps call the router in their own process.** In a trial, the CLI ran with no server, and a
   page in Chromium called the same router inside itself.
 - **A build starts halfway into its level.** At the start of the level, a defeat would cost nothing,
