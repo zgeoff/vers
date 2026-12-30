@@ -1,0 +1,36 @@
+import type { GameAnswer } from '@vers/device';
+import type { LinkOptions } from '@vers/device-http';
+import { isFenced } from '../create-network.ts';
+import { InterruptedCallError } from './interrupted-call-error.ts';
+import type { Peer } from './types.ts';
+
+export async function readAnswer<Value>(
+  peer: Peer,
+  run: (options: LinkOptions) => Promise<GameAnswer<Value>>,
+): Promise<Value> {
+  let interrupted = false;
+
+  const answer = await run({
+    url: `${peer.origin}/players`,
+    clock: peer.clock,
+    send: async (request) => {
+      const token = await peer.createToken();
+
+      request.headers.set('authorization', `Bearer ${token}`);
+
+      const reply = await peer.send(request);
+
+      interrupted = isFenced(reply);
+
+      return reply;
+    },
+  });
+
+  if (answer.kind === 'answered') {
+    return answer.value;
+  }
+
+  const message = `the call got ${answer.kind}`;
+
+  throw interrupted ? new InterruptedCallError(message) : new Error(message);
+}

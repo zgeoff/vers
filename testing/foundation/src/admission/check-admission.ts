@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildEntry } from '@vers/chain';
 import { openBunEngine } from '@vers/sqlite-bun';
-import { sendGameCall } from '../calls/send-game-call';
+import { sendPlayerCall } from '../calls/send-player-call';
 import { runJourney } from '../play-for-item';
 import { startProcesses } from '../start-processes';
 
@@ -88,7 +88,7 @@ export async function checkAdmission(deadlines: boolean) {
       const call = async (name: string, input?: unknown) => {
         const token = await services.signer.createToken(player);
 
-        return sendGameCall({ url: services.current('game').url, token }, name, input);
+        return sendPlayerCall({ url: services.current('game').url, token }, name, input);
       };
 
       const create = async (name: string) => {

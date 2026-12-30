@@ -6,7 +6,7 @@ interface Target {
 }
 
 // sends the call as it is, with no check of its own, so a test can send what the client refuses
-export async function sendGameCall(
+export async function sendPlayerCall(
   target: Target,
   name: string,
   input?: unknown,

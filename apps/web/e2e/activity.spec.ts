@@ -273,9 +273,9 @@ for (const loss of [
       await page.route('**/api/**', async (route) => {
         const req = route.request();
 
-        const [feature] = req.url().endsWith('/api/features/call')
-          ? z.tuple([featureCall]).parse(req.postDataJSON())
-          : [];
+        const feature = req.url().endsWith('/api/features/callFeature')
+          ? featureCall.parse(req.postDataJSON()).json
+          : undefined;
 
         const selling = feature?.name === 'sell' && saleInput.parse(feature.input).yes !== null;
 
@@ -288,12 +288,14 @@ for (const loss of [
             dropped++;
 
             const reply = await route.fetch({
-              postData: JSON.stringify([{ ...feature, input: { itemID: item.id, yes: null } }]),
+              postData: JSON.stringify({
+                json: { ...feature, input: { itemID: item.id, yes: null } },
+              }),
             });
 
             const quote: unknown = await reply.json();
 
-            expect(quote).toMatchObject({ answer: { kind: 'needs-yes' } });
+            expect(quote).toMatchObject({ json: { answer: { kind: 'needs-yes' } } });
 
             await route.fulfill({ response: reply });
 
@@ -337,7 +339,7 @@ for (const loss of [
           const data: unknown = await reply.json();
 
           if (loss === 'sale' || loss === 'lost-once' || loss === 'failed-save') {
-            expect(data).toMatchObject({ answer: { kind: 'done' } });
+            expect(data).toMatchObject({ json: { answer: { kind: 'done' } } });
           } else {
             expect(data).toMatchObject({ json: { outcome: { kind: 'landed' } } });
           }
@@ -581,21 +583,21 @@ for (const loss of [
 
         recovering = true;
 
-        const receipt = page.waitForResponse('**/api/features/call');
+        const receipt = page.waitForResponse('**/api/features/callFeature');
 
         await button('Shop').click();
 
         const reply = await receipt;
 
-        expect(reply.request().postDataJSON()).toEqual([
-          { avatarID, feature: 'shop', name: 'sell', input: { itemID: item.id, yes: null } },
-        ]);
+        expect(reply.request().postDataJSON()).toEqual({
+          json: { avatarID, feature: 'shop', name: 'sell', input: { itemID: item.id, yes: null } },
+        });
 
         const result: unknown = await reply.json();
 
         const expectedAnswer = loss === 'sale' ? 'done' : 'needs-yes';
 
-        expect(result).toMatchObject({ answer: { kind: expectedAnswer } });
+        expect(result).toMatchObject({ json: { answer: { kind: expectedAnswer } } });
         expect(calls[0]).toBe('sell');
         expect(signed).toBe(1);
 

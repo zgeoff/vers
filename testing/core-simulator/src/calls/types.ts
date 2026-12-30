@@ -1,0 +1,8 @@
+import type { Clock } from '@zgeoff/std';
+
+export interface Peer {
+  readonly origin: string;
+  readonly send: (request: Request) => Promise<Response>;
+  readonly createToken: () => Promise<string>;
+  readonly clock: Pick<Clock, 'schedule'>;
+}

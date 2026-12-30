@@ -55,6 +55,7 @@
         "@orpc/client": "catalog:",
         "@orpc/contract": "catalog:",
         "@vers/device": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/game-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@zgeoff/std": "catalog:",
@@ -295,6 +296,7 @@
         "@vers/design-system": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-http": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/flags": "workspace:*",
         "@vers/game-client": "workspace:*",
         "@vers/idle-client": "workspace:*",
@@ -762,6 +764,21 @@
         "typescript": "catalog:",
         "vite": "catalog:",
         "zod": "catalog:",
+      },
+    },
+    "libs/feature-contract": {
+      "name": "@vers/feature-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/chain-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
       },
     },
     "libs/game-contract": {
@@ -1668,7 +1685,9 @@
     "services/features": {
       "name": "@vers/features",
       "dependencies": {
+        "@orpc/server": "catalog:",
         "@vers/feature": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/game-http": "workspace:*",
         "@vers/service-http": "workspace:*",
@@ -1946,6 +1965,7 @@
         "@opentelemetry/sdk-metrics": "catalog:",
         "@vers/device": "workspace:*",
         "@vers/device-http": "workspace:*",
+        "@vers/feature-contract": "workspace:*",
         "@vers/features": "workspace:*",
         "@vers/game": "workspace:*",
         "@vers/game-http": "workspace:*",
@@ -3707,6 +3727,8 @@
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
 
     "@vers/feature": ["@vers/feature@workspace:modules/feature"],
+
+    "@vers/feature-contract": ["@vers/feature-contract@workspace:libs/feature-contract"],
 
     "@vers/features": ["@vers/features@workspace:services/features"],
 

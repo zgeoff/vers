@@ -1,0 +1,139 @@
+{
+  "info": { "title": "feature-contract", "version": "1" },
+  "openapi": "3.2.0",
+  "components": {
+    "schemas": {
+      "__schema0": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "null" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/__schema0" } },
+          {
+            "type": "object",
+            "propertyNames": { "type": "string" },
+            "additionalProperties": { "$ref": "#/components/schemas/__schema0" }
+          }
+        ]
+      },
+      "UndefinedError": {
+        "title": "UndefinedError",
+        "type": "object",
+        "properties": {
+          "defined": { "const": false },
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "Unauthorized": {
+        "title": "UNAUTHORIZED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "UNAUTHORIZED" },
+          "message": { "type": "string" },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "ServiceUnavailable": {
+        "title": "SERVICE_UNAVAILABLE",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "SERVICE_UNAVAILABLE" },
+          "message": { "type": "string" },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      }
+    }
+  },
+  "paths": {
+    "/players/callFeature": {
+      "post": {
+        "operationId": "players.callFeature",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "feature": { "type": "string", "minLength": 1 },
+                  "name": { "type": "string", "minLength": 1 },
+                  "avatarID": { "type": "string", "minLength": 1 },
+                  "input": { "$ref": "#/components/schemas/__schema0" }
+                },
+                "required": ["feature", "name", "avatarID", "input"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "answered" },
+                        "answer": { "$ref": "#/components/schemas/__schema0" }
+                      },
+                      "required": ["kind", "answer"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["bad-input", "no-such-avatar", "no-such-call", "unknown"]
+                        }
+                      },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "401",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/ServiceUnavailable" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

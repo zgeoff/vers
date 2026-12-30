@@ -52,6 +52,7 @@
     "@vers/design-system": "workspace:*",
     "@vers/device": "workspace:*",
     "@vers/device-http": "workspace:*",
+    "@vers/feature-contract": "workspace:*",
     "@vers/flags": "workspace:*",
     "@vers/game-client": "workspace:*",
     "@vers/idle-client": "workspace:*",

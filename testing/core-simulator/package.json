@@ -13,6 +13,7 @@
     "@opentelemetry/sdk-metrics": "catalog:",
     "@vers/device": "workspace:*",
     "@vers/device-http": "workspace:*",
+    "@vers/feature-contract": "workspace:*",
     "@vers/features": "workspace:*",
     "@vers/game": "workspace:*",
     "@vers/game-http": "workspace:*",

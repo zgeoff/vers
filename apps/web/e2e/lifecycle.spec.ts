@@ -307,7 +307,7 @@ for (const mode of ['sleep', 'held', 'automatic', 'offline', 'retry']) {
 
         await context.setOffline(true);
 
-        const refetch = page.waitForResponse('**/api/features/call');
+        const refetch = page.waitForResponse('**/api/features/callFeature');
 
         await context.setOffline(false);
 
@@ -335,7 +335,7 @@ for (const mode of ['sleep', 'held', 'automatic', 'offline', 'retry']) {
         const resume = Promise.withResolvers<void>();
 
         await page.route(
-          '**/api/features/call',
+          '**/api/features/callFeature',
           async (route) => {
             entered.resolve();
 

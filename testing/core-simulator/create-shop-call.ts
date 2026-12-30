@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { APP_NUMBER } from '@vers/device';
+import type { FeatureCall } from '@vers/feature-contract';
 import { contract } from '@vers/shop-contract';
 import { z } from 'zod';
-import { sendFeatureCall } from './src/calls/send-feature-call.ts';
+import { readFeatureCall } from './src/calls/read-feature-call.ts';
 import type { startServices } from './start-services';
+
+type Json = FeatureCall['input'];
 
 interface ShopOptions {
   loseReply?: boolean;
@@ -25,22 +27,27 @@ export function createShopCall(
       return { kind: 'no-answer' as const };
     }
 
-    const call = async (input: unknown) => {
-      const token = await services.signer.createToken(services.session);
-
-      const result = await sendFeatureCall(
-        { send: services.send, origin: services.origin, appNumber: APP_NUMBER, token },
+    const call = async (input: Json) => {
+      const result = await readFeatureCall(
+        {
+          clock: services.clock,
+          origin: services.origin,
+          send: services.send,
+          createToken: () => services.signer.createToken(services.session),
+        },
         { avatarID: id, feature: 'shop', name, input },
       );
 
-      return z.object({ kind: z.literal('answered'), answer: z.unknown() }).parse(result).answer;
+      assert.ok(result.kind === 'answered');
+
+      return result.answer;
     };
 
     const schema = contract[name]['~orpc'].outputSchemas?.[0];
 
     assert.ok(schema);
 
-    const validated = async (input: unknown) => {
+    const validated = async (input: Json) => {
       const response = await call(input);
       const result = await schema['~standard'].validate(response);
 
@@ -64,7 +71,7 @@ export function createShopCall(
     const itemID = sent.itemID;
     const askSchema = z.object({ key: z.string(), moves: z.array(z.json()) });
 
-    const sell = async (input: unknown) => {
+    const sell = async (input: Json) => {
       const value = await validated(input);
 
       const result = z.looseObject({ kind: z.string() }).parse(value);

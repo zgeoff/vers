@@ -4,7 +4,7 @@ import { buildContent } from '@vers/rules/fixtures';
 import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
-import { sendGameCall } from './calls/send-game-call';
+import { sendPlayerCall } from './calls/send-player-call';
 import { runJourney } from './play-for-item';
 import type { startProcesses } from './start-processes';
 
@@ -14,7 +14,7 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
   const token = await services.signer.createToken(session);
 
   const call = (name: string, input?: unknown, status?: number) =>
-    sendGameCall({ url: services.current('game').url, token }, name, input, status);
+    sendPlayerCall({ url: services.current('game').url, token }, name, input, status);
 
   const input = { requestID: crypto.randomUUID(), name: 'Sage', way: 'trade' };
 

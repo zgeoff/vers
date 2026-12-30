@@ -83,9 +83,11 @@ export async function checkRelease(page: Page) {
 
 export const saleInput = z.object({ yes: z.object({}).nullable() });
 
-export const featureCall = z.object({
+const call = z.object({
   avatarID: z.string(),
   feature: z.string(),
   name: z.string(),
   input: z.unknown(),
 });
+
+export const featureCall = z.object({ json: call });
