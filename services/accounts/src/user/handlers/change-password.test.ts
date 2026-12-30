@@ -19,7 +19,7 @@ test('it changes the acting user password', async () => {
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
-  const result = await client.changePassword({ password: 'newpassword123' });
+  const result = await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
 
   expect(result).toStrictEqual({ updatedID: viewer.user.id });
 
@@ -31,6 +31,33 @@ test('it changes the acting user password', async () => {
 
   expect(row.passwordHash).not.toBe(viewer.user.passwordHash);
   expect(row.passwordHash).toStartWith('$argon2id$');
+  expect(row.passwordVersion).toBe(1);
+});
+
+test('it keeps a password that was reset after the old one was checked', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+
+  await ctx.db
+    .updateTable('users')
+    .set({ passwordHash: 'the-hash-the-reset-wrote', passwordVersion: 1 })
+    .where('id', '=', viewer.user.id)
+    .execute();
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await expect(
+    client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
+  ).rejects.toMatchObject({ code: 'PASSWORD_CHANGED' });
+
+  const row = await ctx.db
+    .selectFrom('users')
+    .select('passwordHash')
+    .where('id', '=', viewer.user.id)
+    .executeTakeFirstOrThrow();
+
+  expect(row.passwordHash).toBe('the-hash-the-reset-wrote');
 });
 
 test('it throws NOT_FOUND when the acting user no longer exists', async () => {
@@ -42,7 +69,9 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
-  await expect(client.changePassword({ password: 'newpassword123' })).rejects.toMatchObject({
+  await expect(
+    client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
+  ).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
 });
@@ -54,7 +83,9 @@ test('it rejects an anonymous acting user with UNAUTHORIZED', async () => {
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
-  await expect(client.changePassword({ password: 'newpassword123' })).rejects.toMatchObject({
+  await expect(
+    client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
+  ).rejects.toMatchObject({
     code: 'UNAUTHORIZED',
     data: { reason: 'missing-session' },
   });

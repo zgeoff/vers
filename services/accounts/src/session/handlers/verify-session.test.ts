@@ -5,11 +5,13 @@ import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
 import * as jose from 'jose';
 import { createAccountsService } from '../../create-accounts-service';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 import { seedSession } from '../test-utils/seed-session';
+import { createSession } from './create-session';
 
 async function setupTest() {
-  const db = await createTestDB();
+  const db = await createTestDB({ isolation: 'schema' });
   const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
 
   return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
@@ -153,6 +155,72 @@ test("it deletes the user's other unverified sessions when a session verifies", 
     .executeTakeFirst();
 
   expect(remaining).toBeUndefined();
+});
+
+test('it verifies one session and refuses the other when two verify at once', async () => {
+  await using ctx = await setupTest();
+
+  const created = await createTestUser(ctx.db);
+  const first = await seedSession(ctx, { userId: created.user.id, verified: false });
+  const second = await seedSession(ctx, { userId: created.user.id, verified: false });
+  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+
+  const outcomes = await Promise.allSettled([
+    client.verifySession({ id: first.id }),
+    client.verifySession({ id: second.id }),
+  ]);
+
+  expect(outcomes).toIncludeSameMembers([
+    { status: 'fulfilled', value: expect.toBeObject() },
+    { reason: expect.objectContaining({ code: 'NOT_FOUND' }), status: 'rejected' },
+  ]);
+
+  const remaining = await ctx.db
+    .selectFrom('sessions')
+    .select('verified')
+    .where('userId', '=', created.user.id)
+    .execute();
+
+  expect(remaining).toStrictEqual([{ verified: true }]);
+});
+
+test('it deletes a session that another sign-in was still writing when the verify began', async () => {
+  await using ctx = await setupTest();
+
+  const created = await createTestUser(ctx.db);
+  const session = await seedSession(ctx, { userId: created.user.id, verified: false });
+  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+
+  const signIn = await ctx.db.startTransaction().execute();
+
+  await createSession(signIn, {
+    errors: { PASSWORD_CHANGED: () => new Error('nothing changes the password') },
+    input: {
+      ipAddress: '127.0.0.1',
+      passwordVersion: created.user.passwordVersion,
+      userID: created.user.id,
+    },
+  });
+
+  const verifying = client.verifySession({ id: session.id });
+
+  await waitForLockWaiter(ctx.db);
+
+  await signIn.commit().execute();
+
+  await verifying;
+
+  const remaining = await ctx.db
+    .selectFrom('sessions')
+    .select('id')
+    .where('userId', '=', created.user.id)
+    .execute();
+
+  expect(remaining).toStrictEqual([{ id: session.id }]);
 });
 
 test("it leaves other users' sessions untouched", async () => {

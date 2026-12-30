@@ -6,9 +6,10 @@ interface ChangePasswordOpts {
   readonly context: { readonly actingUserID: null | string };
   readonly errors: {
     readonly NOT_FOUND: (payload: EmptyErrorPayload) => Error;
+    readonly PASSWORD_CHANGED: (payload: EmptyErrorPayload) => Error;
     readonly UNAUTHORIZED: (payload: MissingSessionPayload) => Error;
   };
-  readonly input: { readonly password: string };
+  readonly input: { readonly password: string; readonly passwordVersion: number };
 }
 
 export async function changePassword(
@@ -23,14 +24,25 @@ export async function changePassword(
 
   const row = await db
     .updateTable('users')
-    .set({ passwordHash })
+    .set((eb) => ({ passwordHash, passwordVersion: eb('passwordVersion', '+', 1) }))
     .where('id', '=', opts.context.actingUserID)
+    .where('passwordVersion', '=', opts.input.passwordVersion)
     .returning('id as updatedId')
     .executeTakeFirst();
 
-  if (row === undefined) {
+  if (row !== undefined) {
+    return { updatedID: row.updatedId };
+  }
+
+  const existing = await db
+    .selectFrom('users')
+    .select('id')
+    .where('id', '=', opts.context.actingUserID)
+    .executeTakeFirst();
+
+  if (existing === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  return { updatedID: row.updatedId };
+  throw opts.errors.PASSWORD_CHANGED({ data: {} });
 }

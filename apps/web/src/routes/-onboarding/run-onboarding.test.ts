@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
+import { http } from 'msw';
 import invariant from 'tiny-invariant';
 import { HONEYPOT_FIELD_NAME } from '../../lib/auth/honeypot-field-names';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
@@ -208,6 +209,53 @@ test('it signs in an already-created account when the retry carries its password
   );
 
   expect(rows).toHaveLength(1);
+});
+
+test('it refuses the old password when a reset lands before the session is created', async () => {
+  const user = await db.userCollection.create({
+    email: 'onboard-reset@vers.test',
+    password: 'password123',
+  });
+
+  // a handler that returns nothing hands the request on to the mock service
+  network.use(
+    http.post(`${SERVICE_URLS.accounts}/rpc/session/createSession`, async () => {
+      await db.userCollection.update(user, {
+        data(record) {
+          record.password = 'new-password';
+          record.passwordVersion += 1;
+        },
+      });
+    }),
+  );
+
+  const outcome = await withRequestContext(
+    {
+      cookies: {
+        en_verification: { [VERIFY_SESSION_KEYS.onboarding.email]: 'onboard-reset@vers.test' },
+      },
+    },
+    () =>
+      runOnboarding(
+        buildFormData({
+          agreeToTerms: 'on',
+          confirmPassword: 'password123',
+          name: 'John Smith',
+          password: 'password123',
+          username: 'onboard_reset_user',
+        }),
+      ),
+  );
+
+  invariant(!(outcome.value instanceof Response), 'expected a submission result');
+
+  expect(outcome.value.error).toStrictEqual({
+    '': [
+      'An account with this email already exists. Enter its password to sign in, or log in instead.',
+    ],
+  });
+
+  expect(outcome.cookies['en_session']).toBeUndefined();
 });
 
 test('it tells the player the account exists when the retry carries a different password', async () => {

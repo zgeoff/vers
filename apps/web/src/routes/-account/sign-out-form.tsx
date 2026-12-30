@@ -210,9 +210,5 @@ function pickButtonStatus(isPending: boolean, failed: boolean) {
 }
 
 function SignOutFailedAlert() {
-  return (
-    <Text role="alert">
-      Log out needs a network connection. Check your connection and try again.
-    </Text>
-  );
+  return <Text role="alert">Log out didn’t finish. Check your connection and try again.</Text>;
 }

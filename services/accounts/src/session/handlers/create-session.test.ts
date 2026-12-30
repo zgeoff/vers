@@ -21,7 +21,11 @@ test('it creates an unverified session with the short duration by default', asyn
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
   const before = Date.now();
 
-  const session = await client.createSession({ ipAddress: '127.0.0.1', userID: created.user.id });
+  const session = await client.createSession({
+    ipAddress: '127.0.0.1',
+    passwordVersion: 0,
+    userID: created.user.id,
+  });
 
   expect(session).toStrictEqual({
     createdAt: expect.toBeDate(),
@@ -50,6 +54,7 @@ test('it creates a session with the long duration when rememberMe is set', async
 
   const session = await client.createSession({
     ipAddress: '127.0.0.1',
+    passwordVersion: 0,
     rememberMe: true,
     userID: created.user.id,
   });
@@ -73,8 +78,26 @@ test('it honors an explicit expiresAt over the default duration', async () => {
   const session = await client.createSession({
     expiresAt,
     ipAddress: '127.0.0.1',
+    passwordVersion: 0,
     userID: created.user.id,
   });
 
   expect(session.expiresAt).toStrictEqual(expiresAt);
+});
+
+test('it refuses a password version that is not the current one', async () => {
+  await using ctx = await setupTest();
+
+  const created = await createTestUser(ctx.db, { passwordVersion: 2 });
+  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
+
+  await expect(
+    client.createSession({
+      ipAddress: '127.0.0.1',
+      passwordVersion: 1,
+      userID: created.user.id,
+    }),
+  ).rejects.toMatchObject({ code: 'PASSWORD_CHANGED' });
 });

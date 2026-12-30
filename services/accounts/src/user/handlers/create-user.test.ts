@@ -31,6 +31,7 @@ test('it creates a user with an argon2id-hashed password', async () => {
     email: 'user@test.com',
     id: expect.toBeString(),
     name: 'Test User',
+    passwordVersion: 0,
     seed: expect.toBeNumber(),
     updatedAt: expect.toBeValidDate(),
     username: 'test_user',

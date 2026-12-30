@@ -275,7 +275,7 @@ test('it signs out directly when no worker client is mounted', async () => {
   });
 });
 
-test('it shows that log out needs the network, and does not sign out, when the avatar roster cannot be read', async () => {
+test('it shows that log out did not finish, and does not sign out, when the avatar roster cannot be read', async () => {
   const user = userEvent.setup();
   const action = mock(() => Promise.resolve(undefined));
 
@@ -306,17 +306,14 @@ test('it shows that log out needs the network, and does not sign out, when the a
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(
-      'Log out needs a network connection. Check your connection and try again.',
-    );
-
+    expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
     expect(action).not.toHaveBeenCalled();
     expect(client.removeUndeliveredWork).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 
-test('it shows that log out needs the network, and does not sign out, when the browser is offline', async () => {
+test('it shows that log out did not finish, and does not sign out, when the browser is offline', async () => {
   const user = userEvent.setup();
   const action = mock(() => Promise.resolve(undefined));
   const client = createStubWorkerClient();
@@ -349,15 +346,12 @@ test('it shows that log out needs the network, and does not sign out, when the b
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(
-      'Log out needs a network connection. Check your connection and try again.',
-    );
-
+    expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
     expect(action).not.toHaveBeenCalled();
   });
 });
 
-test('it shows that log out needs the network, and does not sign out, when the worker cannot read its outbox', async () => {
+test('it shows that log out did not finish, and does not sign out, when the worker cannot read its outbox', async () => {
   const user = userEvent.setup();
   const action = mock(() => Promise.resolve(undefined));
 
@@ -386,15 +380,12 @@ test('it shows that log out needs the network, and does not sign out, when the w
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(
-      'Log out needs a network connection. Check your connection and try again.',
-    );
-
+    expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
     expect(action).not.toHaveBeenCalled();
   });
 });
 
-test('it shows that log out needs the network, and keeps the session, when the sign-out call fails', async () => {
+test('it shows that log out did not finish, and keeps the session, when the sign-out call fails', async () => {
   const user = userEvent.setup();
 
   const action = mock(() =>
@@ -425,17 +416,14 @@ test('it shows that log out needs the network, and keeps the session, when the s
 
     const alert = await screen.findByRole('alert');
 
-    expect(alert).toHaveTextContent(
-      'Log out needs a network connection. Check your connection and try again.',
-    );
-
+    expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
     expect(action).toHaveBeenCalledOnce();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
     expect(logoutButton).not.toBeDisabled();
   });
 });
 
-test('it shows that log out needs the network in the warning when the sign-out call fails after the discard', async () => {
+test('it shows that log out did not finish in the warning when the sign-out call fails after the discard', async () => {
   const user = userEvent.setup();
 
   const action = mock(() =>
@@ -473,10 +461,7 @@ test('it shows that log out needs the network in the warning when the sign-out c
 
     const alert = await within(dialog).findByRole('alert');
 
-    expect(alert).toHaveTextContent(
-      'Log out needs a network connection. Check your connection and try again.',
-    );
-
+    expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
     expect(confirmButton).not.toBeDisabled();
   });
 });

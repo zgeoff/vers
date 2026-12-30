@@ -2,7 +2,6 @@ import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { ACCESS_TOKEN_DURATION } from '../constants';
 import { createJWT } from '../create-jwt';
-import { isDeadlockError } from '../is-deadlock-error';
 import type { EmptyErrorPayload, SessionSigningDeps } from '../types';
 
 interface VerifySessionOpts {
@@ -47,7 +46,18 @@ export async function verifySession(
     }),
   ]);
 
-  const verified = await runVerifyAndEvict(db, session.id, tokenPair[0]);
+  const verified = await db.transaction().execute(async (trx) => {
+    // without this lock, a password reset or a second takeover for the same account deadlocks with
+    // this one: each would hold the session row that the other deletes next
+    await trx
+      .selectFrom('users')
+      .select('id')
+      .where('id', '=', session.userId)
+      .forNoKeyUpdate()
+      .execute();
+
+    return runVerifyAndEvict(trx, session.id, tokenPair[0]);
+  });
 
   if (verified.length === 0) {
     throw opts.errors.NOT_FOUND({ data: {} });
@@ -56,26 +66,7 @@ export async function verifySession(
   return { accessToken: tokenPair[1], refreshToken: tokenPair[0] };
 }
 
-async function runVerifyAndEvict(
-  db: Kysely<DB>,
-  sessionId: string,
-  refreshToken: string,
-): Promise<Array<{ readonly id: string }>> {
-  // two pending sessions of the same user verifying concurrently deadlock in postgres (SQLSTATE
-  // 40P01): each statement's update locks its own row while its delete waits on the other's, so
-  // the loser retries once and finds its row already evicted
-  try {
-    return await runVerifyAndEvictStatement(db, sessionId, refreshToken);
-  } catch (error: unknown) {
-    if (!isDeadlockError(error)) {
-      throw error;
-    }
-
-    return runVerifyAndEvictStatement(db, sessionId, refreshToken);
-  }
-}
-
-function runVerifyAndEvictStatement(
+function runVerifyAndEvict(
   db: Kysely<DB>,
   sessionId: string,
   refreshToken: string,

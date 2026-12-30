@@ -214,6 +214,7 @@ export interface Users {
   passwordHash: string | null;
   passwordResetToken: string | null;
   passwordResetTokenExpiresAt: Timestamp | null;
+  passwordVersion: Generated<number>;
   seed: Generated<number>;
   updatedAt: Generated<Timestamp>;
   username: string;

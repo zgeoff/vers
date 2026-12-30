@@ -6,6 +6,12 @@ const SESSION_DURATION_SHORT = 24 * 60 * 60 * 1000;
 const SESSION_DURATION_LONG = 7 * 24 * 60 * 60 * 1000;
 
 export const createSession = os.createSession.handler(async (opts) => {
+  const user = db.userCollection.findFirst((query) => query.where({ id: opts.input.userID }));
+
+  if (user?.passwordVersion !== opts.input.passwordVersion) {
+    throw opts.errors.PASSWORD_CHANGED({ data: {} });
+  }
+
   const sessionDuration =
     opts.input.rememberMe === true ? SESSION_DURATION_LONG : SESSION_DURATION_SHORT;
 

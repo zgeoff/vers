@@ -11,6 +11,13 @@ const CreateUserConflictDataSchema = z.object({ field: z.enum(['email', 'usernam
 const UpdateEmailConflictDataSchema = z.object({ field: z.literal('email') });
 const UpdateUserConflictDataSchema = z.object({ field: z.literal('username') });
 
+const VerifyPasswordOutputSchema = z.discriminatedUnion('success', [
+  z.object({ passwordVersion: z.int(), success: z.literal(true), userID: z.string() }),
+  z.object({ success: z.literal(false) }),
+]);
+
+export type VerifyPasswordOutput = z.infer<typeof VerifyPasswordOutputSchema>;
+
 export const userContract = {
   changePassword: authedRoute
     .meta(
@@ -20,11 +27,15 @@ export const userContract = {
         summary: "Change the caller's password",
       }),
     )
-    .input(z.object({ password: PasswordSchema }))
+    .input(z.object({ password: PasswordSchema, passwordVersion: z.int() }))
     .output(z.object({ updatedID: z.string() }))
     .errors(
       defineErrors({
         NOT_FOUND: { data: z.object({}), message: 'User not found' },
+        PASSWORD_CHANGED: {
+          data: z.object({}),
+          message: 'The password changed after it was checked',
+        },
       }),
     ),
 
@@ -58,7 +69,7 @@ export const userContract = {
         username: UsernameSchema,
       }),
     )
-    .output(UserDataSchema)
+    .output(UserDataSchema.extend({ passwordVersion: z.int() }))
     .errors(
       defineErrors({
         CONFLICT: {
@@ -153,7 +164,7 @@ export const userContract = {
       }),
     )
     .input(z.object({ email: z.string(), password: z.string() }))
-    .output(z.object({ success: z.boolean() })),
+    .output(VerifyPasswordOutputSchema),
 };
 
 export type UserContract = typeof userContract;

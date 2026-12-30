@@ -1,3 +1,4 @@
+import type { VerifyPasswordOutput } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 
@@ -13,7 +14,7 @@ interface VerifyPasswordOpts {
 export async function verifyPassword(
   db: Kysely<DB>,
   opts: VerifyPasswordOpts,
-): Promise<{ success: boolean }> {
+): Promise<VerifyPasswordOutput> {
   const row = await db
     .selectFrom('users')
     .selectAll()
@@ -26,21 +27,22 @@ export async function verifyPassword(
     return { success: false };
   }
 
-  if (row.passwordHash.startsWith('$2')) {
-    const isValid = await Bun.password.verify(opts.input.password, row.passwordHash);
-
-    if (!isValid) {
-      return { success: false };
-    }
-
-    const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
-
-    await db.updateTable('users').set({ passwordHash }).where('id', '=', row.id).execute();
-
-    return { success: true };
-  }
-
   const isValid = await Bun.password.verify(opts.input.password, row.passwordHash);
 
-  return { success: isValid };
+  if (!isValid) {
+    return { success: false };
+  }
+
+  if (row.passwordHash.startsWith('$2')) {
+    const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
+
+    await db
+      .updateTable('users')
+      .set({ passwordHash })
+      .where('id', '=', row.id)
+      .where('passwordHash', '=', row.passwordHash)
+      .execute();
+  }
+
+  return { passwordVersion: row.passwordVersion, success: true, userID: row.id };
 }

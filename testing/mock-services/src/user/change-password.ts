@@ -14,9 +14,14 @@ export const changePassword = os.changePassword.handler(async (opts) => {
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
+  if (user.passwordVersion !== opts.input.passwordVersion) {
+    throw opts.errors.PASSWORD_CHANGED({ data: {} });
+  }
+
   await db.userCollection.update(user, {
     data(record) {
       record.password = opts.input.password;
+      record.passwordVersion += 1;
     },
   });
 

@@ -2,12 +2,16 @@ import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
+import invariant from 'tiny-invariant';
 import { createAccountsService } from '../../create-accounts-service';
+import { createSession } from '../../session/handlers/create-session';
+import { readSessions } from '../../session/handlers/read-sessions';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
 import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
-  const db = await createTestDB();
+  const db = await createTestDB({ isolation: 'schema' });
   const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
 
   return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
@@ -63,6 +67,86 @@ test("it deletes all of the user's sessions when the password is reset", async (
     .selectAll()
     .where('userId', '=', created.user.id)
     .execute();
+
+  expect(sessions).toBeEmpty();
+});
+
+test('it leaves no session from a sign-in that checked the old password just before the reset', async () => {
+  await using ctx = await setupTest();
+
+  const created = await createTestUser(ctx.db, {
+    password: 'old-password',
+    resetToken: 'plaintext-token',
+  });
+
+  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
+
+  const verified = await client.user.verifyPassword({
+    email: created.user.email,
+    password: 'old-password',
+  });
+
+  invariant(verified.success, 'the old password is right until the reset');
+
+  await client.user.resetPassword({
+    id: created.user.id,
+    password: 'newpassword123',
+    resetToken: 'plaintext-token',
+  });
+
+  await expect(
+    client.session.createSession({
+      ipAddress: '127.0.0.1',
+      passwordVersion: verified.passwordVersion,
+      userID: verified.userID,
+    }),
+  ).rejects.toMatchObject({ code: 'PASSWORD_CHANGED' });
+
+  const sessions = await readSessions(ctx.db, {
+    context: { actingUserID: created.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
+
+  expect(sessions).toBeEmpty();
+});
+
+test('it deletes a session that a sign-in was still writing when the reset began', async () => {
+  await using ctx = await setupTest();
+
+  const created = await createTestUser(ctx.db, { resetToken: 'plaintext-token' });
+  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  const signIn = await ctx.db.startTransaction().execute();
+
+  await createSession(signIn, {
+    errors: { PASSWORD_CHANGED: () => new Error('the sign-in starts before the reset') },
+    input: {
+      ipAddress: '127.0.0.1',
+      passwordVersion: created.user.passwordVersion,
+      userID: created.user.id,
+    },
+  });
+
+  const reset = client.resetPassword({
+    id: created.user.id,
+    password: 'newpassword123',
+    resetToken: 'plaintext-token',
+  });
+
+  await waitForLockWaiter(ctx.db);
+
+  await signIn.commit().execute();
+
+  await reset;
+
+  const sessions = await readSessions(ctx.db, {
+    context: { actingUserID: created.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
 
   expect(sessions).toBeEmpty();
 });
