@@ -1,5 +1,5 @@
 {
-  "name": "@vers/service-features",
+  "name": "@vers/features",
   "private": true,
   "type": "module",
   "exports": {

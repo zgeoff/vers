@@ -1,5 +1,5 @@
 {
-  "name": "@vers/service-replay",
+  "name": "@vers/replay",
   "private": true,
   "type": "module",
   "exports": {

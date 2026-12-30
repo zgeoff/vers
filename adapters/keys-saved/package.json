@@ -17,7 +17,7 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vers/service-keys": "workspace:*",
+    "@vers/keys": "workspace:*",
     "@vers/sqlite-test": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
