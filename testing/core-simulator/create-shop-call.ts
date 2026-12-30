@@ -11,32 +11,40 @@ interface ShopOptions {
   loseReply?: boolean;
 }
 
+const doneAnswer = z.object({ kind: z.literal('done') });
+const doneReply = z.object({ json: z.object({ answer: doneAnswer }) });
+
 export function createShopCall(
   services: Awaited<ReturnType<typeof startServices>>,
   id: string,
   connected: () => boolean,
 ) {
+  const peer = {
+    clock: services.clock,
+    origin: services.origin,
+    send: services.send,
+    createToken: () => services.signer.createToken(services.session),
+  };
+
+  const dropReply = async (request: Request): Promise<never> => {
+    const reply = await services.send(request);
+    const answered: unknown = await reply.json();
+
+    doneReply.parse(answered);
+    throw new Error('The reply was lost');
+  };
+
   return async (
     name: 'listOffers' | 'sell',
     sent: { itemID: string } | { afterID: string | null },
     options: ShopOptions = {},
   ) => {
-    const dropAnswer = options.loseReply;
-
     if (!connected()) {
       return { kind: 'no-answer' as const };
     }
 
     const call = async (input: Json) => {
-      const result = await readFeatureCall(
-        {
-          clock: services.clock,
-          origin: services.origin,
-          send: services.send,
-          createToken: () => services.signer.createToken(services.session),
-        },
-        { avatarID: id, feature: 'shop', name, input },
-      );
+      const result = await readFeatureCall(peer, { avatarID: id, feature: 'shop', name, input });
 
       assert.ok(result.kind === 'answered');
 
@@ -105,8 +113,19 @@ export function createShopCall(
       structuredClone({ ...ask, yes: signed.consent }),
     );
 
-    const result = await sell({ itemID, yes: signed.consent });
+    const signedSale = { itemID, yes: signed.consent };
 
-    return dropAnswer === true && result.kind === 'done' ? { kind: 'no-answer' as const } : result;
+    if (options.loseReply !== true) {
+      return sell(signedSale);
+    }
+
+    const lost = readFeatureCall(
+      { ...peer, send: dropReply },
+      { avatarID: id, feature: 'shop', name, input: signedSale },
+    );
+
+    await assert.rejects(lost, { message: 'the call got no-answer' });
+
+    return { kind: 'no-answer' as const };
   };
 }

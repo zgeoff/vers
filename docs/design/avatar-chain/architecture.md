@@ -95,7 +95,7 @@ adapters/   sqlite-bun  sqlite-browser  device-browser  device-desktop
             file-copies-litestream
 libs/       device-contract  game-contract  ledger-contract  replay-contract
             keys-contract  accounts-contract  feature-contract  shop-contract
-            workshop-contract  chain-contract  contract-base
+            workshop-contract  contract-base
             design-system  panda-preset  styled-system
             caller  canonical-json  report  trace
 testing/    core-simulator  service-harness  ledger-checks  rules-file  sqlite-test

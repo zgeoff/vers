@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { featureCallSchema } from '@vers/feature-contract';
 import { z } from 'zod';
 
 const batch = z.object({ links: z.array(z.unknown()), plan: z.unknown() });
@@ -82,12 +83,4 @@ export async function checkRelease(page: Page) {
 }
 
 export const saleInput = z.object({ yes: z.object({}).nullable() });
-
-const call = z.object({
-  avatarID: z.string(),
-  feature: z.string(),
-  name: z.string(),
-  input: z.unknown(),
-});
-
-export const featureCall = z.object({ json: call });
+export const featureCall = z.object({ json: featureCallSchema });
