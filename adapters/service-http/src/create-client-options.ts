@@ -1,0 +1,31 @@
+import type { ServiceClientOptions } from '@vers/caller/service-client';
+import { requestTrace } from './calls/request-trace';
+import type { Boot } from './types';
+
+export function createClientOptions(
+  boot: Boot,
+  to: 'accounts' | 'game' | 'keys' | 'replay',
+): ServiceClientOptions {
+  const settings = boot.settings;
+  const from = settings.service;
+  const origin = settings.urls[`${to.toUpperCase()}_URL`];
+
+  if (
+    from === 'keys' ||
+    from === 'replay' ||
+    settings.signingKey === undefined ||
+    origin === undefined
+  ) {
+    throw new Error(`Missing settings to call ${to}`);
+  }
+
+  return {
+    from,
+    origin,
+    privateKey: settings.signingKey,
+    clock: boot.clock,
+    send: (request, timeoutMs) =>
+      boot.send ? boot.send(request) : fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
+    readTrace: () => requestTrace.getStore(),
+  };
+}

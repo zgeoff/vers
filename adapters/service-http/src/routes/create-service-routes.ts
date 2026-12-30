@@ -1,0 +1,26 @@
+import type { AnyRouter } from '@orpc/server';
+import { RPCHandler } from '@orpc/server/fetch';
+import type { CallingService } from '@vers/caller';
+import type { ServiceRoutes } from './types';
+
+export function createServiceRoutes<Router extends Record<string, AnyRouter>>(
+  router: Router,
+  callers: Readonly<Record<keyof Router & string, ReadonlyArray<CallingService>>>,
+): ServiceRoutes {
+  const handler = new RPCHandler(router);
+  const allowed = new Map<string, ReadonlyArray<CallingService>>(Object.entries(callers));
+
+  return {
+    handleServiceCall: async (request, from) => {
+      const call = new URL(request.url).pathname.slice('/services/'.length);
+
+      if (allowed.get(call)?.includes(from) !== true) {
+        return new Response(null, { status: 403 });
+      }
+
+      const result = await handler.handle(request, { prefix: '/services', context: {} });
+
+      return result.matched ? result.response : new Response(null, { status: 404 });
+    },
+  };
+}

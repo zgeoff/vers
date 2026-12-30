@@ -1,5 +1,5 @@
 import { signServiceToken, unbuilt } from '@vers/caller';
-import type { KeyAnswer, Unknown } from '@vers/caller';
+import type { Unknown } from '@vers/caller';
 import { buildTraceparent, createTraceContext } from '@vers/trace';
 import { z } from 'zod';
 import {
@@ -54,17 +54,6 @@ export async function createServiceRequest(
     redirect: 'error',
     ...(boot.send ? {} : { signal: AbortSignal.timeout(timeout[to]) }),
   });
-}
-
-const keyReply = z.union([
-  z.strictObject({ kind: z.literal('unknown') }),
-  z.strictObject({ kind: z.literal('key'), key: z.string().regex(/^[0-9a-f]{64}$/u) }),
-]);
-
-interface KeyCalls {
-  readStageKey: (avatarID: string, closingEntryID: string) => Promise<KeyAnswer>;
-  readCraftKey: (avatarID: string, burntItemID: string) => Promise<KeyAnswer>;
-  readNodeKey: (avatarID: string, nodeID: string) => Promise<KeyAnswer>;
 }
 
 const reportFigure = z.strictObject({
@@ -125,12 +114,6 @@ export function createPeerCall(
   to: 'game',
   call: 'readAccountID',
 ): (avatarID: string) => Promise<z.infer<typeof accountReply>>;
-
-export function createPeerCall<Call extends keyof KeyCalls>(
-  boot: Boot,
-  to: 'keys',
-  call: Call,
-): KeyCalls[Call];
 
 export function createPeerCall(
   boot: Boot,
@@ -207,18 +190,6 @@ export function createPeerCall(boot: Boot, to: Peer, call: string, names?: Reado
       const reply = accountReply.safeParse(body);
 
       return reply.success ? reply.data : { kind: 'unknown' };
-    };
-  }
-
-  if (to === 'keys') {
-    return async (avatarID: string, subject: string): Promise<KeyAnswer> => {
-      const body = await sendCall(boot, to, call, [avatarID, subject]);
-
-      const reply = keyReply.parse(body);
-
-      return reply.kind === 'unknown'
-        ? reply
-        : { kind: 'key', key: Uint8Array.from(Buffer.from(reply.key, 'hex')) };
     };
   }
 

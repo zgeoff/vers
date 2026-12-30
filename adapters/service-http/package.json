@@ -9,11 +9,13 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@orpc/server": "catalog:",
     "@vers/caller": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/telemetry-otel": "workspace:*",
     "@vers/trace": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

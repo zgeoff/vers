@@ -5,8 +5,14 @@ import { join } from 'node:path';
 import { openLink, signServiceToken, unbuilt } from '@vers/caller';
 import { main as startGameService } from '@vers/game';
 import { main as startKeysService } from '@vers/keys';
+import { createKeysClient } from '@vers/keys-http';
 import { deriveCraftKey, deriveNodeKey, deriveStageKey } from '@vers/rolls';
-import { createPeerCall, createServiceRequest, startListener } from '@vers/service-http';
+import {
+  createClientOptions,
+  createPeerCall,
+  createServiceRequest,
+  startListener,
+} from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
 import { playExampleFight } from './start-online-example';
 import { startServices } from './start-services';
@@ -260,29 +266,10 @@ test('it limits the service token to its intended listener and permitted calls',
   expect(results).toStrictEqual([400, 403, 401, 401, 404, 401]);
 });
 
-test('it uses the configured peer and signing key on an outbound service call', async () => {
+test('it opens the file, then starts the loops, then listens', async () => {
   const ctx = await startServices({ now: () => 100_000 });
 
   onTestFinished(ctx.stop);
-
-  const request = await createServiceRequest(ctx.gameBoot, 'keys', 'readStageKey', [
-    'avatar',
-    'a'.repeat(64),
-  ]);
-
-  const answer = await fetch(request);
-
-  expect(request.headers.get('traceparent')).toMatch(/^00-[a-f0-9]{32}-[a-f0-9]{16}-01$/u);
-  expect(answer.status).toBe(200);
-
-  const body: unknown = await answer.json();
-
-  const key = deriveStageKey(ctx.root, 'avatar', 'a'.repeat(64));
-
-  expect(body).toStrictEqual({
-    kind: 'key',
-    key: Buffer.from(key).toString('hex'),
-  });
 
   expect(ctx.stages).toStrictEqual(['file', 'loops', 'link']);
 });
@@ -292,9 +279,11 @@ test('it refuses an invalid stage subject without retrying it as an unavailable 
 
   onTestFinished(ctx.stop);
 
-  const readStageKey = createPeerCall(ctx.gameBoot, 'keys', 'readStageKey');
+  const keys = createKeysClient(createClientOptions(ctx.gameBoot, 'keys'));
 
-  await expect(readStageKey('ada', 'closing')).rejects.toThrow(/400/u);
+  await expect(keys.readStageKey('ada', 'closing')).rejects.toThrow(
+    'keys refused readStageKey (400)',
+  );
 });
 
 test('it reports unknown when keys is offline', async () => {
@@ -302,11 +291,11 @@ test('it reports unknown when keys is offline', async () => {
 
   onTestFinished(ctx.stop);
 
-  const readNodeKey = createPeerCall(ctx.gameBoot, 'keys', 'readNodeKey');
+  const keys = createKeysClient(createClientOptions(ctx.gameBoot, 'keys'));
 
   await ctx.stop();
 
-  const answer = await readNodeKey('ada', 'node');
+  const answer = await keys.readNodeKey('ada', 'node');
 
   expect(answer).toStrictEqual({ kind: 'unknown' });
 });
@@ -337,19 +326,17 @@ test('it refuses a signed features caller at the keys service', async () => {
 
   onTestFinished(keys.stop);
 
-  const request = await createServiceRequest(
+  const options = createClientOptions(
     {
       ...ctx.gameBoot,
       settings: { ...settings, service: 'features', urls: { KEYS_URL: keys.url.origin } },
     },
     'keys',
-    'readNodeKey',
-    ['ada', 'node'],
   );
 
-  const answer = await fetch(request);
+  const client = createKeysClient(options);
 
-  expect(answer.status).toBe(403);
+  await expect(client.readNodeKey('ada', 'node')).rejects.toThrow('keys refused readNodeKey (403)');
 });
 
 test.each([
@@ -361,9 +348,9 @@ test.each([
 
   onTestFinished(ctx.stop);
 
-  const readKey = createPeerCall(ctx.gameBoot, 'keys', row.call);
+  const keys = createKeysClient(createClientOptions(ctx.gameBoot, 'keys'));
 
-  const answer = await readKey('ada', row.subject);
+  const answer = await keys[row.call]('ada', row.subject);
 
   expect(answer).toStrictEqual({
     kind: 'key',

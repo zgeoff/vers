@@ -1,6 +1,7 @@
+import { createKeysClient } from '@vers/keys-http';
 import { startGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
-import { createPeerCall, runService, startListener } from '@vers/service-http';
+import { createClientOptions, createPeerCall, runService, startListener } from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
@@ -26,11 +27,7 @@ export function main(boot: Boot, random = secureRandom) {
       const game = await startGame({
         link,
         file: opened.file,
-        keys: {
-          readStageKey: createPeerCall(boot, 'keys', 'readStageKey'),
-          readNodeKey: createPeerCall(boot, 'keys', 'readNodeKey'),
-          readCraftKey: createPeerCall(boot, 'keys', 'readCraftKey'),
-        },
+        keys: createKeysClient(createClientOptions(boot, 'keys')),
         replay: {
           fightsAtOnce: settings.fightsAtOnce,
           play: createPeerCall(boot, 'replay', 'play', statNames),
