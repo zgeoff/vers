@@ -4,11 +4,13 @@ import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
 import { readLatestRelease, recordRelease } from '@vers/release-registry';
 import type { ReleaseRow } from '@vers/release-registry';
+import { toSettledResult } from '@zgeoff/std';
 import { $ } from 'bun';
 import { define } from 'gunshi';
 import type { Args } from 'gunshi';
 import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';
+import { applyCutoverFinish } from '../deploy/apply-cutover-finish';
 import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
@@ -27,6 +29,7 @@ import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
 import { PINNED_BUN_VERSION, loadEngineHash } from '../deploy/load-engine-hash';
 import { pinImageRef } from '../deploy/pin-image-ref';
+import { planCutoverFinish } from '../deploy/plan-cutover-finish';
 import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
@@ -44,6 +47,7 @@ import { runSweepReplay } from '../deploy/run-sweep-replay';
 import { runVerify } from '../deploy/run-verify';
 import type { DeployManifest, DeployTarget } from '../deploy/types';
 import { waitForDeployedSHA } from '../deploy/wait-for-deployed-sha';
+import { FlyctlError } from '../utils/flyctl-error';
 import { requireEnvVar } from '../utils/require-env-var';
 import { runCommandLine } from '../utils/run-command-line';
 import { withDeadline } from '../utils/with-deadline';
@@ -283,6 +287,47 @@ async function withReleaseDB(run: (db: Kysely<DB>) => Promise<void>): Promise<vo
 
 const MS_PER_MINUTE = 60_000;
 
+interface DeployAttempt {
+  readonly target: DeployTarget;
+  readonly sha: string;
+  readonly image: string | null;
+  readonly replacedCount: number;
+}
+
+// flyctl fails a bluegreen deploy when a Machines API error interrupts it after the green machines
+// pass their checks; the release is up, so finish the cutover rather than fail the leg
+async function applyDeployFinishingCutover(attempt: DeployAttempt): Promise<void> {
+  const target = attempt.target;
+
+  const deployResult = await toSettledResult(applyDeploy(target, attempt.sha, attempt.image));
+
+  if (deployResult.status === 'fulfilled') {
+    return;
+  }
+
+  // a flyctl stopped by a signal ran its own ctrl-c rollback, which this must not undo
+  if (!(deployResult.reason instanceof FlyctlError) || deployResult.reason.signal !== null) {
+    throw deployResult.reason;
+  }
+
+  const fleet = await readAppState(target.app);
+
+  const plan = planCutoverFinish({ ...attempt, machines: fleet.machines });
+
+  if (plan.kind === 'none') {
+    throw deployResult.reason;
+  }
+
+  console.warn(`${target.app} — flyctl failed after the green machines passed their checks`);
+
+  if (plan.kind === 'finish') {
+    await withDeadline(() => applyCutoverFinish(target.app, plan), {
+      afterMs: DEPLOY_BOUNDS.cutoverFinishMinutes * MS_PER_MINUTE,
+      label: `${target.app} cutover finish`,
+    });
+  }
+}
+
 async function runRollout(
   db: Kysely<DB>,
   target: DeployTarget,
@@ -312,7 +357,16 @@ async function runRollout(
   }
 
   await runIPPostureReconcile(target);
-  await applyDeploy(target, sha, image);
+
+  const swept = sweepPlan.kind === 'sweep' ? sweepPlan.machines.length : 0;
+
+  await applyDeployFinishingCutover({
+    image,
+    replacedCount: fleet.machines.length - swept,
+    sha,
+    target,
+  });
+
   await waitForDeployedSHA(target.app, sha);
   await runScheduledMachineReconcile(target);
   await runSimVersionReconcile(target);

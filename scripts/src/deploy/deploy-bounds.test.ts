@@ -22,3 +22,20 @@ test('it ends an interrupted flyctl before the deploy job timeout', async () => 
     workflow.jobs.deploy['timeout-minutes'],
   );
 });
+
+test('it finishes a half-done cutover and records the release before the deploy job timeout', async () => {
+  const workflowText = await Bun.file(
+    join(import.meta.dir, '../../../.github/workflows/main.yml'),
+  ).text();
+
+  const deployJob = z.object({ 'timeout-minutes': z.number() });
+  const workflow = z.object({ jobs: z.object({ deploy: deployJob }) }).parse(parse(workflowText));
+
+  expect(
+    DEPLOY_BOUNDS.interruptAfterMinutes +
+      DEPLOY_BOUNDS.cutoverFinishMinutes +
+      DEPLOY_BOUNDS.deployedSHAWaitMinutes +
+      DEPLOY_BOUNDS.probeBudgetMinutes +
+      DEPLOY_BOUNDS.releaseRecordMinutes,
+  ).toBeLessThan(workflow.jobs.deploy['timeout-minutes']);
+});
