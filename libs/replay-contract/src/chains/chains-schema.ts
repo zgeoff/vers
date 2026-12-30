@@ -3,7 +3,8 @@ import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { contentSchema } from '../content-schema';
 
-const draftSchema = z.strictObject({ kind: z.string().min(1), body: jsonSchema });
+// a chain can record how the rules refuse a draft, so any kind passes
+const draftSchema = z.strictObject({ kind: z.string(), body: jsonSchema });
 
 const chainInputSchema = z.strictObject({
   name: z.string().min(1),

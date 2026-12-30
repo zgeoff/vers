@@ -1,15 +1,6 @@
 import type { ContentDocument } from '../types';
 
-// only the parts, because a rules file reads the content of its own version
+// only the field that every version has, because each rules file decides and checks the rest
 export function isContentDocument(value: object): value is ContentDocument {
-  const parts = [
-    'activities',
-    'contentVersion',
-    'counted',
-    'drops',
-    'encounter',
-    'items',
-  ] satisfies Array<keyof ContentDocument>;
-
-  return parts.every((name) => Object.hasOwn(value, name));
+  return 'contentVersion' in value && typeof value.contentVersion === 'string';
 }
