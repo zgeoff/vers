@@ -40,6 +40,33 @@ export function collectWriterCases(): ReadonlyArray<PlayStoreCase> {
       },
     },
     {
+      name: 'it leaves a newer writer in place when an older one stops as soon as it starts',
+      run: async (host) => {
+        const root = await host.open();
+
+        const ctx = createStoreScenario(root);
+
+        await ctx.store.writeSignIn(ctx.signIn);
+
+        let current = true;
+        const stopped = createWriter(root, 'owner', () => current);
+
+        current = false;
+
+        const reopened = await host.reopen();
+
+        const newer = createWriter(reopened, 'owner');
+
+        await newer.writePlaying('owner', 'a');
+
+        const late = await stopped.writePlaying('owner', 'b');
+        const next = await newer.writePlaying('owner', 'a');
+
+        host.expect(late).toStrictEqual({ kind: 'moved' });
+        host.expect(next).toStrictEqual({ kind: 'saved' });
+      },
+    },
+    {
       name: 'it leaves a newer writer in place when a read follows a failed claim',
       run: async (host) => {
         const root = await host.open();

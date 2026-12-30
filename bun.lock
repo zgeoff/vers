@@ -38,6 +38,17 @@
         "zod": "catalog:",
       },
     },
+    "adapters/device-browser": {
+      "name": "@vers/device-browser",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "idb": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "adapters/device-disk": {
       "name": "@vers/device-disk",
       "dependencies": {
@@ -193,6 +204,7 @@
         "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/device-browser-test": "workspace:*",
         "typescript": "catalog:",
       },
     },
@@ -1959,6 +1971,18 @@
         "typescript": "catalog:",
       },
     },
+    "testing/device-browser-test": {
+      "name": "@vers/device-browser-test",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+        "@vers/device-browser": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "testing/foundation": {
       "name": "@vers/foundation",
       "dependencies": {
@@ -3682,6 +3706,10 @@
     "@vers/design-system": ["@vers/design-system@workspace:libs/design/design-system"],
 
     "@vers/device": ["@vers/device@workspace:modules/device"],
+
+    "@vers/device-browser": ["@vers/device-browser@workspace:adapters/device-browser"],
+
+    "@vers/device-browser-test": ["@vers/device-browser-test@workspace:testing/device-browser-test"],
 
     "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
 

@@ -27,6 +27,7 @@
     "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/device-browser-test": "workspace:*",
     "typescript": "catalog:"
   }
 }
