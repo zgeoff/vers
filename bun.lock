@@ -70,14 +70,11 @@
         "typescript": "catalog:",
       },
     },
-    "adapters/link-http": {
-      "name": "@vers/link-http",
+    "adapters/link-worker": {
+      "name": "@vers/link-worker",
       "dependencies": {
         "@vers/caller": "workspace:*",
-        "@vers/ledger-contract": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-        "@vers/telemetry-otel": "workspace:*",
-        "@vers/trace": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -88,11 +85,14 @@
         "typescript": "catalog:",
       },
     },
-    "adapters/link-worker": {
-      "name": "@vers/link-worker",
+    "adapters/service-http": {
+      "name": "@vers/service-http",
       "dependencies": {
         "@vers/caller": "workspace:*",
-        "@zgeoff/std": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
+        "@vers/trace": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -1526,7 +1526,7 @@
       "dependencies": {
         "@vers/feature": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
-        "@vers/link-http": "workspace:*",
+        "@vers/service-http": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
@@ -1542,8 +1542,8 @@
       "name": "@vers/game",
       "dependencies": {
         "@vers/file-copies-litestream": "workspace:*",
-        "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/service-http": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
@@ -1559,9 +1559,9 @@
       "name": "@vers/keys",
       "dependencies": {
         "@vers/caller": "workspace:*",
-        "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
+        "@vers/service-http": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1599,9 +1599,9 @@
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/chain": "workspace:*",
-        "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rules": "workspace:*",
+        "@vers/service-http": "workspace:*",
         "@vers/stats": "workspace:*",
       },
       "devDependencies": {
@@ -1793,10 +1793,10 @@
         "@vers/game": "workspace:*",
         "@vers/keys": "workspace:*",
         "@vers/ledger-checks": "workspace:*",
-        "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay": "workspace:*",
         "@vers/rules-file": "workspace:*",
+        "@vers/service-http": "workspace:*",
         "@vers/shop-contract": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/test-signer": "workspace:*",
@@ -1830,8 +1830,8 @@
         "@vers/features": "workspace:*",
         "@vers/game": "workspace:*",
         "@vers/keys": "workspace:*",
-        "@vers/link-http": "workspace:*",
         "@vers/replay": "workspace:*",
+        "@vers/service-http": "workspace:*",
         "@vers/web": "workspace:*",
         "jose": "catalog:",
       },
@@ -2051,8 +2051,8 @@
         "@vers/canonical-json": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
-        "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/service-http": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
@@ -3573,8 +3573,6 @@
 
     "@vers/ledger-contract": ["@vers/ledger-contract@workspace:libs/ledger-contract"],
 
-    "@vers/link-http": ["@vers/link-http@workspace:adapters/link-http"],
-
     "@vers/link-worker": ["@vers/link-worker@workspace:adapters/link-worker"],
 
     "@vers/load-harness": ["@vers/load-harness@workspace:testing/load-harness"],
@@ -3620,6 +3618,8 @@
     "@vers/service-avatar": ["@vers/service-avatar@workspace:services/avatar"],
 
     "@vers/service-email": ["@vers/service-email@workspace:services/email"],
+
+    "@vers/service-http": ["@vers/service-http@workspace:adapters/service-http"],
 
     "@vers/service-keys-old": ["@vers/service-keys-old@workspace:services/keys-old"],
 

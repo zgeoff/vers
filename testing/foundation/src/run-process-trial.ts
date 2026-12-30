@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { createPeerCall, createServiceRequest } from '@vers/link-http';
+import { createPeerCall, createServiceRequest } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
 import { checkGame } from './check-game';
 import { startProcesses } from './start-processes';

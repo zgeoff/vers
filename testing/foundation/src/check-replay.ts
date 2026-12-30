@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createPeerCall, readSettings } from '@vers/link-http';
+import { createPeerCall, readSettings } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { checkAdmission } from './admission/check-admission';

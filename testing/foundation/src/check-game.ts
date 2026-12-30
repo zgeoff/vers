@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { createPeerCall } from '@vers/link-http';
 import { buildContent } from '@vers/rules/fixtures';
+import { createPeerCall } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { runJourney } from './play-for-item';
 import type { startProcesses } from './start-processes';

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { Boot, Listening, Settings } from '@vers/link-http';
+import type { Boot, Listening, Settings } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
@@ -261,7 +261,7 @@ export async function startServices(
     ACCOUNTS_URL: signer.url,
   });
 
-  const link = await import('@vers/link-http');
+  const link = await import('@vers/service-http');
 
   const lookup = link.createPeerCall(
     {

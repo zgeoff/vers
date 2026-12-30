@@ -83,7 +83,7 @@ for (const engine of engines) {
       '[name].[ext]',
       resolve(root, 'services/replay/src/main.ts'),
       resolve(root, 'services/replay/src/replay-worker.ts'),
-      resolve(root, 'adapters/link-http/src/watch.ts'),
+      resolve(root, 'adapters/service-http/src/watch.ts'),
       '--outfile',
       binary,
     ]);

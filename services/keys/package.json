@@ -8,9 +8,9 @@
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
-    "@vers/link-http": "workspace:*",
     "@vers/play": "workspace:*",
-    "@vers/rolls": "workspace:*"
+    "@vers/rolls": "workspace:*",
+    "@vers/service-http": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

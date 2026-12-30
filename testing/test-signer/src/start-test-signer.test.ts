@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { openLink } from '@vers/caller';
-import { startListener } from '@vers/link-http';
+import { startListener } from '@vers/service-http';
 import { startTestSigner } from './start-test-signer';
 
 test('it passes only the signed player to a feature call', async () => {

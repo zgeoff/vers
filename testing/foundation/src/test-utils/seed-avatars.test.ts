@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '@vers/game';
-import { createPeerCall } from '@vers/link-http';
+import { createPeerCall } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { startServices } from '../start-services';

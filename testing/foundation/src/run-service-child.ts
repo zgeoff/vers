@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { readSettings } from '@vers/link-http';
-import type { Settings } from '@vers/link-http';
+import { readSettings } from '@vers/service-http';
+import type { Settings } from '@vers/service-http';
 
 type ChildService = Exclude<Settings['service'], 'accounts'>;
 

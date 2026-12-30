@@ -1,7 +1,7 @@
-import { createPeerCall, runService, startListener } from '@vers/link-http';
-import type { Boot } from '@vers/link-http';
 import { startGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
+import { createPeerCall, runService, startListener } from '@vers/service-http';
+import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
