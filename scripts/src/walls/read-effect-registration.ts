@@ -50,7 +50,7 @@ export async function readEffectRegistration(
       const pkg = effectPackage.parse(JSON.parse(source));
       const values = scanner.scan(entry).exports;
 
-      if (pkg.name !== `@vers/${name}` || values.length !== 1 || values[0] !== getFactory(name)) {
+      if (pkg.name !== `@vers/${name}` || !values.includes(getFactory(name))) {
         return null;
       }
 
@@ -88,10 +88,9 @@ function readStats(source: string, name: string) {
     tokens.push(scanner.getTokenText());
   }
 
-  const start = tokens.indexOf('export');
   const binding = ['import', '{', 'defineEffect', '}', 'from', '"@vers/fight"', ';'];
 
-  if (!binding.every((token, index) => tokens[index] === token)) {
+  if (findTokens(tokens, binding) === -1) {
     return null;
   }
 
@@ -108,7 +107,9 @@ function readStats(source: string, name: string) {
     '{',
   ];
 
-  if (start === -1 || !header.every((token, index) => tokens[start + index] === token)) {
+  const start = findTokens(tokens, header);
+
+  if (start === -1) {
     return null;
   }
 
@@ -172,4 +173,10 @@ function readStats(source: string, name: string) {
   const values = z.array(z.string()).parse(JSON.parse(stats.slice(1)));
 
   return values.length > 0 && values.every((stat) => stat.startsWith(`${name}/`)) ? values : null;
+}
+
+function findTokens(tokens: ReadonlyArray<string>, sought: ReadonlyArray<string>) {
+  return tokens.findIndex((_, from) =>
+    sought.every((token, index) => tokens[from + index] === token),
+  );
 }

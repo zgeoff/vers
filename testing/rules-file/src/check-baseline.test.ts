@@ -8,23 +8,22 @@ test('it rejects incompatible saved states even after recording new results', ()
   const previous = { playFormat: 1, results: { ...results, shape: 2 } };
 
   expect(() => {
-    checkBaseline(rules, previous, 'same', 'same');
+    checkBaseline(rules, previous);
   }).toThrow('Shape changed');
 });
 
-test('it ties a changed compiled signature to a higher app number', () => {
+test('it accepts the results it recorded', () => {
   const results = playChains(rules, buildChains());
 
   expect(() => {
-    checkBaseline(rules, { playFormat: 1, results }, 'old', 'new');
-  }).toThrow('app number');
+    checkBaseline(rules, { playFormat: 1, results });
+  }).not.toThrow();
+});
+
+test('it refuses an app number lower than the recorded one', () => {
+  const results = playChains(rules, buildChains());
 
   expect(() => {
-    checkBaseline(
-      rules,
-      { playFormat: 1, results: { ...results, lowestAppNumber: 0 } },
-      'old',
-      'new',
-    );
-  }).not.toThrow();
+    checkBaseline(rules, { playFormat: 1, results: { ...results, lowestAppNumber: 2 } });
+  }).toThrow('app number');
 });
