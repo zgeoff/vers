@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { GameCalls } from '@vers/play';
+import { createServiceRoutes } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
 import { startRecoveryGame } from '@vers/test-signer/recovery';
+import { serviceCallers } from './constants';
 import { createConsentVerifier } from './create-consent-verifier';
-import { createGameRoutes } from './create-game-routes';
+import { createServicesRouter } from './create-services-router';
 
 function setupTest() {
   const root = mkdtempSync(join(tmpdir(), 'vers-burn-'));
@@ -15,7 +18,13 @@ function setupTest() {
     rmSync(root, { recursive: true, force: true });
   });
 
-  return startRecoveryGame(root, { createConsentVerifier, createGameRoutes }, onTestFinished);
+  const service = {
+    createConsentVerifier,
+    createGameRoutes: (calls: GameCalls) =>
+      createServiceRoutes(createServicesRouter(calls.services), serviceCallers),
+  };
+
+  return startRecoveryGame(root, service, onTestFinished);
 }
 
 test('it keeps the local ledger limits and malformed batch answer over HTTP', async () => {
