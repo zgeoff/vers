@@ -1,6 +1,6 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
-import type { EmailContract } from '@vers/contract-email';
+import type { EmailContract } from '@vers/accounts-contract';
 import { createEmailClient } from '@vers/email';
 import { sentEmails } from '@vers/email/mocks';
 import { createAnonymousViewer, createDatabaseFromTemplate } from '@vers/service-test-utils/bun';

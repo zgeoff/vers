@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { SessionData } from '@vers/contract-session';
+import type { SessionData } from '@vers/accounts-contract';
 
 export function createMockSessionData(overrides: Partial<SessionData> = {}): SessionData {
   return {

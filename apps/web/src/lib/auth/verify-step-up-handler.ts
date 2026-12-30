@@ -1,6 +1,6 @@
 import { isDefinedError, safe } from '@orpc/client';
 import { getRequestIP } from '@tanstack/react-start/server';
-import { SecureActionSchema } from '@vers/contract-session';
+import { SecureActionSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 import { recordStepUpFailure } from '../metrics/record-step-up-failure';
 import { sessionClient } from '../rpc/clients/session-client';

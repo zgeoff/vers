@@ -1,6 +1,6 @@
 import { implement } from '@orpc/server';
-import { sessionContract } from '@vers/contract-session';
-import type { SigningKeySet } from '@vers/contract-session';
+import { sessionContract } from '@vers/accounts-contract';
+import type { SigningKeySet } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { ServiceContext } from '@vers/service-runtime';
 import type { CryptoKey } from 'jose';

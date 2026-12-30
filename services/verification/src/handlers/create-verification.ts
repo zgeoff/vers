@@ -1,6 +1,6 @@
 import { generateTOTP } from '@epic-web/totp';
 import { createId } from '@paralleldrive/cuid2';
-import type { VerificationData, VerificationType } from '@vers/contract-verification';
+import type { VerificationData, VerificationType } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { toVerificationData } from './to-verification-data';

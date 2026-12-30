@@ -13,7 +13,7 @@
   "dependencies": {
     "@orpc/server": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
-    "@vers/contract-user": "workspace:*",
+    "@vers/accounts-contract": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/game-utils": "workspace:*",
     "@vers/service-runtime": "workspace:*",

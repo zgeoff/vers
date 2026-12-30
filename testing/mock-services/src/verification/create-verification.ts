@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2';
-import type { VerificationType } from '@vers/contract-verification';
+import type { VerificationType } from '@vers/accounts-contract';
 import * as db from '../db';
 import { os } from './os';
 

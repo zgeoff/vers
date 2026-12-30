@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 
 export function createMockUser(overrides: Readonly<Partial<UserData>> = {}): UserData {
   return {

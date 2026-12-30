@@ -1,5 +1,5 @@
-import type { PendingTransactionData } from '@vers/contract-session';
-import { SecureActionSchema } from '@vers/contract-session';
+import type { PendingTransactionData } from '@vers/accounts-contract';
+import { SecureActionSchema } from '@vers/accounts-contract';
 import type { PendingTransactions } from '@vers/db';
 import type { Selectable } from 'kysely';
 

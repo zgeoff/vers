@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
+import { sessionContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
-import { sessionContract } from '@vers/contract-session';
 import { createTestAccessToken, resolveSessionContext } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
 import * as jose from 'jose';

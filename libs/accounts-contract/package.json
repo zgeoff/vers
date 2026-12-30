@@ -1,15 +1,17 @@
 {
-  "name": "@vers/contract-email",
+  "name": "@vers/accounts-contract",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-utils": "./src/test-utils/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@faker-js/faker": "catalog:",
     "@orpc/openapi": "catalog:",
     "@vers/contract-base": "workspace:*",
     "zod": "catalog:"

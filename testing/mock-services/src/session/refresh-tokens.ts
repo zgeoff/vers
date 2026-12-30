@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2';
-import { ROTATION_GRACE_DURATION } from '@vers/contract-session';
+import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
 import { createTestAccessToken } from '../create-test-access-token';
 import * as db from '../db';
 import { os } from './os';

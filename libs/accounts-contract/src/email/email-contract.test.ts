@@ -15,7 +15,7 @@ test('it generates a valid OpenAPI document from the email contract', async () =
   });
 
   const document = await generator.generate(emailContract, {
-    base: { info: { title: 'contract-email', version: '0.0.0' } },
+    base: { info: { title: 'accounts-contract', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

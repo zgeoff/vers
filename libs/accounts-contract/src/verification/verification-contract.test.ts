@@ -25,7 +25,7 @@ test('it generates a valid OpenAPI document from the verification contract', asy
   });
 
   const document = await generator.generate(verificationContract, {
-    base: { info: { title: 'contract-verification', version: '0.0.0' } },
+    base: { info: { title: 'accounts-contract', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

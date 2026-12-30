@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { Collection } from '@msw/data';
 import { createId } from '@paralleldrive/cuid2';
-import { SecureActionSchema } from '@vers/contract-session';
+import { SecureActionSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 const StepUpGrantRowSchema = z.object({

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { VerificationContract } from '@vers/contract-verification';
+import type { VerificationContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createVerificationService } from '../create-verification-service';

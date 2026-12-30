@@ -23,7 +23,7 @@ test('it generates a valid OpenAPI document from the session contract', async ()
   });
 
   const document = await generator.generate(sessionContract, {
-    base: { info: { title: 'contract-session', version: '0.0.0' } },
+    base: { info: { title: 'accounts-contract', version: '0.0.0' } },
   });
 
   const pathCount = Object.keys(document.paths!).length;

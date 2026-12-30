@@ -13,7 +13,7 @@
   "dependencies": {
     "@opentelemetry/api": "catalog:",
     "@orpc/server": "catalog:",
-    "@vers/contract-email": "workspace:*",
+    "@vers/accounts-contract": "workspace:*",
     "@vers/email": "workspace:*",
     "@vers/jobs": "workspace:*",
     "@vers/service-runtime": "workspace:*",

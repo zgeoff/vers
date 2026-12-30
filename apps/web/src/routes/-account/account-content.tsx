@@ -1,4 +1,4 @@
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 import { Heading, Text } from '@vers/design-system';
 import type { ReactElement } from 'react';
 

@@ -2,7 +2,7 @@ import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { isDefinedError, safe } from '@orpc/client';
 import { getRequestIP } from '@tanstack/react-start/server';
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 import invariant from 'tiny-invariant';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';

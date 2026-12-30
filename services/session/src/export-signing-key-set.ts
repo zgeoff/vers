@@ -1,4 +1,4 @@
-import type { SigningKey, SigningKeySet } from '@vers/contract-session';
+import type { SigningKey, SigningKeySet } from '@vers/accounts-contract';
 import type { CryptoKey } from 'jose';
 import * as jose from 'jose';
 import invariant from 'tiny-invariant';

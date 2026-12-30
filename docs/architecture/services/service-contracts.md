@@ -19,13 +19,15 @@ depend on the contract, neither on each other.
 | Package                    | Folder                         | Depended on by                                                      |
 | -------------------------- | ------------------------------ | ------------------------------------------------------------------- |
 | `@vers/contract-<service>` | `contracts/<service>`          | that service, its callers, and any contract that reuses its schemas |
+| `@vers/accounts-contract`  | `libs/accounts-contract`       | the sign-in services, their callers                                 |
 | `@vers/contract-base`      | `libs/contract-base`           | contract packages, the service runtime, and every client            |
 | `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
 
-A `@vers/contract-<service>` package holds one service's API declaration. `@vers/contract-base`
-holds the standard error set, the base route builders every contract shares, the HTTP status of each
-error code, and the RPC link every HTTP client uses. The service runtime (`@vers/service-runtime`)
-holds the Elysia app every service composes.
+A `@vers/contract-<service>` package holds one service's API declaration. `@vers/accounts-contract`
+holds the four of sign-in: users, sessions, verification and email. `@vers/contract-base` holds the
+standard error set, the base route builders every contract shares, the HTTP status of each error
+code, and the RPC link every HTTP client uses. The service runtime (`@vers/service-runtime`) holds
+the Elysia app every service composes.
 
 Why one contract package per service rather than a single `@vers/contracts` with subpath exports:
 
@@ -45,7 +47,7 @@ source.
 
 ```json
 {
-  "name": "@vers/contract-user",
+  "name": "@vers/contract-avatar",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { SecureAction } from '@vers/contract-session';
+import type { SecureAction } from '@vers/accounts-contract';
 import type { DB, PendingTransactions } from '@vers/db';
 import type { Kysely, Selectable } from 'kysely';
 import invariant from 'tiny-invariant';

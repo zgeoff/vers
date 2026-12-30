@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { join } from 'node:path';
-import type { SessionContract } from '@vers/contract-session';
+import type { SessionContract } from '@vers/accounts-contract';
 import { createDB } from '@vers/db';
 import { removeTestDatabase } from '@vers/db/test-support';
 import {

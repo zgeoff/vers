@@ -1,4 +1,4 @@
-import { PasswordSchema, UserEmailSchema } from '@vers/contract-user';
+import { PasswordSchema, UserEmailSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 export const LoginFormSchema = z.object({

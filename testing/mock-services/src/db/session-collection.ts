@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { Collection } from '@msw/data';
 import { createId } from '@paralleldrive/cuid2';
-import { SessionDataSchema } from '@vers/contract-session';
+import { SessionDataSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 
 const SessionRowSchema = SessionDataSchema.extend({

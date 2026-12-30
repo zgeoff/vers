@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { SigningKeySchema } from '../../signing-key-set-schema';
+import { SigningKeySchema } from '../../session/signing-key-set-schema';
 import { createMockSigningKey } from './create-mock-signing-key';
 
 test('it builds a default signing key', () => {

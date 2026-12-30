@@ -1,5 +1,5 @@
 import { isDefinedError, safe } from '@orpc/client';
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 import { readAuthSession } from '../auth/read-auth-session';
 import { userClient } from '../rpc/clients/user-client';
 

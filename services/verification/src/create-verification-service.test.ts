@@ -1,5 +1,5 @@
 import { expect, mock, onTestFinished, spyOn, test } from 'bun:test';
-import type { VerificationContract } from '@vers/contract-verification';
+import type { VerificationContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { waitFor } from '@zgeoff/testing';

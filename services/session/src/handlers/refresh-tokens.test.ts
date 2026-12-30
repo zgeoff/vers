@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import type { SessionContract } from '@vers/contract-session';
-import { ROTATION_GRACE_DURATION } from '@vers/contract-session';
+import type { SessionContract } from '@vers/accounts-contract';
+import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryMetrics } from '@vers/test-utils/bun';

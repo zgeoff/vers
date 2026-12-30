@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2';
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import { createSeed } from '@vers/game-utils';
 import type { Kysely } from 'kysely';

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import type { UserData } from '@vers/contract-user';
+import type { UserData } from '@vers/accounts-contract';
 import { Brand, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 

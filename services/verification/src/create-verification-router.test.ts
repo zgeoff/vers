@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { verificationContract } from '@vers/contract-verification';
+import { verificationContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { collectConformanceCases } from '@vers/test-utils';
 import { createVerificationService } from './create-verification-service';

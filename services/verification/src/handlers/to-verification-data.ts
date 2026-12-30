@@ -1,4 +1,4 @@
-import type { VerificationData } from '@vers/contract-verification';
+import type { VerificationData } from '@vers/accounts-contract';
 import type { Verifications } from '@vers/db';
 import type { Selectable } from 'kysely';
 

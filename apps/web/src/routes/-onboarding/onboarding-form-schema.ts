@@ -1,4 +1,4 @@
-import { NameSchema, UsernameSchema } from '@vers/contract-user';
+import { NameSchema, UsernameSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 import { ConfirmPasswordSchema } from '../../lib/validation/confirm-password-schema';
 

@@ -1,4 +1,4 @@
-import { ROTATION_GRACE_DURATION } from '@vers/contract-session';
+import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { match } from 'ts-pattern';

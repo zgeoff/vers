@@ -90,9 +90,8 @@ react-three-fiber.
 - **Service-to-service (s2s) auth** — services trust no RPC caller, the private mesh included; every
   RPC call carries a short-lived signed token from a registered issuer
   ([s2s tokens](./services/auth.md#service-to-service-tokens)).
-- **Contracts** — each service declares its API in its own `@vers/contract-*` package, oRPC
-  contract-first with Zod schemas owned by the declaring contract
-  ([service contracts](./services/service-contracts.md)).
+- **Contracts** — each service declares its API in a contract package, oRPC contract-first with Zod
+  schemas owned by the declaring contract ([service contracts](./services/service-contracts.md)).
 - **Releases** — contracts are unversioned workspace source packages, and each release leaves
   current apps on their deployed SHA. For the change discipline that keeps consumers and services in
   step, see [service contracts](./services/service-contracts.md#change-discipline).

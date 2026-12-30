@@ -240,13 +240,10 @@
         "@tanstack/react-router": "catalog:",
         "@tanstack/react-router-ssr-query": "catalog:",
         "@tanstack/react-start": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/contract-activity": "workspace:*",
         "@vers/contract-avatar": "workspace:*",
         "@vers/contract-base": "workspace:*",
-        "@vers/contract-email": "workspace:*",
-        "@vers/contract-session": "workspace:*",
-        "@vers/contract-user": "workspace:*",
-        "@vers/contract-verification": "workspace:*",
         "@vers/design-system": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/flags": "workspace:*",
@@ -396,23 +393,6 @@
         "typescript": "catalog:",
       },
     },
-    "contracts/email": {
-      "name": "@vers/contract-email",
-      "version": "0.0.0",
-      "dependencies": {
-        "@orpc/openapi": "catalog:",
-        "@vers/contract-base": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@orpc/zod": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "contracts/keys": {
       "name": "@vers/contract-keys",
       "version": "0.0.0",
@@ -451,8 +431,21 @@
         "typescript": "catalog:",
       },
     },
-    "contracts/session": {
-      "name": "@vers/contract-session",
+    "infra": {
+      "name": "@vers/infra",
+      "dependencies": {
+        "@pulumi/axiom": "file:sdks/axiom",
+        "@pulumi/cloudflare": "catalog:",
+        "@pulumi/github": "catalog:",
+        "@pulumi/neon": "file:sdks/neon",
+        "@pulumi/pulumi": "catalog:",
+      },
+      "devDependencies": {
+        "@types/node": "catalog:",
+      },
+    },
+    "libs/accounts-contract": {
+      "name": "@vers/accounts-contract",
       "version": "0.0.0",
       "dependencies": {
         "@faker-js/faker": "catalog:",
@@ -467,53 +460,6 @@
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
-      },
-    },
-    "contracts/user": {
-      "name": "@vers/contract-user",
-      "version": "0.0.0",
-      "dependencies": {
-        "@orpc/openapi": "catalog:",
-        "@vers/contract-base": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@orpc/zod": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "contracts/verification": {
-      "name": "@vers/contract-verification",
-      "version": "0.0.0",
-      "dependencies": {
-        "@orpc/openapi": "catalog:",
-        "@vers/contract-base": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@orpc/zod": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "infra": {
-      "name": "@vers/infra",
-      "dependencies": {
-        "@pulumi/axiom": "file:sdks/axiom",
-        "@pulumi/cloudflare": "catalog:",
-        "@pulumi/github": "catalog:",
-        "@pulumi/neon": "file:sdks/neon",
-        "@pulumi/pulumi": "catalog:",
-      },
-      "devDependencies": {
-        "@types/node": "catalog:",
       },
     },
     "libs/caller": {
@@ -1191,12 +1137,12 @@
         "@orpc/client": "catalog:",
         "@orpc/contract": "catalog:",
         "@paralleldrive/cuid2": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/content-registry": "workspace:*",
         "@vers/contract-activity": "workspace:*",
         "@vers/contract-avatar": "workspace:*",
         "@vers/contract-base": "workspace:*",
         "@vers/contract-keys": "workspace:*",
-        "@vers/contract-user": "workspace:*",
         "@vers/db": "workspace:*",
         "@vers/game-utils": "workspace:*",
         "@vers/idle-core": "workspace:*",
@@ -1582,7 +1528,7 @@
       "dependencies": {
         "@opentelemetry/api": "catalog:",
         "@orpc/server": "catalog:",
-        "@vers/contract-email": "workspace:*",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/email": "workspace:*",
         "@vers/jobs": "workspace:*",
         "@vers/service-runtime": "workspace:*",
@@ -1757,7 +1703,7 @@
         "@opentelemetry/api": "catalog:",
         "@orpc/server": "catalog:",
         "@paralleldrive/cuid2": "catalog:",
-        "@vers/contract-session": "workspace:*",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/db": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "jose": "catalog:",
@@ -1785,7 +1731,7 @@
       "dependencies": {
         "@orpc/server": "catalog:",
         "@paralleldrive/cuid2": "catalog:",
-        "@vers/contract-user": "workspace:*",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/db": "workspace:*",
         "@vers/game-utils": "workspace:*",
         "@vers/service-runtime": "workspace:*",
@@ -1811,7 +1757,7 @@
         "@epic-web/totp": "catalog:",
         "@orpc/server": "catalog:",
         "@paralleldrive/cuid2": "catalog:",
-        "@vers/contract-verification": "workspace:*",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/db": "workspace:*",
         "@vers/service-runtime": "workspace:*",
         "kysely": "catalog:",
@@ -1942,9 +1888,9 @@
         "@orpc/client": "catalog:",
         "@orpc/contract": "catalog:",
         "@paralleldrive/cuid2": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/contract-activity": "workspace:*",
         "@vers/contract-base": "workspace:*",
-        "@vers/contract-session": "workspace:*",
         "@vers/db": "workspace:*",
         "@vers/game-utils": "workspace:*",
         "@vers/idle-client": "workspace:*",
@@ -1983,16 +1929,13 @@
         "@orpc/client": "catalog:",
         "@orpc/server": "catalog:",
         "@paralleldrive/cuid2": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/client-test-utils": "workspace:*",
         "@vers/contract-activity": "workspace:*",
         "@vers/contract-avatar": "workspace:*",
         "@vers/contract-base": "workspace:*",
-        "@vers/contract-email": "workspace:*",
         "@vers/contract-keys": "workspace:*",
         "@vers/contract-replay": "workspace:*",
-        "@vers/contract-session": "workspace:*",
-        "@vers/contract-user": "workspace:*",
-        "@vers/contract-verification": "workspace:*",
         "@vers/idle-core": "workspace:*",
         "@vers/roll-crypto": "workspace:*",
         "@vers/service-auth": "workspace:*",
@@ -3566,6 +3509,8 @@
 
     "@ver0/deep-equal": ["@ver0/deep-equal@2.0.1", "", {}, "sha512-JVSbDwzKASqorJum+ATnnZNIkni4K4G3aeJDsTgEhHcm0CiCwAVaLbhFByeNAir1HExEWjHxhIXVR+d8ZzeJGw=="],
 
+    "@vers/accounts-contract": ["@vers/accounts-contract@workspace:libs/accounts-contract"],
+
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
@@ -3588,17 +3533,9 @@
 
     "@vers/contract-base": ["@vers/contract-base@workspace:libs/contract-base"],
 
-    "@vers/contract-email": ["@vers/contract-email@workspace:contracts/email"],
-
     "@vers/contract-keys": ["@vers/contract-keys@workspace:contracts/keys"],
 
     "@vers/contract-replay": ["@vers/contract-replay@workspace:contracts/replay"],
-
-    "@vers/contract-session": ["@vers/contract-session@workspace:contracts/session"],
-
-    "@vers/contract-user": ["@vers/contract-user@workspace:contracts/user"],
-
-    "@vers/contract-verification": ["@vers/contract-verification@workspace:contracts/verification"],
 
     "@vers/core-simulator": ["@vers/core-simulator@workspace:testing/core-simulator"],
 

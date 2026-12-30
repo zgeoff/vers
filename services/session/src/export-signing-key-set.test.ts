@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { toJSONWebKeySet } from '@vers/contract-session';
+import { toJSONWebKeySet } from '@vers/accounts-contract';
 import * as jose from 'jose';
 import invariant from 'tiny-invariant';
 import { exportSigningKeySet } from './export-signing-key-set';
