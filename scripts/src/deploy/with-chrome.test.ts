@@ -6,9 +6,7 @@ import { createStubChrome } from '../test-utils/create-stub-chrome';
 import { withChrome } from './with-chrome';
 
 test('it kills a Chrome whose launch never opens a debug port', async () => {
-  const chromePath = await createStubChrome(
-    'echo $$ > "$0.part"\nmv "$0.part" "$(dirname "$0")/pid"\nexec sleep 30',
-  );
+  const chromePath = await createStubChrome('exec sleep 30');
 
   const launch = withChrome(
     {
