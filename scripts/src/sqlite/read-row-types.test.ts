@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { gameShape } from '@vers/game-tables';
+import { gameShape } from '@vers/play/tables';
 import type { FileShape } from '@vers/sqlite';
 import { readRowTypes } from './read-row-types';
 

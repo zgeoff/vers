@@ -1,6 +1,6 @@
-import { featuresShape } from '@vers/features-tables';
-import { gameShape } from '@vers/game-tables';
-import { saveShape } from '@vers/save-tables';
+import { featuresShape } from '@vers/feature/tables';
+import { saveShape } from '@vers/local-game/tables';
+import { gameShape } from '@vers/play/tables';
 import { openFile } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 

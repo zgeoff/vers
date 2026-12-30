@@ -13,7 +13,6 @@
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/device": "workspace:*",
-    "@vers/device-disk": "workspace:*",
     "@vers/replay": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/scripts": "workspace:*"

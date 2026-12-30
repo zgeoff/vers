@@ -22,7 +22,6 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/chain": "workspace:*",
-    "@vers/game-tables": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rolls": "workspace:*",
     "@vers/rules": "workspace:*",

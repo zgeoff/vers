@@ -250,17 +250,17 @@ test.each([
     'testing/wall-fixture/src/private-types.d.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "export { fixture } from '@vers/effect-bleeding/conditional';",
     'modules/effect-bleeding/src/examples.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "export { fixture } from '@vers/test-utils';",
     'testing/test-utils/src/index.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "export { fixture } from '@vers/wall-fixture';",
     'testing/wall-fixture/src/index.ts',
   ],
@@ -275,7 +275,7 @@ test.each([
     'testing/wall-fixture/src/index.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "export { fixture } from '../../../testing/wall-fixture/src/private';",
     'testing/wall-fixture/src/private.ts',
   ],
@@ -286,7 +286,7 @@ test.each([
     'testing/wall-fixture/src/index.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "import { fixture } from '@vers/effect-bleeding/examples'; export { fixture };",
     'modules/effect-bleeding/src/examples.ts',
   ],
@@ -306,12 +306,12 @@ test.each([
     'modules/effect-bleeding/src/examples.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "export { openBunEngine } from '@vers/sqlite-test/bun';",
     'testing/sqlite-test/src/bun.ts',
   ],
   [
-    'apps/workshop/src/main.ts',
+    'apps/workshop-cli/src/main.ts',
     "export { openBrowserFiles } from '@vers/sqlite-test/browser';",
     'testing/sqlite-test/src/browser.ts',
   ],
@@ -386,7 +386,7 @@ test.each([
     'testing/test-utils/src/index.ts',
   ],
   [
-    'apps/workshop/src/main.test.ts',
+    'apps/workshop-cli/src/main.test.ts',
     '@vers/sqlite-test/bun',
     'openBunEngine',
     'testing/sqlite-test/src/bun.ts',

@@ -1,5 +1,5 @@
 import type { Engine } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-test/bun';
+import { openBunEngine } from '@vers/sqlite-bun';
 
 export function openLedgerEngine(path = ':memory:'): Engine {
   const engine = openBunEngine(path);

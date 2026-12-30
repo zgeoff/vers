@@ -1,12 +1,12 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { unbuilt, unbuiltGame } from '@vers/caller';
 import { sumFigures } from '@vers/report';
-import { openTestFile } from '@vers/sqlite-test';
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
 import { createReportReader } from './create-report-reader';
 import { listFeature } from './list-feature';
 import { startFeatures } from './start-features';
+import { openTestFile } from './test-utils/open-test-file';
 import type { FeatureCalls } from './types';
 
 function setupTest() {

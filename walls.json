@@ -6,11 +6,13 @@
     "modules/fight",
     "modules/item",
     "modules/ledger",
+    "modules/local-game",
     "modules/play",
     "modules/rolls",
     "modules/rules",
     "modules/sqlite",
-    "modules/stats"
+    "modules/stats",
+    "modules/workshop"
   ],
   "old": [
     "contracts",

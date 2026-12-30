@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./tables": "./src/tables/index.ts"
   },
   "scripts": {
     "trial": "bun src/test-utils/trial.ts",
@@ -13,7 +14,6 @@
     "@opentelemetry/api": "catalog:",
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
-    "@vers/game-tables": "workspace:*",
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/report": "workspace:*",
@@ -25,7 +25,8 @@
     "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vers/sqlite-test": "workspace:*",
+    "@vers/sqlite-browser": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "fast-check": "catalog:",

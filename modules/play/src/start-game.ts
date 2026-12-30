@@ -1,5 +1,4 @@
 import { openLink, unbuilt } from '@vers/caller';
-import type { PlayTables } from '@vers/game-tables/play';
 import { createQueries } from '@vers/sqlite';
 import { statNames } from '@vers/stats/names';
 import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
@@ -13,6 +12,7 @@ import { startPaymentMetrics } from './payment/record-payment';
 import { startSettler } from './payment/start-settler';
 import { readGoods, readRewards } from './read-rewards';
 import { createPlayReports } from './reports/create-play-reports';
+import type { PlayTables } from './tables/play.generated';
 import type { AddVersion, GameParts, Player, PlayerCalls, RunningGame } from './types';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';

@@ -1,10 +1,10 @@
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
 import type { Engine, SQLiteFile } from '@vers/sqlite';
 import { decideBatch } from '../decisions/decide-batch';
 import type { State } from '../decisions/types';
 import { checkStoredBatch, seedLedger } from './check-stored-batch';
 import { createTrialLedger } from './create-trial-ledger';
+import { ledgerShape } from './ledger-shape';
 import { registerLedgerCases } from './register-ledger-cases';
 
 export async function runStoredCases(open: () => Engine) {
@@ -81,7 +81,7 @@ export async function runStoredCases(open: () => Engine) {
 }
 
 function openGame(engine: Engine) {
-  const opened = openFile(engine, gameShape);
+  const opened = openFile(engine, ledgerShape);
 
   if (opened.kind !== 'opened') {
     throw new Error(opened.kind);
@@ -190,7 +190,7 @@ async function checkRestore(file: SQLiteFile, engine: Engine) {
   }
 
   file.run(() => {
-    gameShape.onRestore(engine.all);
+    ledgerShape.onRestore(engine.all);
   });
 
   const restored = await market.readHold('listing');

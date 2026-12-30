@@ -14,8 +14,7 @@ if (!build.success || !worker) {
   throw new AggregateError(build.logs, 'Ledger trial build failed');
 }
 
-const fixture = Bun.resolveSync('@vers/sqlite-test/browser', import.meta.dir);
-const adapter = Bun.resolveSync('@vers/sqlite-browser', dirname(fixture));
+const adapter = Bun.resolveSync('@vers/sqlite-browser', import.meta.dir);
 const wasm = join(dirname(adapter), '../node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm');
 
 const headers = {

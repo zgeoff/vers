@@ -1,11 +1,11 @@
 import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
 import { oc } from '@orpc/contract';
 import { NoReplyError, unbuilt } from '@vers/caller';
-import { openTestFile } from '@vers/sqlite-test';
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
 import { createFeatureRouter } from './create-feature-router';
 import { listFeature } from './list-feature';
+import { openTestFile } from './test-utils/open-test-file';
 import type { Feature, FeatureDeps } from './types';
 
 function setupTest(fault?: 'output' | 'no-reply' | 'refused') {

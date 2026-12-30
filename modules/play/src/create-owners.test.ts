@@ -1,10 +1,10 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { unbuilt } from '@vers/caller';
-import { gameShape } from '@vers/game-tables';
 import { ReplacedError, createQueries, openFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-test/bun';
+import { openBunEngine } from '@vers/sqlite-bun';
 import { createOwners } from './create-owners';
+import { gameShape } from './tables';
 import { seedNumber } from './test-utils/seed-number';
 
 async function setupTest() {

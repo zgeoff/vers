@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { unbuilt } from '@vers/caller';
-import { gameShape } from '@vers/game-tables';
 import { startGame } from '@vers/play';
 import type { GameParts, RulesSource } from '@vers/play';
+import { gameShape } from '@vers/play/tables';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { buildChains, buildContent, playChains } from '@vers/rules/fixtures';
 import { openFile } from '@vers/sqlite';

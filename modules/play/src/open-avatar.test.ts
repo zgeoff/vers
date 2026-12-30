@@ -4,14 +4,14 @@ import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildEntry } from '@vers/chain';
-import { gameShape } from '@vers/game-tables';
 import { openFile } from '@vers/sqlite';
 import type { Tx } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-test/bun';
+import { openBunEngine } from '@vers/sqlite-bun';
 import { createAvatar } from './create-avatar';
 import { deliver } from './deliver';
 import { createSignInNumber, openAvatar, readWriter, takeDevice } from './open-avatar';
 import { play } from './storage/play';
+import { gameShape } from './tables';
 
 function setupTest() {
   const folder = mkdtempSync(join(tmpdir(), 'vers-takeover-'));

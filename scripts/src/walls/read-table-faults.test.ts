@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { gameShape } from '@vers/game-tables';
+import { gameShape } from '@vers/play/tables';
 import { readTableFaults } from './read-table-faults';
 
 test('it checks migrated names in SQLite and leaves process alone', () => {

@@ -1,5 +1,5 @@
 import { startFeatures } from '@vers/feature';
-import { featuresShape } from '@vers/features-tables';
+import { featuresShape } from '@vers/feature/tables';
 import { createFeaturesLink, createGameCalls, openGamePeer, systemClock } from '@vers/link-worker';
 import type { CallsToGame } from '@vers/play/contract';
 import type { BrowserFiles } from '@vers/sqlite-browser';

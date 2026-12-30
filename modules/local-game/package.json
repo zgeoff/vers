@@ -1,0 +1,27 @@
+{
+  "name": "@vers/local-game",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tables": "./src/tables/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@vers/caller": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/rolls": "workspace:*",
+    "@vers/sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/keys": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:"
+  }
+}
