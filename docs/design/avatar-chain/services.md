@@ -34,7 +34,7 @@ accounts services. Devices can't reach the replay or keys service at all.
 // services/game, in main.ts. Every service has this shape, and only main.ts builds adapters
 const settings = readGameSettings(environment);
 // → { kind: 'settings', … } | { kind: 'refused', field: 'REPLAY_URL', message: 'is not a URL' }
-const adapters = { file, replay, signer, keys };
+const adapters = { file, replay, signer, sessions, keys };
 const game = await startGame({ ...adapters, limits, dayLimitMs, random, clock: systemClock });
 const service = await serve(game.calls); // adapters/service-http: listens, and checks who is calling
 
@@ -44,6 +44,7 @@ interface GameParts {
   readonly replay: Replay & { readonly fightsAtOnce: number };
   readonly signer: Pick<LedgerPorts, 'isSigned'>; // whether accounts signed a yes
   readonly keys: LootKeys;
+  readonly sessions: Sessions; // asks accounts whether a session is live. The local game's always is
   readonly limits: FeatureLimits; // of every feature in this build
   readonly dayLimitMs: number | null; // the most play that an account can save up. Null: no limit
   readonly random: (byteCount: number) => Uint8Array; // the platform's own, for new IDs and map seeds
@@ -170,8 +171,9 @@ interface OwnerTransaction {
 
 **Starting:**
 
-- A service starts in named steps: settings, telemetry, its file, its loops, its listener. When a
-  step fails, it stops the steps before it in reverse, logs which one failed, and exits with code 1.
+- Start each service in named steps, in this order. Load settings, start telemetry, open its file,
+  start its loops and start its listener. If a step fails, stop the completed steps in reverse
+  order, log which step failed and exit with code 1.
 - A service never waits for another to start. Its health call reports on itself alone.
 
 **Stopping:**
@@ -221,14 +223,14 @@ interface OwnerTransaction {
 
 Play on the device never stops, for as long as [the day's limit](./delivery.md#constraints) allows.
 
-| Down       | What waits                                                                    | What still works                                   | How it catches up                                       |
-| ---------- | ----------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
-| `game`     | Delivery, loot, crafting, reveals, a new yes and every payment                | Fights on revealed nodes, sign-in, reading a quest | Devices send unsent play, and features read on          |
-| `replay`   | XP, loot and reports                                                          | Delivery, sales, crafting                          | The settler tries each avatar again                     |
-| `keys`     | The same, and crafting and reveals                                            | Delivery, sales                                    | The same                                                |
-| `features` | Quests, the market and guilds                                                 | Fights, delivery, pay                              | Each feature reads on from its last report              |
-| `accounts` | Sign-in, a takeover, a new yes, and every call once the player token runs out | Everything else, for up to 5 minutes               | Devices ask for a token again, then send what they hold |
-| `web`      | Every call of a device, and a first visit                                     | Fights, in an open game or one the browser kept    | Devices send unsent play                                |
+| Down       | What waits                                                                    | What still works                                                  | How it catches up                                       |
+| ---------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| `game`     | Delivery, loot, crafting, reveals and every payment                           | Fights on revealed nodes, sign-in, signing a yes, reading a quest | Devices send unsent play, and features read on          |
+| `replay`   | XP, loot and reports                                                          | Delivery, sales, crafting                                         | The settler tries each avatar again                     |
+| `keys`     | The same, and crafting and reveals                                            | Delivery, sales                                                   | The same                                                |
+| `features` | Quests, the market and guilds                                                 | Fights, delivery, pay                                             | Each feature reads on from its last report              |
+| `accounts` | Sign-in, a takeover, a new yes, and every call once the player token runs out | Everything else, for up to 5 minutes                              | Devices ask for a token again, then send what they hold |
+| `web`      | Every call of a device, and a first visit                                     | Fights, in an open game or one the browser kept                   | Devices send unsent play                                |
 
 - A screen says which part waits, and never shows an empty list in its place.
 - A feature that throws is logged and tried again, and stops no other. One that never returns stops

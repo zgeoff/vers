@@ -62,8 +62,8 @@ bun verify simulator blast --minutes 5
 | `sign-out`                                    | The same as a player, losing unsent play included                                         |
 | `keep-backup`, `restore-backup`               | Copies the services' files, and later puts the copies back                                |
 
-- A command that isn't built yet refuses, says so and changes nothing. Default to the laptop when
-  `--device` is omitted.
+- Reject an unimplemented command with a message and leave the state untouched. Default to the
+  laptop when `--device` is omitted.
 - Parse `--world offline` in vers before Wringer's `up`, which takes only `restart`. Reject it on
   other targets. Pass the choice through the supervisor environment to the launch plan. New runs
   default to online. Check an explicit choice against `GET /steps` before reporting success. On a
@@ -264,7 +264,13 @@ For independent runs with the same failure probability, zero failures in 9,000 p
 95% upper bound at about 1 in 3,000. Time a run in the first world. If 9,000 runs take more than 2
 hours, split them across jobs. Start the count again after any new commit on the branch.
 
-A failed nightly run alerts through the existing `main.yml` path.
+A failed nightly run alerts through the existing `main.yml` path, and an agent files the bug.
+
+The nightly job also plays the blast's steps for 30 minutes against the services as real processes,
+on real files. It ends a service part-way through a step, starts another, and checks the same rules.
+
+End each run by starting a fight, when a legal start exists. It must be delivered and paid, and the
+settler's queue must empty by its own retries, before anything forces it with `settle`.
 
 Keep one small patch per core guard, such as the check that the last settled entry hasn't moved, the
 check that a history is live, or a batch key. Name the test that detects the removal. If two guards
@@ -314,7 +320,7 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 ## Decisions
 
 - **`bun verify` drives the core, and there is no second CLI for it.**
-- **Confidence comes from attacking the core while it's built and after.**
+- **Exercise the core during the rebuild and again after it is complete.**
 
 ## Designer's calls and assumptions
 

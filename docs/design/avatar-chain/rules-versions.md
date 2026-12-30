@@ -259,8 +259,8 @@ version that went live, and its author pulls the content and publishes again. A 
 
 **The play format:**
 
-- `modules/rules` holds `PLAY_FORMAT`, a whole number. Raise it in each PR that changes what stored
-  play means: a core's or a record's `shape`, an entry, a hash or a roll.
+- Raise the `PLAY_FORMAT` integer in `modules/rules` in each PR that changes what a stored core or
+  record `shape`, entry, hash or roll means.
 - A file reads its own `shape` alone.
 - A raised number [wipes every avatar](./switch.md#wiping-saved-avatars), online and on every
   device. Only a version whose `play_format` is the game's own number takes play, so the wipe ends
@@ -334,7 +334,7 @@ the recording in every runtime below.
   one stored file.
 - **The rules must run on any JavaScript engine,** because the game isn't bound to a browser.
 - **No file or contract reads an old shape** until the owner says that saved avatars matter.
-- **An update keeps the old rules, never the old build.** The new build finishes the open fight.
+- **The new build finishes the open fight with the rules version that started it.**
 
 ## Designer's calls and assumptions
 

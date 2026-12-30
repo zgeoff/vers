@@ -88,12 +88,24 @@ name.
 
 ### The web service's two routes
 
-```ts
-// apps/web. The device's side calls these. They come before the forwarder, because they open the cookie
-POST / api / accounts / readToken; // { use }
-POST / api / accounts / signYes; // { by, feature, key, moves }
+The device's side calls these. They come before the forwarder, because they open the cookie.
+
+```http
+POST /api/accounts/readToken?use=play
+Cookie: <the session's>
+
+200 { "kind": "token", "token": "eyJ…", "accountID": "…", "expiresAtMs": 1790000300000 }
+200 { "kind": "signed-out" }
+
+POST /api/accounts/signYes
+Cookie: <the session's>
+{ "by": "…", "feature": "shop", "key": "…", "moves": [ … ] }
+
+200 { "kind": "signed", "consent": { … } }
+200 { "kind": "signed-out" }
 ```
 
+- `use` is one `TokenUse`. `readToken` takes no body.
 - The web service opens the sealed cookie, renews nothing and writes no cookie. A background request
   therefore can't sign a player out or put an old session back.
 - The accounts service checks for a verified, unexpired session. The refresh token must be the
@@ -101,7 +113,7 @@ POST / api / accounts / signYes; // { by, feature, key, moves }
   nothing.
 - Refuse a request with a cookie whose `Origin` isn't the page's address, with 403.
 - Answer with `Cache-Control: no-store`.
-- Limit the body before reading it: 1 KiB for `readToken`, and 128 KiB for `signYes`.
+- Before reading a body, refuse one over 128 KiB for `signYes`, and any at all for `readToken`.
 - The web service refuses to start without the accounts service's address.
 
 ### A yes
@@ -204,8 +216,8 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 
 **Passwords and sign-out:**
 
-- Each account has a password version, which a reset or a change raises. The password check answers
-  the account that it checked and that version, and sign-in uses that account alone.
+- Raise the account's password version on every reset or change. Return the account and its password
+  version from the password check. Sign in only to the account the check returned.
 - `createSession` reads the version in its own transaction and refuses an old one. A sign-in that
   checked the old password just before a reset can therefore never outlive the reset.
 - Upgrading an old bcrypt hash writes only over the hash that it checked.
@@ -219,8 +231,8 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 - After the game's file is restored, start the game at least 10 minutes after it stopped, so that no
   old yes still works.
 
-**Metrics:** count sign-ins, wrong passwords, wrong codes, yeses and refused origins. Count each
-email by how it ended, and alert when one is dropped.
+Count sign-ins, wrong passwords, wrong codes, yeses and refused origins. Count emails by outcome and
+alert when one is dropped.
 
 ## Attacks
 
@@ -260,19 +272,20 @@ Move every test of the original four services with its code. Add these:
 
 ## Decisions
 
-- **Sign-in is the original, kept.** Only the list in this doc changes it.
+- **Keep the original sign-in except for the changes in this design.**
 - **The three keys exist.** The owner names the app and the secret when each one is created.
 
 ## Designer's calls and assumptions
 
-- **The game checks whose avatar it is.** It already knows, so a yes needs no call from the accounts
-  service to the game.
+- **The game checks avatar ownership against its own records.** The accounts service can sign a yes
+  without calling the game.
 - **One file for accounts, and no hosted database.** Without it, sign-in alone would keep vers on
   Postgres.
-- **The browser returns to a local address, not a `vers://` link.** A link must be registered when
-  the app is installed, and some Linux packages need extra help.
-- **Assumes `Bun.secrets` works in a compiled program.** Nobody has tried it. Where a system has no
-  keychain, the app keeps the session in memory, and says so.
+- **Return the browser to a local address.** A `vers://` link would require registration during
+  installation and extra setup for some Linux packages.
+- **Assumes `Bun.secrets` works in a compiled program.** Save and read one secret in the first
+  desktop build, on each system. Where that fails, or a system has no keychain, the app keeps the
+  session in memory, and says so.
 
 ## Accepted risks
 

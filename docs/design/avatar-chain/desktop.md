@@ -58,12 +58,12 @@ mountGame({ device: connectOverLines(program), features, address });
 - When the window ends, the program's input closes, and it exits.
 - When the page reloads during a fight, it connects again, and the fight goes on.
 
-**Signing in:** the program
-[signs in through the system's browser](./accounts.md#signing-in-from-the-desktop-app). The window
-asks it to sign in or to sign a yes, and gets no session and no token.
+Have the program
+[sign in through the system's browser](./accounts.md#signing-in-from-the-desktop-app). The window
+can ask the program to sign in or sign a yes. Keep the session and tokens in the program.
 
-**What the window may do:** only the game's bundled page can talk to the program. Every outside link
-opens in the system's browser.
+Let only the game's bundled page talk to the program. Open every external link in the system's
+browser.
 
 ### Updates
 
@@ -81,8 +81,9 @@ opens in the system's browser.
 
 ## Tests
 
-- Before the rest of the app exists, prove the line itself: a window that starts the program, plays
-  a fight, reloads in the middle and shows the saved play.
+- Before building the rest of the app, test the connection between the window and the Bun program.
+  Start the program from the window, reload the window mid-fight and check that it shows the saved
+  play.
 - Run the device's shared cases against the compiled program, over its input and output, in
   `bun test`. They need no window.
 - Run the browser's journey tests in the app, unchanged.
@@ -99,11 +100,11 @@ opens in the system's browser.
 
 ## Designer's calls and assumptions
 
-- **A Bun program, and not Tauri's own storage plugins.** The store plugin saves after a delay, and
-  the SQL plugin can't answer at once.
-- **A trial passed.** A compiled Bun program with SQLite in a worker took 300 saves over lines of
-  JSON in 3.8 ms at the median. A 2 MB message arrived whole. After a forced kill, all 301 rows were
-  there.
+- **Use the Bun program for storage.** Tauri's store plugin saves after a delay, and its SQL plugin
+  can't answer at once.
+- In a trial, a compiled Bun program with SQLite in a worker handled 300 saves over lines of JSON
+  with a median save time of 3.8 ms. A 2 MB message arrived intact. All 301 rows survived a forced
+  kill.
 - **Assumes that frames are smooth through the shell plugin.** Play a recorded fight through it
   first, and reload the page in the middle. If frames stutter or lines arrive broken, send them
   through a [Tauri channel](https://v2.tauri.app/develop/calling-frontend/). If a reload loses the

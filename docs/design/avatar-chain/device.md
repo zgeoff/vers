@@ -396,8 +396,8 @@ Three things can still differ, and each is settled:
 **Opening the game with no connection:**
 
 - The game's page holds no player's data. It fills itself from the store.
-- [The web app](./web-app.md#updates) says how the page and its scripts are saved, and when the game
-  says "ready offline".
+- See [how to save the page and its scripts](./web-app.md#updates) and
+  [when to show "ready offline"](./web-app.md#downloads-and-ready-offline).
 
 **The package:**
 
@@ -485,5 +485,5 @@ replies of the earlier one, even after switching back to the same avatar.
 ## Out of scope
 
 - A phone app.
-- Plans that change gear or pause between stages. They add fields to `Plan`.
+- Plans that change gear.
 - [How worn gear reaches the device](./avatar-build.md).

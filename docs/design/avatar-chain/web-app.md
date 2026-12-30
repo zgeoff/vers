@@ -54,6 +54,8 @@ list therefore opens with no connection, and without SQLite.
 | Signed out  | The local avatars, and sign in                                                                 |
 | Signed in   | Both kinds. With no connection, an account avatar that was never opened here says it needs one |
 
+A first visit needs a connection. After it, the list opens without one.
+
 One form [makes an avatar of any kind](./avatars.md#constraints). Signing out never touches a local
 avatar.
 
@@ -111,6 +113,10 @@ Show the progress, the drops and the kills of the time away, once.
 - Take XP and kills from the fight's pay. Show them as waiting until the game has paid, and show no
   drop before then. Then read [the rewards](./delivery.md#what-the-device-reads) and match them by
   entry ID.
+- After a restore, count the paid fights of each unseen summary again from the rewards. A fight that
+  is no longer paid waits until it's paid again or lost. A summary that the player has seen never
+  comes back. When a read of the rewards answers `restart`, or the session changes, start that read
+  again.
 - Say when a fight waits to be sent, and when it waits to be checked. When the avatar is held, say
   that the fight is being checked.
 
@@ -127,7 +133,10 @@ Show the progress, the drops and the kills of the time away, once.
 - The new build opens the same save, finishes an open fight with
   [the rules file that it started on](./rules-versions.md#constraints), and starts the next on the
   newest.
-- A page that meets a save from a newer build changes nothing, and says to reload.
+- A page that meets a save from a newer build changes nothing, and says to connect and reload.
+- A navigation asks the server first, and uses the saved page after 5 seconds with no answer. A late
+  answer is dropped. A page and its workers get files from the set of their own build alone. The
+  service worker never saves an answer from `/api/`.
 
 ### Downloads, and "ready offline"
 
@@ -150,7 +159,8 @@ Show the progress, the drops and the kills of the time away, once.
 - **The journey.** Sign in, make an avatar, wear a sword, fight, sell a drop, close the browser and
   find it all there. Repeat it with a completely offline avatar and the network off.
 - The game client's bundle has no device, fight rules, server code or router in it.
-- The page's policy blocks an inline script, and a rules file whose hash is wrong.
+- The page's policy blocks an inline script, and the device's worker refuses a rules file whose hash
+  is wrong.
 - Two tabs, a shared worker that dies, and a browser with no shared workers.
 - Move the original browser cases with their screens.
 
@@ -162,9 +172,8 @@ Show the progress, the drops and the kills of the time away, once.
 
 ## Designer's calls and assumptions
 
-- **A build of its own, and not one of TanStack Start's modes.** Its SPA mode prerenders one shell
-  for the whole app, and `ssr: false` still draws the shell on the server with a fresh security
-  code.
+- **Build `/play` separately.** TanStack Start's SPA mode prerenders one shell for the whole app,
+  and `ssr: false` still renders the shell on the server with a fresh security code.
 - **Assumes that the new build can finish the old fight.** The first test proves it before the rest
   is built. If it can't, the old build has to finish the fight before the new one opens.
 - **Assumes that the worker's policy lets it load a rules file.** If a browser blocks it, serve the

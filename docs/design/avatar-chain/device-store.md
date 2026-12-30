@@ -352,9 +352,8 @@ the write and a second opening before settlement.
 
 ## Tests
 
-One shared suite holds these promises, and every adapter passes it. It runs on memory and on
-`sqlite-bun` in `bun test`, and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It
-covers:
+Run the same suite against every adapter. Use `bun test` for the in-memory and `sqlite-bun`
+adapters, and Playwright with real IndexedDB in Chromium, Firefox and WebKit. Cover the cases below.
 
 - a throw after the first put, which undoes the whole write;
 - each answer of each write, with an old point, an ended history and a sign-out under way;

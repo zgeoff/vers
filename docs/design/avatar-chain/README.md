@@ -1,9 +1,9 @@
 # The design of vers
 
-These docs describe the game as it will be when the rebuild ends. Start with
-[how vers fits together](./architecture.md), and follow it wherever the designs disagree.
-[The build plan](https://github.com/zgeoff/vers/issues/1921) has the steps in order, and says which
-one builds each part.
+Start with [how vers fits together](./architecture.md) for the design of the finished game, and
+follow that page wherever the designs disagree. Use
+[the build plan](https://github.com/zgeoff/vers/issues/1921) to find which step builds each part and
+in what order.
 
 | Doc                                                    | Read it to build                                                        |
 | ------------------------------------------------------ | ----------------------------------------------------------------------- |
@@ -44,5 +44,5 @@ one builds each part.
 | [What each test proves](./tests.md)                    | Core tests, the old play situations and test time limits                |
 | [Move the live game over](./switch.md)                 | The copy of the accounts, the switch, and each wipe of avatars          |
 
-Correct a design in the same pull request when the build proves it wrong.
-[The lead decides](./architecture.md#who-decides) a change to a contract.
+If you find a design error while building, correct it in the same pull request. Ask
+[the technical lead](./architecture.md#who-decides) to decide on a contract change.

@@ -24,8 +24,8 @@ state.
 
 ## The shape
 
-Code in a layer imports only from the layers below it. Two parts of one layer, and a client and a
-server, reach each other only through a contract.
+Each layer builds on the ones below it, and a client reaches a server only through a contract.
+[The import rules](./walls.md#import-rules) say exactly who may import what.
 
 ```text
 what people open   apps/web     apps/desktop
@@ -360,7 +360,9 @@ owner decides:
   - `device-browser` and `device-desktop` each fill several ports of one module.
   - vers has no release tool, because it publishes nothing and each push to `main` deploys.
 - **Assumes one file can sustain the service's load.** The Fly trials measured individual write
-  times. Sustained service throughput remains unknown.
+  times. Before the switch, run steady play, a catch-up and trading together on the real machine,
+  and measure each save and the wait for pay. When it can't keep up, bring the numbers to the lead
+  before going on.
 
 ## Accepted risks
 

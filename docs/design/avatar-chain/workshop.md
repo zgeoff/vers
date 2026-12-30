@@ -425,7 +425,7 @@ workshop command may touch a player.
 
 ## Decisions
 
-- **The workshop is a core with two apps on it,** a CLI and a page.
+- **The workshop CLI and page call the same core.**
 - **Impossible builds are allowed, and so is a check on unreleased rules.**
 - **A publish checks on what players have. Agents publish freely** while the owner is still playing
   with it.

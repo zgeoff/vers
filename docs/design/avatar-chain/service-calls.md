@@ -14,7 +14,7 @@ port, and one small typed client fills it.
 | `shop-contract`, and one per feature | That feature's screen                                                      | `device-http`                    |
 | `replay-contract`, `keys-contract`   | The game                                                                   | `replay-http`, `keys-http`       |
 | `accounts-contract`                  | The web service, and the game for `readSession`                            | `accounts-http`                  |
-| `workshop-contract`                  | [The workshop's](./workshop.md) CLI and page                               | None. It runs in one process     |
+| `workshop-contract`                  | [The workshop's](./workshop.md) CLI and page                               | None. Each app runs the router   |
 | `ledger-contract`                    | Nobody. It holds the item, the moves and the answers, and others import it | None                             |
 
 A CLI needs no client of its own, because its commands are generated from the contract. Two things

@@ -1,7 +1,7 @@
 # The avatar's rules
 
-The rules for what each kind of entry does to an avatar are in one pure package, `modules/rules`.
-The first version has two kinds, `open-stage` and `close-stage`: they start a fight and end it.
+The rules for what each kind of entry does to an avatar are in one pure package, `modules/rules`. In
+the first version, use `open-stage` to start a fight and `close-stage` to end it.
 [The formats](./formats.md) define an entry, a step and a fact. [The engine](./engine.md) owns the
 stage that a rule plays.
 
@@ -154,6 +154,7 @@ type RefusalReason =
   | 'unknown-activity'
   | 'not-revealed'
   | 'not-reachable'
+  | 'run-at-break' // a start while a run waits, or a next stage while none does
   | 'build-differs' // compare build and condition as canonical JSON, including array order
   | 'stage-not-open' // no open stage or the wrong stageID
   | 'stage-version-differs'
@@ -190,6 +191,32 @@ interface ActivityPolicy {
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
 }
 ```
+
+#### A run of several stages
+
+```ts
+// content: ActivityPolicy gains stages, 1 by default. Each stage has its own encounter
+// modules/rules: two more members of OpenStageTap['run'], and one more entry
+type NextStage = { readonly kind: 'next' }; // opens the stage that the break waits for
+type EndRunBody = Record<string, never>; // the entry 'end-run'. The player gives the run up at a break
+
+// in AvatarCore. Null when no run is at a break
+type RunBreak = {
+  readonly activityID: string;
+  readonly nodeID: string;
+  readonly nextStage: number;
+} | null;
+
+// in Plan: whether the loop opens the next stage by itself, or waits for a tap
+type AtBreak = 'go-on' | 'wait';
+```
+
+- Winning a stage that isn't the last writes the break in its close, and pays that stage.
+- The break is in the core, so it survives a restart and a change of device. A choice of gear at a
+  break counts from the next stage. The next stage starts with full life.
+- Losing or leaving a stage ends the run, and so does `end-run`, which pays nothing. The next start
+  begins at stage one.
+- While a break waits, `start` answers `run-at-break`, and `next` with no break answers the same.
 
 A player with 120 XP taps the origin for the first time:
 
@@ -234,11 +261,11 @@ Each kill pays its XP and its drops in full, whatever happens next.
 | The player leaves  | Every kill                                                                  | Every kill        |
 | A defeat           | Every kill, less a tenth of the progress into the level that the XP reaches | Every kill        |
 
-The build that opened the fight decides the pay.
+Calculate the pay using the build that opened the fight.
 
-[The rules doc](../../architecture/game/avatar-rules.md) describes the rules as they are built, with
-one section for each kind of entry and each shared function. Change a rule, its tests, its section
-and its recorded results in one pull request.
+In [the rules doc](../../architecture/game/avatar-rules.md), keep one section for each built entry
+kind and each shared function. Update the rule, its tests, its section and its recorded results in
+one pull request.
 
 ## Constraints
 

@@ -121,7 +121,7 @@ recording. Run the contract tests for the [disk adapter and fake](#load-a-versio
 
 From step 8 onward, check that CI starts the compiled replay service at its normal entry point on
 every pull request and release. Verify the
-[chain, mismatch and retry cases](../design/avatar-chain/rules-versions.md#what-the-shared-chains-prove).
+[chain, mismatch and retry cases](../design/avatar-chain/proving.md#tests).
 
 ## Linux distributions
 

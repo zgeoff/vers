@@ -56,13 +56,12 @@ before substantial work there:
 
 ## The rebuild
 
-vers is being rebuilt, and [the build plan](https://github.com/zgeoff/vers/issues/1921) has the
-steps in order. The [design docs](docs/design/avatar-chain/README.md) describe the finished game.
-Read [how vers fits together](docs/design/avatar-chain/architecture.md) before any step, and the doc
-that owns your part.
+Before you start a step in [the build plan](https://github.com/zgeoff/vers/issues/1921), read
+[how vers fits together](docs/design/avatar-chain/architecture.md) and the
+[design doc for your part of the finished game](docs/design/avatar-chain/README.md).
 
-The repo ends with six flat folders. Until a step moves a package, use the path that the repo has,
-and follow the legacy rules below for the original code.
+Use a package's current path until its move, and follow the legacy rules below for original code.
+Use this layout after the move.
 
 ```text
 apps/       what a person opens or runs: web, desktop, the workshop's CLI and page, operator-cli
@@ -73,11 +72,11 @@ libs/       contracts, the design system, and small shared types
 testing/    the simulator and other tools that only tests import
 ```
 
-- Give code its own module only when more than one thing runs it, when it's a feature that could be
-  ripped out, or when a mistake in it can't be undone. Otherwise make it a folder in the one thing
-  that runs it.
-  [Where does this live?](docs/design/avatar-chain/architecture.md#where-does-this-live) has a row
-  for each kind of change.
+- Give code its own module only when more than one thing runs it, when it implements a removable
+  feature, or when a mistake in it can't be undone. Otherwise put it in a folder in the package that
+  runs it. Use
+  [the table of where code lives](docs/design/avatar-chain/architecture.md#where-does-this-live) to
+  place each change.
 - Name a package `@vers/<its folder's name>`.
 - Move original code instead of rewriting it, and bring its tests. Rewrite only what can't do the
   job, and say why in the pull request. Keep what a player sees.

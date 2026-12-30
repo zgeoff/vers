@@ -18,8 +18,8 @@ flowchart LR
   C -->|"a batch"| L["ledger, in the game service"]
 ```
 
-A feature that needs other players, such as the market, carries the tag `online` in its
-`package.json`. [A completely offline game](./offline-game.md) starts the rest. After you add a
+Tag a feature `online` in its `package.json` when it needs other players, as the market does.
+[A completely offline game](./offline-game.md) starts only untagged features. After you add a
 feature, run `bun run walls --write` to add it to the [generated list](./walls.md#generated-lists).
 
 ## The shop, as a whole feature
@@ -227,7 +227,8 @@ interface DueAvatar<Row> {
 - The feature ends what ran out, such as by releasing the listing's hold, and then clears the time.
   Doing it twice must be harmless.
 - A purchase checks the time too, in the call that sells. A slow or stopped loop can therefore never
-  sell a listing that has run out, and a restart catches up.
+  sell a listing that has run out, and a restart catches up. A purchase that passed the check just
+  before the time still goes through.
 
 ### The list and the link
 

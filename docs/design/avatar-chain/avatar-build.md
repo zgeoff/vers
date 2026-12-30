@@ -95,8 +95,8 @@ await game.returnGear({ avatarID, deviceID, historyID, itemID, rightID });
 
 ### The skills
 
-Content lists the skills that an avatar can choose, and the first is the default. The toys have two,
-which differ in damage and attack time. Gear never changes the choice.
+List the available skills in content and put the default first. The toys have two, with different
+damage and attack times. Gear never changes the choice.
 
 ## Constraints
 
@@ -105,8 +105,8 @@ which differ in damage and attack time. Gear never changes the choice.
 - The avatar screen lists the avatar's own gear through
   [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for free items, and marks
   a held one.
-- Each item's class fits one slot: `sword` the weapon, and `body-armour` the armour. Content holds
-  that mapping.
+- In content, map each item class to one slot. Map `sword` to the weapon slot and `body-armour` to
+  the armour slot.
 - A rule refuses an extra field, a wrong slot or an unknown skill as `malformed`, and a missing fact
   as `not-revealed`. The device then writes nothing, and says how to choose again.
 - A choice has the role `other`, a `playedMs` of 0 and no pay. It changes one field of the build
@@ -132,7 +132,8 @@ which differ in damage and attack time. Gear never changes the choice.
 
 - At `prepareGear`, and for each item that a delivered entry names, the game checks in the owner's
   transaction that [`readRight`](./ledger.md#what-the-games-own-code-gets) gives this avatar the
-  item and that the right is live.
+  item and that the right is live. The entry has the hash of each fact, and the hash covers the
+  `rightID`, so the entry names one preparation.
 - The game saves each fact with the first entry that names it, and keeps it while any entry needs
   it.
 - After a restore, an entry can name a right that the game no longer has. The game builds the fact
@@ -142,9 +143,9 @@ which differ in damage and attack time. Gear never changes the choice.
   it. `burn`, `give`, `craft` and `hold` then answer `in-use`, and the screen says to take it off.
 - A deleted avatar's rights end with it.
 
-**Reporting it:** the settlement of a close writes the opening's items into
-[`Report.worn`](./reports.md#reading-one), in slot order, even when the player has changed them
-since. It leaves out an empty slot and the starting weapon.
+When you settle a close, write the items equipped at opening into
+[`Report.worn`](./reports.md#reading-one) in slot order, even if the player changed them during the
+fight. Omit empty slots and the starting weapon.
 
 ## Tests
 
@@ -153,7 +154,7 @@ since. It leaves out an empty slot and the starting weapon.
 | Wear [wolf 7's sword and wolf 4's vest](./drops.md#worked-example)                             | 2,739 more damage in place of the starting weapon's, and 5,000 more life, on the device and in replay |
 | Change both slots and the skill during a fight, with no connection, and reopen before delivery | The running fight ends as it would have. The next one uses the new build. Each pays once              |
 | Wear a held item, another avatar's item, or an item in the wrong slot                          | Nothing is written                                                                                    |
-| Send a start with a false build, or a fact with a changed line                                 | The first is held after two differences. The second never lands                                       |
+| Send a start with a false build, or a fact with a changed line                                 | The game takes the first, and holds it once replay has differed twice. The second never lands         |
 | List a sword on the market while a disconnected device wears it                                | `in-use`, until the device takes it off, sends its last use and returns the right                     |
 | Remove the sword's affix from the content while a fight waits for proof                        | The fight proves, and the sword keeps its lines in the next one                                       |
 | Take over in the middle of a fight, after a choice                                             | The fight goes on from the same step, and the choice counts from the next one                         |

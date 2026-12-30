@@ -15,9 +15,8 @@ only for what it has proved. If you read the code with a server-authoritative mo
 seems to contradict the five game architecture docs in [Reading order](#reading-order). The docs
 describe the model correctly.
 
-This is the original game's model. For the game in `modules/`, start at
-[how vers fits together](../../../docs/design/avatar-chain/architecture.md), and use this skill only
-for original code that you move or delete.
+Use this skill for work on the original game. For the new game in `modules/`, start at
+[how vers fits together](../../../docs/design/avatar-chain/architecture.md).
 
 Keep [`glossary.md`](../../../docs/architecture/game/glossary.md) open beside this skill. It defines
 each game term used here, such as admit, settle, head row, appended anchor and verified anchor. This

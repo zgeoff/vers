@@ -2,8 +2,8 @@
 
 An item keeps its original base and affix stats even if the definitions change or are removed.
 Fights can drop items. A craft burns one item to make another. Each slot on the base holds at most
-one affix, and its **rarity** says how many it drops with. See [drops](./drops.md) for what each
-enemy can drop and [the ledger](./ledger.md) for item ownership.
+one affix, and the drop's **rarity** sets the range for its affix count. See [drops](./drops.md) for
+what each enemy can drop and [the ledger](./ledger.md) for item ownership.
 
 Define the weapon and body armour slots in test content. Replace either slot without changing the
 fight engine.
@@ -335,8 +335,9 @@ in [the formats' examples](./formats.md#examples).
   craft makes a new rules version, which costs each device one small download.
 - **The revision covers all item content.** Ask the player to consent again after any change to item
   content.
-- **Rarities, weights and groups are the original's,** and so is their draw order, but for the base,
-  which the enemy's drop names. A share of drops is easier to tune than a chance for each affix.
+- **Rarities, weights and groups are the original's,** and so is the way that they pick a rarity and
+  its affixes. The base comes from the enemy's drop, and a roll is a share from 0 to 999 of the
+  affix's range. A share of drops is easier to tune than a chance for each affix.
 - **Assumes that one line for each affix is enough.** When an affix first needs two, make `line` a
   list.
 

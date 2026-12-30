@@ -34,6 +34,7 @@ const game = await startGame({
   file,
   replay: trustingReplay, // takes the device's word, and rolls the drops
   signer: yesSigner, // every yes counts
+  sessions: liveSessions, // the save's one account never signs out
   keys: savedKeys, // from the 32 random bytes in save.db
   limits,
   dayLimitMs: null, // time away never runs out
@@ -106,21 +107,22 @@ await localSave.load(chosenFile); // → { kind: 'loaded' }, then the page reloa
 
 **Downloading:**
 
-1. The device [sends all play up to the tap](./device.md#constraints). The fight on screen goes on.
-2. Each worker copies its files into an empty folder, `features.db` before `game.db`, so that a
-   quest can never say "paid" with no gold in the game.
-3. In the copy, the game settles every stored entry. It then leaves each avatar idle, with no open
-   stage and no repeat, and removes the rules files.
-4. The copy becomes the file. When any step fails or takes over 30 seconds, answer `refused`, offer
-   Retry and give no file.
+1. Have the device [send all play up to the tap](./device.md#constraints) while the fight on screen
+   continues.
+2. Copy each worker's files into an empty folder. Copy `features.db` before `game.db` so the copy
+   never records a quest as paid without the gold in the game.
+3. Settle every stored entry in the game copy. Leave each avatar idle with no open stage or repeat,
+   and remove the rules files.
+4. Return the copy as the download. When any step fails or takes over 30 seconds, answer `refused`,
+   offer Retry and give no file.
 
-- The copy leaves out the fight that was open at the tap, and says so beside Download. Keep its
-  start in the history, because the avatar's next start would otherwise repeat the same fight.
+- Leave the fight that was open at the tap out of the copy and tell the player beside Download. Keep
+  its start in the history, because the avatar's next start would otherwise repeat the fight.
 
 **Loading:**
 
-1. Check the header, each length and each hash. Ignore any rules file in the save, because it is
-   code.
+1. Check the header, each length and each hash. The file holds each of the three once, and no bytes
+   after them. Ignore any rules file in the save, because it is code.
 2. Write the files into an empty folder. Open each one with
    [`openFile`](./sqlite.md#opening-and-using-a-file), which refuses a file that is newer or isn't
    its own. Run `quick_check`.
@@ -158,8 +160,7 @@ Run these in Chromium, Firefox and WebKit, and on the desktop's files:
 
 ## Designer's calls and assumptions
 
-- **Loading replaces the save.** Keeping several saves needs a list and names, and nobody has asked
-  for one.
+- **Loading replaces the save.** Keeping several saves would require naming and listing them.
 - **The download is settled in a copy,** so the player keeps playing while it is made.
 
 ## Accepted risks

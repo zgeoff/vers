@@ -30,7 +30,8 @@ flowchart LR
 - Only a start file, or a worker's, calls an engine or `openFile`. It hands the open `SQLiteFile` to
   the module's create function, as [the services design](./services.md#contracts) shows.
 - Each module that owns tables holds their migrations and row types. `play` puts the ledger's and
-  its own together for `game.db`:
+  its own together for `game.db`. A wipe works the same way: the ledger exports the SQL that empties
+  its tables, and `play` runs it in its migration:
 
   | File          | Tables start with              | Held by                               |
   | ------------- | ------------------------------ | ------------------------------------- |
@@ -40,7 +41,8 @@ flowchart LR
   | `save.db`     | `save_`                        | `modules/local-game`                  |
   | `play.db`     | `device_`                      | `adapters/device-desktop`             |
 
-- [A check](./walls.md#the-checks-that-vers-keeps) lets only the ledger name its tables.
+- Refer to ledger tables only in `modules/ledger`, as
+  [the repository check](./walls.md#the-checks-that-vers-keeps) enforces.
 
 ## Contracts
 
@@ -203,10 +205,9 @@ interface BrowserFiles {
 - A pull request that raises [`PLAY_FORMAT`](./rules-versions.md#constraints) adds the migrations
   that [wipe saved avatars](./switch.md#wiping-saved-avatars). No other code wipes a file.
 
-**The files agree after a restore:** `game.db` never comes from an earlier moment than
-`features.db`. The game may then be ahead: a feature reads the reports again and sends a payment
-again under its old key, which the ledger answers as before. The other way round, a quest could say
-"paid" with no gold in the game.
+Restore `game.db` from the same time as `features.db` or later. If the game is ahead, a feature
+rereads the reports and retries the payment under its original key. The ledger returns the recorded
+answer. An older `game.db` could leave a quest marked paid with no gold in the game.
 
 **A restore of a server's file** puts the file in place, then runs its `onRestore` in one
 transaction, and only then starts the service. It ends what a player may have withdrawn since the
@@ -217,6 +218,9 @@ copy was made:
 | `game.db`     | [Empties the terms of every avatar's open hold](./ledger.md#constraints), and sets `restored_to_ms` for every account, so that [each player is told](./change-device.md#constraints) |
 | `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)                                                                                                               |
 | `features.db` | Nothing                                                                                                                                                                              |
+
+A restored `game.db` can lack the newest rules versions. Before the service starts, add them with
+their files and content from the newest copy of `game.db`, and leave one version live.
 
 The files on a device have none, because loading a save isn't a restore.
 

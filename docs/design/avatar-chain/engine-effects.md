@@ -171,8 +171,8 @@ type ExampleFight = { name: string; input: StageInput };
 
 `buildExampleFight` adds the lines to plain fighters, each with 100 life and one skill that deals 10
 damage every second. Here the wolf dies after 8 seconds, and after 9 without bleeding.
-[The walls](./walls.md#the-checks-that-vers-keeps) check that each example needs its effect and each
-of its stats.
+[Test each example](./walls.md#the-checks-that-vers-keeps) with the effect removed and with each of
+its stats set to zero in turn. Each change must alter the fight's outcome or length.
 
 ## Constraints
 

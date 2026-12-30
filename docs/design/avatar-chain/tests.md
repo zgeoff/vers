@@ -19,8 +19,8 @@ flowchart LR
 
 ## Contracts
 
-Tests use [the simulator's world](./verify.md#the-world) directly. A saved run must keep every rule,
-and not only the one that it broke:
+Use [the simulator's world](./verify.md#the-world) directly in tests. Check every rule below when
+you replay a saved run.
 
 ```ts
 // testing/core-simulator owns createWorld. bun:test belongs in the test alone
@@ -82,8 +82,8 @@ Write the owning design's tests first. Pick the smallest test that reaches the f
 
 ### How a failure becomes a test
 
-[The saving procedure](./verify.md#what-an-agent-breaks-becomes-a-test) shortens a failing run and
-keeps it. Fix the fault and keep its test in the pull request that found it.
+[Shorten the failing run and save it as a test](./verify.md#what-an-agent-breaks-becomes-a-test).
+Fix the fault and keep the test in the pull request that found it.
 
 ### How to prove that a guard matters
 
@@ -115,7 +115,7 @@ each one, or why it no longer applies. This table says what the tests must tell 
 | 31–36 | Race a takeover against a delivery. Delay a second claim until after a third sign-in. Send one start twice at once. Block one avatar's proof while later play lands. Read during a settlement. Payment goes on by itself once the block ends                                  |
 | 37–39 | Race a proof with another payment, a sign-out and a takeover. Stop a repeat during a start and during catch-up, with and without a connection                                                                                                                                 |
 | 40–44 | Fail ten calls. Hang and crash one replay while another avatar goes on. Pay when a second proof matches. Repeat a zero-pay close after a gain. Mix busy, lost and late replies                                                                                                |
-| 45–50 | Restore after three of five fights, send four and five again, and add six. Settled steps go, and entries, open steps and unsent play stay. Restart with unpaid work. Prove the longest fight in time. Start every service cold                                                |
+| 45–50 | Restore after three of five fights, send four and five again, and add six. Settled steps go, and entries, open steps and unsent play stay. Restart with unpaid work. Prove the longest fight in time. Start every service cold, and suspend one during a call                 |
 | 51–56 | Tell a refusal from a hold, and a loss from pending pay. Start over an open stage. Hold a close, keep earlier pay, deliver up to the account's limit, repair, and pay in order. Check the next start's number                                                                 |
 | 57–62 | Two versions with different fights and loot. Cross the three days with a stage open. Try an unknown version. Replace a root after a reveal. Change a middle step and keep the end. Check the fight's limits, a last blow at the limit, and the order of events in each engine |
 | 63–68 | Race two tabs. Kill the one that plays. Tap from a stale page. Refuse to switch avatar during a fight. Keep one account's play from another. Delete one avatar and keep the rest. Fill the storage, and damage it                                                             |

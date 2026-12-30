@@ -90,8 +90,8 @@ listing.
 
 **Completely offline:**
 
-- One form in every app offers all three ways to play, and says why one isn't available, such as
-  with no connection.
+- Offer all three ways to play in one form in every app. Tell the player why an option is
+  unavailable, such as when it needs a connection.
 - Choosing completely offline makes the avatar on this device, through
   [the local game](./offline-game.md), with `self-found` as its `way`.
 - Nothing moves an avatar from an offline save into an account. No call takes one.
@@ -109,7 +109,8 @@ listing.
 - A gift reaches the ledger just after its avatar was deleted. It is refused, and the giver keeps
   it.
 - A replaced device deletes an avatar with a token that still works. It is refused.
-- One script makes, renames and deletes, online and completely offline, and leaves the same rows.
+- Use one script to create, rename and delete avatars online and completely offline. Check that both
+  runs leave the same rows.
 
 ## Designer's calls and assumptions
 

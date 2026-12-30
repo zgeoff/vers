@@ -63,8 +63,8 @@ a real database.
 
 ## The fight's code
 
-One lint rule covers every package that goes into [the rules file](./rules-versions.md#constraints).
-Any of these would make a fight replay differently, so nobody would be paid for it:
+Keep the following out of every package in [the rules file](./rules-versions.md#constraints). Each
+can make replay diverge and leave the fight unpaid. Enforce the list with one lint rule.
 
 - `Math.random`, `Date`, `Intl`, `performance`, `crypto` or a timer;
 - `async`, `await`, `Promise` or `fetch`;
@@ -133,8 +133,8 @@ export const examples: ReadonlyArray<SoloExample> = [
 
 - Compare each row of every table that a module declares, and all that crossed between the parts:
   each report, each batch and its answer, and each call's answer.
-- Leave out two values that differ by design: the signature inside a yes, and the time left, which
-  is null offline.
+- Exclude the signature inside a yes and the time left from the comparison. The time left is null
+  offline.
 - Send each request that the offline game made to the online one. It must refuse every one, and
   write no row.
 
@@ -148,11 +148,12 @@ tests, and pays for a test fight. It fails when another feature or the core need
 - Remove the guild. Two players still trade.
 - Remove the market. A player still joins a guild.
 - Remove every toy item and quest together, and pay for a fight against a replacement enemy.
-- Replace the weapon and body armour slots with a different set in test content. The gear counts in
-  the next fight on the device and in replay, with no change to the engine, the ledger or replay.
+- Replace the weapon and body armour slots with a different set in test content. Only the content,
+  and the slots that `modules/rules` names, change. The gear counts in the next fight on the device
+  and in replay, with no change to the engine, the ledger or replay.
 
-[The table of toys](./architecture.md#what-the-toys-prove) says what else must still work after
-each.
+Check [the table of toys](./architecture.md#what-the-toys-prove) for what else must work after each
+removal.
 
 ## Prove each rule
 
@@ -172,8 +173,9 @@ and expects that rule's message, and a rule with no planted fault fails the same
 
 ## Clear a core change
 
-A pull request that changes `fight`, `item`, `stats`, `ledger`, `play`, `feature` or `report`, or
-one of the rules here, adds no feature. It answers four questions in its description:
+When you change `fight`, `item`, `stats`, `ledger`, `play`, `feature`, `report` or a rule on this
+page, keep the feature in a separate pull request. Answer these questions in the core change's pull
+request description.
 
 - Which feature needs this?
 - Why can't that feature keep it in its own folder, or in a joint one?
@@ -185,7 +187,7 @@ change too.
 
 ## Decisions
 
-- **The import rules are strong,** and no file has an exception.
+- **Apply the import rules to every file without exception.**
 - **Offline differs from online only in what `modules/local-game` holds.**
 
 ## Designer's calls and assumptions
