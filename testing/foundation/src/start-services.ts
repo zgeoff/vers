@@ -7,9 +7,6 @@ import { main as startReplayService } from '@vers/replay';
 import { buildWebHealth, makeForwarder } from '@vers/web/forwarding';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
-// a test that needs a session starts the test signer
-const noAccounts = 'http://accounts.invalid';
-
 export async function startServices(clock: Clock) {
   const running: Array<Listening> = [];
 
@@ -80,11 +77,7 @@ export async function startServices(clock: Clock) {
       settings: {
         ...settings,
         service: 'game',
-        urls: {
-          KEYS_URL: keysService.url.origin,
-          REPLAY_URL: replayService.url.origin,
-          ACCOUNTS_URL: noAccounts,
-        },
+        urls: { KEYS_URL: keysService.url.origin, REPLAY_URL: replayService.url.origin },
       },
     } as const;
 
@@ -93,11 +86,7 @@ export async function startServices(clock: Clock) {
     running.splice(1, 0, gameService);
 
     const forward = makeForwarder(
-      {
-        accounts: noAccounts,
-        game: gameService.url.origin,
-        features: featuresService.url.origin,
-      },
+      { game: gameService.url.origin, features: featuresService.url.origin },
       clock,
       fetch,
     );

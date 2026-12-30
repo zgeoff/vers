@@ -12,7 +12,7 @@ import { observePeers } from './src/observations/observe-peers';
 import { observeTransactions } from './src/observe-transactions';
 import type { Controls } from './start-world';
 
-type Service = Settings['service'];
+type Service = Exclude<Settings['service'], 'accounts'>;
 
 type Main = (boot: Boot, random?: (size: number) => Uint8Array) => Listening | Promise<Listening>;
 
