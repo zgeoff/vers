@@ -1,9 +1,0 @@
-{
-  "revision": "68272abc6b3079246c1972be443f595be07dde08",
-  "sourceSHA256": "537fb351b2e35ea530eaebaffae0bf20c351bb014ecdd36ca7fb7289bbdfb50e",
-  "image": "ubuntu@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
-  "icuRevision": "2d029329c82c7792b985024b2bdab5fc7278fbc8",
-  "icuLicenseSHA256": "17510cf7a58b4879b887ec05a45d72cf1b73544dd9ec7e72f20110ed104229ee",
-  "pythonRevision": "48dfd74a9db9d4aa9c6f23b4a67b461e5d977173",
-  "pythonLicenseSHA256": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
-}
