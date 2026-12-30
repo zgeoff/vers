@@ -55,6 +55,7 @@ testem.log
 **/.stack-test-results
 **/.corpus
 **/.bench-test-results
+**/.preview-test-results
 
 # System Files
 .DS_Store

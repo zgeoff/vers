@@ -8,6 +8,7 @@ const executablePath =
 export default defineConfig({
   testMatch: ['**/fight.spec.ts', '**/activity.spec.ts', '**/lifecycle.spec.ts'],
   workers: 1,
+  outputDir: '../.preview-test-results',
   projects: [
     { name: 'phone', use: { viewport: { width: 360, height: 640 } } },
     { name: 'desktop', use: { viewport: { width: 900, height: 680 } } },
