@@ -1,0 +1,126 @@
+{
+  "info": { "title": "keys-contract", "version": "1" },
+  "openapi": "3.2.0",
+  "paths": {
+    "/readStageKey": {
+      "post": {
+        "operationId": "readStageKey",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatarID": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+                  "closingEntryID": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                },
+                "required": ["avatarID", "closingEntryID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "const": "key" },
+                    "key": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  },
+                  "required": ["kind", "key"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readCraftKey": {
+      "post": {
+        "operationId": "readCraftKey",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatarID": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+                  "burntItemID": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}(?::(?:0|[1-9][0-9]*):[A-Za-z0-9_/-]+)?$"
+                  }
+                },
+                "required": ["avatarID", "burntItemID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "const": "key" },
+                    "key": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  },
+                  "required": ["kind", "key"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readNodeKey": {
+      "post": {
+        "operationId": "readNodeKey",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatarID": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+                  "nodeID": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+                },
+                "required": ["avatarID", "nodeID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "const": "key" },
+                    "key": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                  },
+                  "required": ["kind", "key"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

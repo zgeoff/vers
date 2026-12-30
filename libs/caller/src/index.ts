@@ -3,10 +3,7 @@ export { signServiceToken } from './sign-service-token';
 export { signPlayerToken } from './sign-player-token';
 export { verifyCaller } from './verify-caller';
 export { openLink } from './open-link';
-
-export class NoReplyError extends Error {
-  override name = 'NoReplyError';
-}
+export { NoReplyError } from './no-reply-error';
 
 export function unbuilt(): never {
   throw new Error('Call is not built yet');

@@ -70,6 +70,24 @@
         "typescript": "catalog:",
       },
     },
+    "adapters/keys-http": {
+      "name": "@vers/keys-http",
+      "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@vers/keys-contract": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "jose": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/link-worker": {
       "name": "@vers/link-worker",
       "dependencies": {
@@ -88,11 +106,13 @@
     "adapters/service-http": {
       "name": "@vers/service-http",
       "dependencies": {
+        "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -427,7 +447,10 @@
     "libs/caller": {
       "name": "@vers/caller",
       "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
         "@vers/ledger-contract": "workspace:*",
+        "@vers/trace": "workspace:*",
         "jose": "catalog:",
         "zod": "catalog:",
       },
@@ -832,6 +855,20 @@
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "libs/keys-contract": {
+      "name": "@vers/keys-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1542,6 +1579,7 @@
       "name": "@vers/game",
       "dependencies": {
         "@vers/file-copies-litestream": "workspace:*",
+        "@vers/keys-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/service-http": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1558,7 +1596,9 @@
     "services/keys": {
       "name": "@vers/keys",
       "dependencies": {
+        "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/keys-contract": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/service-http": "workspace:*",
@@ -1839,6 +1879,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/chain": "workspace:*",
+        "@vers/keys-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/rules": "workspace:*",
@@ -3566,6 +3607,10 @@
     "@vers/jobs": ["@vers/jobs@workspace:libs/service/jobs"],
 
     "@vers/keys": ["@vers/keys@workspace:services/keys"],
+
+    "@vers/keys-contract": ["@vers/keys-contract@workspace:libs/keys-contract"],
+
+    "@vers/keys-http": ["@vers/keys-http@workspace:adapters/keys-http"],
 
     "@vers/ledger": ["@vers/ledger@workspace:modules/ledger"],
 

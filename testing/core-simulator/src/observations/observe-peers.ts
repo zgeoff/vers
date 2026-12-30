@@ -34,6 +34,10 @@ const proved = z.object({
   drops: z.array(drop),
 });
 
+const kindSchema = z.object({ kind: z.string() });
+const rpcReply = z.object({ json: kindSchema });
+const stageKeyCall = z.object({ json: z.object({ closingEntryID: z.string() }) });
+
 export function observePeers(controls: Controls) {
   const proofs = new Map<
     string,
@@ -50,9 +54,7 @@ export function observePeers(controls: Controls) {
       if (service === 'keys' && path === '/services/readStageKey') {
         const body: unknown = await request.clone().json();
 
-        const args = z.tuple([z.string(), z.string()]).parse(body);
-
-        id = args[1];
+        id = stageKeyCall.parse(body).json.closingEntryID;
       } else if (service === 'replay' && path === '/services/play') {
         const body: unknown = await request.clone().json();
 
@@ -68,7 +70,7 @@ export function observePeers(controls: Controls) {
       if (id !== undefined && response.ok && (service === 'keys' || service === 'replay')) {
         const body: unknown = await response.clone().json();
 
-        const reply = z.object({ kind: z.string() }).parse(body);
+        const reply = service === 'keys' ? rpcReply.parse(body).json : kindSchema.parse(body);
 
         await controls.beforeCloseReply?.(service, id, reply.kind);
       }

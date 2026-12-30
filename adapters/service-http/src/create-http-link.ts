@@ -9,6 +9,7 @@ import { handlePlayer } from './calls/handle-player';
 import { handleReplay } from './calls/handle-replay';
 import { requestTrace } from './calls/request-trace';
 import { accountReply, reportReply } from './create-service-request';
+import { isServiceRoutes } from './routes/is-service-routes';
 import type { Boot } from './types';
 
 export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray<string> }) {
@@ -53,6 +54,10 @@ export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray
             return new Response(null, { status: 401 });
           }
 
+          if (isServiceRoutes(calls)) {
+            return calls.handleServiceCall(request, caller.from);
+          }
+
           if (!canCall(service, caller.from, path.slice(10))) {
             return new Response(null, { status: 403 });
           }
@@ -61,10 +66,6 @@ export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray
             return path === '/services/play'
               ? handleFight(calls, request, boot.statNames ?? [])
               : handleReplay(calls, request);
-          }
-
-          if (service === 'keys') {
-            return readKey(calls, path.slice(10), request);
           }
 
           if (service === 'accounts') {
@@ -151,10 +152,6 @@ export function createHTTPLink(boot: Boot & { readonly statNames?: ReadonlyArray
 }
 
 function canCall(service: string, from: CallingService, call: string) {
-  if (service === 'keys') {
-    return from === 'game' && ['readStageKey', 'readCraftKey', 'readNodeKey'].includes(call);
-  }
-
   if (service === 'replay') {
     return from === 'game' && ['play', 'playChains'].includes(call);
   }
@@ -189,57 +186,6 @@ function canCall(service: string, from: CallingService, call: string) {
     (from === 'publisher' && call === 'publishContent') ||
     (from === 'release' && call === 'addVersion')
   );
-}
-
-const keyCall = z.enum(['readStageKey', 'readCraftKey', 'readNodeKey']);
-const id = z.string().regex(/^[A-Za-z0-9_-]+$/u);
-
-const subjects = {
-  readStageKey: z.string().regex(/^[0-9a-f]{64}$/u),
-  readCraftKey: z.string().regex(/^[0-9a-f]{64}(?::(?:0|[1-9][0-9]*):[A-Za-z0-9_/-]+)?$/u),
-  readNodeKey: id,
-};
-
-const keyReply = z.union([
-  z.object({ kind: z.literal('unknown') }),
-  z.object({
-    kind: z.literal('key'),
-    key: z.instanceof(Uint8Array).refine((key) => key.length === 32),
-  }),
-]);
-
-async function readKey(calls: unknown, name: string, request: Request) {
-  const call = keyCall.parse(name);
-  let body: unknown;
-
-  try {
-    body = await request.json();
-  } catch {
-    return new Response(null, { status: 400 });
-  }
-
-  const args = z.tuple([id, subjects[call]]).safeParse(body);
-
-  if (!args.success) {
-    return new Response(null, { status: 400 });
-  }
-
-  const handler = z
-    .object({
-      [call]: z.function({ input: [z.string(), z.string()], output: z.promise(keyReply) }),
-    })
-    .parse(calls)[call];
-
-  const reply = await handler?.(...args.data);
-
-  if (!reply) {
-    return unbuilt();
-  }
-
-  const result =
-    reply.kind === 'unknown' ? reply : { kind: 'key', key: Buffer.from(reply.key).toString('hex') };
-
-  return Response.json(result);
 }
 
 async function readSession(calls: unknown, request: Request) {

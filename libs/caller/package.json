@@ -3,13 +3,17 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./service-client": "./src/service-client/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
     "@vers/ledger-contract": "workspace:*",
+    "@vers/trace": "workspace:*",
     "jose": "catalog:",
     "zod": "catalog:"
   },

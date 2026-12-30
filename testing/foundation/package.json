@@ -22,6 +22,7 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/chain": "workspace:*",
+    "@vers/keys-http": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rolls": "workspace:*",
     "@vers/rules": "workspace:*",
