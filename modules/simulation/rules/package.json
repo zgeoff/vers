@@ -5,7 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./contract": "./src/contract.ts",
-    "./fixtures": "./src/chains/index.ts",
+    "./fixtures": "./src/test-utils/chains/index.ts",
     "./workshop": "./src/workshop/index.ts"
   },
   "scripts": {

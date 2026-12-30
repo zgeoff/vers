@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 import { buildContentSchema } from '@vers/avatar/content';
-import * as rules from '../index';
-import { buildChains } from './build-chains';
+import * as rules from './index';
 import { runChain } from './run-chain';
-import { runReplay } from './run-replay';
+import { buildChains } from './test-utils/chains/build-chains';
+import { runReplay } from './test-utils/chains/run-replay';
 
 test.each([
   ['win', 45, 7501, true],

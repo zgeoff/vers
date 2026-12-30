@@ -1,6 +1,6 @@
 import { buildStarterContent } from '@vers/avatar/fixtures';
 import { buildChain } from '@vers/chain/fixtures';
-import type { ContentDocument, EntryDraft, SharedChain } from '../types';
+import type { ContentDocument, EntryDraft, SharedChain } from '../../types';
 import { buildContent } from './build-content';
 
 export function buildChains(): ReadonlyArray<SharedChain> {

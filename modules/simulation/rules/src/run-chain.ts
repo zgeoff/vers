@@ -1,8 +1,8 @@
 import type { Json } from '@vers/canonical-json';
 import { hashStated } from '@vers/chain';
 import type { Stated } from '@vers/chain';
-import { isJson } from '../is-json';
-import type { ApplyInput, ChainResult, Rules, SharedChain } from '../types';
+import { isJson } from './is-json';
+import type { ApplyInput, ChainResult, Rules, SharedChain } from './types';
 
 export function runChain(rules: Rules, input: SharedChain) {
   let core = rules.readCore(input.from.core);

@@ -1,2 +1,2 @@
 export * from './is-rules';
-export * from './chains/run-chain';
+export * from './run-chain';

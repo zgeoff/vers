@@ -141,6 +141,11 @@ function setupTest() {
   );
 
   writeFile('modules/device/src/store/index.ts', 'export const createPlayStore = 8;');
+  writeFile('modules/simulation/avatar/src/test-utils/starter.ts', 'export const fixture = 9;');
+
+  writePackage('modules/simulation/avatar', 'avatar', {
+    './fixtures': './src/test-utils/starter.ts',
+  });
 
   const runLint = async (path: string, source: string) => {
     const name = /^(?<package>(?:apps|modules)\/[^/]+)/u.exec(path)?.groups?.['package'];
@@ -340,6 +345,16 @@ test.each([
     "export { collectStoreCases } from '@vers/device/examples/store';",
     'modules/device/src/examples/collect-store-cases.ts',
   ],
+  [
+    'modules/simulation/rules/src/build-chains.ts',
+    "export { fixture } from '@vers/avatar/fixtures';",
+    'modules/simulation/avatar/src/test-utils/starter.ts',
+  ],
+  [
+    'modules/simulation/avatar/src/pick-build.ts',
+    "export { fixture } from './test-utils/starter';",
+    'modules/simulation/avatar/src/test-utils/starter.ts',
+  ],
 ])('it refuses a production import from %s using %s', async (path, source, target) => {
   const ctx = setupTest();
 
@@ -411,6 +426,18 @@ test.each([
     '@vers/device/storage',
     'createPlayStore',
     'modules/device/src/store/index.ts',
+  ],
+  [
+    'modules/simulation/fight/src/create-fight.bench.ts',
+    '@vers/avatar/fixtures',
+    'fixture',
+    'modules/simulation/avatar/src/test-utils/starter.ts',
+  ],
+  [
+    'modules/simulation/fight/src/examples.ts',
+    '@vers/avatar/fixtures',
+    'fixture',
+    'modules/simulation/avatar/src/test-utils/starter.ts',
   ],
 ])('it allows %s to import %s', async (path, specifier, name, target) => {
   const ctx = setupTest();

@@ -2,8 +2,8 @@ import { buildEntry, buildStep, hashFact } from '@vers/chain';
 import type { Stated, Step } from '@vers/chain';
 import { buildChain } from '@vers/chain/fixtures';
 import { deriveStageKey } from '@vers/rolls';
-import { isJson } from '../is-json';
-import type { ApplyInput, RuleAnswer, Rules, SharedChain } from '../types';
+import { isJson } from '../../is-json';
+import type { ApplyInput, RuleAnswer, Rules, SharedChain } from '../../types';
 
 export function runReplay(rules: Rules, input: SharedChain) {
   const fixture = buildChain();

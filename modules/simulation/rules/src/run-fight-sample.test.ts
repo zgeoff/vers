@@ -3,9 +3,9 @@ import { buildHalfwayXP, buildStartingAvatar } from '@vers/avatar';
 import { buildContentSchema } from '@vers/avatar/content';
 import { createStage } from '@vers/fight';
 import type { StageInput } from '@vers/fight';
-import { buildContent } from './chains/build-content';
 import * as rules from './index';
 import { runSample } from './run-fight-sample';
+import { buildContent } from './test-utils/chains/build-content';
 import type { FightSampleInput } from './types';
 import { buildFightSample, runWorkshopSample } from './workshop/index';
 
