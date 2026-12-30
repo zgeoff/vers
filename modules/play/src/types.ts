@@ -11,8 +11,7 @@ import type {
   GearRow,
   LedgerPorts,
 } from '@vers/ledger';
-import type { Count } from '@vers/ledger-contract';
-import type { AccountID, AvatarID, ItemID, Mark } from '@vers/names';
+import type { AccountID, AvatarID, Count, ItemID, Mark } from '@vers/ledger-contract';
 import type { Figure, Report } from '@vers/report';
 import type {
   ContentDocument,

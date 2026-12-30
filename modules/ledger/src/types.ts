@@ -1,15 +1,19 @@
 import type { KeyAnswer } from '@vers/caller';
 import type { Item } from '@vers/item';
 import type {
+  AvatarID,
   Batch,
   Consent,
   Count,
+  CountedContent,
+  Economy,
   Goods,
+  ItemID,
   LedgerAnswer,
+  Name,
   Party,
   Term,
 } from '@vers/ledger-contract';
-import type { AvatarID, CountedContent, Economy, ItemID, Name } from '@vers/names';
 import type { Lender } from '@vers/report';
 
 export interface Account {

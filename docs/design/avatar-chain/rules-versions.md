@@ -307,11 +307,11 @@ version that went live, and its author pulls the content and publishes again. A 
 CI builds the rules file twice and requires matching SHA-256 hashes. It checks the same file against
 the recording in every runtime below.
 
-| Where                                                     | When                                         |
-| --------------------------------------------------------- | -------------------------------------------- |
-| Bun and a compiled executable that uses the replay module | Every PR and release                         |
-| Chromium, Firefox and WebKit, inside a worker             | Every PR that changes the file or its inputs |
-| A bare engine with only `TextEncoder` added               | Every PR that changes the file or its inputs |
+| Where                                                   | When                                         |
+| ------------------------------------------------------- | -------------------------------------------- |
+| Bun and a compiled executable that uses the replay code | Every PR and release                         |
+| Chromium, Firefox and WebKit, inside a worker           | Every PR that changes the file or its inputs |
+| A bare engine with only `TextEncoder` added             | Every PR that changes the file or its inputs |
 
 - The compiled executable passes the file's SHA-256 and byte-identical UTF-8 source to
   `readReplayRules` and plays every recorded chain through `createChainPlayer`.

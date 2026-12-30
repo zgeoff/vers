@@ -1,7 +1,7 @@
 import { oc } from '@orpc/contract';
 import { mcp } from '@orpc/mcp';
-import { buildContentSchema } from '@vers/avatar/content';
 import { stringifyCanonical } from '@vers/canonical-json';
+import { buildContentSchema } from '@vers/rules/content';
 import { resolveEffectStats } from '@vers/rules/workshop';
 import type { StatName } from '@vers/stats';
 import { z } from 'zod';

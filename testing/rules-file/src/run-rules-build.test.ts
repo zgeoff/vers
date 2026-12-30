@@ -12,11 +12,11 @@ test('it builds the same single portable file twice', async () => {
 });
 
 test.each([
-  ['avatar/src/pick-build.ts', '15_000', '15_001'],
-  ['avatar/src/pick-build.ts', '20_000', '20_001'],
-  ['avatar/src/build-win-xp.ts', '25', '26'],
-  ['avatar/src/map/collect-neighbours.ts', '2.9', '2.8'],
-  ['avatar/src/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
+  ['rules/src/avatar/pick-build.ts', '15_000', '15_001'],
+  ['rules/src/avatar/pick-build.ts', '20_000', '20_001'],
+  ['rules/src/avatar/build-win-xp.ts', '25', '26'],
+  ['rules/src/avatar/map/collect-neighbours.ts', '2.9', '2.8'],
+  ['rules/src/avatar/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
   [
     'rules/src/run-fight-sample.ts',
     'chanceMillionths: line.chance',
@@ -51,7 +51,7 @@ test('it keeps the content parser outside the released file', async () => {
     {
       name: 'observe-content',
       setup(builder) {
-        builder.onLoad({ filter: /\/avatar\/src\/content\//u }, (args) => {
+        builder.onLoad({ filter: /\/rules\/src\/avatar\/content\//u }, (args) => {
           loaded.push(args.path);
         });
       },

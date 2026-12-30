@@ -1,4 +1,4 @@
-import type { AvatarID } from '@vers/names';
+import type { AvatarID } from '@vers/ledger-contract';
 import type { LootKeys, Replay } from '../types';
 import { recordPayment } from './record-payment';
 import { settleProof } from './settle-proof';

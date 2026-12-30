@@ -1,7 +1,6 @@
 import type { Clock, Link, Unknown } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
-import type { Consent } from '@vers/ledger-contract';
-import type { AccountID, AvatarID } from '@vers/names';
+import type { AccountID, AvatarID, Consent } from '@vers/ledger-contract';
 import type { CallsToGame, GameParts, Sessions } from '@vers/play/contract';
 import type { SQLiteFile } from '@vers/sqlite';
 

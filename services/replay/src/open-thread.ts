@@ -1,4 +1,4 @@
-import type { FightThread } from '@vers/replay';
+import type { FightThread } from './types';
 
 export function openThread(): FightThread {
   const worker = new Worker(new URL('replay-worker.ts', import.meta.url).href);

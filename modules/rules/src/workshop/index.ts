@@ -1,6 +1,6 @@
-import { buildStartingAvatar, createCore, pickLevel } from '@vers/avatar';
 import { createStage } from '@vers/fight';
 import type { Build, FightMoment } from '@vers/fight';
+import { buildStartingAvatar, createCore, pickLevel } from '../avatar/index';
 import { createEffects } from '../effects.generated';
 import { runSample } from '../run-fight-sample';
 import type { FightSample, FightSampleInput } from '../types';
@@ -25,8 +25,8 @@ export function runWorkshopSample(
   build: WorkshopBuild,
   onMoment?: (moment: FightMoment) => void,
 ): FightSample {
-  const start = findThreshold(build.level);
-  const next = findThreshold(build.level + 1);
+  const start = resolveThreshold(build.level);
+  const next = resolveThreshold(build.level + 1);
 
   if (
     start === undefined ||
@@ -64,7 +64,7 @@ export function runWorkshopSample(
   });
 }
 
-function findThreshold(level: number) {
+function resolveThreshold(level: number) {
   const core = createCore();
   let low = 0;
   let high = 1_000_000_000_000;

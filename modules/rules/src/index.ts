@@ -1,10 +1,10 @@
-import { buildEntries } from '@vers/avatar';
+import { buildEntries } from './avatar/index';
 import { bindRule } from './bind-rule';
 import type { ApplyInput, AvatarCore, Entries, EntryDraft, RuleAnswer, Sources } from './types';
 
 export { runFightSample as buildFightSample } from './run-fight-sample';
 export type * from './types';
-export { createCore, pickLevel, readCore, readRecord, buildStageInput } from '@vers/avatar';
+export { createCore, pickLevel, readCore, readRecord, buildStageInput } from './avatar/index';
 export { createStage } from './create-stage';
 export { rollDrops } from './roll-drops';
 

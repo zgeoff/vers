@@ -1,4 +1,4 @@
-import type { ItemClass, ItemID, Name } from '@vers/names';
+import type { ItemClass, ItemID, Name } from '@vers/ledger-contract';
 import type { StatLine, StatName } from '@vers/stats';
 
 export interface Item {

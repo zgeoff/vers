@@ -1,6 +1,6 @@
-import { buildEncounter, buildHalfwayXP, buildStartingAvatar, pickStageXP } from '@vers/avatar';
 import { createStage } from '@vers/fight';
 import type { FightMoment, Stage, StageInput } from '@vers/fight';
+import { buildEncounter, buildHalfwayXP, buildStartingAvatar, pickStageXP } from './avatar/index';
 import { createEffects } from './effects.generated';
 import type { ContentDocument, FightSample, FightSampleInput } from './types';
 

@@ -1,6 +1,6 @@
-import { startKeys } from '@vers/keys';
 import { runService, startListener } from '@vers/link-http';
 import type { Boot } from '@vers/link-http';
+import { startKeys } from './start-keys';
 
 export function main(boot: Boot) {
   const settings = boot.settings;

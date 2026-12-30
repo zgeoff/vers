@@ -9,7 +9,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@vers/names": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
     "jose": "catalog:",
     "zod": "catalog:"
   },

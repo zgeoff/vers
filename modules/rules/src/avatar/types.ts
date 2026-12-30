@@ -2,7 +2,7 @@ import type { Json } from '@vers/canonical-json';
 import type { Entry } from '@vers/chain';
 import type { Build, StageCondition, StageInput, StageOutcome, StageTally } from '@vers/fight';
 import type { ItemContent } from '@vers/item';
-import type { CountedContent, Mark, Name } from '@vers/names';
+import type { CountedContent, Mark, Name } from '@vers/ledger-contract';
 import type { Figure } from '@vers/report';
 
 export interface AvatarCore {

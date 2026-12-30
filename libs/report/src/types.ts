@@ -1,5 +1,4 @@
-import type { Party } from '@vers/ledger-contract';
-import type { AvatarID, ItemClass, ItemID } from '@vers/names';
+import type { AvatarID, ItemClass, ItemID, Party } from '@vers/ledger-contract';
 import type { FigureName } from './names.generated';
 
 export interface Report {

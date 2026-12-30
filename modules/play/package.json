@@ -18,7 +18,6 @@
     "@vers/item": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
-    "@vers/names": "workspace:*",
     "@vers/node-grid": "workspace:*",
     "@vers/report": "workspace:*",
     "@vers/rolls": "workspace:*",

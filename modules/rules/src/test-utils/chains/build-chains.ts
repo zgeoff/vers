@@ -1,5 +1,5 @@
-import { buildStarterContent } from '@vers/avatar/fixtures';
 import { buildChain } from '@vers/chain/fixtures';
+import { buildStarterContent } from '../../avatar/test-utils/build-starter-content';
 import type { ContentDocument, EntryDraft, SharedChain } from '../../types';
 import { buildContent } from './build-content';
 

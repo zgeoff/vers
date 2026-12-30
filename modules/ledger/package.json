@@ -16,7 +16,6 @@
     "@vers/game-tables": "workspace:*",
     "@vers/item": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
-    "@vers/names": "workspace:*",
     "@vers/report": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "ts-pattern": "catalog:",

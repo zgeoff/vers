@@ -50,13 +50,13 @@ envelopes, fact, step and stage state against their hashes. Keep the fixture's 1
 `stage-not-over` because the fight is still running then.
 
 For `starter`, use the wolf from
-[the starting build test](../../modules/avatar/src/pick-build.test.ts) with one wave, 30 life and 10
-XP. The draft claims 7,200,000 ms with no last step. The linked replay sets `lastStepID` to the
-second step’s ID before closing. The actual fight takes 2,501 ms after the 5,000 ms start. Compare
-its two linked steps and the closing entry with the recording. Clearing the wolf's wave guarantees a
-sword. Derive the stage key from 32 bytes of `01`, `avatar1` and the closing entry's ID. Expect
-2,000 `fight/damage`, 77,928 `bleeding/chance` from `jagged` at 558 and 6,036 `fight/life` from
-`sturdy` at 559.
+[the starting build test](../../modules/rules/src/avatar/pick-build.test.ts) with one wave, 30 life
+and 10 XP. The draft claims 7,200,000 ms with no last step. The linked replay sets `lastStepID` to
+the second step’s ID before closing. The actual fight takes 2,501 ms after the 5,000 ms start.
+Compare its two linked steps and the closing entry with the recording. Clearing the wolf's wave
+guarantees a sword. Derive the stage key from 32 bytes of `01`, `avatar1` and the closing entry's
+ID. Expect 2,000 `fight/damage`, 77,928 `bleeding/chance` from `jagged` at 558 and 6,036
+`fight/life` from `sturdy` at 559.
 
 Check the [worked example](../design/avatar-chain/drops.md#worked-example) separately. For a closing
 ID of 64 lowercase a's, expect the key

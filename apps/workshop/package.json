@@ -12,7 +12,6 @@
     "@orpc/contract": "catalog:",
     "@orpc/mcp": "catalog:",
     "@orpc/server": "catalog:",
-    "@vers/avatar": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/fight": "workspace:*",
     "@vers/rules": "workspace:*",
