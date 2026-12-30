@@ -23,6 +23,28 @@ test('it finds the healthy group that runs a SHA other than the recorded release
   expect(findUnrecordedGreenSHA(machines, 'shaOLD')).toBe('shaNEW');
 });
 
+test('it finds the green group when autostop suspended one of its machines', () => {
+  const machines = [
+    {
+      checks: [{ name: 'http', status: 'passing' }],
+      gitSHA: 'shaNEW',
+      id: 'g1',
+      image: 'img-new',
+      state: 'started',
+    },
+    { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: 'suspended' },
+    {
+      checks: [{ name: 'http', status: 'passing' }],
+      gitSHA: 'shaOLD',
+      id: 'b1',
+      image: 'img-old',
+      state: 'started',
+    },
+  ];
+
+  expect(findUnrecordedGreenSHA(machines, 'shaOLD')).toBe('shaNEW');
+});
+
 test.each([
   {
     name: 'the fleet runs only the recorded release',

@@ -10,6 +10,7 @@ import { define } from 'gunshi';
 import type { Args } from 'gunshi';
 import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';
+import { applyCutoverFinish } from '../deploy/apply-cutover-finish';
 import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
@@ -34,6 +35,7 @@ import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
 import { planSimVersionActions } from '../deploy/plan-sim-version-actions';
+import { planUnrecordedCutoverFinish } from '../deploy/plan-unrecorded-cutover-finish';
 import { readAppState } from '../deploy/read-app-state';
 import { readChangesSince } from '../deploy/read-changes-since';
 import { readCommitRelation } from '../deploy/read-commit-relation';
@@ -287,9 +289,8 @@ async function withReleaseDB(run: (db: Kysely<DB>) => Promise<void>): Promise<vo
 
 const MS_PER_MINUTE = 60_000;
 
-// A cutover that flyctl marked ready but failed to finish leaves a healthy green group on an
-// unrecorded SHA beside the recorded release's blue machines, which the sweep refuses. A green
-// group newer than the recorded release is the one serving, so the blue machines go.
+// A cutover that flyctl began but failed to finish leaves a green group on an unrecorded SHA beside
+// the recorded release's blue machines, which the sweep refuses to touch
 async function finishUnrecordedCutover(
   app: string,
   previous: ReleaseRow | undefined,
@@ -302,28 +303,30 @@ async function finishUnrecordedCutover(
 
   const greenSHA = findUnrecordedGreenSHA(fleet.machines, previous.gitSha);
 
-  if (
-    greenSHA === null ||
-    (await readCommitRelation(greenSHA, { head: previous.gitSha })) !== 'descendant'
-  ) {
+  if (greenSHA === null) {
     return fleet;
   }
 
-  const plan = planCutoverFinish(fleet.machines, greenSHA);
+  const [toRecorded, toHead] = await Promise.all([
+    readCommitRelation(greenSHA, { head: previous.gitSha }),
+    readCommitRelation(greenSHA),
+  ]);
 
-  if (plan.kind === 'none') {
+  const plan = planUnrecordedCutoverFinish(fleet.machines, greenSHA, { toHead, toRecorded });
+
+  if (plan.kind !== 'finish') {
     return fleet;
   }
 
-  console.warn(`${app} — finishing an earlier cutover to ${greenSHA} that flyctl left unfinished`);
+  console.warn(`${app} — finishing an earlier cutover to ${greenSHA} that flyctl left half done`);
 
-  await applyMachineSweepActions(app, plan.machines);
+  await applyCutoverFinish(app, plan);
 
   return readAppState(app);
 }
 
-// flyctl fails a bluegreen deploy when a Machines API error stops it cleaning up the blue machines
-// after the green ones are ready and serving; the deploy itself is done, so finish the cleanup
+// flyctl fails a bluegreen deploy when a Machines API error interrupts it after the green machines
+// pass their checks; the release is up, so finish the cutover rather than fail the leg
 async function applyDeployFinishingCutover(
   target: DeployTarget,
   sha: string,
@@ -347,11 +350,11 @@ async function applyDeployFinishingCutover(
     throw deployResult.reason;
   }
 
-  console.warn(
-    `${target.app} — flyctl failed after the green machines turned ready; destroying the blue machines it left`,
-  );
+  console.warn(`${target.app} — flyctl failed after the green machines passed their checks`);
 
-  await applyMachineSweepActions(target.app, plan.machines);
+  if (plan.kind === 'finish') {
+    await applyCutoverFinish(target.app, plan);
+  }
 }
 
 async function runRollout(

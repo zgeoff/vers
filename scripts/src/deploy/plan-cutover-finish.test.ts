@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { planCutoverFinish } from './plan-cutover-finish';
 
-test('it destroys the blue machines that a failed stop left behind a ready green fleet', () => {
+test('it uncordons green and destroys the blue machines that a failed stop left behind', () => {
   const machines = [
     {
       checks: [{ name: 'http', status: 'passing' }],
@@ -29,11 +29,56 @@ test('it destroys the blue machines that a failed stop left behind a ready green
 
   expect(planCutoverFinish(machines, 'shaNEW')).toStrictEqual({
     kind: 'finish',
-    machines: [
+    green: ['g1', 'g2'],
+    blue: [
       { id: 'b1', image: 'img-old' },
       { id: 'b2', image: 'img-old' },
     ],
   });
+});
+
+test.each([
+  { name: 'suspended', state: 'suspended' },
+  { name: 'stopped', state: 'stopped' },
+])('it finishes the cutover when autostop left a green machine $name', (row) => {
+  const machines = [
+    {
+      checks: [{ name: 'http', status: 'passing' }],
+      gitSHA: 'shaNEW',
+      id: 'g1',
+      image: 'img-new',
+      state: 'started',
+    },
+    { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: row.state },
+    {
+      checks: [{ name: 'http', status: 'passing' }],
+      gitSHA: 'shaOLD',
+      id: 'b1',
+      image: 'img-old',
+      state: 'started',
+    },
+  ];
+
+  expect(planCutoverFinish(machines, 'shaNEW')).toStrictEqual({
+    kind: 'finish',
+    green: ['g1', 'g2'],
+    blue: [{ id: 'b1', image: 'img-old' }],
+  });
+});
+
+test('it reports the cutover complete when only green machines are left', () => {
+  const machines = [
+    {
+      checks: [{ name: 'http', status: 'passing' }],
+      gitSHA: 'shaNEW',
+      id: 'g1',
+      image: 'img-new',
+      state: 'started',
+    },
+    { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: 'suspended' },
+  ];
+
+  expect(planCutoverFinish(machines, 'shaNEW')).toStrictEqual({ kind: 'complete' });
 });
 
 test.each([
@@ -45,18 +90,6 @@ test.each([
         gitSHA: 'shaOLD',
         id: 'b1',
         image: 'img-old',
-        state: 'started',
-      },
-    ],
-  },
-  {
-    name: 'every machine already runs the green SHA',
-    machines: [
-      {
-        checks: [{ name: 'http', status: 'passing' }],
-        gitSHA: 'shaNEW',
-        id: 'g1',
-        image: 'img-new',
         state: 'started',
       },
     ],
@@ -88,15 +121,9 @@ test.each([
     ],
   },
   {
-    name: 'a green machine is stopped',
+    name: 'no green machine is serving',
     machines: [
-      {
-        checks: [{ name: 'http', status: 'passing' }],
-        gitSHA: 'shaNEW',
-        id: 'g1',
-        image: 'img-new',
-        state: 'stopped',
-      },
+      { checks: [], gitSHA: 'shaNEW', id: 'g1', image: 'img-new', state: 'suspended' },
       {
         checks: [{ name: 'http', status: 'passing' }],
         gitSHA: 'shaOLD',
@@ -110,6 +137,26 @@ test.each([
     name: 'a green machine has no checks',
     machines: [
       { checks: [], gitSHA: 'shaNEW', id: 'g1', image: 'img-new', state: 'started' },
+      {
+        checks: [{ name: 'http', status: 'passing' }],
+        gitSHA: 'shaOLD',
+        id: 'b1',
+        image: 'img-old',
+        state: 'started',
+      },
+    ],
+  },
+  {
+    name: 'a green machine is still being created',
+    machines: [
+      {
+        checks: [{ name: 'http', status: 'passing' }],
+        gitSHA: 'shaNEW',
+        id: 'g1',
+        image: 'img-new',
+        state: 'started',
+      },
+      { checks: [], gitSHA: 'shaNEW', id: 'g2', image: 'img-new', state: 'created' },
       {
         checks: [{ name: 'http', status: 'passing' }],
         gitSHA: 'shaOLD',
