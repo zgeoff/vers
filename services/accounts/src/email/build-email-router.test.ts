@@ -14,7 +14,7 @@ import { createBackgroundWork } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { HttpResponse, http } from 'msw';
 import { createAccountsService } from '../create-accounts-service';
-import { buildEmailRouter } from './build-router';
+import { buildEmailRouter } from './build-email-router';
 import type { EmailJobPayloads } from './create-email-job-queue';
 
 async function setupTest() {

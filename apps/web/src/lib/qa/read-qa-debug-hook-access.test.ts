@@ -44,14 +44,14 @@ test('it refuses a request with no session', async () => {
   expect(outcome.value).toBeFalse();
 });
 
-test('it refuses, rather than rejects, when the user service fails', async () => {
+test('it refuses, rather than rejects, when the accounts service fails', async () => {
   const ctx = setupTest();
 
   const signedIn = await createSignedInUser({ email: 'qa+hook-2@qa.versidle.com' });
 
   network.use(
     ctx.mockUser.getCurrentUser.handler(() => {
-      throw new Error('user service unreachable');
+      throw new Error('accounts service unreachable');
     }),
   );
 

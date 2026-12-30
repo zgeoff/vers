@@ -1,7 +1,7 @@
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
-import { MAX_TRANSACTION_ATTEMPTS } from '../consts';
+import { MAX_TRANSACTION_ATTEMPTS } from '../constants';
 import { recordFailedAttempt as recordFailedAttemptMetric } from '../metrics/record-failed-attempt';
 import type { EmptyErrorPayload } from '../types';
 

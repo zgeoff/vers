@@ -9,7 +9,7 @@ import * as jose from 'jose';
 import invariant from 'tiny-invariant';
 import { createAccountsService } from '../../create-accounts-service';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
-import { SESSION_DURATION_SHORT } from '../consts';
+import { SESSION_DURATION_SHORT } from '../constants';
 import { seedSession } from '../test-utils/seed-session';
 import { refreshTokens } from './refresh-tokens';
 

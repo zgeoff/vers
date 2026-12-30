@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { accountsContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { collectConformanceCases } from '@vers/test-utils';
@@ -7,14 +7,18 @@ import { createIdleEmailQueue } from './test-utils/create-idle-email-queue';
 
 async function setupTest() {
   const db = await createTestDB();
+
+  onTestFinished(() => db[Symbol.asyncDispose]());
+
   const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
 
-  return { app: service.app, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+  onTestFinished(() => service.stop());
+
+  return { app: service.app };
 }
 
 test('it passes every conformance case collected from its contract', async () => {
-  await using ctx = await setupTest();
-
+  const ctx = await setupTest();
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const cases = collectConformanceCases(accountsContract, {

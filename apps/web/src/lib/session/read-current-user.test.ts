@@ -18,7 +18,7 @@ function setupTest() {
   return { mockUser };
 }
 
-test('it resolves null and never calls the user service when no session cookie is present', async () => {
+test('it resolves null and never calls the accounts service when no session cookie is present', async () => {
   const ctx = setupTest();
 
   const getCurrentUser = mock(() => {
@@ -63,7 +63,7 @@ test('it rejects when the service fails in a way that is not a declared unauthor
 
   network.use(
     ctx.mockUser.getCurrentUser.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

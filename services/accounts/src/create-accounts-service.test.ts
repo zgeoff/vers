@@ -29,6 +29,8 @@ async function setupTest() {
 
   const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
 
+  onTestFinished(() => service.stop());
+
   return { app: service.app, db: db.db };
 }
 

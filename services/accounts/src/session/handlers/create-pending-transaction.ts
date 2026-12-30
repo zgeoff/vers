@@ -1,7 +1,7 @@
 import type { PendingTransactionData, SecureAction } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
-import { PENDING_TRANSACTION_TTL } from '../consts';
+import { PENDING_TRANSACTION_TTL } from '../constants';
 import type { EmptyErrorPayload } from '../types';
 import { toPendingTransactionData } from './to-pending-transaction-data';
 

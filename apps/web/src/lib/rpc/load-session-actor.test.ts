@@ -72,7 +72,7 @@ test('it signs out and clears the cookie for an access token whose signature doe
   expect(outcome.cookies['en_session']).toBeUndefined();
 });
 
-test('it signs out for an access token signed by a key the session service never published', async () => {
+test('it signs out for an access token signed by a key the accounts service never published', async () => {
   const session = await db.sessionCollection.create({});
   const foreignKeyPair = await jose.generateKeyPair('EdDSA');
 
@@ -299,7 +299,7 @@ test('it fails the call and keeps the cookie when the session cannot be confirme
 
   network.use(
     mockSession.getSession.handler(() => {
-      throw new Error('session service unreachable');
+      throw new Error('accounts service unreachable');
     }),
   );
 
@@ -411,7 +411,7 @@ test('it fails the call and keeps the cookie when the refresh errors without a v
 
   network.use(
     mockSession.refreshTokens.handler(() => {
-      throw new Error('session service unreachable');
+      throw new Error('accounts service unreachable');
     }),
   );
 

@@ -4,7 +4,7 @@ import type { Kysely } from 'kysely';
 import { match } from 'ts-pattern';
 import { classifyLostRotation } from '../classify-lost-rotation';
 import { classifyRefresh } from '../classify-refresh';
-import { ACCESS_TOKEN_DURATION } from '../consts';
+import { ACCESS_TOKEN_DURATION } from '../constants';
 import { createJWT } from '../create-jwt';
 import { recordRotationGraceReply } from '../metrics/record-rotation-grace-reply';
 import type { EmptyErrorPayload, RefreshDecision, SessionSigningDeps } from '../types';

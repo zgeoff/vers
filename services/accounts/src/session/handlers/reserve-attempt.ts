@@ -1,7 +1,7 @@
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
-import { MAX_TRANSACTION_ATTEMPTS } from '../consts';
+import { MAX_TRANSACTION_ATTEMPTS } from '../constants';
 import type { EmptyErrorPayload } from '../types';
 
 interface ReserveAttemptOpts {

@@ -84,7 +84,7 @@ gets a plain body, such as `{"error":"issuer-not-permitted"}`.
   verifies.
 - **The service answers 403 for an issuer it doesn't allow.** Find the issuers a service takes in
   the `allowedIssuers` of its `create-<name>-service.ts`. `createServiceToken` defaults to
-  `app-web`, so pass `issuer` to match, such as `service-activity` for `services/replay`.
+  `app-web`, so pass `issuer` to match, such as `service-activity` for `services/replay-old`.
 
 **Reply:** each call with its status, the headers you checked and the body, and whether each check
 passed.

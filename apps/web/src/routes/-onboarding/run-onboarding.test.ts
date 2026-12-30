@@ -117,7 +117,7 @@ test('it reports a generic form-level error when account creation fails', async 
 
   network.use(
     mockUser.createUser.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

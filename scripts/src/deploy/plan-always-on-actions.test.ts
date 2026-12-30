@@ -187,10 +187,10 @@ test('it leaves machines on different releases to the rollout', () => {
 
 test('it leaves the machines of an app that is not always on', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const image = 'registry.fly.io/x:tag1';

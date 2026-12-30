@@ -192,7 +192,7 @@ test('it throws and counts the attempt when the code check fails to run', async 
 
   network.use(
     mockVerification.verifyCode.handler(() => {
-      throw new Error('the verification service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

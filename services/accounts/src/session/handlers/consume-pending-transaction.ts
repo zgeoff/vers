@@ -4,7 +4,7 @@ import type { DB, PendingTransactions } from '@vers/db';
 import type { Kysely, Selectable } from 'kysely';
 import invariant from 'tiny-invariant';
 import { buildGrantTokenHash } from '../build-grant-token-hash';
-import { STEP_UP_GRANT_TTL } from '../consts';
+import { STEP_UP_GRANT_TTL } from '../constants';
 import type { EmptyErrorPayload } from '../types';
 
 type MismatchedField = 'action' | 'ipAddress' | 'sessionID' | 'target';

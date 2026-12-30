@@ -5,7 +5,7 @@ import type { ServiceContext } from '@vers/service-runtime';
 import type { BackgroundWork } from '@zgeoff/std';
 import type { CryptoKey } from 'jose';
 import type { Kysely } from 'kysely';
-import { buildEmailRouter } from './email/build-router';
+import { buildEmailRouter } from './email/build-email-router';
 import type { EmailJobPayloads } from './email/create-email-job-queue';
 import { createSessionRouter } from './session/create-session-router';
 import { createUserRouter } from './user/create-user-router';

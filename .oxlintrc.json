@@ -45,7 +45,7 @@
           "services/activity/src/handlers/create-qa-account.ts",
           "services/activity/src/resolve-sim-version-stamp.ts",
           "services/activity/src/wake/make-replay-waker.ts",
-          "services/accounts/src/email/build-router.ts",
+          "services/accounts/src/email/build-email-router.ts",
           "services/accounts/src/email/is-past-deadline.ts",
           "services/replay-old/src/dispatch/run-replay-segment.ts",
           "services/replay-old/src/worker/apply-match.ts",
@@ -190,8 +190,7 @@
           "testing/test-utils",
           "scripts",
           "services/keys-old",
-          "services/replay-old",
-          "services/accounts"
+          "services/replay-old"
         ]
       }
     ],

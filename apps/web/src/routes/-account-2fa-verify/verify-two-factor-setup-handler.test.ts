@@ -65,7 +65,7 @@ test('it throws when the code check fails, rather than reporting the code as wro
 
   network.use(
     mockVerification.verifyCode.handler(() => {
-      throw new Error('the verification service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

@@ -29,7 +29,7 @@ test.each([
     });
   };
 
-  const state = await readSettledAppState('vers-service-email', readState, { delayMs: 0 });
+  const state = await readSettledAppState('vers-service-accounts', readState, { delayMs: 0 });
 
   expect({ state, reads: readApps.length }).toStrictEqual({
     state: {

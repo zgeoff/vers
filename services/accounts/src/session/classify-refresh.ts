@@ -1,4 +1,4 @@
-import { SESSION_DURATION_SHORT } from './consts';
+import { SESSION_DURATION_SHORT } from './constants';
 import type { RefreshDecision, RefreshSessionState } from './types';
 
 export function classifyRefresh(

@@ -164,7 +164,7 @@ test('it throws when the reset fails to run, rather than reporting the link as i
 
   network.use(
     mockUser.resetPassword.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 
@@ -191,7 +191,7 @@ test('it throws the same error for an unknown email when the reset fails to run'
 
   network.use(
     mockUser.resetPassword.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

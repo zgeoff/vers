@@ -2,7 +2,7 @@ import { createId } from '@paralleldrive/cuid2';
 import type { SessionData } from '@vers/accounts-contract';
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
-import { SESSION_DURATION_LONG, SESSION_DURATION_SHORT } from '../consts';
+import { SESSION_DURATION_LONG, SESSION_DURATION_SHORT } from '../constants';
 import { toSessionData } from './to-session-data';
 
 interface CreateSessionOpts {

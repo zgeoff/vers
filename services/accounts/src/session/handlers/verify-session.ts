@@ -1,6 +1,6 @@
 import type { DB } from '@vers/db';
 import type { Kysely } from 'kysely';
-import { ACCESS_TOKEN_DURATION } from '../consts';
+import { ACCESS_TOKEN_DURATION } from '../constants';
 import { createJWT } from '../create-jwt';
 import { isDeadlockError } from '../is-deadlock-error';
 import type { EmptyErrorPayload, SessionSigningDeps } from '../types';
