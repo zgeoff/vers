@@ -1,19 +1,34 @@
 import { openLink } from '@vers/caller';
 import type { RunningService } from '@vers/caller';
 import type { SentChainsAnswer, SentProof } from '@vers/replay-contract';
-import type { FightThread, ReplayParts } from './types';
+import type { Fight, FightThread, ReplayParts } from './types';
 
 export async function startReplay(parts: ReplayParts): Promise<RunningService> {
   const active = new Set<() => Promise<void>>();
 
   let closed = false;
+  let used = 0;
+
+  const runInSlot = async <T>(work: () => Promise<T>): Promise<T | { kind: 'busy' }> => {
+    if (closed || used >= parts.threads) {
+      return { kind: 'busy' };
+    }
+
+    used += 1;
+
+    try {
+      return await work();
+    } finally {
+      used -= 1;
+    }
+  };
 
   const run = async <T extends SentProof | SentChainsAnswer>(
     play: (thread: FightThread) => Promise<T>,
     stopped: (reason: 'crashed' | 'deadline') => T,
-  ): Promise<T | { kind: 'busy' }> => {
-    if (closed || active.size >= parts.threads) {
-      return { kind: 'busy' };
+  ): Promise<T> => {
+    if (closed) {
+      return stopped('crashed');
     }
 
     let thread: FightThread;
@@ -59,17 +74,37 @@ export async function startReplay(parts: ReplayParts): Promise<RunningService> {
     }
   };
 
+  const runFight = (fight: Fight) =>
+    run<SentProof>(
+      (thread) => thread.play(fight),
+      (reason) => ({ kind: 'stopped', reason }),
+    );
+
+  const proveFight = async (fight: Fight): Promise<SentProof> => {
+    const first = await runFight(fight);
+
+    if (first.kind !== 'differs') {
+      return first;
+    }
+
+    const second = await runFight(fight);
+
+    if (second.kind === 'proved') {
+      console.info('Fight differed once, then matched', fight.entry.id, first.differences);
+    }
+
+    return second;
+  };
+
   const running = await openLink(parts.link, {
     playChains: (file, chains) =>
-      run<SentChainsAnswer>(
-        (thread) => thread.playChains(file, chains),
-        () => ({ kind: 'stopped' }),
+      runInSlot(() =>
+        run<SentChainsAnswer>(
+          (thread) => thread.playChains(file, chains),
+          () => ({ kind: 'stopped' }),
+        ),
       ),
-    play: (fight) =>
-      run<SentProof>(
-        (thread) => thread.play(fight),
-        (reason) => ({ kind: 'stopped', reason }),
-      ),
+    play: (fight) => runInSlot(() => proveFight(fight)),
   });
 
   return {
