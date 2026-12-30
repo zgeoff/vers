@@ -11,6 +11,12 @@ Aim every design, build and review decision at these goals:
 - Every player's progress is real, so a trade, a fight or a place on a leaderboard means something.
 - The systems combine, so players find builds and strategies nobody designed.
 
+Design and change vers as if it had no users. Keep no backwards compatibility for stored formats or
+existing game data, in production too. When you change what stored play means in the new core,
+follow [Wiping saved avatars](docs/design/avatar-chain/switch.md#wiping-saved-avatars). Keep the
+player accounts, which the switch copies. Never write a migration that deletes data from the
+production Postgres database unless the owner asks for it.
+
 ## Required reading
 
 Follow these rules in all work in vers. Find the rules for one kind of work in its skill and its
