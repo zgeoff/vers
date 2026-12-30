@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { createGameClient } from '@vers/game-http';
 import { buildContent } from '@vers/rules/fixtures';
-import { createPeerCall } from '@vers/service-http';
+import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { statNames } from '@vers/stats/names';
 import { runJourney } from './play-for-item';
 import type { startProcesses } from './start-processes';
 
@@ -157,7 +159,8 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
     nextID: null,
   });
 
-  const reports = createPeerCall(services.featuresBoot, 'game', 'readReports');
+  const options = createClientOptions(services.featuresBoot, 'game');
+  const reports = createGameClient(options, statNames).readReports;
 
   const initialReports = await reports(0, 500);
 

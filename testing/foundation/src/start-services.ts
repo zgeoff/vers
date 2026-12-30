@@ -48,7 +48,7 @@ export async function startServices(clock: Clock) {
   try {
     const featuresService = await startFeaturesService({
       ...local,
-      settings: { ...settings, service: 'features' },
+      settings: { ...settings, service: 'features', urls: { GAME_URL: 'http://127.0.0.1:1' } },
     });
 
     running.push(featuresService);

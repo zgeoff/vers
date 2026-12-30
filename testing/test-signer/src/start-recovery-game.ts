@@ -1,19 +1,25 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { unbuilt } from '@vers/caller';
+import { createGameClient } from '@vers/game-http';
 import { startGame } from '@vers/play';
-import type { GameParts } from '@vers/play';
+import type { GameCalls, GameParts } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
-import { createPeerCall, createServiceRequest, startListener } from '@vers/service-http';
+import { createClientOptions, createServiceRequest, startListener } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { startTestSigner } from './start-test-signer';
 
+interface GameServiceParts {
+  readonly createConsentVerifier: (keys: ReadonlyArray<string>) => GameParts['signer'];
+  readonly createGameRoutes: (calls: GameCalls) => unknown;
+}
+
 export async function startRecoveryGame(
   root: string,
-  createConsentVerifier: (keys: ReadonlyArray<string>) => GameParts['signer'],
+  service: GameServiceParts,
   onFinish: (stop: () => Promise<void>) => void,
 ) {
   const file = join(root, 'game.db');
@@ -60,10 +66,10 @@ export async function startRecoveryGame(
           file: opened.file,
           clock,
           limits,
-          link,
+          link: { open: (calls) => link.open(service.createGameRoutes(calls)) },
           random: unbuilt,
           dayLimitMs: null,
-          signer: createConsentVerifier(signer.publicKeys.yeses),
+          signer: service.createConsentVerifier(signer.publicKeys.yeses),
           replay: { play: unbuilt, playChains: unbuilt, fightsAtOnce: 1 },
           keys: { readStageKey: unbuilt, readCraftKey: unbuilt, readNodeKey: unbuilt },
         }),
@@ -127,15 +133,17 @@ export async function startRecoveryGame(
       },
     };
 
+    const client = createGameClient(createClientOptions(peer, 'game'), statNames);
+
     return {
-      async request(args: ReadonlyArray<unknown>) {
-        const request = await createServiceRequest(peer, 'game', 'openLedger', args);
+      async submit(input: unknown) {
+        const request = await createServiceRequest(peer, 'game', 'submit', { json: input });
 
         return fetch(request);
       },
-      avatar: createPeerCall(peer, 'game', 'openAvatarLedger', statNames)('a'),
-      ledger: createPeerCall(peer, 'game', 'openLedger', statNames)('trial'),
-      read: createPeerCall(peer, 'game', 'readCompletion'),
+      avatar: client.openAvatarLedger('a'),
+      ledger: client.openLedger('trial'),
+      read: client.readCompletion,
     };
   };
 

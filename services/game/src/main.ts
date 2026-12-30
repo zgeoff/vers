@@ -9,6 +9,7 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { image } from '../tmp/image';
 import { createConsentVerifier } from './create-consent-verifier';
+import { createGameRoutes } from './create-game-routes';
 import { faucets } from './faucets.generated';
 
 export function main(boot: Boot, random = secureRandom) {
@@ -26,7 +27,7 @@ export function main(boot: Boot, random = secureRandom) {
     boot,
     async (link) => {
       const game = await startGame({
-        link,
+        link: { open: (calls) => link.open(createGameRoutes(calls)) },
         file: opened.file,
         keys: createKeysClient(createClientOptions(boot, 'keys')),
         replay: {

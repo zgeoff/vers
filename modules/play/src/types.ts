@@ -235,8 +235,13 @@ export interface CallsToGame {
 
 export interface ReportPage {
   readonly kind: 'reports';
-  readonly reports: ReadonlyArray<Report>;
+  readonly reports: ReadonlyArray<PlayReport>;
   readonly last: number;
+}
+
+export interface PlayReport extends Report {
+  readonly stream: 'play';
+  readonly worn: readonly [];
 }
 
 export type AccountAnswer =

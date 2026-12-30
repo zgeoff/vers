@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { unbuilt, unbuiltGame } from '@vers/caller';
+import type { PlayReport } from '@vers/play/contract';
 import { sumFigures } from '@vers/report';
 import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
@@ -36,15 +37,15 @@ function setupTest() {
   const kills = (id: string) => createAvatarRows(file, id, 'ada', z.number()).read('kills');
   const avatarID = 'ada';
 
-  const report = (number: number) => ({
+  const report = (number: number): PlayReport => ({
     avatarID,
     stream: 'play',
     number,
     playedAtMs: 10,
     worn: [],
     figures: [
-      { name: 'fight/kills' as const, subject: 'wolf', amount: 2 },
-      { name: 'play/xp' as const, subject: 'trade', amount: 0 },
+      { name: 'fight/kills', subject: 'wolf', amount: 2 },
+      { name: 'play/xp', subject: 'trade', amount: 0 },
     ],
   });
 

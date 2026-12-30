@@ -2,7 +2,7 @@ import type { Report } from '@vers/report';
 import { createQueries } from '@vers/sqlite';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
 import type { ReportsTables } from '../tables/reports.generated';
-import type { ReportPage } from '../types';
+import type { PlayReport, ReportPage } from '../types';
 import { buildPlayReport } from './build-play-report';
 
 interface Tables extends ReportsTables {
@@ -92,7 +92,7 @@ export function createPlayReports(file: SQLiteFile) {
   return { add, readReports, prune, append };
 }
 
-function isPlayReport(value: unknown): value is Report {
+function isPlayReport(value: unknown): value is PlayReport {
   return (
     typeof value === 'object' &&
     value !== null &&

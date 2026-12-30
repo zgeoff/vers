@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { createGameClient } from '@vers/game-http';
+import { createClientOptions } from '@vers/service-http';
 import type { Boot, Listening, Settings } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { observeShop } from './observe-shop';
@@ -261,17 +264,12 @@ export async function startServices(
     ACCOUNTS_URL: signer.url,
   });
 
-  const link = await import('@vers/service-http');
-
-  const lookup = link.createPeerCall(
-    {
-      clock,
-      send: account.send,
-      settings: { ...base, service: 'accounts', urls: { GAME_URL } },
-    },
+  const options = createClientOptions(
+    { clock, send: account.send, settings: { ...base, service: 'accounts', urls: { GAME_URL } } },
     'game',
-    'readAccountID',
   );
+
+  const lookup = createGameClient(options, statNames).readAccountID;
 
   const origin = await start('features', import('@vers/features'), { GAME_URL });
 

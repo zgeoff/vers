@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { startTestSigner } from '@vers/test-signer';
 import { startRecoveryGame } from '@vers/test-signer/recovery';
 import { createConsentVerifier } from './create-consent-verifier';
+import { createGameRoutes } from './create-game-routes';
 
 function setupTest() {
   const root = mkdtempSync(join(tmpdir(), 'vers-burn-'));
@@ -14,7 +15,7 @@ function setupTest() {
     rmSync(root, { recursive: true, force: true });
   });
 
-  return startRecoveryGame(root, createConsentVerifier, onTestFinished);
+  return startRecoveryGame(root, { createConsentVerifier, createGameRoutes }, onTestFinished);
 }
 
 test('it keeps the local ledger limits and malformed batch answer over HTTP', async () => {
@@ -36,18 +37,21 @@ test('it keeps the local ledger limits and malformed batch answer over HTTP', as
 });
 
 test.each([
-  { name: 'empty feature', args: ['', 'submit', {}] },
-  { name: 'unregistered feature', args: ['unregistered', 'submit', {}] },
-  { name: 'unknown method', args: ['trial', 'transaction', {}] },
-  { name: 'no argument', args: ['trial', 'submit'] },
-  { name: 'two arguments', args: ['trial', 'submit', {}, {}] },
+  { name: 'an empty feature', change: { feature: '' } },
+  { name: 'an unregistered feature', change: { feature: 'unregistered' } },
+  { name: 'no batch', change: { batch: undefined } },
+  { name: 'an extra field', change: { extra: true } },
+  { name: 'a batch with no moves', change: { batch: { key: 'one', moves: [], consents: [] } } },
 ])('it rejects a ledger call with $name', async (entry) => {
   const ctx = await setupTest();
   const game = await ctx.start();
 
   onTestFinished(game.stop);
 
-  const reply = await ctx.connect(game.url.origin).request(entry.args);
+  const moves = [{ kind: 'release', holdID: 'none' }];
+  const input = { feature: 'trial', batch: { key: 'one', moves, consents: [] } };
+
+  const reply = await ctx.connect(game.url.origin).submit({ ...input, ...entry.change });
 
   expect(reply.status).toBe(400);
 });
@@ -72,7 +76,7 @@ test.each([
   const session = ctx.signer.startSession('ada');
   const from = { kind: 'avatar', avatarID: 'a' } as const;
   const goods = { items: ['drop'], counts: [] };
-  const moves = [{ kind: 'burn', from, goods }];
+  const moves = [{ kind: 'burn' as const, from, goods }];
 
   const signed = await ctx.signer.signYes(session, {
     feature: 'trial',
@@ -95,12 +99,12 @@ test.each([
 
   entry.change(batch, goods);
 
-  const reply = await client.request(['trial', 'submit', batch]);
-  const answer: unknown = await reply.json();
+  const answer = await client.ledger.submit(batch);
+  const reply = await client.submit({ feature: 'trial', batch });
   const completion = await client.read('trial', 'a', batch.key);
   const after = await client.avatar.listGear(null);
 
-  expect(reply.status).toBe(200);
+  expect(reply.status).toBe(400);
   expect(answer).toStrictEqual({ kind: 'refused', why: 'malformed' });
   expect(completion).toStrictEqual({ kind: 'absent' });
   expect(before).toHaveLength(1);
@@ -113,7 +117,7 @@ test('it recovers the signed burn after losing its reply and restarting the game
   const session = ctx.signer.startSession('ada');
   const from = { kind: 'avatar', avatarID: 'a' } as const;
   const goods = { items: ['drop'], counts: [] };
-  const moves = [{ kind: 'burn', from, goods }];
+  const moves = [{ kind: 'burn' as const, from, goods }];
 
   const signed = await ctx.signer.signYes(session, {
     feature: 'trial',
