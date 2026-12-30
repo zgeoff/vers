@@ -1,11 +1,10 @@
 # The device's half
 
 One worker on the device plays the avatar, saves each entry and step before it counts, and sends
-them to the game. It is one package, `modules/device`, which takes the place of
-`@vers/idle-client`'s worker and outbox. It reaches its platform only through ports, so the same
-code runs in a browser, in a phone or desktop app, and in [the simulator](./verify.md). It also runs
-unchanged in the completely offline game, where the `game` service is a second worker beside it.
-`DeliverReply`, `News`, `Plan` and most calls to the game are in
+them to the game. It is one package, `modules/device`. It reaches its platform only through ports,
+so the same code runs in a browser's worker, in the desktop app's Bun program and in
+[the simulator](./verify.md). It also runs unchanged in a completely offline game, where the game is
+a second worker beside it. `DeliverReply`, `News`, `Plan` and most calls to the game are in
 [Send play to the server](./delivery.md#contracts), `LostPlay` is in
 [Change device](./change-device.md#contracts), and the storage port is in
 [What the device saves](./device-store.md).
@@ -46,14 +45,16 @@ await device.startStage({
 // → { kind: 'written' } | { kind: 'refused', reason } | { kind: 'stopped', reason: 'cannot-save' }
 await device.leaveStage({ avatarID, stageID }); // the same answers. The device works out the time and last step
 await device.setAfterDefeat('retry');
+await device.setAtBreak('wait'); // between the stages of a run
+await device.startStage({ avatarID, run: { kind: 'next' }, leavesStageID: null }); // goes on with it
+await device.endRun({ avatarID }); // or gives it up
 await device.dismissNotice(noticeID); // a screen has shown it
-device.readStatus(); // → DeviceStatus, for a page that has just opened
+device.readStatus(); // → DeviceStatus, the first item that a screen's watch gets
 
-await device.askForNews(); // a page calls it when a feature's call was done. An empty delivery gets the news
+await device.askForNews(); // a screen calls it when a feature's call was done. An empty delivery gets the news
 await device.sendAll(); // → { kind: 'sent' } once the game has all play through the tap, or { kind: 'no-answer' }
-await device.finishForUpdate(); // → { kind: 'finished' }: nothing is open, and the game has settled all of it
 
-await device.signIn(); // the page calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
+await device.signIn(); // the screens' side calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
 await device.signOut({ unsentFights: 2 }); // the number that the player was shown and agreed to lose
 // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' } | { kind: 'more-unsent', unsent: LostPlay }
 
@@ -86,21 +87,58 @@ interface DeviceStatus {
 }
 ```
 
-### What a page gets
+### The interface
+
+The screens reach the device only through this contract. Everything that crosses is plain data in a
+message, so the two sides can be a page and a worker, or a web view and another program.
 
 ```ts
-// adapters/device-browser. The device runs in the worker, and a page reaches it over a message port
+// libs/device-contract, an oRPC contract. The device's side answers it in every app
 
-startDeviceWorker(); // the worker's only line
-const { device, store, feed } = connectDevice();
-// device has every call above but run. store has PlayStore's reads alone, on the page's own connection.
-// feed.subscribe({ onChange, onFrame, onStatus }) gives back a function that stops it
+for await (const item of await device.watch({ avatarID })) show(item);
+// { kind: 'status', status }    the current one comes first
+// { kind: 'changed' }           read the saved rows again
+// { kind: 'frame', frame, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
+//                               hits has each one since the last frame, for the numbers on screen
+
+await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next four
+await device.readAvatar({ avatarID }); // → SavedAvatar without news and records, and its build, or null
+await device.readMap({ avatarID });
+// → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
+await device.readNotices(); // → ReadonlyArray<PlayNotice>
+await device.readUnsent(); // → LostPlay, for the sign-out warning
+
+await device.setVisible({ visible: true }); // the page came to the front or left it, or it is closing
 ```
+
+| Calls                                                                                | What they answer          |
+| ------------------------------------------------------------------------------------ | ------------------------- |
+| `chooseAvatar`, `startStage`, `leaveStage`, `endRun`, `setAfterDefeat`, `setAtBreak` | As in [Playing](#playing) |
+| `signIn`, `signOut`, `sendAll`, `askForNews`                                         | The same                  |
+| `acknowledgeCloses`, `dismissNotice`                                                 | Saved, or why not         |
+
+- A frame may be dropped, and its hit numbers go with it. The next one still has the right life. An
+  answer is never dropped.
+- A watch ends when the page stops reading it. A frame names its stage, so a page drops a frame of
+  any other stage. A new stage in the same history needs no new watch.
+- Every page on one worker may read, watch and send taps, and [the queue](#constraints) puts the
+  taps in order. A page of another build has a worker of its own. That worker reads the save, and
+  answers `other-tab-plays` to each tap until the first one's pages close.
+- The game is visible while any of its pages is. A page whose port closed counts as hidden.
+- When the port closes, each open call answers `no-answer`. The page connects again, reads, and
+  never sends a tap a second time by itself.
+- The start file on the device's side calls `run`, and stops it. A screen never does.
+- `readRecords` and `readFacts` stay on the device's side, because they answer with functions.
+- The same port carries the screens' calls to the game, the features and accounts, each by its own
+  contract. The device's side adds the player's token and sends them on, or hands them to
+  [the local game](./offline-game.md). Each answers a [`GameAnswer`](#the-ports), and its 15 seconds
+  include getting a token. A screen holds no token, and can't tell which it reached.
 
 ### The ports
 
 ```ts
-// modules/device owns them. Adapters: adapters/device-browser, and memory ones for the simulator
+// modules/device owns them. Adapters: device-browser, device-desktop, device-http for GameClient, and
+// memory ones for the simulator
 
 interface PlayPorts {
   readonly app: AppUpdater;
@@ -147,7 +185,11 @@ interface WakeSource {
 
 interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void; // a hint to read the store again
-  readonly publishFrame: (avatarID: string, frame: StageSnapshot) => void; // the running fight
+  readonly publishFrame: (
+    avatarID: string,
+    frame: StageSnapshot,
+    hits: ReadonlyArray<FrameHit>,
+  ) => void;
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 
@@ -164,21 +206,21 @@ interface AppUpdater {
 }
 ```
 
-| Port            | In a browser                                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `PlayStore`     | IndexedDB, through `runAtomicWrites`. The page asks for lasting storage at a player's first start, because a worker can't            |
-| `WriterLock`    | Today's Web Locks election, around a shared worker or one tab's worker                                                               |
-| `SessionSource` | IndexedDB. The page writes the account's ID from the signed-in user that the server gave it, and clears it after a finished sign-out |
-| `GameClient`    | `fetch` to the web service, which passes it on to the game, with [the player's token](./service-calls.md#checking-the-caller)        |
-| `WakeSource`    | `visibilitychange` and `online`, sent on by the page                                                                                 |
-| `ScreenFeed`    | `BroadcastChannel`                                                                                                                   |
-| `FaultReporter` | Today's report of a worker's fault                                                                                                   |
-| `AppUpdater`    | The service worker, then a reload                                                                                                    |
+| Port            | In a browser                                                                                         | In the desktop's Bun program                         |
+| --------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `PlayStore`     | IndexedDB, through `runAtomicWrites`                                                                 | `play.db`, through `sqlite-bun`                      |
+| `WriterLock`    | The original Web Locks election, around a shared worker or one tab's worker                          | One running program, and a lock on the save's folder |
+| `SessionSource` | IndexedDB. The page writes the account's ID after a login, and clears it after a sign-out            | The system's keychain                                |
+| `GameClient`    | `device-http`, which calls the web service with [the player's token](./accounts.md#the-player-token) | The same                                             |
+| `RulesFiles`    | Read from the game, checked by hash and saved in IndexedDB                                           | The same, saved on disk                              |
+| `WakeSource`    | `setVisible`, and the browser's `online` event                                                       | `setVisible`                                         |
+| `ScreenFeed`    | [The interface](#the-interface)                                                                      | The same                                             |
+| `FaultReporter` | The original report of a worker's fault                                                              | The same report, from Bun                            |
+| `AppUpdater`    | [The service worker](./web-app.md#updates), and a button to reload                                   | [The desktop's own updates](./desktop.md#updates)    |
 
-Completely offline, two of these adapters differ, and both are in
-[`link-worker`](./walls.md#play-both-versions). `SessionSource` gives the one account made with the
-save, and `GameClient` sends each call over a `MessagePort` to the game's worker. That account never
-signs out. No other code in the device knows which version it runs in.
+Completely offline, `SessionSource` gives the one account made with the save, and `GameClient` sends
+each call to the local game's worker. Both come from [`modules/local-game`](./offline-game.md). That
+account never signs out. No other code in the device knows how the avatar plays.
 
 ## Time by example
 
@@ -221,12 +263,13 @@ chosen to stop, the avatar stands still from then on.
 Three things can still differ, and each is settled:
 
 - **The day's limit.** Eight hours fit in it whichever way they pass. Beyond 24 hours, an open
-  online game plays on for as long as it can send its play. A closed one makes up the last 24 hours,
-  and the screen shows how much time it skipped. Completely offline, catch-up has no time limit.
-- **When the pay comes.** An open online game is paid a moment after each fight, and a closed one
-  once it is opened. A fight's loot [is rolled from its entry](./formats.md#the-keys), and not from
-  the time. The pay is therefore the same, unless the avatar's counts or the live content change
-  before then, as when a quest is handed in.
+  account avatar plays on for as long as it can send its play. A closed one makes up the last 24
+  hours, and the screen shows how much time it skipped. Completely offline, catch-up has no time
+  limit.
+- **When the pay comes.** An open game is paid a moment after each fight, and a closed one once it
+  is opened. A fight's loot [is rolled from its entry](./formats.md#the-keys), and not from the
+  time. The pay is therefore the same, unless the avatar's counts or the live content change before
+  then, as when a quest is handed in.
 - **A new rules version.** Each start uses the newest one that the device has. An open game gets it
   sooner than a closed one.
 
@@ -257,10 +300,10 @@ Three things can still differ, and each is settled:
   the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
   player's choice. A defeat that stops the plan sets it to repeat nothing.
 - When the player starts a fight over an open one, the device closes the open one first, as a leave.
-  The player is then paid for the waves they cleared. The new fight begins from the time of that
-  close, its build includes the XP that the close pays, and the close's time counts as used. Both
-  entries and the plan are one write. When the rules refuse the start, neither is written, and the
-  open fight goes on.
+  The player is then paid for every kill so far. The new fight begins from the time of that close,
+  its build includes the XP that the close pays, and the close's time counts as used. Both entries
+  and the plan are one write. When the rules refuse the start, neither is written, and the open
+  fight goes on.
 - When the device can't write that close, the start alone lands over the open stage. This happens
   when the open stage's file isn't here, or a saved step differs. `playedUntilMs` then moves up to
   now before the start's cost, and the old fight pays nothing.
@@ -292,9 +335,7 @@ Three things can still differ, and each is settled:
   works.
 - Online, a catch-up covers 24 hours at most. Completely offline it has no limit, and may be months.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
-  opening resumes the stage and catches up. With durable storage, closing preserves finished fights.
-  In the [first offline builds](./README.md#the-build-order), closing preserves only the links the
-  game received.
+  opening resumes the stage and catches up. Finished fights are already saved.
 - A tap takes its turn between two slices of play. Another fight starts at the time that play has
   reached, and its plan plays the rest. When the player stops instead, the time that is left isn't
   played, and the screen says so before they do.
@@ -312,15 +353,13 @@ Three things can still differ, and each is settled:
 - After the device opens an avatar, and after each settlement, it asks to reveal every node that
   `isNodeRevealed` allows from the origin and the settled clears, and saves them.
 - An open stage keeps its version's row, file and content until it closes, on a new device too.
-- A day before a version with unsent play runs out, the screen warns the player. The device works
-  out the time from `goodForMs` and `newsAtMs`.
 
-**Before an offline download or update:**
+**Before a download:**
 
-- For [a portable download](./offline-game.md#a-portable-download), call `sendAll` on the tap. Read
-  the clock once. Through the usual queues, save play due through that time, including a close in
-  progress or due during catch-up. Record the last link to send for each avatar. Keep those targets
-  fixed as play continues. Return without waiting for any fight still open at the tap to end.
+- For [a download](./offline-game.md#download-and-load), call `sendAll` on the tap. Read the clock
+  once. Through the usual queues, save play due through that time, including a close in progress or
+  due during catch-up. Record the last link to send for each avatar. Keep those targets fixed as
+  play continues. Return without waiting for any fight still open at the tap to end.
 - Set the `sendAll` deadline at invocation, including waits for queues and writes. Return `sent`
   only after the game confirms storage through each target. If the deadline passes or saving or
   delivery can't be confirmed, return `no-answer`, refuse the download and offer Retry. Continue
@@ -328,14 +367,6 @@ Three things can still differ, and each is settled:
 - Drop the unfinished activity and stop repeats only in the copy. When the player chooses an
   imported avatar, leave it idle until a tap starts play from the current time. Resume saved play on
   normal reopens and online takeovers.
-- For [an offline update](./offline-game.md#an-offline-update), call `finishForUpdate` before the
-  loop can start a fight, including on restart. Let the open stage finish by the clock. Return
-  `update-needed` on a start tap. Keep the plan for the new build.
-- Limit the start block and the wait for `finished` to the current `run(signal)`. On abort, clear
-  the block and stop waiting immediately. Discard queued update work and let writes in progress
-  finish on their normal queues. Await the stopped run before restarting. Use the same queues to
-  retry ordinary saves and delivery, and accept starts again. Ignore callbacks from the stopped run
-  that could block starts or switch builds.
 
 **Loot:**
 
@@ -363,29 +394,22 @@ Three things can still differ, and each is settled:
   [Change device](./change-device.md#constraints) for each reply, `signIn` and `signOut`.
 - A device with a session and no saved account signs in before it plays.
 - The device takes a player token only for the account that it plays. When another account has
-  signed in through another tab, it drops [that token](./accounts.md#the-player-token), and acts as
-  it does with no session.
+  signed in through another tab, it drops that token, and acts as it does with no session.
 
-**Opening the online game with no connection:**
+**Opening the game with no connection:**
 
-- A service worker in the web app saves the game's page and scripts as one set for each build, from
-  the first page a player loads. A new set replaces the old one only when the new set is whole, and
-  the old one stays while a tab uses it. One setting removes the service worker from every browser.
-- The saved page holds no player's data. It fills itself from the store.
-- Online, the page comes from the server. With no answer in 5 seconds, the saved one opens for the
-  account that last signed in here.
-- The game says "ready offline" only once the page's set, a version and an avatar are all saved.
-- Follow [the page's rules](./offline-game.md#the-online-game-in-flight-mode) for a late response,
-  tabs on different builds and removing the worker.
+- The game's page holds no player's data. It fills itself from the store.
+- See [how to save the page and its scripts](./web-app.md#updates) and
+  [when to show "ready offline"](./web-app.md#downloads-and-ready-offline).
 
 **The package:**
 
-- A lint rule refuses a browser global in `modules/device`. Only the web app and the offline app
-  import `adapters/device-browser`.
+- A type check with no browser types covers `modules/device`. Only an app's start file for the
+  device's side imports the device or its adapters.
 
 ## Tests
 
-Run each on real IndexedDB, and random orders of them in the simulator too.
+Run each on every `PlayStore`, and random orders of them in the simulator too.
 
 | Case                                                            | What must hold                                 |
 | --------------------------------------------------------------- | ---------------------------------------------- |
@@ -397,7 +421,7 @@ for the other.
 
 **Write these before the code that needs them:**
 
-- Run [the store's restart tests](./device-store.md#tests) across a wipe and a conversion.
+- Run [the store's restart tests](./device-store.md#tests) across a wipe.
 - **Eight hours in each of the three ways.** One avatar, with the same first tap, start time, rules
   version and IDs, the ledger's included, plays for 8 hours: watched; with a loop that wakes once a
   minute and freezes for an hour in the middle; and with the game closed in the middle of the first
@@ -412,64 +436,29 @@ for the other.
   middle of it. It ends as one opening would, and no start is refused.
 - One script of taps through both `GameClient` adapters: the store ends with the same rows.
 - A `resend` and a `history-unknown` that this device can meet, and ones that it can't.
-- A start over an open fight: the cleared waves pay, the new fight doesn't race to catch up, and a
-  game closed in the middle has both entries or neither.
+- A start over an open fight: every kill pays, the new fight doesn't race to catch up, and a game
+  closed in the middle has both entries or neither.
 - A server restored without one avatar's history and with another's: both avatars' play lands.
 - Download just after a close and during the next fight. Advance the clock before loading each copy
   in another browser. Check that the copy has the completed reward once and stays idle until a tap.
   Check that the original device keeps playing, including after reopening.
 - Delay a close write past the tap. Check that `sendAll` waits for delivery before returning `sent`.
-  Lose the delivery reply after storage. Expect `no-answer`, no file and
-  [one reward on retry](./offline-game.md#portable-save-tests).
-- An update that arrives during a fight, with a plan that repeats and the game closed halfway: one
-  fight ends, the newer app opens, and it plays the rest of the time.
+  Lose the delivery reply after storage. Expect `no-answer`, no file and one reward on retry.
+- [An update that arrives during a fight](./web-app.md#tests).
 - A fight taken up on a new device after a step at 10 minutes: it goes on from there, with no wait.
 - [The worked example](#time-by-example), a new account's first start, two avatars in turn, and a
   clock that jumps an hour back or forward, while playing and while closed.
 - An update that meets an old app with unsent play and a fight open.
-- Safari and real phones: the first visit, cleared storage, and a page the system froze.
 
-### Attaching the first device
+### A changed avatar or a reload
 
-In 8, implement [sign-in numbers and first attachment](./change-device.md#contracts) for a fresh
-account on one device. In 8a, `signIn` calls `createSignInNumber` then `takeDevice` with empty
-histories on first use. Retry the same attachment with the same number. Refuse competing devices
-until step 13. In step 21, test first attachment with real accounts independently of step 13.
-
-- In 8a the harness retains the memory store. Stop the device loop, release the writer and recreate
-  the device on that store. Test persistence across browser reloads in step 16.
-- Scope the page adapter's subscriptions and pending reads to the account, avatar, history, open
-  stage and a fresh local generation on every switch or rerun. Serialize updates on the writer's
-  port. Discard frames and replies from earlier generations, even after switching back to the same
-  avatar. Reconnect and reread status before showing frames. Keep these identifiers local to the
-  adapter.
-
-## Build steps
-
-1. **Play, save and send in the simulator.** Add the package with memory ports, the first sign-in,
-   the play loop, delivery, reveals, `sendAll`, `finishForUpdate` and carrying on after a restart.
-   It needs the game to [take play](./delivery.md#build-steps) and
-   [pay for it](./proving.md#build-steps). Add [the simulator's world](./verify.md#build-steps). In
-   step 8a connect the memory ports to [the browser journey](./web-app.md#build-steps) with a
-   disposable identity.
-2. **[Switch devices online](./change-device.md#build-steps).** Add switching and the version
-   warning in step 13 after 8a, 9 and 12. In step 15 use the real device in the
-   [restore simulator](./tests.md#restore-an-online-world-in-step-15). Sign in again, reconcile
-   histories, resend retained links and save loss notices. Reuse that path for production backups
-   and the on-disk drill in step 23 after 13, 15 and 21.
-3. **Run in a browser.** In step 16 alongside 9, run the worker and IndexedDB adapter with the
-   shared screens in isolated Playwright tests. Compare eight hours watched, away and closed.
-   Exclude crash controls from public builds.
-4. **Open the online game with no connection.** Add the service worker and its page. Test on real
-   phones.
-
-After step 1, add the offline game's two adapters. In step 9, use
-[the shared takeover for Load](./change-device.md#build-steps). Keep unsent play in memory until the
-browser store is available in step 3.
+Each screen's watch belongs to one account, avatar and history. When any of them changes, or the
+page reloads, start a new watch and read the status before you show a frame. Discard frames and
+replies of the earlier one, even after switching back to the same avatar.
 
 ## Decisions
 
-- **The online game opens and plays with no connection.** Its loot waits until the server has
+- **An account avatar opens and plays with no connection.** Its loot waits until the server has
   checked the play.
 - **The same choices pay the same, watched or not,** so live play and time away share one loop.
 - **The choice to continue after a defeat holds with the game closed too.**
@@ -479,18 +468,15 @@ browser store is available in step 3.
 - **A start waits out its cost.** If the cost came out of the day's limit instead, a player who
   plays without a break would be stopped after some days.
 - **Room for a start counts the time that will pass during it,** so a new account can start.
-- **Assumes** the web app can serve its game page with no player's data. Check it first in step 4.
-  If it can't, build a small page for this use alone.
 - **Assumes a month away catches up in minutes** on a phone. Nobody has measured it. Measure the
-  play and the saves in step 3. If it takes over 10 minutes, settle several closes in one
-  transaction.
+  play and the saves. If it takes over 10 minutes, settle several closes in one transaction.
 
 ## Accepted risks
 
 - **With two tabs from different builds, the second waits for the first to close,** and says so.
 - **A browser that refuses lasting storage may delete unsent play.** This reaches an online player
-  with no connection, who finds the avatar where the server last had it. The offline game
-  [warns the player](./sqlite.md), because its whole save is there.
+  with no connection, who finds the avatar where the server last had it. A completely offline game
+  [warns the player](./offline-game.md#download-and-load), because its whole save is there.
 - **Someone who uses the same browser profile can open the saved avatar,** as on any site that stays
   signed in. Signing out clears it.
 
@@ -501,6 +487,6 @@ browser store is available in step 3.
 
 ## Out of scope
 
-- Adapters for phone and desktop apps.
-- Plans that change gear or pause between stages. They add fields to `Plan`.
-- Gear. A worn item reaches the device as a fact from the server, as a revealed node does.
+- A phone app.
+- Plans that change gear.
+- [How worn gear reaches the device](./avatar-build.md).

@@ -58,8 +58,8 @@ interface Difference {
 
 ### Held avatars
 
-An entry that differs is a bug in vers, because nobody plays yet but the owner and agents. The hold
-stops that avatar's pay, keeps its play and tells an agent.
+An entry that differs is a bug in vers, because vers has no other players yet. The hold stops that
+avatar's pay, keeps its play and tells an agent.
 
 ```sh
 bun holds list                     # each held avatar, the oldest hold first
@@ -67,12 +67,11 @@ bun holds retry --avatar avatar1   # play its entry again, from the one that dif
 bun holds retry --version 8        # the same, for every avatar held on version 8
 ```
 
-The CLI prints JSON, and a table with `--human`. Its exit codes are
-[the workshop's](./workshop.md#the-commands).
+The commands are in `apps/operator-cli`. They print JSON, and a table with `--human`. Its exit codes
+are [the workshop's](./workshop.md#the-commands).
 
 ```ts
-// modules/play, in its contract. The game service answers it. The CLI's flags, help and exit codes
-// come from it
+// libs/game-contract, for an operator's token alone. The CLI's flags, help and exit codes come from it
 
 const answer = await holds.list();
 // → { holds: [{ avatarID: 'avatar1', version: 8, othersOnVersion: 2,
@@ -99,6 +98,28 @@ interface HeldAvatar {
 
 `retry` refuses with `NOT_HELD` when the avatar isn't held, or nothing is held on that version. The
 refusal lists the avatars and versions that are.
+
+### The cheat detector
+
+One command ranks avatars by the fights that they abandon, such as a player who leaves each losing
+one. It reads the history afterwards, and nothing in the game knows that it exists.
+
+```sh
+bun fights rank-leavers   # each avatar's share of abandoned fights, the highest first
+```
+
+```ts
+// libs/game-contract, beside holds and for the same callers
+const page = await fights.list({ afterID: null }); // the settled fights of every avatar, by page
+// → { fights: [{ entryID, avatarID, end: 'ended' | 'left' | 'replaced' }], nextID: null }
+```
+
+- `replaced` means that another start took the fight's place. `left` and `replaced` both count as
+  abandoned.
+- The command prints the share across all avatars beside each one's. It leaves out an avatar with
+  under 50 fights, and says how many it left out. One pure function in `apps/operator-cli` counts.
+- It gives no verdict, and has no call that holds pay or changes a save. A high share is a reason to
+  look, because an honest player may leave often.
 
 ## Constraints
 
@@ -165,18 +186,9 @@ refusal lists the avatars and versions that are.
   remains, with the rules files and the content, is enough to rebuild an avatar's core and any
   fight.
 
-**Players who pick their fights:**
-
-- A player can leave each losing fight. With a changed device, they can also work out every fight
-  they could start, and start only the good or the fast ones. Both break no rule, and both make a
-  build win more often, or earn more in an hour of play, than it should.
-- One detector finds both. It takes an avatar's settled starts, builds each stage again with
-  `buildStageInput` under other start numbers, and plays those. The results show how often the build
-  should win, and how much XP and how many drops it should earn in each hour of play. The entries
-  show what the build did.
-- It needs both entries of each stage, the revealed nodes, and each version's file and content. All
-  of them are kept.
-- Neither way shows a drop, because the device never has [its key](./formats.md#constraints).
+- Playing stages again under other start numbers would find a changed device that works out each
+  fight first and starts only the good ones. It would need both entries of each stage, the revealed
+  nodes, and each version's file and content, and all of them are kept.
 
 **Metrics and alerts:**
 
@@ -207,21 +219,15 @@ real code. Write these before the code that needs them:
 - A retry by version releases every avatar held on it, and no other.
 - A fight lands, the player takes a quest, and then the fight settles. The quest doesn't count it.
 - The longest stage that the content allows is proved within 15 seconds.
+- In [the simulator](./verify.md), one player leaves each losing fight and the others play straight.
+  That player comes first in `rank-leavers`.
 - The offline replay adapter and the real service give the same proof for each entry that the rules
   accept in the [shared chains](./rules-versions.md#the-shared-chains).
-
-## Build steps
-
-1. **Prove and pay.** Add the replay service, its adapters and the settlement, together with
-   [the first delivery step](./delivery.md#build-steps). The replay service plays each entry once
-   here. A false result is held, and pays nothing.
-2. **Tell an agent about a hold.** Add the second run, the metrics, the alerts and `bun holds`. This
-   lands before the live game moves over, where a hold would stop the owner's pay and tell nobody.
 
 ## Decisions
 
 - **A mismatch is a bug in vers until there are real players,** so nothing rejects play.
-- **A way to cheat is allowed when the server can detect it,** such as leaving each losing fight.
+- **A way to cheat is allowed when the history can show it,** such as leaving each losing fight.
 
 ## Designer's calls and assumptions
 
@@ -243,6 +249,8 @@ real code. Write these before the code that needs them:
   when it is back.
 - **A fight played before a quest was taken can count for it,** when a changed device delivers it
   afterwards with a false time. The fight was real, and it counts once.
+- **The detector misses a player who starts only good fights, and can rank an honest one high.** A
+  person or an agent reads the list, and it changes nothing.
 
 ## Builder decides
 
@@ -251,5 +259,4 @@ real code. Write these before the code that needs them:
 
 ## Out of scope
 
-- Building [the detector](#constraints), and rejecting a proven cheat. Both come with the first real
-  players.
+- A detector that plays stages again, and acting on what a detector finds.

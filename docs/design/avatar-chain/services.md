@@ -2,7 +2,7 @@
 
 The five services in [the page](./architecture.md#the-services) and the web service in front of them
 start in any order, and keep working as far as they can while another is down. This design settles
-how each one starts and stops, who may save, and how the same code runs offline.
+how each one starts and stops, who may save, and how the same code runs completely offline.
 [What the services ask each other](./service-calls.md) has the calls, tokens and secrets.
 
 ## Shape
@@ -14,7 +14,6 @@ flowchart LR
   W -->|"player token"| F["features"]
   W -->|"sign in, sign a yes"| A["accounts"]
   F -->|"pay, read reports"| G
-  A -->|"whose avatar is it?"| G
   G -->|"one fight"| C["replay"]
   G -->|"one key"| K["keys"]
   G -->|"is this session live?"| A
@@ -35,41 +34,39 @@ accounts services. Devices can't reach the replay or keys service at all.
 // services/game, in main.ts. Every service has this shape, and only main.ts builds adapters
 const settings = readGameSettings(environment);
 // → { kind: 'settings', … } | { kind: 'refused', field: 'REPLAY_URL', message: 'is not a URL' }
-const adapters = { link, file, replay, signer, keys };
-const service = await startGame({ ...adapters, limits, dayLimitMs, random, clock: systemClock });
+const adapters = { file, replay, signer, sessions, keys };
+const game = await startGame({ ...adapters, limits, dayLimitMs, random, clock: systemClock });
+const service = await serve(game.calls); // adapters/service-http: listens, and checks who is calling
 
-// modules/play: delivery, owners, settling and reports. The offline app calls startGame too
+// modules/play: delivery, owners, settling and reports. The local game calls startGame too
 interface GameParts {
-  readonly link: Link<GameCalls>; // over HTTP, or to the page
   readonly file: SQLiteFile; // the SQLite design's, open and migrated
   readonly replay: Replay & { readonly fightsAtOnce: number };
   readonly signer: Pick<LedgerPorts, 'isSigned'>; // whether accounts signed a yes
   readonly keys: LootKeys;
+  readonly sessions: Sessions; // asks accounts whether a session is live. The local game's always is
   readonly limits: FeatureLimits; // of every feature in this build
-  readonly dayLimitMs: number | null; // the most play that an account can save up. Null offline: no limit
+  readonly dayLimitMs: number | null; // the most play that an account can save up. Null: no limit
   readonly random: (byteCount: number) => Uint8Array; // the platform's own, for new IDs and map seeds
   readonly clock: Clock;
 }
 
-interface Link<Calls> {
-  // checks who is calling, then passes the call on. The promise resolves once it takes calls
-  readonly open: (calls: Calls) => Promise<{ readonly stop: () => Promise<void> }>;
-}
-
+// what a start file serves, over HTTP or on a port
 interface GameCalls {
-  readonly players: PlayerCalls; // a device's, each with the account that the link found
+  readonly players: PlayerCalls; // a device's, each with the account that the caller's token names
   readonly services: CallsToGame;
   readonly tools: ToolCalls; // for the CLIs and the release
 }
 
 interface ToolCalls {
-  readonly holds: Holds; // the proving design's
+  readonly holds: Holds; // the proving design's, and fights
   readonly content: ContentStore; // the workshop design's
   readonly addVersion: AddVersion; // the versions design's
 }
 
 interface RunningGame extends RunningService {
-  readonly addVersion: AddVersion; // the offline app calls it as it starts
+  readonly calls: GameCalls;
+  readonly addVersion: AddVersion; // the local game calls it as it starts
 }
 
 interface RunningService {
@@ -78,38 +75,34 @@ interface RunningService {
 }
 ```
 
-The other four start functions take their adapters in the same way:
+The other start functions take their adapters in the same way, and return their calls. Replay, keys
+and accounts live in their own services, because nothing else runs them:
 
 ```ts
-// modules/solo/feature, the kit
+// modules/feature, the kit
 declare function startFeatures(parts: FeaturesParts): Promise<RunningService>;
 interface FeaturesParts {
-  readonly link: Link<FeatureCalls>; // the features design's
   readonly file: SQLiteFile;
   readonly game: CallsToGame;
   readonly features: ReadonlyArray<ListedFeature>; // a generated list
   readonly clock: Clock;
 }
 
-// modules/accounts
+// services/accounts
 declare function startAccounts(parts: AccountsParts): Promise<RunningService>;
 interface AccountsParts {
-  readonly link: Link<AccountsCalls>; // the accounts design's
   readonly file: SQLiteFile;
-  readonly game: Pick<CallsToGame, 'readAccountID'>;
   readonly keys: AccountsKeys; // the accounts design's: signs a player's token and a yes
-  readonly passwords: Passwords; // the accounts design's
   readonly mail: Mail; // the accounts design's
   readonly random: GameParts['random'];
   readonly clock: Clock;
 }
 
-// modules/replay
+// services/replay
 declare function startReplay(parts: ReplayParts): Promise<RunningService>;
 interface ReplayParts {
-  readonly link: Link<Replay>;
   readonly threads: number; // fights and chain checks share this limit
-  readonly openThread: () => FightThread; // the adapter is fight-thread-bun
+  readonly openThread: () => FightThread; // one Bun worker
   readonly clock: Clock;
 }
 interface FightThread {
@@ -119,22 +112,21 @@ interface FightThread {
   readonly end: () => Promise<void>;
 }
 
-// modules/keys
+// services/keys
 declare function startKeys(parts: KeysParts): Promise<RunningService>;
 interface KeysParts {
-  readonly link: Link<LootKeys>;
   readonly root: Uint8Array; // the newest, 32 bytes
 }
 ```
 
 Settings hold the ports, service addresses and public keys. Fight proofs and rules checks share the
 replay adapter's `fightsAtOnce` limit. Online, it counts the threads across all copies of the replay
-service. Offline, the limit is one.
+service. Completely offline, the limit is one.
 
 ### The health call
 
 ```ts
-// libs/caller. The link answers it by itself, from the moment that it opens
+// libs/caller. adapters/service-http answers it by itself, from the moment that it listens
 type Health = {
   service: 'accounts' | 'features' | 'game' | 'keys' | 'replay' | 'web';
   release: string; // the commit it was built from
@@ -142,9 +134,8 @@ type Health = {
 };
 ```
 
-Online it is `GET /health` on each port, with no token. Offline the page sends each worker the
-message `{ kind: 'health' }` through its `MessagePort`. A service whose start failed has no link
-open, so it doesn't answer.
+Online it is `GET /health` on each port, with no token. Completely offline, each worker answers the
+same call on its port. A service whose start failed doesn't listen, so it doesn't answer.
 
 ### Owners
 
@@ -180,8 +171,9 @@ interface OwnerTransaction {
 
 **Starting:**
 
-- A service starts in named steps: settings, telemetry, its file, its loops, its link. When a step
-  fails, it stops the steps before it in reverse, logs which one failed, and exits with code 1.
+- Start each service in named steps, in this order. Load settings, start telemetry, open its file,
+  start its loops and start its listener. If a step fails, stop the completed steps in reverse
+  order, log which step failed and exit with code 1.
 - A service never waits for another to start. Its health call reports on itself alone.
 
 **Stopping:**
@@ -231,14 +223,14 @@ interface OwnerTransaction {
 
 Play on the device never stops, for as long as [the day's limit](./delivery.md#constraints) allows.
 
-| Down       | What waits                                                                    | What still works                                   | How it catches up                                       |
-| ---------- | ----------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
-| `game`     | Delivery, loot, crafting, reveals, a new yes and every payment                | Fights on revealed nodes, sign-in, reading a quest | Devices send unsent play, and features read on          |
-| `replay`   | XP, loot and reports                                                          | Delivery, sales, crafting                          | The settler tries each avatar again                     |
-| `keys`     | The same, and crafting and reveals                                            | Delivery, sales                                    | The same                                                |
-| `features` | Quests, the market and guilds                                                 | Fights, delivery, pay                              | Each feature reads on from its last report              |
-| `accounts` | Sign-in, a takeover, a new yes, and every call once the player token runs out | Everything else, for up to 5 minutes               | Devices ask for a token again, then send what they hold |
-| `web`      | Every call of a device, and a first visit                                     | Fights, in an open game or one the browser kept    | Devices send unsent play                                |
+| Down       | What waits                                                                    | What still works                                                  | How it catches up                                       |
+| ---------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------- |
+| `game`     | Delivery, loot, crafting, reveals and every payment                           | Fights on revealed nodes, sign-in, signing a yes, reading a quest | Devices send unsent play, and features read on          |
+| `replay`   | XP, loot and reports                                                          | Delivery, sales, crafting                                         | The settler tries each avatar again                     |
+| `keys`     | The same, and crafting and reveals                                            | Delivery, sales                                                   | The same                                                |
+| `features` | Quests, the market and guilds                                                 | Fights, delivery, pay                                             | Each feature reads on from its last report              |
+| `accounts` | Sign-in, a takeover, a new yes, and every call once the player token runs out | Everything else, for up to 5 minutes                              | Devices ask for a token again, then send what they hold |
+| `web`      | Every call of a device, and a first visit                                     | Fights, in an open game or one the browser kept                   | Devices send unsent play                                |
 
 - A screen says which part waits, and never shows an empty list in its place.
 - A feature that throws is logged and tried again, and stops no other. One that never returns stops
@@ -246,46 +238,10 @@ Play on the device never stops, for as long as [the day's limit](./delivery.md#c
 
 ## Completely offline
 
-The page starts two workers. Each one calls the same start function as a service, and gets its calls
-through a `MessagePort`.
-
-- The game's worker calls `startGame` on `game.db`, with the trusting replay adapter and the saved
-  keys inside the worker.
-- The features worker calls `startFeatures` on `features.db`, with the solo features alone.
-- For [Download](./offline-game.md#a-portable-download), use the game worker to coordinate both
-  [save workers](./sqlite.md#the-offline-save). Send the account and download IDs to the kit over
-  the workers' private link. Bind both IDs to that copy's `read()` and return them with the files.
-  Discard replies from other attempts. In the game worker, use a private copy of the game files with
-  its own owners and settler. After every entry settles, have `modules/play` call `owners.runAll` on
-  the copy. Return the checkpointed bytes from the game worker. Reject `read` if settlement fails.
-  Set a deadline for `read` and [refuse the download](./offline-game.md#a-portable-download) on
-  timeout or worker exit. Read and write feature rows only in the kit. Keep files out of service
-  calls and make any avatar changes for Download only in the copy.
-- Fights run in the same fight worker as online. `signer-yes` has two ends: the page's gives every
-  yes, and the game's accepts it.
-
-```ts
-// apps/offline, in the game's worker. Its five adapters and its day's limit are all that differs
-const offlineGame = await startGame({
-  link: pageLink, // names one account, made with the save, for every call
-  file: browserFile,
-  replay: trustingReplay,
-  signer: yesSigner, // its isSigned is always true
-  keys: savedKeys, // from the root in the save
-  limits,
-  dayLimitMs: null, // time away never runs out
-  random,
-  clock: systemClock,
-});
-await offlineGame.addVersion(builtInVersion); // the one rules file and content that the app carries
-```
-
-- [The proving design](./proving.md#constraints) says what the trusting replay adapter takes as
-  true.
-- The page asks each worker for its health. It ends a features worker that hasn't answered for 10
-  seconds while the game's worker has, and starts another.
-- No other app and no service imports these adapters, as [the walls](./walls.md#lint-rules) check.
-  One of them online would let a player claim anything.
+[`modules/local-game`](./offline-game.md) starts the same `startGame` and `startFeatures` in two
+workers, on the device's side of each app. Its stand-ins and its missing day's limit are all that
+differs. Only an app's start file imports it, as [the import rules](./walls.md#import-rules) check.
+In a service, its stand-ins would let a player claim anything.
 
 ## Tests
 
@@ -305,49 +261,17 @@ replay service alone takes 35 seconds, and a `bun test` may take 5:
 | Each service in turn is stopped for 10 minutes                       | The table above holds, and all is paid after it returns |
 | One feature loops for ever                                           | No fight waits, and the features service starts again   |
 
-## Build steps
-
-1. **Start five services.** Add each `main.ts`, the start functions, settings, health calls and
-   `libs/caller`, the web service's three paths, and the test that starts them all in one process,
-   on a simulated clock. The web service is today's `apps/web`. Its three paths are one handler in
-   `src/forwarding`, which the test runs without the rest of the app. Until the switch, the
-   addresses that the web service passes calls to are optional, and its `/health` keeps today's `ok`
-   and `commit` beside the fields of `Health`. Declare the types that `GameParts` names. A call
-   whose design isn't built yet throws. `verifyCaller` and the services' own tokens work from here
-   on. Players' tokens and yeses come with [accounts' first step](./accounts.md#build-steps), so the
-   accounts service starts with keys, passwords and mail that throw when they're used. Plant a loop,
-   and see the watching thread kill the service. The game, features and accounts services open their
-   files with [the SQLite design's first step](./sqlite.md#build-steps), and `process` is their only
-   table. The offline app is a built page whose service worker keeps its files, so it starts with
-   the network off after one visit. It starts both workers with a made-up account and a loot root
-   made at each start, and saves neither.
-2. **Add owners,** and stop a copy once a newer one has opened its file. Test both on a table of one
-   number for each avatar, before any play exists.
-3. **Settle play.** Add the settler, the replay service and the keys service, with
-   [proving's first step](./proving.md#build-steps). Run the tests that kill the game on real
-   processes.
-4. **Play in the offline app,** with [the offline save](./sqlite.md#the-offline-save) in place of
-   the temporary account and loot root from step 1. Use
-   [the shared takeover](./change-device.md#build-steps) for Load in step 9.
-
-None of these steps deploys a new service. `deploy.config.ts` gains no app, and changes only where
-[an old package is renamed](./walls.md#build-steps).
-
 ## Designer's calls and assumptions
 
-- **`modules/play` holds the game's own code.** The offline app can't import a service, so the code
-  can't live in `services/game`. It may import `simulation`, `ledger` and `libs`, and only the game
-  service and the offline app may import it.
-- **The replay service and the keys service have a module each,** so neither one's program holds the
-  game's code.
+- **`modules/play` holds the game's own code,** because the game service and the local game both run
+  it.
 - **An owner is a memory of one avatar's play, and the one place that writes it.** SQLite runs each
   transaction to its end, and that alone takes requests in turn. `run` answers with a promise, so
   that saves can later share one write to disk.
 - **Assumes Fly starts a machine again only after a failure code,** with its restart policy set to
   `on-failure`, as its documentation says. Before building on it, the builder ends a test machine
   with code 0 and then 1. If it restarts after 0, a replaced copy waits until it is stopped.
-- **Assumes a thread can kill a Bun process whose main thread is stuck.** Step 1 tests it. If it
-  can't, the start script runs the service as a child and watches it from there.
+- **A thread can kill a Bun process whose main thread is stuck.** The watchdog's own test proves it.
 
 ## Accepted risks
 
@@ -362,5 +286,5 @@ None of these steps deploys a new service. `deploy.config.ts` gains no app, and 
 
 ## Out of scope
 
-- Volumes, the order of a release and undoing one, copies and restores, alerts, how features store
-  rows, and how a player signs in. Each has a design of its own.
+- [How a file is copied and restored](./sqlite.md#constraints),
+  [how features store rows](./features.md#rows) and [how a player signs in](./accounts.md).

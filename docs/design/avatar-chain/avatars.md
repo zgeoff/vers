@@ -9,7 +9,7 @@ offline.
 ### The calls
 
 ```ts
-// modules/play, in its contract
+// libs/game-contract
 await game.createAvatar({ requestID, name: 'Karnak', way: 'trade' });
 // → { kind: 'created', avatar } | { kind: 'name-taken' } | { kind: 'too-many', most: 5 }
 await game.listAvatars(); // → ReadonlyArray<ListedAvatar>, the oldest first, deleted ones left out
@@ -42,13 +42,9 @@ interface ListedAvatar {
 
 The ledger refuses each move between two economies, so no feature asks which way an avatar plays.
 
-In step 38, assign two distinct trade economies in test fixtures through the ledger's `addAvatar` at
-creation. Leave the live table above and the player calls unchanged. Use the ledger account's
-immutable economy to scope listing creation and browsing. A direct lookup or purchase outside that
-economy gets the same reply as a missing listing. Compare both replies through the market calls
-defined in `trading.md`. Buy within one economy as a control. Feed the board both economies'
-[play reports](./reports.md#constraints) in one stream. Never split them in the fixture or take an
-economy from the page.
+Use the ledger account's economy to scope listing creation and browsing, and never take an economy
+from the page. A direct lookup or purchase outside that economy gets the same reply as a missing
+listing.
 
 ## Constraints
 
@@ -94,8 +90,10 @@ economy from the page.
 
 **Completely offline:**
 
-- The screens are the web app's. The offline app hands the form one way to offer, `self-found`, and
-  never mentions trade.
+- Offer all three ways to play in one form in every app. Tell the player why an option is
+  unavailable, such as when it needs a connection.
+- Choosing completely offline makes the avatar on this device, through
+  [the local game](./offline-game.md), with `self-found` as its `way`.
 - Nothing moves an avatar from an offline save into an account. No call takes one.
 
 ## Tests
@@ -111,14 +109,8 @@ economy from the page.
 - A gift reaches the ledger just after its avatar was deleted. It is refused, and the giver keeps
   it.
 - A replaced device deletes an avatar with a token that still works. It is refused.
-- One script makes, renames and deletes in both versions, and leaves the same rows.
-
-## Build steps
-
-1. **Make, list and choose,** with [delivery's first step](./delivery.md#build-steps), which needs
-   an avatar to open.
-2. **Rename and delete.** Add both in step 13 with
-   [online device switching](./change-device.md#build-steps).
+- Use one script to create, rename and delete avatars online and completely offline. Check that both
+  runs leave the same rows.
 
 ## Designer's calls and assumptions
 
@@ -140,5 +132,4 @@ economy from the page.
 
 ## Out of scope
 
-- Defer classes and class selection until after the
-  [owner audit](./architecture.md#how-the-rebuild-ends).
+- Classes, which the owner designs.

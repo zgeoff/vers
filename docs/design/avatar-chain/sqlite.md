@@ -1,18 +1,18 @@
 # Open SQLite on both sides
 
-The services and the offline game keep their data in SQLite files, and run the same SQL on them. One
-library opens a file, migrates it and runs its transactions. Two small adapters put it on Bun's
-SQLite or on [SQLite's own browser build](https://sqlite.org/wasm/doc/trunk/index.md). The offline
-game's files make up one save, which one tab plays at a time and a player can download.
+The services and [a completely offline game](./offline-game.md) keep their data in SQLite files, and
+run the same SQL on them. `modules/sqlite` opens a file, migrates it and runs its transactions. Two
+small adapters put it on Bun's SQLite or on
+[SQLite's own browser build](https://sqlite.org/wasm/doc/trunk/index.md). The desktop app's Bun
+program uses Bun's, so its saves are plain files on the disk.
 
 ## Shape
 
 ```mermaid
 flowchart LR
-  P["offline page: lock, download, load"] -->|"folder"| W["game's worker, features worker"]
-  W --> B["adapters/sqlite-browser"]
-  S["game, features, accounts"] --> N["adapters/sqlite-bun"]
-  B -->|"Engine"| O["libs/sqlite: openFile"]
+  W["local game in a browser"] --> B["adapters/sqlite-browser"]
+  S["game, features, accounts, desktop"] --> N["adapters/sqlite-bun"]
+  B -->|"Engine"| O["modules/sqlite: openFile"]
   N -->|"Engine"| O
   T["tables of one file"] -->|"FileShape"| O
   O -->|"SQLiteFile"| M["the modules' code"]
@@ -20,24 +20,29 @@ flowchart LR
 
 ## The packages
 
-| Package                   | Holds                                                            | Outside package           |
-| ------------------------- | ---------------------------------------------------------------- | ------------------------- |
-| `libs/sqlite`             | `openFile`, `createQueries` and the types below                  | Kysely                    |
-| `adapters/sqlite-bun`     | `openBunEngine`                                                  | `bun:sqlite`              |
-| `adapters/sqlite-browser` | `openBrowserFiles`                                               | `@sqlite.org/sqlite-wasm` |
-| `libs/game-tables`        | The migrations of `game.db`, and the row types made from them    | None                      |
-| `libs/features-tables`    | The same for `features.db`                                       | None                      |
-| `libs/accounts-tables`    | The same for `accounts.db`                                       | None                      |
-| `libs/save-tables`        | The same for `save.db`, which only a completely offline game has | None                      |
+| Package                   | Holds                                           | Outside package           |
+| ------------------------- | ----------------------------------------------- | ------------------------- |
+| `modules/sqlite`          | `openFile`, `createQueries` and the types below | Kysely                    |
+| `adapters/sqlite-bun`     | `openBunEngine`                                 | `bun:sqlite`              |
+| `adapters/sqlite-browser` | `openBrowserFiles`                              | `@sqlite.org/sqlite-wasm` |
 
 - No other package imports the three outside packages.
-- Only a start file, or an offline worker, calls an engine or `openFile`. It hands the open
-  `SQLiteFile` to the module's create function, as [the services design](./services.md#contracts)
-  shows.
-- A table's name starts with its owner: `ledger_`, `play_`, `reports_`, `feature_`, `accounts_`,
-  `save_`. A tables package exports each owner's row types from an entry of their own, and only that
-  owner may import the entry. [The walls](./walls.md) hold both rules. Keep the loot root inside
-  `adapters/keys-saved`, which owns `save_`.
+- Only a start file, or a worker's, calls an engine or `openFile`. It hands the open `SQLiteFile` to
+  the module's create function, as [the services design](./services.md#contracts) shows.
+- Each module that owns tables holds their migrations and row types. `play` puts the ledger's and
+  its own together for `game.db`. A wipe works the same way: the ledger exports the SQL that empties
+  its tables, and `play` runs it in its migration:
+
+  | File          | Tables start with              | Held by                               |
+  | ------------- | ------------------------------ | ------------------------------------- |
+  | `game.db`     | `ledger_`, `play_`, `reports_` | `modules/ledger`, then `modules/play` |
+  | `features.db` | `feature_`                     | `modules/feature`                     |
+  | `accounts.db` | `accounts_`                    | `services/accounts`                   |
+  | `save.db`     | `save_`                        | `modules/local-game`                  |
+  | `play.db`     | `device_`                      | `adapters/device-desktop`             |
+
+- Refer to ledger tables only in `modules/ledger`, as
+  [the repository check](./walls.md#the-checks-that-vers-keeps) enforces.
 
 ## Contracts
 
@@ -51,16 +56,21 @@ const opened = openFile(openBunEngine(settings.file), gameShape);
 // modules/play. Kysely only writes the SQL here. The call itself finishes before the next line
 const queries = createQueries<PlayTables>();
 const unpaid = file.read(
-  queries.selectFrom('play_entries').select('id').where('paid_xp', 'is', null),
+  queries.selectFrom('play_entries').select('id').where('settled_at_ms', 'is', null),
 );
 const answer = file.run((tx) => {
-  tx.all(queries.updateTable('play_entries').set({ paid_xp: 195 }).where('id', '=', entryID));
+  tx.all(
+    queries
+      .updateTable('play_entries')
+      .set({ paid_xp: 195, settled_at_ms: 1_767_000_000_000 })
+      .where('id', '=', entryID),
+  );
   return 'settled'; // it is on the disk when run returns
 });
 ```
 
 ```ts
-// libs/sqlite
+// modules/sqlite
 interface SQLiteFile {
   readonly processNumber: number;
   readonly read: <Row>(query: Compilable<Row>) => ReadonlyArray<Row>; // a select alone
@@ -96,7 +106,7 @@ type SQLRow = Readonly<Record<string, SQLValue>>;
 ### The tables of one file
 
 ```ts
-// libs/game-tables
+// modules/play
 export const gameShape: FileShape = {
   name: 'game.db',
   applicationID: 0x76670001,
@@ -104,9 +114,9 @@ export const gameShape: FileShape = {
   onRestore: closeListingsAndMark, // marks each account as not yet told of the restore
 };
 
-// libs/sqlite
+// modules/sqlite
 interface FileShape {
-  readonly name: 'accounts.db' | 'features.db' | 'game.db' | 'save.db';
+  readonly name: 'accounts.db' | 'features.db' | 'game.db' | 'play.db' | 'save.db';
   readonly applicationID: number; // SQLite's application_id. Each file has its own, for good
   readonly migrations: ReadonlyArray<Migration>; // numbered 1, 2, 3, with no gap
   // what a restore changes in a server's file. copiedAtMs is the moment that the copy was made, and
@@ -125,7 +135,7 @@ interface Migration {
 
 ```ts
 // adapters/sqlite-browser, in a worker
-const files = await openBrowserFiles('saves/7/game');
+const files = await openBrowserFiles('saves/7/game'); // a folder of one worker
 const opened = openFile(files.open('game.db'), gameShape);
 
 interface BrowserFiles {
@@ -133,75 +143,6 @@ interface BrowserFiles {
   readonly readBytes: (name: string) => Uint8Array; // the whole file, between transactions
   readonly writeBytes: (name: string, bytes: Uint8Array) => void; // before the file is open
   readonly close: () => void;
-}
-```
-
-### The offline save
-
-A save is three files. The game's worker has `game.db` and `save.db`, and the features worker has
-`features.db`. `save.db` holds one row that never changes: the save's account ID and its 32 random
-bytes for loot, which [the services design](./services.md#completely-offline) uses.
-
-```ts
-// apps/offline, in the page
-const started = await openOfflineSave({
-  locks: navigator.locks,
-  game,
-  features,
-  onWait: showOtherTab,
-});
-const answer = await started.save.load(chosenFile); // → { kind: 'loaded' }, then the page reloads
-
-type SaveStart =
-  | { readonly kind: 'opened'; readonly save: OfflineSave }
-  | {
-      readonly kind: 'refused';
-      readonly why: 'migration-failed' | 'newer' | 'no-room' | 'no-storage' | 'unreadable';
-      readonly download: (() => Promise<Blob>) | null; // null when there are no bytes to give
-    };
-
-interface OfflineSave {
-  readonly current: CurrentSave;
-  readonly storage: 'kept' | 'may-be-deleted'; // what the browser said when asked to keep it
-  readonly download: () => Promise<
-    { readonly kind: 'ready'; readonly file: Blob } | { readonly kind: 'refused' }
-  >;
-  readonly load: (file: Blob) => Promise<LoadAnswer>;
-}
-
-type LoadAnswer =
-  | { readonly kind: 'loaded' }
-  | {
-      readonly kind: 'refused';
-      readonly why: 'damaged' | 'migration-failed' | 'newer' | 'no-room' | 'not-a-save';
-    };
-
-// one row in IndexedDB, written with durability 'strict'
-interface CurrentSave {
-  readonly folder: string; // 'saves/7'. Each worker has a folder in it: 'saves/7/game'
-  readonly before: string | null; // the save as it was before the last update or load
-  readonly playDatabase: string; // the device's store of unsent play that goes with this save
-}
-
-// what each worker answers before it starts its game
-interface SaveWorker {
-  readonly inspect: (folder: string) => Promise<'new' | 'newer' | 'older' | 'ready' | 'unreadable'>;
-  readonly copy: (from: string, to: string) => Promise<void>;
-  readonly read: () => Promise<ReadonlyArray<SavedFile>>; // bind the copy's IDs before reading
-  readonly write: (folder: string, files: ReadonlyArray<SavedFile>) => Promise<void>;
-  readonly migrate: (folder: string) => Promise<void>;
-}
-
-type SavedFile = { readonly name: FileShape['name']; readonly bytes: Uint8Array };
-
-// a downloaded save, compressed with gzip: this as one line of JSON, a line feed, then each file's bytes
-interface SaveHeader {
-  readonly v: 1;
-  readonly files: ReadonlyArray<{
-    readonly name: FileShape['name'];
-    readonly length: number;
-    readonly sha256: string; // hex
-  }>;
 }
 ```
 
@@ -256,60 +197,17 @@ interface SaveHeader {
 - One list serves both sides. No migration asks where it runs.
 - Never edit a migration that has reached `main`. When two pull requests take one number, the later
   one to merge takes the next.
-- A migration imports nothing but its type from `libs/sqlite`. It uses SQL and functions written in
-  its own file, so a change to today's code can't change how an old save is read.
+- A migration imports nothing but its type from `modules/sqlite`. It uses SQL and functions written
+  in its own file, so a change to today's code can't change how an old file is read.
 - Use only SQL that Bun's SQLite and the browser build both have. They are different versions.
 - `openFile` undoes a migration that leaves a reference to a missing row.
 - A script makes the row types from the migrations, and CI fails when they are stale.
-- While saves are disposable, a pull request that raises
-  [`PLAY_FORMAT`](./rules-versions.md#constraints) adds the migrations that
-  [wipe saved avatars](./switch.md#wiping-saved-avatars). No other code wipes a file.
-- Once the owner keeps avatars, add no wipe. Apply [skipped wipes](./offline-game.md#old-saves) to a
-  copy. In CI, keep a save from each release. Open each with the newest code, compare its schema
-  with a new file, play a fight and sell the drop.
+- A pull request that raises [`PLAY_FORMAT`](./rules-versions.md#constraints) adds the migrations
+  that [wipe saved avatars](./switch.md#wiping-saved-avatars). No other code wipes a file.
 
-**One tab:**
-
-- The page takes the Web Lock `vers-offline-save` before it starts a worker, touches the save or
-  starts the device's half. It holds the lock until it closes.
-- A second tab calls `onWait`, starts nothing, and waits in line for the lock. It opens the game by
-  itself when the first tab closes.
-
-**Work on a copy when loading or migrating a save.**
-
-1. Take a folder number that was never used. Copy the current files there, or write the loaded ones.
-2. Migrate each file in the new folder, and run `pragma quick_check` on it.
-3. Commit `CurrentSave` with [the previous pair](./offline-game.md#recovering-the-previous-save).
-4. Remove only unreferenced folders and stores.
-
-- Follow these steps for a new save, an `older` file or a change to the stored play format.
-- After a crash before step 3 commits, reopen the old save.
-- Keep `playDatabase` on migration and pair `before` with its snapshot. Load uses a fresh store.
-- Before staging a load, check gzip, the v1 header, exactly one of each file name, lengths, hashes
-  and no trailing bytes. Return `not-a-save` for unknown formats, `newer` for newer formats or
-  schemas, and `damaged` for bad data. Return `no-room` if space runs out at any step.
-- For Load, [check the staged set](./offline-game.md#checking-a-download) before `openFile`.
-- If upgrading a valid older save fails, return `migration-failed`. Leave the chosen file and
-  current save unchanged. [Tell the player](./offline-game.md#loading-the-copy) the upgrade failed.
-- Only `apps/offline` loads files. Check for idle play before switching. No service takes a file.
-
-**Keeping the save:**
-
-- Call `navigator.storage.persist()` on each start. Until it succeeds, warn that the browser may
-  delete the save and offer Download on the first screen and in settings.
-- Return a [download](./offline-game.md#a-portable-download) only after `device.sendAll` returns
-  `sent` and settlement on the copy is confirmed. Otherwise show Retry and give no file.
-- On a refused start, label any available bytes as recovery files for repair.
-- Call `device.finishForUpdate` before an update so the old build finishes the fight.
-
-**The three files agree:**
-
-- Read `features.db` before `game.db`, in a download and in an update. The game may then be ahead,
-  and never behind: a feature reads the reports again and sends a payment again under its old key,
-  which the ledger answers as before. The other way round, a quest could say "paid" with no gold in
-  the game.
-- A restore of the services keeps the same rule: `game.db` never comes from an earlier moment than
-  `features.db`.
+Restore `game.db` from the same time as `features.db` or later. If the game is ahead, a feature
+rereads the reports and retries the payment under its original key. The ledger returns the recorded
+answer. An older `game.db` could leave a quest marked paid with no gold in the game.
 
 **A restore of a server's file** puts the file in place, then runs its `onRestore` in one
 transaction, and only then starts the service. It ends what a player may have withdrawn since the
@@ -321,49 +219,30 @@ copy was made:
 | `accounts.db` | [Ends every session, code and unsent email](./accounts.md#constraints)                                                                                                               |
 | `features.db` | Nothing                                                                                                                                                                              |
 
-An offline save has none, because loading a save isn't a restore.
+A restored `game.db` can lack the newest rules versions. Before the service starts, add them with
+their files and content from the newest copy of `game.db`, and leave one version live.
+
+The files on a device have none, because loading a save isn't a restore.
 
 ## Tests
 
 One suite runs on Bun, on Bun in memory, and in Chromium, Firefox and WebKit through Playwright. It
 covers every constraint on a transaction, a value, opening and migrating. Then, in each browser:
 
-| Case                                                                                 | What must hold                                                |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| The process is killed in the middle of saves, also on the server                     | Every save that was answered is there, and none is half there |
-| A second tab opens, then the first closes                                            | It says that the first one plays, then opens the save         |
-| A worker is ended and started again at once                                          | The new one opens the same folder                             |
-| A folder can't be opened                                                             | Its files are still there afterwards                          |
-| The page closes at each step of replacing a save                                     | The old save or the new one opens, never a mix                |
-| A migration throws on startup                                                        | The old save is unchanged and can be downloaded               |
-| Load fails to upgrade a valid older save                                             | `migration-failed`, a clear message and both originals intact |
-| The storage is full, in a save and in a copy                                         | `StorageError` or `no-room`, and the save still opens         |
-| A download is taken while a quest pays, then loaded in another browser               | The quest pays once                                           |
-| Download after a close reaches the game, before settlement                           | The copy holds its reward once                                |
-| Lose a delivery or settlement reply after commit                                     | `refused`, no file, retry gives one reward per close          |
-| Load files from different saves before a wipe                                        | `damaged` before any migration                                |
-| Download with a fight open, load on the next build offline                           | Progress stays, the copy is idle and the source plays on      |
-| Bad header, bad hash, wrong database with a valid hash                               | No staging for the first two, no switch for any               |
-| The browser refuses to keep the save                                                 | The first screen says so, and offers the download             |
-| A save from a later release, a damaged one, a `features.db` under the name `game.db` | Each is refused, and the current save plays on                |
-
-## Build steps
-
-1. Build `libs/sqlite`, both adapters and the suite alongside the services. Start with only the
-   `process` table. Use Playwright's container image for WebKit in CI.
-2. Run the [Safari trials](../../runbooks/sqlite-trials.md#safari-on-mac-and-iphone). Follow the
-   [step 3 gate and exception](./architecture.md#bring-the-game-into-vers).
-3. Add the tables packages, row type generator and stale type check.
-4. Build the offline save on a plain page. In step 9, load a copy with
-   [shared takeover](./change-device.md#build-steps). Reopen the original to verify play resumes.
+| Case                                                             | What must hold                                                |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- |
+| The process is killed in the middle of saves, also on the server | Every save that was answered is there, and none is half there |
+| A worker is ended and started again at once                      | The new one opens the same folder                             |
+| A folder can't be opened                                         | Its files are still there afterwards                          |
+| A migration throws on startup                                    | The file is as it was before that migration                   |
+| The storage is full                                              | `StorageError`, and the file still opens                      |
 
 ## Designer's calls and assumptions
 
 - Kysely only writes SQL. Its executor and `@zgeoff/kysely-bun-sqlite` wait and could mix requests.
-- Keep the offline loot key in `save.db` because online `game.db` must never hold a root.
-- Only servers can restore backups, so migrate their files in place and offline saves on copies.
-- SQLite lists Safari from 16.4. If trials fail, the owner decides how to fix
-  [vers](./architecture.md).
+- Every file migrates in place. Each migration is one transaction, so a failed one leaves the file
+  as it was.
+- SQLite lists Safari from 16.4.
 - Linux Playwright simulated backgrounding. Chromium 159, Firefox 159 and WebKit 27.2 passed
   opening, WAL, two-tab locking, folder copy and recovery after a kill during saves.
 - On Linux, 20 process kills left all 2,000 acknowledged saves intact with no partial saves. Bun
@@ -387,15 +266,15 @@ reopened on that volume with 100 acknowledged saves, neither row of save 101 and
 
 ## Accepted risks
 
-- A sleeping tab holds the lock. The player sees the other tab notice and closes that tab.
-- Updates need space for a copy. If space runs out, the player can download the save and free space.
 - A [server disk failure](./architecture.md#accepted-risks) loses about a second of writes.
 
 ## Builder decides
 
-- The names of columns and indexes, the text of errors, the name of the downloaded file, and which
-  library makes the row types.
+- The names of columns and indexes, the text of errors, and which library makes the row types.
+- What copies each server's file off its machine, and where it keeps the copies. Use the simplest
+  thing that passes a restore on real disks.
 
 ## Out of scope
 
-- Server backups and restores, offline updates and feature storage have separate designs.
+- [A completely offline save](./offline-game.md#the-save), and
+  [how features store rows](./features.md#rows).

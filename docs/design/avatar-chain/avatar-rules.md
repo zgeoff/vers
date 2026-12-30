@@ -1,9 +1,9 @@
 # The avatar's rules
 
-The rules for what each kind of entry does to an avatar are in one pure package,
-`simulation/avatar`. The first version has two kinds, `open-stage` and `close-stage`: they start a
-fight and end it. [The formats](./formats.md) define an entry, a step and a fact.
-[The engine](./engine.md) owns the stage that a rule plays.
+The rules for what each kind of entry does to an avatar are in one pure package, `modules/rules`. In
+the first version, use `open-stage` to start a fight and `close-stage` to end it.
+[The formats](./formats.md) define an entry, a step and a fact. [The engine](./engine.md) owns the
+stage that a rule plays.
 
 An activity run is one attempt at an activity, made of **stages**. The first version's runs have one
 stage. The **core** is the small part of an avatar's play that is always loaded, and a **record** is
@@ -29,7 +29,7 @@ flowchart LR
 ### The avatar's state
 
 ```ts
-// simulation/avatar
+// modules/rules
 
 // small, and always loaded; anything that grows is a record
 interface AvatarCore {
@@ -70,17 +70,17 @@ interface NodeRecord {
 ### The build
 
 ```ts
-// simulation/avatar. Build is the engine's: a level, stat lines and skills
+// modules/rules. Build is the engine's: a level, stat lines and skills
 
 const build = pickBuild(content, core.xp);
 // → { level: 2, lines: [{ stat: 'fight/life', amount: 220_000 }, …], skills: […] }
 ```
 
-In step 4, `pickBuild` combines the level's [stat lines](./engine-effects.md) with the starting
-weapon's lines and skill. Keep these replaceable defaults inside the
+`pickBuild` combines the level's [stat lines](./engine-effects.md) with
+[what the avatar wears](./avatar-build.md) and its chosen skill. An empty weapon slot gets the
+starting weapon's lines. Keep these replaceable defaults inside the
 [versioned rules](./rules-versions.md#what-a-version-covers). The starter needs no ledger item or
-content field. Core tests supply their own defaults. In step 29, use
-[stored lines](./architecture.md#items-and-the-ledger) for equipped gear.
+content field. Core tests supply their own defaults.
 
 The placeholder starting weapon attacks every 1,250 ms, as in the live game. Its base damage is
 fixed at 15,000 milli-damage, the midpoint of the live weapon's 10–20 damage roll. Individual fights
@@ -89,7 +89,7 @@ can end differently than in the live game.
 ### One rule
 
 ```ts
-// simulation/avatar: one file for each kind, and one table that must name them all
+// modules/rules: one file for each kind, and one table that must name them all
 
 // Tap is what the player's choice gives, and Body is what the entry stores
 interface EntryRule<Tap, Body extends Tap> {
@@ -154,6 +154,7 @@ type RefusalReason =
   | 'unknown-activity'
   | 'not-revealed'
   | 'not-reachable'
+  | 'run-at-break' // a start while a run waits, or a next stage while none does
   | 'build-differs' // compare build and condition as canonical JSON, including array order
   | 'stage-not-open' // no open stage or the wrong stageID
   | 'stage-version-differs'
@@ -163,7 +164,7 @@ type RefusalReason =
 ### The first version's entries
 
 ```ts
-// simulation/avatar
+// modules/rules
 
 interface OpenStageTap {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
@@ -191,6 +192,31 @@ interface ActivityPolicy {
 }
 ```
 
+#### A run of several stages
+
+```ts
+// content: ActivityPolicy gains stages, 1 by default. Each stage has its own encounter
+// modules/rules: one more member of OpenStageTap['run'], and one more entry
+type NextStage = { readonly kind: 'next' }; // opens the stage that the break waits for
+type EndRunBody = Record<string, never>; // the entry 'end-run'. The player gives the run up at a break
+
+// in AvatarCore. Null when no run is at a break
+type RunBreak = {
+  readonly activityID: string;
+  readonly nodeID: string;
+  readonly nextStage: number;
+} | null;
+```
+
+- Winning a stage that isn't the last writes the break in its close, and pays that stage.
+- The break is in the core, so it survives a restart and a change of device. A choice of gear at a
+  break counts from the next stage. The next stage starts with full life.
+- Losing or leaving a stage ends the run, and so does `end-run`, which pays nothing. The next start
+  begins at stage one.
+- At a break, the device goes on or waits, as [the plan's `atBreak`](./delivery.md#contracts) has
+  it.
+- While a break waits, `start` answers `run-at-break`, and `next` with no break answers the same.
+
 A player with 120 XP taps the origin for the first time:
 
 ```ts
@@ -211,7 +237,7 @@ rule.apply(context, core, body);
 ### What several rules share
 
 ```ts
-// simulation/avatar
+// modules/rules
 
 // what a close pays: a win, a defeat, or what a player who leaves gets
 const pay = pickStagePay(content, openStage, core.xp, outcome);
@@ -224,44 +250,21 @@ the core's played time and the signed XP change to its XP. Return the charge as
 `RuleAnswer.playedMs` and the updated core as `RuleAnswer.core`. Only drops, marks and figures go
 into `StagePay`.
 
-## The rules doc
+## What a close pays
 
-The rules doc is a new file, `avatar-rules.md`, in the
-[game architecture docs](../../architecture/game/), and it lands with the first rules. It has one
-section for each kind of entry and each shared function. This is its text for the first version:
+Each kill pays its XP and its drops in full, whatever happens next.
 
-```markdown
-# Avatar rules
+| How the stage ends | XP                                                                          | Drops and figures |
+| ------------------ | --------------------------------------------------------------------------- | ----------------- |
+| A win              | Every kill, and 25 for each point of difficulty                             | Every kill        |
+| The player leaves  | Every kill                                                                  | Every kill        |
+| A defeat           | Every kill, less a tenth of the progress into the level that the XP reaches | Every kill        |
 
-To change a rule, edit its file, its tests and its section here. Run `bun run rules:record`, and
-read the changed results: each one should be a change you meant. Never number a version or edit a
-released file. When the core or a record gains a field or changes meaning, raise `shape` and
-`PLAY_FORMAT`.
+Calculate the pay using the build that opened the fight.
 
-## open-stage
-
-- **For the player:** starts a fight at a node. The device closes an open fight first, if it can.
-- **Charges:** the activity's start cost. An open fight that it leaves pays nothing.
-- **Refuses:** a list of marks that is out of order or over 20, an unknown activity, a node not
-  revealed, a node with no cleared neighbour unless it is cleared or the origin, and a build that
-  isn't the avatar's own.
-- **Shown by:** the shared chains win, start-over and unreachable-node.
-
-## close-stage
-
-- **For the player:** ends the fight, pays its XP and drops, and marks a won node as cleared.
-- **Charges:** the time the fight took, or the time played when the player leaves.
-- **Refuses:** a fight that isn't open, one opened under another version, and a claimed end that the
-  fight hasn't reached.
-- **Shown by:** the shared chains win, defeat, left-before-a-wave and left-after-a-wave.
-
-## pickStagePay
-
-A win pays the XP of its kills and 25 for each point of difficulty. A defeat keeps the XP of every
-kill and the drops of every cleared wave, then loses a tenth of the progress into the level that XP
-reaches. A player who leaves keeps the XP, the drops and the figures up to the last cleared wave,
-and loses nothing. The build that opened the fight decides the pay.
-```
+In [the rules doc](../../architecture/game/avatar-rules.md), keep one section for each built entry
+kind and each shared function. Update the rule, its tests, its section and its recorded results in
+one pull request.
 
 ## Constraints
 
@@ -283,15 +286,14 @@ and loses nothing. The build that opened the fight decides the pay.
   is open counts from the next one.
 - When the stage has ended by the claimed time, charge and pay at its actual end, even if the claim
   goes past `maximumMs`. Otherwise the body must say `left`.
-- Drops come from cleared waves alone. The XP from kills in a wave that wasn't cleared counts after
-  a defeat, and not after leaving. The figures follow what the fight pays, so a quest counts no kill
-  that the player wasn't paid for.
+- Pay every kill up to the moment that the stage closes. The figures follow what the fight pays, so
+  a quest counts the same kills.
 - An open stage is never a reason to refuse `open-stage`. The rule leaves it with no pay, and both
   starts count.
 - Leaving mid-stage closes that stage for good.
-  [Aborting a run](./architecture.md#what-the-examples-prove) ends it, even at a break. The next
-  attempt starts at stage one. A break alone preserves the next stage on any device. Continuing uses
-  another kind of `run` in `open-stage`, beside `start`.
+  [Aborting a run](./architecture.md#what-the-toys-prove) ends it, even at a break. The next attempt
+  starts at stage one. A break alone preserves the next stage on any device. Continuing uses another
+  kind of `run` in `open-stage`, beside `start`.
 - Every stage that a rule opens has one avatar. The engine [takes a list](./engine.md#the-stage),
   which has room for more later.
 - The rules count `startNumber`, `stageNumber` and the number of drops. An entry's body never
@@ -319,30 +321,11 @@ and loses nothing. The build that opened the fight decides the pay.
 **The package:**
 
 - The schema of a content document has one definition, in an entry point of its own,
-  `simulation/avatar/content`. The rules import only its type, so the schema stays out of the rules
+  `modules/rules/content`. The rules import only its type, so the schema stays out of the rules
   file.
 - Entry bodies use `zod/mini`. A small schema bundles to 8 KB compressed, against 31 KB with `zod`.
 - A kind with no rule fails the type check. A kind or a shared function with no section in the rules
   doc fails a test, and so does a section that names neither.
-
-## Build steps
-
-Complete step 1 below (state and build) in issue step 4. Use `libs/rolls` and `simulation/chain`
-from [the formats](./formats.md) without waiting for the stage. Integrate
-[the engine's stage](./engine.md#build-steps) in issue step 6, after issue steps 4 and 5.
-
-1. **Add the state and the build:** the core, the node record, the level curve, the life for each
-   level, the starting weapon, the XP for a win and the loss on a defeat. Take today's numbers.
-2. **Add the content schema,** for the type that [the walls' first step](./walls.md#build-steps)
-   declares. Take today's document, add `activities`, a list of `ActivityPolicy` whose IDs are
-   unique, and put [`items`](./items.md#what-the-content-says) in place of `loot`. Add
-   [`counted` and `drops`](./drops.md#what-the-content-says). Give each enemy its life, its stat
-   lines and its skills, in place of today's damage range and speed. The rules answer
-   `unknown-activity` for an activity that isn't there.
-3. **Add the two rules and the table,** and the rules doc with its check. Compare the
-   `not-reachable` refusal with today's `isNodeSelectable`, over the same maps.
-4. **Go on to [the rules file](./rules-versions.md#build-steps),** whose shared chains play both
-   rules from start to end.
 
 ## Decisions
 
@@ -350,10 +333,10 @@ from [the formats](./formats.md) without waiting for the stage. Integrate
   fight.
 - **Every start costs a few seconds.** A player can't burn starts for free, and each start leaves a
   count behind.
-- **Loot, XP and losses arrive only when a stage closes.**
+- **The pay for each kill arrives when the stage closes,** and so do the losses.
 - **Active play is rewarded only through better choices.** The same choices pay the same.
-- **A player who dies keeps all that the fight paid, less the usual loss of XP.** That is every
-  cleared wave's drops and the XP of every kill. No content can change it.
+- **Each kill pays in full.** Dying costs the usual loss of XP and nothing else, and leaving costs
+  nothing. No content can change it.
 - **One agent can change one rule from one module and its doc.**
 
 ## Designer's calls and assumptions
@@ -365,7 +348,8 @@ from [the formats](./formats.md) without waiting for the stage. Integrate
 - **Figures follow what the fight pays.** Otherwise a player could leave each fight early and still
   finish a quest that counts kills.
 - **The design assumes** that the reads named from the map seed and a node's ID give today's
-  reachability. Step 3 checks it. If they differ, fix the rule.
+  reachability. A test compares the `not-reachable` refusal with the original `isNodeSelectable`
+  over the same maps. If they differ, fix the rule.
 
 ## Accepted risks
 
@@ -380,9 +364,4 @@ from [the formats](./formats.md) without waiting for the stage. Integrate
 
 ## Out of scope
 
-- Before step 33, define the saved continuation and the abort entry in `longer-runs.md`. An abort at
-  a break clears the continuation without closing a stage again. On a second device, test that a
-  break allows continuation and an abort requires a fresh run. Check that completed rewards pay once
-  in each case.
-- Before step 29, define how the game checks the right to wear an item and records worn gear in
-  `avatar-build.md`. Defer passives until after the owner audit.
+- Passives and classes, which the owner designs.
