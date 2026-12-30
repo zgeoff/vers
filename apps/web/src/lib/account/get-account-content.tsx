@@ -2,14 +2,13 @@ import { createServerFn } from '@tanstack/react-start';
 import { renderServerComponent } from '@tanstack/react-start/rsc';
 import { AccountContent } from '../../routes/-account/account-content';
 import { withRequiredSession } from '../auth/with-required-session';
-import { userClient } from '../rpc/clients/user-client';
-import { verificationClient } from '../rpc/clients/verification-client';
+import { accountsClient } from '../rpc/clients/accounts-client';
 
 export const getAccountContent = createServerFn({ method: 'GET' }).handler(() =>
   withRequiredSession(async () => {
-    const user = await userClient.getCurrentUser({});
+    const user = await accountsClient.user.getCurrentUser({});
 
-    const twoFactorVerification = await verificationClient.getVerification({
+    const twoFactorVerification = await accountsClient.verification.getVerification({
       target: user.id,
       type: '2fa',
     });

@@ -2,7 +2,7 @@
 # pipeline, app-web in front of them, a second replay provider that answers a retained sim version,
 # and postgres. Each container carries the memory of its Fly machine and the CPU share the harness
 # picks: a whole CPU for a shared machine's burst, or its sustained baseline quota. Image refs
-# arrive as LOAD_IMAGE_* env vars from the harness. Host ports: app-web 3400, session 3401,
+# arrive as LOAD_IMAGE_* env vars from the harness. Host ports: app-web 3400, accounts 3401,
 # postgres 5733, off the dev and e2e stacks' ranges, each bound to loopback.
 
 x-service-base: &service-base
@@ -79,12 +79,14 @@ services:
     <<: *service-base
     image: ${LOAD_IMAGE_VERS_SERVICE_REPLAY_RETAINED}
     command: ['provider']
-  service-session:
+  service-accounts:
     <<: *service-base
-    image: ${LOAD_IMAGE_VERS_SERVICE_SESSION}
+    image: ${LOAD_IMAGE_VERS_SERVICE_ACCOUNTS}
     environment:
       <<: *db-env
       API_IDENTIFIER: http://localhost:3000/
+      EMAIL_FROM: noreply@transactional.versidle.com
+      RESEND_API_KEY: stub-key
     # the harness creates each player's session here, as app-web's sign-in does
     ports:
       - '127.0.0.1:3401:3000'
@@ -99,12 +101,9 @@ services:
       FEATURE_GAME_RENDERER: 'false'
       ACTIVITY_SERVICE_URL: http://service-activity:3000
       AVATAR_SERVICE_URL: http://service-avatar.invalid:3000
-      EMAIL_SERVICE_URL: http://service-email.invalid:3000
       KEYS_SERVICE_URL: http://service-keys:3000
       REPLAY_SERVICE_URL: http://service-replay:3000
-      SESSION_SERVICE_URL: http://service-session:3000
-      USER_SERVICE_URL: http://service-user.invalid:3000
-      VERIFICATION_SERVICE_URL: http://service-verification.invalid:3000
+      ACCOUNTS_SERVICE_URL: http://service-accounts:3000
       SESSION_SECRET: ${LOAD_SESSION_SECRET}
       UMAMI_URL: http://umami.invalid:3021
     ports:
@@ -116,5 +115,5 @@ services:
         condition: service_healthy
       service-replay:
         condition: service_healthy
-      service-session:
+      service-accounts:
         condition: service_healthy

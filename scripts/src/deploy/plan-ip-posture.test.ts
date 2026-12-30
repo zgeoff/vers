@@ -2,10 +2,10 @@ import { expect, test } from 'bun:test';
 import { planIPPosture } from './plan-ip-posture';
 
 test('it plans a flycast allocation for a flycast entry with no private address', () => {
-  const plan = planIPPosture({ app: 'vers-service-user', exposure: 'flycast', ips: [] });
+  const plan = planIPPosture({ app: 'vers-service-accounts', exposure: 'flycast', ips: [] });
 
   expect(plan).toStrictEqual({
-    actions: [{ app: 'vers-service-user', kind: 'allocate-flycast-ip' }],
+    actions: [{ app: 'vers-service-accounts', kind: 'allocate-flycast-ip' }],
     violations: ['missing its flycast address'],
   });
 });

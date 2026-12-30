@@ -1,6 +1,6 @@
 import { redirect } from '@tanstack/react-router';
 import { logger } from '../../server/logger';
-import { sessionClient } from '../rpc/clients/session-client';
+import { accountsClient } from '../rpc/clients/accounts-client';
 import { isSupersededAuthSession } from './is-superseded-auth-session';
 import { readAuthSession } from './read-auth-session';
 import { recordSignedOutSession } from './record-signed-out-session';
@@ -19,7 +19,7 @@ export async function runLogout(options: LogoutOptions = {}): Promise<never> {
     const sessionID = session.sessionID;
     const actingUserID = session.userID ?? null;
 
-    await sessionClient
+    await accountsClient.session
       .deleteSession({ id: sessionID }, { context: { actingUserID } })
       .catch((error: unknown) => {
         logger.warn('session delete during logout failed', { error });

@@ -1,9 +1,9 @@
 # Service Contracts
 
 Every service exposes its API through a contract package: a standalone declaration of the service's
-operations that holds no implementation. The four sign-in services share one package. The service
-implements the contract; every caller constructs a typed client from it, and neither imports the
-other. A contract describes what a caller can receive, never what the service emits internally.
+operations that holds no implementation. The service implements the contract; every caller
+constructs a typed client from it, and neither imports the other. A contract describes what a caller
+can receive, never what the service emits internally.
 
 ## Contract-first
 
@@ -19,23 +19,21 @@ neither on each other.
 | Package                    | Folder                         | Depended on by                                                      |
 | -------------------------- | ------------------------------ | ------------------------------------------------------------------- |
 | `@vers/contract-<service>` | `contracts/<service>`          | that service, its callers, and any contract that reuses its schemas |
-| `@vers/accounts-contract`  | `libs/accounts-contract`       | the sign-in services, their callers                                 |
+| `@vers/accounts-contract`  | `libs/accounts-contract`       | the accounts service, its callers                                   |
 | `@vers/contract-base`      | `libs/contract-base`           | contract packages, the service runtime, and every client            |
 | `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/accounts-contract`
-holds the four of sign-in: users, sessions, verification and email. `@vers/contract-base` holds the
-standard error set, the base route builders every contract shares, the HTTP status of each error
-code, and the RPC link every HTTP client uses. The service runtime (`@vers/service-runtime`) holds
-the Elysia app every service composes.
+holds the accounts service's, in four groups: `user`, `session`, `verification` and `email`.
+`@vers/contract-base` holds the standard error set, the base route builders every contract shares,
+the HTTP status of each error code, and the RPC link every HTTP client uses. The service runtime
+(`@vers/service-runtime`) holds the Elysia app every service composes.
 
-Why the contracts sit in several packages, one for sign-in and one for each other service, rather
-than a single `@vers/contracts` with subpath exports:
+Why one contract package per service rather than a single `@vers/contracts` with subpath exports:
 
 - **Precise affected detection.** The task graph invalidates work at package granularity. With one
-  shared package, every contract edit would re-run CI for every service; separate packages re-run
-  only the true consumers. The sign-in contracts share a package, so an edit to one of them re-runs
-  CI for all four sign-in services.
+  shared package, every contract edit would re-run CI for every service; per-service packages re-run
+  only the true consumers.
 - **Coupling stays visible.** Inside one package, a contract borrowing another service's schema is
   an innocuous relative import that nothing flags. Across packages, it is an explicit dependency
   edit in `package.json`, reviewable, and the dependency graph stays honest.
@@ -123,8 +121,8 @@ stop.
 Type each client with a single annotation against the contract:
 
 ```ts
-export const userClient: RouterContractClient<typeof userContract, ServiceLinkContext> =
-  createORPCClient(buildServiceLink('user', userContract));
+export const accountsClient: RouterContractClient<typeof accountsContract, ServiceLinkContext> =
+  createORPCClient(buildServiceLink('accounts', accountsContract));
 ```
 
 In app-web the client is isomorphic (`buildServiceLink` and `buildProxyServiceLink`). On the server

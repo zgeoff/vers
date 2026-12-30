@@ -3,7 +3,7 @@ import { redirect } from '@tanstack/react-router';
 import { NEW_CODE_HINT, USED_CODE_ERROR } from '../../lib/auth/constants';
 import { readAuthSession } from '../../lib/auth/read-auth-session';
 import { requireAuth } from '../../lib/auth/require-auth';
-import { verificationClient } from '../../lib/rpc/clients/verification-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import type { VerifyTwoFactorSetupResult } from './types';
 import { VerifyTwoFactorSetupFormSchema } from './verify-two-factor-setup-form-schema';
 
@@ -31,7 +31,7 @@ export async function verifyTwoFactorSetupHandler(
   }
 
   const [error, verification] = await safe(
-    verificationClient.verifyCode({
+    accountsClient.verification.verifyCode({
       code: submission.data.code,
       target: submission.data.target,
       type: '2fa-setup',
@@ -52,7 +52,7 @@ export async function verifyTwoFactorSetupHandler(
     };
   }
 
-  await verificationClient.updateVerification({ id: verification.id, type: '2fa' });
+  await accountsClient.verification.updateVerification({ id: verification.id, type: '2fa' });
 
   throw redirect({ to: '/settings' });
 }

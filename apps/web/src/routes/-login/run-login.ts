@@ -8,9 +8,7 @@ import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';
 import { SpamError } from '../../lib/auth/spam-error';
 import { updateVerifySession } from '../../lib/auth/update-verify-session';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
-import { sessionClient } from '../../lib/rpc/clients/session-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
-import { verificationClient } from '../../lib/rpc/clients/verification-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { LoginFormSchema } from './login-form-schema';
 
 export async function runLogin(formData: FormData): Promise<Response | SubmissionResult> {
@@ -32,13 +30,13 @@ export async function runLogin(formData: FormData): Promise<Response | Submissio
     return submission.reply();
   }
 
-  const user = await userClient.getUser({ email: submission.value.email });
+  const user = await accountsClient.user.getUser({ email: submission.value.email });
 
   if (user === null) {
     return submission.reply({ formErrors: ['Invalid email or password'] });
   }
 
-  const verified = await userClient.verifyPassword({
+  const verified = await accountsClient.user.verifyPassword({
     email: submission.value.email,
     password: submission.value.password,
   });
@@ -47,13 +45,13 @@ export async function runLogin(formData: FormData): Promise<Response | Submissio
     return submission.reply({ formErrors: ['Invalid email or password'] });
   }
 
-  const session = await sessionClient.createSession({
+  const session = await accountsClient.session.createSession({
     ipAddress: getRequestIP() ?? '0.0.0.0',
     rememberMe: submission.value.rememberMe,
     userID: user.id,
   });
 
-  const twoFactorVerification = await verificationClient.getVerification({
+  const twoFactorVerification = await accountsClient.verification.getVerification({
     target: user.id,
     type: '2fa',
   });

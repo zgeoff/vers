@@ -8,6 +8,6 @@ test('it tags one image per stack app with the commit', () => {
     LOAD_IMAGE_VERS_SERVICE_KEYS: 'vers-load/vers-service-keys:a31aa1de',
     LOAD_IMAGE_VERS_SERVICE_REPLAY: 'vers-load/vers-service-replay:a31aa1de',
     LOAD_IMAGE_VERS_SERVICE_REPLAY_RETAINED: 'vers-load/vers-service-replay-retained:a31aa1de',
-    LOAD_IMAGE_VERS_SERVICE_SESSION: 'vers-load/vers-service-session:a31aa1de',
+    LOAD_IMAGE_VERS_SERVICE_ACCOUNTS: 'vers-load/vers-service-accounts:a31aa1de',
   });
 });

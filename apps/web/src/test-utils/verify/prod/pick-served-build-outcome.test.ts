@@ -13,7 +13,7 @@ test('it passes a served commit that nothing the web app builds from has changed
   const outcome = pickServedBuildOutcome(web, {
     served: '4f0c2e9a7b1d',
     main: 'beadfee1c0de',
-    changes: { affectedPkgs: ['@vers/service-user'], changedPaths: ['services/user/src/a.ts'] },
+    changes: { affectedPkgs: ['@vers/accounts'], changedPaths: ['services/accounts/src/a.ts'] },
   });
 
   expect(outcome).toStrictEqual({ kind: 'current', served: '4f0c2e9a7b1d' });

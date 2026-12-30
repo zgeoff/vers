@@ -35,24 +35,28 @@ test('it rewrites the proxied path from /api/rpc/<service> to /rpc on the servic
 });
 
 test.each([
-  ['email', 'http://app.test/api/rpc/email/sendEmail', 'http://localhost:3007/rpc/sendEmail'],
+  [
+    'accounts',
+    'http://app.test/api/rpc/accounts/session/createSession',
+    'http://localhost:3002/rpc/session/createSession',
+  ],
+  [
+    'accounts',
+    'http://app.test/api/rpc/accounts/user/changePassword',
+    'http://localhost:3002/rpc/user/changePassword',
+  ],
+  [
+    'accounts',
+    'http://app.test/api/rpc/accounts/verification/deleteVerification',
+    'http://localhost:3002/rpc/verification/deleteVerification',
+  ],
+  [
+    'accounts',
+    'http://app.test/api/rpc/accounts/email/sendWelcome',
+    'http://localhost:3002/rpc/email/sendWelcome',
+  ],
   ['keys', 'http://app.test/api/rpc/keys/getKey', 'http://localhost:3008/rpc/getKey'],
   ['replay', 'http://app.test/api/rpc/replay/getReplay', 'http://localhost:3009/rpc/getReplay'],
-  [
-    'session',
-    'http://app.test/api/rpc/session/createSession',
-    'http://localhost:3002/rpc/createSession',
-  ],
-  [
-    'user',
-    'http://app.test/api/rpc/user/changePassword',
-    'http://localhost:3003/rpc/changePassword',
-  ],
-  [
-    'verification',
-    'http://app.test/api/rpc/verification/deleteVerification',
-    'http://localhost:3004/rpc/deleteVerification',
-  ],
 ] as const)(
   'it answers a browser call to the %s service with a 404 without forwarding it',
   async (service, proxiedURL, upstreamURL) => {

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
-import { sessionContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { createTestAccessToken, resolveSessionContext } from '@vers/mock-services';
 import * as db from '@vers/mock-services/db';
@@ -169,10 +169,10 @@ test('it reports superseded for a fresh access token whose session row is gone',
 
 test('it reports superseded with no network call for a cookie that holds only the takeover marker', async () => {
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).session;
 
   let callCount = 0;
 
@@ -252,10 +252,10 @@ test('it hits getSession at most once per request for a fresh access token', asy
   const accessToken = await createTestAccessToken(session.userID);
 
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).session;
 
   let callCount = 0;
 
@@ -292,10 +292,10 @@ test('it fails the call and keeps the cookie when the session cannot be confirme
   const accessToken = await createTestAccessToken(session.userID);
 
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).session;
 
   network.use(
     mockSession.getSession.handler(() => {
@@ -404,10 +404,10 @@ test('it fails the call and keeps the cookie when the refresh errors without a v
   const staleAccessToken = await createTestAccessToken(session.userID, '-1s');
 
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).session;
 
   network.use(
     mockSession.refreshTokens.handler(() => {

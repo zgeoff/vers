@@ -62,7 +62,7 @@ export function loadE2EEnvironment(options: Readonly<LoadE2EEnvironmentOptions>)
         timeout: 60 * 1000,
 
         // the same override-then-default resolution the spawned listeners apply per service
-        url: `${process.env['USER_SERVICE_URL'] ?? 'http://localhost:3003'}/health`,
+        url: `${process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002'}/health`,
       },
       buildAppWebServer(projectRoot, baseURL, options.appWebEnv ?? {}),
       ...(options.defaultAppWebBaseURL === undefined

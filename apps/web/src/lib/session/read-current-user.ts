@@ -1,7 +1,7 @@
 import { isDefinedError, safe } from '@orpc/client';
 import type { UserData } from '@vers/accounts-contract';
 import { readAuthSession } from '../auth/read-auth-session';
-import { userClient } from '../rpc/clients/user-client';
+import { accountsClient } from '../rpc/clients/accounts-client';
 
 export async function readCurrentUser(): Promise<UserData | null> {
   const session = await readAuthSession();
@@ -14,7 +14,7 @@ export async function readCurrentUser(): Promise<UserData | null> {
     return null;
   }
 
-  const [error, data] = await safe(userClient.getCurrentUser({}));
+  const [error, data] = await safe(accountsClient.user.getCurrentUser({}));
 
   if (error === null) {
     return data;

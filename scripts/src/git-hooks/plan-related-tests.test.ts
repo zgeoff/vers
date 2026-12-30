@@ -19,9 +19,9 @@ test('it runs the sibling test of a changed source file', () => {
 
 test('it groups the tests of one package into one run, without duplicates', () => {
   const files = new Set([
-    'services/user/package.json',
-    'services/user/src/a.test.ts',
-    'services/user/src/b/c.test.ts',
+    'services/accounts/package.json',
+    'services/accounts/src/a.test.ts',
+    'services/accounts/src/b/c.test.ts',
     'libs/core/utils/package.json',
     'libs/core/utils/src/d.test.ts',
   ]);
@@ -29,15 +29,15 @@ test('it groups the tests of one package into one run, without duplicates', () =
   expect(
     planRelatedTests(
       [
-        'services/user/src/a.ts',
-        'services/user/src/a.test.ts',
+        'services/accounts/src/a.ts',
+        'services/accounts/src/a.test.ts',
         'libs/core/utils/src/d.ts',
-        'services/user/src/b/c.ts',
+        'services/accounts/src/b/c.ts',
       ],
       (repoPath) => files.has(repoPath),
     ),
   ).toStrictEqual([
-    { packageDir: 'services/user', testPaths: ['./src/a.test.ts', './src/b/c.test.ts'] },
+    { packageDir: 'services/accounts', testPaths: ['./src/a.test.ts', './src/b/c.test.ts'] },
     { packageDir: 'libs/core/utils', testPaths: ['./src/d.test.ts'] },
   ]);
 });

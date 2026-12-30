@@ -7,7 +7,7 @@ Every other feature plays as the account this one makes.
 ## Sub-features
 
 - Email step: `/signup` takes an email address, and moves to `/verify-otp`, which asks for the code.
-- Welcome email: the email service sends a code, which the local stub captures.
+- Welcome email: the accounts service sends a code, which the local stub captures.
 - Code step: six code boxes. A code typed into the first box fills all six.
 - Profile: `/onboarding` takes a username, a name, a password twice, the terms checkbox and
   "Remember me", which starts ticked. "Create an Account" stores the user and signs in.

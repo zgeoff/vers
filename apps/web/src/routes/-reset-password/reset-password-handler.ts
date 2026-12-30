@@ -6,8 +6,7 @@ import { redirect } from '@tanstack/react-router';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
-import { emailClient } from '../../lib/rpc/clients/email-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { ResetPasswordFormSchema } from './reset-password-form-schema';
 
 const INVALID_LINK_ERROR = 'This reset link is invalid or has expired.';
@@ -33,12 +32,12 @@ export async function resetPasswordHandler(
     return submission.reply();
   }
 
-  const user = await userClient.getUser({ email: submission.value.email });
+  const user = await accountsClient.user.getUser({ email: submission.value.email });
 
   // an unknown email makes the call too, under an id no account holds, so that a failed call
   // answers the same whether or not the account exists
   const [error] = await safe(
-    userClient.resetPassword({
+    accountsClient.user.resetPassword({
       id: user?.id ?? createId(),
       password: submission.value.password,
       resetToken: submission.value.resetToken,
@@ -53,7 +52,7 @@ export async function resetPasswordHandler(
     return submission.reply({ formErrors: [INVALID_LINK_ERROR] });
   }
 
-  await emailClient.sendPasswordChanged({
+  await accountsClient.email.sendPasswordChanged({
     email: submission.value.email,
     to: submission.value.email,
   });

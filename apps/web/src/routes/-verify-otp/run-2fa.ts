@@ -3,8 +3,7 @@ import { readVerifySession } from '../../lib/auth/read-verify-session';
 import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';
 import { updateVerifySession } from '../../lib/auth/update-verify-session';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
-import { sessionClient } from '../../lib/rpc/clients/session-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import type { RunVerificationContext } from './types';
 
 export async function run2FA(ctx: Readonly<RunVerificationContext>): Promise<never> {
@@ -32,8 +31,8 @@ export async function run2FA(ctx: Readonly<RunVerificationContext>): Promise<nev
 
 async function readLoginTarget(target: string, sessionID: string) {
   const reads = [
-    userClient.getUser({ id: target }),
-    sessionClient.getSession({ id: sessionID }, { context: { actingUserID: target } }),
+    accountsClient.user.getUser({ id: target }),
+    accountsClient.session.getSession({ id: sessionID }, { context: { actingUserID: target } }),
   ] as const;
 
   try {

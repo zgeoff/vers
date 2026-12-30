@@ -9,6 +9,6 @@ test('it parses a known service name as its service ID', () => {
 test('it rejects an unknown service name and lists the available ones', () => {
   expect(() => parseServiceArg('service-lighthouse')).toThrowWithMessage(
     Error,
-    /^Invalid service "service-lighthouse"\. Available services: postgres, service-activity, /u,
+    /^Invalid service "service-lighthouse"\. Available services: postgres, service-accounts, /u,
   );
 });

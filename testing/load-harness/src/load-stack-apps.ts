@@ -10,5 +10,5 @@ export const LOAD_STACK_APPS: ReadonlyArray<LoadStackApp> = [
   { envName: 'VERS_SERVICE_KEYS', manifestApp: 'vers-service-keys', retained: false },
   { envName: 'VERS_SERVICE_REPLAY', manifestApp: 'vers-service-replay', retained: false },
   { envName: 'VERS_SERVICE_REPLAY_RETAINED', manifestApp: 'vers-service-replay', retained: true },
-  { envName: 'VERS_SERVICE_SESSION', manifestApp: 'vers-service-session', retained: false },
+  { envName: 'VERS_SERVICE_ACCOUNTS', manifestApp: 'vers-service-accounts', retained: false },
 ];

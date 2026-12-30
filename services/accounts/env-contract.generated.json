@@ -1,0 +1,17 @@
+{
+  "optional": [
+    "JWT_SIGNING_RETIRED_PUBKEY",
+    "LOG_LEVEL",
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "PORT",
+    "SENTRY_DSN"
+  ],
+  "required": [
+    "API_IDENTIFIER",
+    "DATABASE_URL",
+    "EMAIL_FROM",
+    "JWT_SIGNING_PRIVKEY",
+    "RESEND_API_KEY",
+    "SERVICE_AUTH_JWKS"
+  ]
+}

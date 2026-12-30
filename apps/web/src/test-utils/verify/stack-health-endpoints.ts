@@ -1,9 +1,6 @@
 export const stackHealthEndpoints = [
   'keys',
-  'user',
-  'session',
-  'verification',
-  'email',
+  'accounts',
   'avatar',
   'replay',
   'activity',

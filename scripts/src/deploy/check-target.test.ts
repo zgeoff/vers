@@ -4,10 +4,10 @@ import type { DeployTarget } from './types';
 
 test('it flags an app with no machines', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = { deployedSHA: null, machines: [], scheduledMachines: [], serviceImage: null };
@@ -17,10 +17,10 @@ test('it flags an app with no machines', () => {
 
 test('it passes a current app with a suspended machine', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -110,11 +110,11 @@ test('it passes an always-on app while a newer rollout runs its green machine', 
 
 test('it flags an app below its minimum of started machines', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
     minStartedMachines: 1,
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -133,10 +133,10 @@ test('it flags an app below its minimum of started machines', () => {
 
 test('it flags a started machine with a non-passing health check', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -163,10 +163,10 @@ test('it flags a started machine with a non-passing health check', () => {
 
 test('it passes a started machine whose health checks pass', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -191,10 +191,10 @@ test('it passes a started machine whose health checks pass', () => {
 
 test('it ignores the checks of a machine parked in its idle state', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -219,10 +219,10 @@ test('it ignores the checks of a machine parked in its idle state', () => {
 
 test('it flags a stale app whose package changed since the deployed SHA', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -232,22 +232,22 @@ test('it flags a stale app whose package changed since the deployed SHA', () => 
     serviceImage: 'registry.fly.io/x:tag1',
   };
 
-  const changes = { affectedPkgs: ['@vers/service-user'], changedPaths: [] };
+  const changes = { affectedPkgs: ['@vers/accounts'], changedPaths: [] };
 
   expect(checkTarget(target, state, changes, {})).toStrictEqual([
-    expect.toInclude('@vers/service-user'),
+    expect.toInclude('@vers/accounts'),
   ]);
 });
 
 test('it flags a declared scheduled machine that does not exist', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
     scheduledMachines: [
       { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
     ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -266,13 +266,13 @@ test('it flags a declared scheduled machine that does not exist', () => {
 
 test('it flags a declared scheduled machine on a different image than the service machines', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
     scheduledMachines: [
       { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
     ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -291,13 +291,13 @@ test('it flags a declared scheduled machine on a different image than the servic
 
 test('it flags a declared scheduled machine left with a stale duplicate by an unfinished replace', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
     scheduledMachines: [
       { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
     ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -320,13 +320,13 @@ test('it flags a declared scheduled machine left with a stale duplicate by an un
 
 test('it passes a declared scheduled machine already on the service image', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
     scheduledMachines: [
       { command: ['/usr/local/bin/sweep'], name: 'email-sweeper', schedule: 'hourly' },
     ],
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -343,10 +343,10 @@ test('it passes a declared scheduled machine already on the service image', () =
 
 test('it leaves an app with no scheduled-machine declarations untouched', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -363,10 +363,10 @@ test('it leaves an app with no scheduled-machine declarations untouched', () => 
 
 test('it flags a mixed-image fleet with the images and their machine counts, not the vague stale reason', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -393,10 +393,10 @@ test('it flags a mixed-image fleet with the images and their machine counts, not
 
 test('it flags a started machine flyctl reported no image for beside its single-image peers', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -418,10 +418,10 @@ test('it flags a started machine flyctl reported no image for beside its single-
 
 test('it raises no image finding for a stopped machine flyctl reported no image for', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -441,10 +441,10 @@ test('it raises no image finding for a stopped machine flyctl reported no image 
 
 test('it raises no image finding when no machine in the fleet reports an image', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -464,10 +464,10 @@ test('it raises no image finding when no machine in the fleet reports an image',
 
 test('it still flags no trustworthy deployed SHA on a single-image fleet', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -487,10 +487,10 @@ test('it still flags no trustworthy deployed SHA on a single-image fleet', () =>
 
 test('it passes a fleet split between the head image and a descendant image whose machines are still booting', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -539,10 +539,10 @@ test('it passes a fleet split between the head image and a descendant image whos
 
 test('it passes the same split when the booting descendant machines are listed before the head machines', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -577,10 +577,10 @@ test('it passes the same split when the booting descendant machines are listed b
 
 test('it passes a fleet entirely on a descendant image while its machines boot', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -606,10 +606,10 @@ test('it passes a fleet entirely on a descendant image while its machines boot',
 
 test('it flags a booting descendant machine when a head machine is unhealthy', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -647,10 +647,10 @@ test('it flags a booting descendant machine when a head machine is unhealthy', (
 
 test('it flags a critical check on a descendant machine even mid-rollout', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -687,10 +687,10 @@ test('it flags a critical check on a descendant machine even mid-rollout', () =>
 
 test('it still flags a split that includes an image behind head', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -728,10 +728,10 @@ test('it still flags a split that includes an image behind head', () => {
 
 test('it still flags a split between a descendant image and one off the head lineage', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {
@@ -756,10 +756,10 @@ test('it still flags a split between a descendant image and one off the head lin
 
 test('it still flags a split when a machine carries no git SHA', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const state = {

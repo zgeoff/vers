@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { userContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { resolveSessionContext } from '@vers/mock-services';
 import { network } from '../../mocks/network';
@@ -10,10 +10,10 @@ import { readCurrentUser } from './read-current-user';
 
 function setupTest() {
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).user;
 
   return { mockUser };
 }

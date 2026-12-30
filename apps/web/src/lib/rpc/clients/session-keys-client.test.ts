@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { sessionContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { resolveTestSigningKeySet } from '@vers/mock-services';
 import { network } from '../../../mocks/network';
@@ -8,10 +8,10 @@ import { sessionKeysClient } from './session-keys-client';
 
 test('it attaches a traceparent header to the outbound getSigningKeys call', async () => {
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({}),
-  });
+  }).session;
 
   const observedTraceparents: Array<string | null> = [];
 

@@ -21,7 +21,7 @@ test('it aborts a retryable call at 2s, then at 6s, and delivers the third attem
   });
 
   const pending = runBoundedAttempts(
-    { clock, retryable: true, service: 'user', signal: new AbortController().signal },
+    { clock, retryable: true, service: 'accounts', signal: new AbortController().signal },
     sendAttempt,
   );
 
@@ -76,7 +76,7 @@ test('it fails under the timeout reason once the third bound elapses', async () 
   const sendAttempt = mock(makeHungAttempt());
 
   const pending = runBoundedAttempts(
-    { clock, retryable: true, service: 'user', signal: new AbortController().signal },
+    { clock, retryable: true, service: 'accounts', signal: new AbortController().signal },
     sendAttempt,
   );
 
@@ -108,7 +108,7 @@ test('it fails under the timeout reason once the third bound elapses', async () 
   const dataPoints = await inMemoryMetrics.readCounterDataPoints('vers.web.service_call_failures');
 
   expect(dataPoints).toStrictEqual([
-    { attributes: { reason: 'timeout', service: 'user' }, value: 1 },
+    { attributes: { reason: 'timeout', service: 'accounts' }, value: 1 },
   ]);
 });
 
@@ -120,7 +120,7 @@ test('it gives a non-retryable call one attempt bounded at the whole retryable b
   const sendAttempt = mock(makeHungAttempt());
 
   const pending = runBoundedAttempts(
-    { clock, retryable: false, service: 'session', signal: new AbortController().signal },
+    { clock, retryable: false, service: 'accounts', signal: new AbortController().signal },
     sendAttempt,
   );
 
@@ -184,7 +184,7 @@ test('it reports an abort by the caller without a further attempt', async () => 
   const sendAttempt = mock(makeHungAttempt());
 
   const pending = runBoundedAttempts(
-    { clock, retryable: true, service: 'user', signal: controller.signal },
+    { clock, retryable: true, service: 'accounts', signal: controller.signal },
     sendAttempt,
   );
 
@@ -214,7 +214,12 @@ test('it starts no attempt for a caller that has already aborted', async () => {
   const sendAttempt = mock(makeHungAttempt());
 
   const outcome = await runBoundedAttempts(
-    { clock: new SimulatedClock(), retryable: true, service: 'user', signal: controller.signal },
+    {
+      clock: new SimulatedClock(),
+      retryable: true,
+      service: 'accounts',
+      signal: controller.signal,
+    },
     sendAttempt,
   );
 
@@ -247,7 +252,7 @@ test('it retries past a 5xx answer whose body cannot be cancelled', async () => 
     {
       clock: new SimulatedClock(),
       retryable: true,
-      service: 'user',
+      service: 'accounts',
       signal: new AbortController().signal,
     },
     sendAttempt,
@@ -272,7 +277,7 @@ test('it retries a retryable call answered with a 5xx and delivers the following
     {
       clock: new SimulatedClock(),
       retryable: true,
-      service: 'user',
+      service: 'accounts',
       signal: new AbortController().signal,
     },
     sendAttempt,
@@ -293,7 +298,7 @@ test('it delivers the last 5xx answer once the retryable budget is spent', async
     {
       clock: new SimulatedClock(),
       retryable: true,
-      service: 'user',
+      service: 'accounts',
       signal: new AbortController().signal,
     },
     sendAttempt,
@@ -314,7 +319,7 @@ test('it delivers a 5xx answer to a non-retryable call without a second attempt'
     {
       clock: new SimulatedClock(),
       retryable: false,
-      service: 'user',
+      service: 'accounts',
       signal: new AbortController().signal,
     },
     sendAttempt,
@@ -334,7 +339,7 @@ test('it delivers a 4xx answer at once and disarms its bound', async () => {
   );
 
   const outcome = await runBoundedAttempts(
-    { clock, retryable: true, service: 'user', signal: new AbortController().signal },
+    { clock, retryable: true, service: 'accounts', signal: new AbortController().signal },
     sendAttempt,
   );
 

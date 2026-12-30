@@ -1,8 +1,7 @@
 import { createId } from '@paralleldrive/cuid2';
 import { getRequestIP } from '@tanstack/react-start/server';
 import type { SecureAction } from '@vers/accounts-contract';
-import { sessionClient } from '../rpc/clients/session-client';
-import { verificationClient } from '../rpc/clients/verification-client';
+import { accountsClient } from '../rpc/clients/accounts-client';
 import { readAuthSession } from './read-auth-session';
 
 type CheckStepUpResult =
@@ -17,7 +16,7 @@ interface CheckStepUpOptions {
 }
 
 export async function checkStepUp(opts: Readonly<CheckStepUpOptions>): Promise<CheckStepUpResult> {
-  const twoFactorVerification = await verificationClient.getVerification({
+  const twoFactorVerification = await accountsClient.verification.getVerification({
     target: opts.target,
     type: '2fa',
   });
@@ -31,7 +30,7 @@ export async function checkStepUp(opts: Readonly<CheckStepUpOptions>): Promise<C
   const sessionID = authSession.sessionID ?? null;
 
   if (opts.token !== undefined) {
-    const grant = await sessionClient.stepUp.consumeGrant({
+    const grant = await accountsClient.session.stepUp.consumeGrant({
       action: opts.action,
       sessionID,
       target: opts.target,
@@ -55,7 +54,7 @@ async function createPendingStepUpTransaction(
 ): Promise<string> {
   const transactionID = createId();
 
-  await sessionClient.stepUp.createPendingTransaction({
+  await accountsClient.session.stepUp.createPendingTransaction({
     action: opts.action,
     id: transactionID,
     ipAddress: getRequestIP() ?? '0.0.0.0',

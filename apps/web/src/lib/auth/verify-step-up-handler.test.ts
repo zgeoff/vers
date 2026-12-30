@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { createId } from '@paralleldrive/cuid2';
-import { verificationContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import { network } from '../../mocks/network';
@@ -185,10 +185,10 @@ test('it throws and counts the attempt when the code check fails to run', async 
   await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   network.use(
     mockVerification.verifyCode.handler(() => {
@@ -220,10 +220,10 @@ test('it reports a used code apart from a wrong one, with the remaining count', 
   await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   network.use(
     mockVerification.verifyCode.handler((opts) => {
@@ -288,10 +288,10 @@ test("it checks no code for a target other than the caller's own", async () => {
   });
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   const onVerifyCode = mock(() => {});
 
@@ -323,10 +323,10 @@ test('it checks at most five codes for ten submissions sent at once', async () =
   await db.pendingTransactionCollection.create({ action: 'ChangeEmail', id: transactionID });
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   const onVerifyCode = mock(() => {});
 

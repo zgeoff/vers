@@ -5,7 +5,7 @@ import { waitForHoneypotWindow } from '../src/test-utils/verify/wait-for-honeypo
 
 test('it signs up, creates an avatar, and can navigate the shell to settings and log out', async ({
   codeSource,
-  mockVerificationURL,
+  mockAccountsURL,
   page,
   resendStubURL,
 }) => {
@@ -15,7 +15,7 @@ test('it signs up, creates an avatar, and can navigate the shell to settings and
     avatarName: buildAvatarName(),
     codeSource,
     email: `e2e-signup-${runID}@vers.test`,
-    mockVerificationURL,
+    mockAccountsURL,
     password: `e2e-password-${runID}`,
     resendStubURL,
     username: `e2esignup${runID}`,
@@ -40,7 +40,7 @@ test('it signs up, creates an avatar, and can navigate the shell to settings and
 
 test('it logs a fresh account out and back in, landing signed in at respite', async ({
   codeSource,
-  mockVerificationURL,
+  mockAccountsURL,
   page,
   resendStubURL,
 }) => {
@@ -52,7 +52,7 @@ test('it logs a fresh account out and back in, landing signed in at respite', as
     avatarName: buildAvatarName(),
     codeSource,
     email,
-    mockVerificationURL,
+    mockAccountsURL,
     password,
     resendStubURL,
     username: `e2elogin${runID}`,

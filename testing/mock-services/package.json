@@ -6,12 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./bun": "./src/bun/index.ts",
+    "./accounts": "./src/accounts/index.ts",
     "./db": "./src/db/index.ts",
-    "./user": "./src/user/index.ts",
-    "./session": "./src/session/index.ts",
-    "./verification": "./src/verification/index.ts",
     "./avatar": "./src/avatar/index.ts",
-    "./email": "./src/email/index.ts",
     "./activity": "./src/activity/index.ts",
     "./keys": "./src/keys/index.ts",
     "./replay": "./src/replay/index.ts",

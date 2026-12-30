@@ -4,7 +4,7 @@ import { test as base } from '@playwright/test';
 
 export interface E2EOptions {
   readonly codeSource: 'mock' | 'stack';
-  readonly mockVerificationURL: string | undefined;
+  readonly mockAccountsURL: string | undefined;
   readonly resendStubURL: string | undefined;
 }
 
@@ -39,7 +39,7 @@ export const test = base.extend<E2EOptions & MockActivityOptions & E2EFixtures>(
   },
 
   mockActivityURL: [undefined, { option: true }],
-  mockVerificationURL: [undefined, { option: true }],
+  mockAccountsURL: [undefined, { option: true }],
   resendStubURL: [undefined, { option: true }],
 });
 

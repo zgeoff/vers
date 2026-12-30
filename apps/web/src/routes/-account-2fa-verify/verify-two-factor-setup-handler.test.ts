@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { verificationContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import { SERVICE_URLS } from '../../lib/rpc/service-urls';
@@ -58,10 +58,10 @@ test('it throws when the code check fails, rather than reporting the code as wro
   const signedIn = await createSignedInUser();
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   network.use(
     mockVerification.verifyCode.handler(() => {
@@ -80,10 +80,10 @@ test('it tells the player to wait for a new code when the code was already used'
   const signedIn = await createSignedInUser();
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   network.use(
     mockVerification.verifyCode.handler((opts) => {
@@ -126,10 +126,10 @@ test("it checks no code for a target other than the caller's own", async () => {
   const other = await db.userCollection.create({});
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   const onVerifyCode = mock(() => {});
 

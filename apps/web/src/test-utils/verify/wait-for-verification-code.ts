@@ -6,6 +6,6 @@ export function waitForVerificationCode(
   options: Readonly<E2EOptions & { email: string }>,
 ): Promise<string> {
   return options.codeSource === 'mock'
-    ? waitForMockVerificationCode(options.email, options.mockVerificationURL)
+    ? waitForMockVerificationCode(options.email, options.mockAccountsURL)
     : waitForStackVerificationCode(options.email, options.resendStubURL);
 }

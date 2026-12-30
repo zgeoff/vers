@@ -3,6 +3,7 @@ import { VerificationTypeSchema } from '@vers/accounts-contract';
 import { ERROR_STATUS_MAP } from '@vers/contract-base';
 import type { MockContext } from '@vers/mock-services';
 import { createDemoSeed, resolveServiceURL, resolveSessionContext } from '@vers/mock-services';
+import { accountsRouter } from '@vers/mock-services/accounts';
 import { activityRouter } from '@vers/mock-services/activity';
 import { avatarRouter } from '@vers/mock-services/avatar';
 import {
@@ -12,38 +13,28 @@ import {
   userCollection,
   verificationCollection,
 } from '@vers/mock-services/db';
-import { emailRouter } from '@vers/mock-services/email';
 import { keysRouter } from '@vers/mock-services/keys';
 import { replayRouter } from '@vers/mock-services/replay';
-import { sessionRouter } from '@vers/mock-services/session';
-import { userRouter } from '@vers/mock-services/user';
-import { verificationRouter } from '@vers/mock-services/verification';
 import type { ServiceName } from '@vers/service-auth';
 
 const HANDLER_OPTIONS = { errorStatuses: ERROR_STATUS_MAP };
 
 const RPC_HANDLERS: Readonly<Record<ServiceName, RPCHandler<MockContext>>> = {
+  accounts: new RPCHandler(accountsRouter, HANDLER_OPTIONS),
   activity: new RPCHandler(activityRouter, HANDLER_OPTIONS),
   avatar: new RPCHandler(avatarRouter, HANDLER_OPTIONS),
-  email: new RPCHandler(emailRouter, HANDLER_OPTIONS),
   keys: new RPCHandler(keysRouter, HANDLER_OPTIONS),
   replay: new RPCHandler(replayRouter, HANDLER_OPTIONS),
-  session: new RPCHandler(sessionRouter, HANDLER_OPTIONS),
-  user: new RPCHandler(userRouter, HANDLER_OPTIONS),
-  verification: new RPCHandler(verificationRouter, HANDLER_OPTIONS),
 };
 
 await createDemoSeed();
 
 const SERVICES = [
+  'accounts',
   'activity',
   'avatar',
-  'email',
   'keys',
   'replay',
-  'session',
-  'user',
-  'verification',
 ] as const satisfies ReadonlyArray<ServiceName>;
 
 for (const service of SERVICES) {
@@ -58,7 +49,7 @@ for (const service of SERVICES) {
       return Response.json({ ok: true });
     }
 
-    if (service === 'verification' && pathname === '/test/verification-code') {
+    if (service === 'accounts' && pathname === '/test/verification-code') {
       return serveVerificationCode(request);
     }
 

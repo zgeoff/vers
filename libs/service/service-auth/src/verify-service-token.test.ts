@@ -171,7 +171,7 @@ test('it rejects a token minted for a different audience', async () => {
   );
 
   const token = await createServiceToken({
-    audience: 'session',
+    audience: 'accounts',
     issuer: 'app-web',
     privateKey: keyPair.privateKey,
   });

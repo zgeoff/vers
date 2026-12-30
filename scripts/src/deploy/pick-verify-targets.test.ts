@@ -11,10 +11,10 @@ function setupTest() {
       trigger: { globs: ['apps/umami/**'], kind: 'paths' },
     },
     user: {
-      app: 'vers-service-user',
-      configDir: 'services/user',
+      app: 'vers-service-accounts',
+      configDir: 'services/accounts',
       exposure: 'flycast',
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+      trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
     },
     web: {
       app: 'vers-app-web',

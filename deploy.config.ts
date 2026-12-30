@@ -17,6 +17,23 @@ export default defineDeployManifest({
   apps: [
     {
       alwaysOn: true,
+      app: 'vers-service-accounts',
+      configDir: 'services/accounts',
+      dockerfile: 'services/Dockerfile',
+      exposure: 'flycast',
+      scheduledMachines: [
+        {
+          command: ['/usr/local/bin/sweep'],
+          name: 'email-sweeper',
+          region: 'syd',
+          schedule: 'hourly',
+        },
+      ],
+      sharedSecrets: ['DATABASE_URL'],
+      trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
+    },
+    {
+      alwaysOn: true,
       app: 'vers-service-activity',
       configDir: 'services/activity',
       dockerfile: 'services/Dockerfile',
@@ -34,53 +51,12 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
     },
     {
-      app: 'vers-service-email',
-      configDir: 'services/email',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      scheduledMachines: [
-        {
-          command: ['/usr/local/bin/sweep'],
-          name: 'email-sweeper',
-          region: 'syd',
-          schedule: 'hourly',
-        },
-      ],
-      sharedSecrets: ['DATABASE_URL'],
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-email' },
-    },
-    {
       alwaysOn: true,
       app: 'vers-service-keys',
       configDir: 'services/keys-old',
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-keys-old' },
-    },
-    {
-      app: 'vers-service-session',
-      configDir: 'services/session',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      minStartedMachines: 1,
-      sharedSecrets: ['DATABASE_URL'],
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-session' },
-    },
-    {
-      app: 'vers-service-user',
-      configDir: 'services/user',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      sharedSecrets: ['DATABASE_URL'],
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
-    },
-    {
-      app: 'vers-service-verification',
-      configDir: 'services/verification',
-      dockerfile: 'services/Dockerfile',
-      exposure: 'flycast',
-      sharedSecrets: ['DATABASE_URL'],
-      trigger: { kind: 'turbo-affected', pkg: '@vers/service-verification' },
     },
     {
       alwaysOn: true,

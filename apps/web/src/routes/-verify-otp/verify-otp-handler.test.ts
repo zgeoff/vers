@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
 import { ORPCError } from '@orpc/client';
-import { sessionContract, userContract, verificationContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import { waitFor } from '@zgeoff/testing';
@@ -62,10 +62,10 @@ test('it throws when the code check fails to run, rather than reporting the code
   const signedIn = await createSignedInUser();
 
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   network.use(
     mockVerification.verifyCode.handler(() => {
@@ -168,16 +168,16 @@ test('it settles the pending session read before it fails on a user read refusal
   const pendingSession = await db.sessionCollection.create({ userID: user.id, verified: false });
 
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).user;
 
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: user.id }),
-  });
+  }).session;
 
   const answered: Array<string> = [];
 
@@ -222,16 +222,16 @@ test('it fails with the first refusal when both pending 2FA reads are refused', 
   const pendingSession = await db.sessionCollection.create({ userID: user.id, verified: false });
 
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).user;
 
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: user.id }),
-  });
+  }).session;
 
   const answered: Array<string> = [];
 
@@ -291,10 +291,10 @@ test('it rejects a 2FA login carrying a target other than the pending session ow
 
 test('it answers a 2fa-setup submission as an invalid code and runs no code check', async () => {
   const mockVerification = buildContractMock({
-    baseUrl: SERVICE_URLS.verification,
-    contract: verificationContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).verification;
 
   const onVerifyCode = mock(() => {});
 

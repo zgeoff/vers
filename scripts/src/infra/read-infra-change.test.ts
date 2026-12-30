@@ -50,7 +50,7 @@ test.each([
   ['package.json', true],
   ['scripts/src/infra/run-infra-step.ts', true],
   ['apps/web/package.json', false],
-  ['services/user/src/index.ts', false],
+  ['services/accounts/src/index.ts', false],
 ])('it reads a change to %s as an infra change: %s', (changed, expected) => {
   expect(hasInfraChange([changed])).toBe(expected);
 });

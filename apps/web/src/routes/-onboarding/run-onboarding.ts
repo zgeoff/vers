@@ -9,8 +9,7 @@ import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';
 import { SpamError } from '../../lib/auth/spam-error';
 import { updateVerifySession } from '../../lib/auth/update-verify-session';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
-import { sessionClient } from '../../lib/rpc/clients/session-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { logger } from '../../server/logger';
 import { OnboardingFormSchema } from './onboarding-form-schema';
 import { requireOnboardingSession } from './require-onboarding-session';
@@ -37,7 +36,7 @@ export async function runOnboarding(formData: FormData): Promise<Response | Subm
   }
 
   const [error, createdUser] = await safe(
-    userClient.createUser({
+    accountsClient.user.createUser({
       email: onboardingSession.email,
       name: submission.value.name,
       password: submission.value.password,
@@ -70,7 +69,7 @@ export async function runOnboarding(formData: FormData): Promise<Response | Subm
     });
   }
 
-  const session = await sessionClient.createSession({
+  const session = await accountsClient.session.createSession({
     ipAddress: getRequestIP() ?? '0.0.0.0',
     rememberMe: submission.value.rememberMe,
     userID: user.id,
@@ -82,13 +81,13 @@ export async function runOnboarding(formData: FormData): Promise<Response | Subm
 }
 
 async function readOnboardedUser(email: string, password: string): Promise<UserData | null> {
-  const verified = await userClient.verifyPassword({ email, password });
+  const verified = await accountsClient.user.verifyPassword({ email, password });
 
   if (!verified.success) {
     return null;
   }
 
-  const user = await userClient.getUser({ email });
+  const user = await accountsClient.user.getUser({ email });
 
   invariant(user !== null, 'a user whose password verified must exist');
 

@@ -11,7 +11,7 @@ slowed down.
 flowchart LR
     H[Load harness] --> W[Web app]
     subgraph C[Local Compose stack]
-        W --> S[Session service]
+        W --> S[Accounts service]
         W --> A[Activity service]
         A -->|Wake| R[Replay service]
         R --> V[Retained replay provider]

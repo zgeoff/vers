@@ -4,10 +4,10 @@ import type { DeployTarget } from './types';
 
 test('it reports stale when the fleet has no trustworthy deployed SHA', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   expect(findStaleReason(target, null)).toInclude('no trustworthy deployed SHA');
@@ -15,23 +15,23 @@ test('it reports stale when the fleet has no trustworthy deployed SHA', () => {
 
 test('it reports stale when the package is affected since the deployed SHA', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
-  const changes = { affectedPkgs: ['@vers/service-user'], changedPaths: [] };
+  const changes = { affectedPkgs: ['@vers/accounts'], changedPaths: [] };
 
-  expect(findStaleReason(target, changes)).toInclude('@vers/service-user');
+  expect(findStaleReason(target, changes)).toInclude('@vers/accounts');
 });
 
 test('it reports current when other packages changed but not the target', () => {
   const target: DeployTarget = {
-    app: 'vers-service-user',
-    configDir: 'services/user',
+    app: 'vers-service-accounts',
+    configDir: 'services/accounts',
     exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/service-user' },
+    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
   };
 
   const changes = { affectedPkgs: ['@vers/web'], changedPaths: ['apps/web/src/router.tsx'] };
@@ -60,7 +60,7 @@ test('it reports current when no watched path changed', () => {
     trigger: { globs: ['apps/bugsink/**'], kind: 'paths' },
   };
 
-  const changes = { affectedPkgs: [], changedPaths: ['services/user/src/serve.ts'] };
+  const changes = { affectedPkgs: [], changedPaths: ['services/accounts/src/serve.ts'] };
 
   expect(findStaleReason(target, changes)).toBeNull();
 });

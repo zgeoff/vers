@@ -4,9 +4,7 @@ import invariant from 'tiny-invariant';
 import { checkStepUp } from '../../lib/auth/check-step-up';
 import { findStepUpToken } from '../../lib/auth/find-step-up-token';
 import { requireAuth } from '../../lib/auth/require-auth';
-import { emailClient } from '../../lib/rpc/clients/email-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
-import { verificationClient } from '../../lib/rpc/clients/verification-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { ChangeEmailFormSchema } from './change-email-form-schema';
 import type { ChangeEmailResult } from './types';
 
@@ -24,7 +22,7 @@ export async function runChangeEmail(formData: FormData): Promise<ChangeEmailRes
     };
   }
 
-  const user = await userClient.getCurrentUser({});
+  const user = await accountsClient.user.getCurrentUser({});
 
   const stepUp = await checkStepUp({
     action: 'ChangeEmail',
@@ -36,7 +34,7 @@ export async function runChangeEmail(formData: FormData): Promise<ChangeEmailRes
     return { status: 'step-up-required', target: user.id, transactionID: stepUp.transactionID };
   }
 
-  const verification = await verificationClient.createVerification({
+  const verification = await accountsClient.verification.createVerification({
     target: submission.data.email,
     type: 'change-email',
   });
@@ -47,7 +45,7 @@ export async function runChangeEmail(formData: FormData): Promise<ChangeEmailRes
 
   const verificationURL = `${origin}/verify-otp?${new URLSearchParams({ code: verification.otp, target: submission.data.email, type: 'change-email' }).toString()}`;
 
-  await emailClient.sendChangeEmailVerification({
+  await accountsClient.email.sendChangeEmailVerification({
     newEmail: submission.data.email,
     to: submission.data.email,
     usefulUntil: verification.expiresAt,

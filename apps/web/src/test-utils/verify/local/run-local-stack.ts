@@ -219,7 +219,7 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
 function readPorts(): StackPorts {
   // the run's Chromium binds its DevTools port after the stack starts, so the stack leaves it free
   const devtoolsPort = Number(process.env['VERS_VERIFY_DEVTOOLS_PORT'] ?? 0);
-  const free = readFreePorts(11, new Set([devtoolsPort]));
+  const free = readFreePorts(8, new Set([devtoolsPort]));
 
   const takePort = (): number => {
     const port = free.shift();
@@ -236,14 +236,11 @@ function readPorts(): StackPorts {
     resend: takePort(),
     umami: takePort(),
     services: {
+      accounts: takePort(),
       activity: takePort(),
       avatar: takePort(),
-      email: takePort(),
       keys: takePort(),
       replay: takePort(),
-      session: takePort(),
-      user: takePort(),
-      verification: takePort(),
     },
   };
 }

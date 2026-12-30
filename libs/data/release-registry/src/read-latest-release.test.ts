@@ -36,7 +36,7 @@ test('it ignores other apps rows even when they deployed most recently', async (
   });
 
   await seedRelease(ctx, {
-    app: 'vers-service-user',
+    app: 'vers-service-accounts',
     deployedAt: new Date('2026-02-01T00:00:00Z'),
   });
 

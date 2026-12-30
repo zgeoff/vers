@@ -1,12 +1,4 @@
-export type ServiceName =
-  | 'activity'
-  | 'avatar'
-  | 'email'
-  | 'keys'
-  | 'replay'
-  | 'session'
-  | 'user'
-  | 'verification';
+export type ServiceName = 'accounts' | 'activity' | 'avatar' | 'keys' | 'replay';
 
 export type AudienceName = ServiceName | 'replay-provider';
 

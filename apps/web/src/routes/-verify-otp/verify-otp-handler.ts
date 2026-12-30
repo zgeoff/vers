@@ -7,7 +7,7 @@ import { readVerifySession } from '../../lib/auth/read-verify-session';
 import { requireAuth } from '../../lib/auth/require-auth';
 import { SpamError } from '../../lib/auth/spam-error';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
-import { verificationClient } from '../../lib/rpc/clients/verification-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { runVerification } from './run-verification';
 import { VerifyOTPFormSchema } from './verify-otp-form-schema';
 
@@ -54,7 +54,7 @@ export async function verifyOTPHandler(formData: FormData): Promise<Response | S
   }
 
   const [verifyError] = await safe(
-    verificationClient.verifyCode({
+    accountsClient.verification.verifyCode({
       code: submission.value.code,
       target,
       type: submission.value.type,

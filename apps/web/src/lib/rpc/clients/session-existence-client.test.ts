@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { sessionContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import { network } from '../../../mocks/network';
@@ -10,10 +10,10 @@ test('it attaches a traceparent header to the outbound getSession call', async (
   const session = await db.sessionCollection.create({ userID: 'user_1' });
 
   const mockSession = buildContractMock({
-    baseUrl: SERVICE_URLS.session,
-    contract: sessionContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({}),
-  });
+  }).session;
 
   const observedTraceparents: Array<string | null> = [];
 

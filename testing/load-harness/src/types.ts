@@ -23,7 +23,7 @@ export interface LoadStack {
   readonly readLogs: (service: string, since: Date) => Promise<string>;
   readonly remove: () => Promise<void>;
   readonly sessionSecret: string;
-  readonly sessionServiceURL: string;
+  readonly accountsServiceURL: string;
   readonly startService: (service: string) => Promise<void>;
   readonly stopService: (service: string) => Promise<void>;
   readonly versions: LoadEngineVersions;

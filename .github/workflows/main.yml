@@ -280,33 +280,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # No app deploys this image. It creates the package, so the owner can make it public before
-          # the accounts service ships. That service isn't on main yet, so the image holds the user
-          # service: https://github.com/zgeoff/vers/pull/1995 builds the real one here.
           - app: vers-service-accounts
             file: services/Dockerfile
-            args: SERVICE=user
+            args: SERVICE=accounts
           - app: vers-service-activity
             file: services/Dockerfile
             args: SERVICE=activity
           - app: vers-service-avatar
             file: services/Dockerfile
             args: SERVICE=avatar
-          - app: vers-service-email
-            file: services/Dockerfile
-            args: SERVICE=email
           - app: vers-service-keys
             file: services/Dockerfile
             args: SERVICE=keys-old
-          - app: vers-service-session
-            file: services/Dockerfile
-            args: SERVICE=session
-          - app: vers-service-user
-            file: services/Dockerfile
-            args: SERVICE=user
-          - app: vers-service-verification
-            file: services/Dockerfile
-            args: SERVICE=verification
           # the replay binary answers with the engine hash that is baked in at build time
           - app: vers-service-replay
             file: services/Dockerfile

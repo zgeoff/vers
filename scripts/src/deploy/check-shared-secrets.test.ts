@@ -9,7 +9,7 @@ test('it finds nothing when every declaring app holds the same digest', () => {
       sharedSecrets: ['DATABASE_URL'],
     },
     {
-      app: 'vers-service-user',
+      app: 'vers-service-accounts',
       secrets: [{ digest: '237eb2558e3b4f0a9c1d2e3f40516273', name: 'DATABASE_URL' }],
       sharedSecrets: ['DATABASE_URL'],
     },
@@ -31,7 +31,7 @@ test('it names each app under its digest prefix when a shared secret holds more 
       sharedSecrets: ['DATABASE_URL'],
     },
     {
-      app: 'vers-service-email',
+      app: 'vers-service-accounts',
       secrets: [{ digest: '2dcc65d49f5b1a2b3c4d5e6f70818293', name: 'DATABASE_URL' }],
       sharedSecrets: ['DATABASE_URL'],
     },
@@ -43,7 +43,7 @@ test('it names each app under its digest prefix when a shared secret holds more 
   ]);
 
   expect(findings).toStrictEqual([
-    'shared secret DATABASE_URL holds 3 values across the apps that declare it: 0a11a3526d4f on vers-service-avatar; 237eb2558e3b on vers-service-activity, vers-service-replay; 2dcc65d49f5b on vers-service-email',
+    'shared secret DATABASE_URL holds 3 values across the apps that declare it: 0a11a3526d4f on vers-service-avatar; 237eb2558e3b on vers-service-activity, vers-service-replay; 2dcc65d49f5b on vers-service-accounts',
   ]);
 });
 
@@ -55,13 +55,13 @@ test('it reports an app that declares a shared secret but does not hold it', () 
       sharedSecrets: ['DATABASE_URL'],
     },
     {
-      app: 'vers-service-user',
+      app: 'vers-service-accounts',
       secrets: [{ digest: '9f8e7d6c5b4a39281706f5e4d3c2b1a0', name: 'SERVICE_AUTH_JWKS' }],
       sharedSecrets: ['DATABASE_URL'],
     },
   ]);
 
-  expect(findings).toStrictEqual(['shared secret DATABASE_URL is unset on vers-service-user']);
+  expect(findings).toStrictEqual(['shared secret DATABASE_URL is unset on vers-service-accounts']);
 });
 
 test('it checks each shared secret on its own', () => {
@@ -97,7 +97,7 @@ test('it ignores a secret that differs across apps when no app declares it share
       sharedSecrets: ['DATABASE_URL'],
     },
     {
-      app: 'vers-service-user',
+      app: 'vers-service-accounts',
       secrets: [
         { digest: '237eb2558e3b4f0a9c1d2e3f40516273', name: 'DATABASE_URL' },
         { digest: 'cccc000011112222333344445555dddd', name: 'SENTRY_DSN' },
@@ -126,7 +126,7 @@ test('it names the apps in the same order whichever order the holders arrive in'
     sharedSecrets: ['DATABASE_URL'],
   };
 
-  const user = { app: 'vers-service-user', secrets: [], sharedSecrets: ['DATABASE_URL'] };
+  const user = { app: 'vers-service-accounts', secrets: [], sharedSecrets: ['DATABASE_URL'] };
   const avatar = { app: 'vers-service-avatar', secrets: [], sharedSecrets: ['DATABASE_URL'] };
 
   expect(checkSharedSecrets([replay, user, activity, avatar])).toStrictEqual(

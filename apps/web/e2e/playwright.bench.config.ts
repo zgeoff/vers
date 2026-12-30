@@ -32,7 +32,7 @@ export default defineConfig<E2EOptions>({
   use: {
     baseURL: environment.baseURL,
     codeSource: 'mock',
-    mockVerificationURL: process.env['VERIFICATION_SERVICE_URL'] ?? 'http://localhost:3004',
+    mockAccountsURL: process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
