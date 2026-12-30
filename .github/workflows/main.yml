@@ -697,8 +697,9 @@ jobs:
       !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     environment: release
-    # bluegreen cutover plus probes is ~3 minutes at worst; headroom without holding the queue
-    timeout-minutes: 15
+    # covers a flyctl that fails on its own just before its interrupt, a cutover finish, the SHA
+    # wait, the probes and the release record, by the sum in deploy-bounds.test.ts
+    timeout-minutes: 22
     # never cancel a rollout mid-flight; every waiting deploy keeps its turn, as the default queue
     # drops a waiting deploy when a later one arrives, which may be an older commit's
     concurrency:

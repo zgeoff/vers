@@ -31,11 +31,12 @@ export async function applyCutoverFinish(app: string, finish: CutoverFinish): Pr
   await applyMachineSweepActions(app, finish.blue);
 }
 
-const ROUTING_RETRIES = 4;
-const ROUTING_DELAY_MS = 3000;
+const ROUTING_RETRIES = 2;
+const ROUTING_DELAY_MS = 2000;
 
 async function writeRouting(app: string, id: string, move: 'cordon' | 'uncordon'): Promise<void> {
   await pRetry(() => runFlyctl(['machine', move, id, '-a', app]), {
+    factor: 1,
     minTimeout: ROUTING_DELAY_MS,
     retries: ROUTING_RETRIES,
   });
