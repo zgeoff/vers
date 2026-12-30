@@ -81,7 +81,13 @@ const signedOutSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('more-unsent'), unsent: lostPlaySchema }),
 ]);
 
-const displayedIDs = toListSchema(z.array(id));
+// an avatar can get a new history while the page still shows closes of the old one
+const seenClosesSchema = z.strictObject({
+  avatarID,
+  historyID: id,
+  displayedIDs: toListSchema(z.array(id)),
+});
+
 const savedSchema = z.strictObject({ kind: z.enum(['cannot-save', 'ended', 'moved', 'saved']) });
 
 export const contract = {
@@ -106,6 +112,6 @@ export const contract = {
     .output(signedOutSchema),
   sendAll: oc.output(z.strictObject({ kind: z.enum(['sent', 'no-answer']) })),
   askForNews: oc.output(z.void()),
-  acknowledgeCloses: oc.input(z.strictObject({ avatarID, displayedIDs })).output(savedSchema),
+  acknowledgeCloses: oc.input(seenClosesSchema).output(savedSchema),
   dismissNotice: oc.input(z.strictObject({ noticeID: id })).output(savedSchema),
 };

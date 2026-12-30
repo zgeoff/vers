@@ -1222,9 +1222,10 @@
                 "type": "object",
                 "properties": {
                   "avatarID": { "type": "string", "minLength": 1 },
+                  "historyID": { "type": "string", "minLength": 1 },
                   "displayedIDs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
                 },
-                "required": ["avatarID", "displayedIDs"],
+                "required": ["avatarID", "historyID", "displayedIDs"],
                 "additionalProperties": false
               }
             }

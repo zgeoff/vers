@@ -20,3 +20,10 @@ test('it saves the fields of an avatar that the contract carries', () => {
   expectTypeOf<SavedAvatar['play']>().toExtend<ShownAvatar['play']>();
   expectTypeOf<SavedAvatar['sent']>().toExtend<ShownAvatar['sent']>();
 });
+
+test('it saves no field of an avatar but its news that the contract lacks', () => {
+  expectTypeOf<ShownAvatar['summary']>().toExtend<SavedAvatar['summary']>();
+  expectTypeOf<ShownAvatar['identity']>().toExtend<SavedAvatar['identity']>();
+  expectTypeOf<ShownAvatar['play']>().toExtend<SavedAvatar['play']>();
+  expectTypeOf<ShownAvatar['sent']>().toExtend<Omit<SavedAvatar['sent'], 'news'>>();
+});

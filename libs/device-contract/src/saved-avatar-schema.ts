@@ -35,7 +35,7 @@ const identitySchema = z.strictObject({
 
 const openStageSchema = z.strictObject({
   entryID: id,
-  stageID: id.optional(),
+  stageID: id.exactOptional(),
   version: versionSchema,
 });
 
