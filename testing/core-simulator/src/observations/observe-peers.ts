@@ -8,7 +8,7 @@ const inputSchema = z.object({
   settled: z.object({ xp: z.int() }),
 });
 
-const fight = z.tuple([inputSchema]);
+const fightCall = z.object({ json: inputSchema });
 const needs = z.object({ name: z.string(), grantID: z.string() }).nullable();
 const record = z.object({ key: z.json(), value: z.json() });
 const figure = z.object({ name: z.string(), subject: z.string(), amount: z.int() });
@@ -34,8 +34,8 @@ const proved = z.object({
   drops: z.array(drop),
 });
 
-const kindSchema = z.object({ kind: z.string() });
-const rpcReply = z.object({ json: kindSchema });
+const proofReply = z.object({ json: proved });
+const kindReply = z.object({ json: z.object({ kind: z.string() }) });
 const stageKeyCall = z.object({ json: z.object({ closingEntryID: z.string() }) });
 
 export function observePeers(controls: Controls) {
@@ -58,7 +58,7 @@ export function observePeers(controls: Controls) {
       } else if (service === 'replay' && path === '/services/play') {
         const body: unknown = await request.clone().json();
 
-        const [input] = fight.parse(body);
+        const input = fightCall.parse(body).json;
 
         if (input.entry.role === 'closes') {
           id = input.entry.id;
@@ -70,9 +70,7 @@ export function observePeers(controls: Controls) {
       if (id !== undefined && response.ok && (service === 'keys' || service === 'replay')) {
         const body: unknown = await response.clone().json();
 
-        const reply = service === 'keys' ? rpcReply.parse(body).json : kindSchema.parse(body);
-
-        await controls.beforeCloseReply?.(service, id, reply.kind);
+        await controls.beforeCloseReply?.(service, id, kindReply.parse(body).json.kind);
       }
 
       return response;
@@ -87,7 +85,7 @@ export function observePeers(controls: Controls) {
 
       const body: unknown = await request.clone().json();
 
-      const [input] = fight.parse(body);
+      const input = fightCall.parse(body).json;
 
       const play = async () => {
         const response = await dispatch(request);
@@ -95,11 +93,11 @@ export function observePeers(controls: Controls) {
         if (response.ok) {
           const value: unknown = await response.clone().json();
 
-          const proof = proved.safeParse(value);
+          const reply = proofReply.safeParse(value);
 
-          if (active() && proof.success) {
+          if (active() && reply.success) {
             proofs.set(input.entry.id, {
-              proof: proof.data,
+              proof: reply.data.json,
               priorXP: input.settled.xp,
               role: input.entry.role,
             });
@@ -111,7 +109,7 @@ export function observePeers(controls: Controls) {
 
       const result = controls.replay ? await controls.replay(input, play) : await play();
 
-      return result instanceof Response ? result : Response.json(result);
+      return result instanceof Response ? result : Response.json({ json: result });
     };
 
   return { send, receive, proofs };

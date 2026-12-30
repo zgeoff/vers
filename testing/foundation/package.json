@@ -24,6 +24,7 @@
     "@vers/chain": "workspace:*",
     "@vers/keys-http": "workspace:*",
     "@vers/play": "workspace:*",
+    "@vers/replay-http": "workspace:*",
     "@vers/rolls": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/rules-file": "workspace:*",

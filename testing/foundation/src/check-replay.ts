@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { createPeerCall, readSettings } from '@vers/service-http';
+import { createReplayClient } from '@vers/replay-http';
+import { isRules } from '@vers/rules/contract';
+import { buildChains, playChains, runReplay } from '@vers/rules/fixtures';
+import { createClientOptions, readSettings } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { checkAdmission } from './admission/check-admission';
@@ -47,71 +50,58 @@ const settings = readSettings('game', {
 assert.equal(settings.kind, 'settings');
 
 const boot = { settings: settings.settings, clock: { now: Date.now } };
-const check = createPeerCall(boot, 'replay', 'playChains');
+const replay = createReplayClient(createClientOptions(boot, 'replay'), statNames);
+const play = replay.play;
+const check = replay.playChains;
 const file = { source: await Bun.file(path).text(), hash };
 
-const recording: unknown = await Bun.file(recorded).json();
+const rules: unknown = await import(path);
 
-assert.ok(recording !== null && typeof recording === 'object' && 'results' in recording);
+assert.ok(isRules(rules));
 
-const results = recording.results;
-
-assert.ok(
-  results !== null &&
-    typeof results === 'object' &&
-    'chains' in results &&
-    Array.isArray(results.chains),
-);
-
-const chains: Array<unknown> = results.chains;
+const results = playChains(rules, buildChains());
+const chains = results.chains;
 
 assert.equal(chains.length, 19);
 
 const last = chains.at(-1);
+const input = chains.find((chain) => chain.input.name === 'starter')?.input;
 
-assert.ok(last !== null && typeof last === 'object' && 'input' in last);
-assert.ok(last.input !== null && typeof last.input === 'object' && 'name' in last.input);
+assert.ok(last);
+assert.ok(input);
 
-const play = createPeerCall(boot, 'replay', 'play', statNames);
+const starter = runReplay(rules, input);
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+const recording: unknown = await Bun.file(recorded).json();
 
-const starter = chains.find(
-  (chain) => isRecord(chain) && isRecord(chain['input']) && chain['input']['name'] === 'starter',
-);
+assert.ok(recording !== null && typeof recording === 'object');
+assert.ok('results' in recording && 'starter' in recording);
+assert.deepEqual(recording.results, results);
+assert.deepEqual(recording.starter, starter);
 
-assert.ok(isRecord(starter) && isRecord(starter['input']));
+const opening = starter.opening;
+const closing = starter.closing;
+const steps = starter.steps;
+const pay = closing.stated.pay;
+const [firstStep] = steps;
 
-const input = starter['input'];
+assert.ok(firstStep);
+assert.ok(pay !== null && typeof pay === 'object' && 'figures' in pay);
 
-assert.ok(Array.isArray(input['facts']));
-assert.ok('starter' in recording && isRecord(recording.starter));
-
-const opening = recording.starter['opening'];
-const closing = recording.starter['closing'];
-const steps = recording.starter['steps'];
-
-assert.ok(isRecord(opening) && isRecord(opening['stated']));
-assert.ok(isRecord(closing) && isRecord(closing['stated']) && isRecord(closing['stated']['pay']));
-assert.ok(typeof closing['playedMs'] === 'number' && typeof closing['id'] === 'string');
-assert.ok(Array.isArray(steps) && steps.length > 0);
-
-const content = input['content'];
+const content = input.content;
 
 const start = {
   rulesFile: file,
   settled: {
-    avatarID: input['avatarID'],
-    mapSeed: input['mapSeed'],
+    avatarID: input.avatarID,
+    mapSeed: input.mapSeed,
     entryID: null,
     records: [],
     core: null,
     xp: 0,
     level: 1,
   },
-  entry: { ...opening, nodes: input['facts'].slice(0, 1), content, steps: [] },
+  entry: { ...opening, nodes: input.facts.slice(0, 1), content, steps: [] },
   stageKey: null,
 };
 
@@ -159,7 +149,7 @@ try {
   const opened = await play(start);
 
   assert.equal(opened.kind, 'proved');
-  assert.deepEqual(opened.state.core, opening['stated']['core']);
+  assert.deepEqual(opened.state.core, opening.stated.core);
 
   const close = {
     rulesFile: file,
@@ -170,7 +160,7 @@ try {
 
   await assert.rejects(play({ ...close, stageKey: new Uint8Array(31) }), /refused play \(400\)/u);
 
-  const tooMany = Array.from({ length: 1001 }, (): unknown => steps.at(0));
+  const tooMany = Array.from({ length: 1001 }, () => firstStep);
 
   await assert.rejects(
     play({ ...close, entry: { ...close.entry, steps: tooMany } }),
@@ -180,18 +170,18 @@ try {
   const proved = await play(close);
 
   assert.equal(proved.kind, 'proved');
-  assert.deepEqual(proved.state.core, closing['stated']['core']);
-  assert.deepEqual(proved.figures, closing['stated']['pay']['figures']);
+  assert.deepEqual(proved.state.core, closing.stated.core);
+  assert.deepEqual(proved.figures, pay['figures']);
   assert.equal(proved.drops.length, 1);
 
   const [drop] = proved.drops;
 
   assert.ok(drop?.kind === 'item');
-  assert.equal(drop.item.id, `${closing['id']}:0:rusty-sword`);
+  assert.equal(drop.item.id, `${closing.id}:0:rusty-sword`);
 
   const falseTime = await play({
     ...close,
-    entry: { ...close.entry, playedMs: closing['playedMs'] + 1 },
+    entry: { ...close.entry, playedMs: closing.playedMs + 1 },
   });
 
   assert.equal(falseTime.kind, 'differs');
@@ -318,17 +308,11 @@ const silence = Bun.serve({
 });
 
 try {
-  const peer = createPeerCall(
-    {
-      ...boot,
-      settings: { ...boot.settings, urls: { REPLAY_URL: silence.url.href } },
-    },
-    'replay',
-    'playChains',
-  );
-
+  const silent = { ...boot.settings, urls: { REPLAY_URL: silence.url.href } };
+  const options = createClientOptions({ ...boot, settings: silent }, 'replay');
+  const peer = createReplayClient(options, statNames);
   const began = performance.now();
-  const lost = peer(file, chains);
+  const lost = peer.playChains(file, chains);
 
   await Promise.race([
     received.promise,

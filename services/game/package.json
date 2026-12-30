@@ -13,6 +13,7 @@
     "@vers/file-copies-litestream": "workspace:*",
     "@vers/keys-http": "workspace:*",
     "@vers/play": "workspace:*",
+    "@vers/replay-http": "workspace:*",
     "@vers/service-http": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",

@@ -103,11 +103,32 @@
         "typescript": "catalog:",
       },
     },
+    "adapters/replay-http": {
+      "name": "@vers/replay-http",
+      "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/replay-contract": "workspace:*",
+        "@vers/report": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "jose": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/service-http": {
       "name": "@vers/service-http",
       "dependencies": {
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/chain-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
@@ -472,6 +493,20 @@
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "libs/chain-contract": {
+      "name": "@vers/chain-contract",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -904,6 +939,22 @@
         "@pandacss/preset-panda": "catalog:",
       },
       "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "libs/replay-contract": {
+      "name": "@vers/replay-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/chain-contract": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1581,6 +1632,7 @@
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/keys-http": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/replay-http": "workspace:*",
         "@vers/service-http": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
@@ -1637,12 +1689,14 @@
     "services/replay": {
       "name": "@vers/replay",
       "dependencies": {
+        "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/replay-contract": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/service-http": "workspace:*",
-        "@vers/stats": "workspace:*",
+        "tiny-invariant": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1881,6 +1935,7 @@
         "@vers/chain": "workspace:*",
         "@vers/keys-http": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/replay-http": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/rules-file": "workspace:*",
@@ -3542,6 +3597,8 @@
 
     "@vers/chain": ["@vers/chain@workspace:modules/chain"],
 
+    "@vers/chain-contract": ["@vers/chain-contract@workspace:libs/chain-contract"],
+
     "@vers/client-test-utils": ["@vers/client-test-utils@workspace:testing/client-test-utils"],
 
     "@vers/content-registry": ["@vers/content-registry@workspace:libs/data/content-registry"],
@@ -3643,6 +3700,10 @@
     "@vers/release-registry": ["@vers/release-registry@workspace:libs/data/release-registry"],
 
     "@vers/replay": ["@vers/replay@workspace:services/replay"],
+
+    "@vers/replay-contract": ["@vers/replay-contract@workspace:libs/replay-contract"],
+
+    "@vers/replay-http": ["@vers/replay-http@workspace:adapters/replay-http"],
 
     "@vers/report": ["@vers/report@workspace:libs/report"],
 

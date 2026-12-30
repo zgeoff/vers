@@ -1,14 +1,23 @@
-import { runService, startListener } from '@vers/service-http';
+import { createServiceRoutes, runService, startListener } from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
-import { statNames } from '@vers/stats/names';
+import { createReplayRouter } from './create-replay-router';
 import { openThread } from './open-thread';
 import { startReplay } from './start-replay';
+
+const callers = { play: ['game'], playChains: ['game'] } as const;
 
 export function main(boot: Boot) {
   const settings = boot.settings;
 
-  return startListener({ ...boot, statNames }, (link) =>
-    startReplay({ link, threads: settings.threads, openThread, clock: boot.clock }),
+  return startListener(boot, (link) =>
+    startReplay({
+      threads: settings.threads,
+      openThread,
+      clock: boot.clock,
+      link: {
+        open: (calls) => link.open(createServiceRoutes(createReplayRouter(calls), callers)),
+      },
+    }),
   );
 }
 

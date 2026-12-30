@@ -1,0 +1,28 @@
+{
+  "name": "@vers/replay-http",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@vers/play": "workspace:*",
+    "@vers/replay-contract": "workspace:*",
+    "@vers/report": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "jose": "catalog:",
+    "typescript": "catalog:"
+  }
+}

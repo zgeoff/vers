@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { createPeerCall, createServiceRequest } from '@vers/service-http';
+import type { FightToReplay, Proof } from '@vers/play';
+import { createReplayClient } from '@vers/replay-http';
+import { createClientOptions, createServiceRequest } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
 import { checkGame } from './check-game';
 import { startProcesses } from './start-processes';
 
-export async function runProcessTrial(fight: unknown, expected: unknown) {
+export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
   const started: Array<{ pid: number; url: string }> = [];
 
   const services = await startProcesses((child) => {
@@ -69,15 +71,16 @@ export async function runProcessTrial(fight: unknown, expected: unknown) {
 
     assert.equal(wrongAudience.status, 401);
 
-    const play = createPeerCall(services.gameBoot, 'replay', 'play', statNames);
+    const options = createClientOptions(services.gameBoot, 'replay');
+    const replay = createReplayClient(options, statNames);
 
-    const initial = await play(fight);
+    const initial = await replay.play(fight);
 
     assert.deepEqual(initial, expected);
 
     await services.kill('replay');
 
-    const unavailable = await play(fight);
+    const unavailable = await replay.play(fight);
 
     assert.deepEqual(unavailable, { kind: 'unknown' });
 
@@ -85,7 +88,7 @@ export async function runProcessTrial(fight: unknown, expected: unknown) {
     await services.restart('replay');
     await services.checkHealth('replay');
 
-    const recovered = await play(fight);
+    const recovered = await replay.play(fight);
 
     assert.deepEqual(recovered, expected);
 
