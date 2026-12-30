@@ -12,7 +12,7 @@
     { "match": "**/*.test.{ts,tsx}", "skills": ["testing", "project-testing"] },
     { "match": "**/*.md", "skills": ["docs-writing", "project-docs-writing"] },
     {
-      "match": "{contracts/activity,contracts/replay,libs/game/idle-client,libs/game/idle-core,services/activity,services/replay}/**",
+      "match": "{contracts/activity,contracts/replay,libs/game/idle-client,libs/game/idle-core,services/activity,services/replay-old}/**",
       "skills": ["game-lifecycle"]
     },
     { "match": "**/skills/*/SKILL.md", "skills": ["skill-writing", "docs-writing", "deslop"] },
