@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "@vers/caller": "workspace:*",
+    "@vers/features": "workspace:*",
+    "@vers/game": "workspace:*",
+    "@vers/keys": "workspace:*",
     "@vers/link-http": "workspace:*",
+    "@vers/replay": "workspace:*",
     "@vers/service-accounts": "workspace:*",
-    "@vers/service-features": "workspace:*",
-    "@vers/service-game": "workspace:*",
-    "@vers/service-keys": "workspace:*",
-    "@vers/service-replay": "workspace:*",
     "@vers/web": "workspace:*",
     "jose": "catalog:"
   },

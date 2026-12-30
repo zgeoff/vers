@@ -3,11 +3,11 @@ import { readSettings } from '@vers/link-http';
 import type { Settings } from '@vers/link-http';
 
 const entries = {
-  game: () => import('@vers/service-game'),
-  features: () => import('@vers/service-features'),
+  game: () => import('@vers/game'),
+  features: () => import('@vers/features'),
   accounts: () => import('@vers/service-accounts'),
-  keys: () => import('@vers/service-keys'),
-  replay: () => import('@vers/service-replay'),
+  keys: () => import('@vers/keys'),
+  replay: () => import('@vers/replay'),
 } satisfies Record<Settings['service'], unknown>;
 
 const service = Object.keys(entries).find(

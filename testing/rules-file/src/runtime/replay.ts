@@ -1,4 +1,4 @@
-import { createChainPlayer, readReplayRules } from '@vers/service-replay/core';
+import { createChainPlayer, readReplayRules } from '@vers/replay/core';
 import { readRules, readRulesSource } from '../read-rules';
 import { runFixtures } from '../run-fixtures';
 

@@ -71,7 +71,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/service-keys": "workspace:*",
+        "@vers/keys": "workspace:*",
         "@vers/sqlite-test": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
@@ -1647,7 +1647,7 @@
       },
     },
     "services/features": {
-      "name": "@vers/service-features",
+      "name": "@vers/features",
       "dependencies": {
         "@vers/feature": "workspace:*",
         "@vers/features-tables": "workspace:*",
@@ -1664,7 +1664,7 @@
       },
     },
     "services/game": {
-      "name": "@vers/service-game",
+      "name": "@vers/game",
       "dependencies": {
         "@vers/game-tables": "workspace:*",
         "@vers/link-http": "workspace:*",
@@ -1681,7 +1681,7 @@
       },
     },
     "services/keys": {
-      "name": "@vers/service-keys",
+      "name": "@vers/keys",
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/link-http": "workspace:*",
@@ -1720,7 +1720,7 @@
       },
     },
     "services/replay": {
-      "name": "@vers/service-replay",
+      "name": "@vers/replay",
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/chain": "workspace:*",
@@ -1899,15 +1899,15 @@
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
         "@vers/device": "workspace:*",
+        "@vers/features": "workspace:*",
+        "@vers/game": "workspace:*",
+        "@vers/keys": "workspace:*",
         "@vers/ledger-checks": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
+        "@vers/replay": "workspace:*",
         "@vers/rules-file": "workspace:*",
         "@vers/service-accounts": "workspace:*",
-        "@vers/service-features": "workspace:*",
-        "@vers/service-game": "workspace:*",
-        "@vers/service-keys": "workspace:*",
-        "@vers/service-replay": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/test-signer": "workspace:*",
@@ -1938,12 +1938,12 @@
       "name": "@vers/foundation",
       "dependencies": {
         "@vers/caller": "workspace:*",
+        "@vers/features": "workspace:*",
+        "@vers/game": "workspace:*",
+        "@vers/keys": "workspace:*",
         "@vers/link-http": "workspace:*",
+        "@vers/replay": "workspace:*",
         "@vers/service-accounts": "workspace:*",
-        "@vers/service-features": "workspace:*",
-        "@vers/service-game": "workspace:*",
-        "@vers/service-keys": "workspace:*",
-        "@vers/service-replay": "workspace:*",
         "@vers/web": "workspace:*",
         "jose": "catalog:",
       },
@@ -2105,9 +2105,9 @@
         "@vers/chain": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-disk": "workspace:*",
+        "@vers/replay": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/scripts": "workspace:*",
-        "@vers/service-replay": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -3666,6 +3666,8 @@
 
     "@vers/feature": ["@vers/feature@workspace:modules/feature"],
 
+    "@vers/features": ["@vers/features@workspace:services/features"],
+
     "@vers/features-tables": ["@vers/features-tables@workspace:libs/features-tables"],
 
     "@vers/fight": ["@vers/fight@workspace:modules/fight"],
@@ -3673,6 +3675,8 @@
     "@vers/flags": ["@vers/flags@workspace:libs/core/flags"],
 
     "@vers/foundation": ["@vers/foundation@workspace:testing/foundation"],
+
+    "@vers/game": ["@vers/game@workspace:services/game"],
 
     "@vers/game-rendering": ["@vers/game-rendering@workspace:libs/game/game-rendering"],
 
@@ -3691,6 +3695,8 @@
     "@vers/item-gen": ["@vers/item-gen@workspace:libs/game/item-gen"],
 
     "@vers/jobs": ["@vers/jobs@workspace:libs/service/jobs"],
+
+    "@vers/keys": ["@vers/keys@workspace:services/keys"],
 
     "@vers/keys-saved": ["@vers/keys-saved@workspace:adapters/keys-saved"],
 
@@ -3724,6 +3730,8 @@
 
     "@vers/release-registry": ["@vers/release-registry@workspace:libs/data/release-registry"],
 
+    "@vers/replay": ["@vers/replay@workspace:services/replay"],
+
     "@vers/replay-trusting": ["@vers/replay-trusting@workspace:adapters/replay-trusting"],
 
     "@vers/report": ["@vers/report@workspace:libs/report"],
@@ -3750,15 +3758,7 @@
 
     "@vers/service-email": ["@vers/service-email@workspace:services/email"],
 
-    "@vers/service-features": ["@vers/service-features@workspace:services/features"],
-
-    "@vers/service-game": ["@vers/service-game@workspace:services/game"],
-
-    "@vers/service-keys": ["@vers/service-keys@workspace:services/keys"],
-
     "@vers/service-keys-old": ["@vers/service-keys-old@workspace:services/keys-old"],
-
-    "@vers/service-replay": ["@vers/service-replay@workspace:services/replay"],
 
     "@vers/service-replay-old": ["@vers/service-replay-old@workspace:services/replay-old"],
 

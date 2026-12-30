@@ -254,10 +254,10 @@ export async function startServices(
 
   await start('accounts', import('@vers/service-accounts'));
 
-  const KEYS_URL = await start('keys', import('@vers/service-keys'));
-  const REPLAY_URL = await start('replay', import('@vers/service-replay'));
+  const KEYS_URL = await start('keys', import('@vers/keys'));
+  const REPLAY_URL = await start('replay', import('@vers/replay'));
 
-  const GAME_URL = await start('game', import('@vers/service-game'), {
+  const GAME_URL = await start('game', import('@vers/game'), {
     KEYS_URL,
     REPLAY_URL,
     ACCOUNTS_URL: signer.url,
@@ -275,7 +275,7 @@ export async function startServices(
     'readAccountID',
   );
 
-  const origin = await start('features', import('@vers/service-features'), { GAME_URL });
+  const origin = await start('features', import('@vers/features'), { GAME_URL });
 
   const session = signer.startSession('simulator');
 

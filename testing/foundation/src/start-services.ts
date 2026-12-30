@@ -1,10 +1,10 @@
 import type { Clock } from '@vers/caller';
+import { main as startFeaturesService } from '@vers/features';
+import { main as startGameService } from '@vers/game';
+import { main as startKeysService } from '@vers/keys';
 import type { Listening, Settings } from '@vers/link-http';
+import { main as startReplayService } from '@vers/replay';
 import { main as startAccountsService } from '@vers/service-accounts';
-import { main as startFeaturesService } from '@vers/service-features';
-import { main as startGameService } from '@vers/service-game';
-import { main as startKeysService } from '@vers/service-keys';
-import { main as startReplayService } from '@vers/service-replay';
 import { buildWebHealth, makeForwarder } from '@vers/web/forwarding';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 

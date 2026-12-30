@@ -1,5 +1,5 @@
 {
-  "name": "@vers/service-keys",
+  "name": "@vers/keys",
   "private": true,
   "type": "module",
   "exports": {
