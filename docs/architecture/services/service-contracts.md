@@ -29,17 +29,18 @@ standard error set, the base route builders every contract shares, the HTTP stat
 code, and the RPC link every HTTP client uses. The service runtime (`@vers/service-runtime`) holds
 the Elysia app every service composes.
 
-Why one contract package per service rather than a single `@vers/contracts` with subpath exports:
+Why the contracts sit in several packages, one for sign-in and one for each other service, rather
+than a single `@vers/contracts` with subpath exports:
 
 - **Precise affected detection.** The task graph invalidates work at package granularity. With one
-  shared package, every contract edit would re-run CI for every service; per-service packages re-run
+  shared package, every contract edit would re-run CI for every service; separate packages re-run
   only the true consumers. The sign-in contracts share a package, so an edit to one of them re-runs
   CI for all four sign-in services.
 - **Coupling stays visible.** Inside one package, a contract borrowing another service's schema is
   an innocuous relative import that nothing flags. Across packages, it is an explicit dependency
   edit in `package.json`, reviewable, and the dependency graph stays honest.
-- **Ownership is crisp.** "A service owns its API" maps one-to-one to "a service's PR owns its
-  contract package."
+- **Ownership is crisp.** "A service owns its API" means that a service's PR changes its contract
+  too.
 
 ## Anatomy of a contract package
 
