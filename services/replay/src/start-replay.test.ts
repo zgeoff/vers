@@ -33,7 +33,7 @@ async function setupTest() {
     },
   });
 
-  const log = spyOn(console, 'info').mockImplementation(mock());
+  const log = spyOn(console, 'info').mockImplementation(mock<() => void>());
 
   onTestFinished(async () => {
     log.mockRestore();
