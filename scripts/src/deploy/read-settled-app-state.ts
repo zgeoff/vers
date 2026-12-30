@@ -1,6 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { hasPendingHealthCheck } from './has-pending-health-check';
-import { readAppState } from './read-app-state';
 import type { AppState } from './types';
 
 // A check's first run lands within its grace period plus one interval, 25 s for the fleet's
@@ -9,15 +8,14 @@ const SETTLE_ATTEMPTS = 12;
 const SETTLE_DELAY_MS = 5000;
 
 interface ReadSettledAppStateOptions {
-  readonly readState?: (app: string) => Promise<AppState>;
   readonly delayMs?: number;
 }
 
 export async function readSettledAppState(
   app: string,
+  readState: (app: string) => Promise<AppState>,
   options?: ReadSettledAppStateOptions,
 ): Promise<AppState> {
-  const readState = options?.readState ?? readAppState;
   const delayMs = options?.delayMs ?? SETTLE_DELAY_MS;
 
   let state = await readState(app);

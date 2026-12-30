@@ -4,6 +4,7 @@ import { checkTarget } from './check-target';
 import { loadDeployManifest } from './load-deploy-manifest';
 import { pickVerifyTargets } from './pick-verify-targets';
 import { planIPPosture } from './plan-ip-posture';
+import { readAppState } from './read-app-state';
 import { readChangesSince } from './read-changes-since';
 import { readFleetRelations } from './read-fleet-relations';
 import { readFlySecrets } from './read-fly-secrets';
@@ -26,7 +27,7 @@ export async function runVerify(deployed: ReadonlyArray<string> | null): Promise
   let failed = false;
 
   for (const target of targets) {
-    const state = await readSettledAppState(target.app);
+    const state = await readSettledAppState(target.app, readAppState);
 
     const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
 

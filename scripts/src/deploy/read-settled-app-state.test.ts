@@ -1,12 +1,15 @@
 import { expect, test } from 'bun:test';
 import { readSettledAppState } from './read-settled-app-state';
-import type { AppState } from './types';
 
-function setupTest(statuses: ReadonlyArray<string>) {
+test.each([
+  { statuses: ['warning', 'warning', 'passing'], status: 'passing', reads: 3 },
+  { statuses: ['critical'], status: 'critical', reads: 1 },
+  { statuses: ['warning'], status: 'warning', reads: 12 },
+])('it returns a $status check after $reads reads of $statuses', async (row) => {
   const readApps: Array<string> = [];
 
-  const readState = (app: string): Promise<AppState> => {
-    const status = statuses[Math.min(readApps.length, statuses.length - 1)] ?? 'passing';
+  const readState = (app: string) => {
+    const status = row.statuses[Math.min(readApps.length, row.statuses.length - 1)] ?? 'passing';
 
     readApps.push(app);
 
@@ -17,47 +20,32 @@ function setupTest(statuses: ReadonlyArray<string>) {
           id: 'm1',
           state: 'started',
           gitSHA: 'abc',
-          image: null,
+          image: 'registry.fly.io/app:abc',
           checks: [{ name: 'servicecheck-00-http-3000', status }],
         },
       ],
-      scheduledMachines: [],
-      serviceImage: null,
+      scheduledMachines: [{ id: 's1', name: 'sweep', image: 'registry.fly.io/app:abc' }],
+      serviceImage: 'registry.fly.io/app:abc',
     });
   };
 
-  return { readApps, readState };
-}
+  const state = await readSettledAppState('vers-service-email', readState, { delayMs: 0 });
 
-test('it re-reads a machine that has just booted until its check passes', async () => {
-  const ctx = setupTest(['warning', 'warning', 'passing']);
-
-  const state = await readSettledAppState('app', { readState: ctx.readState, delayMs: 0 });
-
-  expect({ checks: state.machines[0]?.checks, reads: ctx.readApps.length }).toStrictEqual({
-    checks: [{ name: 'servicecheck-00-http-3000', status: 'passing' }],
-    reads: 3,
+  expect({ state, reads: readApps.length }).toStrictEqual({
+    state: {
+      deployedSHA: 'abc',
+      machines: [
+        {
+          id: 'm1',
+          state: 'started',
+          gitSHA: 'abc',
+          image: 'registry.fly.io/app:abc',
+          checks: [{ name: 'servicecheck-00-http-3000', status: row.status }],
+        },
+      ],
+      scheduledMachines: [{ id: 's1', name: 'sweep', image: 'registry.fly.io/app:abc' }],
+      serviceImage: 'registry.fly.io/app:abc',
+    },
+    reads: row.reads,
   });
-});
-
-test('it returns a critical check after one read', async () => {
-  const ctx = setupTest(['critical']);
-
-  const state = await readSettledAppState('app', { readState: ctx.readState, delayMs: 0 });
-
-  expect({
-    status: state.machines[0]?.checks?.[0]?.status,
-    reads: ctx.readApps.length,
-  }).toStrictEqual({ status: 'critical', reads: 1 });
-});
-
-test('it returns a check that stays pending after twelve reads', async () => {
-  const ctx = setupTest(['warning']);
-
-  const state = await readSettledAppState('app', { readState: ctx.readState, delayMs: 0 });
-
-  expect({
-    status: state.machines[0]?.checks?.[0]?.status,
-    reads: ctx.readApps.length,
-  }).toStrictEqual({ status: 'warning', reads: 12 });
 });
