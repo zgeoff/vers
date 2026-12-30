@@ -5,7 +5,7 @@ rm -rf dist
 rm -rf node_modules
 rm -rf tmp
 
-for dir in apps/* services/* contracts/* libs/* libs/*/* modules/* adapters/* testing/* infra; do
+for dir in apps/* services/* contracts/* libs/* libs/*/* modules/* adapters/* testing/* infra scripts; do
   rm -rf "$dir/.cache"
   rm -rf "$dir"/*.timestamp*.mjs
   rm -rf "$dir/build"
