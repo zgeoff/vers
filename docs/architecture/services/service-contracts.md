@@ -1,18 +1,18 @@
 # Service Contracts
 
 Every service exposes its API through a contract package: a standalone declaration of the service's
-operations that holds no implementation. The service implements the contract; every caller
-constructs a typed client from it, and neither imports the other. A contract describes what a caller
-can receive, never what the service emits internally.
+operations that holds no implementation. The four sign-in services share one package. The service
+implements the contract; every caller constructs a typed client from it, and neither imports the
+other. A contract describes what a caller can receive, never what the service emits internally.
 
 ## Contract-first
 
-A contract package declares, for one service, every operation it exposes: route, input/output
-schemas, and the errors a caller can receive. It contains no service implementation. Both sides
-derive from it. The service implements it through oRPC's `implement()`, so an implementation that
-drifts from the declaration fails typecheck. Clients construct a fully typed client from the
-contract alone, without importing service code. The dependency is inverted: service and callers both
-depend on the contract, neither on each other.
+A contract declares every operation that one service exposes: route, input/output schemas, and the
+errors a caller can receive. It contains no service implementation. Both sides derive from it. The
+service implements it through oRPC's `implement()`, so an implementation that drifts from the
+declaration fails typecheck. Clients construct a fully typed client from the contract alone, without
+importing service code. The dependency is inverted: service and callers both depend on the contract,
+neither on each other.
 
 ## The packages
 
@@ -33,7 +33,8 @@ Why one contract package per service rather than a single `@vers/contracts` with
 
 - **Precise affected detection.** The task graph invalidates work at package granularity. With one
   shared package, every contract edit would re-run CI for every service; per-service packages re-run
-  only the true consumers.
+  only the true consumers. The sign-in contracts share a package, so an edit to one of them re-runs
+  CI for all four sign-in services.
 - **Coupling stays visible.** Inside one package, a contract borrowing another service's schema is
   an innocuous relative import that nothing flags. Across packages, it is an explicit dependency
   edit in `package.json`, reviewable, and the dependency graph stays honest.
