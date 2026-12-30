@@ -273,13 +273,13 @@ test('it gates authored source in the styled-system package on the verify skill 
     input: JSON.stringify({
       cwd: ctx.repoDir,
       transcript_path: join(ctx.directory, 'transcript.jsonl'),
-      tool_input: { file_path: join(ctx.repoDir, 'libs/design/styled-system/panda.config.ts') },
+      tool_input: { file_path: join(ctx.repoDir, 'libs/styled-system/panda.config.ts') },
     }),
   });
 
   expect({ status: result.status, stdout: result.stdout, stderr: result.stderr }).toStrictEqual({
     status: 2,
     stdout: '',
-    stderr: `Load the \`code-style\`, \`project-code-style\` and \`verify\` skills with the Skill tool before editing ${join(ctx.repoDir, 'libs/design/styled-system/panda.config.ts')}, then retry the edit. Change a gated path only with Edit, Write or MultiEdit, never through Bash. .claude/skill-gate.json lists the skills each path needs.\n`,
+    stderr: `Load the \`code-style\`, \`project-code-style\` and \`verify\` skills with the Skill tool before editing ${join(ctx.repoDir, 'libs/styled-system/panda.config.ts')}, then retry the edit. Change a gated path only with Edit, Write or MultiEdit, never through Bash. .claude/skill-gate.json lists the skills each path needs.\n`,
   });
 });

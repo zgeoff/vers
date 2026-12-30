@@ -109,10 +109,10 @@
     "services/replay-old": {
       "entry": ["src/serve.ts", "src/serve-provider.ts", "src/drain.ts"]
     },
-    "libs/design/design-system": {
+    "libs/design-system": {
       "ignoreDependencies": ["happy-dom"]
     },
-    "libs/design/styled-system": {
+    "libs/styled-system": {
       "ignoreDependencies": ["react"]
     },
     "libs/game/worldmap-client": {

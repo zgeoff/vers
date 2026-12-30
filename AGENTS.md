@@ -103,9 +103,9 @@ import its TypeScript source, with no build step.
 ```text
 apps/              deployables: web (with its Playwright suite), umami, bugsink
 services/          domain services; each compiles to a Bun binary on alpine
-contracts/         one oRPC contract per service, plus contract-base
-libs/<domain>/     shared libraries, grouped by domain for browsing only: core, data, design,
-                   game, service, testing
+contracts/         one oRPC contract per service
+libs/<domain>/     shared libraries, grouped by domain for browsing only: core, data, game,
+                   service, testing
 testing/           private packages that only test code imports: test utils, mock services, the load
                    harness. `libs/testing/qa-account` stays in libs, because services/activity
                    imports it in production code

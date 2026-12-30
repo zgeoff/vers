@@ -396,24 +396,6 @@
         "typescript": "catalog:",
       },
     },
-    "contracts/base": {
-      "name": "@vers/contract-base",
-      "version": "0.0.0",
-      "dependencies": {
-        "@orpc/client": "catalog:",
-        "@orpc/contract": "catalog:",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@orpc/openapi": "catalog:",
-        "@orpc/zod": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "contracts/email": {
       "name": "@vers/contract-email",
       "version": "0.0.0",
@@ -571,6 +553,24 @@
         "typescript": "catalog:",
       },
     },
+    "libs/contract-base": {
+      "name": "@vers/contract-base",
+      "version": "0.0.0",
+      "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@orpc/openapi": "catalog:",
+        "@orpc/zod": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/core/email": {
       "name": "@vers/email",
       "version": "0.0.0",
@@ -615,20 +615,6 @@
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
         "zod": "catalog:",
-      },
-    },
-    "libs/core/trace": {
-      "name": "@vers/trace",
-      "version": "0.0.0",
-      "dependencies": {
-        "@noble/hashes": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
       },
     },
     "libs/core/utils": {
@@ -745,7 +731,7 @@
         "typescript": "catalog:",
       },
     },
-    "libs/design/design-system": {
+    "libs/design-system": {
       "name": "@vers/design-system",
       "version": "0.0.0",
       "dependencies": {
@@ -779,30 +765,6 @@
         "typescript": "catalog:",
         "vite": "catalog:",
         "zod": "catalog:",
-      },
-    },
-    "libs/design/panda-preset": {
-      "name": "@vers/panda-preset",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pandacss/dev": "catalog:",
-        "@pandacss/preset-base": "catalog:",
-        "@pandacss/preset-panda": "catalog:",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
-    "libs/design/styled-system": {
-      "name": "@vers/styled-system",
-      "version": "0.0.0",
-      "dependencies": {
-        "@vers/panda-preset": "workspace:*",
-        "react": "catalog:",
-      },
-      "devDependencies": {
-        "@pandacss/dev": "catalog:",
-        "typescript": "catalog:",
       },
     },
     "libs/features-tables": {
@@ -1076,6 +1038,18 @@
         "typescript": "catalog:",
       },
     },
+    "libs/panda-preset": {
+      "name": "@vers/panda-preset",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pandacss/dev": "catalog:",
+        "@pandacss/preset-base": "catalog:",
+        "@pandacss/preset-panda": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "libs/report": {
       "name": "@vers/report",
       "dependencies": {
@@ -1206,6 +1180,18 @@
         "typescript": "catalog:",
       },
     },
+    "libs/styled-system": {
+      "name": "@vers/styled-system",
+      "version": "0.0.0",
+      "dependencies": {
+        "@vers/panda-preset": "workspace:*",
+        "react": "catalog:",
+      },
+      "devDependencies": {
+        "@pandacss/dev": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/testing/qa-account": {
       "name": "@vers/qa-account",
       "version": "0.0.0",
@@ -1242,6 +1228,20 @@
         "@vers/service-test-utils": "workspace:*",
         "@vers/test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "libs/trace": {
+      "name": "@vers/trace",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/hashes": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3632,7 +3632,7 @@
 
     "@vers/contract-avatar": ["@vers/contract-avatar@workspace:contracts/avatar"],
 
-    "@vers/contract-base": ["@vers/contract-base@workspace:contracts/base"],
+    "@vers/contract-base": ["@vers/contract-base@workspace:libs/contract-base"],
 
     "@vers/contract-email": ["@vers/contract-email@workspace:contracts/email"],
 
@@ -3650,7 +3650,7 @@
 
     "@vers/db": ["@vers/db@workspace:libs/data/db"],
 
-    "@vers/design-system": ["@vers/design-system@workspace:libs/design/design-system"],
+    "@vers/design-system": ["@vers/design-system@workspace:libs/design-system"],
 
     "@vers/device": ["@vers/device@workspace:modules/device"],
 
@@ -3712,7 +3712,7 @@
 
     "@vers/offline": ["@vers/offline@workspace:apps/offline"],
 
-    "@vers/panda-preset": ["@vers/panda-preset@workspace:libs/design/panda-preset"],
+    "@vers/panda-preset": ["@vers/panda-preset@workspace:libs/panda-preset"],
 
     "@vers/play": ["@vers/play@workspace:modules/play"],
 
@@ -3790,7 +3790,7 @@
 
     "@vers/stats": ["@vers/stats@workspace:modules/stats"],
 
-    "@vers/styled-system": ["@vers/styled-system@workspace:libs/design/styled-system"],
+    "@vers/styled-system": ["@vers/styled-system@workspace:libs/styled-system"],
 
     "@vers/telemetry-otel": ["@vers/telemetry-otel@workspace:adapters/telemetry-otel"],
 
@@ -3798,7 +3798,7 @@
 
     "@vers/test-utils": ["@vers/test-utils@workspace:testing/test-utils"],
 
-    "@vers/trace": ["@vers/trace@workspace:libs/core/trace"],
+    "@vers/trace": ["@vers/trace@workspace:libs/trace"],
 
     "@vers/umami": ["@vers/umami@workspace:apps/umami"],
 
