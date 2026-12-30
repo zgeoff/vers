@@ -9,6 +9,7 @@ import { readChangesSince } from './read-changes-since';
 import { readFleetRelations } from './read-fleet-relations';
 import { readFlySecrets } from './read-fly-secrets';
 import { readIPList } from './read-ip-list';
+import { readSettledAppState } from './read-settled-app-state';
 import { runProbes } from './run-probes';
 import type { DeployTarget, SharedSecretHolder } from './types';
 
@@ -26,7 +27,7 @@ export async function runVerify(deployed: ReadonlyArray<string> | null): Promise
   let failed = false;
 
   for (const target of targets) {
-    const state = await readAppState(target.app);
+    const state = await readSettledAppState(target.app, readAppState);
 
     const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
 
