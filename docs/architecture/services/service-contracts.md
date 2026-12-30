@@ -7,12 +7,12 @@ can receive, never what the service emits internally.
 
 ## Contract-first
 
-A contract declares every operation that one service exposes: route, input/output schemas, and the
-errors a caller can receive. It contains no service implementation. Both sides derive from it. The
-service implements it through oRPC's `implement()`, so an implementation that drifts from the
-declaration fails typecheck. Clients construct a fully typed client from the contract alone, without
-importing service code. The dependency is inverted: service and callers both depend on the contract,
-neither on each other.
+A contract package declares, for one service, every operation it exposes: route, input/output
+schemas, and the errors a caller can receive. It contains no service implementation. Both sides
+derive from it. The service implements it through oRPC's `implement()`, so an implementation that
+drifts from the declaration fails typecheck. Clients construct a fully typed client from the
+contract alone, without importing service code. The dependency is inverted: service and callers both
+depend on the contract, neither on each other.
 
 ## The packages
 
@@ -24,10 +24,10 @@ neither on each other.
 | `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/accounts-contract`
-holds the accounts service's, in four groups: `user`, `session`, `verification` and `email`.
-`@vers/contract-base` holds the standard error set, the base route builders every contract shares,
-the HTTP status of each error code, and the RPC link every HTTP client uses. The service runtime
-(`@vers/service-runtime`) holds the Elysia app every service composes.
+holds the accounts service's declaration, grouped into `user`, `session`, `verification` and
+`email`. `@vers/contract-base` holds the standard error set, the base route builders every contract
+shares, the HTTP status of each error code, and the RPC link every HTTP client uses. The service
+runtime (`@vers/service-runtime`) holds the Elysia app every service composes.
 
 Why one contract package per service rather than a single `@vers/contracts` with subpath exports:
 
@@ -37,8 +37,8 @@ Why one contract package per service rather than a single `@vers/contracts` with
 - **Coupling stays visible.** Inside one package, a contract borrowing another service's schema is
   an innocuous relative import that nothing flags. Across packages, it is an explicit dependency
   edit in `package.json`, reviewable, and the dependency graph stays honest.
-- **Ownership is crisp.** "A service owns its API" means that a service's PR changes its contract
-  too.
+- **Ownership is crisp.** "A service owns its API" maps one-to-one to "a service's PR owns its
+  contract package."
 
 ## Anatomy of a contract package
 

@@ -3,10 +3,10 @@
 The web edge and the domain services split authentication and step-up authorization by role. The
 edge runs the credential and code flows, holds the session cookie, and signs the service-to-service
 token for its own outbound calls. Durable state lives in the accounts service: sessions, step-up
-transactions and grants, password credentials, reset tokens and TOTP verifications. It also sends
-the emails that carry a code or a reset link. Services never authenticate with cookies. The edge
-validates the session and passes each service a short-lived token naming the acting user when the
-call has one. A service trusts the token's claims and nothing else
+transactions and grants, password credentials, reset tokens and TOTP verifications. The accounts
+service also sends the emails that carry a code or a reset link. Services never authenticate with
+cookies. The edge validates the session and passes each service a short-lived token naming the
+acting user when the call has one. A service trusts the token's claims and nothing else
 ([service contracts](./service-contracts.md)).
 
 ## Session lifecycle
