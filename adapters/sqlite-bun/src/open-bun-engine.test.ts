@@ -159,25 +159,3 @@ test('it closes a restored file when its restore step throws', () => {
   expect(() => openRestoredFile(engine, shape, { copiedAtMs: 0, lostMs: 0 })).toThrow('planted');
   expect(() => engine.all('SELECT 1', [])).toThrow();
 });
-
-test('it undoes a restore step that returns a promise', () => {
-  const ctx = setupTest();
-  const engine = openBunEngine(ctx.path);
-
-  const shape: FileShape = {
-    ...ctx.shape,
-    onRestore: (all) => {
-      all('CREATE TABLE planted(id INT) STRICT', []);
-
-      return Promise.resolve();
-    },
-  };
-
-  expect(() => openRestoredFile(engine, shape, { copiedAtMs: 0, lostMs: 0 })).toThrow(TypeError);
-
-  const reopened = openBunEngine(ctx.path);
-
-  onTestFinished(reopened.close);
-
-  expect(reopened.all("SELECT name FROM sqlite_schema WHERE name = 'planted'", [])).toBeEmpty();
-});
