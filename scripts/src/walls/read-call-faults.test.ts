@@ -154,13 +154,13 @@ test('it typechecks the page taking a device with the sign-in reply from the gam
         noEmit: true,
         types: [],
       },
-      files: ['caller.ts'],
+      files: ['refused.ts', 'accepted.ts'],
     }),
   );
 
-  const check = (create: string) => {
+  const writeCaller = (path: string, create: string) => {
     ctx.write(
-      'caller.ts',
+      path,
       `
       import type {Player,PlayerCalls} from '@vers/play/contract';
       declare const player:Player, calls:PlayerCalls;
@@ -173,22 +173,17 @@ test('it typechecks the page taking a device with the sign-in reply from the gam
       await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
     `,
     );
-
-    const child = Bun.spawnSync(
-      [join(repo, 'node_modules/.bin/tsc'), '-p', 'tsconfig.json', '--pretty', 'false'],
-      { cwd: ctx.root },
-    );
-
-    return { code: child.exitCode, output: child.stdout.toString() + child.stderr.toString() };
   };
 
-  const bare = check('async () => 1');
+  writeCaller('refused.ts', 'async () => 1');
+  writeCaller('accepted.ts', 'calls.createSignInNumber.bind(undefined,player)');
 
-  expect(bare.code).toBe(1);
-  expect(bare.output).toContain("TS2339: Property 'signInNumber' does not exist on type 'Number'.");
+  const child = Bun.spawnSync(
+    [join(repo, 'node_modules/.bin/tsc'), '-p', 'tsconfig.json', '--pretty', 'false'],
+    { cwd: ctx.root },
+  );
 
-  expect(check('calls.createSignInNumber.bind(undefined,player)')).toStrictEqual({
-    code: 0,
-    output: '',
-  });
+  expect(child.stdout.toString() + child.stderr.toString()).toMatch(
+    /^refused\.ts\(\d+,\d+\): error TS2339: Property 'signInNumber' does not exist on type 'Number'\.\n$/u,
+  );
 });
