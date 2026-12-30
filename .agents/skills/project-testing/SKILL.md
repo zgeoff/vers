@@ -62,6 +62,12 @@ skill. Several vers modules write `activities`, `activityChains`, `avatars`, `av
 When the folder you read through has no read function for the column you check, add one to it, with
 a test.
 
+## The new game
+
+- Pick the smallest test that reaches the fault, by
+  [where to prove a rule](../../../docs/design/avatar-chain/tests.md#where-to-prove-a-rule).
+- When you move original code into `modules/`, move its tests too, and keep what they assert.
+
 ## Real-database services
 
 - Copy the test files of [`services/avatar`](../../../services/avatar/) for a new service: its

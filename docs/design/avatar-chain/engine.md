@@ -3,10 +3,9 @@
 The engine jumps from one event to the next, such as a swing or a wound that hurts. It counts time
 in whole microseconds, and life and damage in thousandths of a point, so a small gain always counts.
 
-Read this doc to build the engine in `simulation/fight`. It covers the loop and the stage around it,
-and holds the build steps for both engine docs. [Hits, effects and stats](./engine-effects.md)
-covers what the loop runs. [The avatar's rules](./avatar-rules.md) call the engine through the
-stage.
+Read this doc to change the engine in `modules/fight`. It covers the loop, the stage around it and
+the kinds of encounter. [Hits, effects and stats](./engine-effects.md) covers what the loop runs,
+and [the avatar's rules](./avatar-rules.md) call the engine through the stage.
 
 ## Shape
 
@@ -19,7 +18,7 @@ flowchart LR
   L -->|a fight event, or a timer that woke| E["effects answer"]
   H -->|book what happened| Q
   E -->|book a timer| Q
-  L --> D["deaths, waves, end"]
+  L --> D["deaths, arrivals, end"]
   D --> S["steps, outcome, snapshot"]
 ```
 
@@ -31,19 +30,19 @@ counts thousandths of a point, so 220 life is 220,000.
 ### The stage
 
 ```ts
-// simulation/fight. The rules file gives it every effect, so its own createStage takes the input alone
+// modules/fight. The rules file gives it every effect, so its own createStage takes the rest
 const stage = createStage(effects, input);
 stage.advance(60_000); // → [{ atMs: 21_250, result: 'c07e…' }, …], the steps since the last call
 stage.readOutcome(); // → { end: 'won', cause: null, atMs: 55_000, total: { xp: 170, drops: [{ enemy: 'wolf', count: 14 }], … }, … }
-stage.readSnapshot(); // → { atMs: 55_000, wave: 3, waves: 4, enemiesLeft: 0, fighters: […], … }
+stage.readSnapshot(); // → { atMs: 55_000, encounter: { kind: 'waves', group: 3, groups: 4 }, fighters: […], … }
 ```
 
 ```ts
-// simulation/fight
+// modules/fight
 type CreateStage = (
   effects: ReadonlyArray<FightEffect>, // the order of the list never matters
   input: StageInput,
-  options?: StageOptions, // for the workshop and tests, as below
+  options?: StageOptions, // a listener, as below
 ) => Stage;
 
 interface Stage {
@@ -72,9 +71,8 @@ interface EnemySetup extends FighterSetup {
   kind: string; // the enemy's ID in content, such as 'wolf'. A figure and a drop name it
   xp: number; // whole points, paid at its death
 }
-interface EncounterDefinition {
-  waves: ReadonlyArray<ReadonlyArray<EnemySetup>>; // 1 to 999 waves, each with 1 enemy or more
-}
+// a union with one arm for each kind of encounter, as below
+type EncounterDefinition = ArrivalsDefinition | WavesDefinition;
 interface StageCondition {
   lifeMilli: number; // from 1 to the build's 'fight/life'
 }
@@ -83,12 +81,11 @@ interface StageOutcome {
   end: 'defeated' | 'running' | 'won';
   cause: 'death' | 'event-limit' | 'time-limit' | null; // of a defeat
   atMs: number; // when it ended, or the time it was asked to play to
-  total: StageTally;
-  atLastWave: StageTally; // as it stood when a wave was last cleared, for leaving; zeros before that
+  total: StageTally; // what every kill so far has earned, for a win, a defeat or leaving
 }
 interface StageTally {
   xp: number; // from kills alone; the avatar's rules add the rest
-  // the enemies of cleared waves, by kind and sorted by it. The drops design rolls what each one gives
+  // the enemies killed, by kind and sorted by it. The drops design rolls what each one gives
   drops: ReadonlyArray<{ enemy: string; count: number }>;
   // added up for each name and subject, and sorted by both. The engine counts 'fight/kills', by kind
   figures: ReadonlyArray<Figure>;
@@ -102,17 +99,15 @@ an element of the play report's `figures` on
 ### The snapshot
 
 ```ts
-// simulation/fight
+// modules/fight
 interface StageSnapshot {
   atMs: number;
-  wave: number; // the current one, from 0. After a win, the last one
-  waves: number;
-  enemiesLeft: number; // living, in this wave and the later ones
-  fighters: ReadonlyArray<FighterSnapshot>; // the avatars, then this wave's enemies, each in order
+  encounter: EncounterView; // the kind's own, so a screen can say "wave 3 of 4" or "40 seconds left"
+  fighters: ReadonlyArray<FighterSnapshot>; // the avatars, then each living enemy and the last group's dead
   total: StageTally;
 }
 interface FighterSnapshot {
-  id: FighterID; // 'avatar-0', or 'wave-0-enemy-2'
+  id: FighterID; // 'avatar-0', or 'group-0-enemy-2'
   kind: string; // 'avatar', or the enemy's
   level: number;
   lifeMilli: number;
@@ -129,17 +124,18 @@ interface FighterSnapshot {
 
 ### Watching a fight
 
-[The workshop](./workshop.md) explains a fight from the moments that the engine tells it, and tests
-read them too. No game code listens.
+[The workshop](./workshop.md) explains a fight from the moments that the engine tells it.
+[The device](./device.md#the-interface) listens too, and puts the hits of each moment in the next
+frame, so that the fight view can float a number.
 
 ```ts
-// simulation/fight
+// modules/fight
 interface StageOptions {
   onMoment?: (moment: FightMoment) => void;
 }
 
 type FightMoment = { atUs: number } & (
-  | { kind: 'wave-began' | 'wave-cleared'; wave: number }
+  | { kind: 'enemies-arrived'; group: number }
   | { kind: 'skill-used'; by: FighterID; skill: string }
   | { kind: 'hit-finished'; hit: Hit; lost: LifeLoss }
   | { kind: 'hurt'; by: FighterID; to: FighterID; effect: string; lost: LifeLoss }
@@ -150,6 +146,51 @@ interface LifeLoss {
   leftMilli: number;
 }
 ```
+
+### Kinds of encounter
+
+An encounter decides which enemies come and when the fight is over. The loop knows none of the
+kinds. Each one is a folder in `modules/fight/src/encounters/` that fills one interface:
+
+```ts
+// modules/fight
+interface EncounterKind<Definition, State extends Json> {
+  start: (definition: Definition) => State;
+  // the loop asks at the start, after each death, and at the time that the last answer named
+  pickNext: (
+    definition: Definition,
+    state: State,
+    now: { atUs: number; enemiesLiving: number },
+  ) => EncounterAnswer<State>;
+  view: (definition: Definition, state: State, atMs: number) => EncounterView;
+}
+interface EncounterAnswer<State> {
+  state: State;
+  arrivals: ReadonlyArray<EnemySetup>; // one group, or none
+  askAgainAtUs: number | null; // null when only a death can change the answer
+  isOver: boolean; // the stage is won if an avatar still lives
+}
+
+// one group after another. The next arrives at the microsecond that the last enemy dies
+interface WavesDefinition {
+  kind: 'waves';
+  waves: ReadonlyArray<ReadonlyArray<EnemySetup>>; // 1 to 999, each with 1 enemy or more
+}
+// one enemy at a time, whether or not the last one is dead, until the time runs out
+interface ArrivalsDefinition {
+  kind: 'arrivals';
+  enemies: ReadonlyArray<EnemySetup>; // 1 to 999, in order. When they run out, no more come
+  everyMs: number;
+  lastsMs: number; // the stage is won at this time. At most the activity's maximumMs
+}
+type EncounterView =
+  | { kind: 'arrivals'; group: number; endsAtMs: number }
+  | { kind: 'waves'; group: number; groups: number };
+```
+
+A **group** is the enemies that arrive together, numbered from 0. What the player has earned never
+depends on the kind: each kill pays as it lands. Add a kind when content needs one, as
+[a core change](./architecture.md#when-something-is-missing).
 
 ## Constraints
 
@@ -164,7 +205,7 @@ interface LifeLoss {
 **Attacks:**
 
 - A fighter uses its skills in turn. Each use falls `attackMs` after the use before it, or after the
-  wave began.
+  fighter began to wait, as below.
 - An attack time never changes during a stage. An effect that slows a fighter
   [comes later](./engine-effects.md#where-later-mechanics-fit).
 
@@ -187,26 +228,27 @@ moves of one answer happen in their order.
   clock never passes that time, and a timer booked for later never wakes.
 - When a use is due, the loop books the next one first, and then plays this one.
 - When several uses are booked at once, take the avatars first and then the enemies, each in order.
-- An entry finishes before the next one begins. After it, the loop looks for the end of the wave or
-  the stage.
+- An entry finishes before the next one begins. After it, the loop asks
+  [the encounter](#kinds-of-encounter) what comes next.
 
-**The end of a wave or a stage:**
+**Arrivals and the end of a stage:**
 
-- The loop looks for either one only while no fight event waits to reach the effects. An enemy that
+- The loop asks the encounter only while no fight event waits to reach the effects. An enemy that
   explodes as it dies can therefore still kill an avatar, and the last death still reaches the
   effects that count it.
-- The stage is a defeat when every avatar is dead. When the last enemy is dead by then too, the wave
-  isn't cleared, and that enemy's XP counts.
-- The next wave begins at the microsecond that the last one was cleared. Every living fighter starts
-  again from its first skill, with its whole attack time to wait. Each avatar keeps its life, and
-  its effects keep their state and their own timers.
+- The stage is a defeat when every avatar is dead. When the last enemy is dead by then too, it is
+  still a defeat, and that enemy's kill counts.
+- When enemies arrive and none was living, every living fighter starts again from its first skill,
+  with its whole attack time to wait. When some were living, only the new ones start, and the others
+  keep their place. Each avatar keeps its life, and its effects keep their state and their own
+  timers.
 - An enemy's life is full when it joins. An avatar's comes from its `condition`.
 
 **The dead:**
 
 - A dead fighter uses no skill. Its own effects no longer wake, and `hurt` does nothing to it.
 - Its effects still hear what happened up to its death, and its own `died` last.
-- What it did to others goes on. A wound outlives the enemy that opened it, into the next wave.
+- What it did to others goes on. A wound outlives the enemy that opened it.
 - A skill isn't used when no living fighter is left to hit.
 
 **Points and thousandths:**
@@ -218,8 +260,8 @@ moves of one answer happen in their order.
 
 **Steps, stopping and carrying on:**
 
-- A stage records a step at each cleared wave and one at its end. A win has both at the same `atMs`.
-  The wave's step comes first, with `running` as its `end`, and the last step's `end` is `won`.
+- A stage records a step each time that enemies arrive after its start, with `running` as its `end`,
+  and one at its end.
 - A step's `result` is a hash of [the stage's state](./formats.md#formats). Its `rng` is the XOR of
   the present states of every [sequence of rolls](./engine-effects.md#constraints) that has begun,
   as 32 hex characters, and 32 zeros before any. The order in which they began doesn't matter.
@@ -233,8 +275,7 @@ moves of one answer happen in their order.
 - It gets plain data, in the fight's order, and can't reach the fight. When it throws, the error
   reaches whoever called `advance`. With no listener, the engine builds no moment.
 - The loop alone tells it, so an effect needs no code for it.
-- The rules file's `createStage` takes no listener, and neither the device nor the replay service
-  listens.
+- The replay service passes no listener.
 
 **The limits:**
 
@@ -260,7 +301,7 @@ moves of one answer happen in their order.
 **The package:**
 
 - The loop names no effect. The engine draws from its own sequences alone, and never reads a clock.
-- `simulation/fight` imports nothing from the avatar's rules, which import it.
+- `modules/fight` imports nothing from the avatar's rules, which import it.
 
 ## Tests
 
@@ -275,11 +316,11 @@ moves of one answer happen in their order.
 - **Two avatars against one wolf:** the wolf hits `avatar-0` until it dies, and then `avatar-1`. The
   stage goes on until both are dead, and its state holds both lives. The avatar's rules never build
   such a stage.
-- **Every rule under "The order of the queue", "The end of a wave or a stage" and "The dead",** each
-  with entries that fall on the same microsecond. Include an enemy whose dying blast kills the
+- **Every rule under "The order of the queue", "Arrivals and the end of a stage" and "The dead",**
+  each with entries that fall on the same microsecond. Include an enemy whose dying blast kills the
   avatar, and a wound that kills at the microsecond that a swing is due.
 - **The longest time:** a last blow at that microsecond wins, and the same blow loses when the dying
-  enemy's blast kills the avatar. Both end at `maximumMs`. A cleared wave with another to come ends
+  enemy's blast kills the avatar. Both end at `maximumMs`. A stage with enemies still to come ends
   as `time-limit`.
 - **The limits:** one fighter at the shortest attack time reaches the longest time, and two reach
   the event limit.
@@ -289,24 +330,11 @@ moves of one answer happen in their order.
 - [The shared chains](./rules-versions.md#what-the-shared-chains-prove) run in every place that the
   engine does.
 
-## Build steps
-
-1. **Add the loop:** the clock, the queue, skills, hits, the five fight events, waves, the end,
-   steps, the outcome and the snapshot. Play one avatar and one wolf with no effects.
-2. **Add effects:** `defineEffect`, named rolls, the limits, the listener and the count of work. Add
-   `bleeding` in a folder of its own, with its example. Keep the sample effects of the tests in the
-   tests.
-   - The step ends when a fight cut at random moments ends the same, and the bleeding example ends
-     differently without bleeding.
-   - Keep both limits based on the [Fly measurements](#fight-times-on-fly).
-3. **Go on to [the rules file](./rules-versions.md#build-steps),** which gives the engine its list
-   of effects.
-
 ## Decisions
 
 - **The engine moves from event to event, on whole-number time,** with no hidden breakpoints.
 - **At the same moment, the avatars' side goes before the enemies'.**
-- **Fight events are few, and the owner clears each new one.**
+- **Fight events are few, and the lead decides each new one.**
 
 ## Designer's calls and assumptions
 
@@ -358,5 +386,3 @@ made no effect calls. The second processed 187,500 queue entries.
 
 - What an avatar's effects and life carry from one stage of a run to the next. Longer runs add it to
   `StageCondition`.
-- Hit numbers on screen. They need a listener in the rules file's functions, and a way from the
-  device's loop to the page.

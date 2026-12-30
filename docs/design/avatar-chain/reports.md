@@ -1,9 +1,8 @@
 # Tell features what an avatar did
 
 When the game pays for a stage, it records what happened, when the avatar played and what it wore.
-Quests count kills from these reports. One online XP board ranks avatars from settled reports alone.
-The kit commits each report's effects once per reader, in play order for each avatar, even when it
-retries a handler.
+Quests count kills from these reports. The kit commits each report's effects once per reader, in
+play order for each avatar, even when it retries a handler.
 
 ## Shape
 
@@ -12,7 +11,6 @@ flowchart LR
   S["settled stage"] -->|"one transaction"| G[("game.db: play's reports")]
   G -->|"every second"| K["the kit's copy, in features.db"]
   K --> Q["quest: onReport"]
-  K --> L["XP board: onReport"]
   Q -->|"sendReport"| K
 ```
 
@@ -21,18 +19,18 @@ flowchart LR
 ### Reading one
 
 ```ts
-// solo/quest. Kills count when the report is from after the player took the quest
+// modules/quests. Kills count when the report is from after the player took the quest
 const goals: Readonly<Record<string, number>> = { 'five-wolves': 5, 'ten-wolves': 10 };
 const onReport = (
   report: Report,
-  { rows, sendReport }: ReportedAvatar<QuestRow, 'quest'>,
+  { rows, sendReport }: ReportedAvatar<QuestRow, 'quests'>,
 ): undefined => {
   rows.updateAll((row, questID) => {
     if (report.stream !== 'play' || report.playedAtMs <= row.takenAtMs) return row;
     const kills = row.kills + sumFigures(report, 'fight/kills', 'wolf');
     const goal = goals[questID] ?? 0;
     if (row.kills < goal && kills >= goal) {
-      sendReport([{ name: 'quest/finished', subject: questID, amount: 1 }]);
+      sendReport([{ name: 'quests/finished', subject: questID, amount: 1 }]);
     }
     return { ...row, kills };
   });
@@ -63,14 +61,14 @@ interface StoredFigure {
 interface Worn {
   readonly itemID: ItemID;
   readonly class: ItemClass;
-  readonly lentBy: Lender | null; // always null in the examples
+  readonly lentBy: Lender | null; // always null until something lends
 }
 
 // libs/report. A figure that a feature may send, under its own name alone
 type OwnFigure<ID extends string> = Figure & { readonly name: `${ID}/${string}` };
 ```
 
-A figure records one number. A quest adds kills across reports. The XP board keeps the latest total.
+A figure records one number. A quest adds kills across reports.
 
 ### Writing one
 
@@ -109,9 +107,9 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
 - A quest counts a report only when `playedAtMs` is later than the time that it was taken. A fight
   that the server had stored before then never counts, because its time is no later than when it
   landed.
-- Until step 29, `worn` is empty. The starter weapon has no item ID. In step 29, save worn IDs and
-  classes at verified stage open. Read them from the settled open stage before the close clears it.
-  Never query current holdings to interpret an old report.
+- Save worn IDs and classes at verified stage open. The starter weapon has no item ID, so it is left
+  out. Read them from the settled open stage before the close clears it. Never query current
+  holdings to interpret an old report.
 - Reserve one of the 200 places in each play report for `play/xp`. Register that name in the
   generated `FigureName` list. Allow up to 199 [stage figures](./engine.md#the-stage) after grouping
   by name and subject. The content check rejects stages that exceed this limit or supply `play/xp`.
@@ -122,23 +120,6 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   [hold the entry](./proving.md#held-avatars) before paying or writing a report. Never truncate the
   figures. Record the figure fault and alert the operator. After repair, `bun holds retry` rechecks
   the entry. Keep the unpaid entry on a failed retry.
-
-### The XP trial
-
-- Before step 37, specify the board's feature ID, route and screen in `ladders-and-seasons.md`. Show
-  the order returned by `listScores()`. In the board's
-  [shared rows](./features.md#shared-rows-online), save one score per reporting avatar, keyed by ID.
-  Use only `play/xp` from the `play` stream. Keep the economy and total from the highest report
-  number, even after a loss or a fall to zero. Never sum the totals. A missing or duplicate XP
-  figure in a play report is a fault. Throw before advancing the cursor.
-- For the trial, `listScores()` returns all `{ avatarID, xp }` pairs in the calling avatar's ledger
-  economy, highest XP first, then avatar ID in ascending byte order. Include every reporting ID,
-  even after deletion. Neither arrival time nor current profile data affects ties or membership. A
-  self-found avatar sees only its own score. Use the [two-economy fixture](./avatars.md#its-economy)
-  in step 38.
-- Start the board before the first test fight. Capture its input reports in the test before pruning.
-  Replay them into an empty board and compare the order and scores, including a dormant avatar, a
-  tie, a defeat and late play. Leave production retention unchanged.
 
 ### Delivery and retention
 
@@ -161,8 +142,8 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   reading.
 - Between two transactions, the kit lets waiting calls run.
 - A new feature starts after the last report that exists.
-- A feature gets every stream but its own. [A lint rule](./walls.md#lint-rules) keeps it from using
-  another feature's, unless its folder is named for both.
+- A feature gets every stream but its own. [A lint rule](./walls.md#import-rules) keeps it from
+  using another feature's, unless its folder is named for both.
 
 **Keeping:**
 
@@ -171,8 +152,6 @@ CREATE TABLE feature_cursors (reader TEXT PRIMARY KEY, position INTEGER NOT NULL
   the cursor only when the feature is off the list and its name is recorded as retired.
 - The game removes a report that is over 30 days old, once a call to `readReports` in the same run
   has asked for what comes after it.
-- Restart the board from its saved rows and cursor. Like any new feature, a fresh board starts at
-  the end of the stream. Rebuilding from captured inputs belongs to the test.
 - Before [a restore](./sqlite.md#constraints), check that `game.db` covers every play report after
   the copy's `play` cursor through the game's last report. If pruning left a gap, stop the restore
   and choose a compatible pair of copies. Never restore `features.db` ahead of `game.db`.
@@ -183,31 +162,22 @@ Count each throw by feature. Alert an agent when a feature is more than 10 minut
 
 ## Tests
 
-| Case                                                               | What must hold                                                             |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| 199 proof figures and a settled total of zero                      | All 199 in order, then one zero XP figure. The proof is unchanged          |
-| 200 proof figures or a proof containing `play/xp`                  | Hold before payment. After repair, retry pays once. Keep the proof intact  |
-| No proof figures                                                   | The report contains only the settled XP figure                             |
-| Reports 1, 2 and 3 have equal times and XP totals of 8, 5 and 0    | The score falls to 5, then 0. Rebuilding gives the same result             |
-| The features service is killed at each save of a pass              | Each report counts once                                                    |
-| A page's reply is lost, and the page comes again                   | Each report counts once                                                    |
-| `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on             |
-| The game restarts with its clock behind after pruning              | Landing and report times stay in order. Report numbers continue            |
-| A quest finishes in the same batch as five more fights             | One `quest/finished`, with the time and gear of the fight that finished it |
-| A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                    |
-| A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                     |
-| `features.db` is restored from an hour earlier than `game.db`      | Every quest reaches the same state as without the restore                  |
-| The first report needed after a restore has been pruned            | The restore stops before replacing either file                             |
-| Two test features and a joint fixture read one fight               | The joint one sees play's report before the feature's                      |
-| The same solo examples run online and offline                      | The reports and rows are equal                                             |
-
-## Build steps
-
-1. From the first settlement in step 8, write `play/xp` in every play report. Serve `readReports`.
-2. Copy and deliver reports through the kit. Use a test feature that counts kills.
-3. Add feature reports with the first quest and a joint folder used only in tests.
-
-Build the reader in step 8 alongside the first shop sale.
+| Case                                                               | What must hold                                                              |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| 199 proof figures and a settled total of zero                      | All 199 in order, then one zero XP figure. The proof is unchanged           |
+| 200 proof figures or a proof containing `play/xp`                  | Hold before payment. After repair, retry pays once. Keep the proof intact   |
+| No proof figures                                                   | The report contains only the settled XP figure                              |
+| The features service is killed at each save of a pass              | Each report counts once                                                     |
+| A page's reply is lost, and the page comes again                   | Each report counts once                                                     |
+| `onReport` throws on the third of 100 reports                      | The first two count, the third waits, and other features go on              |
+| The game restarts with its clock behind after pruning              | Landing and report times stay in order. Report numbers continue             |
+| A quest finishes in the same batch as five more fights             | One `quests/finished`, with the time and gear of the fight that finished it |
+| A device's clock is a day ahead, then a day behind                 | Times never go back, and none is after the fight landed                     |
+| A fight is stored, then the quest is taken in the same millisecond | The fight never counts                                                      |
+| `features.db` is restored from an hour earlier than `game.db`      | Every quest reaches the same state as without the restore                   |
+| The first report needed after a restore has been pruned            | The restore stops before replacing either file                              |
+| Two test features and a joint fixture read one fight               | The joint one sees play's report before the feature's                       |
+| The same examples run online and completely offline                | The reports and rows are equal                                              |
 
 ## Designer's calls and assumptions
 
@@ -237,4 +207,4 @@ Build the reader in step 8 alongside the first shop sale.
 ## Out of scope
 
 - The meaning of each fight figure belongs to [the engine](./engine.md).
-- Ranking rules belong to the XP board. Defer seasons and rollovers until after the owner audit.
+- Leaderboards. `play/xp` in each report has the total that one would rank.

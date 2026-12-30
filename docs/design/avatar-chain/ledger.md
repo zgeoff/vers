@@ -29,14 +29,14 @@ flowchart LR
 ## Contracts
 
 Features can burn, craft, give, hold one item for sale, release it or sell it. Only play can mint.
-Use avatar parties and capped faucets. Keep the wider readonly types for lending and purses until
-the step 43 audit. Leave unused calls unimplemented and add no storage for them. Refuse unsupported
-moves, terms and parties as `malformed` before any move takes effect.
+Use avatar parties and capped faucets. The types are wider, with room for lending and purses. No
+code or storage exists for those: the ledger refuses an unsupported move, term or party as
+`malformed` before any move takes effect.
 
 ### Sending a batch
 
 ```ts
-// ownership/ledger. The caller's name comes with its ledger, so no batch names a feature
+// modules/ledger. The caller's name comes with its ledger, so no batch names a feature
 const sale: Sell = { kind: 'sell', holdID: 'listing-44', itemID: sword, to: bo, price: gold(100) };
 const answer = await ledger.submit({ key: 'order-81', consents: [bosYes], moves: [sale] });
 // → { kind: 'done', moved: [
@@ -51,7 +51,7 @@ await ledger.submit({ key: 'shop-12', consents: [adasYes], moves: [burn, pay] })
 ```
 
 ```ts
-// libs/ledger-contract, as zod schemas. A feature's contract and a page import them, and libs alone
+// libs/ledger-contract, as zod schemas, with the item among them. Nothing else defines these shapes
 interface Batch {
   key: string; // used once, ever, by this feature
   moves: ReadonlyArray<Move>; // 1 to 100, done in this order. Each sees those before it
@@ -99,7 +99,7 @@ type Term = {
 type Count = { name: Name; amount: number }; // of a counted thing: { name: 'wolf-claw', amount: 5 }
 type Goods = { items: ReadonlyArray<ItemID>; counts: ReadonlyArray<Count> };
 
-// libs/names
+// libs/ledger-contract
 type AvatarID = string;
 type AccountID = string;
 type ItemID = string;
@@ -116,7 +116,7 @@ type Economy = string; // 'trade', or 'own:' and the avatar's ID
 // libs/ledger-contract
 type LedgerAnswer =
   | { kind: 'done'; moved: ReadonlyArray<Moved> }
-  | { kind: 'in-use'; untilMs: number } // it works later: send it again then
+  | { kind: 'in-use'; untilMs: number | null } // null: once its owner takes it off and has sent all play
   | { kind: 'refused'; why: Refusal }
   | { kind: 'unknown' }; // no reply came. Send the same batch again
 
@@ -154,7 +154,7 @@ A null `from` means new, and a null `to` means burnt. These refusals apply to th
 ### Reading
 
 ```ts
-// ownership/ledger. What a feature gets. None of it says what an avatar has
+// modules/ledger. What a feature gets. None of it says what an avatar has
 interface FeatureLedger {
   submit(batch: Batch): Promise<LedgerAnswer>;
   readHold(holdID: string): Promise<Hold | null>; // this feature's own, ended ones included
@@ -198,7 +198,7 @@ Read the report for gear worn during a stage. On a player's page, call the game'
 ### What the game's own code gets
 
 ```ts
-// ownership/ledger. Used inside the owner's transaction, so nothing here waits
+// modules/ledger. Used inside the owner's transaction, so nothing here waits
 interface LedgerTransaction {
   addAvatar(avatarID: AvatarID, economy: Economy): void; // once, when the avatar is made
   endAvatar(avatarID: AvatarID): void; // when it is deleted. Its goods stay where they are
@@ -220,10 +220,12 @@ type Mint = {
   counts: ReadonlyArray<Count>; // each up to its `most`. The rest is left out
 };
 
-// ownership/ledger. Ports that the game's start-up code fills
+// modules/ledger. Ports that the game's start-up code fills
 interface LedgerPorts {
   // the rows among these that a device may be playing with. Play fills it
-  readInUse(itemIDs: ReadonlyArray<ItemID>): ReadonlyArray<{ itemID: ItemID; untilMs: number }>;
+  readInUse(
+    itemIDs: ReadonlyArray<ItemID>,
+  ): ReadonlyArray<{ itemID: ItemID; untilMs: number | null }>;
   readCraftKey(avatarID: AvatarID, itemID: ItemID): Promise<KeyAnswer>; // from the keys service
   createGrantID(): string; // 16 random bytes, as 32 hex characters
   readCounted(name: Name): CountedContent | null; // in the live content. Play fills it
@@ -240,14 +242,16 @@ Allow only hold reads and release batches under that name. Refuse other moves as
 ### A player's yes
 
 ```ts
-// libs/consent
+// libs/ledger-contract
 interface Consent {
   by: AvatarID;
   untilMs: number;
   signature: string; // over writeYes's text
 }
-// canonical JSON of all five. The accounts service signs it, and the ledger makes it again to check
+// canonical JSON of all six. The accounts service signs it, and the game makes it again to check, with
+// the account that its own file has for the avatar
 declare function writeYes(yes: {
+  accountID: AccountID;
   by: AvatarID;
   feature: string;
   key: string;
@@ -408,15 +412,6 @@ owners and holds from those that exist, and require 1,500 batches to succeed, be
 mostly refused batches doesn't catch a missing rule. Then take out each rule in turn, and check that
 the run or a named test fails each time.
 
-## Build steps
-
-1. **Decide.** Write the deciding function and the tests above on plain values. Until
-   [the items design](./items.md) is built, stand-ins fill `makeCrafted` and `readCounted`.
-2. **Store.** Add the tables and the package that reads and writes them, in the caller's
-   transaction. Run the same tests and the random run on SQLite in Bun and in a browser.
-3. **Serve.** Add the network contract and the feature's side of it. Kill the game before and after
-   a save, and send the batch again. Expect: one move, and one answer.
-
 ## Designer's calls and assumptions
 
 - **Gold, claws and marks are one kind of thing: a name and a number.** The ledger then needs no
@@ -430,18 +425,18 @@ the run or a named test fails each time.
 
 ### A year of batches
 
-In the step 7 trial, we used Bun SQLite's `dbstat` to measure the space used by 1,000 mints of each
-kind. The averages include the pages for `ledger_batches` and its key index. They exclude the
-separate item and balance rows.
+A trial used Bun SQLite's `dbstat` to measure the space used by 1,000 mints of each kind. The
+averages include the pages for `ledger_batches` and its key index. They exclude the separate item
+and balance rows.
 
 | Mint                                | Bytes per batch | GB per year at one batch per minute |
 | ----------------------------------- | --------------- | ----------------------------------- |
 | One gold                            | 373             | 0.20                                |
 | One gold and a sword with one affix | 733             | 0.39                                |
 
-In step 24, measure the mix of mints and signed feature batches across the whole file. For each
-kind, multiply the average bytes per batch by the average daily count from observed play and by 365.
-Add the results.
+Measure the mix of mints and signed feature batches across the whole file on Fly. For each kind,
+multiply the average bytes per batch by the average daily count from observed play and by 365. Add
+the results.
 
 If the total exceeds 10 GB per year, archive old batch rows in a separate file. Keep their keys in
 `game.db` permanently so a retry can never pay twice.

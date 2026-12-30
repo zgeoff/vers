@@ -54,68 +54,50 @@ before substantial work there:
 - Item and reward rolls, or content entropy: `docs/architecture/game/item-generation.md` and
   `docs/architecture/game/game-entropy.md`.
 
-## Avatar chain
+## The rebuild
 
-Follow the [avatar chain architecture](docs/design/avatar-chain/architecture.md) for the rebuild.
-Until the switch, use the legacy rules below for folders listed under `old` in `walls.json`.
+vers is being rebuilt, and [the build plan](https://github.com/zgeoff/vers/issues/1921) has the
+steps in order. The [design docs](docs/design/avatar-chain/README.md) describe the finished game.
+Read [how vers fits together](docs/design/avatar-chain/architecture.md) before any step, and the doc
+that owns your part.
 
-| Area                 | Owns                                                   | A mistake                | May import                                |
-| -------------------- | ------------------------------------------------------ | ------------------------ | ----------------------------------------- |
-| `modules/simulation` | Fights, hits, stats, the avatar, what an item is       | Breaks old play for good | `simulation`, `libs`                      |
-| `modules/ownership`  | The ledger: every item, every counted thing, all holds | Can't be undone          | `item`, `libs`                            |
-| `modules/play`       | The game's own code: play, pay and reports             | Stops every player's pay | `simulation`, `ledger`, `libs`            |
-| `modules/replay`     | Playing a fight again, in a thread that can be ended   | Stops all pay online     | `simulation`, `libs`                      |
-| `modules/keys`       | Making a loot key from the root                        | Gives away later drops   | `libs`                                    |
-| `modules/device`     | Playing, saving and sending on the device              | Loses unsent play        | `simulation`, `libs`                      |
-| `modules/solo`       | Quests, crafting, a shop, and the kit for features     | Is fixed tomorrow        | `ledger`, `item`, `libs`                  |
-| `modules/online`     | The market, guilds, ladders                            | Is fixed tomorrow        | The same, and the kit                     |
-| `modules/accounts`   | Sign-in, sessions, signing a player's yes              | Is ordinary              | `libs`                                    |
-| `libs`               | Names, exact JSON, hashes and rolls, a yes, the report | Reaches everyone         | `libs`                                    |
-| `adapters`           | One outside system each                                | Stays inside it          | The module that declares its port, `libs` |
-| `services`, `apps`   | Start-up code. The workshop is an app                  | Stops one service        | Everything but each other                 |
-| `testing`            | The simulator of `bun verify`, and other test tools    | Lets a fault through     | Everything, and only tests import it      |
-
-Name each package `@vers/<leaf>` and each service `@vers/service-<leaf>`. Keep the old keys and
-replay services under their `-old` names until the switch. Read
-[services.md](docs/design/avatar-chain/services.md) for settings, startup and shutdown. Read the
-environment at the service entry point and pass the parts into the module's start function.
-
-Follow [the walls](docs/design/avatar-chain/walls.md) for imports and dependencies. Keep server code
-out of pages. Put tools that start services in `testing/`. Run `bun run walls --write` to regenerate
-the lists and `walls.json`. Review the diff. Run `bun run walls` before you push.
-
-### Feature shape
+The repo ends with six flat folders. Until a step moves a package, use the path that the repo has,
+and follow the legacy rules below for the original code.
 
 ```text
-modules/solo/<name>/
-  src/index.ts       export create<Name>, its only value, and any types
-  src/contract.ts    expose the calls through @vers/<name>/contract
-  src/examples.ts    expose examples to tests through @vers/<name>/examples
-apps/web/src/features/<name>/     keep the screens here
+apps/       what a person opens or runs: web, desktop, the workshop's CLI and page, operator-cli
+services/   game, features, replay, keys, accounts
+modules/    all shared logic: the game client, the device, the rules, play, the ledger, each feature
+adapters/   one outside system each, named <port>-<system>
+libs/       contracts, the design system, and small shared types
+testing/    the simulator and other tools that only tests import
 ```
 
-Use the same layout for online features. Keep content in the factory that `src/index.ts` exports.
-Start every feature from the service's generated list. Never add a start file to a feature.
+- Give code its own module only when more than one thing runs it, when it's a feature that could be
+  ripped out, or when a mistake in it can't be undone. Otherwise make it a folder in the one thing
+  that runs it.
+  [Where does this live?](docs/design/avatar-chain/architecture.md#where-does-this-live) has a row
+  for each kind of change.
+- Name a package `@vers/<its folder's name>`.
+- Move original code instead of rewriting it, and bring its tests. Rewrite only what can't do the
+  job, and say why in the pull request. Keep what a player sees.
+- Keep the screens and the device apart. The device and the fight rules never run on the page's
+  side.
+- Keep a move and a change of behaviour in separate pull requests.
 
-For an effect, omit the contract. Export only `create<Name>()` as a value from `src/index.ts`.
-Export `examples()` from `src/examples.ts` for tests. Return a fresh value from each call to either
-function.
+The plan turns the import rules off while the folders move, and names the step that brings each one
+back. While a rule is on, follow it, and run `bun run walls` before you push. While it's off, follow
+the table of where code lives, because the rule lists each crossing when it comes back. The rules
+that keep a fight the same on every machine never go off.
+[Hold the boundaries](docs/design/avatar-chain/walls.md) has the final set.
 
-### When something is missing
-
-1. When only your feature needs the behaviour, keep it there.
-2. When two features need to interact, put the integration in a third folder named for both, such as
-   `guild-and-market`.
-3. When the core lacks the behaviour, change the core in a separate pull request. One feature is
-   enough reason. The overseer reviews the change and asks the owner about each new event, ledger
-   move or item field.
-4. Until the core supports the behaviour, leave it out and say so in the feature pull request's
-   title. Never fake it.
+The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
+the lead when the core lacks something that your feature needs. Never fake it.
 
 ## Repo structure for legacy packages
 
-vers is one Bun workspace. Every package takes the name `@vers/` plus its leaf folder name, except
-in two folders: `services/<name>` is `@vers/service-<name>`, and `contracts/<name>` is
+vers is one Bun workspace. Every legacy package takes the name `@vers/` plus its leaf folder name,
+except in two folders: `services/<name>` is `@vers/service-<name>`, and `contracts/<name>` is
 `@vers/contract-<name>`. Point a library's or contract's `exports` map at `src/index.ts`: consumers
 import its TypeScript source, with no build step.
 

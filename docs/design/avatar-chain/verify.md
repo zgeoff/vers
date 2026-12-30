@@ -1,14 +1,13 @@
 # Break the core with `bun verify`
 
 An agent uses the core as a player would, and tries to lose something, from the day that a device
-first plays a fight and is paid for it. `bun verify` gets four targets for that:
+first plays a fight and is paid for it. `bun verify` gets three targets for that:
 
-| Target      | What it drives                                                                           |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `simulator` | The five services, or a completely offline game, in one process with no browser          |
-| `offline`   | The built offline app, in Chromium with the network off                                  |
-| `workshop`  | [The workshop's CLI](./workshop.md)                                                      |
-| `live`      | The live game in a browser, for [the agent that plays each release](#after-each-release) |
+| Target      | What it drives                                                                  |
+| ----------- | ------------------------------------------------------------------------------- |
+| `simulator` | The five services, or a completely offline game, in one process with no browser |
+| `offline`   | A completely offline game in the web app, in Chromium with the network off      |
+| `workshop`  | [The workshop's CLI](./workshop.md)                                             |
 
 Turn whatever an agent breaks into a test, by
 [the steps below](#what-an-agent-breaks-becomes-a-test). `bun verify` records what an agent saw, and
@@ -25,7 +24,7 @@ flowchart LR
   P -->|save-steps| F["saved file"]
   F --> T["test for each file"]
   V -->|exec| C["workshop CLI"]
-  V -->|browser, network off| O["offline app"]
+  V -->|browser, network off| O["the game, offline"]
 ```
 
 ## The commands
@@ -43,32 +42,28 @@ bun verify simulator read-player
 bun verify simulator blast --minutes 5
 ```
 
-| Command                                       | What it does                                                                              | Lands with      |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------- |
-| `open-tab`, `close-tab`                       | The same as a player                                                                      | The first world |
-| `start-fight`, `leave-fight`                  | The same as a player, and prints the device's answer, a refusal included                  | The first world |
-| `call --feature shop --name sell`             | Makes a call of a feature's contract, with a yes when it needs one, and prints the answer | The first world |
-| `set-connection --to off`                     | Cuts the device's connection, or brings it back with `on`                                 | The first world |
-| `pass-time --minutes 30`                      | Moves the clock, for the devices and the services                                         | The first world |
-| `settle`                                      | Lets the game check and pay for what has landed                                           | The first world |
-| `read-player`                                 | Prints what the ledger and the game hold, and what each device shows and has said         | The first world |
-| `read-steps`, `save-steps --name x`           | Prints what was done so far, or saves it as a test                                        | The first world |
-| `lose-reply`, `delay-reply`                   | Loses the next reply, or holds it until the step after next                               | The first world |
-| `ship-update --part content`                  | Makes new content live                                                                    | Step 19         |
-| `ship-update --part rules`                    | Makes a new verified rules file live                                                      | Step 20         |
-| `blast --minutes 5`                           | Plays random orders of all of these, in worlds of its own                                 | The blast       |
-| `kill-tab --after-saves 2`                    | Ends the tab part-way through its work, during a save                                     | The first world |
-| `kill-service --service game --after-saves 2` | Ends a service in the same way, and starts another copy on its file                       | The first world |
-| `sign-in --device phone`                      | Takes over from the laptop, which ends the laptop's play                                  | Changing device |
-| `sign-out`                                    | The same as a player, losing unsent play included                                         | Changing device |
-| `keep-backup`, `restore-backup`               | Copies the services' files, and later puts the copies back                                | The blast       |
+| Command                                       | What it does                                                                              |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `open-tab`, `close-tab`                       | The same as a player                                                                      |
+| `start-fight`, `leave-fight`                  | The same as a player, and prints the device's answer, a refusal included                  |
+| `wear --slot weapon --item drop-0`            | Puts an item on, or takes it off with `--item none`                                       |
+| `call --feature shop --name sell`             | Makes a call of a feature's contract, with a yes when it needs one, and prints the answer |
+| `set-connection --to off`                     | Cuts the device's connection, or brings it back with `on`                                 |
+| `pass-time --minutes 30`                      | Moves the clock, for the devices and the services                                         |
+| `settle`                                      | Lets the game check and pay for what has landed                                           |
+| `read-player`                                 | Prints what the ledger and the game hold, and what each device shows and has said         |
+| `read-steps`, `save-steps --name x`           | Prints what was done so far, or saves it as a test                                        |
+| `lose-reply`, `delay-reply`                   | Loses the next reply, or holds it until the step after next                               |
+| `ship-update --part content` or `rules`       | Makes new content or a new rules file live                                                |
+| `blast --minutes 5`                           | Plays random orders of all of these, in worlds of its own                                 |
+| `kill-tab --after-saves 2`                    | Ends the tab part-way through its work, during a save                                     |
+| `kill-service --service game --after-saves 2` | Ends a service in the same way, and starts another copy on its file                       |
+| `sign-in --device phone`                      | Takes over from the laptop, which ends the laptop's play                                  |
+| `sign-out`                                    | The same as a player, losing unsent play included                                         |
+| `keep-backup`, `restore-backup`               | Copies the services' files, and later puts the copies back                                |
 
-- Start with the online world in [step 8a](./device.md#build-steps). Add `up --world offline` in
-  step 9, online device switching in [step 13](./change-device.md#build-steps), and
-  [the blast](#the-blast) and both backup commands in step 15. Expose commands only when their step
-  lands. Default to the laptop when `--device` is omitted.
-- From step 8a, when an update is unavailable, report the requested part and the step that adds it.
-  Preserve the world and its recorded steps. Count the update only when it takes effect.
+- A command that isn't built yet refuses, says so and changes nothing. Default to the laptop when
+  `--device` is omitted.
 - Parse `--world offline` in vers before Wringer's `up`, which takes only `restart`. Reject it on
   other targets. Pass the choice through the supervisor environment to the launch plan. New runs
   default to online. Check an explicit choice against `GET /steps` before reporting success. On a
@@ -148,8 +143,8 @@ type WorldStep =
 
 - A world differs from the released services only in its links, its clock, its random bytes and its
   files. It has no web service, because the web service only passes calls on. It runs the real
-  replay service, keys service and signer. An offline world is started as
-  [the offline app](./services.md#completely-offline) is.
+  replay service, keys service and signer. An offline world starts
+  [the local parts](./offline-game.md#the-local-parts).
 - A killed service loses its memory and whatever it had not saved. Its file lives on in the world.
 - `kill-service` with `replay` or `keys` ignores `afterSaves` and drops every call that is running,
   because neither has a file.
@@ -184,8 +179,8 @@ Print `{ event: 'listening', port }` when the simulator is ready to accept reque
 
 Save `{ kind, seed, broke, steps }` using the world's `kind`.
 
-In step 15, accept `POST /blast` only on the simulator's loopback interface. Require exactly one of
-`minutes` and `runs`. Accept an optional starting `seed`.
+Accept `POST /blast` only on the simulator's loopback interface. Require exactly one of `minutes`
+and `runs`. Accept an optional starting `seed`.
 
 ```ts
 // POST /blast  { runs: 9000, seed: 1 }
@@ -198,8 +193,8 @@ and steps untouched. Keep this test route out of the web app and production.
 
 ## A backup
 
-Test real SQLite copies in memory in step 15. Test production backups and run the disaster recovery
-drill in step 23.
+The simulator copies real SQLite files in memory. A drill on real disks proves the servers' own
+copies.
 
 - `keep-backup` copies `features.db`, then `accounts.db`, then `game.db`, so that
   [the game's copy is never the older one](./sqlite.md#constraints). Replace the previous backup
@@ -244,8 +239,8 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
 
 - Play 8 to 30 random steps per fresh world across the commands above. Use consecutive seeds. A seed
   divisible by three selects an offline world. Use online worlds for the remaining seeds.
-- Draw each `call` step from the features' [examples](./walls.md#play-both-versions). Use the
-  example as written or change an amount or ID. Add an example to include a feature in the blast.
+- Draw each `call` step from the features' [examples](./walls.md#play-both-ways). Use the example as
+  written or change an amount or ID. Add an example to include a feature in the blast.
 - Check after every step and at rest. Before replay, write `{ kind, seed, broke, steps }` for each
   failure to its own file in a blast folder under Wringer's run directory, outside `saved` and test
   discovery. Count failures even if they won't repeat.
@@ -259,72 +254,31 @@ bun verify simulator blast --minutes 5              # or --runs 9000. --seed 1 s
 - Give each known race its own test in the design that sets the rule, such as
   [a sign-out during a check](./proving.md#tests). Use the blast to find races the named tests miss.
 
-| When                                   | Where                                       | How much                           |
-| -------------------------------------- | ------------------------------------------- | ---------------------------------- |
-| A PR that changes the core             | GitHub, with the other tests                | 100 runs, from a seed that changes |
-| Every night                            | GitHub, in the daily run of `main.yml`      | 9,000 runs                         |
-| Before the live game moves to the core | The same job, started by hand on the branch | 9,000 runs, with no failure        |
+| When                       | Where                                       | How much                           |
+| -------------------------- | ------------------------------------------- | ---------------------------------- |
+| A PR that changes the core | GitHub, with the other tests                | 100 runs, from a seed that changes |
+| Every night                | GitHub, in the daily run of `main.yml`      | 9,000 runs                         |
+| Before the switch          | The same job, started by hand on the branch | 9,000 runs, with no failure        |
 
 For independent runs with the same failure probability, zero failures in 9,000 puts the one-sided
 95% upper bound at about 1 in 3,000. Time a run in the first world. If 9,000 runs take more than 2
 hours, split them across jobs. Start the count again after any new commit on the branch.
 
-When a nightly run fails, alert through the existing `main.yml` path and have boxxy file a bug.
+A failed nightly run alerts through the existing `main.yml` path.
 
 Keep one small patch per core guard, such as the check that the last settled entry hasn't moved, the
 check that a history is live, or a batch key. Name the test that detects the removal. If two guards
 cover for each other, remove both in one patch. Every night, apply each patch to a copy of the code
 and run its test. Fail the job if the test still passes or the patch no longer applies.
 
-Add a `random` scenario to [the load harness](../../runbooks/load.md). Start the services in
-containers and play the blast's steps with real devices and files for 30 minutes a night. Stop a
-service partway through, restart services between steps and check the same rules.
-
 ## Before each merge
 
-From [step 8a](#build-steps) on, ask an independent agent to attack the changed part with
-`bun verify`. Try to lose play or get paid twice. Record the verdict in the PR and
+Ask an independent agent to attack the changed part with `bun verify`. Try to lose play or get paid
+twice. Record the verdict in the PR and
 [keep a test for each fault](#what-an-agent-breaks-becomes-a-test) before merge. If `save-steps`
 can't reproduce the fault at rest, write an ordinary test from `read-steps`.
 
-## After each release
-
-An agent plays the live game as a player would. It starts from what the release changed, and then
-wanders.
-
-**What starts it.** boxxy files a `playtest` item when a `main.yml` run on main passes. That needs
-two additions in the owner's `hq` repo: the event, because its feed reports only failing runs, and
-the item type. The agent runs on the owner's cloud host, in the same kind of machine as boxxy's
-other agents, whose image has Chromium. One item is open at a time, and it covers every commit since
-the last one that was played. When `/health` shows nothing new, the agent ends at once.
-
-**What it may do.** The `prod` target stays read-only. The `live` target may write through the
-browser and the page alone:
-
-- It signs in as one account, `wv-wander@qa.versidle.com`. Every command that writes refuses while
-  the page is signed in as anyone else.
-- It gets no 1Password item, no key to call a service, and no deploy or Fly token. It therefore
-  can't reach another account except as any player could, publish content, or end a hold.
-- It has that account's password, and it may open pull requests in this repo and issues in Linear.
-
-**What it does with a fault:**
-
-1. It tries to repeat the fault in the simulator. When it can, it opens a PR with the saved test.
-2. When it can't, it searches the open Linear issues for the same fault. It adds what it saw to the
-   one it finds, or files one.
-3. It tells the owner only when the game is unplayable: from a new browser, twice in a row, it can't
-   sign in, start a fight or get paid for one. boxxy then sends the report, and Stu brings it to the
-   owner.
-
-**When it doesn't run.** The agent marks each commit it played with a `playtest` status on GitHub.
-When the live commit is over a day old and has none, the daily run of `main.yml` alerts. boxxy also
-keeps an item whose agent failed to start, and Stu sees it. A missed run stops no release.
-
 ## Check the workshop
-
-In step 22a, compare the browser run of [fight 14](./web-app.md#fight-14-in-step-22a) with the
-workshop command output. Keep the simulator checks from 8a onward. Test the actual page separately
-because the simulator omits web forwarding and rendering.
 
 ```sh
 bun verify use --target workshop
@@ -337,8 +291,8 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
 - `workshop` is an attach target with no endpoints, because the CLI is no running app. `exec` runs
   each command and records it.
 - A refusal shows as `check-failed`, with the CLI's exit code and its answer in the data.
-- The fixture is a small content file committed with the workshop, so no check needs 1Password.
-  Never publish from here: a publish waits for [the owner's tap](./workshop.md#constraints).
+- The fixture is a small content file committed for tests, so no check needs 1Password. Never
+  publish from here.
 
 ## Tests
 
@@ -354,45 +308,13 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
   fault and after fixing it. Require a failure and then a pass.
 - Run a blast where one kind of step never takes effect. Check that the blast lists that kind and
   passes.
-- Replay the same steps twice online in step 8a and twice offline in step 9. Check that each pair
-  ends in the same state.
-- In step 15, run [the restore tests](./tests.md#restore-an-online-world-in-step-15) even when no
-  random run restores a backup.
+- Replay the same steps twice online and twice offline. Check that each pair ends in the same state.
 - Check that any request from the page after `up` fails the `offline` target.
-
-## Build steps
-
-1. **Add the `workshop` target** with [the workshop's first commands](./workshop.md#build-steps),
-   and a feature map so an agent can check the CLI.
-2. **Add the online `simulator` in step 8a** with
-   [the device's first step](./device.md#build-steps). Until then, the services' tests make entries
-   with the rules file. Include the six rules, [independent checks](./tests.md#what-to-count),
-   `save-steps` and the slow folder's job. Check that both forms of `ship-update` report an
-   unavailable update. From this step, ask an independent agent to attack each change.
-3. **Add the offline world and the `offline` browser target in step 9** with the
-   [offline adapters](./services.md#completely-offline). Run the same rules in the simulator. Keep
-   the `offline` target and [coverage comparison](./walls.md#play-both-versions) in Chromium.
-   Separately run the [offline acceptance tests](./offline-game.md#build-steps) in Chromium, Firefox
-   and WebKit. Fight, loot, sell, close and reopen with the network off and compare rows in each
-   browser.
-4. **Add the blast in step 15 after steps 9, 13 and 14.** Exercise the commands for takeover and
-   sign-out, and retry a held fight. Add both backup commands, the guards' patches and the CI runs.
-   Run one world in three offline. Finish when all 9,000 runs pass (6,000 online and 3,000 offline)
-   and the test named for each guard fails without it.
-5. **Add content updates in step 19.** Run `ship-update --part content`. Check that the next fight
-   uses the changed content, an open stage keeps its original content and the player keeps earned
-   goods.
-6. **Add rules updates in step 20.** Run `ship-update --part rules` with two distinct verified rules
-   files. Check that the next fight follows the changed rule, an open stage keeps its original rules
-   and the player keeps earned goods.
-7. **Add the `live` target, the agent after each release and the `random` scenario** straight after
-   the live game moves to the core. Check that CI alerts when no agent plays a release.
 
 ## Decisions
 
 - **`bun verify` drives the core, and there is no second CLI for it.**
-- **Confidence comes from attacking the core while it's built and after,** and from playing the live
-  game.
+- **Confidence comes from attacking the core while it's built and after.**
 
 ## Designer's calls and assumptions
 
@@ -402,14 +324,12 @@ bun verify done --feature workshop-fights --checked 'played fights, and asked fo
   offline adapters without a browser. Use the `offline` browser target to check storage, workers and
   tabs.
 - **Keep the files in memory** to run the blast quickly without a container. Check that saves
-  survive on disk with [the SQLite tests](./sqlite.md#tests) and the `random` scenario.
+  survive on disk with [the SQLite tests](./sqlite.md#tests).
 - **Wringer supports targets without a browser.** In a trial with the version vers uses, a
   browserless target kept its state through startup, checks, commands and recording until shutdown.
   An attach target without endpoints ran `exec` and accepted a verdict.
-- **Use boxxy to start the agent after a release.** boxxy files work for failed `main.yml` runs and
-  records each attempt.
-- **Check in step 8a that the world stays open between agent commands.** Use only the simulated
-  clock to determine token age and expiration.
+- **The world stays open between agent commands.** Use only the simulated clock to determine token
+  age and expiration.
 
 ## Builder decides
 

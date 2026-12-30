@@ -1,11 +1,25 @@
 # What the services ask each other
 
 This design sets out each call between [the services](./services.md), how a service knows who is
-calling, and which secrets each one holds. The game's `contract.ts`, in `modules/play`, has every
-type below but those marked `libs/caller`. Every other service may import it, and an adapter for
-each port sends the call over oRPC.
+calling, and which secrets each one holds. Each API is one oRPC contract of zod schemas in a lib of
+its own, with a committed snapshot that CI compares. The module that calls a service declares the
+port, and one small typed client fills it.
 
 ## Contracts
+
+| Contract                             | Who calls it                                                               | Client                           |
+| ------------------------------------ | -------------------------------------------------------------------------- | -------------------------------- |
+| `device-contract`                    | The game client. The device's side answers it                              | A message port, or lines of JSON |
+| `game-contract`                      | The device, the features service and the operators' tools                  | `device-http`, `game-http`       |
+| `shop-contract`, and one per feature | That feature's screen                                                      | `device-http`                    |
+| `replay-contract`, `keys-contract`   | The game                                                                   | `replay-http`, `keys-http`       |
+| `accounts-contract`                  | The web service, and the game for `readSession`                            | `accounts-http`                  |
+| `workshop-contract`                  | [The workshop's](./workshop.md) CLI and page                               | None. It runs in one process     |
+| `ledger-contract`                    | Nobody. It holds the item, the moves and the answers, and others import it | None                             |
+
+A CLI needs no client of its own, because its commands are generated from the contract. Two things
+cross as plain JSON: a choice in the avatar's history, and the game's content. Each rules version
+decides their shape and checks them, and several versions run at once.
 
 ### Calls between services
 
@@ -15,7 +29,7 @@ interface Unknown {
   readonly kind: 'unknown';
 }
 
-// modules/play → replay
+// modules/play → replay. In libs/replay-contract
 interface Replay {
   readonly play: (fight: FightToReplay) => Promise<Proof>;
   // plays a new file's shared chains before any player gets it
@@ -54,7 +68,7 @@ type Proof =
     }
   | { readonly kind: 'stopped'; readonly reason: 'crashed' | 'deadline' | 'file-broken' };
 
-// modules/play → keys
+// modules/play → keys. In libs/keys-contract
 interface LootKeys {
   readonly readStageKey: (avatarID: AvatarID, closingEntryID: string) => Promise<KeyAnswer>;
   readonly readCraftKey: (avatarID: AvatarID, burntItemID: ItemID) => Promise<KeyAnswer>;
@@ -64,14 +78,15 @@ interface LootKeys {
 // libs/caller, because the ledger's port gives it too
 type KeyAnswer = Unknown | { readonly kind: 'key'; readonly key: Uint8Array }; // 32 bytes
 
-// the game's link → accounts
+// the game → accounts
 interface Sessions {
-  readonly readSession: (
-    sessionID: string,
-  ) => Promise<Unknown | { readonly kind: 'ended' | 'live' }>;
+  readonly readSession: (input: {
+    readonly accountID: AccountID;
+    readonly sessionID: string;
+  }) => Promise<Unknown | { readonly kind: 'ended' | 'live' }>;
 }
 
-// services → game. features uses all of it, and accounts uses readAccountID alone
+// modules/feature → game. In libs/game-contract
 interface CallsToGame {
   readonly openLedger: (feature: string) => FeatureLedger; // the ledger design's, for one feature
   readonly openAvatarLedger: (avatarID: AvatarID) => AvatarLedger; // what one avatar has
@@ -118,18 +133,22 @@ background work again. [The formats](./formats.md#the-keys) say how each loot ke
 
 ```ts
 // libs/caller. Tokens are signed with Ed25519 and checked with public keys, so no check needs a call.
-// accounts signs a player's, for 5 minutes, and both game and features take it. A service signs its
-// own, for 1 minute and one other service
+// accounts signs a player's, as the accounts design says. A service signs its own, for 1 minute and
+// one other service
 const caller = await verifyCaller(request, { publicKeys, to: 'game', nowMs });
 
 type Caller =
-  | { readonly kind: 'player'; readonly accountID: AccountID; readonly sessionID: string }
+  | {
+      readonly kind: 'player';
+      readonly accountID: AccountID;
+      readonly sessionID: string;
+      readonly use: TokenUse; // 'play', or the one call that an account token is for
+    }
   | { readonly kind: 'refused' }
   | { readonly kind: 'service'; readonly from: CallingService };
 
-// operator is an agent's CLI. publisher makes content live, and release makes a rules file live. Those
-// two can do nothing else
-type CallingService = 'accounts' | 'features' | 'game' | 'operator' | 'publisher' | 'release';
+// operator is an agent's CLI, and release makes a rules file live and can do nothing else
+type CallingService = 'features' | 'game' | 'operator' | 'release' | 'web';
 
 interface PublicKeys {
   readonly players: ReadonlyArray<string>; // accounts' keys for player tokens
@@ -161,51 +180,46 @@ interface PublicKeys {
 
 - The players' port of `game` and of `features` takes player tokens alone, and each services' port
   takes service tokens alone. Each call from a service also lists who may make it. The replay
-  service and the keys service take `game` alone. `accounts` takes `game` for `readSession`. Its
-  players' port takes the session's cookie, and never a token. The game takes `features`, and takes
-  these callers for some calls alone:
-  - `accounts`, for `readAccountID`;
-  - `operator`, for [the holds](./proving.md#held-avatars) and for reading content;
-  - `publisher`, for [`publishContent`](./workshop.md#the-port-and-the-wiring);
+  service and the keys service take `game` alone. `accounts` takes `web`, and `game` for
+  `readSession` alone. The game takes `features`, and takes these callers for some calls alone:
+  - `operator`, for [the holds](./proving.md#held-avatars),
+    [the settled fights](./proving.md#the-cheat-detector), and reading and
+    [publishing content](./workshop.md#publishing);
   - `release`, for [`addVersion`](./rules-versions.md#the-bucket-and-the-table) with no content.
-- No service has the last three keys. Agents and the owner read theirs from 1Password, and the
-  release job has its own. All three reach the game's services' port over the private network,
-  because the web service passes nothing on to that port.
+- No service has the last two keys. Agents and the owner read the operator's from 1Password, and the
+  release job has its own. Both reach the game's services' port over the private network, because
+  the web service passes nothing on to that port.
 - A device sends every call to the web service, with the player token in the `Authorization` header.
-  `/api/game/`, `/api/features/` and `/api/accounts/` each lead to that service's players' port, and
-  the rest of the path goes on unchanged. The web service passes the call and its answer on
-  unchanged. It checks no token, because each service does. It keeps today's limits on how many
-  calls one address makes in a minute, in memory, and has [a lower one](./accounts.md#constraints)
-  for signing in. It never repeats a call. It passes the session's cookie to `accounts` alone.
-- `accounts` keeps the session in a cookie that page code can't read. A device swaps it for a player
-  token, and asks for the next one a minute before that runs out.
+  `/api/game/` and `/api/features/` each lead to that service's players' port, and the rest of the
+  path goes on unchanged. The web service answers
+  [two routes under `/api/accounts/`](./accounts.md#the-web-services-two-routes) itself. The web
+  service passes the call and its answer on unchanged. It checks no token, because each service
+  does. It keeps the original limits on how many calls one address makes in a minute, with the lower
+  one for signing in. It never repeats a call.
 - A player's call names an avatar, and the service checks that the account in the token owns it. The
   game reads that from its own file. The features service asks `readAccountID`, and remembers the
   answer, because an avatar never changes account.
-- `accounts` signs a yes only for a live session, whose account owns the avatar. It asks
-  `readAccountID` for every yes and remembers nothing, so a deleted avatar gets none.
-  [The ledger design](./ledger.md#a-players-yes) has what it signs.
-- `createSignInNumber`, `takeDevice` and `deleteAvatar` need a live session, and not only a token
-  that hasn't run out. The game's link asks `readSession` before it passes the call on. It answers
-  `UNAUTHORIZED` for an ended session, and `SERVICE_UNAVAILABLE` when no reply comes. An offline
-  save has no session, so the page's link asks nothing.
+- `createSignInNumber`, `takeDevice`, `leaveDevice` and `deleteAvatar` need an account token and a
+  live session. The game asks `readSession` before it passes the call on. It answers `UNAUTHORIZED`
+  for an ended session, and `SERVICE_UNAVAILABLE` when no reply comes. A completely offline game has
+  no session, and asks nothing.
 
 **Secrets:**
 
-| Service    | Holds                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------- |
-| `game`     | Its signing key, and the key to the bucket for its file's copies                                   |
-| `features` | Its signing key, the bucket's key, and any key that one feature needs for an outside system        |
-| `accounts` | Three signing keys, for player tokens, a yes and its own calls, the bucket's key and the email key |
-| `keys`     | The loot key roots                                                                                 |
-| `replay`   | None                                                                                               |
-| `web`      | None                                                                                               |
+| Service    | Holds                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| `game`     | Its signing key                                                                              |
+| `features` | Its signing key, and any key that one feature needs for an outside system                    |
+| `accounts` | [Two signing keys](./accounts.md#the-keys), the original sign-in's secrets and the email key |
+| `keys`     | The loot key roots                                                                           |
+| `replay`   | None                                                                                         |
+| `web`      | Its signing key, and the keys that seal the original cookies                                 |
 
 - Each service reads only its own secrets, apart from its settings. A public key is a setting.
 - Every service but the replay service, `web` included, also holds the key that sends its telemetry.
   The replay service writes its log to standard output, and the game counts its answers.
-- To replace a signing key, add the new public key everywhere, change the private one, then remove
-  the old public key.
+- A service that keeps a file also holds the key for where its copies go.
+- [How to replace a signing key](./accounts.md#the-keys) is with the keys.
 
 ## Tests
 
@@ -216,7 +230,7 @@ Run these against the real services, as with the rest of [the services' tests](.
 | Every pair of caller and service                      | A token for another service, a player's token or an old one is refused |
 | A player names another account's avatar               | Both `game` and `features` refuse                                      |
 | The replay service's environment and files are listed | They hold no secret                                                    |
-| A session has ended, and its token hasn't run out     | It can't get a sign-in number, take the account or delete an avatar    |
+| A session has ended, and its token hasn't run out     | It can't get a sign-in number, take the account, leave or delete       |
 | A reply to each call is lost                          | The next try gives the same result, and nothing is paid twice          |
 
 ## Designer's calls
@@ -224,8 +238,8 @@ Run these against the real services, as with the rest of [the services' tests](.
 - **Devices send every call through the web service,** so that one address is public, and no service
   needs rules for a browser on another site.
 - **A player token is checked with no call,** so `accounts` can restart unseen. The game asks
-  `accounts` before the three calls that can take an account away, because an ended session could
-  otherwise use them.
+  `accounts` before the four calls that can take an account or its play away, because an ended
+  session could otherwise use them.
 - **The features service has one token, and states which feature pays.** All features share a
   process, so a token for each would protect nothing, and every new feature would need a secret.
 

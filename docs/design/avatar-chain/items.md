@@ -2,11 +2,11 @@
 
 An item keeps its original base and affix stats even if the definitions change or are removed.
 Fights can drop items. A craft burns one item to make another. Each slot on the base holds at most
-one affix. See [drops](./drops.md) for what each enemy can drop and [the ledger](./ledger.md) for
-item ownership.
+one affix, and its **rarity** says how many it drops with. See [drops](./drops.md) for what each
+enemy can drop and [the ledger](./ledger.md) for item ownership.
 
 Define the weapon and body armour slots in test content. Replace either slot without changing the
-fight engine. See [what comes later](#what-comes-later) for rarities.
+fight engine.
 
 ## Shape
 
@@ -34,28 +34,30 @@ Every field is readonly in the code. The sketches leave the word out.
 ### An item
 
 ```ts
-// simulation/item
+// modules/item
 const jagged: Item = {
-  id: 'e9d1cd37b4763adacf1397e1c65a0cfdf4a1584155eb74d0ba0ceb5c8aae725f',
+  id: 'f1e1b7e575e360e5c86a86ff9975968d7f98190d61410a6d9cb419944a96d34c',
   base: 'rusty-sword',
   baseLines: [{ stat: 'fight/damage', amount: 2_000 }],
   class: 'sword',
+  rarity: 'magic',
   affixes: [
-    { affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8_730 } },
-    { affix: 'jagged', roll: 898, line: { stat: 'bleeding/chance', amount: 94_945 } },
+    { affix: 'keen', roll: 477, line: { stat: 'fight/damage', amount: 739 } },
+    { affix: 'jagged', roll: 8, line: { stat: 'bleeding/chance', amount: 50_400 } },
   ],
-  madeFrom: ['aaaa…:0:rusty-sword'], // the item that a craft burnt. A drop has an empty list
+  madeFrom: ['aaaa…:7:rusty-sword'], // the item that a craft burnt. A drop has an empty list
 };
 readItemLines(jagged);
 // → [{ stat: 'fight/damage', amount: 2_000 },     from the base
-//    { stat: 'fight/life', amount: 8_730 },       from sturdy
-//    { stat: 'bleeding/chance', amount: 94_945 }] from jagged
+//    { stat: 'fight/damage', amount: 739 },       from keen
+//    { stat: 'bleeding/chance', amount: 50_400 }] from jagged
 
 interface Item {
   id: ItemID; // the formats design makes it, for a drop and for a craft
   base: Name;
   baseLines: ReadonlyArray<StatLine>;
   class: ItemClass; // copied from the base, so a report can carry it with no content
+  rarity: Name; // as it dropped. A craft never changes it
   affixes: ReadonlyArray<Affix>; // one for each filled slot, in the order that they were rolled or added
   madeFrom: ReadonlyArray<ItemID>;
 }
@@ -68,14 +70,19 @@ interface Affix {
 declare function readItemLines(item: Item): ReadonlyArray<StatLine>;
 ```
 
-Find [the engine's stat line](./engine-effects.md#a-stat-line) in `simulation/stats` and `Name`,
-`ItemID` and `ItemClass` in `libs/names`.
+Find [the engine's stat line](./engine-effects.md#a-stat-line) in `modules/stats` and `Name`,
+`ItemID` and `ItemClass` in `libs/ledger-contract`.
 
 ### What the content says
 
 ```ts
-// simulation/item. It is the `items` part of a ContentDocument
+// modules/item. It is the `items` part of a ContentDocument
 const items: ItemContent = {
+  rarities: [
+    { name: 'common', title: 'Common', weight: 70, least: 0, most: 0 },
+    { name: 'magic', title: 'Magic', weight: 25, least: 1, most: 2 },
+    { name: 'rare', title: 'Rare', weight: 5, least: 2, most: 2 },
+  ],
   bases: [
     {
       name: 'rusty-sword',
@@ -88,17 +95,23 @@ const items: ItemContent = {
   affixes: [
     {
       name: 'jagged',
+      group: 'bleeding',
+      weight: 1,
       fits: ['sword'],
       line: { stat: 'bleeding/chance', least: 50_000, most: 100_000 },
     },
     {
       name: 'keen',
+      group: 'damage',
+      weight: 1,
       fits: ['sword'],
       line: { stat: 'fight/damage', least: 500, most: 1_000 },
     },
     {
       name: 'sturdy',
-      fits: ['sword'],
+      group: 'life',
+      weight: 1,
+      fits: ['sword', 'body-armour'],
       line: { stat: 'fight/life', least: 1_000, most: 10_000 },
     },
   ],
@@ -113,9 +126,17 @@ const items: ItemContent = {
 };
 
 interface ItemContent {
+  rarities: ReadonlyArray<RarityContent>;
   bases: ReadonlyArray<BaseContent>;
   affixes: ReadonlyArray<AffixContent>;
   crafts: ReadonlyArray<CraftContent>;
+}
+interface RarityContent {
+  name: Name;
+  title: string;
+  weight: number; // a whole number from 1. The chance is its share of the total
+  least: number; // the fewest and the most affixes that an item of this rarity drops with
+  most: number;
 }
 interface BaseContent {
   name: Name;
@@ -126,6 +147,8 @@ interface BaseContent {
 }
 interface AffixContent {
   name: Name;
+  group: Name; // an item never has two affixes of one group
+  weight: number; // as a rarity's
   fits: ReadonlyArray<ItemClass>;
   line: { stat: StatName; least: number; most: number };
 }
@@ -140,7 +163,7 @@ interface CraftContent {
 ### Rolling an item
 
 ```ts
-// simulation/item. The rules file's rollDrops calls it once for each item that a drop's chance gave
+// modules/item. The rules file's rollDrops calls it once for each item that a drop's chance gave
 declare function rollItem(input: {
   id: ItemID;
   base: Name; // that the enemy's drop names
@@ -151,8 +174,9 @@ declare function rollItem(input: {
 
 It draws from the [roll stream](./formats.md#formats) in this order:
 
-1. How many slots are filled, from 0 to the base's `slots`.
-2. For each one, which affix, at equal chances. The choice is from those that fit the class and that
+1. Its rarity, by weight, in the order of the content's list.
+2. How many affixes, from the rarity's `least` to its `most`. A base with fewer `slots` caps it.
+3. For each one, which affix, by weight. The choice is from those that fit the class and whose group
    the item lacks, sorted by name. Then its `roll`, from 0 to 999.
 
 It stops early when no affix is left to choose. Changing this order changes the rules file, so old
@@ -181,7 +205,7 @@ await ledger.submit({ key: 'craft-9', consents: [adasYes], moves: [pay, craft] }
 ```
 
 ```ts
-// ownership/ledger, one of its ports. Play fills it with the live content and simulation/item's
+// modules/ledger, one of its ports. Play fills it with the live content and modules/item's
 // craftItem. The ledger calls it inside the transaction, so it never waits
 type MakeCrafted = (input: {
   item: Item; // that the ledger holds, and burns
@@ -193,7 +217,7 @@ type MakeCrafted = (input: {
   | { kind: 'does-not-fit' } // no such craft, or not for this item. It refuses with no-such-craft
   | { kind: 'made'; item: Item };
 
-// simulation/item. Null when the craft doesn't exist or doesn't fit
+// modules/item. Null when the craft doesn't exist or doesn't fit
 declare function craftItem(input: {
   item: Item;
   craft: Name;
@@ -225,11 +249,11 @@ revision to check which recipe produced the result.
 
 **A craft:**
 
-- It doesn't fit when the item's class isn't in `fits`, every slot is full, or the item has each
-  affix that the craft lists.
-- For `add`, copy the base, class and base lines. Copy all existing affixes in order, including
-  their names, rolls and lines. Choose from the listed affixes using the drop's selection rules. Use
-  live content to resolve only the new affix, then append it.
+- It doesn't fit when the item's class isn't in `fits`, every slot is full, or the item has an affix
+  from the group of each affix that the craft lists.
+- For `add`, copy the base, class, rarity and base lines. Copy all existing affixes in order,
+  including their names, rolls and lines. Choose from the listed affixes using the drop's selection
+  rules. Use live content to resolve only the new affix, then append it.
 - Derive the craft key, roll and new item ID from [the burnt item](./formats.md#the-keys). Retrying
   with the same item, craft and revision gives the same result under any batch key.
 - The page can show the recipe, the chances and the range before the player says yes. The result
@@ -245,9 +269,11 @@ revision to check which recipe produced the result.
 
 - a name used twice in one list, or an affix or a craft that names a class, an affix or a stat that
   doesn't exist. A class exists when a base has it, and a stat when it is a `StatName`;
+- a rarity or an affix whose `weight` isn't a whole number from 1, or a rarity whose `least` is over
+  its `most`;
 - a `slots` outside 0 to 10, a `least` over its `most`, or an amount that isn't a safe integer. An
   affix's range is at most 1,000,000,000,000 wide;
-- a craft whose name doesn't start with a solo feature's folder and a `/`.
+- a craft whose name doesn't start with a feature's folder and a `/`.
 
 ## Worked example
 
@@ -263,10 +289,10 @@ in [the formats' examples](./formats.md#examples).
 | Affix | `sturdy`           | Sword or body armour, 1,000 to 10,000 `fight/life` |
 | Craft | `crafting/sharpen` | Sword, adds `jagged` or `keen`                     |
 
-- Wolf 0 drops a rusty sword with 2,000 damage and `sturdy` at 858 for 8,730 life.
-- Wolf 7 drops a rusty sword with 2,000 damage and no affixes.
-- Change the base to 4,000 damage and remove `sturdy` before sharpening wolf 0's sword.
-  [The sharpened sword](#an-item) keeps 2,000 damage and 8,730 life and adds only `jagged`.
+- Wolf 0 drops a common rusty sword with 2,000 damage and no affixes.
+- Wolf 7 drops a magic one with `keen` at 477, for 739 more damage.
+- Change the base to 4,000 damage and remove `keen` before sharpening wolf 7's sword.
+  [The sharpened sword](#an-item) keeps 2,000 damage and 739 more, and adds only `jagged`.
 
 ## Tests
 
@@ -276,19 +302,19 @@ in [the formats' examples](./formats.md#examples).
 - Roll an item, then edit the source stat IDs, amounts and ranges in place. Roll again with the same
   draws and check the new values. Remove both definitions. Check that the original item stays the
   same after the edits and after the removals.
-- Mint the sword in [ledger storage](./ledger.md#build-steps), reopen the file and read the sword
+- Mint the sword in [ledger storage](./ledger.md#the-tables), reopen the file and read the sword
   without its definitions. Compare the whole item with the item you minted. Repeat after an offline
   update with only the latest content.
 - Before removing a stat reader, save an item with the stat ID on a base line and an affix line.
   Remove the ID from `StatName`, then typecheck and load both lines unchanged. Check that the new
   engine ignores both lines, the old stage replays as before and new content rejects the ID.
 - Run the sharpening example twice from the same starting state, once per revision. In the second
-  run, change the range of `jagged` to 100,000–150,000 before crafting. At roll 898, expect 94,945
-  on the appended line in the first run and 144,945 in the second. Check that every other line
-  matches across runs. Change the range again and check that both results keep every line. In each
-  run, check the burnt item and the new item's `madeFrom` in the ledger.
-- `it never gives an item the same affix twice, or more affixes than slots`, over 10,000 drops and
-  crafts.
+  run, change the range of `jagged` to 100,000–150,000 before crafting. At roll 8, expect 50,400 on
+  the appended line in the first run and 100,400 in the second. Check that every other line matches
+  across runs. Change the range again and check that both results keep every line. In each run,
+  check the burnt item and the new item's `madeFrom` in the ledger.
+- `it never gives an item two affixes of one group, or more affixes than slots`, over 10,000 drops
+  and crafts.
 - For `sturdy`, check that rolls 0, 858 and 999 give 1,000, 8,730 and 10,000 life. Check that every
   roll stays within the range.
 - `it refuses a craft under an older revision and burns nothing`, even when a restore gave the
@@ -296,18 +322,6 @@ in [the formats' examples](./formats.md#examples).
 - `it gives the same item when a craft is sent again under another key`
 - `it refuses a craft on an item with no empty slot`
 - One test for each line of what the content check refuses.
-
-## Build steps
-
-1. **Declare the item** with the folders and walls: `Item`, `Affix`, `ItemContent` and
-   `readItemLines` in `simulation/item`. The ledger needs only the types.
-2. **Roll items,** with the rules file and [the drops design](./drops.md#build-steps). It takes the
-   place of today's `rollItemInDrawOrder1`. Rename the content's `loot` to `items`, and give each
-   base a class, its slots and its lines. Add the content check.
-3. **Make crafted items.** Fill the ledger's port in play, and test it with one craft that only the
-   tests' content has. Until this step, play's adapter answers `does-not-fit`, and no content has a
-   craft.
-4. **Offer crafts to players,** with the crafting feature, its prices and its screen.
 
 ## Decisions
 
@@ -320,21 +334,10 @@ in [the formats' examples](./formats.md#examples).
   craft makes a new rules version, which costs each device one small download.
 - **The revision covers all item content.** Ask the player to consent again after any change to item
   content.
-- **Every affix that fits is as likely as the next.** Weights come once there is something to
-  balance.
+- **Rarities, weights and groups are the original's,** and so is their draw order, but for the base,
+  which the enemy's drop names. A share of drops is easier to tune than a chance for each affix.
 - **Assumes that one line for each affix is enough.** When an affix first needs two, make `line` a
   list.
-
-## What comes later
-
-Each of these is a core change of its own, when content first needs it.
-
-- **Rarities** add a `rarity` to `Item`, and a list with weights to the content. A unique is then a
-  base with a rarity of its own.
-- **Weights and groups of affixes** are fields on `AffixContent`. A group keeps two affixes of one
-  kind off an item.
-- **Another craft,** such as rolling each affix again, is a member of `change` and a branch of
-  `craftItem`.
 
 ## Builder decides
 
@@ -343,7 +346,6 @@ Each of these is a core change of its own, when content first needs it.
 ## Out of scope
 
 - Which bases, affixes and crafts the game has, their odds and their prices.
-- Wearing an item belongs to `avatar-build.md`. Until avatars can equip items, they all fight with
-  [the starting weapon](./avatar-rules.md#the-build).
-- Drops that depend on the place. They need the place in the input of `rollDrops`, with
-  `world-map.md`.
+- Wearing an item, which is in [the avatar's gear](./avatar-build.md).
+- A unique, which can be a base with a rarity of its own, and another kind of craft, which is a
+  member of `change` and a branch of `craftItem`. The owner designs both.

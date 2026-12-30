@@ -35,7 +35,7 @@ The player signs in on a phone while a laptop has unsent play:
 ## Contracts
 
 ```ts
-// modules/play, in its contract
+// libs/game-contract
 
 const { signInNumber } = await game.createSignInNumber(); // higher than any this file has given out
 await game.takeDevice({ deviceID, signInNumber, histories: [{ avatarID, historyID, afterID }] });
@@ -58,8 +58,8 @@ The device calls these from `signIn` and `signOut`, which are in
 
 **Who may write:**
 
-- `createSignInNumber`, `takeDevice` and [`deleteAvatar`](./avatars.md) need a session that is live
-  at that moment. A token alone isn't enough.
+- `createSignInNumber`, `takeDevice`, `leaveDevice` and [`deleteAvatar`](./avatars.md) need a
+  session that is live at that moment. A token alone isn't enough.
   [The game asks `accounts`](./service-calls.md#checking-the-caller) before the call takes its turn.
   It reads the account's `sign_in_number` before it asks. The call's own transaction answers
   `UNAUTHORIZED` when another number has taken the account since. The repeat of a `takeDevice` finds
@@ -173,22 +173,6 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
 - A sign-out's late reply, after another tab signed in and played: it removes nothing.
 - A fight that closes between the sign-out warning and its turn: the player is asked again. They are
   also asked again when only a fight that just opened is unsent.
-
-## Build steps
-
-The first sign-in on one device comes with [delivery's first step](./delivery.md#build-steps) and
-[the device's](./device.md#build-steps).
-
-**Step 9, with [SQLite's Load](./sqlite.md#build-steps).** Build only the shared part of
-`takeDevice` needed by a fresh device. With no saved histories, end the existing histories and start
-a new one for each avatar after its last stored link. Keep all stored links. End and start the
-histories in one transaction. Test a load with several avatars. Lose the reply after commit and
-retry with the same device and sign-in number. Repeat after a crash
-[before sign-in is saved](./offline-game.md#loading-the-copy). Check that the histories change once.
-
-1. **Switch devices online in step 13.** Reuse the takeover transaction. Add `leaveDevice`, notices
-   with loss counts, and tests for switching and signing out. Verify that the game refuses play from
-   the first device and both devices report how much play was lost.
 
 ## Designer's calls and assumptions
 

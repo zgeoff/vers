@@ -1,8 +1,9 @@
 # Add a feature that players use
 
-Put features a player can use alone in `modules/solo` and the rest in `modules/online`. Keep each
-feature's calls, rows and examples together. The kit, `@vers/feature`, checks callers, saves rows,
-applies [reports](./reports.md) and collects consent.
+Put each feature in a module of its own, `modules/<name>`, with its rows and examples. Put its calls
+in `libs/<name>-contract`, and its screen in `modules/game-client/src/<name>`. The kit,
+`modules/feature`, checks callers, saves rows, applies [reports](./reports.md), wakes a row at a set
+time and collects consent.
 
 ## Shape
 
@@ -17,8 +18,9 @@ flowchart LR
   C -->|"a batch"| L["ledger, in the game service"]
 ```
 
-Add the [feature files and screen](./walls.md#core-packages-and-feature-folders). Register the
-workspace dependencies. Run `bun run walls --write`.
+A feature that needs other players, such as the market, carries the tag `online` in its
+`package.json`. [A completely offline game](./offline-game.md) starts the rest. After you add a
+feature, run `bun run walls --write` to add it to the [generated list](./walls.md#generated-lists).
 
 ## The shop, as a whole feature
 
@@ -28,7 +30,7 @@ agrees. The shop owns nothing, so the item is burnt and the gold is new.
 ### Its calls
 
 ```ts
-// solo/shop, in src/contract.ts. Its screen imports this, and none of the shop's other code
+// libs/shop-contract. The shop's screen imports this, and none of the shop's other code
 const offerSchema = z.object({ itemID: z.string(), base: z.string(), price: z.number() });
 
 export const contract = {
@@ -45,7 +47,7 @@ export const contract = {
 | --------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
 | `needs-yes`                       | The sale is unpaid and requires valid consent               | Shows the moves, and asks                  |
 | `done`                            | The item is burnt and the gold paid                         | Shows what moved                           |
-| `in-use`                          | A device may be fighting with the item                      | Says until when                            |
+| `in-use`                          | A device may be fighting with the item                      | Says until when, or to take it off         |
 | `refused`, such as `held`         | The [ledger's refusal](./ledger.md#what-the-ledger-answers) | Shows the shared sentence for that refusal |
 | `refused` with `over-daily-limit` | The shop has paid out its gold for the day                  | Says that it buys again after midnight UTC |
 | `not-wanted`                      | No such item, or a class that the shop has no price for     | Drops the item from the list               |
@@ -54,7 +56,7 @@ export const contract = {
 ### Its rules
 
 ```ts
-// solo/shop, in src/index.ts
+// modules/shop, in src/index.ts
 const prices: Readonly<Record<ItemClass, number>> = { 'body-armour': 15, sword: 20 };
 
 // one row for each item that a price was shown for. The row's ID is the item's
@@ -71,7 +73,6 @@ export const createShop = ({ ledger }: FeatureDeps): Feature<'shop', ShopRow, ty
     listOffers: async (player, { afterID }) =>
       buildOffers(await player.goods.listGear(afterID), prices, player.rows),
     sell: async (player, { itemID, yes }) => {
-      // The restore check below must precede this offer path, even on a signed retry.
       const previous = player.rows.read(itemID);
       if (yes === null && previous !== null) {
         const ask = buildSale(player.avatarID, itemID, previous.price);
@@ -116,39 +117,23 @@ function buildSale(avatarID: AvatarID, itemID: ItemID, price: number): Ask {
 - Keep the first confirmation price per avatar and item across tabs and price changes. Retry with
   the same yes. The ledger rechecks refusals and returns the recorded answer for a completed sale.
 
-After a restore, `game.db` can retain a completed sale whose offer is missing from the older
-`features.db`. Before pricing or retrying, recover the original completed batch or its result from
-the ledger for this shop, calling avatar and item key. Return the recorded result only to that
-avatar. A [repeat](./ledger.md#constraints) requires matching moves as well as the key. Never
-reconstruct a completed sale at today's price. If completion is uncertain, keep the sale pending.
-Only a confirmed absence of a completed batch allows the offer path above.
-
-Take the recovery mechanism through [core review](./walls.md#clear-a-core-change) before building
-the shop. The game's internal `readBatch` gives no feature access to sale receipts. Test a lost
-reply followed by an older features copy and a changed price. Expect the original result, one burn
-and one payment. Check that another avatar cannot retrieve the receipt.
+A restore can leave `game.db` with a completed sale whose offer is missing from an older
+`features.db`. The item is gone, so the shop answers `not-wanted`, and the page reads the player's
+goods again. The gold is there.
 
 ### Its screen
 
 - Save the first offer before asking for consent. If the player cancels, keep the saved price and
   request no signature. If a reply is lost, retry on the
   [shared schedule](#asking-for-a-yes-and-the-screens-side).
-- Before submitting, remember the unresolved item ID and terms for this avatar within its account or
-  offline save. Tabs with the same pending item use the same key. Keep the record in the retained
-  harness across 8a restarts. On reload, call `sell` with that ID and a null yes. When the saved
-  offer survives, rebuild the original batch from its price. The
-  [ledger checks the key before consent](./ledger.md#constraints), so an empty consent list can
-  recover a completed reply. A new burn still requires consent. Keep an unknown result pending.
-  Never infer success from a missing item. If the session expires, wait for the player to sign back
-  in to the same account. After restore refresh goods and reconcile outstanding offers before asking
-  again. Never replay a completed sale automatically.
-- On `done`, clear the pending sale and refresh goods. Otherwise require confirmation of the current
-  terms before any fresh attempt. Test cancellation, exhausted retries and reopening after both a
-  committed sale and a request that never arrived. Expect one payment even if a late request races
-  the retry.
+- When a reply is lost, or the page reloads, call `sell` with the same item ID and a null yes. The
+  saved price rebuilds the same batch, and the
+  [ledger checks the key before consent](./ledger.md#constraints), so a sale that went through
+  answers `done` again. One that didn't asks for a yes.
+- On `done`, read the player's goods again. Never infer a sale from a missing item.
 
 ```ts
-// apps/web/src/features/shop, in index.ts. The page is at /shop from the switch on
+// modules/game-client/src/shop
 export const screen: FeatureScreen = { title: 'Shop', Page: ShopPage };
 
 // in ShopPage. `shop` calls the feature for the avatar that is open
@@ -169,7 +154,7 @@ without one it says why it is off.
 ### A feature
 
 ```ts
-// solo/feature
+// modules/feature
 interface FeatureDeps {
   readonly ledger: FeatureLedger; // the ledger design's, bound to the feature's folder
   readonly clock: Clock;
@@ -205,33 +190,54 @@ interface ReportedAvatar<Row, ID extends string> {
 }
 ```
 
-A solo call reads its caller's rows and goods. A report handler gets the reported avatar's rows. Use
-the feature's ledger to move goods, read the feature's own holds and look up items by ID.
+A call reads its caller's rows and goods. A report handler gets the reported avatar's rows. Use the
+feature's ledger to move goods, read the feature's own holds and look up items by ID.
 
-### Shared rows online
+### Shared rows
 
-Add `shared: AvatarRows<Row>` to the caller and report contexts for online features only. Scope it
-to one feature across avatars, separate from private rows. Page by increasing ID until a page is
-empty. Commit a handler's updates with its report cursor.
+A feature tagged `online` gets `shared: AvatarRows<Row>` in its calls, its reports and its due rows.
+Shared rows belong to one feature across all avatars, apart from each avatar's own. The kit saves a
+handler's changes to them together with its place in the reports.
 
-Steps 35 and 37 can build against this contract independently. Specify listings in `trading.md`
-before step 34. In step 35, rebuild listings from open holds, including each hold's economy. Test
-one sale among 1,000 buyers and one winner between a purchase and a withdrawal.
+- A market lists its open listings from its holds, and keeps each one's economy with it.
+- A guild checks that the player may act and changes the members in one `update`.
 
-Define permissions in `guilds.md` before step 36. Reuse the interface for separate guild rows. Check
-authority and change the roster in one update. Test the roster after reopening, declining an
-invitation and transferring leadership. Check that the former leader loses authority.
+### Work at a set time
+
+A row can name a time at which its feature must act, such as when a listing runs out:
+
+```ts
+// modules/feature
+type SetTime = { readonly dueAtMs?: number }; // a last argument of `update`. Left out, the row has no time
+
+interface Feature<ID extends string, Row, Contract extends FeatureContract> {
+  // …the fields above
+  // the kit hands over each due row, and tries again on the next pass until its time is cleared
+  readonly onDue?: (id: string, row: Row, owner: DueAvatar<Row>) => Promise<void>;
+}
+interface DueAvatar<Row> {
+  readonly avatarID: AvatarID;
+  readonly rows: AvatarRows<Row>;
+}
+```
+
+- The kit has one loop for every feature, and starts it with its others. It takes the kit's `Clock`,
+  so a test moves time by hand.
+- The feature ends what ran out, such as by releasing the listing's hold, and then clears the time.
+  Doing it twice must be harmless.
+- A purchase checks the time too, in the call that sells. A slow or stopped loop can therefore never
+  sell a listing that has run out, and a restart catches up.
 
 ### The list and the link
 
 ```ts
-// solo/feature
+// modules/feature
 declare function listFeature<const ID extends string, Row, Contract extends FeatureContract>(
   folder: ID,
   create: (deps: FeatureDeps) => Feature<NoInfer<ID>, Row, Contract>,
 ): ListedFeature; // the generated list calls it for each folder
 
-// what the service's link and the offline page call
+// what the service and a completely offline game call
 interface FeatureCalls {
   readonly call: (player: Player, sent: FeatureCall) => Promise<FeatureCallAnswer>;
 }
@@ -257,20 +263,20 @@ the kit looks inside a `ListedFeature`.
 ### Rows
 
 ```ts
-// solo/feature. The rows of one feature and one avatar. Every call finishes at once
+// modules/feature. The rows of one feature and one avatar. Every call finishes at once
 interface AvatarRows<Row> {
   readonly read: (id: string) => Row | null;
   readonly list: (afterID: string | null) => ReadonlyArray<{ id: string; row: Row }>; // 500 at most, by ID
   // `change` gets the row as it is now. Null in means there is none, and null out removes it
-  readonly update: (id: string, change: (row: Row | null) => Row | null) => void;
+  readonly update: (id: string, change: (row: Row | null) => Row | null, at?: SetTime) => void;
   readonly updateAll: (change: (row: Row, id: string) => Row | null) => undefined; // in one transaction
 }
 ```
 
 ```sql
--- features.db, in libs/features-tables. Only the kit reads or writes it
+-- features.db. Only the kit reads or writes it
 CREATE TABLE feature_rows (feature TEXT NOT NULL, avatar_id TEXT NOT NULL, id TEXT NOT NULL,
-  row TEXT NOT NULL, PRIMARY KEY (feature, avatar_id, id)) STRICT;
+  row TEXT NOT NULL, due_at_ms INTEGER, PRIMARY KEY (feature, avatar_id, id)) STRICT;
 ```
 
 Only the kit writes SQL or migrations. Keep shared rows separate from every avatar's private rows,
@@ -279,7 +285,7 @@ even when their IDs match.
 ### Asking for a yes, and the screen's side
 
 ```ts
-// solo/feature. Each call that takes goods from its player ends with this
+// modules/feature. Each call that takes goods from its player ends with this
 declare function submitWithYes(
   ledger: FeatureLedger,
   ask: Ask,
@@ -291,7 +297,7 @@ type PayAnswer = LedgerAnswer | { readonly kind: 'needs-yes'; readonly ask: Ask 
 // libs/ledger-contract, beside the zod schemas of the ledger's Move and LedgerAnswer
 type Ask = Omit<Batch, 'consents'>; // the key and the moves, which the player is shown and signs
 
-// apps/web/src/shared
+// modules/game-client
 // Callback supplied by the host through ScreenContext
 type PayWithYes = <Answer extends { readonly kind: string }>(
   feature: string,
@@ -309,10 +315,8 @@ interface FeatureScreen {
 
 - `submitWithYes` answers `needs-yes` when `yes` is null, and when the ledger refuses with
   `no-consent`. It submits otherwise, and gives the ledger's answer.
-- During render, read the [host provider](./web-app.md#from-a-sample-to-a-saved-fight) with React's
-  `useContext`. Keep `ScreenContext` inside the shared screens. Each provider supplies a
-  `payWithYes` callback bound to its own signer. The click handler calls that callback without
-  reading context. Test both hosts together and check that each click reaches only its own signer.
+- During render, read `ScreenContext` with React's `useContext`. [The app](./web-app.md) mounts the
+  client with a `payWithYes` that is bound to its own signer.
 - `payWithYes` calls with null first. On `needs-yes`, it shows the player the moves, and asks
   [accounts](./accounts.md) to sign them for `feature`. It then calls again with the yes. Offline,
   it shows the same moves, and the signer agrees at once.
@@ -344,17 +348,14 @@ interface FeatureScreen {
 
 - An ID has 1 to 200 characters. A row has at most 16 KB of JSON.
 - Outside `onReport`, each `update` or `updateAll` is one saved transaction.
-- To change a row's shape, let `rowSchema` read the old shape and turn it into the new one, for as
-  long as [a kept save](./sqlite.md#constraints) may hold it. While saves are disposable, a
-  [wipe](./switch.md#wiping-saved-avatars) may be used in its place.
+- When you change a row's shape, [wipe](./switch.md#wiping-saved-avatars).
 - A row that `rowSchema` refuses makes the call or the report throw. The kit never drops it.
 
 **What a feature makes:**
 
 - `bun run walls --write` calls each `create` function with stand-ins, reads `faucetPerDay` and
-  `figures`, and writes the `faucets` list. The game service and the offline app's game worker start
-  with that list, as [`limits`](./services.md#starting-and-stopping), and load no feature's code.
-  The offline app's features worker loads the solo features.
+  `figures`, and writes the `faucets` list. The game starts with that list, as
+  [`limits`](./services.md#starting-and-stopping), and loads no feature's code.
 - A `create` function reads and writes nothing when it is called.
 
 **Faults:**
@@ -367,8 +368,8 @@ interface FeatureScreen {
 
 ## Remove a feature
 
-1. Delete the feature's folder, screens, adapters, tests and content. Remove any joint folder that
-   names it.
+1. Delete the feature's module, contract, screen, tests and content. Remove any module that joins it
+   to another.
 2. Remove the deleted packages from the manifests that register them. Refresh the lockfile with
    `bun install`.
 3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
@@ -396,24 +397,11 @@ the feature's row. A feature that holds items also releases each hold whose term
 | A row in an old shape                                               | It reads as the new one                                    |
 | A feature loops for ever on one report                              | Fights are paid, and an agent is told                      |
 | Remove the market with an open hold. Lose the first release reply   | The hold ends and the seller can use the item again        |
+| Buy a listing after its time, with the loop stopped                 | The sale is refused                                        |
+| Move the clock past a listing's time, then restart the service      | The listing ends once, and the seller can wear the item    |
 
 These must fail the type check: a feature that has another's ID, a call that its contract lacks, a
 figure under another feature's name, `listGear` on `ledger`, and an `onReport` that waits.
-
-## Build steps
-
-1. **Serve calls.** Write the kit's types, rows, router and `submitWithYes`, on a planted feature.
-   This comes with the folders and the walls, but for the ledger. Test the rows on SQLite in memory,
-   until `libs/features-tables` comes with
-   [the SQLite design's third step](./sqlite.md#build-steps).
-2. **Add the shop,** with [reports](./reports.md#build-steps), when the online game first pays for a
-   fight. Register its unrouted screen with the contract in step 8. Test it with stand-ins for the
-   open avatar and the yes, and give it no route in the live web app before
-   [the switch](./switch.md). Test the calls with a [test signer](./accounts.md). Give the shop an
-   example. Plant an endless loop in a copy of the shop.
-3. Run the same shop examples offline.
-4. **Add shared rows for listings.** Release holds of retired features and deleted avatars with the
-   first market listing.
 
 ## Designer's calls and assumptions
 
@@ -436,6 +424,4 @@ figure under another feature's name, `listGear` on `ledger`, and an `onReport` t
 
 ## Out of scope
 
-- Work at a set time, such as a listing that runs out.
-- Where the content of quests lives, which belongs to `content.md`, and the rest of the web app,
-  which belongs to `web-app.md`.
+- Which quests, crafts and trades the game has.

@@ -16,7 +16,7 @@ flowchart LR
   G -->|hands it the file| S["replay: one thread for each fight"]
 ```
 
-The completely offline game carries one file, the newest, inside the app.
+Each app carries the newest file, for a completely offline game.
 
 ## What a version covers
 
@@ -37,7 +37,7 @@ These sit outside it, so changing them makes no version:
 ### The rules file
 
 ```ts
-// simulation/rules: its index is what CI builds into one file
+// modules/rules: its index is what CI builds into one file
 
 const answer = rules.applyEntry(input, core, draft); // → RuleAnswer
 
@@ -57,13 +57,14 @@ interface Rules {
   ) => ReadonlyArray<RecordKey>;
   readonly completeDraft: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => EntryDraft;
   readonly applyEntry: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => RuleAnswer;
-  readonly createStage: (input: StageInput) => Stage;
-  // Only the workshop calls this method outside tests.
-  readonly buildFightSample: (input: FightSampleInput) => FightSample;
+  readonly createStage: (input: StageInput, options?: StageOptions) => Stage; // a listener, for the
+  // device's hit numbers and the workshop
+  // the encounter that a node or a content pool gives, so that the workshop can start any fight
+  readonly buildEncounter: (input: EncounterInput) => EncounterDefinition;
 
   // replay calls it once a closing entry is proved. An offline game calls it on the stated pay
   readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Drop>;
-  // rebuilds a settled stage, so a later detector can play it past the point where the player left
+  // rebuilds a settled stage, so that a tool can play it past the point where the player left
   readonly buildStageInput: (
     sources: Sources,
     place: StagePlace,
@@ -80,6 +81,7 @@ interface ApplyInput extends Omit<RuleContext, 'playStage'> {
 interface RollDropsInput extends Pick<StagePay, 'drops' | 'marks'> {
   readonly content: ContentDocument;
   readonly entryID: string; // the closing entry's. Each item's ID starts with it
+  readonly place: StagePlace; // so that content can make drops depend on it
   readonly stageKey: Uint8Array;
 }
 
@@ -88,14 +90,13 @@ type EntryDraft = Pick<Entry, 'body' | 'kind'>; // before completeDraft, a start
 
 The types that this file passes through are in [the avatar's rules](./avatar-rules.md#contracts),
 [the engine](./engine.md) and [the formats](./formats.md#contracts). `Drop` and how `rollDrops`
-works are in [the drops design](./drops.md). For publication checks, `buildFightSample` accepts
-difficulty 1 or 100.
+works are in [the drops design](./drops.md).
 
 ### The port that gives a version's functions
 
 ```ts
 // the device's half declares the port, because it is the caller
-// Adapters: read from the game and imported in a browser, built into an app, read from disk, and a fake
+// Adapters: read from the game and saved, in device-browser and device-desktop, and read from disk
 
 const rules = await rulesFiles.load(7); // → { kind: 'loaded', rules } or { kind: 'not-here' }
 
@@ -139,7 +140,7 @@ CREATE TABLE play_contents (version TEXT PRIMARY KEY, document TEXT NOT NULL) ST
 ```
 
 ```ts
-// modules/play. A release, a publish and the offline app all add a version through it, and nothing
+// libs/game-contract. A release, a publish and a completely offline game all add a version through it, and nothing
 // else does
 
 const answer = await game.addVersion({ checkedAgainst: 7, rulesFile: null, content });
@@ -167,11 +168,11 @@ interface BuiltRulesFile {
 ### The shared chains
 
 ```ts
-// simulation/rules/chains, outside the entry point that becomes the file. Inputs are written by
+// modules/rules/chains, outside the entry point that becomes the file. Inputs are written by
 // hand, and results are recorded from them
 
 interface SharedChain {
-  readonly name: string; // 'left-after-a-wave'
+  readonly name: string; // 'left-after-a-kill'
   readonly version: number; // the rules version to play under, which the results hold
   readonly content: ContentDocument;
   readonly facts: ReadonlyArray<RevealedNode>;
@@ -203,13 +204,13 @@ The author of a change never picks a number, and never edits a released file.
 2. On main, the release builds the file once. When its hash and `PLAY_FORMAT` are those of the live
    version, it stops here.
 3. It uploads the file and its results to the bucket, under the hash.
-4. It runs [the content check](./workshop.md#changing-a-number-in-the-content) on the live content
-   with the new file. A failure stops the release before anything is deployed.
+4. It runs [the content check](./workshop.md#changing-the-content) on the live content with the new
+   file. A failure stops the release before anything is deployed.
 5. Once the new services are up, it hands the file to `addVersion`. The game has the replay service
    play the shared chains with it, then saves the file and the row together. The version is now
    live.
 
-**The app number.** `simulation/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
+**The app number.** `modules/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
 app can't use the file, because a function of `Rules` changed or it needs more from its host. A test
 fails when those functions change and the number doesn't. The number never stops an older app from
 [sending what it played](./delivery.md#taking-a-request).
@@ -219,22 +220,19 @@ number, by the same steps. When the bad rule raised `PLAY_FORMAT`, the revert ra
 release never points a new number at an older file.
 
 **Publishing content** adds a version with the current file. A publish that gets `stale` prints the
-version that went live, and the owner pulls the content and publishes again. A release that gets
+version that went live, and its author pulls the content and publishes again. A release that gets
 `stale` starts again from its content check.
 
 ## How each side gets the functions
 
-- **In a browser,** the adapter [reads the file from the game](./delivery.md#what-the-device-reads)
+- **On a device,** the adapter [reads the file from the game](./delivery.md#what-the-device-reads)
   by its hash, checks the bytes against it, saves them and imports them. After that it needs no
   connection.
-- **In an app that can't download code,** the adapter answers from the versions built into that app.
-  The app's own build may rewrite the file for its engine, so CI plays the chains stored with each
-  version's file on that engine and compares the results.
 - **In the replay service,** a thread loads the file that came
   [with the fight](./service-calls.md#calls-between-services). The game service reads each file from
   `game.db`.
-- **In the offline game,** the page and the game's worker both import the one file that the app was
-  built with.
+- **Completely offline,** the device and the game's worker both read the files that `game.db` holds.
+  The app adds the newest one at each start.
 - **In the simulator and tests,** the adapter reads the file from disk.
 
 ## Constraints
@@ -244,8 +242,8 @@ version that went live, and the owner pulls the content and publishes again. A r
 - Changing the weapon's damage, life per level, an encounter roll or XP gives the file another hash.
   So does changing a drop's roll or the map. A test makes each change in a copy and checks it.
 - A function that plays a fight or builds its input is exported only by the hashed entry point, and
-  by `simulation/rules/workshop`, which a lint rule lets the workshop alone import. The XP rules are
-  hashed too, and other code may import them to show a level or add up XP.
+  by the packages that it is built from. The XP rules are hashed too, and other code may import them
+  to show a level or add up XP.
 - A stage opens, plays, closes and rolls its loot under one version. Every other entry made while it
   is open uses that version too, except a start.
 - A start always uses the newest version that is ready on the device. Over an open stage, the close
@@ -260,27 +258,20 @@ version that went live, and the owner pulls the content and publishes again. A r
 
 **The play format:**
 
-- `simulation/rules` holds `PLAY_FORMAT`, a whole number, and
-  [`KEEPS_AVATARS`](./switch.md#wiping-saved-avatars), which refuses a wipe once it is on. Raise
-  `PLAY_FORMAT` in each PR that changes what stored play means: a core's or a record's `shape`, an
-  entry, a hash or a roll.
+- `modules/rules` holds `PLAY_FORMAT`, a whole number. Raise it in each PR that changes what stored
+  play means: a core's or a record's `shape`, an entry, a hash or a roll.
 - A file reads its own `shape` alone.
-- **While `KEEPS_AVATARS` is false,** a raised number
-  [wipes every avatar](./switch.md#wiping-saved-avatars), online and in an offline save. Only a
-  version whose `play_format` is the game's own number takes play, so the wipe ends every older
-  version at once, and the release always adds one.
-- **With `KEEPS_AVATARS` true,** add no wipe. [Convert old saves](./offline-game.md#old-saves).
-  Block a raise until a separate [online migration proves delivery](./device-store.md#tests).
+- A raised number [wipes every avatar](./switch.md#wiping-saved-avatars), online and on every
+  device. Only a version whose `play_format` is the game's own number takes play, so the wipe ends
+  every older version at once, and the release always adds one.
 
-**The offline game:**
+**Completely offline:**
 
-- At each start, call `addVersion` with the newest rules file and content. Bundle only those. The
-  replay adapter answers `match` because CI has already replayed the chains.
-- Settle [a portable copy](./offline-game.md#a-portable-download) under the exporting rules and omit
-  the unfinished activity. Open the copy idle on the next build using only that build's rules file.
-- For [an update](./offline-game.md#an-offline-update), call `finishForUpdate` on the old build
-  before starting a fight, including after a restart. Finish the open fight and settle every entry.
-  Play the remaining time away on the new build.
+- At each start, the app calls `addVersion` with the rules file and the content that it was built
+  with. The stand-in for replay answers `match`, because CI has already played the chains.
+- Older versions stay beside the new one. After an update, the new build finishes an open fight with
+  the file that it started on, and starts the next on the newest.
+- A download leaves the rules files out, and a load ignores any it finds, because they are code.
 
 **The file:**
 
@@ -289,14 +280,14 @@ version that went live, and the owner pulls the content and publishes again. A r
 - It is built once. Nobody rebuilds a released file, because another Bun version gives other bytes.
 - It is at most 48,000 bytes after gzip compression.
 - It uses the language and built-ins of ES2022, and one thing from its host, `TextEncoder`. A type
-  check of `modules/simulation` with only the ES2022 library fails on anything newer.
+  check of the packages in the file, with only the ES2022 library, fails on anything newer.
 - It hashes with `@noble/hashes`, never with the host's `crypto`.
 - An unknown kind or a malformed body never makes it throw. `pickEntryRole` answers `other`,
   `collectFacts` and `collectReads` answer empty lists, and `completeDraft` returns the draft
   unchanged. `applyEntry` then refuses it as `malformed`.
 - Its functions take and give plain data that canonical JSON can hold, except for a stage key's
   bytes, the fact and record readers, and a `Stage` that the same file made.
-- `rollDrops` runs in the replay service, or in the game's worker offline. The device's online half
+- `rollDrops` runs in the replay service, or in the game's worker completely offline. The device
   never calls it, because it never has a key.
 
 **Keeping and retiring:**
@@ -312,57 +303,29 @@ version that went live, and the owner pulls the content and publishes again. A r
 
 ## What the shared chains prove
 
-For [step 6 of the rebuild](https://github.com/zgeoff/vers/issues/1921), build the rules file twice
-from the final commit and require matching SHA-256 hashes. Check the same file against the recording
-in every runtime below.
+CI builds the rules file twice and requires matching SHA-256 hashes. It checks the same file against
+the recording in every runtime below.
 
-| Where                                                       | When                                         |
-| ----------------------------------------------------------- | -------------------------------------------- |
-| Bun and a compiled executable that uses the replay module   | Every PR and release                         |
-| Chromium, Firefox and WebKit, inside a worker               | Every PR that changes the file or its inputs |
-| A bare engine with only `TextEncoder` added                 | Every PR that changes the file or its inputs |
-| Hermes 0.13.0 and the Hermes version pinned by React Native | Every PR that changes the file or its inputs |
+| Where                                                     | When                                         |
+| --------------------------------------------------------- | -------------------------------------------- |
+| Bun and a compiled executable that uses the replay module | Every PR and release                         |
+| Chromium, Firefox and WebKit, inside a worker             | Every PR that changes the file or its inputs |
+| A bare engine with only `TextEncoder` added               | Every PR that changes the file or its inputs |
 
 - The compiled executable passes the file's SHA-256 and byte-identical UTF-8 source to
-  `readReplayRules` and plays the 19 recorded chains through `createChainPlayer`.
-- The chains cover a win, a defeat after a kill in a wave that wasn't cleared, a stage left before
-  and after a cleared wave, a start over an open stage, a close under another version, a level
-  gained, lost progress, a first clear that opens a neighbour, and each refusal.
+  `readReplayRules` and plays every recorded chain through `createChainPlayer`.
+- The chains cover a win, a defeat after a kill, a stage left before and after a kill, a fight of
+  each kind of encounter, a start over an open stage, a close under another version, a level gained,
+  lost progress, a first clear that opens a neighbour, and each refusal.
 - In each runtime, compare the hash of 2,000 drops, the hash of 8,000 map nodes and the full
   workshop sample results with the recording.
 - For each version still taking entries, a new file starts from the last state that the old file's
   results recorded, and plays a start and a close. This check fails when a stored shape changed and
   its author forgot to raise `PLAY_FORMAT`. After a wipe, no older version takes entries.
+- Before an app runs fights on another JavaScript engine, add that engine to the table. Its fights
+  could otherwise replay differently on the server and pay nothing.
 - They don't prove that a rule is right. The unit tests and the reviewer of the changed results do
   that.
-
-## Build steps
-
-1. **Keep `modules/simulation` portable** from its first package: the ES2022 type check, the lint
-   rules and the places in the table above. Today's `@vers/item-gen` and `@vers/worldmap-core` use
-   `toSorted` and `isWellFormed`, which ES2022 lacks, so replace both as you move them in.
-2. **Build the file** from `simulation/rules`, after
-   [the avatar's rules](./avatar-rules.md#build-steps), and play the shared chains in every place.
-   Add `rollDrops`, `bun run rules:record`, `LOWEST_APP_NUMBER` at 1 with its test, and the port
-   with its contract tests, its disk adapter and its fake.
-3. **Hand the file to the replay service,** with [proving's first step](./proving.md#build-steps).
-   From rebuild step 8 onward, have CI start the compiled replay service at its sole normal entry
-   point on every PR and release. Send the step 6 file and all 19 recorded chains to the normal
-   [`playChains` handler](./service-calls.md#calls-between-services). Require the step 6 results.
-   When a chain result changes, require `playChains` to return `differs` with the chain name and
-   `addVersion` to return `chain-differs`. When replay answers `busy` or `stopped`, or a lost reply
-   gives the caller `unknown`, require `addVersion` to return `not-checked` and the game service to
-   retry.
-
-   Add `addVersion` and its tables. Until step 5, the game service has one version. The service adds
-   it from its own image at each start, with a `checkedAgainst` of null, as the offline app does.
-   After `not-checked`, it tries again with [the settler's waits](./services.md#constraints). Until
-   a version is there, `news.versions` is empty, and a delivery waits with `version-not-known-yet`.
-
-4. **Add the browser's adapter,** and the offline game's built-in file.
-5. **Store each release:** the bucket, the release's call and the days of a replaced version. Test
-   that play under the old version is paid after a release. The owner makes the bucket and its
-   secret.
 
 ## Decisions
 
@@ -370,29 +333,23 @@ in every runtime below.
   one stored file.
 - **The rules must run on any JavaScript engine,** because the game isn't bound to a browser.
 - **No file or contract reads an old shape** until the owner says that saved avatars matter.
-- **The offline game keeps the newest rules version alone.**
+- **An update keeps the old rules, never the old build.** The new build finishes the open fight.
 
 ## Designer's calls and assumptions
 
-- **Play under a replaced version counts for 3 days,** as today. An app that waits for a store's
-  review needs more days, and the number is one setting.
+- **Play under a replaced version counts for 3 days,** as today. The number is one setting.
 - **Content stays outside the file.** Publishing content then needs no build, and a content change
   is still a new version.
-- **The port returns functions, not bytes.** An app store may refuse downloaded code, and such an
-  app can still answer from built-in versions.
-- **`buildStageInput` is in the first file.** A released file never gains a function, and the
-  detector will need to play the first version's fights.
+- **The port returns functions, not bytes.** An app that can't load downloaded code can then answer
+  from versions built into it.
+- **`buildStageInput` is in the first file.** A released file never gains a function, and a later
+  detector would need to play the first version's fights.
 - **The game keeps each file in `game.db`,** so a version and its file are saved together, devices
   read it through the one public address, and offline needs no other source.
-- **An offline update waits for the open stage.** Without that, the new file would have to play a
-  stage that it can't read, or the player would lose the fight.
 - **Assumes** one file gives the same results everywhere. A 73 KB file with fights and XP matched
-  across Bun, a compiled binary and the workers of Chromium, Firefox and Playwright's WebKit. Step 2
-  checks drops and map nodes there too. If a place gives different results, find the operation that
-  causes them, ban it in the lint rule that guards the engine's arithmetic, and use another.
-- **Assumes** both Hermes runtimes match Bun after lowering the syntax and supplying the missing
-  built-ins. Run the [runtime checks](../../runbooks/rules-file.md) on the final commit and require
-  matching results before shipping an app on Hermes.
+  across Bun, a compiled binary and the workers of Chromium, Firefox and Playwright's WebKit. If a
+  place gives different results, find the operation that causes them, ban it in the lint rule that
+  guards the engine's arithmetic, and use another.
 
 ## Accepted risks
 
@@ -404,12 +361,11 @@ in every runtime below.
 
 ## Builder decides
 
-- The bucket's provider and address, and how CI gets its Hermes and bare engines.
+- The bucket's provider and address, and how CI gets its bare engine.
 - How the build finds the versions that still take entries.
 - The names of the CI jobs.
 
 ## Out of scope
 
-- How a reply names versions to the device, and how a device warns that its days are running out.
-- How the offline app holds back an update, and the service worker that saves the web app itself.
-- Moving play from an app that is too old to load a new file.
+- How a reply names versions to the device, which is in [delivery](./delivery.md#contracts).
+- The service worker that saves [the web app](./web-app.md#updates) itself.

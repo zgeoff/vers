@@ -57,6 +57,9 @@ metadata:
   an `INSERT … ON CONFLICT`, or a data-modifying CTE. One statement leaves no open transaction
   behind when a serverless process dies.
 - Open `db.transaction()` only for an invariant across several rows.
+- In a SQLite file, put the whole change in one
+  [`file.run`](../../../docs/design/avatar-chain/sqlite.md#opening-and-using-a-file), which never
+  waits.
 
 ## Third-party packages
 

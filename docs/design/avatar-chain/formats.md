@@ -1,8 +1,8 @@
 # The exact formats
 
 Use these formats for the entry, and for every hash, written ID, key and roll that the designs in
-this folder store or send. You need them to build `libs/canonical-json`, `libs/rolls`,
-`simulation/chain` and the rules, to reveal a node, to roll a drop, to craft and to sign a yes.
+this folder store or send. You need them to build `libs/canonical-json`, `modules/rolls`,
+`modules/chain` and the rules, to reveal a node, to roll a drop, to craft and to sign a yes.
 
 An avatar's play is a chain of entries. An **entry** is one link: a stage opened, or a stage closed.
 A **step** marks a moment inside a stage, and hangs from the entry that opened it. A **fact** is
@@ -43,7 +43,7 @@ type Json =
 ### The entry's envelope
 
 ```ts
-// simulation/chain owns the envelope. It knows no kind of entry
+// modules/chain owns the envelope. It knows no kind of entry
 
 const entry = buildEntry({ ...draft, previousID: lastEntryID, stated });
 // → { id: '9f2c…', kind: 'close-stage', role: 'closes', version: 7, result: '41ab…', … }
@@ -91,7 +91,7 @@ interface Step {
 ### The keys
 
 ```ts
-// libs/rolls. The keys service calls these on its newest root, and the offline game on the root in
+// modules/rolls. The keys service calls these on its newest root, and the offline game on the root in
 // its save. Each gives 32 bytes, and a key crosses between services as 64 hex characters
 
 deriveStageKey(root, avatarID, closingEntryID);
@@ -124,15 +124,15 @@ number-like keys first, in number order.
 | `Entry.result`       | `stated`       | `stated`, with one put for each key, sorted by the key's canonical JSON |
 | `Entry.facts[].hash` | `fact`         | The whole fact, its `kind` and `id` included                            |
 | `Step.id`            | `step`         | Every field except `id`                                                 |
-| `Step.result`        | `stage-state`  | `{ atMs, drops, end, life, rng, waves, xp }`                            |
+| `Step.result`        | `stage-state`  | `{ atMs, drops, end, groups, life, rng, xp }`                           |
 | A crafted item's ID  | `crafted-item` | `{ madeFrom }`, a list with the burnt item's ID                         |
 | A craft's `revision` | `item-content` | The content's [`items`](./items.md#what-the-content-says)               |
 
 In a stage's state, `rng` is [worked out from every sequence of rolls](./engine.md#constraints) as
 32 hex characters. `life` is a list with each avatar's, in order, in thousandths of a point. `drops`
-is [the stage's](./engine.md#the-stage), `waves` counts the cleared ones, and `end` is a
-`StageOutcome`'s. The engine's own bookkeeping stays out, so another engine can produce the same
-fields.
+is [the stage's](./engine.md#the-stage), `groups` counts the groups of enemies that have arrived,
+and `end` is a `StageOutcome`'s. The engine's own bookkeeping stays out, so another engine can
+produce the same fields.
 
 **Written IDs** join their parts with `:`.
 
@@ -168,12 +168,12 @@ info.
   because the RNG can't start from zeros.
 - The enemy pool is the one at `contentsRoll` modulo the number of pools, in the content's order.
 - A fight's seed is the key of the fight's rolls and the seed of `buildEncounter`. Each start
-  therefore rolls new waves.
+  therefore rolls new enemies.
 - [The effects design](./engine-effects.md#constraints) says what fills the parts of a fight's roll.
   Its source is always the fighter that rolls.
 - A fight's roll starts a sequence. Each later roll with the same message is that RNG's next draw.
 - The roll stream is `buildRollStream` with the domain `vers/roll-stream/position/v1`. It is in
-  `libs/rolls`, with the RNG that a fight's rolls use. [The drops design](./drops.md#constraints)
+  `modules/rolls`, with the RNG that a fight's rolls use. [The drops design](./drops.md#constraints)
   and [the items design](./items.md) say in what order a drop and a craft draw from it.
 - A node's difficulty is `getDifficulty`, raised to 1 where that gives 0. Enemies, XP and drops all
   use the raised number, as they do in today's `buildSimulationInput`.
@@ -187,9 +187,9 @@ For the fact
 - Avatar `avatar1` starts there for the first time. Its fight's seed is
   `6a4f12f57f350326fb569913988c2cfe`.
 - In that fight, the first enemy's bleeding rolls when the avatar's weapon hits it, from
-  `vers/fight-roll/v1|wave-0-enemy-0|weapon|bleeding|avatar-0|open`. The starting state is
-  `b3a22c56a17a3fbf624300da12d996d4`. The first three rolls from 0 to 999,999 are 909,651, 915,869
-  and 459,719.
+  `vers/fight-roll/v1|group-0-enemy-0|weapon|bleeding|avatar-0|open`. The starting state is
+  `9999348599abc9b2ef958abe0d5e8597`. The first three rolls from 0 to 999,999 are 987,081, 689,603
+  and 204,823.
 
 `{ 2: 'b', 10: 'a' }` is written `{"10":"a","2":"b"}`. Hashed as a `fact`, that gives
 `2b08b81d25891d6273a495f64bf07b63aea70afcb656f40b335d7bd35549f7c4`.
@@ -219,7 +219,7 @@ the sword, and 66, 54 and 74 for the craft.
 - An entry is at most 32 KiB as canonical JSON, with `stated` in it. Count UTF-8 bytes.
 - `buildEntry` sorts the facts and the puts. It throws on a repeated key and on an entry over the
   limit.
-- `libs/canonical-json` and `libs/rolls` import `@noble/hashes` alone. `simulation/chain` imports
+- `libs/canonical-json` and `modules/rolls` import `@noble/hashes` alone. `modules/chain` imports
   `libs/canonical-json` alone. The keys service can therefore make a key with no simulation code.
 - Refuse to hash a number that isn't a safe integer, an `undefined`, or a string that isn't
   well-formed Unicode.

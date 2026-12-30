@@ -1,8 +1,9 @@
-# Try content and play from the command line
+# Try content in the workshop
 
-The workshop is a small tool that plays fights with the game's own rules. The owner and agents use
-it to see what a number does before players meet it: play a build a thousand times, compare two on
-the same luck, and see why one fight was lost. It also publishes the content they settle on.
+The workshop plays fights with the game's own rules. The owner and agents use it to see what a
+number does before players meet it: play a build a thousand times, compare two on the same luck, and
+see why one fight was lost. It also publishes the content they settle on. A command line and a page
+sit on one core, and give the same answers.
 
 Use the workshop to find out whether content is any good. An agent uses [`bun verify`](./verify.md)
 to try what was built, and to break it. The test suite keeps what either one finds.
@@ -12,7 +13,10 @@ to try what was built, and to break it. The test suite keeps what either one fin
 ```mermaid
 flowchart LR
   O["owner or agent"] --> C["CLI, generated from the contract"]
-  C -->|a call in the same process| K["workshop core"]
+  O --> W["page on this computer"]
+  C -->|a call in the same process| K["modules/workshop"]
+  W --> K
+  K -->|save and read drafts| F["drafts-disk"]
   K --> R["rules and engine, from the working copy"]
   K -->|pull, check and publish| S["ContentStore port"]
   S --> D["game service, or game.db in memory"]
@@ -28,8 +32,12 @@ bun workshop fight compare --content-file content.json --second-content-file har
   --build '{"level":5}' --pool brawler-den --difficulty 1
 bun workshop fight explain --content-file content.json --build '{"level":5}' --pool brawler-den \
   --difficulty 1 --seed 1 --fight 417
+bun workshop fight sweep --content-file content.json --build '{"level":5}' --pool brawler-den \
+  --difficulty 1 --change '{"path":"encounter.archetypes.wolf.baseLife","from":10,"to":30,"steps":5}'
+bun workshop draft save --name harder-wolves --content-file content.json
 bun workshop content check --content-file content.json
 bun workshop content publish --content-file content.json
+bun workshop page # opens the page, from this checkout
 ```
 
 The CLI prints JSON, and a table with `--human`. The generator sets the exit codes: 0 for an answer,
@@ -41,7 +49,7 @@ bug.
 ### The procedures
 
 ```ts
-// apps/workshop, in its contract. The CLI's flags, help and exit codes all come from it
+// libs/workshop-contract. The CLI's flags, help and exit codes all come from it, and the page calls it
 
 const answer = await workshop.fight.play({ content, build, pool: 'brawler-den', difficulty: 1 });
 // → { ran: { … }, figures: { wonPercent: { value: 87.2, margin: 2.1 }, … }, lookAt: { lost: [4, 17, 23], … } }
@@ -51,6 +59,15 @@ interface Workshop {
     readonly play: (input: PlayInput) => PlayAnswer;
     readonly compare: (input: CompareInput) => CompareAnswer;
     readonly explain: (input: ExplainInput) => ExplainAnswer;
+    readonly sweep: (input: SweepInput) => SweepAnswer;
+  };
+  readonly draft: {
+    readonly list: () => ReadonlyArray<{ name: string; savedAtMs: number }>;
+    readonly read: (input: { readonly name: string }) => ContentDocument;
+    readonly save: (input: ContentInput & { readonly name: string }) => {
+      readonly savedAtMs: number;
+    };
+    readonly remove: (input: { readonly name: string }) => { readonly kind: 'removed' };
   };
   readonly content: {
     readonly pull: (input: { readonly version?: string }) => ContentDocument; // the live one by default
@@ -66,6 +83,7 @@ type ContentInput = { readonly content: ContentDocument };
 interface FightInput extends ContentInput {
   readonly build: WorkshopBuild;
   readonly pool: string; // the enemy pool's ID
+  readonly encounter?: 'arrivals' | 'waves'; // 'waves' by default
   readonly difficulty: number; // a whole number, 1 to 100
   readonly activity?: string; // whose policy sets the pay and the longest time. The first one by default
   readonly seed?: string; // '1' by default. The same seed gives the same luck
@@ -79,6 +97,16 @@ interface PlayInput extends FightInput {
 interface CompareInput extends PlayInput {
   readonly secondContent?: ContentDocument;
   readonly secondBuild?: WorkshopBuild;
+}
+
+// one number of the content or the build, over a range. The same luck at each value
+interface SweepInput extends PlayInput {
+  readonly change: {
+    readonly path: string; // 'encounter.archetypes.wolf.baseLife'. A list's member goes by its id or name
+    readonly from: number;
+    readonly to: number;
+    readonly steps: number; // 2 to 20 values, the two ends included
+  };
 }
 
 interface ExplainInput extends FightInput {
@@ -103,7 +131,7 @@ interface WorkshopBuild {
 ### The answers
 
 ```ts
-// apps/workshop, in its contract
+// libs/workshop-contract
 
 // in every fight answer: all that it takes to get the same answer again
 interface Ran {
@@ -162,13 +190,18 @@ interface CompareAnswer {
   readonly onlySecondWon: SomeFights;
 }
 
+interface SweepAnswer {
+  readonly ran: Ran;
+  readonly points: ReadonlyArray<{ readonly value: number; readonly figures: Figures }>; // in order
+}
+
 type SomeFights = { readonly count: number; readonly fights: ReadonlyArray<number> };
 
 interface ExplainAnswer {
   readonly ran: Ran;
   readonly end: 'death' | 'event-limit' | 'time-limit' | 'won';
   readonly seconds: number;
-  readonly waves: ReadonlyArray<{ clearedAtSeconds: number | null; lifeLeft: number }>;
+  readonly arrivals: ReadonlyArray<{ group: number; atSeconds: number; lifeLeft: number }>;
   readonly damage: ReadonlyArray<DamageDone<number>>;
   // the last of what the engine tells a listener, in points and seconds
   readonly moments: ReadonlyArray<ExplainedMoment>;
@@ -212,6 +245,8 @@ Each one is a typed error of its procedure, with a message that says what to cha
 | `ACTIVITY_UNKNOWN` | The content has activities, and not this one                                               | The IDs of the activities            |
 | `FIGHT_REFUSED`    | An enemy or the build has numbers that the engine can't play, such as life under one point | The reason                           |
 | `SIDES_EQUAL`      | `fight compare` got no second content or build                                             | None                                 |
+| `CHANGE_UNKNOWN`   | `fight sweep` got a path that isn't a number in the content or the build                   | The closest paths                    |
+| `DRAFT_UNKNOWN`    | No draft has that name                                                                     | The names of the drafts              |
 | `VERSION_UNKNOWN`  | `content pull` asked for a version that was never published                                | The live version                     |
 | `CONTENT_BROKEN`   | `content publish` found failures in its check                                              | The failures                         |
 | `CONTENT_STALE`    | Another content went live since the file was pulled. Pull again                            | The version it has, and the live one |
@@ -220,8 +255,8 @@ Each one is a typed error of its procedure, with a message that says what to cha
 ### The port and the wiring
 
 ```ts
-// modules/play, in its contract, because the game answers it. The CLI fills it with a client of the
-// game service, and a test with the game's own code on SQLite in memory
+// modules/workshop declares both ports. A small client of libs/game-contract in each app fills this one,
+// and a test fills it with the game's own code on SQLite in memory
 
 interface ContentStore {
   readonly readContent: (version: string | null) => Promise<ContentAnswer>; // null for the live one
@@ -247,9 +282,17 @@ interface LiveVersion {
   readonly contentVersion: string;
 }
 
-// apps/workshop: no server starts, and nothing listens
+// adapters/drafts-disk fills it, with one JSON file for each draft in a folder that Git ignores
+interface Drafts {
+  readonly list: () => Promise<ReadonlyArray<{ name: string; savedAtMs: number }>>;
+  readonly read: (name: string) => Promise<ContentDocument | null>;
+  readonly write: (name: string, content: ContentDocument) => Promise<void>;
+  readonly remove: (name: string) => Promise<void>;
+}
+
+// apps/workshop-cli: no server starts, and nothing listens
 // code holds the commit and its hashes, and loadRulesFile fetches a released file by its hash
-const router = createWorkshopRouter({ code, loadRulesFile, openContentStore });
+const router = createWorkshopRouter({ code, drafts, loadRulesFile, openContentStore });
 const client = createRouterClient(router);
 process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, io });
 ```
@@ -263,30 +306,24 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 
 **The packages:**
 
-- The CLI's contract, its core and its commands are in `apps/workshop`, because only an app may
-  import both the rules and an adapter. The port is in the game's `contract.ts`. The root `workshop`
-  script runs the CLI.
+- `modules/workshop` holds the core, and `libs/workshop-contract` the calls. `apps/workshop-cli` and
+  `apps/workshop-web` are two thin apps on top. Nothing in the game knows that the workshop exists.
 - The core has no fight logic, and none of the game's formulas or numbers. It calls the rules and
   the engine, and works out averages and margins.
-- The core reaches the content through `ContentStore` alone. It imports nothing from Bun or Node, so
-  a page could call it later. A test bundles it.
+- The core reaches the content through `ContentStore` and drafts through `Drafts`. It imports
+  nothing from Bun or Node, so that the page can run it.
 - The fight commands and `content show` need no service, account or secret.
 - `content pull` and `content check` call the game as [`operator`](./service-calls.md#constraints),
   with the key that agents have.
-- `content publish` reads and checks as `operator`, then makes its one write as `publisher`. That
-  caller has a key of its own, and can publish content and do nothing else. Its key is a 1Password
-  item in a vault that no service account can read, so each publish waits for the owner's tap. The
-  game refuses a publish from `operator`.
+- `content publish` calls it as `operator` too, so agents publish freely.
 - Every command comes from the contract, through `@zgeoff/orpc-cli`. Commit the CLI's snapshot, with
   the test that fails when it is stale.
 
 **What it plays:**
 
 - Fight commands play the rules in the working copy, so a changed rule shows before it is released.
-  They come from `simulation/rules/workshop`, an entry point that
-  [only the workshop may import](./rules-versions.md#constraints). It exports what `buildStageInput`
-  calls once it knows the pool and the difficulty, so both build a fight by the same code. It also
-  exports the engine's `createStage` with every effect, which takes a listener.
+  They use the general parts that `modules/rules` exports: `buildEncounter`, which `buildStageInput`
+  also calls, and `createStage` with a listener.
 - `content check` plays the rules in the working copy, released or not.
 - `content publish` runs the same check on the released file that players have, from any checkout,
   and writes only when it passes.
@@ -296,7 +333,7 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - Fight `n` of seed `s` uses the first 16 bytes of SHA-256 over `vers/workshop-fight/v1|<s>|<n>` as
   its fight's seed. Fight 417 is then the same in every command.
 - Both sides of a comparison play the same seeds. A change to an enemy's or a build's numbers keeps
-  the same waves. A change to wave counts, wave sizes or a pool's weights rolls other enemies, so
+  the same enemies. A change to how many enemies come or to a pool's weights rolls other ones, so
   its margins are usually wider.
 
 **What it says:**
@@ -316,7 +353,22 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - `ran.input`, given back through `--input-file` with the same content added, gives the same figures
   wherever `rulesHash` is the same.
 
-## Changing a number in the content
+## The page
+
+The page is for tuning by hand. It runs from the repo on this computer, and shows the same answers
+as the CLI.
+
+- Edit a draft's numbers in a form, and see the figures beside the live content's within a second or
+  two.
+- Pick a number and a range, and see each figure as a line over that range, with its margin.
+- Watch one fight play, and step through its moments.
+- Save, name, open and delete drafts. The CLI reads the same ones.
+- Publish, with the check's answer shown first.
+
+`apps/workshop-web` serves the page from a small local server that listens on this computer alone.
+Fights run in a worker in the page. The server fills the ports for drafts and content.
+
+## Changing the content
 
 None of this needs a release or a code change. A pulled file's `contentVersion` names the content
 that is live, even when `--version` gave it an older one's numbers. A publish can therefore undo a
@@ -327,15 +379,17 @@ change, and never overwrites one that the file's author didn't see.
 2. Change the number in the file, such as an enemy's life, and try it with the fight commands.
 3. Run `bun workshop content check --content-file content.json`. Within 10 seconds, it prints each
    pool's figures beside the live ones, every failure, and whether its rules are live.
-4. Run `bun workshop content publish --content-file content.json`. The owner approves it in
-   1Password. The command checks the file on what players have, makes it live under the next version
-   number and prints the number.
+4. Run `bun workshop content publish --content-file content.json`. The command checks the file on
+   what players have, makes it live under the next version number and prints the number.
 5. Reload the game, wait for the map to refresh, and start a fight yourself, because auto-retry
    keeps the old content. The status line then shows the number that the publish printed, such as
    "Content 8". When it shows the older one, stop that fight and start another.
 
-To undo a publish, pull the older version with `--version 7`, then publish that. When two publishes
-meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
+### Publishing
+
+The game and the workshop read one kind of content file, and content is apart from what tests
+record. To undo a publish, pull the older version with `--version 7`, then publish that. When two
+publishes meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
 
 **The check:**
 
@@ -350,8 +404,8 @@ meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
 
 ## Commands that stay out
 
-`bun holds` has [a contract and a CLI of its own](./proving.md#held-avatars), because no workshop
-command may touch a player.
+`bun holds` and `bun fights` are in [`apps/operator-cli`](./proving.md#held-avatars), because no
+workshop command may touch a player.
 
 ## Tests
 
@@ -363,42 +417,30 @@ command may touch a player.
   and lose the slowest one, and expect both `secondsToWin` and its change to read as slower.
 - Reach each refusal through the CLI, and check its exit code and its data.
 - Publish from a checkout ahead of the live version. Run the port's tests on the game's own code:
-  `replaced`, a publish from `operator` that is refused, and `stale` for a file pulled before
-  another publish and checked after it.
+  `replaced`, and `stale` for a file pulled before another publish and checked after it.
+- Sweep a wolf's life upwards, and expect `wonPercent` to fall. Expect each point to equal `play`
+  with that value. Save a draft from the page, and read it from the CLI.
 - Explain a fight that was lost, and add up what its moments say the avatar lost and recovered.
   Expect the life it had at the end.
 
-## Build steps
-
-1. **Add play, compare and explain** once [the rules file](./rules-versions.md#build-steps) plays a
-   fight. An agent can then see why a build lost, hit by hit. The step ends when a doubled life
-   shows as a clear difference, and one lost fight's hits add up.
-2. **Add pull, check and publish** once the game service pays for a fight. The step ends when a
-   changed number shows in the next fight, and a stale file is refused. The owner makes the
-   publisher's key.
-3. **Add crafts, items and quests** with the design of each. Add another command only when someone
-   needs it.
-
 ## Decisions
 
-- **The workshop is a thin contract, a core and a generated CLI,** built from the first ticket on.
+- **The workshop is a core with two apps on it,** a CLI and a page.
 - **Impossible builds are allowed, and so is a check on unreleased rules.**
-- **A publish checks on what players have, and waits for the owner's tap,** so no agent publishes
-  alone.
+- **A publish checks on what players have. Agents publish freely** while the owner is still playing
+  with it.
 
 ## Designer's calls and assumptions
 
 - **Every command but `content pull` takes whole content,** because an edited file has no version
   yet.
-- **The CLI calls the router in its own process, and a page can come later.** In a trial, the CLI
-  ran with no server, and a page in Chromium called the same router inside itself and over HTTP.
+- **Both apps call the router in their own process.** In a trial, the CLI ran with no server, and a
+  page in Chromium called the same router inside itself.
 - **A build starts halfway into its level.** At the start of the level, a defeat would cost nothing,
   and `xpPerHour` would flatter a build that loses.
 - **1,000 fights by default.** Near an even chance, the share won then has a margin of 3 points.
 - **A build's extra strength is stat lines,** as gear and passives are. The workshop can then try
   whatever an item can do to a fight, before the item exists.
-- **The publisher is a caller of its own.** Agents hold the operator's key, so a publish under it
-  would wait for nobody.
 
 ## Builder decides
 
@@ -406,4 +448,4 @@ command may touch a player.
 
 ## Out of scope
 
-- A page, stored drafts, hosting, sweeps of one number over a range, and plans for a whole run.
+- Hosting the page, and plans for a whole run.

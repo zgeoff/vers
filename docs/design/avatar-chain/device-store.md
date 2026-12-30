@@ -1,11 +1,12 @@
 # What the device saves
 
-The device's half saves everything it plays through one port, `PlayStore`. In a browser, the port
-saves to IndexedDB, in both the online game and the completely offline one. Find when each call is
-made in [The device's half](./device.md).
+The device's half saves everything it plays through one port, `PlayStore`. The port saves to
+IndexedDB in a browser, and to `play.db` in the desktop app, however the avatar plays. Find when
+each call is made in [The device's half](./device.md).
 
 The store holds play that the game hasn't stored yet, and what the device needs to go on. The game's
-own record of an avatar is in its SQLite files, which [an offline save holds too](./sqlite.md).
+own record of an avatar is in its SQLite files, which
+[a completely offline save holds too](./offline-game.md).
 
 ## Shape
 
@@ -28,7 +29,8 @@ flowchart LR
 [the avatar's rules](./avatar-rules.md).
 
 ```ts
-// modules/device. Adapters: IndexedDB in adapters/device-browser, and memory for the simulator
+// modules/device. Adapters: IndexedDB in adapters/device-browser, SQLite through adapters/sqlite-bun
+// on the desktop, and memory for the simulator
 
 await store.writeLinks({ avatarID, historyID, lastLinkID }, write); // → { kind: 'saved' }
 
@@ -259,13 +261,13 @@ landed therefore can't undo the reply.
 
 ## Constraints
 
-In 8a, use one device writer to record when the player leaves, returns and acknowledges a summary.
-The browser adapter reports visibility for the active avatar. Count only attached visible tabs. On
+One device writer records when the player leaves, returns and acknowledges a summary. The page
+[reports whether it is visible](./device.md#the-interface). Count only attached visible tabs. On
 reopening without a visibility signal, use the saved play point. For every unresolved close,
 including watched play, retain its ID, history, position in that history and delivery state through
 compaction. Keep the mapping needed to locate the stored prefix independently of removed links. IDs
 alone carry no order. Mark a close lost only when reconciliation explicitly discards its play. A
-missing reward never proves loss. Run the same tests in IndexedDB at 16.
+missing reward never proves loss.
 
 ```text
 last visible tab hides → save absence start
@@ -306,8 +308,8 @@ retained stored closes. Read paid amounts from the game.
 - Acknowledge a compacted close before payment, then restore and pay it. Verify that it stays out of
   the next summary and that the store drops its membership after payment.
 
-Include [summary membership](./web-app.md#returning-after-time-away) in the same write as each close
-during an absence. Preserve it through delivery and compaction until seen and resolved. Store
+Include [summary membership](./web-app.md#coming-back-after-time-away) in the same write as each
+close during an absence. Preserve it through delivery and compaction until seen and resolved. Store
 membership with the active save and clear it when that save is wiped. Test a crash on both sides of
 the write and a second opening before settlement.
 
@@ -331,30 +333,28 @@ the write and a second opening before settlement.
   avatar's marks, so a start with no connection can name them too.
 - The browser may clear the store and leave an offline save, or the reverse. The device then signs
   in again, and goes on from what the game holds.
-- The adapter is given the name of the database to open. The online game has one name, which differs
-  from the one that today's game uses. The offline game takes `playDatabase` from
-  [its save](./sqlite.md#the-offline-save), because a loaded save needs a fresh one.
+- The adapter is given the name of the database to open. A signed-in account has one name. A
+  completely offline game takes `playDatabase` from [its save](./offline-game.md#the-save), because
+  a loaded save needs a fresh one.
 
 ### Opening saved play
 
 - Keep `PLAY_FORMAT` with the stored play. Under the [writer lock](./device.md#the-ports), check
   that number before reading play. Resume a matching store. Never downgrade a newer one.
 - Apply [wipes](./switch.md#wiping-saved-avatars) in release order. Remove play only for a wipe due
-  since this store's saved format. Apply skipped wipes to
-  [the working copy](./offline-game.md#old-saves). Keep sign-in and one reset notice.
-- With `KEEPS_AVATARS` true, convert every surviving format without adding a wipe. Keep the chosen
-  avatar, histories, link positions, clocks, plan, open stage, steps and unsent play.
-- Commit the new number with the conversion or with the removal and notice in one transaction. On
-  failure, keep the old number and play. Retry before playing on the next start.
-- An [offline update](./offline-game.md#an-offline-update) keeps the same store. The old build
-  settles every entry first. The new build resumes the surviving plan. Only
-  [loading a portable copy](./offline-game.md#loading-the-copy) starts with a fresh store and idle
+  since this store's saved format. Keep sign-in and one reset notice.
+- Commit the new number with the removal and the notice in one transaction. On failure, keep the old
+  number and play. Retry before playing on the next start.
+- An update to the app keeps the store. The new build finishes an open fight
+  [under its own version](./rules-versions.md#constraints), and goes on with the plan. Only
+  [loading a download](./offline-game.md#download-and-load) starts with a fresh store and idle
   avatars.
 
 ## Tests
 
-One shared suite holds these promises, and every adapter passes it. It runs on memory in `bun test`,
-and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It covers:
+One shared suite holds these promises, and every adapter passes it. It runs on memory and on
+`sqlite-bun` in `bun test`, and on real IndexedDB in Playwright, in Chromium, Firefox and WebKit. It
+covers:
 
 - a throw after the first put, which undoes the whole write;
 - each answer of each write, with an old point, an ended history and a sign-out under way;
@@ -377,25 +377,10 @@ Open a populated store and check each case:
   continue the plan from the saved time.
 - Across a deliberate wipe, check that the store drops play, keeps sign-in and keeps one notice
   after a restart. Dismiss the notice and reopen. Check that it stays dismissed.
-- Across a conversion, resume the same avatar and history without a reset notice. Check the next
-  step, plan and clock. Retry delivery and check the game stores each link once. For an offline
-  update, check that the old build finishes the fight and the new build continues the plan once.
-- With `KEEPS_AVATARS` true, block an incompatible format change until a separate online migration
-  passes this test. Save an unsent close and the next open stage with steps under the previous
-  format. Reconnect within the version window. Verify that the game stores the original links,
-  replays them under their pinned rules and pays once. Finish the stage and continue from the
-  converted state under the new rules.
+- Across an update with new rules, resume the same avatar and history without a notice. Check that
+  the open fight ends under its old rules and pays once, and the next starts under the new ones.
 - Abort each change before commit, then restart. Check the original data and number before retrying.
   Kill the browser just after commit and check that the change runs only once.
-
-## Build steps
-
-1. Try [the ownership table](#which-write-owns-which-field) in throwaway code on real IndexedDB,
-   with replies, links and clock changes for two avatars in random orders. Correct this doc from
-   what it finds.
-2. Write the port, the memory adapter and the suite, with
-   [the device's first step](./device.md#build-steps).
-3. Write the IndexedDB adapter, with the step that runs the device in a browser.
 
 ## Designer's calls and assumptions
 
