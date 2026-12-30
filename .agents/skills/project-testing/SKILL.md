@@ -143,7 +143,7 @@ calls in one helper. A helper hides the values the test acts on.
 ## World-map scenes
 
 - Render a component in
-  [`components-three/`](../../../libs/game/worldmap-client/src/components-three/) through
+  [`components-three/`](../../../modules/game-client/src/map/components-three/) through
   `ReactThreeTestRenderer` from `@react-three/test-renderer`, fire events with
   `renderer.fireEvent(mesh, 'pointerEnter', …)`, and assert on store state.
 

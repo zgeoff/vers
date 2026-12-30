@@ -1,10 +1,10 @@
 import { mock } from 'bun:test';
-import * as worldClient from '@vers/worldmap-client';
+import * as worldClient from '@vers/game-client/map';
 
 export async function registerWorldmapSceneMock(): Promise<void> {
   // the real module is captured by this file's static import, ahead of this replacement:
   // re-importing it inside the factory would recurse into the mock itself
-  await mock.module('@vers/worldmap-client', () => ({
+  await mock.module('@vers/game-client/map', () => ({
     ...worldClient,
     Scene: () => <p data-testid="world-scene-stub">WORLDMAP_SCENE</p>,
   }));

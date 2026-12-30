@@ -94,7 +94,7 @@ Keep client state in Zustand, and the server cache in TanStack Query.
   factories, one per file, each named `create-<concern>-slice.ts`, where `<concern>` names the
   fields it holds. Make each factory return only its fields' initial values, never functions.
 - Add a second store only for a separate domain, such as the satellite registry beside the scene
-  state in `@vers/game-rendering`.
+  state in `@vers/game-client/rendering`.
 - Keep functions out of the store. Write state through one setter per file (`set-*.ts`,
   `toggle-*.ts`) that calls `setState`, so a worker or an engine callback can write outside React.
 - Call `setState` once per event. When an event changes several fields, write one setter for the

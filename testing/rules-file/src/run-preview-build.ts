@@ -46,7 +46,7 @@ export async function runPreviewBuild() {
     for (const path of Object.keys(result.metafile.inputs)) {
       assert.doesNotMatch(
         path,
-        /(?:apps|modules)\/workshop|libs\/game\/|modules\/(?:chain|effect-[^/]+|fight|item|rules|stats)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
+        /(?:apps|modules)\/workshop|libs\/game\/|modules\/(?:chain|effect-[^/]+|fight|game-client|item|rules|stats)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
       );
     }
   }

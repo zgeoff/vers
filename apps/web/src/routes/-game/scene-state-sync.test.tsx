@@ -7,7 +7,7 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { render, waitFor } from '@testing-library/react';
-import { getSceneState } from '@vers/game-rendering';
+import { getSceneState } from '@vers/game-client/rendering';
 import { SceneStateSync } from './scene-state-sync';
 
 test('it forwards the matched route branch staticData into the scene store', async () => {

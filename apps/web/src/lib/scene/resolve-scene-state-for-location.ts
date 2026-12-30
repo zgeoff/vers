@@ -1,6 +1,6 @@
 import type { AnyRouter, ParsedLocation } from '@tanstack/react-router';
-import { resolveSceneState } from '@vers/game-rendering';
-import type { SceneState } from '@vers/game-rendering';
+import { resolveSceneState } from '@vers/game-client/rendering';
+import type { SceneState } from '@vers/game-client/rendering';
 
 export function resolveSceneStateForLocation(
   router: AnyRouter,

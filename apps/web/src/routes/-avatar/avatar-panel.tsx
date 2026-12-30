@@ -1,5 +1,5 @@
 import { Tabs } from '@vers/design-system';
-import { useSatellite } from '@vers/game-rendering';
+import { useSatellite } from '@vers/game-client/rendering';
 import { css } from '@vers/styled-system/css';
 import type { ReactNode } from 'react';
 import { ScreenPanel } from '../../components/screen-panel';

@@ -2,7 +2,7 @@ import { createRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
-import { getSceneState } from '@vers/game-rendering';
+import { getSceneState } from '@vers/game-client/rendering';
 import { buildQueryClient } from './lib/query/build-query-client';
 import { subscribeToQueryBroadcast } from './lib/query/subscribe-to-query-broadcast';
 import { orpc } from './lib/rpc/orpc';

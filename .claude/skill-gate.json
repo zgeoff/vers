@@ -27,6 +27,7 @@
       "skills": ["verify"]
     },
     { "match": "libs/game/**", "skills": ["verify"] },
+    { "match": "modules/game-client/**", "skills": ["verify"] },
     { "match": "libs/service/**", "skills": ["verify"] },
     { "match": "patches/**", "skills": ["verify"] },
     { "match": "apps/web/src/test-utils/verify/**", "skills": ["verify"] },

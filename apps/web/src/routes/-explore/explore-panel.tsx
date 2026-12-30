@@ -1,4 +1,4 @@
-import { DevTools, NodeTooltip } from '@vers/worldmap-client';
+import { DevTools, NodeTooltip } from '@vers/game-client/map';
 import { SelectedNodeInfo } from './selected-node-info';
 
 export function ExplorePanel() {

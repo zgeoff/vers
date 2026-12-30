@@ -161,7 +161,6 @@
           "contracts/replay",
           "libs/core/email",
           "libs/data/db",
-          "libs/game/game-rendering",
           "libs/game/game-utils",
           "libs/game/idle-core",
           "libs/game/worldmap-core",
@@ -187,9 +186,9 @@
           "libs/data/db",
           "libs/game/idle-client",
           "libs/game/idle-core",
-          "libs/game/worldmap-client",
           "libs/game/worldmap-core",
           "libs/service/service-auth",
+          "modules/game-client",
           "testing/test-utils",
           "scripts",
           "services/email",
@@ -494,7 +493,7 @@
     {
       // react-three-fiber props aren't DOM attributes — same ignore list the
       // eslint config carried for the r3f renderer
-      "files": ["**/libs/game/worldmap-client/**/*.ts", "**/libs/game/worldmap-client/**/*.tsx"],
+      "files": ["modules/game-client/src/map/**/*.ts", "modules/game-client/src/map/**/*.tsx"],
       "rules": {
         "react/no-unknown-property": [
           "error",

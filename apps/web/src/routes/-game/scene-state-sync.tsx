@@ -1,5 +1,5 @@
 import { useMatches } from '@tanstack/react-router';
-import { setSceneState } from '@vers/game-rendering';
+import { setSceneState } from '@vers/game-client/rendering';
 import { useEffect, useRef } from 'react';
 
 export function SceneStateSync(): null {

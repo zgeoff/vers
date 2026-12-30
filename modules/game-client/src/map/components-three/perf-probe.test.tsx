@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { useRenderer } from '@vers/game-rendering';
+import { useRenderer } from '../../rendering';
 import { scatterBuildStats } from '../scatter-build-stats';
 import { useWorldmapStore } from '../state/use-worldmap-store';
 import { PerfProbe } from './perf-probe';

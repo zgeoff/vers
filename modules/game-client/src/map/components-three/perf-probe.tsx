@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
-import { useRenderer } from '@vers/game-rendering';
 import { useEffect, useRef } from 'react';
+import { useRenderer } from '../../rendering';
 import { scatterBuildStats } from '../scatter-build-stats';
 import { setPerfStats } from '../state/set-perf-stats';
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { render, screen } from '@testing-library/react';
-import { setSceneState } from '@vers/game-rendering';
+import { setSceneState } from '@vers/game-client/rendering';
 import { SceneRoot } from './scene-root';
 
 test('it renders the world scene for the worldmap scene key', async () => {

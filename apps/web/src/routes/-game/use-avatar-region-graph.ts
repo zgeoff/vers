@@ -7,7 +7,7 @@ import {
   setWorldRegion,
   useRegionKey,
   useViewport,
-} from '@vers/worldmap-client';
+} from '@vers/game-client/map';
 import type { RevealSource, Viewport } from '@vers/worldmap-core';
 import {
   buildRevealSources,

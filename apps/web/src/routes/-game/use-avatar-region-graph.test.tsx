@@ -2,14 +2,6 @@ import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import { createMockActivityData } from '@vers/contract-activity/test-utils';
 import {
-  setLastCompletedActivityID,
-  writeActivityStart,
-  writeQueuedCheckpoint,
-} from '@vers/idle-client';
-import { ActivityCheckpointType } from '@vers/idle-core';
-import { mockActivityService } from '@vers/mock-services/activity';
-import * as db from '@vers/mock-services/db';
-import {
   buildChunkAlignedViewport,
   buildViewportGraph,
   setViewport,
@@ -18,7 +10,15 @@ import {
   useSelectedNode,
   useViewport,
   useWorldGraph,
-} from '@vers/worldmap-client';
+} from '@vers/game-client/map';
+import {
+  setLastCompletedActivityID,
+  writeActivityStart,
+  writeQueuedCheckpoint,
+} from '@vers/idle-client';
+import { ActivityCheckpointType } from '@vers/idle-core';
+import { mockActivityService } from '@vers/mock-services/activity';
+import * as db from '@vers/mock-services/db';
 import { REVEAL_RADIUS, collectNodeEdges, toCellCoord, toNodeID } from '@vers/worldmap-core';
 import invariant from 'tiny-invariant';
 import { network } from '../../mocks/network';

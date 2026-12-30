@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { SatelliteHost } from '@vers/game-rendering';
+import { SatelliteHost } from '@vers/game-client/rendering';
 import { buildQueryClient } from '../../lib/query/build-query-client';
 import { AvatarPanel } from './avatar-panel';
 

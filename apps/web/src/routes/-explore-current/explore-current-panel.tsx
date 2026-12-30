@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, CheckboxField, Spinner, Text } from '@vers/design-system';
+import { useSelectedNode } from '@vers/game-client/map';
 import type { LiveRun, StartStatus } from '@vers/idle-client';
 import {
   setEngagedRun,
@@ -10,7 +11,6 @@ import {
   useWriterGeneration,
 } from '@vers/idle-client';
 import { ActivityFailureAction } from '@vers/idle-core';
-import { useSelectedNode } from '@vers/worldmap-client';
 import { ignoreRejection } from '@zgeoff/std';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { RunOutcomePanel } from '../-activity/run-outcome-panel';
