@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hashSchema } from './hash-schema';
+import { hashSchema } from '../hash-schema';
 
 export const stepSchema = z.strictObject({
   id: hashSchema,

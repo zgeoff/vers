@@ -1,0 +1,65 @@
+import { jsonSchema, planSchema, versionSchema } from '@vers/chain-contract';
+import { toListSchema } from '@vers/ledger-contract';
+import { z } from 'zod';
+
+const id = z.string().min(1);
+
+const closeSchema = z.strictObject({
+  entryID: id,
+  historyID: id,
+  position: z.int().nonnegative(),
+  absenceID: id.nullable(),
+  xp: z.int(),
+  kills: z.int().nonnegative(),
+  seen: z.boolean(),
+  state: z.enum(['unsent', 'stored', 'paid', 'lost']),
+});
+
+const absenceSchema = z.strictObject({ id, cutoffMs: z.int().nullable() });
+
+const summarySchema = z.strictObject({
+  absence: absenceSchema.nullable(),
+  generation: z.int().nonnegative(),
+  closes: toListSchema(z.array(closeSchema)),
+});
+
+const identitySchema = z.strictObject({
+  avatarID: id,
+  accountID: id,
+  name: id,
+  way: z.enum(['self-found', 'trade']),
+  mapSeed: z.int().nonnegative(),
+  historyID: id,
+  historyAfterID: id.nullable(),
+});
+
+const openStageSchema = z.strictObject({
+  entryID: id,
+  stageID: id.optional(),
+  version: versionSchema,
+});
+
+const playSchema = z.strictObject({
+  lastLinkID: id.nullable(),
+  tipEntryID: id.nullable(),
+  openStage: openStageSchema.nullable(),
+  core: jsonSchema,
+  plan: planSchema.nullable(),
+  playedUntilMs: z.int(),
+});
+
+const sentSchema = z.strictObject({
+  lastStoredID: id.nullable(),
+  planNumber: z.int().nonnegative(),
+  newsAtMs: z.int(),
+  endedBy: id.nullable(),
+});
+
+// each rules version decides the shape of the build, as it does the core's
+export const savedAvatarSchema = z.strictObject({
+  summary: summarySchema,
+  identity: identitySchema,
+  play: playSchema,
+  sent: sentSchema,
+  build: jsonSchema,
+});

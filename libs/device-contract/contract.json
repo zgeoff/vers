@@ -1,0 +1,1306 @@
+{
+  "info": { "title": "device-contract", "version": "1" },
+  "openapi": "3.2.0",
+  "paths": {
+    "/watch": {
+      "post": {
+        "operationId": "watch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "required": ["avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": { "const": "message" },
+                        "data": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "status" },
+                                "status": {
+                                  "type": "object",
+                                  "properties": {
+                                    "mustSignIn": { "type": "boolean" },
+                                    "doing": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "idle",
+                                                "other-tab-plays",
+                                                "playing",
+                                                "signed-out"
+                                              ]
+                                            }
+                                          },
+                                          "required": ["kind"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string", "const": "fight-starts" },
+                                            "atMs": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["kind", "atMs"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string", "const": "catching-up" },
+                                            "fromMs": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "atMs": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "toMs": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["kind", "fromMs", "atMs", "toMs"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string", "const": "stopped" },
+                                            "reason": {
+                                              "type": "string",
+                                              "enum": [
+                                                "another-avatar-is-playing",
+                                                "another-fight-is-open",
+                                                "build-differs",
+                                                "malformed",
+                                                "needs-connection",
+                                                "no-avatar-chosen",
+                                                "no-time-left",
+                                                "not-reachable",
+                                                "not-revealed",
+                                                "other-tab-plays",
+                                                "signed-out",
+                                                "stage-not-open",
+                                                "stage-not-over",
+                                                "stage-version-differs",
+                                                "unknown-activity",
+                                                "update-needed",
+                                                "waiting-for-server",
+                                                "cannot-save",
+                                                "step-differs"
+                                              ]
+                                            }
+                                          },
+                                          "required": ["kind", "reason"],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["mustSignIn", "doing"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["kind", "status"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": { "kind": { "type": "string", "const": "changed" } },
+                              "required": ["kind"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "frame" },
+                                "stageID": { "type": "string", "minLength": 1 },
+                                "frame": {
+                                  "type": "object",
+                                  "properties": {
+                                    "atMs": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "wave": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "waves": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "enemiesLeft": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "fighters": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "minLength": 1 },
+                                          "kind": { "type": "string", "minLength": 1 },
+                                          "level": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "lifeMilli": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "maxLifeMilli": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "next": {
+                                            "type": "object",
+                                            "properties": {
+                                              "skillID": { "type": "string", "minLength": 1 },
+                                              "progressPerMille": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              "readyAtMs": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  { "type": "null" }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "skillID",
+                                              "progressPerMille",
+                                              "readyAtMs"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "effects": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "id": { "type": "string", "minLength": 1 },
+                                                "wakesAtMs": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "minimum": -9007199254740991,
+                                                      "maximum": 9007199254740991
+                                                    },
+                                                    { "type": "null" }
+                                                  ]
+                                                }
+                                              },
+                                              "required": ["id", "wakesAtMs"],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "kind",
+                                          "level",
+                                          "lifeMilli",
+                                          "maxLifeMilli",
+                                          "next",
+                                          "effects"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "total": {
+                                      "type": "object",
+                                      "properties": {
+                                        "xp": {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "drops": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "enemy": { "type": "string", "minLength": 1 },
+                                              "count": {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              }
+                                            },
+                                            "required": ["enemy", "count"],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "figures": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "name": { "type": "string", "const": "fight/kills" },
+                                              "subject": { "type": "string" },
+                                              "amount": { "type": "number" }
+                                            },
+                                            "required": ["name", "subject", "amount"],
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "required": ["xp", "drops", "figures"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "atMs",
+                                    "wave",
+                                    "waves",
+                                    "enemiesLeft",
+                                    "fighters",
+                                    "total"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "hits": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "by": { "type": "string", "minLength": 1 },
+                                      "to": { "type": "string", "minLength": 1 },
+                                      "lostMilli": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["by", "to", "lostMilli"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["kind", "stageID", "frame", "hits"],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "id": { "type": "string" },
+                        "retry": { "type": "number" }
+                      },
+                      "required": ["event", "data"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": { "const": "close" },
+                        "data": {},
+                        "id": { "type": "string" },
+                        "retry": { "type": "number" }
+                      },
+                      "required": ["event"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "event": { "const": "error" },
+                        "data": {},
+                        "id": { "type": "string" },
+                        "retry": { "type": "number" }
+                      },
+                      "required": ["event"]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/listAvatars": {
+      "post": {
+        "operationId": "listAvatars",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "avatarID": { "type": "string", "minLength": 1 },
+                      "name": { "type": "string", "minLength": 1 },
+                      "way": { "type": "string", "enum": ["self-found", "trade"] },
+                      "level": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": ["avatarID", "name", "way", "level"],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readAvatar": {
+      "post": {
+        "operationId": "readAvatar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "required": ["avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "summary": {
+                          "type": "object",
+                          "properties": {
+                            "absence": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "minLength": 1 },
+                                    "cutoffMs": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["id", "cutoffMs"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "generation": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "closes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "entryID": { "type": "string", "minLength": 1 },
+                                  "historyID": { "type": "string", "minLength": 1 },
+                                  "position": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "absenceID": {
+                                    "anyOf": [
+                                      { "type": "string", "minLength": 1 },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "xp": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "kills": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "seen": { "type": "boolean" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["unsent", "stored", "paid", "lost"]
+                                  }
+                                },
+                                "required": [
+                                  "entryID",
+                                  "historyID",
+                                  "position",
+                                  "absenceID",
+                                  "xp",
+                                  "kills",
+                                  "seen",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["absence", "generation", "closes"],
+                          "additionalProperties": false
+                        },
+                        "identity": {
+                          "type": "object",
+                          "properties": {
+                            "avatarID": { "type": "string", "minLength": 1 },
+                            "accountID": { "type": "string", "minLength": 1 },
+                            "name": { "type": "string", "minLength": 1 },
+                            "way": { "type": "string", "enum": ["self-found", "trade"] },
+                            "mapSeed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "historyID": { "type": "string", "minLength": 1 },
+                            "historyAfterID": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            }
+                          },
+                          "required": [
+                            "avatarID",
+                            "accountID",
+                            "name",
+                            "way",
+                            "mapSeed",
+                            "historyID",
+                            "historyAfterID"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "play": {
+                          "type": "object",
+                          "properties": {
+                            "lastLinkID": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            },
+                            "tipEntryID": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            },
+                            "openStage": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "entryID": { "type": "string", "minLength": 1 },
+                                    "stageID": { "type": "string", "minLength": 1 },
+                                    "version": {
+                                      "type": "object",
+                                      "properties": {
+                                        "number": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "fileHash": { "type": "string", "minLength": 1 },
+                                        "contentVersion": { "type": "string", "minLength": 1 },
+                                        "lowestAppNumber": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        },
+                                        "goodForMs": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "number",
+                                        "fileHash",
+                                        "contentVersion",
+                                        "lowestAppNumber",
+                                        "goodForMs"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": ["entryID", "version"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "core": { "$ref": "#/components/schemas/__schema0" },
+                            "plan": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "number": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "afterDefeat": { "type": "string", "enum": ["retry", "stop"] },
+                                    "repeats": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string", "const": "start" },
+                                            "activityID": { "type": "string", "minLength": 1 },
+                                            "nodeID": { "type": "string", "minLength": 1 }
+                                          },
+                                          "required": ["kind", "activityID", "nodeID"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["number", "afterDefeat", "repeats"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "playedUntilMs": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "lastLinkID",
+                            "tipEntryID",
+                            "openStage",
+                            "core",
+                            "plan",
+                            "playedUntilMs"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "sent": {
+                          "type": "object",
+                          "properties": {
+                            "lastStoredID": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            },
+                            "planNumber": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "newsAtMs": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "endedBy": {
+                              "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["lastStoredID", "planNumber", "newsAtMs", "endedBy"],
+                          "additionalProperties": false
+                        },
+                        "build": { "$ref": "#/components/schemas/__schema0" }
+                      },
+                      "required": ["summary", "identity", "play", "sent", "build"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readMap": {
+      "post": {
+        "operationId": "readMap",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "required": ["avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "nodeID": { "type": "string", "minLength": 1 },
+                      "node": { "$ref": "#/components/schemas/__schema0" },
+                      "isCleared": { "type": "boolean" },
+                      "canStart": { "type": "boolean" }
+                    },
+                    "required": ["nodeID", "node", "isCleared", "canStart"],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readNotices": {
+      "post": {
+        "operationId": "readNotices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string", "minLength": 1 },
+                      "accountID": { "type": "string", "minLength": 1 },
+                      "avatarID": {
+                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                      },
+                      "reason": { "type": "string", "minLength": 1 },
+                      "lost": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "fights": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "playedMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["fights", "playedMs"],
+                            "additionalProperties": false
+                          },
+                          { "type": "null" }
+                        ]
+                      }
+                    },
+                    "required": ["id", "accountID", "avatarID", "reason", "lost"],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readUnsent": {
+      "post": {
+        "operationId": "readUnsent",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fights": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "playedMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["fights", "playedMs"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/setVisible": {
+      "post": {
+        "operationId": "setVisible",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "visible": { "type": "boolean" } },
+                "required": ["visible"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "OK", "content": {} } }
+      }
+    },
+    "/chooseAvatar": {
+      "post": {
+        "operationId": "chooseAvatar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "required": ["avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "chosen" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "refused" },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "another-avatar-is-playing",
+                            "another-fight-is-open",
+                            "build-differs",
+                            "malformed",
+                            "needs-connection",
+                            "no-avatar-chosen",
+                            "no-time-left",
+                            "not-reachable",
+                            "not-revealed",
+                            "other-tab-plays",
+                            "signed-out",
+                            "stage-not-open",
+                            "stage-not-over",
+                            "stage-version-differs",
+                            "unknown-activity",
+                            "update-needed",
+                            "waiting-for-server"
+                          ]
+                        }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/startStage": {
+      "post": {
+        "operationId": "startStage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatarID": { "type": "string", "minLength": 1 },
+                  "run": {
+                    "type": "object",
+                    "properties": {
+                      "kind": { "type": "string", "const": "start" },
+                      "activityID": { "type": "string", "minLength": 1 },
+                      "nodeID": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["kind", "activityID", "nodeID"],
+                    "additionalProperties": false
+                  },
+                  "leavesStageID": {
+                    "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                  }
+                },
+                "required": ["avatarID", "run", "leavesStageID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "written" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "refused" },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "another-avatar-is-playing",
+                            "another-fight-is-open",
+                            "build-differs",
+                            "malformed",
+                            "needs-connection",
+                            "no-avatar-chosen",
+                            "no-time-left",
+                            "not-reachable",
+                            "not-revealed",
+                            "other-tab-plays",
+                            "signed-out",
+                            "stage-not-open",
+                            "stage-not-over",
+                            "stage-version-differs",
+                            "unknown-activity",
+                            "update-needed",
+                            "waiting-for-server"
+                          ]
+                        }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "stopped" },
+                        "reason": { "type": "string", "const": "cannot-save" }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leaveStage": {
+      "post": {
+        "operationId": "leaveStage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatarID": { "type": "string", "minLength": 1 },
+                  "stageID": { "type": "string", "minLength": 1 }
+                },
+                "required": ["avatarID", "stageID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "written" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "refused" },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "another-avatar-is-playing",
+                            "another-fight-is-open",
+                            "build-differs",
+                            "malformed",
+                            "needs-connection",
+                            "no-avatar-chosen",
+                            "no-time-left",
+                            "not-reachable",
+                            "not-revealed",
+                            "other-tab-plays",
+                            "signed-out",
+                            "stage-not-open",
+                            "stage-not-over",
+                            "stage-version-differs",
+                            "unknown-activity",
+                            "update-needed",
+                            "waiting-for-server"
+                          ]
+                        }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "stopped" },
+                        "reason": { "type": "string", "const": "cannot-save" }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/setAfterDefeat": {
+      "post": {
+        "operationId": "setAfterDefeat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "afterDefeat": { "type": "string", "enum": ["retry", "stop"] } },
+                "required": ["afterDefeat"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "OK", "content": {} } }
+      }
+    },
+    "/signIn": {
+      "post": {
+        "operationId": "signIn",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "enum": ["signed-in", "later-sign-in-won"] }
+                      },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "stopped" },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "another-avatar-is-playing",
+                            "another-fight-is-open",
+                            "build-differs",
+                            "malformed",
+                            "needs-connection",
+                            "no-avatar-chosen",
+                            "no-time-left",
+                            "not-reachable",
+                            "not-revealed",
+                            "other-tab-plays",
+                            "signed-out",
+                            "stage-not-open",
+                            "stage-not-over",
+                            "stage-version-differs",
+                            "unknown-activity",
+                            "update-needed",
+                            "waiting-for-server",
+                            "cannot-save"
+                          ]
+                        }
+                      },
+                      "required": ["kind", "reason"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signOut": {
+      "post": {
+        "operationId": "signOut",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "unsentFights": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                },
+                "required": ["unsentFights"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": ["signed-out", "signed-in-since", "no-answer"]
+                        }
+                      },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "more-unsent" },
+                        "unsent": {
+                          "type": "object",
+                          "properties": {
+                            "fights": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "playedMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["fights", "playedMs"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["kind", "unsent"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sendAll": {
+      "post": {
+        "operationId": "sendAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["sent", "no-answer"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/askForNews": {
+      "post": {
+        "operationId": "askForNews",
+        "responses": { "200": { "description": "OK", "content": {} } }
+      }
+    },
+    "/acknowledgeCloses": {
+      "post": {
+        "operationId": "acknowledgeCloses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "avatarID": { "type": "string", "minLength": 1 },
+                  "displayedIDs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+                },
+                "required": ["avatarID", "displayedIDs"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["cannot-save", "ended", "moved", "saved"] }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dismissNotice": {
+      "post": {
+        "operationId": "dismissNotice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "noticeID": { "type": "string", "minLength": 1 } },
+                "required": ["noticeID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["cannot-save", "ended", "moved", "saved"] }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "__schema0": {
+        "anyOf": [
+          { "type": "string" },
+          { "type": "number" },
+          { "type": "boolean" },
+          { "type": "null" },
+          { "type": "array", "items": { "$ref": "#/components/schemas/__schema0" } },
+          {
+            "type": "object",
+            "propertyNames": { "type": "string" },
+            "additionalProperties": { "$ref": "#/components/schemas/__schema0" }
+          }
+        ]
+      }
+    }
+  }
+}
