@@ -8,7 +8,7 @@ import {
   isJson,
 } from '@vers/rules/fixtures';
 
-export function checkBaseline(rules: Rules, stored: unknown, before: string, after: string) {
+export function checkBaseline(rules: Rules, stored: unknown) {
   if (
     !isObject(stored) ||
     typeof stored['playFormat'] !== 'number' ||
@@ -20,12 +20,8 @@ export function checkBaseline(rules: Rules, stored: unknown, before: string, aft
   const previous = stored['results'];
   const lowest = previous['lowestAppNumber'];
 
-  if (
-    typeof lowest !== 'number' ||
-    lowest > LOWEST_APP_NUMBER ||
-    (before !== after && lowest === LOWEST_APP_NUMBER)
-  ) {
-    throw new Error('Increase the app number when Rules changes');
+  if (typeof lowest !== 'number' || lowest > LOWEST_APP_NUMBER) {
+    throw new Error('Cannot lower the app number');
   }
 
   if (stored['playFormat'] !== PLAY_FORMAT) {

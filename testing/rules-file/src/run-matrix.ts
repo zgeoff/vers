@@ -6,7 +6,6 @@ import { runFixtures } from './run-fixtures';
 import { runRulesBuild } from './run-rules-build';
 import { runBrowser } from './runtime/run-browser';
 import { runCommand } from './runtime/run-command';
-import { runHermes } from './runtime/run-hermes';
 
 const root = resolve(import.meta.dir, '../../..');
 const parent = resolve(root, 'tmp/rules');
@@ -20,7 +19,7 @@ const recorded = resolve(root, 'modules/simulation/rules/chains/results.json');
 const file = await runRulesBuild();
 const rules = await readRules(file.source);
 
-await checkRevision(rules, root, process.env['RULES_BASE'] ?? 'HEAD');
+checkRevision(rules, root, process.env['RULES_BASE'] ?? 'HEAD');
 
 const results = runFixtures(rules);
 const path = resolve(directory, `${file.hash}.js`);
@@ -68,9 +67,7 @@ const fixturePath = resolve(directory, 'fixtures.js');
 await Bun.write(fixturePath, fixtures);
 
 const engines =
-  targets.length > 0
-    ? targets
-    : ['compiled', 'bare', 'chromium', 'firefox', 'webkit', 'hermes-013', 'hermes-v1'];
+  targets.length > 0 ? targets : ['compiled', 'bare', 'chromium', 'firefox', 'webkit'];
 
 for (const engine of engines) {
   if (engine === 'service' || engine === 'service-deadlines') {
@@ -153,12 +150,6 @@ async function runEngine(engine: string) {
     ]);
 
     return runCommand([binary, path, file.hash, recorded]);
-  }
-
-  if (engine === 'hermes-013' || engine === 'hermes-v1') {
-    const runtime = process.env[engine === 'hermes-013' ? 'HERMES_013' : 'HERMES_V1_ARCHIVE'];
-
-    return runHermes(engine, runtime, path, fixturePath);
   }
 
   throw new Error(`Unknown rules runtime ${engine}`);

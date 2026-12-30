@@ -1,7 +1,7 @@
 import type { Clock } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
 import type { Tx } from '@vers/sqlite';
-import { createID, listAvatars, readAvatar } from './create-avatar';
+import { createID, readAvatar } from './create-avatar';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
 
@@ -256,9 +256,14 @@ export function openAvatar(
 }
 
 function replaceHistories(tx: Tx, player: Player, ports: Clock & Pick<GameParts, 'random'>) {
-  const played = listAvatars(tx, player)
-    .map((listed) => readAvatar(tx, player, listed.avatarID))
-    .filter((avatar) => avatar.history_id !== null);
+  const played = tx.all(
+    play
+      .selectFrom('play_avatars')
+      .select(['id', 'history_id', 'open_entry_id'])
+      .where('account_id', '=', player.accountID)
+      .where('deleted_at_ms', 'is', null)
+      .where('history_id', 'is not', null),
+  );
 
   if (played.some((avatar) => avatar.open_entry_id !== null)) {
     throw new Error('Expected an idle copy');
