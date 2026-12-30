@@ -183,7 +183,15 @@ test('it typechecks the page taking a device with the sign-in reply from the gam
     { cwd: ctx.root },
   );
 
-  expect(child.stdout.toString() + child.stderr.toString()).toMatch(
-    /^refused\.ts\(\d+,\d+\): error TS2339: Property 'signInNumber' does not exist on type 'Number'\.\n$/u,
-  );
+  const result = {
+    code: child.exitCode,
+    output: child.stdout.toString() + child.stderr.toString(),
+  };
+
+  expect(result).toStrictEqual({
+    code: 1,
+    output: expect.stringMatching(
+      /^refused\.ts\(\d+,\d+\): error TS2339: Property 'signInNumber' does not exist on type 'Number'\.\n$/u,
+    ),
+  });
 });
