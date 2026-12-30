@@ -1,3 +1,20 @@
+import type { ReadonlyDeep } from '@zgeoff/std';
+import type { z } from 'zod';
+import type { completionSchema } from './answers/completion-schema';
+import type { ledgerAnswerSchema } from './answers/ledger-answer-schema';
+import type { receiptSchema } from './answers/receipt-schema';
+import type { refusalSchema } from './answers/refusal-schema';
+import type { batchSchema } from './batch/batch-schema';
+import type { consentSchema } from './batch/consent-schema';
+import type { faucetSchema } from './batch/faucet-schema';
+import type { buildItemSchema } from './goods/build-item-schema';
+import type { countSchema } from './goods/count-schema';
+import type { goodsSchema } from './goods/goods-schema';
+import type { partySchema } from './goods/party-schema';
+import type { accountSchema } from './holdings/account-schema';
+import type { buildGearRowSchema } from './holdings/build-gear-row-schema';
+import type { holdSchema } from './holdings/hold-schema';
+
 export type Name = string;
 
 export type AccountID = string;
@@ -8,12 +25,12 @@ export type ItemID = string;
 
 export type ItemClass = Name;
 
+export type Economy = string;
+
 export interface Mark {
   readonly name: Name;
   readonly grantID: string;
 }
-
-export type Economy = string;
 
 export interface CountedContent {
   readonly name: Name;
@@ -22,138 +39,54 @@ export interface CountedContent {
   readonly most: number;
 }
 
-export type Party =
-  | { readonly kind: 'avatar'; readonly avatarID: AvatarID }
-  | { readonly kind: 'purse'; readonly economy: Economy; readonly id: string };
-
-export interface Batch {
-  readonly key: string;
-  readonly moves: ReadonlyArray<Move>;
-  readonly consents: ReadonlyArray<Consent>;
-}
-
-export type Move = Burn | Craft | Give | HoldGoods | Lend | Release | Sell;
-
-export interface Burn {
-  readonly kind: 'burn';
-  readonly from: Party;
-  readonly goods: Goods;
-}
-
-export interface Craft {
-  readonly kind: 'craft';
-  readonly by: AvatarID;
-  readonly itemID: ItemID;
-  readonly craft: Name;
-  readonly revision: string;
-}
-
-export interface Faucet {
-  readonly kind: 'faucet';
-  readonly reason: string;
-}
-
-export interface Give {
-  readonly kind: 'give';
-  readonly from: Faucet | Party;
-  readonly to: Party;
-  readonly goods: Goods;
-}
-
-export interface HoldGoods {
-  readonly kind: 'hold';
-  readonly holdID: string;
-  readonly owner: Party;
-  readonly itemID: ItemID;
-  readonly terms: ReadonlyArray<Term>;
-}
-
-export interface Lend {
-  readonly kind: 'lend';
-  readonly holdID: string;
-  readonly to: AvatarID | null;
-}
-
-export interface Release {
-  readonly kind: 'release';
-  readonly holdID: string;
-}
-
-export interface Sell {
-  readonly kind: 'sell';
-  readonly holdID: string;
-  readonly itemID: ItemID;
-  readonly to: AvatarID;
-  readonly price: Count;
-}
-
-export type Term = {
-  readonly to: 'anyone' | ReadonlyArray<AvatarID>;
-} & ({ readonly kind: 'lend' } | { readonly kind: 'sell'; readonly for: Count });
-
-export interface Count {
-  readonly name: Name;
-  readonly amount: number;
-}
-
-export interface Goods {
-  readonly items: ReadonlyArray<ItemID>;
-  readonly counts: ReadonlyArray<Count>;
-}
-
-export type LedgerAnswer =
-  | { readonly kind: 'done'; readonly moved: ReadonlyArray<Moved> }
-  | { readonly kind: 'in-use'; readonly untilMs: number }
-  | { readonly kind: 'refused'; readonly why: Refusal }
-  | { readonly kind: 'unknown' };
-
-export type Moved =
-  | {
-      readonly kind: 'item';
-      readonly itemID: ItemID;
-      readonly from: Party | null;
-      readonly to: Party | null;
-    }
-  | {
-      readonly kind: 'count';
-      readonly count: Count;
-      readonly from: Party | null;
-      readonly to: Party | null;
-    }
-  | { readonly kind: 'held' | 'released'; readonly holdID: string; readonly itemID: ItemID }
-  | {
-      readonly kind: 'lent' | 'returned';
-      readonly holdID: string;
-      readonly itemID: ItemID;
-      readonly avatarID: AvatarID;
-    };
-
-export interface Consent {
-  readonly by: AvatarID;
-  readonly untilMs: number;
-  readonly signature: string;
-}
+export type Account = ReadonlyDeep<z.output<typeof accountSchema>>;
 
 export type Ask = Omit<Batch, 'consents'>;
 
-export type Refusal =
-  | 'already-theirs'
-  | 'cannot-trade'
-  | 'craft-changed'
-  | 'held'
-  | 'hold-ended'
-  | 'id-used'
-  | 'key-used'
-  | 'lent'
-  | 'malformed'
-  | 'no-consent'
-  | 'no-such-craft'
-  | 'no-such-hold'
-  | 'no-such-party'
-  | 'no-such-thing'
-  | 'not-yours'
-  | 'other-economy'
-  | 'over-daily-limit'
-  | 'terms-differ'
-  | 'too-little'
-  | 'too-much';
+export type Batch = ReadonlyDeep<z.output<typeof batchSchema>>;
+
+export type Burn = Extract<Move, { kind: 'burn' }>;
+
+export type Completion = ReadonlyDeep<z.output<typeof completionSchema>>;
+
+export type Consent = ReadonlyDeep<z.output<typeof consentSchema>>;
+
+export type Count = ReadonlyDeep<z.output<typeof countSchema>>;
+
+export type Craft = Extract<Move, { kind: 'craft' }>;
+
+export type Faucet = ReadonlyDeep<z.output<typeof faucetSchema>>;
+
+export type GearRowOf<Stat extends string> = ReadonlyDeep<
+  z.output<ReturnType<typeof buildGearRowSchema<Stat>>>
+>;
+
+export type Give = Extract<Move, { kind: 'give' }>;
+
+export type Goods = ReadonlyDeep<z.output<typeof goodsSchema>>;
+
+export type HeldCount = Account['counts'][number];
+
+export type Hold = ReadonlyDeep<z.output<typeof holdSchema>>;
+
+export type HoldGoods = Extract<Move, { kind: 'hold' }>;
+
+export type ItemOf<Stat extends string> = ReadonlyDeep<
+  z.output<ReturnType<typeof buildItemSchema<Stat>>>
+>;
+
+export type LedgerAnswer = ReadonlyDeep<z.output<typeof ledgerAnswerSchema>>;
+
+export type Move = Batch['moves'][number];
+
+export type Moved = ReadonlyDeep<z.output<typeof receiptSchema>[number]>;
+
+export type Party = ReadonlyDeep<z.output<typeof partySchema>>;
+
+export type Refusal = z.output<typeof refusalSchema>;
+
+export type Release = Extract<Move, { kind: 'release' }>;
+
+export type Sell = Extract<Move, { kind: 'sell' }>;
+
+export type Term = Hold['terms'][number];

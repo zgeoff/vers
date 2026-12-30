@@ -26,13 +26,17 @@ function setupTest() {
   }));
 
   const dependencies = Object.fromEntries(
-    features.map((feature) => [`@vers/${feature.name}`, 'workspace:*']),
+    features.flatMap((feature) => [
+      [`@vers/${feature.name}`, 'workspace:*'],
+      [`@vers/${feature.name}-contract`, 'workspace:*'],
+    ]),
   );
 
   for (const feature of features) {
     const name = feature.name;
 
     write(`modules/${name}/package.json`, JSON.stringify({ name: `@vers/${name}` }));
+    write(`libs/${name}-contract/package.json`, JSON.stringify({ name: `@vers/${name}-contract` }));
     write(`apps/web/src/features/${name}/index.ts`, 'export const screen = {}');
   }
 
@@ -203,6 +207,8 @@ test('it removes only the feature and joint registration in a copy', async () =>
 
     expect(existsSync(join(copy, 'apps/web/src/features/counter/index.ts'))).toBe(false);
     expect(existsSync(join(copy, 'modules/counter-and-badge/package.json'))).toBe(false);
+    expect(existsSync(join(copy, 'libs/counter-contract/package.json'))).toBe(false);
+    expect(existsSync(join(copy, 'libs/badge-contract/package.json'))).toBe(true);
   });
 
   expect(result).toStrictEqual([]);

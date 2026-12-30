@@ -65,7 +65,6 @@ function setupTest(fault?: 'output' | 'no-reply' | 'refused') {
       openLedger: () => ({
         submit: unbuilt,
         readItems: unbuilt,
-        readPurse: unbuilt,
         listHolds: unbuilt,
         readHold: unbuilt,
       }),

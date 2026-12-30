@@ -1,5 +1,5 @@
 import type { Feature, FeatureDeps } from '@vers/feature';
-import { contract } from './contract';
+import { contract } from '@vers/shop-contract';
 import { createShopCalls } from './create-shop-calls';
 
 export function createShop(deps: FeatureDeps): Feature<'shop', { price: number }, typeof contract> {

@@ -79,7 +79,6 @@ function setupTest() {
     },
     readHold: unbuilt,
     listHolds: unbuilt,
-    readPurse: unbuilt,
     submit: (batch) => {
       batches.push(batch);
 

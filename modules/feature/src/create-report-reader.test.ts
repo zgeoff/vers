@@ -248,7 +248,6 @@ test('it delivers through the listed instance and drains an in-flight poll befor
       openLedger: () => ({
         submit: unbuilt,
         readItems: unbuilt,
-        readPurse: unbuilt,
         listHolds: unbuilt,
         readHold: unbuilt,
       }),

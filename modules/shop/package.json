@@ -4,17 +4,16 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./contract": "./src/contract.ts",
     "./examples": "./src/examples.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@orpc/contract": "catalog:",
     "@vers/feature": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
+    "@vers/shop-contract": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

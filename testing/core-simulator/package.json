@@ -20,7 +20,7 @@
     "@vers/play": "workspace:*",
     "@vers/replay": "workspace:*",
     "@vers/rules-file": "workspace:*",
-    "@vers/shop": "workspace:*",
+    "@vers/shop-contract": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/test-signer": "workspace:*",
     "jose": "catalog:",

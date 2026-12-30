@@ -1,3 +1,9 @@
+import {
+  accountSchema,
+  buildGearRowSchema,
+  buildItemSchema,
+  countSchema,
+} from '@vers/ledger-contract';
 import { z } from 'zod';
 
 const id = z.string();
@@ -92,33 +98,13 @@ const stat = z.enum(['bleeding/chance', 'bleeding/damage', 'fight/damage', 'figh
 const line = z.object({ stat, amount: number });
 const lines = z.array(line);
 
-const item = z.object({
-  id,
-  base: id,
-  baseLines: lines,
-  class: id,
-  affixes: z.array(z.object({ affix: id, roll: number, line })),
-  madeFrom: z.array(id),
+const reward = z.object({
+  entryID: id,
+  xp: number,
+  items: z.array(buildItemSchema(stat)),
+  counts: z.array(countSchema),
 });
 
-const owner = z.union([
-  z.object({ kind: z.literal('avatar'), avatarID: id }),
-  z.object({ kind: z.literal('purse'), economy: id, id }),
-]);
-
-const gear = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('free'), item }),
-  z.object({ kind: z.literal('held'), item, feature: id, holdID: id, lentTo: optionalID }),
-  z.object({
-    kind: z.literal('borrowed'),
-    item,
-    lentBy: z.object({ feature: id, holdID: id, owner }),
-  }),
-]);
-
-const count = z.object({ name: id, amount: number });
-const balance = count.extend({ grantID: id });
-const reward = z.object({ entryID: id, xp: number, items: z.array(item), counts: z.array(count) });
 const entry = z.object({ archetypeID: id, weight: number.min(1).max(2 ** 32) });
 const pool = z.object({ id, entries: z.tuple([entry], entry) });
 const drop = z.object({ name: id, chance: number.min(1).max(1_000_000), needs: optionalID });
@@ -243,12 +229,8 @@ export const gameReplies = {
     z.object({ kind: z.literal('restart') }),
   ]),
   readGoods: z.object({
-    account: z.object({
-      economy: id,
-      changeNumber: number,
-      counts: z.array(balance),
-    }),
-    gear: z.array(gear),
+    account: accountSchema,
+    gear: z.array(buildGearRowSchema(stat)),
   }),
   createAvatar: z.union([
     z.object({ kind: z.literal('created'), avatar }),

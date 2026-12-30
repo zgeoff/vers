@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button, Text } from '@vers/design-system';
 import type { Consent } from '@vers/ledger-contract';
-import { contract } from '@vers/shop/contract';
+import { contract } from '@vers/shop-contract';
 import { ignoreRejection } from '@zgeoff/std';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { P, isMatching } from 'ts-pattern';

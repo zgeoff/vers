@@ -1,4 +1,4 @@
-import { NoReplyError, unbuilt } from '@vers/caller';
+import { NoReplyError } from '@vers/caller';
 import type { SendPortCall } from './ports/types';
 import type { GamePeer } from './types';
 
@@ -32,7 +32,6 @@ function buildCalls(send: SendPortCall) {
         sendRead(send, 'openLedger', [feature, 'listHolds', afterID]),
       readItems: (itemIDs: ReadonlyArray<string>) =>
         sendRead(send, 'openLedger', [feature, 'readItems', itemIDs]),
-      readPurse: unbuilt,
     }),
     openAvatarLedger: (avatarID: string) => ({
       readAccount: () => sendRead(send, 'openAvatarLedger', [avatarID, 'readAccount']),

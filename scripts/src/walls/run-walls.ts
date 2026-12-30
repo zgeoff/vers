@@ -89,8 +89,10 @@ export async function runWalls(
         process.cwd(),
         target ?? '',
         { ...metadata, screens, retired },
-        async (_copy, run) => {
-          const filters = listTested(walls).map((path) => `--filter=./${path}`);
+        async (copy, run) => {
+          const filters = listTested(walls)
+            .filter((path) => existsSync(`${copy}/${path}`))
+            .map((path) => `--filter=./${path}`);
 
           for (const command of [
             ['scripts/src/bin/write-game-image.ts'],

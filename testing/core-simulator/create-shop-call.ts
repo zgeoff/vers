@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { APP_NUMBER } from '@vers/device';
-import { contract } from '@vers/shop/contract';
+import { contract } from '@vers/shop-contract';
 import { z } from 'zod';
 import { sendPlayerCall } from './src/send-player-call.ts';
 import type { startServices } from './start-services';

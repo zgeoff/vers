@@ -17,7 +17,7 @@ export const createLedger: (
   options: Options,
 ) => {
   transaction: (tx: Tx) => LedgerTransaction;
-  feature: (name: string) => Omit<FeatureLedger, 'readPurse'>;
+  feature: (name: string) => FeatureLedger;
   avatar: (id: string) => AvatarLedger;
   readCompletion: (feature: string, avatarID: string, key: string) => Promise<Completion>;
 } = createStorage;

@@ -60,6 +60,7 @@ export async function runRemoval(
 
   const folders = removed.flatMap((feature) => [
     `modules/${feature.name}/`,
+    `libs/${feature.name}-contract/`,
     `apps/web/src/features/${feature.name}/`,
   ]);
 
@@ -76,7 +77,9 @@ export async function runRemoval(
     }
   }
 
-  const packages = new Set(removed.map((feature) => `@vers/${feature.name}`));
+  const packages = new Set(
+    removed.flatMap((feature) => [`@vers/${feature.name}`, `@vers/${feature.name}-contract`]),
+  );
 
   for (const path of paths.filter((entry) => /^adapters\/[^/]+\/package\.json$/u.test(entry))) {
     const adapter = basename(dirname(path));

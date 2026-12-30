@@ -29,8 +29,7 @@ flowchart LR
 ## Contracts
 
 Features can burn, craft, give, hold one item for sale, release it or sell it. Only play can mint.
-Use avatar parties and capped faucets. The types are wider, with room for lending and purses. No
-code or storage exists for those: the ledger refuses an unsupported move, term or party as
+Use avatar parties and capped faucets. The ledger refuses any other move, term or party as
 `malformed` before any move takes effect.
 
 ### Sending a batch

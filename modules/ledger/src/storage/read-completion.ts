@@ -1,6 +1,6 @@
+import { movesSchema, receiptSchema } from '@vers/ledger-contract';
 import type { Tx } from '@vers/sqlite';
 import { findSigner } from '../decisions/decide-batch';
-import { receiptSchema, recordedMoves } from '../decisions/parse-batch';
 import type { Completion } from '../types';
 import { queries } from './queries';
 
@@ -17,7 +17,7 @@ export function readCompletion(tx: Tx, feature: string, avatarID: string, key: s
     return { kind: 'absent' };
   }
 
-  const moves = recordedMoves.safeParse(JSON.parse(row.moves));
+  const moves = movesSchema.safeParse(JSON.parse(row.moves));
 
   if (!moves.success) {
     return { kind: 'unknown' };

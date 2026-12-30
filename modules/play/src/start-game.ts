@@ -298,7 +298,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     {
       players,
       services: {
-        openLedger: (feature) => ({ ...ledger.feature(feature), readPurse: unbuilt }),
+        openLedger: ledger.feature,
         openAvatarLedger: ledger.avatar,
         readCompletion: ledger.readCompletion,
         readAccountID: (avatarID) => {

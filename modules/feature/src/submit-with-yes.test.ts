@@ -11,7 +11,6 @@ test.each([null, { by: 'a', signature: 'test', untilMs: 1 }])(
       {
         submit: () => Promise.resolve({ kind: 'refused', why: 'no-consent' }),
         readItems: unbuilt,
-        readPurse: unbuilt,
         listHolds: unbuilt,
         readHold: unbuilt,
       },
