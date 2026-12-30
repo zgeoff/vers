@@ -16,10 +16,9 @@ single ES module, its size in gzip bytes and the drop and map hashes. Look in th
 under `tmp/rules/` for `<hash>.js` and `<hash>.results.json`. The limit is 48,000 gzip bytes. Run
 `bun test testing/rules-file/src/run-rules-build.test.ts` to check two builds.
 
-Bun compares the whole run with
-[the recorded answers](../../modules/simulation/rules/chains/results.json). The other engines
-compare with Bun. Run `bun run rules:record` only to record an intended change. Review the inputs,
-refusals, fingerprints and final states together.
+Bun compares the whole run with [the recorded answers](../../modules/rules/chains/results.json). The
+other engines compare with Bun. Run `bun run rules:record` only to record an intended change. Review
+the inputs, refusals, fingerprints and final states together.
 
 - For `compiled`, compare the Bun test executable's results with the full recording. Require `match`
   for all 19 chains.
@@ -45,19 +44,19 @@ trailing newline, then retry. To test the disk adapter and the in-memory fake, r
 
 ## Inputs
 
-Use [the chain fixture](../../modules/simulation/chain/src/fixtures/build-chain.ts) for avatar
-`avatar1`, version 7, the opening tap, the revealed origin, its seed and contents roll 7. Check the
-original envelopes, fact, step and stage state against their hashes. Keep the fixture's 1,200 ms
-close in `stage-not-over` because the fight is still running then.
+Use [the chain fixture](../../modules/chain/src/fixtures/build-chain.ts) for avatar `avatar1`,
+version 7, the opening tap, the revealed origin, its seed and contents roll 7. Check the original
+envelopes, fact, step and stage state against their hashes. Keep the fixture's 1,200 ms close in
+`stage-not-over` because the fight is still running then.
 
 For `starter`, use the wolf from
-[the starting build test](../../modules/simulation/avatar/src/pick-build.test.ts) with one wave, 30
-life and 10 XP. The draft claims 7,200,000 ms with no last step. The linked replay sets `lastStepID`
-to the second step’s ID before closing. The actual fight takes 2,501 ms after the 5,000 ms start.
-Compare its two linked steps and the closing entry with the recording. Clearing the wolf's wave
-guarantees a sword. Derive the stage key from 32 bytes of `01`, `avatar1` and the closing entry's
-ID. Expect 2,000 `fight/damage`, 77,928 `bleeding/chance` from `jagged` at 558 and 6,036
-`fight/life` from `sturdy` at 559.
+[the starting build test](../../modules/avatar/src/pick-build.test.ts) with one wave, 30 life and 10
+XP. The draft claims 7,200,000 ms with no last step. The linked replay sets `lastStepID` to the
+second step’s ID before closing. The actual fight takes 2,501 ms after the 5,000 ms start. Compare
+its two linked steps and the closing entry with the recording. Clearing the wolf's wave guarantees a
+sword. Derive the stage key from 32 bytes of `01`, `avatar1` and the closing entry's ID. Expect
+2,000 `fight/damage`, 77,928 `bleeding/chance` from `jagged` at 558 and 6,036 `fight/life` from
+`sturdy` at 559.
 
 Check the [worked example](../design/avatar-chain/drops.md#worked-example) separately. For a closing
 ID of 64 lowercase a's, expect the key

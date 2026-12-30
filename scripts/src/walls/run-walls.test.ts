@@ -19,12 +19,7 @@ function setupTest() {
   };
 
   const walls = {
-    core: [
-      'modules/play',
-      'modules/solo/feature',
-      'modules/simulation/rules',
-      'modules/simulation/stats',
-    ],
+    core: ['modules/play', 'modules/feature', 'modules/rules', 'modules/stats'],
     old: [],
   };
 
@@ -36,8 +31,7 @@ function setupTest() {
   }
 
   for (const folder of [
-    'modules/online',
-    'modules/solo/feature/src/registration',
+    'modules/feature/src/registration',
     'apps/offline/src',
     'apps/web/src/features',
     'apps/web/src/shared',
@@ -68,14 +62,10 @@ function setupTest() {
 
 test('it plays a planted effect example and refuses an effect and stat that change nothing', async () => {
   const ctx = setupTest();
-  const folder = 'modules/simulation/effect-flame';
+  const folder = 'modules/effect-flame';
 
   mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
-
-  symlinkSync(
-    join(ctx.repo, 'modules/simulation/fight'),
-    join(ctx.root, 'node_modules/@vers/fight'),
-  );
+  symlinkSync(join(ctx.repo, 'modules/fight'), join(ctx.root, 'node_modules/@vers/fight'));
 
   ctx.write(
     `${folder}/package.json`,
@@ -109,17 +99,14 @@ test('it plays a planted effect example and refuses an effect and stat that chan
 
   const result = await ctx.run();
 
-  const manifest = readFileSync(join(ctx.root, 'modules/simulation/rules/package.json'), 'utf8');
+  const manifest = readFileSync(join(ctx.root, 'modules/rules/package.json'), 'utf8');
 
   expect(JSON.parse(manifest)).toStrictEqual({
     name: '@vers/rules',
     dependencies: { '@vers/effect-flame': 'workspace:*' },
   });
 
-  const list = readFileSync(
-    join(ctx.root, 'modules/simulation/rules/src/effects.generated.ts'),
-    'utf8',
-  );
+  const list = readFileSync(join(ctx.root, 'modules/rules/src/effects.generated.ts'), 'utf8');
 
   expect(list).toBe(
     "import { createFlame } from '@vers/effect-flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
@@ -132,24 +119,23 @@ test('it plays a planted effect example and refuses an effect and stat that chan
 
   expect(result).toStrictEqual({ code: 1, errors: `${unused.join('\n')}\n` });
 
-  ctx.write('modules/simulation/rules/package.json', '{"name":"@vers/rules","dependencies":{}}');
+  ctx.write('modules/rules/package.json', '{"name":"@vers/rules","dependencies":{}}');
 
   const missing = await ctx.run([]);
 
-  const stale =
-    'check 1 — modules/simulation/rules/package.json is stale. Run bun run walls --write.';
+  const stale = 'check 1 — modules/rules/package.json is stale. Run bun run walls --write.';
 
   expect(missing).toStrictEqual({ code: 1, errors: `${[stale, ...unused].join('\n')}\n` });
 
   ctx.write(
-    'modules/simulation/rules/package.json',
+    'modules/rules/package.json',
     '{"name":"@vers/rules","dependencies":{"@vers/effect-flame":"workspace:^"}}',
   );
 
   const wrong = await ctx.run([]);
 
   const refused =
-    'check 1 — Expected workspace:* effect dependencies in modules/simulation/rules/package.json';
+    'check 1 — Expected workspace:* effect dependencies in modules/rules/package.json';
 
   expect(wrong).toStrictEqual({ code: 1, errors: `${[refused, ...unused].join('\n')}\n` });
 });
@@ -168,14 +154,10 @@ test.each([
   }));
 
   mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
-
-  symlinkSync(
-    join(ctx.repo, 'modules/simulation/fight'),
-    join(ctx.root, 'node_modules/@vers/fight'),
-  );
+  symlinkSync(join(ctx.repo, 'modules/fight'), join(ctx.root, 'node_modules/@vers/fight'));
 
   for (const name of names.slice(0, lines.length)) {
-    const folder = `modules/simulation/effect-${name}`;
+    const folder = `modules/effect-${name}`;
 
     ctx.write(
       `${folder}/package.json`,

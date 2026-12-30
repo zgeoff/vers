@@ -1097,19 +1097,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/rolls": {
-      "name": "@vers/rolls",
-      "dependencies": {
-        "@noble/hashes": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "libs/save-tables": {
       "name": "@vers/save-tables",
       "dependencies": {
@@ -1230,17 +1217,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/sqlite": {
-      "name": "@vers/sqlite",
-      "dependencies": {
-        "@zgeoff/std": "catalog:",
-        "kysely": "catalog:",
-        "tiny-invariant": "catalog:",
-      },
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
     "libs/testing/qa-account": {
       "name": "@vers/qa-account",
       "version": "0.0.0",
@@ -1294,6 +1270,40 @@
         "typescript": "catalog:",
       },
     },
+    "modules/avatar": {
+      "name": "@vers/avatar",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
+        "@vers/fight": "workspace:*",
+        "@vers/item": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/rolls": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/chain": {
+      "name": "@vers/chain",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/device": {
       "name": "@vers/device",
       "dependencies": {
@@ -1304,6 +1314,81 @@
         "@vers/rules": "workspace:*",
       },
       "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/effect-bleeding": {
+      "name": "@vers/effect-bleeding",
+      "dependencies": {
+        "@vers/fight": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/feature": {
+      "name": "@vers/feature",
+      "dependencies": {
+        "@logtape/logtape": "catalog:",
+        "@opentelemetry/api": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@vers/canonical-json": "workspace:*",
+        "@vers/ledger": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/names": "workspace:*",
+        "@vers/play": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@orpc/contract": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/sqlite-test": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/fight": {
+      "name": "@vers/fight",
+      "dependencies": {
+        "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
+        "@vers/report": "workspace:*",
+        "@vers/rolls": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "tiny-invariant": "catalog:",
+        "ts-pattern": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/rig": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "fast-check": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/item": {
+      "name": "@vers/item",
+      "dependencies": {
+        "@vers/names": "workspace:*",
+        "@vers/rolls": "workspace:*",
+        "@vers/stats": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1318,7 +1403,7 @@
         "typescript": "catalog:",
       },
     },
-    "modules/ownership/ledger": {
+    "modules/ledger": {
       "name": "@vers/ledger",
       "dependencies": {
         "@opentelemetry/api": "catalog:",
@@ -1385,18 +1470,10 @@
         "typescript": "catalog:",
       },
     },
-    "modules/simulation/avatar": {
-      "name": "@vers/avatar",
+    "modules/rolls": {
+      "name": "@vers/rolls",
       "dependencies": {
-        "@vers/canonical-json": "workspace:*",
-        "@vers/chain": "workspace:*",
-        "@vers/fight": "workspace:*",
-        "@vers/item": "workspace:*",
-        "@vers/names": "workspace:*",
-        "@vers/report": "workspace:*",
-        "@vers/rolls": "workspace:*",
-        "@vers/stats": "workspace:*",
-        "zod": "catalog:",
+        "@noble/hashes": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1406,70 +1483,7 @@
         "typescript": "catalog:",
       },
     },
-    "modules/simulation/chain": {
-      "name": "@vers/chain",
-      "dependencies": {
-        "@vers/canonical-json": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/simulation/effect-bleeding": {
-      "name": "@vers/effect-bleeding",
-      "dependencies": {
-        "@vers/fight": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "tiny-invariant": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/simulation/fight": {
-      "name": "@vers/fight",
-      "dependencies": {
-        "@vers/canonical-json": "workspace:*",
-        "@vers/chain": "workspace:*",
-        "@vers/report": "workspace:*",
-        "@vers/rolls": "workspace:*",
-        "@vers/stats": "workspace:*",
-        "tiny-invariant": "catalog:",
-        "ts-pattern": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/rig": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "fast-check": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/simulation/item": {
-      "name": "@vers/item",
-      "dependencies": {
-        "@vers/names": "workspace:*",
-        "@vers/rolls": "workspace:*",
-        "@vers/stats": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/simulation/rules": {
+    "modules/rules": {
       "name": "@vers/rules",
       "dependencies": {
         "@vers/avatar": "workspace:*",
@@ -1490,38 +1504,7 @@
         "typescript": "catalog:",
       },
     },
-    "modules/simulation/stats": {
-      "name": "@vers/stats",
-      "devDependencies": {
-        "typescript": "catalog:",
-      },
-    },
-    "modules/solo/feature": {
-      "name": "@vers/feature",
-      "dependencies": {
-        "@logtape/logtape": "catalog:",
-        "@opentelemetry/api": "catalog:",
-        "@vers/caller": "workspace:*",
-        "@vers/canonical-json": "workspace:*",
-        "@vers/ledger": "workspace:*",
-        "@vers/ledger-contract": "workspace:*",
-        "@vers/names": "workspace:*",
-        "@vers/play": "workspace:*",
-        "@vers/report": "workspace:*",
-        "@vers/sqlite": "workspace:*",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@orpc/contract": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@vers/sqlite-test": "workspace:*",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "modules/solo/shop": {
+    "modules/shop": {
       "name": "@vers/shop",
       "dependencies": {
         "@orpc/contract": "catalog:",
@@ -1536,6 +1519,23 @@
         "@types/node": "catalog:",
         "@vers/caller": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "modules/sqlite": {
+      "name": "@vers/sqlite",
+      "dependencies": {
+        "@zgeoff/std": "catalog:",
+        "kysely": "catalog:",
+        "tiny-invariant": "catalog:",
+      },
+      "devDependencies": {
+        "typescript": "catalog:",
+      },
+    },
+    "modules/stats": {
+      "name": "@vers/stats",
+      "devDependencies": {
         "typescript": "catalog:",
       },
     },
@@ -3669,7 +3669,7 @@
 
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 
-    "@vers/avatar": ["@vers/avatar@workspace:modules/simulation/avatar"],
+    "@vers/avatar": ["@vers/avatar@workspace:modules/avatar"],
 
     "@vers/bugsink": ["@vers/bugsink@workspace:apps/bugsink"],
 
@@ -3677,7 +3677,7 @@
 
     "@vers/canonical-json": ["@vers/canonical-json@workspace:libs/canonical-json"],
 
-    "@vers/chain": ["@vers/chain@workspace:modules/simulation/chain"],
+    "@vers/chain": ["@vers/chain@workspace:modules/chain"],
 
     "@vers/client-test-utils": ["@vers/client-test-utils@workspace:testing/client-test-utils"],
 
@@ -3717,15 +3717,15 @@
 
     "@vers/device-disk": ["@vers/device-disk@workspace:adapters/device-disk"],
 
-    "@vers/effect-bleeding": ["@vers/effect-bleeding@workspace:modules/simulation/effect-bleeding"],
+    "@vers/effect-bleeding": ["@vers/effect-bleeding@workspace:modules/effect-bleeding"],
 
     "@vers/email": ["@vers/email@workspace:libs/core/email"],
 
-    "@vers/feature": ["@vers/feature@workspace:modules/solo/feature"],
+    "@vers/feature": ["@vers/feature@workspace:modules/feature"],
 
     "@vers/features-tables": ["@vers/features-tables@workspace:libs/features-tables"],
 
-    "@vers/fight": ["@vers/fight@workspace:modules/simulation/fight"],
+    "@vers/fight": ["@vers/fight@workspace:modules/fight"],
 
     "@vers/flags": ["@vers/flags@workspace:libs/core/flags"],
 
@@ -3743,7 +3743,7 @@
 
     "@vers/infra": ["@vers/infra@workspace:infra"],
 
-    "@vers/item": ["@vers/item@workspace:modules/simulation/item"],
+    "@vers/item": ["@vers/item@workspace:modules/item"],
 
     "@vers/item-gen": ["@vers/item-gen@workspace:libs/game/item-gen"],
 
@@ -3753,7 +3753,7 @@
 
     "@vers/keys-saved": ["@vers/keys-saved@workspace:adapters/keys-saved"],
 
-    "@vers/ledger": ["@vers/ledger@workspace:modules/ownership/ledger"],
+    "@vers/ledger": ["@vers/ledger@workspace:modules/ledger"],
 
     "@vers/ledger-checks": ["@vers/ledger-checks@workspace:testing/ledger-checks"],
 
@@ -3793,9 +3793,9 @@
 
     "@vers/roll-crypto": ["@vers/roll-crypto@workspace:libs/game/roll-crypto"],
 
-    "@vers/rolls": ["@vers/rolls@workspace:libs/rolls"],
+    "@vers/rolls": ["@vers/rolls@workspace:modules/rolls"],
 
-    "@vers/rules": ["@vers/rules@workspace:modules/simulation/rules"],
+    "@vers/rules": ["@vers/rules@workspace:modules/rules"],
 
     "@vers/rules-file": ["@vers/rules-file@workspace:testing/rules-file"],
 
@@ -3837,13 +3837,13 @@
 
     "@vers/service-verification": ["@vers/service-verification@workspace:services/verification"],
 
-    "@vers/shop": ["@vers/shop@workspace:modules/solo/shop"],
+    "@vers/shop": ["@vers/shop@workspace:modules/shop"],
 
     "@vers/signer-yes": ["@vers/signer-yes@workspace:adapters/signer-yes"],
 
     "@vers/sim-registry": ["@vers/sim-registry@workspace:libs/data/sim-registry"],
 
-    "@vers/sqlite": ["@vers/sqlite@workspace:libs/sqlite"],
+    "@vers/sqlite": ["@vers/sqlite@workspace:modules/sqlite"],
 
     "@vers/sqlite-browser": ["@vers/sqlite-browser@workspace:adapters/sqlite-browser"],
 
@@ -3851,7 +3851,7 @@
 
     "@vers/sqlite-test": ["@vers/sqlite-test@workspace:testing/sqlite-test"],
 
-    "@vers/stats": ["@vers/stats@workspace:modules/simulation/stats"],
+    "@vers/stats": ["@vers/stats@workspace:modules/stats"],
 
     "@vers/styled-system": ["@vers/styled-system@workspace:libs/design/styled-system"],
 

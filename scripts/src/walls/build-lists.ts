@@ -9,13 +9,13 @@ interface Lists {
   faucets: Record<string, unknown>;
 }
 
-export const statListPath = 'modules/simulation/stats/src/names.generated.ts';
-export const effectListPath = 'modules/simulation/rules/src/effects.generated.ts';
+export const statListPath = 'modules/stats/src/names.generated.ts';
+export const effectListPath = 'modules/rules/src/effects.generated.ts';
 
 export function buildLists(data: Lists) {
-  const solo = data.features.filter((folder) => folder.area === 'solo');
-  const online = data.features.filter((folder) => folder.area === 'online');
-  const effects = data.features.filter((folder) => folder.area === 'simulation');
+  const solo = data.features.filter((folder) => folder.kind === 'solo');
+  const online = data.features.filter((folder) => folder.kind === 'online');
+  const effects = data.features.filter((folder) => folder.kind === 'effect');
   const soloLine = `export const soloFeatures = [${calls(solo).join(', ')}] as const`;
   const all = [...solo, ...online];
 
@@ -43,12 +43,12 @@ export function buildLists(data: Lists) {
       '...soloFeatures',
       ...calls(online),
     ].join(', ')}] as const\n`,
-    'modules/solo/feature/src/registration/retired.generated.ts': `export const retired = ${JSON.stringify(data.retired)} as const\n`,
+    'modules/feature/src/registration/retired.generated.ts': `export const retired = ${JSON.stringify(data.retired)} as const\n`,
     'apps/offline/src/features.generated.ts': `${features(solo)}\n`,
     'apps/offline/src/faucets.generated.ts': limits,
     'services/game/src/faucets.generated.ts': limits,
     [statListPath]: buildStatList(stats),
-    'modules/simulation/stats/src/stat-names.generated.ts': `export const statNames = ${JSON.stringify(listStats(stats))} as const\n`,
+    'modules/stats/src/stat-names.generated.ts': `export const statNames = ${JSON.stringify(listStats(stats))} as const\n`,
     'libs/report/src/names.generated.ts': `export type FigureName = ${figures
       .toSorted()
       .map((name) => JSON.stringify(name))

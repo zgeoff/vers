@@ -18,8 +18,8 @@ flowchart LR
   C -->|"a batch"| L["ledger, in the game service"]
 ```
 
-Tag a feature `online` in its `package.json` when it needs other players, as the market does.
-[A completely offline game](./offline-game.md) starts only untagged features. After you add a
+Add `"tags": ["online"]` to a feature's `package.json` when it needs other players, as the market
+does. [A completely offline game](./offline-game.md) starts only untagged features. After you add a
 feature, run `bun run walls --write` to add it to the [generated list](./walls.md#generated-lists).
 
 ## The shop, as a whole feature

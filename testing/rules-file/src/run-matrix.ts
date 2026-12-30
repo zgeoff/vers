@@ -14,7 +14,7 @@ await mkdir(parent, { recursive: true });
 
 const directory = await mkdtemp(resolve(parent, 'run-'));
 
-const recorded = resolve(root, 'modules/simulation/rules/chains/results.json');
+const recorded = resolve(root, 'modules/rules/chains/results.json');
 
 const file = await runRulesBuild();
 const rules = await readRules(file.source);

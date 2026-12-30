@@ -9,7 +9,7 @@ export interface PublicType {
 
 export interface FeatureFolder {
   readonly name: string;
-  readonly area: string;
+  readonly kind: 'effect' | 'online' | 'solo';
   readonly exports: number;
   readonly figures: Array<string>;
   readonly stats: Array<string>;

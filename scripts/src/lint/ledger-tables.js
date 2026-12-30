@@ -4,7 +4,7 @@ const ledgerTables = {
     const path = context.physicalFilename;
     if (
       /\.(?:test|spec)\.[jt]sx?$/u.test(path) ||
-      /\/(?:modules\/ownership|libs\/game-tables)\//u.test(path)
+      /\/(?:modules\/ledger|libs\/game-tables)\//u.test(path)
     ) {
       return {};
     }

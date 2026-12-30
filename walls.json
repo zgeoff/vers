@@ -1,12 +1,20 @@
 {
   "core": [
-    "modules/simulation/avatar",
-    "modules/simulation/chain",
-    "modules/simulation/fight",
-    "modules/simulation/item",
-    "modules/simulation/rules",
-    "modules/simulation/stats",
-    "modules/solo/feature"
+    "modules/accounts",
+    "modules/avatar",
+    "modules/chain",
+    "modules/device",
+    "modules/feature",
+    "modules/fight",
+    "modules/item",
+    "modules/keys",
+    "modules/ledger",
+    "modules/play",
+    "modules/replay",
+    "modules/rolls",
+    "modules/rules",
+    "modules/sqlite",
+    "modules/stats"
   ],
   "old": [
     "contracts",

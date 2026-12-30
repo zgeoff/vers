@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { runRulesBuild } from '../rules/run-rules-build';
 
 const root = resolve(import.meta.dir, '../../..');
-const chains = resolve(root, 'modules/simulation/rules/chains');
+const chains = resolve(root, 'modules/rules/chains');
 
 const file = await runRulesBuild();
 

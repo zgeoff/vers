@@ -3,10 +3,10 @@ import { buildLists } from './build-lists';
 import { readEffectRegistration } from './read-effect-registration';
 
 function setupTest() {
-  const rules = 'modules/simulation/rules/package.json';
-  const stats = 'modules/simulation/stats/src/names.generated.ts';
-  const list = 'modules/simulation/rules/src/effects.generated.ts';
-  const folder = 'modules/simulation/effect-flame';
+  const rules = 'modules/rules/package.json';
+  const stats = 'modules/stats/src/names.generated.ts';
+  const list = 'modules/rules/src/effects.generated.ts';
+  const folder = 'modules/effect-flame';
   const entry = `${folder}/src/index.ts`;
   const pkg = `${folder}/package.json`;
 
@@ -42,7 +42,7 @@ test('it generates the same stat names for item readers and StatName', () => {
   expect(names?.[1]).toContain('export const statNames');
 
   expect(names?.[1].match(/"[^"]+"/gu)).toStrictEqual(
-    lists['modules/simulation/stats/src/names.generated.ts'].match(/"[^"]+"/gu),
+    lists['modules/stats/src/names.generated.ts'].match(/"[^"]+"/gu),
   );
 });
 

@@ -41,9 +41,10 @@ test('it plays a planted example in order against a fresh avatar', async () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const folder = join(root, 'modules/solo/counter');
+  const folder = join(root, 'modules/counter');
 
   mkdirSync(join(folder, 'src'), { recursive: true });
+  writeFileSync(join(folder, 'package.json'), '{"name":"@vers/counter"}');
 
   writeFileSync(
     join(folder, 'src/index.ts'),

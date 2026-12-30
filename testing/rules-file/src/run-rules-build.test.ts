@@ -30,7 +30,7 @@ test.each([
     {
       name: 'change-one-rule',
       setup(builder) {
-        const filter = new RegExp(`/modules/simulation/${file.replaceAll('.', '[.]')}$`, 'u');
+        const filter = new RegExp(`/modules/${file.replaceAll('.', '[.]')}$`, 'u');
 
         builder.onLoad({ filter }, async (args) => {
           const source = await Bun.file(args.path).text();

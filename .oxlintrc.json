@@ -94,7 +94,7 @@
           {
             "key": "ms",
             "files": [
-              "modules/solo/feature/src/types.ts",
+              "modules/feature/src/types.ts",
               "testing/core-simulator/create-world.ts",
               "testing/core-simulator/create-world.test.ts",
               "apps/web/src/test-utils/verify/register-simulator.ts"
@@ -526,14 +526,28 @@
         "**/libs/game/idle-core/src/**",
         "**/libs/game/game-utils/src/**",
         "**/libs/game/item-gen/src/**",
-        "modules/simulation/**"
+        "modules/avatar/**",
+        "modules/chain/**",
+        "modules/effect-*/**",
+        "modules/fight/**",
+        "modules/item/**",
+        "modules/rules/**",
+        "modules/stats/**"
       ],
       "rules": {
         "vers/no-unportable-math": "error"
       }
     },
     {
-      "files": ["modules/simulation/**"],
+      "files": [
+        "modules/avatar/**",
+        "modules/chain/**",
+        "modules/effect-*/**",
+        "modules/fight/**",
+        "modules/item/**",
+        "modules/rules/**",
+        "modules/stats/**"
+      ],
       "rules": {
         "vers/deterministic-simulation": "error"
       }

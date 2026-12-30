@@ -8,7 +8,7 @@ test('it matches the recorded answers from the built file', async () => {
   const rules = await readRules(file.source);
 
   const expected: unknown = await Bun.file(
-    new URL('../../../modules/simulation/rules/chains/results.json', import.meta.url),
+    new URL('../../../modules/rules/chains/results.json', import.meta.url),
   ).json();
 
   expect(expected).toStrictEqual(runFixtures(rules));
@@ -82,7 +82,7 @@ test('it notices different step hashes even if the final pay matches', async () 
   };
 
   const expected: unknown = await Bun.file(
-    new URL('../../../modules/simulation/rules/chains/results.json', import.meta.url),
+    new URL('../../../modules/rules/chains/results.json', import.meta.url),
   ).json();
 
   expect(Bun.deepEquals(runFixtures(altered), expected)).toBe(false);

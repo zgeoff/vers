@@ -36,8 +36,9 @@ export async function readFeatures(folders: Array<string>) {
   const faucets: Record<string, unknown> = {};
 
   for (const path of folders) {
-    const name = pickEffectName(path) ?? basename(path);
-    const area = path.split('/')[1] ?? '';
+    const effectName = pickEffectName(path);
+    const name = effectName ?? basename(path);
+    const kind = effectName === null ? await readFeatureKind(path) : 'effect';
 
     const source: unknown = await import(resolve(path, 'src/index.ts'));
 
@@ -45,11 +46,13 @@ export async function readFeatures(folders: Array<string>) {
     const factory = module[getFactory(name)];
 
     if (factory === undefined) {
-      throw new Error(`check 1: export ${getFactory(name)} from ${path}/src/index.ts`);
+      throw new Error(
+        `check 1: export ${getFactory(name)} from ${path}/src/index.ts, or list a module that is no feature under core in walls.json`,
+      );
     }
 
     const value: unknown =
-      area === 'simulation' ? effectFactory.parse(factory)() : createFeature(factory);
+      kind === 'effect' ? effectFactory.parse(factory)() : createFeature(factory);
 
     const parsed = metadata.parse(value);
 
@@ -57,7 +60,7 @@ export async function readFeatures(folders: Array<string>) {
       throw new Error(`check 1: match the folder ${name}`);
     }
 
-    if (area === 'simulation') {
+    if (kind === 'effect') {
       const file = resolve(path, 'src/examples.ts');
       const sourceExamples: unknown = existsSync(file) ? await import(file) : null;
 
@@ -67,13 +70,13 @@ export async function readFeatures(folders: Array<string>) {
       effects.push({ effect: metadata.loose().parse(value), examples });
     }
 
-    if (area !== 'simulation') {
+    if (kind !== 'effect') {
       faucets[name] = parsed.faucetPerDay;
     }
 
     result.push({
       name,
-      area,
+      kind,
       exports: Object.keys(module).length,
       figures: parsed.figures,
       stats: parsed.stats,
@@ -81,6 +84,14 @@ export async function readFeatures(folders: Array<string>) {
   }
 
   return { features: result, faucets, effects };
+}
+
+const featurePackage = z.object({ tags: z.array(z.string()).default([]) });
+
+async function readFeatureKind(folder: string) {
+  const source: unknown = await Bun.file(resolve(folder, 'package.json')).json();
+
+  return featurePackage.parse(source).tags.includes('online') ? 'online' : 'solo';
 }
 
 const factorySchema = z.function().input([z.unknown()]).output(z.unknown());

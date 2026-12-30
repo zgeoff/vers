@@ -100,7 +100,8 @@ contract lib commits a snapshot of its calls, and CI fails when the snapshot is 
 ### Generated lists
 
 `bun run walls --write` writes these from the folders, and nobody edits them. It refuses a folder
-whose name doesn't match its ID.
+whose name doesn't match its ID. List each module that is no feature and no effect under `core` in
+`walls.json`.
 
 | List                     | In                                  | Holds                                                                |
 | ------------------------ | ----------------------------------- | -------------------------------------------------------------------- |

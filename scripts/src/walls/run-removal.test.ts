@@ -19,7 +19,7 @@ function setupTest() {
 
   const features = ['counter', 'counter-and-badge', 'badge'].map((name) => ({
     name,
-    area: 'solo',
+    kind: 'solo' as const,
     exports: 1,
     figures: [],
     stats: [],
@@ -32,7 +32,7 @@ function setupTest() {
   for (const feature of features) {
     const name = feature.name;
 
-    write(`modules/solo/${name}/package.json`, JSON.stringify({ name: `@vers/${name}` }));
+    write(`modules/${name}/package.json`, JSON.stringify({ name: `@vers/${name}` }));
     write(`apps/web/src/features/${name}/index.ts`, 'export const screen = {}');
   }
 
@@ -202,7 +202,7 @@ test('it removes only the feature and joint registration in a copy', async () =>
     );
 
     expect(existsSync(join(copy, 'apps/web/src/features/counter/index.ts'))).toBe(false);
-    expect(existsSync(join(copy, 'modules/solo/counter-and-badge/package.json'))).toBe(false);
+    expect(existsSync(join(copy, 'modules/counter-and-badge/package.json'))).toBe(false);
   });
 
   expect(result).toStrictEqual([]);
@@ -210,7 +210,7 @@ test('it removes only the feature and joint registration in a copy', async () =>
 });
 
 test.each([
-  'modules/solo/feature/src/registration/retired.generated.ts',
+  'modules/feature/src/registration/retired.generated.ts',
   'core.ts',
   'unrelated.ts',
   'unexpected.txt',
@@ -249,7 +249,7 @@ test('it refuses to unlink a dependency from another feature', async () => {
   const ctx = setupTest();
 
   ctx.write(
-    'modules/solo/badge/package.json',
+    'modules/badge/package.json',
     JSON.stringify({ name: '@vers/badge', dependencies: { '@vers/counter': 'workspace:*' } }),
   );
 
@@ -260,7 +260,7 @@ test('it refuses to unlink a dependency from another feature', async () => {
   expect(result).toStrictEqual([
     {
       check: 9,
-      message: 'Unrelated dependency on @vers/counter in modules/solo/badge/package.json',
+      message: 'Unrelated dependency on @vers/counter in modules/badge/package.json',
     },
   ]);
 });
@@ -302,7 +302,7 @@ await Bun.write(process.argv[2], 'ok');`,
     'package.json',
     JSON.stringify({
       name: 'fixture',
-      workspaces: ['modules/solo/badge'],
+      workspaces: ['modules/badge'],
       scripts: { preinstall: 'bun check.js installed' },
     }),
   );
