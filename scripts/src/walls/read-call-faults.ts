@@ -36,7 +36,7 @@ export async function readCallFaults(
       }
     }
 
-    for (const folder of features) {
+    for (const folder of features.filter((path) => !path.startsWith('modules/simulation/'))) {
       const contract = await readExports(project, resolve(root, folder), 'contract', true);
 
       all.push(...contract.filter((entry) => entry.contract));

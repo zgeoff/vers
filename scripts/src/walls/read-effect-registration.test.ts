@@ -54,6 +54,20 @@ test('it reads the effects of an exact generated registration', async () => {
   expect(registration).toStrictEqual({ names: ['flame'], manifest: ctx.manifest });
 });
 
+test('it reads an effect that exports a value beside its factory', async () => {
+  const ctx = setupTest();
+  const source = ctx.files.get(ctx.paths.entry);
+
+  ctx.files.set(
+    ctx.paths.entry,
+    `${source?.replace('export function', 'export const heat = 1; export function')}`,
+  );
+
+  const registration = await ctx.read();
+
+  expect(registration).toStrictEqual({ names: ['flame'], manifest: ctx.manifest });
+});
+
 test.each([
   {
     reason: 'a wrong version',

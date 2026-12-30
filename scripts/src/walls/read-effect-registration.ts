@@ -50,7 +50,7 @@ export async function readEffectRegistration(
       const pkg = effectPackage.parse(JSON.parse(source));
       const values = scanner.scan(entry).exports;
 
-      if (pkg.name !== `@vers/${name}` || values.length !== 1 || values[0] !== getFactory(name)) {
+      if (pkg.name !== `@vers/${name}` || !values.includes(getFactory(name))) {
         return null;
       }
 
@@ -88,7 +88,6 @@ function readStats(source: string, name: string) {
     tokens.push(scanner.getTokenText());
   }
 
-  const start = tokens.indexOf('export');
   const binding = ['import', '{', 'defineEffect', '}', 'from', '"@vers/fight"', ';'];
 
   if (!binding.every((token, index) => tokens[index] === token)) {
@@ -108,7 +107,11 @@ function readStats(source: string, name: string) {
     '{',
   ];
 
-  if (start === -1 || !header.every((token, index) => tokens[start + index] === token)) {
+  const start = tokens.findIndex((_, from) =>
+    header.every((token, index) => tokens[from + index] === token),
+  );
+
+  if (start === -1) {
     return null;
   }
 

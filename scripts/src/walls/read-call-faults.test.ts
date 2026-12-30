@@ -55,6 +55,16 @@ test('it refuses structural copies of stored state in a call', async () => {
   ]);
 });
 
+test('it skips an effect, which has no contract', async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/simulation/flame/src/index.ts', 'export function createFlame() {}');
+
+  const faults = await readCallFaults(['modules/play'], ['modules/simulation/flame'], ctx.root);
+
+  expect(faults).toStrictEqual([]);
+});
+
 test('it refuses a nested pick of the real Item and accepts the real deliver input', async () => {
   const ctx = setupTest();
   const repo = join(import.meta.dir, '../../..');

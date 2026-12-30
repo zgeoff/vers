@@ -20,24 +20,6 @@ export async function runWalls(
 ) {
   const walls = schema.parse(JSON.parse(readFileSync('walls.json', 'utf8')));
 
-  const excluded = (path: string) =>
-    walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`));
-
-  const packages = [
-    'libs/*',
-    'modules/*',
-    'modules/*/*',
-    'adapters/*',
-    'services/*',
-    'apps/*',
-    'testing/*',
-    'scripts',
-  ]
-    .flatMap((pattern) => listManifests(pattern))
-    .map((path) => dirname(path))
-    .filter((path) => !excluded(path))
-    .toSorted();
-
   const folders = ['simulation', 'solo', 'online']
     .flatMap((area) => readFolders(`modules/${area}`).map((name) => `modules/${area}/${name}`))
     .filter((path) => !walls.core.includes(path));
@@ -106,14 +88,7 @@ export async function runWalls(
         target ?? '',
         { ...metadata, screens, retired },
         async (_copy, run) => {
-          const filters = packages
-            .filter(
-              (path) =>
-                /^(?:libs|services|apps|modules\/(?:ownership|play|replay|keys))\//u.test(
-                  `${path}/`,
-                ) || walls.core.includes(path),
-            )
-            .map((path) => `--filter=./${path}`);
+          const filters = listTested(walls).map((path) => `--filter=./${path}`);
 
           for (const command of [
             ['scripts/src/bin/write-game-image.ts'],
@@ -142,10 +117,6 @@ export async function runWalls(
   }
 
   return faults.length > 0 ? 1 : 0;
-}
-
-function listManifests(pattern: string) {
-  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }
 
 function readFolders(path: string) {
@@ -231,4 +202,21 @@ function readRegularFile(path: string) {
 
 function readText(path: string) {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
+}
+
+function listTested(walls: z.output<typeof schema>) {
+  return ['libs/*', 'modules/*', 'modules/*/*', 'services/*', 'apps/*']
+    .flatMap((pattern) => listManifests(pattern))
+    .map((path) => dirname(path))
+    .filter(
+      (path) =>
+        !walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`)) &&
+        (/^(?:libs|services|apps|modules\/(?:ownership|play|replay|keys))\//u.test(`${path}/`) ||
+          walls.core.includes(path)),
+    )
+    .toSorted();
+}
+
+function listManifests(pattern: string) {
+  return [...new Bun.Glob(`${pattern}/package.json`).scanSync('.')];
 }

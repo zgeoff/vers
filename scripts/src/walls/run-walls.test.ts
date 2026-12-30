@@ -125,21 +125,21 @@ test('it plays a planted effect example and refuses an effect and stat that chan
     "import { createFlame } from '@vers/flame';\n\nexport function createEffects() {\n  return [createFlame()];\n}\n",
   );
 
-  expect(result.code).toBe(1);
-
-  expect(result.errors).toContain(
+  const unused = [
     'check 10 — flame needs an example whose end or length changes without it.',
-  );
-
-  expect(result.errors).toContain(
     'check 10 — flame needs an example whose end or length changes with flame/power at zero.',
-  );
+  ];
+
+  expect(result).toStrictEqual({ code: 1, errors: `${unused.join('\n')}\n` });
 
   ctx.write('modules/simulation/rules/package.json', '{"name":"@vers/rules","dependencies":{}}');
 
   const missing = await ctx.run([]);
 
-  expect(missing.errors).toContain('check 1 — modules/simulation/rules/package.json is stale.');
+  const stale =
+    'check 1 — modules/simulation/rules/package.json is stale. Run bun run walls --write.';
+
+  expect(missing).toStrictEqual({ code: 1, errors: `${[stale, ...unused].join('\n')}\n` });
 
   ctx.write(
     'modules/simulation/rules/package.json',
@@ -148,7 +148,10 @@ test('it plays a planted effect example and refuses an effect and stat that chan
 
   const wrong = await ctx.run([]);
 
-  expect(wrong.errors).toContain('check 1 — Expected workspace:* effect dependencies');
+  const refused =
+    'check 1 — Expected workspace:* effect dependencies in modules/simulation/rules/package.json';
+
+  expect(wrong).toStrictEqual({ code: 1, errors: `${[refused, ...unused].join('\n')}\n` });
 });
 
 test.each([
