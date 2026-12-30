@@ -27,3 +27,11 @@ test('it saves no field of an avatar but its news that the contract lacks', () =
   expectTypeOf<ShownAvatar['play']>().toExtend<SavedAvatar['play']>();
   expectTypeOf<ShownAvatar['sent']>().toExtend<Omit<SavedAvatar['sent'], 'news'>>();
 });
+
+test('it saves no optional field of an open stage that the contract lacks', () => {
+  type Shown = Required<NonNullable<ShownAvatar['play']['openStage']>>;
+
+  type Saved = Required<NonNullable<SavedAvatar['play']['openStage']>>;
+
+  expectTypeOf<Shown>().toExtend<Saved>();
+});
