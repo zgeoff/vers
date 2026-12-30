@@ -50,11 +50,11 @@ export async function runLogin(formData: FormData): Promise<Response | Submissio
   );
 
   if (error) {
-    if (!isDefinedError(error)) {
-      throw error;
+    if (isDefinedError(error) && error.code === 'PASSWORD_CHANGED') {
+      return submission.reply({ formErrors: ['Invalid email or password'] });
     }
 
-    return submission.reply({ formErrors: ['Invalid email or password'] });
+    throw error;
   }
 
   const twoFactorVerification = await accountsClient.verification.getVerification({

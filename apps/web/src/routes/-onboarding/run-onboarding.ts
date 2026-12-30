@@ -76,11 +76,11 @@ export async function runOnboarding(formData: FormData): Promise<Response | Subm
   );
 
   if (sessionError) {
-    if (!isDefinedError(sessionError)) {
-      throw sessionError;
+    if (isDefinedError(sessionError) && sessionError.code === 'PASSWORD_CHANGED') {
+      return submission.reply({ formErrors: [ACCOUNT_EXISTS_ERROR] });
     }
 
-    return submission.reply({ formErrors: [ACCOUNT_EXISTS_ERROR] });
+    throw sessionError;
   }
 
   await updateVerifySession({ [VERIFY_SESSION_KEYS.onboarding.email]: undefined });
