@@ -29,7 +29,7 @@ const metadata = z.object({
   faucetPerDay: z.array(limit).default([]),
 });
 
-export async function readFeatures(folders: Array<string>, exportsByFeature: Map<string, number>) {
+export async function readFeatures(folders: Array<string>) {
   const result: Array<FeatureFolder> = [];
   const effects: Array<EffectExamples> = [];
   const faucets: Record<string, unknown> = {};
@@ -37,27 +37,23 @@ export async function readFeatures(folders: Array<string>, exportsByFeature: Map
   for (const path of folders) {
     const name = basename(path);
     const area = path.split('/')[1] ?? '';
-    const count = exportsByFeature.get(path) ?? 0;
-    const feature = { name, area, exports: count, figures: [], stats: [] };
-
-    if (count !== 1) {
-      result.push(feature);
-      continue;
-    }
 
     const source: unknown = await import(resolve(path, 'src/index.ts'));
 
     const module = z.record(z.string(), z.unknown()).parse(source);
+    const factory = module[getFactory(name)];
+
+    if (factory === undefined) {
+      throw new Error(`check 1: export ${getFactory(name)} from ${path}/src/index.ts`);
+    }
 
     const value: unknown =
-      area === 'simulation'
-        ? effectFactory.parse(module[getFactory(name)])()
-        : createFeature(module);
+      area === 'simulation' ? effectFactory.parse(factory)() : createFeature(factory);
 
     const parsed = metadata.parse(value);
 
     if (parsed.id !== name) {
-      throw new Error(`check 2: match the folder ${name}`);
+      throw new Error(`check 1: match the folder ${name}`);
     }
 
     if (area === 'simulation') {
@@ -74,7 +70,13 @@ export async function readFeatures(folders: Array<string>, exportsByFeature: Map
       faucets[name] = parsed.faucetPerDay;
     }
 
-    result.push({ ...feature, figures: parsed.figures, stats: parsed.stats });
+    result.push({
+      name,
+      area,
+      exports: Object.keys(module).length,
+      figures: parsed.figures,
+      stats: parsed.stats,
+    });
   }
 
   return { features: result, faucets, effects };
@@ -82,9 +84,7 @@ export async function readFeatures(folders: Array<string>, exportsByFeature: Map
 
 const factorySchema = z.function().input([z.unknown()]).output(z.unknown());
 
-function createFeature(module: Record<string, unknown>): unknown {
-  const [factory] = Object.values(module);
-
+function createFeature(factory: unknown): unknown {
   return typeof factory === 'function'
     ? factorySchema.parse(factory)({
         ledger: new Proxy({}, { get: refuseIO }),
@@ -94,7 +94,7 @@ function createFeature(module: Record<string, unknown>): unknown {
 }
 
 function refuseIO(): never {
-  throw new Error('check 2: construct features without I/O');
+  throw new Error('check 1: construct features without I/O');
 }
 
 export async function readPreviousFaucets() {

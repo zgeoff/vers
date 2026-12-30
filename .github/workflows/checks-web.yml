@@ -141,9 +141,6 @@ jobs:
       - name: Generate Styles
         run: bun run codegen:styles
 
-      - name: Boundaries
-        run: bun run boundaries
-
       # stale generated contracts fail here; the coverage leg catches a
       # required key missing from a service's dev env files or either
       # compose stack
