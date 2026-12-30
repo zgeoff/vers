@@ -48,6 +48,9 @@
     "testing/sqlite-test": {
       "entry": ["src/sqlite-worker.ts", "src/measure-volume.ts", "src/browser/*.ts"]
     },
+    "adapters/file-copies-litestream": { "entry": ["src/test-utils/note-service.ts"] },
+    "services/game": { "entry": ["src/server-file.ts"] },
+    "services/features": { "entry": ["src/server-file.ts"] },
     "adapters/link-http": { "entry": ["src/watch.ts"] },
     "apps/web": {
       "entry": [

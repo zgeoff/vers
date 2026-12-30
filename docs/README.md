@@ -64,6 +64,8 @@ Procedures an operator or an agent runs by hand.
   the per-worktree clones MCP sessions use
 - [Database restore](./runbooks/database-restore.md) — move `main` back in time after an incident,
   bring players back onto the restored state, and rehearse the restore
+- [Restore a server's file](./runbooks/server-files.md) — bring back a service's SQLite file from
+  its copy in R2, and give a new service its copies
 - [Checkpoint archive](./runbooks/checkpoint-archive.md) — the daily sweep that archives verified
   checkpoint rows to R2, how to turn it on, and how to restore one activity's rows
 - [Load runs](./runbooks/load.md) — run the activity and replay pipeline under load on a local

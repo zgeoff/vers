@@ -49,6 +49,27 @@
         "typescript": "catalog:",
       },
     },
+    "adapters/file-copies-litestream": {
+      "name": "@vers/file-copies-litestream",
+      "dependencies": {
+        "@opentelemetry/api": "catalog:",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "ts-pattern": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@opentelemetry/sdk-metrics": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/link-http": {
       "name": "@vers/link-http",
       "dependencies": {
@@ -1504,6 +1525,7 @@
       "name": "@vers/features",
       "dependencies": {
         "@vers/feature": "workspace:*",
+        "@vers/file-copies-litestream": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1519,6 +1541,7 @@
     "services/game": {
       "name": "@vers/game",
       "dependencies": {
+        "@vers/file-copies-litestream": "workspace:*",
         "@vers/link-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -3517,6 +3540,8 @@
     "@vers/features": ["@vers/features@workspace:services/features"],
 
     "@vers/fight": ["@vers/fight@workspace:modules/fight"],
+
+    "@vers/file-copies-litestream": ["@vers/file-copies-litestream@workspace:adapters/file-copies-litestream"],
 
     "@vers/flags": ["@vers/flags@workspace:libs/core/flags"],
 

@@ -1,0 +1,73 @@
+# Restore a server's file
+
+Bring back `game.db`, `features.db` or `accounts.db` after a disk is lost or a bad write spoils the
+file. Each service's machine runs [Litestream](https://litestream.io) beside the service. Litestream
+sends each change to the service's own Cloudflare R2 bucket within about a second, and keeps 7 days.
+
+Every restore ends
+[what a player may have withdrawn since the copy](../design/avatar-chain/sqlite.md#constraints). For
+`accounts.db`, that signs every player out.
+
+## The disk is lost
+
+A machine that starts with no file fetches the newest copy by itself. Give the service a new machine
+with an empty volume:
+
+1. Remove the old machine, so that two machines never send copies to one bucket:
+   `fly machine destroy <machine_id> --app <app> --force`.
+2. Deploy the app again: `bun run deploy cutover --app <app>`. Expect a log line with
+   `"kind":"restored"`, the time of the copy in `copiedAtMs` and how much was lost in `lostMs`.
+
+The machine refuses to start when it can't read the bucket, because an empty file would then take
+the place of the real one. Fix the address or the key that the log names, and it starts by itself.
+
+## A bad write spoiled the file
+
+Go back to a moment before the write. Everything after that moment is lost to the players, so choose
+the latest one that is still good.
+
+1. Run the restore on the service's machine, with a time in UTC:
+
+   ```bash
+   fly ssh console --app <app> -C "server-file restore --at 2026-12-30T20:15:00Z"
+   ```
+
+   Expect one line of JSON with `"kind":"restored"`. The copy is checked before the service stops.
+   On `"kind":"failed"`, nothing has changed, and `why` has the reason.
+
+2. Watch the service stop and start on the restored file: `fly logs --app <app>`. The game stays
+   down until `startsAtMs`, 11 minutes later, so that no yes a player gave before the restore still
+   works.
+
+When you restore `game.db`, restore `features.db` too, with a time no later than the game's
+`copiedAtMs`.
+
+To undo a restore, run it again with a time just before the first one. The file that you replaced is
+still in the bucket.
+
+## Copying has stopped
+
+The service keeps running and saving while its copies fail, and Litestream catches up by itself once
+the bucket answers. Until then, a lost disk loses everything since the last copy. The metric
+`vers.files.copy_age` has that time in milliseconds. Normally it stays under a few seconds, even
+when nobody plays.
+
+Look for `level=ERROR` in `fly logs --app <app>`. An `api error` names a wrong key or bucket.
+
+## Give a service its copies
+
+1. Build the image with `--target with-file` from
+   [the services' Dockerfile](../../services/Dockerfile). Add a `src/server-file.ts` to the service
+   that names its file's tables, as [the game's](../../services/game/src/server-file.ts) does.
+2. In its `fly.toml`, mount a volume, and set:
+
+   | Setting        | Value                                                                                                     |
+   | -------------- | --------------------------------------------------------------------------------------------------------- |
+   | `FILE`         | The file's path on the volume, such as `/data/game.db`                                                    |
+   | `COPIES_URL`   | `s3://<bucket>/<file_name>?endpoint=https://<cloudflare_account_id>.r2.cloudflarestorage.com&region=auto` |
+   | `kill_timeout` | 20 seconds. The service has 10 to stop, and Litestream then has 5 to send the last changes                |
+
+3. Have the owner create a private R2 bucket for this service alone, and a token that can read and
+   write objects in that bucket only. A shared bucket would let one service read another's file. The
+   owner sets the token's key pair as the app's secrets `LITESTREAM_ACCESS_KEY_ID` and
+   `LITESTREAM_SECRET_ACCESS_KEY`.

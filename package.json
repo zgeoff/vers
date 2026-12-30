@@ -232,6 +232,7 @@
     "pg:test-container:start": "bun scripts/src/bin/pg-test-container-start.ts",
     "pg:test-container:stop": "bun scripts/src/bin/pg-test-container-stop.ts",
     "pg:test-container:sweep": "bun scripts/src/bin/pg-test-template-sweep.ts",
+    "litestream:install": "bash scripts/install-litestream.sh",
     "qa:capture": "bun scripts/src/bin/qa-capture.ts",
     "qa:cdp": "bun scripts/src/bin/qa-cdp.ts",
     "qa:chrome": "bun scripts/src/bin/qa-chrome.ts",

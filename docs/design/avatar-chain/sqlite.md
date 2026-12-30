@@ -20,15 +20,17 @@ flowchart LR
 
 ## The packages
 
-| Package                   | Holds                                           | Outside package           |
-| ------------------------- | ----------------------------------------------- | ------------------------- |
-| `modules/sqlite`          | `openFile`, `createQueries` and the types below | Kysely                    |
-| `adapters/sqlite-bun`     | `openBunEngine`                                 | `bun:sqlite`              |
-| `adapters/sqlite-browser` | `openBrowserFiles`                              | `@sqlite.org/sqlite-wasm` |
+| Package                           | Holds                                                               | Outside package           |
+| --------------------------------- | ------------------------------------------------------------------- | ------------------------- |
+| `modules/sqlite`                  | `openFile`, `openRestoredFile`, `createQueries` and the types below | Kysely                    |
+| `adapters/sqlite-bun`             | `openBunEngine`                                                     | `bun:sqlite`              |
+| `adapters/sqlite-browser`         | `openBrowserFiles`                                                  | `@sqlite.org/sqlite-wasm` |
+| `adapters/file-copies-litestream` | `runServerFile`, the program `server-file`                          | Litestream                |
 
-- No other package imports the three outside packages.
-- Only a start file, or a worker's, calls an engine or `openFile`. It hands the open `SQLiteFile` to
-  the module's create function, as [the services design](./services.md#contracts) shows.
+- No other package imports the three outside packages, or runs Litestream.
+- Only a start file, a worker's or `server-file` calls an engine or `openFile`. It hands the open
+  `SQLiteFile` to the module's create function, as [the services design](./services.md#contracts)
+  shows.
 - Each module that owns tables holds their migrations and row types. `play` puts the ledger's and
   its own together for `game.db`. A wipe works the same way: the ledger exports the SQL that empties
   its tables, and `play` runs it in its migration:
@@ -209,9 +211,20 @@ Restore `game.db` from the same time as `features.db` or later. If the game is a
 rereads the reports and retries the payment under its original key. The ledger returns the recorded
 answer. An older `game.db` could leave a quest marked paid with no gold in the game.
 
-**A restore of a server's file** puts the file in place, then runs its `onRestore` in one
-transaction, and only then starts the service. It ends what a player may have withdrawn since the
-copy was made:
+**Copies of a server's file:**
+
+- `server-file start` runs each service that has a file. It runs Litestream beside the service,
+  which sends each change to the service's own R2 bucket within about a second and keeps 7 days.
+- A service that starts with no file first fetches the newest copy. When it can't read the bucket,
+  it exits with code 1, so that an empty file never takes the place of the real one.
+- `server-file restore` fetches a copy beside the live file and checks it. A copy that fails the
+  check changes nothing.
+
+[The runbook](../../runbooks/server-files.md) has each command.
+
+**A restore of a server's file** migrates the copy and runs its `onRestore` in one transaction, then
+stops the service, puts the copy in place and starts the service again. `onRestore` ends what a
+player may have withdrawn since the copy was made:
 
 | File          | `onRestore`                                                                                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -271,8 +284,6 @@ reopened on that volume with 100 acknowledged saves, neither row of save 101 and
 ## Builder decides
 
 - The names of columns and indexes, the text of errors, and which library makes the row types.
-- What copies each server's file off its machine, and where it keeps the copies. Use the simplest
-  thing that passes a restore on real disks.
 
 ## Out of scope
 

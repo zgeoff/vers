@@ -1,0 +1,24 @@
+# Copies one server's SQLite file to object storage as it changes. `server-file start` runs it with
+# FILE and COPIES_URL set, and the store's key pair in LITESTREAM_ACCESS_KEY_ID and
+# LITESTREAM_SECRET_ACCESS_KEY.
+
+# how far back a restore can go
+snapshot:
+  interval: 24h
+  retention: 168h
+
+# a service has 10 seconds to stop, and Fly kills the machine at its kill_timeout
+shutdown-sync-timeout: 5s
+
+# stdout holds only the JSON that server-file reads
+logging:
+  stderr: true
+
+socket:
+  enabled: true
+  path: ${FILE}.sock
+
+dbs:
+  - path: ${FILE}
+    replica:
+      url: ${COPIES_URL}

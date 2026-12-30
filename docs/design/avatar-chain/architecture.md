@@ -92,6 +92,7 @@ modules/    game-client  device
 adapters/   sqlite-bun  sqlite-browser  device-browser  device-desktop
             service-http  device-http  game-http  replay-http  keys-http
             accounts-http  drafts-disk  mail-resend  telemetry-otel
+            file-copies-litestream
 libs/       device-contract  game-contract  ledger-contract  replay-contract
             keys-contract  accounts-contract  shop-contract  workshop-contract  contract-base
             design-system  panda-preset  styled-system
