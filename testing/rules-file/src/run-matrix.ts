@@ -20,7 +20,7 @@ const recorded = resolve(root, 'modules/simulation/rules/chains/results.json');
 const file = await runRulesBuild();
 const rules = await readRules(file.source);
 
-await checkRevision(rules, root, process.env['RULES_BASE'] ?? 'HEAD');
+checkRevision(rules, root, process.env['RULES_BASE'] ?? 'HEAD');
 
 const results = runFixtures(rules);
 const path = resolve(directory, `${file.hash}.js`);

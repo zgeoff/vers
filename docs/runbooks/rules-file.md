@@ -108,8 +108,8 @@ recording. Run the contract tests for the [disk adapter and fake](#load-a-versio
 
 1. Check the shared CI scripts for `rules:portable`. In `checks-web`, check the Bun, compiled replay
    and bare engine results against the recording. Both pull requests and main use
-   `RULES_BASE=HEAD^1` to compare the compiler's type inventory and the previous saved states. The
-   first file has no earlier recording.
+   `RULES_BASE=HEAD^1` to compare the previous app number and saved states. The first file has no
+   earlier recording.
 2. Check `rules-runtimes` in the same workflow. It runs all three workers and Hermes 0.13.0 in
    parallel with `checks-web` on every pull request and main run.
 3. Until CI has a Hermes V1 distribution, run the Hermes command above in the cloud on the reviewed

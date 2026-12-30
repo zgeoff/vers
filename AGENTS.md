@@ -82,7 +82,7 @@ environment at the service entry point and pass the parts into the module's star
 
 Follow [the walls](docs/design/avatar-chain/walls.md) for imports and dependencies. Keep server code
 out of pages. Put tools that start services in `testing/`. Run `bun run walls --write` to regenerate
-the lists and `walls.json`. Review the diff. Run `bun run walls` before you push.
+the lists. Review the diff. Run `bun run walls` before you push.
 
 ### Feature shape
 
