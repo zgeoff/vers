@@ -90,7 +90,7 @@ export async function startReplay(parts: ReplayParts): Promise<RunningService> {
     const second = await runFight(fight);
 
     if (second.kind === 'proved') {
-      console.error('Fight differed once, then matched', fight.entry.id, first.differences);
+      console.info('Fight differed once, then matched', fight.entry.id, first.differences);
     }
 
     return second;

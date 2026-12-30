@@ -33,7 +33,7 @@ async function setupTest() {
     },
   });
 
-  const log = spyOn(console, 'error').mockImplementation(mock());
+  const log = spyOn(console, 'info').mockImplementation(mock());
 
   onTestFinished(async () => {
     log.mockRestore();
@@ -107,17 +107,22 @@ test('it proves a fight that differed once and then matched, and logs what diffe
   );
 });
 
-test('it answers differs when the second run differs too', async () => {
+test('it answers with what the second run found when both differ', async () => {
   const ctx = await setupTest();
+
+  const second: SentProof = {
+    kind: 'differs',
+    differences: [{ path: 'stated.core', proved: 'one', sent: 'two' }],
+  };
 
   ctx.plays.push(
     () => Promise.resolve(ctx.differs),
-    () => Promise.resolve(ctx.differs),
+    () => Promise.resolve(second),
   );
 
   const proof = await ctx.service.play(ctx.fight);
 
-  expect(proof).toStrictEqual(ctx.differs);
+  expect(proof).toStrictEqual(second);
   expect(ctx.log).not.toHaveBeenCalled();
 });
 

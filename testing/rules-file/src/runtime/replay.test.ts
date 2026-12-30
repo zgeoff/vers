@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
 import type { ReplayParts } from '@vers/replay/core';
 import { createChainPlayer, createFightPlayer, startReplay } from '@vers/replay/core';
 import { buildChains, playChains as record, runReplay } from '@vers/rules/fixtures';
@@ -287,9 +288,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
 test('it answers differs once two threads have played the fight and exited', async () => {
   const input = buildChains().find((chain) => chain.name === 'starter');
 
-  if (!input) {
-    throw new Error('Missing starter');
-  }
+  assert.ok(input);
 
   const rulesFile = await runRulesBuild();
   const rules = await readRules(rulesFile.source);
