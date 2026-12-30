@@ -1,14 +1,16 @@
 import { expect, test } from 'bun:test';
 import { createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { startHeldTransaction } from './start-held-transaction';
 import { waitForLockWaiter } from './wait-for-lock-waiter';
 
 test('it resolves once another connection waits for a row lock', async () => {
   await using ctx = await createTestDB({ isolation: 'schema' });
 
   const created = await createTestUser(ctx.db);
-  const holder = await ctx.db.startTransaction().execute();
 
-  await holder
+  await using holder = await startHeldTransaction(ctx.db);
+
+  await holder.trx
     .selectFrom('users')
     .select('id')
     .where('id', '=', created.user.id)
@@ -24,7 +26,7 @@ test('it resolves once another connection waits for a row lock', async () => {
 
   await expect(waitForLockWaiter(ctx.db)).toResolve();
 
-  await holder.commit().execute();
+  await holder.trx.commit().execute();
 
   await waiting;
 });

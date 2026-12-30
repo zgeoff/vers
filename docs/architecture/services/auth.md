@@ -22,22 +22,21 @@ stateDiagram-v2
 ```
 
 A login validates the honeypot and the fields, then checks the email and password against the
-accounts service. A wrong email or password reports one form-level error, never which was wrong. A
-right one returns the account's ID, and the edge signs in only to that account, so an email that
-moves to another account during a login never opens the wrong one. The accounts service then writes
-an unverified session row, with a longer lifetime when the player asks to be remembered. With 2FA on
-the account, the edge redirects to the code prompt carrying the pending session id; without it,
-sign-in completes directly. Onboarding creates the user, then the session, then completes the same
-sign-in. An onboarding retry that finds the email already taken checks the submitted password: a
-match signs the player in through the same path, and a mismatch reports that the account exists.
+accounts service. A wrong email or password reports one form-level error, never which was wrong. The
+accounts service then writes an unverified session row, with a longer lifetime when the player asks
+to be remembered. With 2FA on the account, the edge redirects to the code prompt carrying the
+pending session id; without it, sign-in completes directly. Onboarding creates the user, then the
+session, then completes the same sign-in. An onboarding retry that finds the email already taken
+checks the submitted password: a match signs the player in through the same path, and a mismatch
+reports that the account exists.
 
 Sign-in redirects to a force-logout prompt when the account already has another session row;
 otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
 and refresh token pair, marks the row verified, and evicts every other session of the same user in
-one transaction, so at most one verified session per user survives. Creating a session, verifying
-one and resetting a password each lock the account's row before they touch its sessions, so none of
-them misses a session that another is still writing. Each token is a JWT subject-bound to the user
-and signed with the accounts service's private key. The edge verifies the access token's signature
+one statement, so at most one verified session per user survives. Creating a session, verifying one
+and resetting a password each lock the account's row before they touch its sessions, so none of them
+misses a session that another is still writing. Each token is a JWT subject-bound to the user and
+signed with the accounts service's private key. The edge verifies the access token's signature
 against the accounts service's published key set, selected by the token's key id, and requires the
 token's subject to match the cookie's user before it trusts any claim; a token no published key
 signed, or whose subject is not the cookie's user, reads as signed out.
@@ -67,8 +66,7 @@ it redirects to login. A service's defined `UNAUTHORIZED` caught by `withRequire
 same logout path and redirect.
 
 When a player logs out, the edge clears the cookie only after the accounts service has deleted the
-session. A failed delete leaves the player signed in and able to log out again, so a logout never
-reports success while the session lives on.
+session, so a logout never reports success while the session still exists.
 
 ## Step-up authorization
 
@@ -127,11 +125,12 @@ rows. The service also returns the authenticator-app URI for a pending 2FA setup
 
 The accounts service verifies a password at login. A password change rewrites the hash and leaves
 the sessions in place, and a password reset rewrites the hash and deletes every session of that
-user. Each one raises the account's password version. The password check returns the version it
-checked against, and the service refuses to create a session or change the password with an older
-one, so nothing that began with the old password takes effect after a reset. The service stores a
-reset token as its hash, the token reaches the user only through the URL in the reset email, and the
-reset matches it in constant time.
+user. Each one raises the account's password version. The password check returns the account's ID
+and the version it checked against. The edge signs the player in to that account without looking the
+email up again. The service refuses to create a session or change the password with an older
+version, so nothing that began with the old password takes effect after a reset. The service stores
+a reset token as its hash, the token reaches the user only through the URL in the reset email, and
+the reset matches it in constant time.
 
 ## Service-to-service tokens
 

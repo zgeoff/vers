@@ -78,7 +78,6 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
 
     setIsPending(true);
     setDiscardFailed(false);
-    setSignOutFailed(false);
 
     try {
       if (client !== undefined) {
@@ -94,6 +93,8 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
           return;
         }
       }
+
+      setWarning(null);
 
       await runSignOut();
     } finally {
@@ -113,7 +114,9 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
       >
         Log out
       </StatusButton>
-      {signOutFailed && warning === null && <SignOutFailedAlert />}
+      {signOutFailed && (
+        <Text role="alert">Log out didn’t finish. Check your connection and try again.</Text>
+      )}
       {warning !== null && (
         <Dialog
           closeLabel="Cancel"
@@ -121,7 +124,6 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
             if (!open) {
               setWarning(null);
               setDiscardFailed(false);
-              setSignOutFailed(false);
             }
           }}
           open
@@ -140,7 +142,6 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
               Clearing that progress failed. Check your connection and try again.
             </Text>
           )}
-          {signOutFailed && <SignOutFailedAlert />}
           <StatusButton
             disabled={isPending}
             onClick={() => {
@@ -149,7 +150,7 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
                 'the handler shows a failed discard or log out',
               );
             }}
-            status={pickButtonStatus(isPending, discardFailed || signOutFailed)}
+            status={pickButtonStatus(isPending, discardFailed)}
             type="button"
           >
             Log out anyway
@@ -207,8 +208,4 @@ function pickButtonStatus(isPending: boolean, failed: boolean) {
   }
 
   return StatusButton.Status.Idle;
-}
-
-function SignOutFailedAlert() {
-  return <Text role="alert">Log out didn’t finish. Check your connection and try again.</Text>;
 }

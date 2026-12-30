@@ -4,6 +4,7 @@ import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/servi
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createAccountsService } from '../../create-accounts-service';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { startHeldTransaction } from '../../test-utils/start-held-transaction';
 import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
 
 interface SetupTestConfig {
@@ -120,9 +121,9 @@ test('it keeps a password reset that lands while the old password is being rehas
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
-  const reset = await ctx.db.startTransaction().execute();
+  await using reset = await startHeldTransaction(ctx.db);
 
-  await reset
+  await reset.trx
     .updateTable('users')
     .set({ passwordHash: 'the-hash-the-reset-wrote' })
     .where('id', '=', created.user.id)
@@ -135,7 +136,7 @@ test('it keeps a password reset that lands while the old password is being rehas
 
   await waitForLockWaiter(ctx.db);
 
-  await reset.commit().execute();
+  await reset.trx.commit().execute();
 
   await verifying;
 

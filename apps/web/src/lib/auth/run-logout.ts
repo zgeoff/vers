@@ -18,7 +18,6 @@ export async function runLogout(options: LogoutOptions = {}): Promise<never> {
     const sessionID = session.sessionID;
     const actingUserID = session.userID ?? null;
 
-    // a failed delete throws before any cookie changes, so the player can sign out again
     await accountsClient.session.deleteSession({ id: sessionID }, { context: { actingUserID } });
 
     // a call another tab sent before this sign-out can find the row gone and answer with a

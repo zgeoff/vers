@@ -5,6 +5,7 @@ import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
 import * as jose from 'jose';
 import { createAccountsService } from '../../create-accounts-service';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { startHeldTransaction } from '../../test-utils/start-held-transaction';
 import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 import { seedSession } from '../test-utils/seed-session';
@@ -195,9 +196,9 @@ test('it deletes a session that another sign-in was still writing when the verif
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
-  const signIn = await ctx.db.startTransaction().execute();
+  await using signIn = await startHeldTransaction(ctx.db);
 
-  await createSession(signIn, {
+  await createSession(signIn.trx, {
     errors: { PASSWORD_CHANGED: () => new Error('nothing changes the password') },
     input: {
       ipAddress: '127.0.0.1',
@@ -210,7 +211,7 @@ test('it deletes a session that another sign-in was still writing when the verif
 
   await waitForLockWaiter(ctx.db);
 
-  await signIn.commit().execute();
+  await signIn.trx.commit().execute();
 
   await verifying;
 

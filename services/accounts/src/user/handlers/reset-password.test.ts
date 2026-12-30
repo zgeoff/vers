@@ -7,6 +7,7 @@ import { createAccountsService } from '../../create-accounts-service';
 import { createSession } from '../../session/handlers/create-session';
 import { readSessions } from '../../session/handlers/read-sessions';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { startHeldTransaction } from '../../test-utils/start-held-transaction';
 import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
 import { seedSession } from '../test-utils/seed-session';
 
@@ -120,9 +121,9 @@ test('it deletes a session that a sign-in was still writing when the reset began
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
-  const signIn = await ctx.db.startTransaction().execute();
+  await using signIn = await startHeldTransaction(ctx.db);
 
-  await createSession(signIn, {
+  await createSession(signIn.trx, {
     errors: { PASSWORD_CHANGED: () => new Error('the sign-in starts before the reset') },
     input: {
       ipAddress: '127.0.0.1',
@@ -139,7 +140,7 @@ test('it deletes a session that a sign-in was still writing when the reset began
 
   await waitForLockWaiter(ctx.db);
 
-  await signIn.commit().execute();
+  await signIn.trx.commit().execute();
 
   await reset;
 

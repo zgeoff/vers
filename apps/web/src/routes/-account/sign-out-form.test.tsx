@@ -1,6 +1,6 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import { onlineManager } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ActivityFailureAction } from '@vers/idle-core';
 import { mockAvatarService } from '@vers/mock-services/avatar';
@@ -155,7 +155,7 @@ test("it discards the signed-in user's undelivered work before signing out when 
     await user.click(confirmButton);
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Log out anyway' })).not.toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Log out' })).not.toBeDisabled();
     });
 
     expect(action).toHaveBeenCalledOnce();
@@ -423,7 +423,7 @@ test('it shows that log out did not finish, and keeps the session, when the sign
   });
 });
 
-test('it shows that log out did not finish in the warning when the sign-out call fails after the discard', async () => {
+test('it closes the warning and shows that log out did not finish when the sign-out call fails after the discard', async () => {
   const user = userEvent.setup();
 
   const action = mock(() =>
@@ -457,12 +457,11 @@ test('it shows that log out did not finish in the warning when the sign-out call
 
     await user.click(confirmButton);
 
-    const dialog = screen.getByRole('dialog');
-
-    const alert = await within(dialog).findByRole('alert');
+    const alert = await screen.findByRole('alert');
 
     expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
-    expect(confirmButton).not.toBeDisabled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(logoutButton).not.toBeDisabled();
   });
 });
 
