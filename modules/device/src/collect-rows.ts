@@ -1,5 +1,8 @@
-import type { State } from './types';
+import { pickRows } from './store/pick-rows';
+import type { PlayRows } from './types';
 
-export function collectRows(state: State, accountID: string) {
-  return [...state.rows.values()].filter((row) => row.avatar.identity.accountID === accountID);
+export function collectRows(rows: PlayRows, accountID: string) {
+  return pickRows(rows, 'avatar')
+    .map((row) => row.value)
+    .filter((row) => row.avatar.identity.accountID === accountID);
 }

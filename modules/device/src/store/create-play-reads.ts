@@ -1,0 +1,133 @@
+import { collectRows } from '../collect-rows';
+import type { PlayRead, PlayRows, PlayScope, PlayStorage, PlayStore, StoreWriter } from '../types';
+import { buildLostRead } from './build-lost-read';
+import { buildPlaceSelection } from './build-place-selection';
+import { collectUnsent } from './collect-unsent';
+import { ACCOUNTS, AVATARS, META } from './constants';
+import { findAccount } from './find-account';
+import { findAvatar } from './find-avatar';
+import { hasStored } from './has-stored';
+import { pickMeta } from './pick-meta';
+import { pickPlace } from './pick-place';
+import { pickRows } from './pick-rows';
+
+type PlayReads = Pick<
+  PlayStore,
+  | 'hasStored'
+  | 'readAccount'
+  | 'readAvatar'
+  | 'readAvatars'
+  | 'readContent'
+  | 'readFacts'
+  | 'readNotices'
+  | 'readRecords'
+  | 'readSteps'
+  | 'readUnsent'
+  | 'readUnsentSummary'
+>;
+
+export function createPlayReads(storage: PlayStorage, writer: StoreWriter): PlayReads {
+  const readChain = async <Value>(first: PlayRead<Value>) => {
+    await writer.waitForClaim();
+
+    return storage.read(first);
+  };
+
+  const read = <Value>(scope: PlayScope, pick: (rows: PlayRows) => Value) =>
+    readChain({ scope, visit: (rows) => ({ value: pick(rows) }) });
+
+  const probeStored: PlayStore['hasStored'] = (target) => {
+    const avatarID = target.identity.avatarID;
+    const linkID = target.play.lastLinkID;
+
+    return read(
+      [META, { table: 'avatar', ids: [[avatarID]] }, buildPlaceSelection(avatarID, [linkID])],
+      (rows) => {
+        const row = findAvatar(rows, avatarID);
+
+        return (
+          row !== undefined &&
+          writer.isCurrent() &&
+          writer.isNamed(pickMeta(rows)) &&
+          writer.owns(target.identity.accountID) &&
+          hasStored(row, target, pickPlace(rows, row, linkID))
+        );
+      },
+    );
+  };
+
+  return {
+    readAccount: (id) => read([ACCOUNTS], (rows) => findAccount(rows, id)),
+    readAvatar: (id) =>
+      read([{ table: 'avatar', ids: [[id]] }], (rows) => findAvatar(rows, id)?.avatar),
+    readAvatars: (id) => read([AVATARS], (rows) => collectRows(rows, id).map((row) => row.avatar)),
+    readNotices: (id) =>
+      read([{ table: 'notice', under: [] }], (rows) =>
+        pickRows(rows, 'notice')
+          .map((row) => row.value)
+          .filter((notice) => notice.accountID === id),
+      ),
+    readContent: (id) =>
+      read([{ table: 'content', ids: [[id]] }], (rows) => pickRows(rows, 'content')[0]?.value),
+    readSteps: (id, entryID) =>
+      read(
+        [
+          { table: 'avatar', ids: [[id]] },
+          { table: 'step', under: [id] },
+        ],
+        (rows) =>
+          findAvatar(rows, id)?.avatar.play.openStage?.entryID === entryID
+            ? pickRows(rows, 'step').map((step) => step.value)
+            : [],
+      ),
+    hasStored: probeStored,
+    readUnsent: (id) =>
+      readChain({
+        scope: [{ table: 'avatar', ids: [[id]] }],
+        visit: (rows) => {
+          const row = findAvatar(rows, id);
+
+          if (!row || row.avatar.sent.endedBy !== null) {
+            return { value: [] };
+          }
+
+          return {
+            next: {
+              scope: [{ table: 'link', under: [id], after: row.stored.position, limit: 500 }],
+              visit: (links) => ({ value: collectUnsent(links) }),
+            },
+          };
+        },
+      }),
+    readUnsentSummary: (id) =>
+      readChain({
+        scope: [AVATARS],
+        visit: (rows) => ({
+          next: buildLostRead(collectRows(rows, id), { fights: 0, playedMs: 0 }),
+        }),
+      }),
+    readFacts: async (id, keys) => {
+      const ids = keys.map((key) => [id, key.id] as const);
+
+      const rows = await read([{ table: 'fact', ids }], (found) => pickRows(found, 'fact'));
+
+      return { read: (key) => structuredClone(findValue(rows, key.id)) };
+    },
+    readRecords: async (id, keys) => {
+      const ids = keys.map((key) => [id, key.id] as const);
+
+      const rows = await read([{ table: 'record', ids }], (found) => pickRows(found, 'record'));
+
+      return { read: (key) => structuredClone(findValue(rows, key.id)) };
+    },
+  };
+}
+
+interface KeyedRow<Value> {
+  readonly id: readonly [string, string];
+  readonly value: Value;
+}
+
+function findValue<Value>(rows: ReadonlyArray<KeyedRow<Value>>, id: string) {
+  return rows.find((row) => row.id[1] === id)?.value;
+}

@@ -1,14 +1,20 @@
-import type { RevealedNode } from '@vers/rules';
-import type { Row, SavedClose, SavedSummary, SignInWrite, State } from '../types';
+import type { AvatarRow, Draft, Place, SavedClose, SignInWrite } from '../types';
+import { buildNumber } from './build-number';
+import { buildPlaceSweep } from './build-place-sweep';
 import { keepClose } from './keep-close';
 import { updateClose } from './update-close';
 import { writeNotices } from './write-notices';
 import { writeRecords } from './write-records';
 
-export function writeBase(state: State, base: SignInWrite['bases'][number]) {
+export function writeBase(
+  draft: Draft,
+  base: SignInWrite['bases'][number],
+  old: AvatarRow | undefined,
+  prefix: Place | null,
+): AvatarRow {
   const identity = base.identity;
+  const avatarID = identity.avatarID;
   const sent = base.sent;
-  const old = state.rows.get(identity.avatarID);
   const same = old?.avatar.identity.historyID === identity.historyID;
   const plan = same ? old.avatar.play.plan : null;
   const incoming = base.play.plan;
@@ -16,7 +22,6 @@ export function writeBase(state: State, base: SignInWrite['bases'][number]) {
   const play =
     plan && (!incoming || plan.number >= incoming.number) ? { ...base.play, plan } : base.play;
 
-  const prefix = old?.positions.get(sent.lastStoredID);
   const closes: Array<SavedClose> = [];
 
   for (const close of old?.avatar.summary.closes ?? []) {
@@ -35,42 +40,58 @@ export function writeBase(state: State, base: SignInWrite['bases'][number]) {
     }
   }
 
-  const summary: SavedSummary = {
-    generation: ++state.sequence,
-    absence: same ? (old?.avatar.summary.absence ?? null) : null,
+  const summary = {
+    generation: buildNumber(draft),
+    absence: same ? old.avatar.summary.absence : null,
     closes,
   };
 
-  const position = same ? (prefix?.position ?? old?.tip ?? 0) : 0;
+  draft.removes.push(
+    { table: 'link', under: [avatarID] },
+    { table: 'step', under: [avatarID] },
+    { table: 'record', under: [avatarID] },
+  );
 
-  const positions: Row['positions'] = new Map();
+  if (!same) {
+    draft.removes.push({ table: 'fact', under: [avatarID] });
+  }
+
+  const tip: Place = (same ? (prefix ?? old.tip) : null) ?? { position: 0, playedMs: 0 };
+  let origin = sent.lastStoredID === null ? tip : null;
 
   if (same && prefix) {
-    for (const [id, earlier] of old.positions) {
-      if (earlier.position < prefix.position) {
-        positions.set(id, { position: earlier.position, playedMs: 0 });
-      }
+    origin = old.origin && old.origin.position <= prefix.position ? old.origin : null;
+
+    draft.next = buildPlaceSweep(
+      avatarID,
+      (_linkID, place) => place.position > prefix.position,
+      draft.next,
+    );
+  } else {
+    draft.removes.push({ table: 'place', under: [avatarID] });
+
+    if (sent.lastStoredID !== null) {
+      draft.puts.push({ table: 'place', id: [avatarID, sent.lastStoredID], value: tip });
     }
   }
 
-  positions.set(sent.lastStoredID, { position, playedMs: 0 });
+  for (const [index, step] of base.steps.entries()) {
+    draft.puts.push({ table: 'step', id: [avatarID, index], value: step });
+  }
 
-  const row: Row = {
+  writeRecords(draft, avatarID, base.records);
+  writeNotices(draft, base.notices);
+
+  return {
     avatar: { identity, play, sent, summary },
     cutoffs: same ? old.cutoffs : [],
-    links: [],
-    positions,
-    stored: position,
-    tip: position,
-    totalMs: 0,
-    steps: [...base.steps],
-    facts: same ? old.facts : new Map<string, RevealedNode>(),
-    records: new Map(),
+    origin,
+    baseMs: tip.playedMs,
+    stored: tip,
+    tip,
+    firstLink: tip.position + 1,
+    shiftMs: 0,
+    steps: base.steps.length,
+    lastStepMs: base.steps.at(-1)?.atMs ?? 0,
   };
-
-  writeRecords(row, base.records);
-
-  state.rows.set(identity.avatarID, row);
-
-  writeNotices(state, base.notices);
 }

@@ -5,6 +5,7 @@ import type { DeviceFault, GameClient } from '@vers/device';
 import { waitFor } from '@zgeoff/testing';
 import { z } from 'zod';
 import { createWorld, replay, runSchema } from './create-world.ts';
+import { rejectStartSave } from './reject-start-save';
 import { serve } from './src/serve';
 import { writeSteps } from './src/write-steps';
 import type { World } from './start-world';
@@ -921,24 +922,8 @@ test.skipIf(slow)('it reports a failed start and retries from the last save', as
     async (world, device) => {
       const before = await readSaved(world, world.id);
 
-      const playSchema = z.looseObject({ openStage: z.object({}) });
-      const avatarSchema = z.looseObject({ play: playSchema });
-      const rowSchema = z.looseObject({ avatar: avatarSchema });
-      const clone = globalThis.structuredClone;
-
-      const fault = spyOn(globalThis, 'structuredClone').mockImplementation((value, options) => {
-        if (
-          typeof value === 'object' &&
-          value !== null &&
-          'rows' in value &&
-          value.rows instanceof Map &&
-          rowSchema.safeParse(value.rows.get(world.id)).success &&
-          ++attempts === 1
-        ) {
-          throw new Error('simulated memory save failure');
-        }
-
-        return clone(value, options);
+      const fault = rejectStartSave(world.id, () => {
+        attempts += 1;
       });
 
       try {

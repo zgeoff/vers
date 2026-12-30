@@ -1,15 +1,39 @@
-import type { Row } from '../types';
+import type { AvatarRow, PlayStep } from '../types';
+import { buildPlaceSweep } from './build-place-sweep';
+import { pickRows } from './pick-rows';
 
-export function removeSent(row: Row, beforeMs: number) {
-  row.links = row.links.filter((link) => link.position > row.stored || link.atMs >= beforeMs);
+const PAGE = 500;
 
-  const boundary = (row.links[0]?.position ?? row.tip + 1) - 1;
+export function removeSent(row: AvatarRow, beforeMs: number, next: PlayStep | null): PlayStep {
+  const avatarID = row.avatar.identity.avatarID;
 
   const retained = new Set(row.avatar.summary.closes.map((close) => close.entryID));
 
-  for (const [id, entry] of row.positions) {
-    if (id !== null && entry.position < boundary && !retained.has(id)) {
-      row.positions.delete(id);
-    }
-  }
+  return {
+    scope: [{ table: 'link', under: [avatarID], after: row.firstLink - 1, limit: PAGE }],
+    decide: (rows) => {
+      const links = pickRows(rows, 'link');
+
+      const kept = links.findIndex(
+        (link) =>
+          link.id[1] > row.stored.position || link.value.savedAtMs >= beforeMs + row.shiftMs,
+      );
+
+      const expired = kept === -1 ? links : links.slice(0, kept);
+      const firstLink = (expired.at(-1)?.id[1] ?? row.firstLink - 1) + 1;
+      const compacted = { ...row, firstLink };
+
+      const isGone = (linkID: string, place: AvatarRow['tip']) =>
+        place.position < firstLink - 1 && !retained.has(linkID);
+
+      return {
+        removes: [{ table: 'link', ids: expired.map((link) => link.id) }],
+        puts: [{ table: 'avatar', id: [avatarID], value: compacted }],
+        next:
+          expired.length === PAGE
+            ? removeSent(compacted, beforeMs, next)
+            : buildPlaceSweep(avatarID, isGone, next),
+      };
+    },
+  };
 }
