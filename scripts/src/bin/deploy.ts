@@ -4,6 +4,7 @@ import { createDB } from '@vers/db';
 import type { DB } from '@vers/db';
 import { readLatestRelease, recordRelease } from '@vers/release-registry';
 import type { ReleaseRow } from '@vers/release-registry';
+import { toSettledResult } from '@zgeoff/std';
 import { $ } from 'bun';
 import { define } from 'gunshi';
 import type { Args } from 'gunshi';
@@ -19,6 +20,7 @@ import { buildProviderAppName } from '../deploy/build-provider-app-name';
 import { DEPLOY_APP_ARGS } from '../deploy/deploy-args';
 import { DEPLOY_BOUNDS } from '../deploy/deploy-bounds';
 import { findStaleReason } from '../deploy/find-stale-reason';
+import { findUnrecordedGreenSHA } from '../deploy/find-unrecorded-green-sha';
 import { formatFleetImageRef } from '../deploy/format-fleet-image-ref';
 import { formatImageEnv } from '../deploy/format-image-env';
 import { formatMachineTable } from '../deploy/format-machine-table';
@@ -27,6 +29,7 @@ import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
 import { PINNED_BUN_VERSION, loadEngineHash } from '../deploy/load-engine-hash';
 import { pinImageRef } from '../deploy/pin-image-ref';
+import { planCutoverFinish } from '../deploy/plan-cutover-finish';
 import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
@@ -42,8 +45,9 @@ import { runPreflight } from '../deploy/run-preflight';
 import { runProbes } from '../deploy/run-probes';
 import { runSweepReplay } from '../deploy/run-sweep-replay';
 import { runVerify } from '../deploy/run-verify';
-import type { DeployManifest, DeployTarget } from '../deploy/types';
+import type { AppState, DeployManifest, DeployTarget } from '../deploy/types';
 import { waitForDeployedSHA } from '../deploy/wait-for-deployed-sha';
+import { FlyctlError } from '../utils/flyctl-error';
 import { requireEnvVar } from '../utils/require-env-var';
 import { runCommandLine } from '../utils/run-command-line';
 import { withDeadline } from '../utils/with-deadline';
@@ -283,6 +287,73 @@ async function withReleaseDB(run: (db: Kysely<DB>) => Promise<void>): Promise<vo
 
 const MS_PER_MINUTE = 60_000;
 
+// A cutover that flyctl marked ready but failed to finish leaves a healthy green group on an
+// unrecorded SHA beside the recorded release's blue machines, which the sweep refuses. A green
+// group newer than the recorded release is the one serving, so the blue machines go.
+async function finishUnrecordedCutover(
+  app: string,
+  previous: ReleaseRow | undefined,
+): Promise<AppState> {
+  const fleet = await readAppState(app);
+
+  if (previous === undefined) {
+    return fleet;
+  }
+
+  const greenSHA = findUnrecordedGreenSHA(fleet.machines, previous.gitSha);
+
+  if (
+    greenSHA === null ||
+    (await readCommitRelation(greenSHA, { head: previous.gitSha })) !== 'descendant'
+  ) {
+    return fleet;
+  }
+
+  const plan = planCutoverFinish(fleet.machines, greenSHA);
+
+  if (plan.kind === 'none') {
+    return fleet;
+  }
+
+  console.warn(`${app} — finishing an earlier cutover to ${greenSHA} that flyctl left unfinished`);
+
+  await applyMachineSweepActions(app, plan.machines);
+
+  return readAppState(app);
+}
+
+// flyctl fails a bluegreen deploy when a Machines API error stops it cleaning up the blue machines
+// after the green ones are ready and serving; the deploy itself is done, so finish the cleanup
+async function applyDeployFinishingCutover(
+  target: DeployTarget,
+  sha: string,
+  image: string | null,
+): Promise<void> {
+  const deployResult = await toSettledResult(applyDeploy(target, sha, image));
+
+  if (deployResult.status === 'fulfilled') {
+    return;
+  }
+
+  if (!(deployResult.reason instanceof FlyctlError)) {
+    throw deployResult.reason;
+  }
+
+  const fleet = await readAppState(target.app);
+
+  const plan = planCutoverFinish(fleet.machines, sha);
+
+  if (plan.kind === 'none') {
+    throw deployResult.reason;
+  }
+
+  console.warn(
+    `${target.app} — flyctl failed after the green machines turned ready; destroying the blue machines it left`,
+  );
+
+  await applyMachineSweepActions(target.app, plan.machines);
+}
+
 async function runRollout(
   db: Kysely<DB>,
   target: DeployTarget,
@@ -290,7 +361,7 @@ async function runRollout(
   image: string | null,
 ): Promise<void> {
   const previous = await readLatestRelease(db, target.app);
-  const fleet = await readAppState(target.app);
+  const fleet = await finishUnrecordedCutover(target.app, previous);
 
   const recordedRelease = previous === undefined ? null : { gitSHA: previous.gitSha };
   const sweepPlan = planMachineSweep(fleet.machines, recordedRelease);
@@ -312,7 +383,7 @@ async function runRollout(
   }
 
   await runIPPostureReconcile(target);
-  await applyDeploy(target, sha, image);
+  await applyDeployFinishingCutover(target, sha, image);
   await waitForDeployedSHA(target.app, sha);
   await runScheduledMachineReconcile(target);
   await runSimVersionReconcile(target);

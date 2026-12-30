@@ -1,4 +1,5 @@
 import invariant from 'tiny-invariant';
+import { isHealthyStarted } from './is-healthy-started';
 import type { AppMachine, MachineSweepTarget } from './types';
 
 export type MachineSweepPlan =
@@ -155,14 +156,4 @@ function pickKeepImage(
     kind: 'ambiguous',
     reason: `${healthy.length} image groups each have a healthy started machine — ambiguous which is current`,
   };
-}
-
-function isHealthyStarted(machine: AppMachine): boolean {
-  const checks = machine.checks ?? [];
-
-  return (
-    machine.state === 'started' &&
-    checks.length > 0 &&
-    checks.every((check) => check.status === 'passing')
-  );
 }
