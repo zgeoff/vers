@@ -6,8 +6,8 @@ process you kill. For a Fly Machine kill, keep the receipt on another host.
 
 ## Repeat the local checks
 
-Run the commands from the repo root with the pinned Bun version and the repo's dependencies
-installed. Use the Playwright image from the offline job for the browser tests.
+Run the commands from the repo root with the Bun version in `.bun-version` and the repo's
+dependencies installed. Use the Playwright image from the offline job for the browser tests.
 
 ```sh
 bun test --randomize testing/sqlite-test/src/run-sqlite-suite.test.ts testing/sqlite-test/src/open-trial.test.ts
@@ -24,8 +24,9 @@ insert, while the transaction is still open.
 ## Fly volume
 
 Use an isolated trial app with one Machine and one [Fly volume](https://fly.io/volumes/). The
-default 1 GB volume should suffice. One paused trial occupied 892 KiB on the Linux imp. Use the same
-Machine size and region as the planned service. Keep the receipt and the kill log on another host.
+default 1 GB volume should suffice. One paused trial occupied 892 KiB on a Linux test host. Use the
+same Machine size and region as the planned service. Keep the receipt and the kill log on another
+host.
 
 1. Copy the Bun bundle from the local checks to the trial Machine. Use the same Bun version on both
    hosts. Confirm the dedicated volume is mounted at `/data`. Create an empty `/data/trials`.
@@ -41,7 +42,7 @@ Machine size and region as the planned service. Keep the receipt and the kill lo
    `bun measure-volume.js --mode recover --directory /data/trials --id <receipt-id>`. Expect the
    receipt ID and `recovered` set to 100. Save the reply.
 6. Repeat steps 3 to 5 for 20 different IDs. Count only confirmed Machine kills. Keep every failure
-   with its files. Report child process kills separately.
+   with its files. Report the child process kills from step 2 apart from the Machine kills.
 
 Record the revision, Bun version, region, Machine size, volume size and run times. For each set of
 trials, sort the individual durations and report the median, p95, maximum and count above 20 ms. Use
@@ -58,7 +59,8 @@ a game origin.
    `http://127.0.0.1:23168/trial.html`. For iPhone, serve only `testing/sqlite-test/dist` at a
    trusted HTTPS origin accessible to the phone. Open `/trial.html` there. Check that the server
    serves `.wasm` as `application/wasm`. Send `Cross-Origin-Opener-Policy: same-origin` and
-   `Cross-Origin-Embedder-Policy: require-corp` on all five files.
+   `Cross-Origin-Embedder-Policy: require-corp` on `trial.html`, `trial.js`, `trial-worker.js`,
+   `sqlite-worker.js` and `sqlite3.wasm`.
 2. Choose **Run suite**. Expect **Suite passed**. Choose **Download results**. Save each download
    under a different name outside Safari.
 3. Choose **Arm**. At **Kill now**, save the receipt and copy the full URL including the fragment.
