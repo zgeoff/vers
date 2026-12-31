@@ -17,7 +17,6 @@
     "@orpc/server": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
     "@vers/accounts-contract": "workspace:*",
-    "@vers/db": "workspace:*",
     "@vers/email": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
     "@vers/service-runtime": "workspace:*",

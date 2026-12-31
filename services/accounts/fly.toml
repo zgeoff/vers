@@ -13,9 +13,8 @@ kill_timeout = '20s'
 [build.args]
 SERVICE = 'accounts'
 
-# the copy runs once: it does nothing when the volume already holds the file
 [processes]
-app = 'sh -c "copy-accounts && exec server-file start"'
+app = 'server-file start'
 
 [env]
 FILE = '/data/accounts.db'

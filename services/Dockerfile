@@ -44,14 +44,13 @@ WORKDIR /app/services/${SERVICE}
 
 # each entrypoint a service has becomes the binary its fly.toml and scheduled machines run:
 # serve.ts or main.ts the server, server-file.ts the program that copies and restores the service's
-# SQLite file, drain.ts the scheduled replay drain, serve-provider.ts the per-version
-# replay provider, and copy-accounts.ts the one-time copy of the accounts out of Postgres. musl
-# matches the alpine runtime below.
+# SQLite file, drain.ts the scheduled replay drain, and serve-provider.ts the per-version
+# replay provider. musl matches the alpine runtime below.
 # --development keeps the message on each failed invariant: a production build drops it. It also
 # replaces each `process.env.NODE_ENV` with "development", so code that needs the run's own value
 # reads `globalThis.process.env.NODE_ENV`.
 RUN mkdir /tmp/bin && \
-  for entry in serve:server main:server server-file:server-file drain:drain serve-provider:provider copy-accounts:copy-accounts; do \
+  for entry in serve:server main:server server-file:server-file drain:drain serve-provider:provider; do \
     source="src/${entry%%:*}.ts"; \
     if [ -f "$source" ]; then \
       bun build "$source" --compile --development --target=bun-linux-x64-musl \
