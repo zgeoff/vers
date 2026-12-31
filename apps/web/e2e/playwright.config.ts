@@ -10,6 +10,8 @@ const CROSS_ENGINE_CORPUS_SPEC = /compat-cross-engine-corpus\.test\.ts/u;
 const RENDERER_SPEC =
   /(?:build-offline|enforce-offline-refusal|journey-offline-navigation|recover-offline-(?:engagement|opening|reload|run-end)|stop-offline)\.test\.ts/u;
 
+// it calls the accounts service's own paths, which the mock services don't answer
+const STACK_SPEC = /journey-app-sign-in\.test\.ts/u;
 const RENDERER_BASE_URL = process.env['RENDERER_BASE_URL'] ?? 'http://localhost:3100';
 
 const environment = loadE2EEnvironment({
@@ -33,7 +35,7 @@ export default defineConfig<E2EOptions & MockActivityOptions>({
   projects: [
     {
       name: 'chromium',
-      testIgnore: RENDERER_SPEC,
+      testIgnore: [RENDERER_SPEC, STACK_SPEC],
       use: { ...devices['Desktop Chrome'] },
     },
     {

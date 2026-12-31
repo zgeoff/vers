@@ -358,6 +358,28 @@ test('it holds every path to the strict budget when given the strict tier', asyn
   expect(statuses).toStrictEqual([...Array.from({ length: 10 }, () => 200), 429]);
 });
 
+test.each([
+  { path: '/api/accounts/readToken', limit: 60 },
+  { path: '/api/accounts/signYes', limit: 60 },
+  { path: '/api/accounts/swapAppCode', limit: 10 },
+])('it admits $limit calls a minute to $path from one address', async (row) => {
+  const rateLimit = makeRateLimiter({ maxMultiple: 1 });
+  const statuses: Array<number> = [];
+
+  for (let index = 0; index <= row.limit; index += 1) {
+    const request = new Request(`https://example.test${row.path}`, {
+      headers: { 'fly-client-ip': '203.0.113.17' },
+      method: 'POST',
+    });
+
+    const response = await rateLimit(request, () => Promise.resolve(new Response('ok')));
+
+    statuses.push(response.status);
+  }
+
+  expect(statuses).toStrictEqual([...Array.from({ length: row.limit }, () => 200), 429]);
+});
+
 test('it admits a busy player who makes 300 server function calls in a minute', async () => {
   const rateLimit = makeRateLimiter({ maxMultiple: 1 });
   const statuses: Array<number> = [];

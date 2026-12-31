@@ -20,7 +20,7 @@ const redirectAddressSchema = z
 const readSessionInputSchema = z.strictObject({ accountID: idSchema, sessionID: idSchema });
 const readSessionOutputSchema = z.strictObject({ kind: z.enum(['live', 'ended']) });
 
-const readTokenInputSchema = z.strictObject({
+export const readTokenInputSchema = z.strictObject({
   refreshToken: refreshTokenSchema,
   use: z.enum(tokenUses),
 });
@@ -32,7 +32,7 @@ const tokenSchema = z.strictObject({
   expiresAtMs: z.int(),
 });
 
-const signYesInputSchema = z.strictObject({
+export const signYesInputSchema = z.strictObject({
   refreshToken: refreshTokenSchema,
   by: nameSchema,
   feature: nameSchema,
@@ -42,7 +42,7 @@ const signYesInputSchema = z.strictObject({
 
 const signedSchema = z.strictObject({ kind: z.literal('signed'), consent: consentSchema });
 
-const createAppCodeInputSchema = z.strictObject({
+export const createAppCodeInputSchema = z.strictObject({
   refreshToken: refreshTokenSchema,
   redirectAddress: redirectAddressSchema,
   challenge: hashSchema,
@@ -50,7 +50,7 @@ const createAppCodeInputSchema = z.strictObject({
 
 const appCodeSchema = z.strictObject({ kind: z.literal('code'), code: hashSchema });
 
-const swapAppCodeInputSchema = z.strictObject({
+export const swapAppCodeInputSchema = z.strictObject({
   code: hashSchema,
   redirectAddress: redirectAddressSchema,
   verifier: z.string().regex(/^[\w.~-]{43,128}$/u),

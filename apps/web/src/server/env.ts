@@ -5,7 +5,14 @@ import { pickPublicURL } from './pick-public-url';
 const envSchema = z.object({
   GAME_URL: z.url().optional().describe('Game player calls'),
   FEATURES_URL: z.url().optional().describe('Feature player calls'),
-  ACCOUNTS_URL: z.url().optional().describe('Account player calls'),
+  ACCOUNTS_SERVICE_URL: z.url().optional().describe('Address of the accounts service'),
+  SIGNING_KEY: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      "Ed25519 PKCS8 private key for the new game's calls to the accounts service; unset switches its routes off",
+    ),
   LOGGING: LoggingSchema.describe('Minimum log level the web server emits'),
   NODE_ENV: NodeEnvSchema.describe(
     'Runtime mode; production enables secure cookies and disables dev-only behavior',

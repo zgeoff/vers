@@ -25,38 +25,35 @@ function setupTest() {
   return {
     url,
     next: () => Promise.resolve(new Response('live')),
-    forward: makeForwarder({ game: url, features: url, accounts: url }, { now: () => 0 }, fetch),
+    forward: makeForwarder({ game: url, features: url }, { now: () => 0 }, fetch),
   };
 }
 
-test.each(['accounts', 'game', 'features'])(
-  'it forwards only player calls to %s',
-  async (service) => {
-    const ctx = setupTest();
+test.each(['game', 'features'])('it forwards only player calls to %s', async (service) => {
+  const ctx = setupTest();
 
-    const response = await ctx.forward(
-      new Request(`http://localhost/api/${service}/one/two?q=3`, {
-        body: 'test',
-        method: 'POST',
-        headers: { cookie: 'session=test', authorization: 'Bearer test' },
-      }),
-      'address',
-    );
+  const response = await ctx.forward(
+    new Request(`http://localhost/api/${service}/one/two?q=3`, {
+      body: 'test',
+      method: 'POST',
+      headers: { cookie: 'session=test', authorization: 'Bearer test' },
+    }),
+    'address',
+  );
 
-    expect([response.status, await response.json()]).toStrictEqual([
-      201,
-      {
-        path: '/players/one/two',
-        query: '?q=3',
-        cookie: service === 'accounts' ? 'session=test' : null,
-        token: 'Bearer test',
-        body: 'test',
-      },
-    ]);
-  },
-);
+  expect([response.status, await response.json()]).toStrictEqual([
+    201,
+    {
+      path: '/players/one/two',
+      query: '?q=3',
+      cookie: null,
+      token: 'Bearer test',
+      body: 'test',
+    },
+  ]);
+});
 
-test.each(['keys', 'replay', 'services'])('it never proxies %s', async (service) => {
+test.each(['accounts', 'keys', 'replay', 'services'])('it never proxies %s', async (service) => {
   const ctx = setupTest();
 
   const response = await ctx.forward(new Request(`http://localhost/api/${service}/one`), 'address');
