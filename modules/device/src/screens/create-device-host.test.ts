@@ -213,7 +213,7 @@ test("it reads an open fight's titles, and what the newest version can start", a
             activities: [],
             encounter: { ...content.encounter, archetypes: [] },
             items: { ...content.items, rarities: [], bases: [] },
-            counted: [{ name: 'old-claw', title: 'Old claw' }],
+            counted: [{ name: 'old-claw', title: 'Old claw', trades: true, most: 10 }],
           }
         : content;
     },
