@@ -1,8 +1,8 @@
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-import { hashSchema } from './hash-schema';
-import { jsonSchema } from './json-schema';
-import { statedSchema } from './stated-schema';
+import { hashSchema } from '../hash-schema';
+import { jsonSchema } from '../json-schema';
+import { statedSchema } from '../stated-schema';
 
 const idSchema = z.string().min(1);
 const factSchema = z.strictObject({ id: idSchema, hash: hashSchema });

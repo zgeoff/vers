@@ -1,7 +1,6 @@
-import { entrySchema, stepSchema } from '@vers/chain-contract';
+import { entrySchema, planSchema, stepSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-import { planSchema } from './plan-schema';
 
 const idSchema = z.string().min(1);
 

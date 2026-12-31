@@ -766,6 +766,22 @@
         "zod": "catalog:",
       },
     },
+    "libs/device-contract": {
+      "name": "@vers/device-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/chain-contract": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/feature-contract": {
       "name": "@vers/feature-contract",
       "dependencies": {
@@ -1255,6 +1271,10 @@
         "@vers/rules": "workspace:*",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/device-contract": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3719,6 +3739,8 @@
     "@vers/device-browser": ["@vers/device-browser@workspace:adapters/device-browser"],
 
     "@vers/device-browser-test": ["@vers/device-browser-test@workspace:testing/device-browser-test"],
+
+    "@vers/device-contract": ["@vers/device-contract@workspace:libs/device-contract"],
 
     "@vers/device-http": ["@vers/device-http@workspace:adapters/device-http"],
 

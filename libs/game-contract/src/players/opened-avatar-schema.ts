@@ -1,9 +1,7 @@
-import { jsonSchema, stepSchema } from '@vers/chain-contract';
+import { jsonSchema, planSchema, stepSchema, versionSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { newsSchema } from './news-schema';
-import { planSchema } from './plan-schema';
-import { versionSchema } from './version-schema';
 
 const idSchema = z.string().min(1);
 const storedIDs = toListSchema(z.array(idSchema));

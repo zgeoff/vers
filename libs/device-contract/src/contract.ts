@@ -1,0 +1,117 @@
+import { eventIterator, oc } from '@orpc/contract';
+import { jsonSchema } from '@vers/chain-contract';
+import { toListSchema } from '@vers/ledger-contract';
+import { z } from 'zod';
+import { deviceRefusalSchema } from './device-refusal-schema';
+import { deviceStatusSchema } from './device-status-schema';
+import { frameSchema } from './frame-schema';
+import { savedAvatarSchema } from './saved-avatar-schema';
+
+const id = z.string().min(1);
+const avatarID = id;
+const stageID = id;
+const avatarSchema = z.strictObject({ avatarID });
+const hitSchema = z.strictObject({ by: id, to: id, lostMilli: z.int() });
+
+// it names its stage, so a page can drop the frame of one that it doesn't show
+const watchedFrameSchema = z.strictObject({
+  kind: z.literal('frame'),
+  stageID,
+  frame: frameSchema,
+  hits: toListSchema(z.array(hitSchema)),
+});
+
+const watchedSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('status'), status: deviceStatusSchema }),
+  z.strictObject({ kind: z.literal('changed') }),
+  watchedFrameSchema,
+]);
+
+const listedAvatarSchema = z.strictObject({
+  avatarID,
+  name: id,
+  way: z.enum(['self-found', 'trade']),
+  level: z.int().positive(),
+});
+
+const nodeSchema = z.strictObject({
+  nodeID: id,
+  node: jsonSchema,
+  isCleared: z.boolean(),
+  canStart: z.boolean(),
+});
+
+const lostPlaySchema = z.strictObject({
+  fights: z.int().nonnegative(),
+  playedMs: z.int().nonnegative(),
+});
+
+const noticeSchema = z.strictObject({
+  id,
+  accountID: id,
+  avatarID: avatarID.nullable(),
+  reason: id,
+  lost: lostPlaySchema.nullable(),
+});
+
+const runSchema = z.strictObject({ kind: z.literal('start'), activityID: id, nodeID: id });
+const refusedSchema = z.strictObject({ kind: z.literal('refused'), reason: deviceRefusalSchema });
+
+const chosenSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('chosen') }),
+  refusedSchema,
+]);
+
+const tapSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('written') }),
+  refusedSchema,
+  z.strictObject({ kind: z.literal('stopped'), reason: z.literal('cannot-save') }),
+]);
+
+const signedInSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['signed-in', 'later-sign-in-won']) }),
+  z.strictObject({
+    kind: z.literal('stopped'),
+    reason: z.enum([...deviceRefusalSchema.options, 'cannot-save']),
+  }),
+]);
+
+const signedOutSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['signed-out', 'signed-in-since', 'no-answer']) }),
+  z.strictObject({ kind: z.literal('more-unsent'), unsent: lostPlaySchema }),
+]);
+
+// an avatar can get a new history while the page still shows closes of the old one
+const seenClosesSchema = z.strictObject({
+  avatarID,
+  historyID: id,
+  displayedIDs: toListSchema(z.array(id)),
+});
+
+const savedSchema = z.strictObject({ kind: z.enum(['cannot-save', 'ended', 'moved', 'saved']) });
+
+export const contract = {
+  watch: oc.input(avatarSchema).output(eventIterator(watchedSchema)),
+  listAvatars: oc.output(toListSchema(z.array(listedAvatarSchema))),
+  readAvatar: oc.input(avatarSchema).output(savedAvatarSchema.nullable()),
+  readMap: oc.input(avatarSchema).output(toListSchema(z.array(nodeSchema))),
+  readNotices: oc.output(toListSchema(z.array(noticeSchema))),
+  readUnsent: oc.output(lostPlaySchema),
+  setVisible: oc.input(z.strictObject({ visible: z.boolean() })).output(z.void()),
+  chooseAvatar: oc.input(avatarSchema).output(chosenSchema),
+  startStage: oc
+    .input(z.strictObject({ avatarID, run: runSchema, leavesStageID: stageID.nullable() }))
+    .output(tapSchema),
+  leaveStage: oc.input(z.strictObject({ avatarID, stageID })).output(tapSchema),
+  setAfterDefeat: oc
+    .input(z.strictObject({ afterDefeat: z.enum(['retry', 'stop']) }))
+    .output(z.void()),
+  signIn: oc.output(signedInSchema),
+  signOut: oc
+    .input(z.strictObject({ unsentFights: z.int().nonnegative() }))
+    .output(signedOutSchema),
+  sendAll: oc.output(z.strictObject({ kind: z.enum(['sent', 'no-answer']) })),
+  askForNews: oc.output(z.void()),
+  acknowledgeCloses: oc.input(seenClosesSchema).output(savedSchema),
+  dismissNotice: oc.input(z.strictObject({ noticeID: id })).output(savedSchema),
+};
