@@ -77,7 +77,11 @@ export async function startServices(clock: Clock) {
       settings: {
         ...settings,
         service: 'game',
-        urls: { KEYS_URL: keysService.url.origin, REPLAY_URL: replayService.url.origin },
+        urls: {
+          KEYS_URL: keysService.url.origin,
+          REPLAY_URL: replayService.url.origin,
+          ACCOUNTS_URL: 'http://127.0.0.1:1',
+        },
       },
     } as const;
 

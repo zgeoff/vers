@@ -20,8 +20,8 @@ export function createPlayersRouter(
       }
     });
 
-  const requireLiveSession = async (sessionID: string) => {
-    const session = await readSession(sessionID);
+  const requireLiveSession = async (player: PlayerContext['player']) => {
+    const session = await readSession(player);
 
     if (session.kind === 'ended') {
       throw new ORPCError('UNAUTHORIZED');
@@ -65,7 +65,7 @@ export function createPlayersRouter(
     deleteAvatar: os.deleteAvatar.handler(async (options) => {
       const player = options.context.player;
 
-      await requireLiveSession(player.sessionID);
+      await requireLiveSession(player);
 
       return game.deleteAvatar(player, options.input);
     }),
@@ -73,7 +73,7 @@ export function createPlayersRouter(
       const player = options.context.player;
       const observed = game.readSignInNumber(player);
 
-      await requireLiveSession(player.sessionID);
+      await requireLiveSession(player);
 
       return game.createSignInNumber(player, observed);
     }),
@@ -81,7 +81,7 @@ export function createPlayersRouter(
       const player = options.context.player;
       const observed = game.readSignInNumber(player);
 
-      await requireLiveSession(player.sessionID);
+      await requireLiveSession(player);
 
       return game.takeDevice(player, options.input, observed);
     }),
@@ -89,7 +89,7 @@ export function createPlayersRouter(
       const player = options.context.player;
       const observed = game.readSignInNumber(player);
 
-      await requireLiveSession(player.sessionID);
+      await requireLiveSession(player);
 
       return game.leaveDevice(player, options.input, observed);
     }),

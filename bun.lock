@@ -38,6 +38,24 @@
         "zod": "catalog:",
       },
     },
+    "adapters/accounts-http": {
+      "name": "@vers/accounts-http",
+      "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
+        "@vers/caller": "workspace:*",
+        "@vers/play": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "jose": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/device-browser": {
       "name": "@vers/device-browser",
       "dependencies": {
@@ -494,6 +512,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@faker-js/faker": "catalog:",
+        "@orpc/contract": "catalog:",
         "@orpc/openapi": "catalog:",
         "@vers/contract-base": "workspace:*",
         "zod": "catalog:",
@@ -502,6 +521,7 @@
         "@orpc/zod": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
@@ -1735,6 +1755,7 @@
       "name": "@vers/game",
       "dependencies": {
         "@orpc/server": "catalog:",
+        "@vers/accounts-http": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
         "@vers/game-contract": "workspace:*",
         "@vers/keys-http": "workspace:*",
@@ -2181,6 +2202,8 @@
     "testing/test-signer": {
       "name": "@vers/test-signer",
       "dependencies": {
+        "@orpc/server": "catalog:",
+        "@vers/accounts-contract": "workspace:*",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
         "@vers/game-http": "workspace:*",
@@ -2196,6 +2219,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/accounts-http": "workspace:*",
         "typescript": "catalog:",
       },
     },
@@ -3630,6 +3654,8 @@
     "@vers/accounts": ["@vers/accounts@workspace:services/accounts"],
 
     "@vers/accounts-contract": ["@vers/accounts-contract@workspace:libs/accounts-contract"],
+
+    "@vers/accounts-http": ["@vers/accounts-http@workspace:adapters/accounts-http"],
 
     "@vers/active-avatar": ["@vers/active-avatar@workspace:libs/data/active-avatar"],
 

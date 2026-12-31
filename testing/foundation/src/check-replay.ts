@@ -46,6 +46,7 @@ const settings = readSettings('game', {
   SIGNING_KEY: await exportPKCS8(keys.privateKey),
   KEYS_URL: origin,
   REPLAY_URL: origin,
+  ACCOUNTS_URL: origin,
 });
 
 assert.equal(settings.kind, 'settings');

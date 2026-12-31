@@ -50,8 +50,8 @@ function setupTest() {
     },
   };
 
-  const router = createPlayersRouter(game, (sessionID) => {
-    events.push(['readSession', sessionID]);
+  const router = createPlayersRouter(game, (session) => {
+    events.push(['readSession', session]);
 
     return Promise.resolve(sessions.shift() ?? { kind: 'unknown' });
   });
@@ -89,9 +89,17 @@ test.each([
 });
 
 test.each([
-  { name: 'createSignInNumber', input: undefined },
-  { name: 'takeDevice', input: { deviceID: 'one', signInNumber: 1, histories: [] } },
-  { name: 'leaveDevice', input: { deviceID: 'one', signInNumber: 1, keep: [] } },
+  { name: 'createSignInNumber', input: undefined, answer: { signInNumber: 8 } },
+  {
+    name: 'takeDevice',
+    input: { deviceID: 'one', signInNumber: 1, histories: [] },
+    answer: { kind: 'later-sign-in-won' },
+  },
+  {
+    name: 'leaveDevice',
+    input: { deviceID: 'one', signInNumber: 1, keep: [] },
+    answer: { kind: 'left', kept: [] },
+  },
 ])('it passes $name the sign-in number it read before it asked accounts', async (row) => {
   const ctx = setupTest();
 
@@ -99,8 +107,13 @@ test.each([
 
   const reply = await ctx.send(row.name, row.input);
 
-  expect(reply.status).toBe(200);
-  expect(ctx.events).toStrictEqual(['readSignInNumber', ['readSession', 'first'], [row.name, 7]]);
+  await expect(reply.json()).resolves.toStrictEqual({ json: row.answer });
+
+  expect(ctx.events).toStrictEqual([
+    'readSignInNumber',
+    ['readSession', { accountID: 'ada', sessionID: 'first' }],
+    [row.name, 7],
+  ]);
 });
 
 test('it deletes an avatar for the caller of a live session', async () => {
@@ -113,7 +126,7 @@ test('it deletes an avatar for the caller of a live session', async () => {
   await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'deleted' } });
 
   expect(ctx.events).toStrictEqual([
-    ['readSession', 'first'],
+    ['readSession', { accountID: 'ada', sessionID: 'first' }],
     ['deleteAvatar', { accountID: 'ada', sessionID: 'first' }],
   ]);
 });

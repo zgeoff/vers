@@ -215,9 +215,14 @@ export interface LootKeys {
   readonly readNodeKey: (avatarID: AvatarID, nodeID: string) => Promise<KeyAnswer>;
 }
 
+interface PlayerSession {
+  readonly accountID: string;
+  readonly sessionID: string;
+}
+
 export interface Sessions {
   readonly readSession: (
-    sessionID: string,
+    session: PlayerSession,
   ) => Promise<Unknown | { readonly kind: 'ended' | 'live' }>;
 }
 

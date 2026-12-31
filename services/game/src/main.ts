@@ -1,3 +1,4 @@
+import { createAccountsClient } from '@vers/accounts-http';
 import { createKeysClient } from '@vers/keys-http';
 import { startGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
@@ -6,7 +7,6 @@ import {
   createClientOptions,
   createPlayerRoutes,
   createServiceRoutes,
-  createSessionReader,
   runService,
   startListener,
 } from '@vers/service-http';
@@ -37,10 +37,12 @@ export function main(boot: Boot, random = secureRandom) {
   return startListener(
     boot,
     async (link) => {
+      const accounts = createAccountsClient(createClientOptions(boot, 'accounts'));
+
       const game = await startGame({
         link: {
           open: (calls) => {
-            const players = createPlayersRouter(calls.players, createSessionReader(boot));
+            const players = createPlayersRouter(calls.players, accounts.readSession);
             const services = createServicesRouter(calls.services);
 
             return link.open({

@@ -1,0 +1,2289 @@
+{
+  "info": { "title": "accounts-contract", "version": "1" },
+  "openapi": "3.2.0",
+  "paths": {
+    "/emails/change-email-notification": {
+      "post": {
+        "operationId": "email.sendChangeEmailNotification",
+        "summary": "Enqueue a change-email notification email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": ["to"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "jobID": { "type": "string" } },
+                  "required": ["jobID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/emails/change-email-verification": {
+      "post": {
+        "operationId": "email.sendChangeEmailVerification",
+        "summary": "Enqueue a change-email verification email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "newEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "usefulUntil": {
+                    "type": "string",
+                    "format": "date-time",
+                    "x-native-type": "date"
+                  },
+                  "verificationCode": { "type": "string" },
+                  "verificationURL": { "type": "string", "format": "uri" }
+                },
+                "required": ["newEmail", "to", "usefulUntil", "verificationCode", "verificationURL"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "jobID": { "type": "string" } },
+                  "required": ["jobID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/emails/existing-account": {
+      "post": {
+        "operationId": "email.sendExistingAccount",
+        "summary": "Enqueue an existing-account signup email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": ["email", "to"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "jobID": { "type": "string" } },
+                  "required": ["jobID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/emails/password-changed": {
+      "post": {
+        "operationId": "email.sendPasswordChanged",
+        "summary": "Enqueue a password-changed notification email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": ["email", "to"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "jobID": { "type": "string" } },
+                  "required": ["jobID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/emails/reset-password": {
+      "post": {
+        "operationId": "email.sendResetPassword",
+        "summary": "Enqueue a reset-password email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "resetURL": { "type": "string", "format": "uri" },
+                  "to": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": ["resetURL", "to"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "jobID": { "type": "string" } },
+                  "required": ["jobID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/emails/welcome": {
+      "post": {
+        "operationId": "email.sendWelcome",
+        "summary": "Enqueue a welcome/onboarding email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "usefulUntil": {
+                    "type": "string",
+                    "format": "date-time",
+                    "x-native-type": "date"
+                  },
+                  "verificationCode": { "type": "string" },
+                  "verificationURL": { "type": "string", "format": "uri" }
+                },
+                "required": ["to", "usefulUntil", "verificationCode", "verificationURL"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "jobID": { "type": "string" } },
+                  "required": ["jobID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "post": {
+        "operationId": "session.createSession",
+        "summary": "Create a session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expiresAt": { "type": "string", "format": "date-time", "x-native-type": "date" },
+                  "ipAddress": { "type": "string" },
+                  "rememberMe": { "type": "boolean" },
+                  "userID": { "type": "string" }
+                },
+                "required": ["ipAddress", "userID"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "id": { "type": "string" },
+                    "ipAddress": { "type": "string" },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "userID": { "type": "string" },
+                    "verified": { "type": "boolean" }
+                  },
+                  "required": [
+                    "createdAt",
+                    "expiresAt",
+                    "id",
+                    "ipAddress",
+                    "updatedAt",
+                    "userID",
+                    "verified"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "session.getSessions",
+        "summary": "List the caller's sessions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "id": { "type": "string" },
+                      "ipAddress": { "type": "string" },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "x-native-type": "date"
+                      },
+                      "userID": { "type": "string" },
+                      "verified": { "type": "boolean" }
+                    },
+                    "required": [
+                      "createdAt",
+                      "expiresAt",
+                      "id",
+                      "ipAddress",
+                      "updatedAt",
+                      "userID",
+                      "verified"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/me": {
+      "delete": {
+        "operationId": "session.deleteSession",
+        "summary": "Delete the caller's session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "properties": {}, "additionalProperties": false }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "session.getSession",
+        "summary": "Get one of the caller's sessions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "schema": { "type": "string" },
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "id": { "type": "string" },
+                        "ipAddress": { "type": "string" },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "userID": { "type": "string" },
+                        "verified": { "type": "boolean" }
+                      },
+                      "required": [
+                        "createdAt",
+                        "expiresAt",
+                        "id",
+                        "ipAddress",
+                        "updatedAt",
+                        "userID",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/signing-keys": {
+      "get": {
+        "operationId": "session.getSigningKeys",
+        "summary": "List the public keys session tokens verify against",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "readOnly": true,
+                  "type": "object",
+                  "properties": {
+                    "keys": {
+                      "readOnly": true,
+                      "type": "array",
+                      "items": {
+                        "readOnly": true,
+                        "type": "object",
+                        "properties": {
+                          "alg": { "type": "string" },
+                          "kid": { "type": "string" },
+                          "kty": { "type": "string" },
+                          "use": { "type": "string", "const": "sig" }
+                        },
+                        "required": ["alg", "kid", "kty", "use"],
+                        "additionalProperties": { "type": "string" }
+                      }
+                    }
+                  },
+                  "required": ["keys"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/refresh": {
+      "post": {
+        "operationId": "session.refreshTokens",
+        "summary": "Rotate session tokens",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "id": { "type": "string" }, "refreshToken": { "type": "string" } },
+                "required": ["id", "refreshToken"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": { "type": "string" },
+                    "refreshToken": { "type": "string" }
+                  },
+                  "required": ["accessToken", "refreshToken"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Refresh token has already been used, Session has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/RefreshTokenReused" },
+                    { "$ref": "#/components/schemas/SessionExpired" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/step-up/grants/consume": {
+      "post": {
+        "operationId": "session.stepUp.consumeGrant",
+        "summary": "Redeem a step-up grant once for the action, target, and session it names",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "ChangeEmail",
+                      "ChangeEmailConfirmation",
+                      "ChangePassword",
+                      "ForceLogout",
+                      "Onboarding",
+                      "ResetPassword",
+                      "TwoFactorAuth",
+                      "TwoFactorAuthDisable",
+                      "TwoFactorAuthSetup"
+                    ]
+                  },
+                  "sessionID": { "type": ["string", "null"] },
+                  "target": { "type": "string" },
+                  "token": { "type": "string" }
+                },
+                "required": ["action", "sessionID", "target", "token"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "consumed": { "type": "boolean" } },
+                  "required": ["consumed"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/step-up/pending-transactions/{id}/consume": {
+      "post": {
+        "operationId": "session.stepUp.consumePendingTransaction",
+        "summary": "Atomically consume a pending step-up transaction and issue its grant",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "ChangeEmail",
+                      "ChangeEmailConfirmation",
+                      "ChangePassword",
+                      "ForceLogout",
+                      "Onboarding",
+                      "ResetPassword",
+                      "TwoFactorAuth",
+                      "TwoFactorAuthDisable",
+                      "TwoFactorAuthSetup"
+                    ]
+                  },
+                  "ipAddress": { "type": "string" },
+                  "sessionID": { "type": ["string", "null"] },
+                  "target": { "type": "string" }
+                },
+                "required": ["action", "ipAddress", "sessionID", "target"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "token": { "type": "string" } },
+                  "required": ["token"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pending transaction does not match the consuming request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/TransactionMismatch" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pending transaction not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/step-up/pending-transactions": {
+      "post": {
+        "operationId": "session.stepUp.createPendingTransaction",
+        "summary": "Create a pending step-up transaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "ChangeEmail",
+                      "ChangeEmailConfirmation",
+                      "ChangePassword",
+                      "ForceLogout",
+                      "Onboarding",
+                      "ResetPassword",
+                      "TwoFactorAuth",
+                      "TwoFactorAuthDisable",
+                      "TwoFactorAuthSetup"
+                    ]
+                  },
+                  "id": { "type": "string" },
+                  "ipAddress": { "type": "string" },
+                  "sessionID": { "type": ["string", "null"] },
+                  "target": { "type": "string" }
+                },
+                "required": ["action", "id", "ipAddress", "sessionID", "target"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "ChangeEmail",
+                        "ChangeEmailConfirmation",
+                        "ChangePassword",
+                        "ForceLogout",
+                        "Onboarding",
+                        "ResetPassword",
+                        "TwoFactorAuth",
+                        "TwoFactorAuthDisable",
+                        "TwoFactorAuthSetup"
+                      ]
+                    },
+                    "attempts": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "id": { "type": "string" },
+                    "ipAddress": { "type": "string" },
+                    "sessionID": { "type": ["string", "null"] },
+                    "target": { "type": "string" }
+                  },
+                  "required": [
+                    "action",
+                    "attempts",
+                    "expiresAt",
+                    "id",
+                    "ipAddress",
+                    "sessionID",
+                    "target"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A pending transaction with that id already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Conflict" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/step-up/pending-transactions/{id}": {
+      "get": {
+        "operationId": "session.stepUp.getPendingTransaction",
+        "summary": "Get a pending step-up transaction",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "ChangeEmail",
+                            "ChangeEmailConfirmation",
+                            "ChangePassword",
+                            "ForceLogout",
+                            "Onboarding",
+                            "ResetPassword",
+                            "TwoFactorAuth",
+                            "TwoFactorAuthDisable",
+                            "TwoFactorAuthSetup"
+                          ]
+                        },
+                        "attempts": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "id": { "type": "string" },
+                        "ipAddress": { "type": "string" },
+                        "sessionID": { "type": ["string", "null"] },
+                        "target": { "type": "string" }
+                      },
+                      "required": [
+                        "action",
+                        "attempts",
+                        "expiresAt",
+                        "id",
+                        "ipAddress",
+                        "sessionID",
+                        "target"
+                      ],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/step-up/pending-transactions/{id}/attempts": {
+      "post": {
+        "operationId": "session.stepUp.recordFailedAttempt",
+        "summary": "Record a failed step-up verification attempt",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": {} } } }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attemptsRemaining": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["attemptsRemaining"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pending transaction not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/step-up/pending-transactions/{id}/reserve-attempt": {
+      "post": {
+        "operationId": "session.stepUp.reserveAttempt",
+        "summary": "Atomically reserve one verification attempt before its code is checked",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": {} } } }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "attemptsRemaining": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["attemptsRemaining"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pending transaction not found, or no attempts left",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/verify": {
+      "post": {
+        "operationId": "session.verifySession",
+        "summary": "Complete a 2FA-gated login, signing the user out of every other session",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accessToken": { "type": "string" },
+                    "refreshToken": { "type": "string" }
+                  },
+                  "required": ["accessToken", "refreshToken"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/password": {
+      "post": {
+        "operationId": "user.changePassword",
+        "summary": "Change the caller's password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": { "type": "string", "minLength": 8, "maxLength": 100 }
+                },
+                "required": ["password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "updatedID": { "type": "string" } },
+                  "required": ["updatedID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/password-reset-token": {
+      "post": {
+        "operationId": "user.createPasswordResetToken",
+        "summary": "Mint a password-reset token for a user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "id": { "type": "string" } },
+                "required": ["id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "resetToken": { "type": "string" } },
+                  "required": ["resetToken"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User has no password set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/PasswordNotSet" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "post": {
+        "operationId": "user.createUser",
+        "summary": "Create a user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 100,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "name": { "type": "string", "minLength": 3, "maxLength": 40 },
+                  "password": { "type": "string", "minLength": 8, "maxLength": 100 },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20,
+                    "pattern": "^[a-zA-Z0-9_]+$"
+                  }
+                },
+                "required": ["email", "name", "password", "username"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "email": { "type": "string" },
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "username": { "type": "string" }
+                  },
+                  "required": ["createdAt", "email", "id", "name", "seed", "updatedAt", "username"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A user with that email or username already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Conflict2" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "user.getUser",
+        "summary": "Look up a user by id or email",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "email",
+            "schema": { "type": "string" },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "schema": { "type": "string" },
+            "allowEmptyValue": true,
+            "allowReserved": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "email": { "type": "string" },
+                        "id": { "type": "string" },
+                        "name": { "type": "string" },
+                        "seed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "x-native-type": "date"
+                        },
+                        "username": { "type": "string" }
+                      },
+                      "required": [
+                        "createdAt",
+                        "email",
+                        "id",
+                        "name",
+                        "seed",
+                        "updatedAt",
+                        "username"
+                      ],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "user.getCurrentUser",
+        "summary": "Get the currently authenticated user",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "email": { "type": "string" },
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "seed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "x-native-type": "date"
+                    },
+                    "username": { "type": "string" }
+                  },
+                  "required": ["createdAt", "email", "id", "name", "seed", "updatedAt", "username"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "user.updateUser",
+        "summary": "Update the caller's profile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 3, "maxLength": 40 },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20,
+                    "pattern": "^[a-zA-Z0-9_]+$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "updatedID": { "type": "string" } },
+                  "required": ["updatedID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A user with that username already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Conflict4" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/password-reset": {
+      "post": {
+        "operationId": "user.resetPassword",
+        "summary": "Reset a password by token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "password": { "type": "string", "minLength": 8, "maxLength": 100 },
+                  "resetToken": { "type": "string" }
+                },
+                "required": ["id", "password", "resetToken"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object", "properties": {}, "additionalProperties": false }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid reset token, Reset token expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/InvalidResetToken" },
+                    { "$ref": "#/components/schemas/ResetTokenExpired" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/email": {
+      "patch": {
+        "operationId": "user.updateEmail",
+        "summary": "Change the caller's email",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 100,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "updatedID": { "type": "string" } },
+                  "required": ["updatedID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unauthorized" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A user with that email already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Conflict3" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/verify-password": {
+      "post": {
+        "operationId": "user.verifyPassword",
+        "summary": "Check a user's password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "email": { "type": "string" }, "password": { "type": "string" } },
+                "required": ["email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "success": { "type": "boolean" } },
+                  "required": ["success"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verifications": {
+      "post": {
+        "operationId": "verification.createVerification",
+        "summary": "Create a verification code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expiresAt": {
+                    "anyOf": [
+                      { "type": "string", "format": "date-time", "x-native-type": "date" },
+                      { "type": "null" }
+                    ]
+                  },
+                  "period": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "target": { "type": "string" },
+                  "type": {
+                    "type": "string",
+                    "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+                  }
+                },
+                "required": ["target", "type"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "target": { "type": "string" },
+                    "type": {
+                      "type": "string",
+                      "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        { "type": "string", "format": "date-time", "x-native-type": "date" },
+                        { "type": "null" }
+                      ]
+                    },
+                    "otp": { "type": "string" }
+                  },
+                  "required": ["id", "target", "type", "expiresAt", "otp"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "verification.getVerification",
+        "summary": "Look up a verification",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "target",
+            "schema": { "type": "string" },
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "string" },
+                        "target": { "type": "string" },
+                        "type": {
+                          "type": "string",
+                          "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+                        }
+                      },
+                      "required": ["id", "target", "type"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verifications/{id}": {
+      "delete": {
+        "operationId": "verification.deleteVerification",
+        "summary": "Delete a verification",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": { "application/json": { "schema": { "type": "object", "properties": {} } } }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "deletedID": { "type": "string" } },
+                  "required": ["deletedID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verification not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "verification.updateVerification",
+        "summary": "Update a verification",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "updatedID": { "type": "string" } },
+                  "required": ["updatedID"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Verification not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verifications/2fa-uri": {
+      "get": {
+        "operationId": "verification.get2FAVerificationURI",
+        "summary": "Get the TOTP auth URI for a pending 2FA setup",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "target",
+            "schema": { "type": "string" },
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "otpURI": { "type": "string" } },
+                  "required": ["otpURI"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No 2FA verification found for this target",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NotFound" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verifications/verify": {
+      "post": {
+        "operationId": "verification.verifyCode",
+        "summary": "Verify a code",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": { "type": "string" },
+                  "target": { "type": "string" },
+                  "type": {
+                    "type": "string",
+                    "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+                  }
+                },
+                "required": ["code", "target", "type"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "target": { "type": "string" },
+                    "type": {
+                      "type": "string",
+                      "enum": ["2fa", "2fa-setup", "change-email", "onboarding"]
+                    }
+                  },
+                  "required": ["id", "target", "type"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Verification code has already been used, Verification code has expired, Invalid verification code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/CodeAlreadyUsed" },
+                    { "$ref": "#/components/schemas/CodeExpired" },
+                    { "$ref": "#/components/schemas/InvalidCode" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services/readSession": {
+      "post": {
+        "operationId": "services.readSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "sessionID": { "type": "string", "minLength": 1 }
+                },
+                "required": ["accountID", "sessionID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["live", "ended"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "UndefinedError": {
+        "title": "UndefinedError",
+        "type": "object",
+        "properties": {
+          "defined": { "const": false },
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
+      "Forbidden": {
+        "title": "FORBIDDEN",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "FORBIDDEN" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "Unauthorized": {
+        "title": "UNAUTHORIZED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "UNAUTHORIZED" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "reason": { "type": "string", "enum": ["missing-session", "expired-session"] }
+            },
+            "required": ["reason"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "NotFound": {
+        "title": "NOT_FOUND",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "NOT_FOUND" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "RefreshTokenReused": {
+        "title": "REFRESH_TOKEN_REUSED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "REFRESH_TOKEN_REUSED" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "SessionExpired": {
+        "title": "SESSION_EXPIRED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "SESSION_EXPIRED" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "TransactionMismatch": {
+        "title": "TRANSACTION_MISMATCH",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "TRANSACTION_MISMATCH" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "field": { "type": "string", "enum": ["action", "ipAddress", "sessionID", "target"] }
+            },
+            "required": ["field"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "Conflict": {
+        "title": "CONFLICT",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "CONFLICT" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "PasswordNotSet": {
+        "title": "PASSWORD_NOT_SET",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "PASSWORD_NOT_SET" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "Conflict2": {
+        "title": "CONFLICT",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "CONFLICT" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": { "field": { "type": "string", "enum": ["email", "username"] } },
+            "required": ["field"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "InvalidResetToken": {
+        "title": "INVALID_RESET_TOKEN",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "INVALID_RESET_TOKEN" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "ResetTokenExpired": {
+        "title": "RESET_TOKEN_EXPIRED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "RESET_TOKEN_EXPIRED" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "Conflict3": {
+        "title": "CONFLICT",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "CONFLICT" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": { "field": { "type": "string", "const": "email" } },
+            "required": ["field"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "Conflict4": {
+        "title": "CONFLICT",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "CONFLICT" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": { "field": { "type": "string", "const": "username" } },
+            "required": ["field"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "CodeAlreadyUsed": {
+        "title": "CODE_ALREADY_USED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "CODE_ALREADY_USED" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "CodeExpired": {
+        "title": "CODE_EXPIRED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "CODE_EXPIRED" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      },
+      "InvalidCode": {
+        "title": "INVALID_CODE",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "INVALID_CODE" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
+      }
+    }
+  }
+}

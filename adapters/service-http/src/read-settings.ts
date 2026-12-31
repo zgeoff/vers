@@ -17,7 +17,7 @@ const publicKeys = z.object({
 });
 
 const required = {
-  game: ['REPLAY_URL', 'KEYS_URL'],
+  game: ['REPLAY_URL', 'KEYS_URL', 'ACCOUNTS_URL'],
   accounts: ['GAME_URL'],
   features: ['GAME_URL'],
   keys: [],
@@ -29,13 +29,8 @@ export function readSettings(
   environment: Record<string, string | undefined>,
 ) {
   const urls: Record<string, string> = {};
-  const fields = [...required[service]];
 
-  if (service === 'game' && environment['ACCOUNTS_URL'] !== undefined) {
-    fields.push('ACCOUNTS_URL');
-  }
-
-  for (const field of fields) {
+  for (const field of required[service]) {
     const parsed = z.url({ protocol: /^https?$/u }).safeParse(environment[field]);
 
     if (!parsed.success) {

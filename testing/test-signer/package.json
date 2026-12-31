@@ -10,6 +10,8 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@orpc/server": "catalog:",
+    "@vers/accounts-contract": "workspace:*",
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/game-http": "workspace:*",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/accounts-http": "workspace:*",
     "typescript": "catalog:"
   }
 }

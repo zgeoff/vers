@@ -26,28 +26,15 @@ test('it accepts positive concurrency and refuses zero', () => {
   expect(settings).toMatchObject({ kind: 'refused', field: 'FIGHTS_AT_ONCE' });
 });
 
-test('it starts game without an accounts address until player sessions are built', () => {
-  const settings = readSettings('game', {
-    REPLAY_URL: 'http://localhost',
-    KEYS_URL: 'http://localhost',
-    SIGNING_KEY: 'test',
-    PORT: '3000',
-    PUBLIC_KEYS: JSON.stringify({
-      players: [],
-      yeses: [],
-      services: { accounts: [], features: [], game: [], operator: [], publisher: [], release: [] },
-    }),
-  });
-
-  expect(settings.kind).toBe('settings');
-});
-
-test('it refuses a malformed accounts URL when configured', () => {
+test.each([
+  { title: 'no', url: undefined },
+  { title: 'a malformed', url: 'wrong' },
+])('it refuses to start the game with $title accounts URL', (row) => {
   expect(
     readSettings('game', {
       REPLAY_URL: 'http://localhost',
       KEYS_URL: 'http://localhost',
-      ACCOUNTS_URL: 'wrong',
+      ACCOUNTS_URL: row.url,
     }),
   ).toStrictEqual({ kind: 'refused', field: 'ACCOUNTS_URL', message: 'is not a URL' });
 });
