@@ -79,6 +79,44 @@ test('it pays no later fight while the check of the first one is blocked', async
   );
 });
 
+test('it checks a fight that paid nothing once, even after the game restarts', async () => {
+  const checked: Array<string> = [];
+
+  await withDevice(
+    {
+      replay(fight, run) {
+        checked.push(fight.entry.id);
+
+        return run();
+      },
+    },
+    async (world, device) => {
+      const links = await playOffline(world, device, ['fight', 'leave']);
+
+      const entries = links.flatMap((link) => (link.kind === 'entry' ? [link.entry.id] : []));
+
+      await deliverLinks(world, links);
+
+      const paid = await waitForPay(world, 2);
+      const goods = await world.goods();
+
+      await world.killService('game', 0);
+
+      const after = await world.goods();
+
+      await waitTurns();
+
+      const again = await world.scan();
+
+      expect(checked).toStrictEqual(entries);
+      expect(paid.map((row) => row.xp)).toStrictEqual([45, 0]);
+      expect(again).toStrictEqual(paid);
+      expect(after).toStrictEqual(goods);
+      expect(world.restarts).toStrictEqual(['game']);
+    },
+  );
+});
+
 test('it pays a fight once when its proof comes back after later play has landed', async () => {
   const proofs = new Map<string, Response>();
 

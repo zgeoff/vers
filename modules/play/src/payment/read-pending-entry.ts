@@ -29,7 +29,7 @@ export function readPendingEntry(
       .selectFrom('play_entries')
       .selectAll()
       .where('avatar_id', '=', id)
-      .where('paid_xp', 'is', null)
+      .where('settled_at_ms', 'is', null)
       .where('void_at_ms', 'is', null)
       .orderBy('position')
       .limit(1),

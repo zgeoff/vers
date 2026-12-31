@@ -15,7 +15,7 @@ export function readCut(tx: Tx, named: Named) {
     .where('avatar_id', '=', avatarID);
 
   const [settled] = tx.all(
-    entries.where('paid_xp', 'is not', null).orderBy('position', 'desc').limit(1),
+    entries.where('settled_at_ms', 'is not', null).orderBy('position', 'desc').limit(1),
   );
 
   const [history] = tx.all(

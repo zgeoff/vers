@@ -50,7 +50,7 @@ export function readRewards(
     .where('avatar_id', '=', avatarID)
     .where('role', '=', 'closes')
     .where('void_at_ms', 'is', null)
-    .where('paid_xp', 'is not', null)
+    .where('settled_at_ms', 'is not', null)
     .select(['position', 'id', 'paid_xp']);
 
   if (

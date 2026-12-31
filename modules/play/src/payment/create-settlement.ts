@@ -30,7 +30,7 @@ export function createSettlement(parts: Parts) {
           .innerJoin('play_avatars', 'play_avatars.id', 'play_entries.avatar_id')
           .select('avatar_id')
           .distinct()
-          .where('paid_xp', 'is', null)
+          .where('settled_at_ms', 'is', null)
           .where('void_at_ms', 'is', null)
           .where('held_at_ms', 'is', null)
           .where('deleted_at_ms', 'is', null)
@@ -58,7 +58,7 @@ export function createSettlement(parts: Parts) {
           .selectFrom('play_entries')
           .selectAll()
           .where('avatar_id', '=', id)
-          .where('paid_xp', 'is', null)
+          .where('settled_at_ms', 'is', null)
           .where('void_at_ms', 'is', null)
           .orderBy('position')
           .limit(1),
@@ -110,7 +110,7 @@ export function createSettlement(parts: Parts) {
           tx.all(
             play
               .updateTable('play_entries')
-              .set({ paid_xp: paidXP, stated_json: null })
+              .set({ settled_at_ms: now, paid_xp: paidXP, stated_json: null })
               .where('id', '=', next.id),
           );
 

@@ -56,7 +56,7 @@ export function readRecords(
       .selectFrom('play_entries')
       .select('stated_json')
       .where('avatar_id', '=', avatar.id)
-      .where('paid_xp', 'is', null)
+      .where('settled_at_ms', 'is', null)
       .where('void_at_ms', 'is', null)
       .orderBy('position'),
   );

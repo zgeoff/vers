@@ -49,7 +49,7 @@ export function startPaymentMetrics(
 
   const query = play
     .selectFrom('play_entries')
-    .where('paid_xp', 'is', null)
+    .where('settled_at_ms', 'is', null)
     .where('void_at_ms', 'is', null)
     .select((builder) => [
       builder.fn.count<number>('id').as('pending'),
