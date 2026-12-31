@@ -33,7 +33,7 @@ bun verify browser click --role button --name "Sign in to the app"
 bun verify browser snapshot --until-url /back
 ```
 
-Swap the code in the URL within a minute, with
+The code in the URL lasts a minute. Swap it with
 `bun verify http request --method POST --path /api/accounts/swapAppCode --body <json>`. Put `code`,
 the same `redirectAddress` and `verifier` in the JSON. Read the account's sessions before and after
 the swap, then open a game page to see the browser signed out:
