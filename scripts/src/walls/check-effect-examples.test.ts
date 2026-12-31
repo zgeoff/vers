@@ -17,9 +17,9 @@ test('it refuses an example whose effect changes nothing', () => {
   });
 
   expect(checkEffectExamples([{ effect, examples: [example] }], createStage)).toStrictEqual([
-    { check: 10, message: 'fight needs an example whose end or length changes without it.' },
+    { check: 5, message: 'fight needs an example whose end or length changes without it.' },
     {
-      check: 10,
+      check: 5,
       message: 'fight needs an example whose end or length changes with fight/damage at zero.',
     },
   ]);
@@ -43,7 +43,7 @@ test('it refuses an unused stat even when the effect changes the end', () => {
   });
 
   expect(checkEffectExamples([{ effect, examples: [example] }], createStage)).toContainEqual({
-    check: 10,
+    check: 5,
     message: 'fight needs an example whose end or length changes with fight/damage at zero.',
   });
 });
@@ -103,7 +103,7 @@ test.each([0, 1, 2])(
     );
 
     expect(faults).toContainEqual({
-      check: 11,
+      check: 6,
       message: 'first example "order" changed when the effects were shuffled. Sort by effect ID.',
     });
   },
@@ -146,7 +146,7 @@ test.each([
   });
 
   expect(faults).toContainEqual({
-    check: 11,
+    check: 6,
     message: 'a example "order" changed when the effects were shuffled. Sort by effect ID.',
   });
 });

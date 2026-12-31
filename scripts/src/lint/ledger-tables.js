@@ -2,7 +2,10 @@ const ledgerTables = {
   meta: { type: 'problem', schema: [] },
   create(context) {
     const path = context.physicalFilename;
-    if (/\.(?:test|spec)\.[jt]sx?$/u.test(path) || /\/modules\/ledger\//u.test(path)) {
+    if (
+      /\.(?:test|spec)\.[jt]sx?$/u.test(path) ||
+      /\/(?:modules\/ledger|scripts\/src\/lint)\//u.test(path)
+    ) {
       return {};
     }
 

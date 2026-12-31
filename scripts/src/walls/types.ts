@@ -4,8 +4,9 @@ import type { Type } from 'typescript/unstable/async';
 export interface PublicType {
   readonly path: string;
   readonly type: Type;
-  readonly contract: boolean;
 }
+
+export type PublicNames = Readonly<Record<string, ReadonlyArray<string>>>;
 
 export interface FeatureFolder {
   readonly name: string;
@@ -18,6 +19,8 @@ export interface FeatureFolder {
 export interface Inventory {
   features: Array<FeatureFolder>;
   retired: Array<string>;
+  listedNames: PublicNames;
+  names: PublicNames;
   inputs: Array<string>;
   tables: Array<string>;
 }

@@ -110,6 +110,34 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
     }
   };
 
+  const readRouter = async (router: Type, routerPath: string): Promise<void> => {
+    for (const call of await checker.getPropertiesOfType(router)) {
+      const value = await checker.getTypeOfSymbol(call);
+
+      // no page can call the group of calls that services make to each other
+      if (!value || call.name === 'services') {
+        continue;
+      }
+
+      const path = `${routerPath}.${call.name}`;
+
+      const procedure = await readField(checker, value, ['~orpc']);
+
+      if (!procedure) {
+        await readRouter(value, path);
+
+        continue;
+      }
+
+      // a call that takes nothing has no schema
+      const input = await readField(checker, procedure, ['__TInputSchema', 'type', '_input']);
+
+      if (input) {
+        await visit(input, path);
+      }
+    }
+  };
+
   for (const root of all) {
     if (root.path === buildPath('rules', 'Entries')) {
       for (const rule of await checker.getPropertiesOfType(root.type)) {
@@ -136,30 +164,17 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
       continue;
     }
 
+    if (root.path.endsWith('/contract')) {
+      await readRouter(root.type, root.path);
+
+      continue;
+    }
+
     for (const call of await checker.getPropertiesOfType(root.type)) {
       const value = await checker.getTypeOfSymbol(call);
 
-      if (!value) {
-        continue;
-      }
-
-      const path = `${root.path}.${call.name}`;
-
-      if (root.path.endsWith('/contract')) {
-        const schema = await readField(checker, value, [
-          '~orpc',
-          '__TInputSchema',
-          'type',
-          '_input',
-        ]);
-
-        if (schema) {
-          await visit(schema, path);
-        } else {
-          faults.push(path);
-        }
-      } else {
-        await readParameters(value, path);
+      if (value) {
+        await readParameters(value, `${root.path}.${call.name}`);
       }
     }
   }

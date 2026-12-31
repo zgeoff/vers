@@ -10,6 +10,8 @@
     "**/dist",
     "**/build",
     "tmp",
+    // modules/tsconfig.device.json declares these few globals in place of the Bun and browser types
+    "testing/rules-file/device-globals.d.ts",
     // generated, with a config of its own
     "infra/sdks",
     // browser code, which tsconfig.web.json checks

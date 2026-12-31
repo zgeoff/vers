@@ -24,11 +24,6 @@
   "exclude": [
     "**/node_modules",
     // original code, which tsconfig.json and tsconfig.web.json check
-    "libs/accounts-contract",
-    "libs/contract-base",
-    "libs/design-system",
-    "libs/panda-preset",
-    "libs/trace",
     "modules/game-client"
   ]
 }

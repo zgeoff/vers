@@ -25,7 +25,7 @@ export async function readCallFaults(
 
     const all: Array<PublicType> = [];
 
-    for (const folder of new Set([...core, 'modules/device'])) {
+    for (const folder of core) {
       const name = basename(folder);
 
       const exports = await readExports(project, resolve(root, folder, 'src/index.ts'), name);
@@ -34,20 +34,21 @@ export async function readCallFaults(
 
       const file = resolve(root, folder, 'src/contract.ts');
 
-      if (core.includes(folder) && existsSync(file)) {
+      if (existsSync(file)) {
         const contract = await readExports(project, file, name);
 
         all.push(...listContractExports(exports, contract));
       }
     }
 
-    for (const folder of features.filter((path) => pickEffectName(path) === null)) {
-      const name = basename(folder);
-      const file = resolve(root, `libs/${name}-contract/src/index.ts`);
+    const named = features.filter((path) => pickEffectName(path) === null);
 
-      const contract = await readExports(project, file, name, true);
+    for (const name of ['game', 'feature', ...named.map((folder) => basename(folder))]) {
+      const file = resolve(root, `libs/${name}-contract/src/contract.ts`);
 
-      all.push(...contract.filter((entry) => entry.contract));
+      const contract = await readExports(project, file, name);
+
+      all.push(...contract.filter((entry) => entry.path === `${name}/contract`));
     }
 
     return await readInputFaults(project.checker, all);
@@ -56,16 +57,16 @@ export async function readCallFaults(
   }
 }
 
-async function readExports(project: Project, file: string, owner: string, feature = false) {
+async function readExports(project: Project, file: string, owner: string) {
   const source = await project.program.getSourceFile(file);
 
-  invariant(source, `check 7: provide ${file}`);
+  invariant(source, `check 3: provide ${file}`);
 
   const checker = project.checker;
 
   const module = await checker.getSymbolAtLocation(source);
 
-  invariant(module, `check 7: add the export in ${file}`);
+  invariant(module, `check 3: add the export in ${file}`);
 
   const types: Array<PublicType> = [];
 
@@ -80,11 +81,7 @@ async function readExports(project: Project, file: string, owner: string, featur
 
     invariant(type, `Missing type ${entry.name}`);
 
-    types.push({
-      path: `${owner}/${feature ? 'contract' : entry.name}`,
-      type,
-      contract: feature && value,
-    });
+    types.push({ path: `${owner}/${entry.name}`, type });
   }
 
   return types;

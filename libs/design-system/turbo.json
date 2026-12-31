@@ -1,6 +1,5 @@
 {
   "extends": ["//"],
-  "tags": ["lib"],
   "tasks": {
     "codegen": {
       "outputs": ["src/styled-system/**", "src/scene-colors.generated.ts"]

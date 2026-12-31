@@ -22,7 +22,7 @@ flowchart LR
 | Command                            | What it does                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------- |
 | `bun run lint`                     | Runs the [import rules](#import-rules) and the rules for the fight's code |
-| `bunx turbo boundaries`            | Refuses an import that the importer's `package.json` doesn't declare      |
+| `bun run boundaries`               | Refuses an import that the importer's `package.json` doesn't declare      |
 | `bun run walls`                    | Runs [vers's own checks](#the-checks-that-vers-keeps)                     |
 | `bun run walls --write`            | Writes the generated lists and `walls.json` again                         |
 | `bun run walls --delete <feature>` | [Removes one feature](#take-each-feature-out), in a copy of the repo      |
@@ -55,13 +55,18 @@ These entries refine them:
 - Only `testing/` and test files import from `testing/`, except that `testing/` may import anything.
 - A module's test files and `test-utils/` import a SQLite adapter to open a file. They can't get it
   from `testing/sqlite-test`, which imports each module that owns tables.
-- A type check with no browser types and no Bun types covers the device and the rules.
+- `bun run rules:portable` type-checks the device and the rules with no browser types and no Bun
+  types.
 - `chex name-leaks` keeps feature names out of the core, and a lint rule refuses another package's
   name in a string. They stop a guild tied into the shop with no import to show it.
 
-`zgeoff/no-unported-call` stays on for apps and services. A `turbo.json` tag only labels a package.
-Turbo counts test dependencies and follows every chain, so it would refuse a module whose tests use
-a real database.
+`zgeoff/no-unported-call` stays on for apps and services. Give no package a `turbo.json` tag. Turbo
+counts test dependencies and follows every chain, so it would refuse a module whose tests use a real
+database.
+
+Each rule is an entry of `zgeoff/import-zones` in [`.oxlintrc.json`](../../../.oxlintrc.json). An
+adapter or a lib that is in no zone fails lint, so add each new one to the zone that says what it
+may import.
 
 ## The fight's code
 
@@ -86,7 +91,8 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 3. **The server takes choices, never state.** In each contract that a page can call, no part of an
    input, however deep, has a type that fits an item, an affix, an avatar or a save. No part is
    `any`, `unknown` or `Json`, which could hide one, except in four places: an entry's `stated` and
-   its `body`, the `moves` that a player asks to have signed, and a feature call's `input`.
+   its `body`, the `moves` that a player asks to have signed, and a feature call's `input`. The
+   workshop's own calls are left out, because they carry the content that a designer wrote.
 4. **Only the ledger names its tables.** A string that starts with `ledger_` appears only in
    `modules/ledger`.
 5. **An example needs its feature.** Each effect has an example fight whose end or length differs
@@ -161,7 +167,8 @@ removal.
 ## Prove each rule
 
 Keep one small planted fault for each rule and each check. A test applies it to a copy of the repo
-and expects that rule's message, and a rule with no planted fault fails the same test.
+and expects that rule's message. An import rule with no planted fault fails
+[its test](../../../scripts/src/lint/read-import-faults.test.ts).
 
 | Planted fault                                         | Refused by              |
 | ----------------------------------------------------- | ----------------------- |

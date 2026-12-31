@@ -2,31 +2,6 @@
   "$schema": "https://turbo.build/schema.json",
   "envMode": "loose",
   "ui": "stream",
-  "boundaries": {
-    "tags": {
-      "app": {
-        "dependencies": {},
-        "dependents": {
-          "deny": ["lib", "service"]
-        }
-      },
-      "lib": {
-        "dependencies": {
-          "deny": ["app", "service"]
-        }
-      },
-      "server-only": {
-        "dependents": {
-          "allow": ["server-only", "service"]
-        }
-      },
-      "service": {
-        "dependencies": {
-          "deny": ["app"]
-        }
-      }
-    }
-  },
   "tasks": {
     "//#format": {
       "cache": false
@@ -53,8 +28,8 @@
       "outputs": ["test-report.junit.xml"]
     },
     // the skill-gate suite runs the hook against the repo's own rules and skills, the workflow suite
-    // reads the root manifest, ci.yml and the workflows, and the test-only import suite reads the
-    // device's exports, all outside the package, so a change to any of them must miss the cache
+    // reads the root manifest, ci.yml and the workflows, and the import rules suite reads the lint
+    // config and every manifest, all outside the package, so a change to any of them must miss the cache
     "@vers/scripts#test": {
       "dependsOn": ["codegen", "typegen"],
       "inputs": [
@@ -63,7 +38,8 @@
         "$TURBO_ROOT$/.claude/hooks/start.ts",
         "$TURBO_ROOT$/.agents/skills/*/SKILL.md",
         "$TURBO_ROOT$/package.json",
-        "$TURBO_ROOT$/modules/device/package.json",
+        "$TURBO_ROOT$/.oxlintrc.json",
+        "$TURBO_ROOT$/{apps,services,contracts,libs,modules,adapters,testing}/**/package.json",
         "$TURBO_ROOT$/.github/ci.yml",
         "$TURBO_ROOT$/.github/workflows/*.yml"
       ],
