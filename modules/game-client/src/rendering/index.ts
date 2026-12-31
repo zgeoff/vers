@@ -1,3 +1,4 @@
+export { buildSceneTransitionTypes } from './build-scene-transition-types';
 export { createTunnel } from './create-tunnel';
 export { GameCanvas } from './game-canvas';
 export { getSceneState } from './get-scene-state';

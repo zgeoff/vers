@@ -8,13 +8,13 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  useRouter,
 } from '@tanstack/react-router';
 import { Text } from '@vers/design-system';
-import { ScreenLayout } from '@vers/game-client/layout';
+import { GameSheet, ScreenLayout } from '@vers/game-client/layout';
 import type { ComponentType, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GameOutlet } from './shared/game-outlet';
-import { GameSheet } from './shared/game-sheet';
 import { getRouterOptions } from './shared/get-router-options';
 
 export function mountPreview(
@@ -126,5 +126,15 @@ function PreviewIndex(props: Readonly<{ label: string }>) {
 }
 
 function PreviewSheet(props: Readonly<{ children: ReactNode }>) {
-  return <GameSheet home="/">{props.children}</GameSheet>;
+  const router = useRouter();
+
+  return (
+    <GameSheet
+      onClose={() => {
+        router.navigate({ to: '/' });
+      }}
+    >
+      {props.children}
+    </GameSheet>
+  );
 }

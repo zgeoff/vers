@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import type { SceneState } from '@vers/game-client/rendering';
 import { buildSceneTransitionTypes } from './build-scene-transition-types';
+import type { SceneState } from './types';
 
 test('it returns scene-swap when the scene key changes and presentation stays the same', () => {
   const previous: SceneState = { presentation: 'focus', scene: 'worldmap' };
