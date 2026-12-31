@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { FightFrame } from '../src/fight/types';
 
 const report = z.object({
-  moments: z.array(z.unknown()).length(77),
+  moments: z.array(z.unknown()).length(73),
   momentsLeftOut: z.literal(0),
   seconds: z.number(),
   end: z.string(),
@@ -22,7 +22,7 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
 
   assert.equal(
     createHash('sha256').update(JSON.stringify(trace.moments)).digest('hex'),
-    '3fe8f52f17bf2ee1f159eee473b3088ce5b6b22dd19c1ff80725d67525eaf1c0',
+    'c5f5138abb179846fc3a911f882210a8ecbf4d5ed838f62695d80271026e985e',
   );
 
   const hits = trace.moments.flatMap((entry) => {
@@ -50,13 +50,13 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
   const waves = trace.moments.flatMap((entry) => {
     const wave = z
       .object({
-        kind: z.literal('wave-began'),
-        wave: z.int(),
+        kind: z.literal('enemies-arrived'),
+        group: z.int(),
         atSeconds: z.number(),
       })
       .safeParse(entry);
 
-    return wave.success ? [[Math.ceil(wave.data.atSeconds * 1000), wave.data.wave + 1]] : [];
+    return wave.success ? [[Math.ceil(wave.data.atSeconds * 1000), wave.data.group]] : [];
   });
 
   assert.equal(groups.size, 10);
@@ -188,8 +188,8 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
 
   assert.deepEqual(
     frames
-      .filter((frame, index) => frame.wave !== frames[index - 1]?.wave)
-      .map((frame) => [frame.atMs, frame.wave]),
+      .filter((frame, index) => frame.encounter.group !== frames[index - 1]?.encounter.group)
+      .map((frame) => [frame.atMs, frame.encounter.group]),
     waves,
   );
 
@@ -198,8 +198,8 @@ test('matches the workshop through defeat, navigation and retry', async ({ page 
   assert.ok(last);
 
   assert.deepEqual(
-    [last.atMs, last.end, last.cause, last.life, last.wave],
-    [trace.seconds * 1000, 'defeated', trace.end, 0, 5],
+    [last.atMs, last.end, last.cause, last.life, last.encounter.group],
+    [trace.seconds * 1000, 'defeated', trace.end, 0, 4],
   );
 
   const retry = page.getByRole('button', { name: 'Fight again' });

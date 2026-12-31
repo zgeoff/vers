@@ -1,7 +1,9 @@
 import { hashStageState } from '@vers/chain';
 import invariant from 'tiny-invariant';
 import { isDefined } from '../define-effect';
+import { createEncounter } from '../encounters/create-encounter';
 import type {
+  EnemySetup,
   FightEffect,
   FightEvent,
   FightMoment,
@@ -17,7 +19,7 @@ import { buildSnapshot, toMs } from './build-snapshot';
 import { createQueue } from './create-queue';
 import { createRolls } from './create-rolls';
 import { createTally } from './create-tally';
-import type { Copy, Fighter, Reaction, Work } from './types';
+import type { Booking, Copy, Fighter, Reaction, Work } from './types';
 
 export function createLoop(
   effects: ReadonlyArray<FightEffect>,
@@ -65,15 +67,12 @@ export function createLoop(
     buildFighter(avatar.build, `avatar-${index}`, undefined, avatar.condition.lifeMilli),
   );
 
-  const waves = input.encounter.waves;
+  const encounter = createEncounter(input.encounter);
 
-  invariant(waves.length > 0 && waves.length <= 999, 'Expected 1 to 999 waves');
-
-  const rounds = waves.map((wave, index) => {
-    invariant(wave.length, 'Empty wave');
-
-    return wave.map((enemy, slot) => buildFighter(enemy, `wave-${index}-enemy-${slot}`, enemy));
-  });
+  // refuse a bad enemy when the stage opens, before anyone waits for it to arrive
+  for (const enemy of encounter.enemies) {
+    buildFighter(enemy, 'enemy', enemy);
+  }
 
   const active = [...effects];
 
@@ -94,15 +93,17 @@ export function createLoop(
   const rolls = createRolls(seed, work);
   const queue = createQueue();
   const tally = createTally();
-  let atLastWave = tally.read();
   let end: StageOutcome['end'] = 'running';
   let cause: StageOutcome['cause'] = null;
   let atUs = 0;
-  let cleared = 0;
-  let wave = 0;
-  let enemies: Array<Fighter> = [];
-  let fighters: Array<Fighter> = [];
-  let enemiesLeft = rounds.reduce((total, round) => total + round.length, 0);
+  let groups = 0;
+
+  let latest: ReadonlySet<Fighter> = new Set();
+
+  let enemies: ReadonlyArray<Fighter> = [];
+  let fighters: ReadonlyArray<Fighter> = [];
+  let asking: Booking | null = null;
+  let isAskDue = false;
   let pending = 0;
   let hitID = 0;
   let started = false;
@@ -122,32 +123,86 @@ export function createLoop(
     return fighter;
   };
 
-  const begin = () => {
-    wave = cleared;
+  const begin = (setups: ReadonlyArray<EnemySetup>) => {
+    const group = groups++;
+    const living = enemies.filter((enemy) => isAlive(enemy));
 
-    const round = rounds[wave];
+    const added = setups.map((enemy, slot) =>
+      buildFighter(enemy, `group-${group}-enemy-${slot}`, enemy),
+    );
 
-    invariant(round);
-
-    enemies = round;
-
-    for (const enemy of enemies) {
+    for (const enemy of added) {
       join(enemy);
     }
 
+    latest = new Set(added);
+
+    enemies = [...living, ...added];
     fighters = [...avatars, ...enemies];
 
     if (started) {
-      onMoment?.({ kind: 'wave-began', wave, atUs });
+      onMoment?.({ kind: 'enemies-arrived', group, atUs });
+      record();
     }
 
-    send({ kind: 'wave-started', wave });
+    send({ kind: 'enemies-arrived', group });
 
-    for (const fighter of fighters) {
-      if (fighter.lifeMilli > 0) {
+    for (const fighter of living.length > 0 ? added : fighters) {
+      if (isAlive(fighter)) {
         bookUse(fighter, 0);
       }
     }
+  };
+
+  const askNext = (limited: boolean) => {
+    isAskDue = false;
+
+    const living = enemies.filter((enemy) => isAlive(enemy));
+    const next = encounter.pickNext({ atUs, enemiesLiving: living.length });
+    const arrivals = next.arrivals;
+
+    if (next.isOver) {
+      finish(null);
+
+      return;
+    }
+
+    if (limited) {
+      finish('event-limit');
+
+      return;
+    }
+
+    if (arrivals.length > 0 && atUs === maximumUs) {
+      finish('time-limit');
+
+      return;
+    }
+
+    next.applyState();
+
+    if (arrivals.length > 0) {
+      begin(arrivals);
+    }
+
+    if (next.askAgainAtUs !== null) {
+      bookAsk(Math.max(atUs, next.askAgainAtUs));
+    }
+  };
+
+  const bookAsk = (dueUs: number) => {
+    if (asking?.atUs === dueUs) {
+      return;
+    }
+
+    const booking = queue.book(dueUs, 5, () => {
+      if (asking === booking) {
+        asking = null;
+        isAskDue = true;
+      }
+    });
+
+    asking = booking;
   };
 
   const send = (event: FightEvent) => {
@@ -172,16 +227,12 @@ export function createLoop(
     fighter.skill = index;
     fighter.readyAtUs = atUs + skill.attackMs * 1000;
 
-    const bookedWave = wave;
-
-    queue.book(fighter.readyAtUs, 3 + fighter.side, () => {
-      if (fighter.lifeMilli === 0 || bookedWave !== wave) {
+    const booking = queue.book(fighter.readyAtUs, 3 + fighter.side, () => {
+      if (!isAlive(fighter) || fighter.use !== booking) {
         return;
       }
 
-      const target = (fighter.side === 0 ? enemies : avatars).find(
-        (candidate) => candidate.lifeMilli > 0,
-      );
+      const target = (fighter.side === 0 ? enemies : avatars).find((foe) => isAlive(foe));
 
       if (!target) {
         return;
@@ -203,6 +254,8 @@ export function createLoop(
       send({ kind: 'skill-used', by, skill: skill.id });
       damage(target, by, hit.damageMilli, hit);
     });
+
+    fighter.use = booking;
   };
 
   const damage = (target: Fighter, by: string, amountMilli: number, source: Hit | string) => {
@@ -237,9 +290,9 @@ export function createLoop(
     }
 
     if (leftMilli === 0) {
-      if (target.side === 1) {
-        enemiesLeft--;
+      isAskDue = true;
 
+      if (target.side === 1) {
         tally.kill(target);
       }
 
@@ -362,9 +415,9 @@ export function createLoop(
       atMs,
       drops: total.drops,
       end,
+      groups,
       life: avatars.map((avatar) => avatar.lifeMilli),
       rng: rolls.getState(),
-      waves: cleared,
       xp: total.xp,
     });
 
@@ -381,42 +434,15 @@ export function createLoop(
   const checkEnd = () => {
     const limited = work.entries === 1_000_000 || work.calls === 10_000_000;
 
-    if (pending && !limited) {
+    if (!limited && (pending > 0 || !isAskDue)) {
       return;
     }
 
-    if (!avatars.some((avatar) => avatar.lifeMilli > 0)) {
+    if (!avatars.some((avatar) => isAlive(avatar))) {
       finish('death');
-
-      return;
-    }
-
-    if (!enemies.some((enemy) => enemy.lifeMilli > 0)) {
-      tally.clear(enemies);
-
-      atLastWave = tally.read();
-      cleared++;
-      onMoment?.({ kind: 'wave-cleared', wave, atUs });
-      record();
-
-      if (cleared === rounds.length) {
-        finish(null);
-
-        return;
-      }
-
-      if (!limited && atUs === maximumUs) {
-        finish('time-limit');
-
-        return;
-      }
-
-      if (!limited) {
-        begin();
-      }
-    }
-
-    if (limited) {
+    } else if (isAskDue) {
+      askNext(limited);
+    } else {
       finish('event-limit');
     }
   };
@@ -432,7 +458,7 @@ export function createLoop(
 
     if (!started) {
       started = true;
-      onMoment?.({ kind: 'wave-began', wave, atUs });
+      onMoment?.({ kind: 'enemies-arrived', group: 0, atUs });
       checkListener();
     }
 
@@ -485,9 +511,9 @@ export function createLoop(
     join(avatar);
   }
 
-  begin();
+  askNext(false);
 
-  queue.book(maximumUs, 5, () => {
+  queue.book(maximumUs, 6, () => {
     finish('time-limit');
   });
 
@@ -498,25 +524,20 @@ export function createLoop(
       cause,
       atMs: toMs(atUs),
       total: tally.read(),
-      atLastWave: {
-        xp: atLastWave.xp,
-        drops: atLastWave.drops.map((drop) => ({ enemy: drop.enemy, count: drop.count })),
-        figures: atLastWave.figures.map((figure) => ({
-          name: figure.name,
-          subject: figure.subject,
-          amount: figure.amount,
-        })),
-      },
     }),
     readSnapshot: () => ({
       atMs: toMs(atUs),
-      wave,
-      waves: rounds.length,
-      enemiesLeft,
+      encounter: encounter.view(toMs(atUs)),
       total: tally.read(),
-      fighters: fighters.map((fighter) => buildSnapshot(fighter, atUs, end === 'running')),
+      fighters: fighters
+        .filter((fighter) => fighter.side === 0 || isAlive(fighter) || latest.has(fighter))
+        .map((fighter) => buildSnapshot(fighter, atUs, end === 'running')),
     }),
   };
 
   return { stage, work };
+}
+
+function isAlive(fighter: Fighter) {
+  return fighter.lifeMilli > 0;
 }

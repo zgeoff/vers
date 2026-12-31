@@ -252,7 +252,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     { playedMs: closing.playedMs + 1 },
     { role: 'opens' as const },
     { steps: steps.slice(1) },
-    { steps: steps.toReversed() },
+    { steps: [first, ...steps] },
     { steps: steps.with(0, { ...first, result: wrong }) },
     { body: { ...body, lastStepID: wrong } },
   ]) {

@@ -9,7 +9,10 @@ export function examples(): ReadonlyArray<ExampleFight> {
         { stat: 'bleeding/chance', amount: 1_000_000 },
         { stat: 'bleeding/damage', amount: 1400 },
       ],
-      waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
+      encounter: {
+        kind: 'waves',
+        waves: [[{ kind: 'wolf', lines: [{ stat: 'fight/life', amount: -10_000 }] }]],
+      },
     }),
   ];
 }

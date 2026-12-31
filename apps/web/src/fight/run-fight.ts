@@ -21,8 +21,7 @@ export function runFight(stage: ReturnType<ReleasedRules['createStage']>) {
 
       const frame: FightFrame = {
         atMs: snapshot.atMs,
-        wave: snapshot.wave + 1,
-        waves: snapshot.waves,
+        encounter: snapshot.encounter,
         life: avatar.lifeMilli / 1000,
         fighters: snapshot.fighters,
         end: outcome.end,
@@ -31,7 +30,7 @@ export function runFight(stage: ReturnType<ReleasedRules['createStage']>) {
 
       if (
         frame.life !== previous?.life ||
-        frame.wave !== previous.wave ||
+        frame.encounter.group !== previous.encounter.group ||
         frame.end !== 'running' ||
         nextMs % 50 === 0
       ) {

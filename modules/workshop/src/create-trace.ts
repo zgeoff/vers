@@ -3,9 +3,8 @@ import { match } from 'ts-pattern';
 
 export function createTrace(limit: number) {
   const moments: Array<ReturnType<typeof toMoment>> = [];
-  const waves: Array<{ clearedAtSeconds: number | null; lifeLeft: number | undefined }> = [];
+  const arrivals: Array<{ group: number; atSeconds: number; lifeLeft: number | undefined }> = [];
   let total = 0;
-  let started = 0;
   let life: number | undefined;
 
   const onMoment = (moment: FightMoment) => {
@@ -15,8 +14,12 @@ export function createTrace(limit: number) {
 
     total++;
 
-    if (moment.kind === 'wave-began') {
-      started++;
+    if (moment.kind === 'enemies-arrived') {
+      arrivals.push({
+        group: moment.group,
+        atSeconds: moment.atUs / 1_000_000,
+        lifeLeft: life,
+      });
     }
 
     if (
@@ -25,24 +28,17 @@ export function createTrace(limit: number) {
     ) {
       life = moment.lost.leftMilli / 1000;
     }
-
-    if (moment.kind === 'wave-cleared') {
-      waves.push({ clearedAtSeconds: moment.atUs / 1_000_000, lifeLeft: life });
-    }
   };
 
-  const buildTrace = (maxLife: number, lifeLeft: number) => {
+  const buildTrace = (maxLife: number) => {
     const start = limit > 0 ? total % limit : 0;
     const tail = total > limit ? [...moments.slice(start), ...moments.slice(0, start)] : moments;
 
-    if (started > waves.length) {
-      waves.push({ clearedAtSeconds: null, lifeLeft });
-    }
-
     return {
-      waves: waves.map((wave) => ({
-        clearedAtSeconds: wave.clearedAtSeconds,
-        lifeLeft: wave.lifeLeft ?? maxLife,
+      arrivals: arrivals.map((arrival) => ({
+        group: arrival.group,
+        atSeconds: arrival.atSeconds,
+        lifeLeft: arrival.lifeLeft ?? maxLife,
       })),
       moments: tail,
       momentsLeftOut: total - tail.length,
@@ -56,17 +52,11 @@ function toMoment(moment: FightMoment) {
   const atSeconds = moment.atUs / 1_000_000;
 
   return match(moment)
-    .with(
-      { kind: 'wave-began' },
-      { kind: 'wave-cleared' },
-      { kind: 'died' },
-      { kind: 'skill-used' },
-      (entry) => {
-        const { atUs, ...details } = entry;
+    .with({ kind: 'enemies-arrived' }, { kind: 'died' }, { kind: 'skill-used' }, (entry) => {
+      const { atUs, ...details } = entry;
 
-        return { ...details, atSeconds };
-      },
-    )
+      return { ...details, atSeconds };
+    })
     .with({ kind: 'hurt' }, (entry) => ({
       kind: entry.kind,
       by: entry.by,

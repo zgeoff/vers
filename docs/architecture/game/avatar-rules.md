@@ -25,7 +25,8 @@ removes the stage, so another close cannot pay it again.
 
 The charge stops at the actual end, even when the claim goes past it. If the fight is still running,
 only a leave can close it, and the charge stops when the player left. The `win`, `defeat`,
-`left-before-a-wave` and `left-after-a-wave` chains cover these outcomes.
+`left-before-a-wave`, `left-after-a-wave` and `left-within-a-wave` chains cover these outcomes, and
+the `arrivals` chains cover them where wolves keep arriving.
 
 ## pickStagePay
 
@@ -34,6 +35,5 @@ subtracts a tenth of the progress into the resulting level, rounded to the neare
 loss comes before the XP cap. At 999,999,999,995 XP, ten more from kills leave five XP into the
 level. The loss rounds to one, and the cap limits the gain to five.
 
-Leaving counts only kills through the last cleared wave and costs no XP. The figures count the same
-kills as the XP. Only cleared waves earn drops, so a kill in an unfinished wave can earn XP on
-defeat without earning a drop.
+Leaving counts every kill up to that moment and costs no XP. The drops and the figures count the
+same kills as the XP, whichever way the stage ends and whatever its kind of encounter.

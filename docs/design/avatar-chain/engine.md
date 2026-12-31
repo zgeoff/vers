@@ -156,6 +156,8 @@ kinds. Each one is a folder in `modules/fight/src/encounters/` that fills one in
 // modules/fight
 interface EncounterKind<Definition, State extends Json> {
   start: (definition: Definition) => State;
+  // every enemy that can come, so the stage checks their numbers before it starts
+  collectEnemies: (definition: Definition) => ReadonlyArray<EnemySetup>;
   // the loop asks at the start, after each death, and at the time that the last answer named
   pickNext: (
     definition: Definition,
@@ -214,7 +216,9 @@ content needs one, as [a core change](./architecture.md#when-something-is-missin
 1. effects' own timers wake first;
 2. then fight events reach the effects;
 3. then fighters use the skills that are due;
-4. the stage's longest time comes last, once the fight events set off at that moment are answered.
+4. then the time that the encounter asked for comes, so a kill at the moment when the encounter ends
+   still counts;
+5. the stage's longest time comes last, once the fight events set off at that moment are answered.
 
 Within the first and the third, the avatars' side goes before the enemies'. On each side, the one
 booked first runs first. Within the second, fight events go in the order that they happened, and the

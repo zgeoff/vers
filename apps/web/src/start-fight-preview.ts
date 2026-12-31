@@ -28,7 +28,7 @@ const fighter = z.strictObject({ level: z.int(), lines: z.array(line), skills: z
 const enemy = fighter.extend({ kind: z.string(), xp: z.int() });
 const condition = z.strictObject({ lifeMilli: z.int() });
 const avatar = z.strictObject({ build: fighter, condition });
-const encounter = z.strictObject({ waves: z.array(z.array(enemy)) });
+const encounter = z.strictObject({ kind: z.literal('waves'), waves: z.array(z.array(enemy)) });
 
 const stageInput = z.strictObject({
   avatars: z.array(avatar),

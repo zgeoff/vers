@@ -108,7 +108,8 @@ test.skipIf(slow)(
 
       await run({ kind: 'open-tab', device: 'laptop' });
 
-      for (let index = 0; index < 3; index++) {
+      // the fifth fight is the first one that drops an item
+      for (let index = 0; index < 5; index++) {
         await run({ kind: 'start-fight', device: 'laptop', place: 0 });
         await run({ kind: 'pass-time', ms: 60_000 });
         await run({ kind: 'leave-fight', device: 'laptop' });
@@ -508,7 +509,8 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
 
     await device.chooseAvatar(world.id);
 
-    for (let index = 0; index < 3; index++) {
+    // the fifth fight is the first one that drops an item
+    for (let index = 0; index < 5; index++) {
       await device.startStage({
         avatarID: world.id,
         run: { kind: 'start' as const, nodeID: '0_0', activityID: 'map-fight' },
@@ -966,7 +968,7 @@ test.skipIf(slow)('it reports a failed start and retries from the last save', as
   );
 });
 
-test.skipIf(slow)('it stops on a damaged middle step with the correct endpoint', async () => {
+test.skipIf(slow)('it stops on a damaged earlier step with the correct endpoint', async () => {
   let damage = false;
   const reports: Array<DeviceFault> = [];
   let activated = 0;
@@ -999,10 +1001,10 @@ test.skipIf(slow)('it stops on a damaged middle step with the correct endpoint',
                 advance(elapsedMs) {
                   const frames = structuredClone(fight.advance(elapsedMs));
 
-                  if (frames.length >= 3) {
-                    const middle = required(frames[1]);
+                  if (frames.length >= 2) {
+                    const first = required(frames[0]);
 
-                    Object.assign(middle, { atMs: middle.atMs - 1 });
+                    Object.assign(first, { atMs: first.atMs - 1 });
 
                     activated++;
                   }
@@ -1028,7 +1030,7 @@ test.skipIf(slow)('it stops on a damaged middle step with the correct endpoint',
       const stage = required(loaded.rules.readCore(play.core).openStage);
       const frames = loaded.rules.createStage(stage.input).advance(60_000);
 
-      expect(frames.length).toBeGreaterThanOrEqual(3);
+      expect(frames.length).toBeGreaterThanOrEqual(2);
 
       await world.flush(device);
 
@@ -1047,7 +1049,7 @@ test.skipIf(slow)('it stops on a damaged middle step with the correct endpoint',
       const saved = await world.store.readSteps(world.id, open.entryID);
 
       expect(saved.length).toBe(frames.length);
-      expect(required(saved[1]).atMs).toBe(required(frames[1]).atMs - 1);
+      expect(required(saved[0]).atMs).toBe(required(frames[0]).atMs - 1);
 
       expect(saved.at(-1)).toMatchObject({
         atMs: required(frames.at(-1)).atMs,
@@ -1751,7 +1753,6 @@ test.skipIf(slow).each(['leave', 'stop', 'retry'])(
       expect(fight.readOutcome()).toMatchObject({
         end: 'running',
         total: { xp: 10 },
-        atLastWave: { xp: 0 },
       });
 
       fight.advance(2001);
@@ -1761,7 +1762,6 @@ test.skipIf(slow).each(['leave', 'stop', 'retry'])(
         cause: 'death',
         atMs: 2001,
         total: { xp: 10 },
-        atLastWave: { xp: 0 },
       });
 
       await world.close();
@@ -1793,7 +1793,7 @@ test.skipIf(slow).each(['leave', 'stop', 'retry'])(
       const saved = await play();
 
       const core = rules.readCore(saved.core);
-      const expectedXP = choice === 'leave' ? 0 : 9;
+      const expectedXP = choice === 'leave' ? 10 : 9;
 
       expect(core.xp).toBe(expectedXP);
 
@@ -2031,7 +2031,6 @@ test.skipIf(slow)(
 
         expect(tail.map((x) => (x.kind === 'entry' ? x.entry.role : x.kind))).toStrictEqual([
           'opens',
-          'step',
           'step',
           'step',
           'closes',

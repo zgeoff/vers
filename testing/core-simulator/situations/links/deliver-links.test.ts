@@ -8,7 +8,7 @@ import { deliverLinks } from './deliver-links';
 import { pickEntry } from './pick-entry';
 import { pickFirstID } from './pick-first-id';
 
-// One fight is an opening, three steps and a close, so the second opening is link five.
+// One fight is an opening, two steps and a close, so the second opening is link four.
 test.each([
   {
     name: 'a step whose predecessor is missing',
@@ -26,29 +26,29 @@ test.each([
   },
   {
     name: 'an opening that goes back to an earlier one',
-    stored: 5,
+    stored: 4,
     build: (links: ReadonlyArray<ChainLink>) => {
       const previousID = pickEntry(links, 0).id;
-      const entry = buildEntry({ ...pickEntry(links, 5), previousID });
+      const entry = buildEntry({ ...pickEntry(links, 4), previousID });
 
       return [{ kind: 'entry' as const, entry }];
     },
   },
   {
     name: 'an opening that comes after its own close',
-    stored: 5,
+    stored: 4,
     build: (links: ReadonlyArray<ChainLink>) => {
-      const previousID = pickEntry(links, 9).id;
-      const entry = buildEntry({ ...pickEntry(links, 5), previousID });
+      const previousID = pickEntry(links, 7).id;
+      const entry = buildEntry({ ...pickEntry(links, 4), previousID });
 
       return [{ kind: 'entry' as const, entry }];
     },
   },
   {
     name: 'a close with no fight open',
-    stored: 5,
+    stored: 4,
     build: (links: ReadonlyArray<ChainLink>) => {
-      const close = pickEntry(links, 4);
+      const close = pickEntry(links, 3);
       const entry = buildEntry({ ...close, previousID: close.id });
 
       return [{ kind: 'entry' as const, entry }];
@@ -56,10 +56,10 @@ test.each([
   },
   {
     name: 'a step after the close',
-    stored: 5,
+    stored: 4,
     build: (links: ReadonlyArray<ChainLink>) => {
       const openEntryID = pickEntry(links, 0).id;
-      const previousID = pickEntry(links, 4).id;
+      const previousID = pickEntry(links, 3).id;
       const step = buildStep({ openEntryID, previousID, atMs: 2501, result: 'a'.repeat(64) });
 
       return [{ kind: 'step' as const, step }];
@@ -89,7 +89,7 @@ test.each([
     expect(rest.outcome).toStrictEqual({ kind: 'landed' });
 
     expect(paid.map((fight) => fight.entryID)).toStrictEqual(
-      [4, 9].map((place) => pickEntry(links, place).id),
+      [3, 7].map((place) => pickEntry(links, place).id),
     );
   });
 });

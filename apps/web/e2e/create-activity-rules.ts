@@ -67,7 +67,6 @@ export function createActivityRules(
               if (outcome.end !== 'running') {
                 onClose({
                   ...snapshot,
-                  wave: snapshot.wave + 1,
                   life: (snapshot.fighters[0]?.lifeMilli ?? 0) / 1000,
                   end: outcome.end,
                   cause: outcome.cause,

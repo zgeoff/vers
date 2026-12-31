@@ -4,7 +4,14 @@
     {
       "id": "map-fight",
       "startCostMs": 5000,
-      "maximumMs": 1800000
+      "maximumMs": 1800000,
+      "encounter": { "kind": "waves" }
+    },
+    {
+      "id": "map-holdout",
+      "startCostMs": 5000,
+      "maximumMs": 60000,
+      "encounter": { "kind": "arrivals", "everyMs": 4000, "lastsMs": 60000 }
     }
   ],
   "encounter": {

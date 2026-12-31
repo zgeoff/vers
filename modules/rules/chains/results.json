@@ -1,5 +1,5 @@
 {
-  "playFormat": 2,
+  "playFormat": 3,
   "results": {
     "shape": 1,
     "lowestAppNumber": 1,
@@ -76,7 +76,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -229,7 +232,7 @@
         },
         "result": [
           {
-            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
           },
           {
             "result": "a377aab9d747047648be2f93b7f9a81b33d3bd7e0c18f042d4b02edd6476cc65"
@@ -327,7 +330,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -480,10 +486,10 @@
         },
         "result": [
           {
-            "result": "40740365c4b6ad5104a602ebff7ecc3512784b4c4778d0e13964056fbfa522df"
+            "result": "3b0941436c7ee35c1607cb53f4a02cb9d75b552ce1ff7746abee07860620ea68"
           },
           {
-            "result": "a9fc2a56374a70789757b3117e9dfbcbdec6b39f69bc304a813ceeca850be35b"
+            "result": "4ce58cdc2c0ad3bbac2e07f1bc09fd42cb98520af5d426bab0a7a257d59f5d89"
           }
         ]
       },
@@ -559,7 +565,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -712,10 +721,10 @@
         },
         "result": [
           {
-            "result": "de2095b51daeb9dc5cabd56ec3fa592755726238d9c73109c2c91d0e816defd0"
+            "result": "4ddb6e1f53a32ba5093f2d92c3a577bb8aaa4622c1714b9d52d5b5323246fab5"
           },
           {
-            "result": "3650736493366cdceb18286273ec85c8659e34c235bba757ca09d2e6147a0ad9"
+            "result": "89160275e3c94ef656a3d9f8d12370f182b6d0c7876296c47c49737f3449fe8f"
           }
         ]
       },
@@ -791,7 +800,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -923,7 +935,7 @@
         },
         "result": [
           {
-            "result": "2578e6b15817d6322765aebb100dc0402ef7b72cbc59ab4ffe80c4ce8b9c3730"
+            "result": "4c6ed1b2afaac7663e410ce9d96bf8d541b56a011fac3f4c4cfa8eb0e31f94bf"
           },
           {
             "result": "cf41775161e9bb1f75892874efd5546c40fa5c8f0d90e98337923d0ad8255b36"
@@ -1002,7 +1014,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -1155,10 +1170,10 @@
         },
         "result": [
           {
-            "result": "45727f68be0bfa21f005c5f1a2b41ae884f81168dcce6bf31247cf5603b94073"
+            "result": "d2e1fe514220e83f650436f7a0b2c9b09bd35686aee371a7ecffa3180ae234a7"
           },
           {
-            "result": "7cfe94add60184594d64219233fd850ac87815e676a6bc2fbdaf03a0fb810070"
+            "result": "37de1dc611e4e07327f22cad71ffc80c032ae86f7764a5cef9a36548d168f962"
           }
         ]
       },
@@ -1234,7 +1249,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -1387,10 +1405,10 @@
         },
         "result": [
           {
-            "result": "d548f2aca66a06132599c31fb2e063198c098c8ed5ad3ae569e1c5af89d42703"
+            "result": "322bd5e5a9b5649ef34ec4db696c7392444c425e5dff71d1d1bd78c85b6d33d4"
           },
           {
-            "result": "9f5d201e1ab815365e59a3db9e70b8a968f54acd848604cb9cad410c5d5cc960"
+            "result": "92664ae1309809e90baa6be32bd265b1906b1f6d57fe8333600d6fa5b94c0c3f"
           }
         ]
       },
@@ -1466,7 +1484,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -1619,7 +1640,7 @@
         },
         "result": [
           {
-            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
           },
           {
             "result": "b7bb4c08d86f192b27d4e55ae3ab4dd5ba8d7e14f9a4edc80388de7b4d3fc3d8"
@@ -1698,7 +1719,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -1851,10 +1875,956 @@
         },
         "result": [
           {
-            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
           },
           {
             "result": "ea159601abf76e856aca5f43fad455eed212749ab2267bb80ec30425ad41a63f"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "left-within-a-wave",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "left",
+                "atMs": 1500
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 2,
+                "waveSizeMax": 2,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "a7cc9bcebecc54c6c4beeecac40e134afe15358f6e49ab23db95e1c07d33e190"
+          },
+          {
+            "result": "ea159601abf76e856aca5f43fad455eed212749ab2267bb80ec30425ad41a63f"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "arrivals",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 60000,
+                "encounter": {
+                  "kind": "arrivals",
+                  "everyMs": 2000,
+                  "lastsMs": 9000
+                }
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "c570979325a3ac7f633f230658ef7108dab1a39d9738f49411475f74f95997a6"
+          },
+          {
+            "result": "73fcb7c8f2d7dcbe365b0f631632df0dd5c5972e1910f69512d8db6b171bed6e"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "arrivals-left",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "left",
+                "atMs": 4500
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "damageMilli": 10000,
+                      "attackMs": 1000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 60000,
+                "encounter": {
+                  "kind": "arrivals",
+                  "everyMs": 2000,
+                  "lastsMs": 9000
+                }
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 0,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "c570979325a3ac7f633f230658ef7108dab1a39d9738f49411475f74f95997a6"
+          },
+          {
+            "result": "fcd316b71d4e0b042d7c91a2d1e20d7ead6cb645ae6e689ec515a78084f649e5"
+          }
+        ]
+      },
+      {
+        "input": {
+          "name": "arrivals-defeat",
+          "drafts": [
+            {
+              "kind": "open-stage",
+              "body": {
+                "run": {
+                  "kind": "start",
+                  "nodeID": "0_0",
+                  "activityID": "map-fight"
+                },
+                "marks": []
+              }
+            },
+            {
+              "kind": "close-stage",
+              "body": {
+                "stageID": "0_0:0:0",
+                "lastStepID": null,
+                "end": "ended",
+                "atMs": 7200000
+              }
+            }
+          ],
+          "avatarID": "avatar1",
+          "version": 7,
+          "mapSeed": 0,
+          "content": {
+            "contentVersion": "1",
+            "encounter": {
+              "contentVersion": "1",
+              "archetypes": [
+                {
+                  "id": "wolf",
+                  "name": "Wolf",
+                  "baseLevel": 1,
+                  "baseLife": 15,
+                  "baseXP": 10,
+                  "lines": [],
+                  "skills": [
+                    {
+                      "id": "weapon",
+                      "attackMs": 1000,
+                      "damageMilli": 70000
+                    }
+                  ]
+                }
+              ],
+              "pools": [
+                {
+                  "id": "woods",
+                  "entries": [
+                    {
+                      "archetypeID": "wolf",
+                      "weight": 1
+                    }
+                  ]
+                }
+              ],
+              "tuning": {
+                "waveCountMin": 2,
+                "waveCountMax": 2,
+                "waveSizeMin": 1,
+                "waveSizeMax": 1,
+                "difficultyScalingFactor": 1
+              }
+            },
+            "activities": [
+              {
+                "id": "map-fight",
+                "startCostMs": 5000,
+                "maximumMs": 60000,
+                "encounter": {
+                  "kind": "arrivals",
+                  "everyMs": 2000,
+                  "lastsMs": 9000
+                }
+              }
+            ],
+            "items": {
+              "rarities": [
+                {
+                  "name": "common",
+                  "title": "Common",
+                  "weight": 70,
+                  "least": 0,
+                  "most": 0
+                },
+                {
+                  "name": "magic",
+                  "title": "Magic",
+                  "weight": 25,
+                  "least": 1,
+                  "most": 2
+                },
+                {
+                  "name": "rare",
+                  "title": "Rare",
+                  "weight": 5,
+                  "least": 2,
+                  "most": 2
+                }
+              ],
+              "bases": [
+                {
+                  "name": "rusty-sword",
+                  "title": "Rusty sword",
+                  "class": "sword",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/damage",
+                      "amount": 2000
+                    }
+                  ]
+                },
+                {
+                  "name": "leather-vest",
+                  "title": "Leather vest",
+                  "class": "body-armour",
+                  "slots": 2,
+                  "lines": [
+                    {
+                      "stat": "fight/life",
+                      "amount": 5000
+                    }
+                  ]
+                }
+              ],
+              "affixes": [
+                {
+                  "name": "jagged",
+                  "group": "bleeding",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "bleeding/chance",
+                    "least": 50000,
+                    "most": 100000
+                  }
+                },
+                {
+                  "name": "keen",
+                  "group": "damage",
+                  "weight": 1,
+                  "fits": ["sword"],
+                  "line": {
+                    "stat": "fight/damage",
+                    "least": 500,
+                    "most": 1000
+                  }
+                },
+                {
+                  "name": "sturdy",
+                  "group": "life",
+                  "weight": 1,
+                  "fits": ["sword", "body-armour"],
+                  "line": {
+                    "stat": "fight/life",
+                    "least": 1000,
+                    "most": 10000
+                  }
+                }
+              ],
+              "crafts": []
+            },
+            "counted": [
+              {
+                "name": "wolf-claw",
+                "title": "Wolf claw",
+                "trades": true,
+                "most": 1000000
+              }
+            ],
+            "drops": [
+              {
+                "enemy": "wolf",
+                "gives": [
+                  {
+                    "name": "wolf-claw",
+                    "chance": 500000,
+                    "needs": null,
+                    "kind": "count",
+                    "least": 1,
+                    "most": 2
+                  },
+                  {
+                    "name": "rusty-sword",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  },
+                  {
+                    "name": "leather-vest",
+                    "chance": 100000,
+                    "needs": null,
+                    "kind": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          "from": {
+            "core": {
+              "shape": 1,
+              "xp": 50,
+              "playedMs": 0,
+              "openStage": null
+            },
+            "puts": [],
+            "pay": null
+          },
+          "facts": [
+            {
+              "kind": "revealed-node",
+              "id": "0_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            },
+            {
+              "kind": "revealed-node",
+              "id": "1_0",
+              "contentsRoll": 7,
+              "seed": "000102030405060708090a0b0c0d0e0f"
+            }
+          ]
+        },
+        "result": [
+          {
+            "result": "1dbea7fa54f3433f3ec7ce116a2d87f28cacba1f7be8b9a6aee3071387f6989e"
+          },
+          {
+            "result": "21e581805f39e831f371adc2ba7645ab4092267ccc94696b5a453c62b67a9b67"
           }
         ]
       },
@@ -1941,7 +2911,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -2094,10 +3067,10 @@
         },
         "result": [
           {
-            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
           },
           {
-            "result": "8a1b9cce55f0e6d429cc360736d98009e2c52027e43fdf584daedb87231f7e2d"
+            "result": "df3be4b7af6ee3344ba3a5148e4a01509bcec897a1baedf62119c37e7938a503"
           },
           {
             "result": "5d2e0fe380f6c6a5d7c9c7eb816260170a144a368312125778aa0026615f006b"
@@ -2176,7 +3149,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -2329,7 +3305,7 @@
         },
         "result": [
           {
-            "result": "a2ce7dd8892af9822164ab5c653cd4bddfcc6471cc4bc7237185864197eac613"
+            "result": "27657ea10595d427158655c7092ca3615fefa2ecf89893e731affb567742c730"
           },
           {
             "result": "01de84d10cb133e29d379380b351d04a996e847d454c9c7a46c7791dc87cc7d5"
@@ -2419,7 +3395,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -2572,13 +3551,13 @@
         },
         "result": [
           {
-            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
           },
           {
             "result": "a377aab9d747047648be2f93b7f9a81b33d3bd7e0c18f042d4b02edd6476cc65"
           },
           {
-            "result": "52427d5e326565878a20a0ad1b89cf269738ca984da813a80a18dbe0f03a62c5"
+            "result": "c3820e4717607d4923eaf3854e5e7afd973b45ef8190372379ebe6ac59bfb076"
           }
         ]
       },
@@ -2638,7 +3617,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -2858,7 +3840,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -3078,7 +4063,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -3285,7 +4273,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -3524,7 +4515,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -3742,7 +4736,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -3918,7 +4915,7 @@
               "kind": "close-stage",
               "body": {
                 "stageID": "0_0:0:0",
-                "lastStepID": "d57fd73040bae41f1a6c85f63b17ad9cfa517cb0e9fa6fb394b949ae08b9e9c1",
+                "lastStepID": "d3001a0b4d6d96da942005a84440608ed84a35ec4e7cb1d0942610931af800ce",
                 "end": "ended",
                 "atMs": 1200
               }
@@ -3971,7 +4968,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -4124,7 +5124,7 @@
         },
         "result": [
           {
-            "result": "45d38ba7070dda619dfac302f59897ffc5b116be9a3e687c9e6bc84185895113"
+            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
           },
           {
             "refused": "stage-not-over"
@@ -4192,7 +5192,10 @@
               {
                 "id": "map-fight",
                 "startCostMs": 5000,
-                "maximumMs": 1800000
+                "maximumMs": 1800000,
+                "encounter": {
+                  "kind": "waves"
+                }
               }
             ],
             "items": {
@@ -4361,6 +5364,7 @@
                   "seed": "6a4f12f57f350326fb569913988c2cfe",
                   "maximumMs": 1800000,
                   "encounter": {
+                    "kind": "waves",
                     "waves": [
                       [
                         {
@@ -4465,7 +5469,7 @@
             },
             {
               "enemy": "wolf",
-              "count": 1
+              "count": 2
             }
           ],
           "marks": [],
@@ -4504,7 +5508,12 @@
           "openStage": null
         },
         "pay": {
-          "drops": [],
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
           "marks": [],
           "figures": [
             {
@@ -4573,7 +5582,12 @@
           "openStage": null
         },
         "pay": {
-          "drops": [],
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
           "marks": [],
           "figures": [
             {
@@ -4605,7 +5619,12 @@
           "openStage": null
         },
         "pay": {
-          "drops": [],
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
           "marks": [],
           "figures": [
             {
@@ -4675,6 +5694,154 @@
               "name": "fight/kills",
               "subject": "wolf",
               "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "left-within-a-wave": {
+        "core": {
+          "shape": 1,
+          "xp": 10,
+          "playedMs": 6500,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 1
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 1
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "arrivals": {
+        "core": {
+          "shape": 1,
+          "xp": 65,
+          "playedMs": 14001,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 4
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 4
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": true
+            }
+          }
+        ]
+      },
+      "arrivals-left": {
+        "core": {
+          "shape": 1,
+          "xp": 20,
+          "playedMs": 9500,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
+            }
+          ]
+        },
+        "puts": [
+          {
+            "key": {
+              "kind": "node",
+              "id": "0_0"
+            },
+            "value": {
+              "shape": 1,
+              "starts": 1,
+              "isCleared": false
+            }
+          }
+        ]
+      },
+      "arrivals-defeat": {
+        "core": {
+          "shape": 1,
+          "xp": 63,
+          "playedMs": 10001,
+          "openStage": null
+        },
+        "pay": {
+          "drops": [
+            {
+              "enemy": "wolf",
+              "count": 2
+            }
+          ],
+          "marks": [],
+          "figures": [
+            {
+              "name": "fight/kills",
+              "subject": "wolf",
+              "amount": 2
             }
           ]
         },
@@ -4806,6 +5973,7 @@
                 }
               ],
               "encounter": {
+                "kind": "waves",
                 "waves": [
                   [
                     {
@@ -4981,6 +6149,7 @@
                 }
               ],
               "encounter": {
+                "kind": "waves",
                 "waves": [
                   [
                     {
@@ -5088,6 +6257,7 @@
               "seed": "6a4f12f57f350326fb569913988c2cfe",
               "maximumMs": 1800000,
               "encounter": {
+                "kind": "waves",
                 "waves": [
                   [
                     {
@@ -5298,8 +6468,8 @@
         }
       ],
       "playedMs": 5000,
-      "result": "2578e6b15817d6322765aebb100dc0402ef7b72cbc59ab4ffe80c4ce8b9c3730",
-      "id": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+      "result": "4c6ed1b2afaac7663e410ce9d96bf8d541b56a011fac3f4c4cfa8eb0e31f94bf",
+      "id": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
       "stated": {
         "core": {
           "shape": 1,
@@ -5340,6 +6510,7 @@
                 }
               ],
               "encounter": {
+                "kind": "waves",
                 "waves": [
                   [
                     {
@@ -5388,37 +6559,30 @@
     },
     "steps": [
       {
-        "openEntryID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
-        "previousID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+        "openEntryID": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
+        "previousID": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
         "atMs": 2501,
-        "result": "6c1a2f4ee2f0e19bf04dedc6894dd41a0e1d28e1b394e59cc6c1b4503a900a4b",
-        "id": "63d8e26c1eb67b8e7fc55a0eaeccea10a03f03f887d7aa9f1768b6077182b1f2"
-      },
-      {
-        "openEntryID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
-        "previousID": "63d8e26c1eb67b8e7fc55a0eaeccea10a03f03f887d7aa9f1768b6077182b1f2",
-        "atMs": 2501,
-        "result": "dfe1441d4b36a90babc6f826a4e0fc52802f607525cb92272b45b427537ffa47",
-        "id": "ceea92faa9d561badd62b753d86bcc12fe18345d380b31f6a583b33dfcf3dc6c"
+        "result": "1fd975039535bbdb27787fc7f4afea1d8b7d5aa901b2e5e440cf5115a3127b26",
+        "id": "3912a8f8cf6584ddffdfdef79980aa8715bcfe2d56acbfb34adf5fb4bea34919"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "6f7d42df13b2f368a82ab4d4f4053dc6775750d084fc904dc7e2bea880560be9",
+      "previousID": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "ceea92faa9d561badd62b753d86bcc12fe18345d380b31f6a583b33dfcf3dc6c",
+        "lastStepID": "3912a8f8cf6584ddffdfdef79980aa8715bcfe2d56acbfb34adf5fb4bea34919",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 2501,
       "result": "cf41775161e9bb1f75892874efd5546c40fa5c8f0d90e98337923d0ad8255b36",
-      "id": "7604c2fdf39ffe9721948a28eac8fdcbbe36335e2c41a9b32174b0ccd3cc9197",
+      "id": "e28a3640d7bc0d9972bc2d4eb4097ccd855cfe9c9c819b809d9ecf02b99fb5f5",
       "stated": {
         "core": {
           "shape": 1,
@@ -5463,7 +6627,7 @@
         "kind": "item",
         "needs": null,
         "item": {
-          "id": "7604c2fdf39ffe9721948a28eac8fdcbbe36335e2c41a9b32174b0ccd3cc9197:0:rusty-sword",
+          "id": "e28a3640d7bc0d9972bc2d4eb4097ccd855cfe9c9c819b809d9ecf02b99fb5f5:0:rusty-sword",
           "base": "rusty-sword",
           "baseLines": [
             {
@@ -5521,8 +6685,8 @@
         }
       ],
       "playedMs": 5000,
-      "result": "40740365c4b6ad5104a602ebff7ecc3512784b4c4778d0e13964056fbfa522df",
-      "id": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+      "result": "3b0941436c7ee35c1607cb53f4a02cb9d75b552ce1ff7746abee07860620ea68",
+      "id": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
       "stated": {
         "core": {
           "shape": 1,
@@ -5563,6 +6727,7 @@
                 }
               ],
               "encounter": {
+                "kind": "waves",
                 "waves": [
                   [
                     {
@@ -5725,51 +6890,51 @@
     },
     "steps": [
       {
-        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
-        "previousID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+        "previousID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
         "atMs": 2501,
-        "result": "e0371b35092ead7cf59fd9f6f2627ec2a1ba2c8953bfb60c621da0159d960f26",
-        "id": "ba41cec7e022b3bead07b9bc0a7d261dd26b2a12f034fedcca468316fa464651"
+        "result": "4a8cdbdfba1b8c41ede1e8e161b550bae9cb5aafed6c057f3dd938dc3eb6a20f",
+        "id": "caa9fa16f67173339a0069ce32daa3347ebd045b1f502b23ccbbad3aae59f608"
       },
       {
-        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
-        "previousID": "ba41cec7e022b3bead07b9bc0a7d261dd26b2a12f034fedcca468316fa464651",
+        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+        "previousID": "caa9fa16f67173339a0069ce32daa3347ebd045b1f502b23ccbbad3aae59f608",
         "atMs": 5001,
-        "result": "0c0ee848d5692f0c248149d23c9c9961f46e7f04476e23f73f0b9ef4169bdab4",
-        "id": "9eb33d42b107d9a1871ef1602dd2c2ea94926a961ed9d40912fbb1d143e1df43"
+        "result": "f181fca456d437dfe92a7b0169a16cbc60f86357340a0eb2b59e24cf007d5d02",
+        "id": "b66f8eb31b239a1733375590b8d6b29ea23d6c7eff15f9442ce26eba238d7b02"
       },
       {
-        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
-        "previousID": "9eb33d42b107d9a1871ef1602dd2c2ea94926a961ed9d40912fbb1d143e1df43",
+        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+        "previousID": "b66f8eb31b239a1733375590b8d6b29ea23d6c7eff15f9442ce26eba238d7b02",
         "atMs": 11251,
-        "result": "f12f2bbeb5cce737da512643fdbada29b9a9f40e97ce91751566bd3bfc683883",
-        "id": "a443a2f689a325604b2114a5f4f8a8599e52010d4cf9aebc095d5a1688583d2e"
+        "result": "213d93ec2c175e665e6eeeb26e9b70b03c3b2e55b84abcc8e964cad15b27c31c",
+        "id": "df306392585d84a2489419694f2b6446760244baf799e9b2b660e09246e6e0c3"
       },
       {
-        "openEntryID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
-        "previousID": "a443a2f689a325604b2114a5f4f8a8599e52010d4cf9aebc095d5a1688583d2e",
+        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+        "previousID": "df306392585d84a2489419694f2b6446760244baf799e9b2b660e09246e6e0c3",
         "atMs": 14251,
-        "result": "3987e761897aad68f140c73f4cc27f4c3d3125eb3fe071acc8a24d2952cfbfa1",
-        "id": "3debc3b0287966a15033425b5b8e07542f2b8475a270e3946ae4c3c63c76b129"
+        "result": "9f960b9757cfd8ec082a4b78e5e4cea7bb558f144034f83459c1fa1a103c1c1a",
+        "id": "c7aaa3c42f754c9e2c6bc4fc3073ec404b11f9974673b086158c56dbbc80f9a4"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "e41ca5574f819a27a0e33c87df33018ef1eb9e33047aa0be0cfd4fc1b7b83ab3",
+      "previousID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "3debc3b0287966a15033425b5b8e07542f2b8475a270e3946ae4c3c63c76b129",
+        "lastStepID": "c7aaa3c42f754c9e2c6bc4fc3073ec404b11f9974673b086158c56dbbc80f9a4",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 14251,
-      "result": "a9fc2a56374a70789757b3117e9dfbcbdec6b39f69bc304a813ceeca850be35b",
-      "id": "6ada274d5bef82771b80c2bc73f694881be0d25e7e19e10f6e81224285c74596",
+      "result": "4ce58cdc2c0ad3bbac2e07f1bc09fd42cb98520af5d426bab0a7a257d59f5d89",
+      "id": "db2e1c62ddce9b0d744e19b5eae649f3cffd585cbe0d86c5cfdd4accee9ddd01",
       "stated": {
         "core": {
           "shape": 1,
@@ -5785,7 +6950,7 @@
             },
             {
               "enemy": "wolf",
-              "count": 1
+              "count": 2
             }
           ],
           "marks": [],
@@ -5806,7 +6971,51 @@
       },
       "deviceAtMs": 13545
     },
-    "drops": []
+    "drops": [
+      {
+        "kind": "count",
+        "needs": null,
+        "count": {
+          "name": "wolf-claw",
+          "amount": 2
+        }
+      },
+      {
+        "kind": "count",
+        "needs": null,
+        "count": {
+          "name": "wolf-claw",
+          "amount": 1
+        }
+      },
+      {
+        "kind": "item",
+        "needs": null,
+        "item": {
+          "id": "db2e1c62ddce9b0d744e19b5eae649f3cffd585cbe0d86c5cfdd4accee9ddd01:5:leather-vest",
+          "base": "leather-vest",
+          "baseLines": [
+            {
+              "stat": "fight/life",
+              "amount": 5000
+            }
+          ],
+          "class": "body-armour",
+          "rarity": "magic",
+          "affixes": [
+            {
+              "affix": "sturdy",
+              "roll": 460,
+              "line": {
+                "stat": "fight/life",
+                "amount": 5144
+              }
+            }
+          ],
+          "madeFrom": []
+        }
+      }
+    ]
   },
   "samples": [
     {
@@ -5816,22 +7025,6 @@
         "cause": null,
         "atMs": 2501,
         "total": {
-          "xp": 20,
-          "drops": [
-            {
-              "enemy": "wolf",
-              "count": 2
-            }
-          ],
-          "figures": [
-            {
-              "name": "fight/kills",
-              "subject": "wolf",
-              "amount": 2
-            }
-          ]
-        },
-        "atLastWave": {
           "xp": 20,
           "drops": [
             {
@@ -5895,11 +7088,6 @@
           "xp": 0,
           "drops": [],
           "figures": []
-        },
-        "atLastWave": {
-          "xp": 0,
-          "drops": [],
-          "figures": []
         }
       },
       "lifeMilli": 0,
@@ -5935,7 +7123,7 @@
             },
             {
               "enemy": "wolf",
-              "count": 1
+              "count": 2
             }
           ],
           "figures": [
@@ -5948,31 +7136,6 @@
               "name": "fight/kills",
               "subject": "wolf",
               "amount": 2
-            }
-          ]
-        },
-        "atLastWave": {
-          "xp": 58,
-          "drops": [
-            {
-              "enemy": "bear",
-              "count": 4
-            },
-            {
-              "enemy": "wolf",
-              "count": 1
-            }
-          ],
-          "figures": [
-            {
-              "name": "fight/kills",
-              "subject": "bear",
-              "amount": 4
-            },
-            {
-              "name": "fight/kills",
-              "subject": "wolf",
-              "amount": 1
             }
           ]
         }
@@ -6000,19 +7163,19 @@
       ],
       "drops": [
         {
-          "rolls": 1,
+          "rolls": 2,
           "chanceMillionths": 500000,
           "least": 1,
           "most": 2
         },
         {
-          "rolls": 1,
+          "rolls": 2,
           "chanceMillionths": 100000,
           "least": 1,
           "most": 1
         },
         {
-          "rolls": 1,
+          "rolls": 2,
           "chanceMillionths": 100000,
           "least": 1,
           "most": 1
@@ -6026,31 +7189,6 @@
         "cause": "death",
         "atMs": 12251,
         "total": {
-          "xp": 58,
-          "drops": [
-            {
-              "enemy": "bear",
-              "count": 4
-            },
-            {
-              "enemy": "wolf",
-              "count": 1
-            }
-          ],
-          "figures": [
-            {
-              "name": "fight/kills",
-              "subject": "bear",
-              "amount": 4
-            },
-            {
-              "name": "fight/kills",
-              "subject": "wolf",
-              "amount": 1
-            }
-          ]
-        },
-        "atLastWave": {
           "xp": 58,
           "drops": [
             {
@@ -6136,19 +7274,19 @@
   "effectSteps": [
     {
       "atMs": 2501,
-      "result": "aa67b32fc32fb7e5c63c6f210201e64f1489bf5882f53867ea79a63b62f029bd"
+      "result": "ffd6df8853d6d7b2c82b60bcfd43e7864cc3fb69e11853768e512e7ee88f6eaa"
     },
     {
       "atMs": 5001,
-      "result": "f38993d80dc4521429431fdf85362be42c2594d07ae16a993a4fe9591f45739d"
+      "result": "ffa79fb2b46a8058e78e26a606f05b32ed5b2d8aef73714b99cb3064a6a0b12a"
     },
     {
       "atMs": 11251,
-      "result": "57afab8ef9a4374e61b5a8a3274ac121a6c0db172c94247885f6ff86301a8588"
+      "result": "57f270732c6221a4decd11f363f6a64e23065f4641b4e732a4acf34d31db6af8"
     },
     {
       "atMs": 12251,
-      "result": "881a21ef619bd32391e1bb201c803a8021ba5710adbee6a519bd24cbbc0d84cb"
+      "result": "83cad18f701ec4bbb534becbf5cd4c98c5c1565fbfa5f999197db9b43bc9c7eb"
     }
   ],
   "effectOutcome": {
@@ -6156,31 +7294,6 @@
     "cause": "death",
     "atMs": 12251,
     "total": {
-      "xp": 58,
-      "drops": [
-        {
-          "enemy": "bear",
-          "count": 4
-        },
-        {
-          "enemy": "wolf",
-          "count": 1
-        }
-      ],
-      "figures": [
-        {
-          "name": "fight/kills",
-          "subject": "bear",
-          "amount": 4
-        },
-        {
-          "name": "fight/kills",
-          "subject": "wolf",
-          "amount": 1
-        }
-      ]
-    },
-    "atLastWave": {
       "xp": 58,
       "drops": [
         {

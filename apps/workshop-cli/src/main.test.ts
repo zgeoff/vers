@@ -50,7 +50,12 @@ test.each([
 
 test.each([
   ['play', { pool: 'missing' }, 'POOL_UNKNOWN', { pools: ['woods'] }],
-  ['explain', { activity: 'missing', fight: 0 }, 'ACTIVITY_UNKNOWN', { activities: ['map-fight'] }],
+  [
+    'explain',
+    { activity: 'missing', fight: 0 },
+    'ACTIVITY_UNKNOWN',
+    { activities: ['map-fight', 'map-holdout'] },
+  ],
   ['compare', {}, 'SIDES_EQUAL', undefined],
   ['play', { build: { level: 1, skills: [] } }, 'FIGHT_REFUSED', { reason: expect.any(String) }],
   [

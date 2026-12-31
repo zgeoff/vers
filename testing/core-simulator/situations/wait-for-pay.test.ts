@@ -34,7 +34,7 @@ test('it pays no later fight while the check of the first one is blocked', async
 
       const entries = links.flatMap((link) => (link.kind === 'entry' ? [link.entry.id] : []));
 
-      firstCloseID = pickEntry(links, 4).id;
+      firstCloseID = pickEntry(links, 3).id;
 
       const before = await world.goods();
       const reply = await deliverLinks(world, links);
@@ -62,14 +62,14 @@ test('it pays no later fight while the check of the first one is blocked', async
       // leaving at once gains nothing, and its empty mint still takes its place in the order
       expect(paid).toStrictEqual([
         {
-          entryID: pickEntry(links, 4).id,
+          entryID: pickEntry(links, 3).id,
           xp: 45,
           items: expect.any(Array),
           counts: expect.any(Array),
         },
-        { entryID: pickEntry(links, 6).id, xp: 0, items: [], counts: [] },
+        { entryID: pickEntry(links, 5).id, xp: 0, items: [], counts: [] },
         {
-          entryID: pickEntry(links, 11).id,
+          entryID: pickEntry(links, 9).id,
           xp: 45,
           items: expect.any(Array),
           counts: expect.any(Array),
@@ -117,16 +117,16 @@ test('it pays a fight once when its proof comes back after later play has landed
     async (world, device) => {
       const links = await playOffline(world, device, ['fight', 'fight']);
 
-      const entries = [0, 4, 5, 9].map((place) => pickEntry(links, place).id);
+      const entries = [0, 3, 4, 7].map((place) => pickEntry(links, place).id);
 
-      await deliverLinks(world, links.slice(0, 5));
+      await deliverLinks(world, links.slice(0, 4));
       await until(() => proofs.size === 2);
-      await deliverLinks(world, links.slice(5), pickEntry(links, 4).id);
+      await deliverLinks(world, links.slice(4), pickEntry(links, 3).id);
       await waitTurns();
 
       first.resolve();
 
-      await until(() => checked.includes(pickEntry(links, 5).id));
+      await until(() => checked.includes(pickEntry(links, 4).id));
       await waitTurns();
 
       const early = world.settlements.map((row) => row.entryID);
@@ -146,6 +146,7 @@ test('it pays a fight once when its proof comes back after later play has landed
 
 test('it shows a fight as all paid or not paid at all while it settles', async () => {
   const gate = Promise.withResolvers<void>();
+  let heldID = '';
   let proved = false;
 
   await withDevice(
@@ -153,7 +154,7 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
       async replay(fight, run) {
         const proof = await run();
 
-        if (fight.entry.role === 'closes') {
+        if (fight.entry.id === heldID) {
           proved = true;
 
           await gate.promise;
@@ -163,13 +164,20 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
       },
     },
     async (world, device) => {
-      const links = await playOffline(world, device, ['fight']);
+      // the first fight drops nothing, and the second one drops a claw
+      const links = await playOffline(world, device, ['fight', 'fight']);
 
-      const tip = pickEntry(links, 4).id;
+      const firstID = pickEntry(links, 3).id;
+      const tip = pickEntry(links, 7).id;
 
+      heldID = tip;
+
+      await deliverLinks(world, links.slice(0, 4));
+
+      const paidBefore = await waitForPay(world, 1);
       const before = await world.goods();
 
-      await deliverLinks(world, links);
+      await deliverLinks(world, links.slice(4), firstID);
       await until(() => proved);
 
       const pending = await world.read();
@@ -177,15 +185,19 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
       const after = await world.goods();
       const settled = await world.read();
 
+      const second = {
+        entryID: tip,
+        xp: 45,
+        items: [],
+        counts: [{ name: 'wolf-claw', amount: 1 }],
+      };
+
       expect(pending.lastStoredID).toBe(tip);
-      expect(pending.news.settledID).toBe(pickEntry(links, 0).id);
+      expect(pending.news.settledID).toBe(pickEntry(links, 4).id);
 
       expect(answers).toStrictEqual({
         goods: [before, after],
-        rewards: [
-          [],
-          [{ entryID: tip, xp: 45, items: expect.any(Array), counts: expect.any(Array) }],
-        ],
+        rewards: [paidBefore, [...paidBefore, second]],
         rewardsAfterGoods: answers.rewards.at(-1),
         goodsAfterRewards: after,
       });

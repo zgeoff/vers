@@ -78,6 +78,7 @@ export function buildFighter(
     copies: [],
     skill: 0,
     readyAtUs: 0,
+    use: null,
   };
 }
 

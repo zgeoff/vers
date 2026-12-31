@@ -42,22 +42,22 @@ export function buildChain() {
     atMs: 1200,
     drops: [{ enemy: 'wolf', count: 1 }],
     end: 'won',
+    groups: 1,
     life: [200_000],
     rng: '00000000000000000000000000000000',
-    waves: 1,
     xp: 10,
   } as const;
 
   const step = {
-    id: 'd57fd73040bae41f1a6c85f63b17ad9cfa517cb0e9fa6fb394b949ae08b9e9c1',
+    id: 'd3001a0b4d6d96da942005a84440608ed84a35ec4e7cb1d0942610931af800ce',
     openEntryID: 'a8877c41462e3a77185598f128c8f038bd526d15b18d15a9599f470904c68469',
     previousID: 'a8877c41462e3a77185598f128c8f038bd526d15b18d15a9599f470904c68469',
     atMs: 1200,
-    result: '97394d596789e27cb736c0294f75b6fabb2aa9ae7c23f296124a030bd561a74a',
+    result: 'bd352ac93a1d6ba3ed0cb7a121bf1a321a734d6c50786c1eebd095a5f8044032',
   } as const;
 
   const closing = {
-    id: '00e4d4275ca16fde3dd986609928ebc23a6f8f15f4b1dfae65168e459f5d2f9c',
+    id: '19aecdc1c9d9c8c329bb34cfce9a951858722721762a45e1499a03e8e296c84a',
     avatarID: 'avatar1',
     historyID: 'history1',
     previousID: 'a8877c41462e3a77185598f128c8f038bd526d15b18d15a9599f470904c68469',
@@ -66,7 +66,7 @@ export function buildChain() {
     role: 'closes',
     body: {
       stageID: '0_0:0:0',
-      lastStepID: 'd57fd73040bae41f1a6c85f63b17ad9cfa517cb0e9fa6fb394b949ae08b9e9c1',
+      lastStepID: 'd3001a0b4d6d96da942005a84440608ed84a35ec4e7cb1d0942610931af800ce',
       end: 'ended',
       atMs: 1200,
     },

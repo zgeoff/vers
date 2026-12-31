@@ -17,6 +17,7 @@ test.each([
   ['rules/src/avatar/build-win-xp.ts', '25', '26'],
   ['worldmap/src/consts.ts', '2.9', '2.8'],
   ['rules/src/avatar/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
+  ['fight/src/encounters/arrivals/index.ts', 'arrived + 1', 'arrived + 2'],
   [
     'rules/src/run-fight-sample.ts',
     'chanceMillionths: line.chance',

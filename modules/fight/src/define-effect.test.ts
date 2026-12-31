@@ -8,7 +8,7 @@ function setupTest() {
   const input = buildExampleFight({
     name: 'test',
     avatar: [{ stat: 'fight/damage', amount: 0 }],
-    waves: [[{ kind: 'wolf', lines: [] }]],
+    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const moments: Array<FightMoment> = [];
@@ -53,7 +53,7 @@ test('it reflects hits exactly once even when both sides reflect', () => {
       {
         kind: 'hurt',
         atUs: 1_000_001,
-        by: 'wave-0-enemy-0',
+        by: 'group-0-enemy-0',
         to: 'avatar-0',
         effect: 'fight',
         lost: { leftMilli: 80_000, lostMilli: 10_000 },
@@ -62,7 +62,7 @@ test('it reflects hits exactly once even when both sides reflect', () => {
         kind: 'hurt',
         atUs: 1_000_001,
         by: 'avatar-0',
-        to: 'wave-0-enemy-0',
+        to: 'group-0-enemy-0',
         effect: 'fight',
         lost: { leftMilli: 80_000, lostMilli: 10_000 },
       },
@@ -81,7 +81,7 @@ test('it wakes the avatar first, cancels the dead wolf and delivers its death la
     react: (state, event, view) => {
       heard.push(`${view.self} ${event.kind}`);
 
-      if (event.kind === 'wave-started') {
+      if (event.kind === 'enemies-arrived') {
         return { state: 1, wakeAfterUs: 999_999 };
       }
 
@@ -91,7 +91,7 @@ test('it wakes the avatar first, cancels the dead wolf and delivers its death la
 
       return {
         state,
-        moves: [{ kind: 'hurt', by: view.self, to: 'wave-0-enemy-0', amountMilli: 100_000 }],
+        moves: [{ kind: 'hurt', by: view.self, to: 'group-0-enemy-0', amountMilli: 100_000 }],
       };
     },
   });
@@ -102,13 +102,13 @@ test('it wakes the avatar first, cancels the dead wolf and delivers its death la
 
   expect({ heard, kinds: ctx.moments.map((moment) => moment.kind) }).toStrictEqual({
     heard: [
-      'avatar-0 wave-started',
-      'wave-0-enemy-0 wave-started',
+      'avatar-0 enemies-arrived',
+      'group-0-enemy-0 enemies-arrived',
       'avatar-0 woke',
       'avatar-0 died',
-      'wave-0-enemy-0 died',
+      'group-0-enemy-0 died',
     ],
-    kinds: ['wave-began', 'hurt', 'died', 'wave-cleared'],
+    kinds: ['enemies-arrived', 'hurt', 'died'],
   });
 });
 
@@ -127,7 +127,7 @@ test('it counts a replaced timer but wakes only its replacement before event del
 
       seen.push(event.kind);
 
-      if (event.kind === 'wave-started') {
+      if (event.kind === 'enemies-arrived') {
         return { state, wakeAfterUs: 1_000_000 };
       }
 
@@ -147,7 +147,7 @@ test('it counts a replaced timer but wakes only its replacement before event del
 
   expect({ seen, work }).toStrictEqual({
     seen: [
-      'wave-started',
+      'enemies-arrived',
       'woke',
       'skill-used',
       'hit-finished',
@@ -305,15 +305,18 @@ test('it lets the last death trigger a second death one microsecond later', () =
     outcome: stage.readOutcome(),
   }).toStrictEqual({
     deaths: [
-      { kind: 'died', who: 'wave-0-enemy-0', by: 'avatar-0', atUs: 10_000_000 },
-      { kind: 'died', who: 'avatar-0', by: 'wave-0-enemy-0', atUs: 10_000_001 },
+      { kind: 'died', who: 'group-0-enemy-0', by: 'avatar-0', atUs: 10_000_000 },
+      { kind: 'died', who: 'avatar-0', by: 'group-0-enemy-0', atUs: 10_000_001 },
     ],
     outcome: {
       end: 'defeated',
       cause: 'death',
       atMs: 10_001,
-      total: { xp: 1, drops: [], figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }] },
-      atLastWave: { xp: 0, drops: [], figures: [] },
+      total: {
+        xp: 1,
+        drops: [{ enemy: 'wolf', count: 1 }],
+        figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+      },
     },
   });
 });
@@ -351,7 +354,7 @@ test('it collects all answers before publishing state, figures and timers, then 
     stats: ['fight/life'],
     start: 0,
     react: (_state, event, view) => {
-      if (event.kind !== 'wave-started') {
+      if (event.kind !== 'enemies-arrived') {
         return null;
       }
 

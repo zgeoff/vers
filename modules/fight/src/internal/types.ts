@@ -33,6 +33,7 @@ export interface Fighter {
   copies: Array<Copy>;
   skill: number;
   readyAtUs: number;
+  use: Booking | null;
 }
 
 export interface Booking {

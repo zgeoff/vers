@@ -132,6 +132,25 @@ export interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number;
   readonly maximumMs: number;
+  readonly encounter: ArrivalsPolicy | WavesPolicy;
+}
+
+export interface WavesPolicy {
+  readonly kind: 'waves';
+}
+
+export interface ArrivalsPolicy {
+  readonly kind: 'arrivals';
+  readonly everyMs: number;
+  readonly lastsMs: number;
+}
+
+export interface EncounterInput {
+  readonly content: ContentDocument;
+  readonly activity: ActivityPolicy;
+  readonly pool: EncounterPool;
+  readonly difficulty: number;
+  readonly seed: string;
 }
 
 export interface EnemyDrops {

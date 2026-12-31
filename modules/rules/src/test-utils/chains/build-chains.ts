@@ -46,6 +46,18 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     },
   };
 
+  const holdout: ContentDocument = {
+    ...content,
+    activities: [
+      {
+        id: 'map-fight',
+        startCostMs: 5000,
+        maximumMs: 60_000,
+        encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 9000 },
+      },
+    ],
+  };
+
   const start = { kind: opening.kind, body: opening.body };
 
   const neighbour = {
@@ -118,6 +130,21 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     chain('defeat', [start, close], { from: buildFrom(50), content: defeat }),
     chain('left-before-a-wave', [start, leave(1)]),
     chain('left-after-a-wave', [start, leave(1500)]),
+    chain('left-within-a-wave', [start, leave(1500)], {
+      content: {
+        ...content,
+        encounter: {
+          ...encounter,
+          tuning: { ...encounter.tuning, waveSizeMin: 2, waveSizeMax: 2 },
+        },
+      },
+    }),
+    chain('arrivals', [start, close], { content: holdout }),
+    chain('arrivals-left', [start, leave(4500)], { content: holdout }),
+    chain('arrivals-defeat', [start, close], {
+      from: buildFrom(50),
+      content: { ...holdout, encounter: { ...defeat.encounter, tuning: encounter.tuning } },
+    }),
     chain('start-over', [start, start, { ...close, body: { ...close.body, stageID: '0_0:1:0' } }]),
     chain('level-gained', [start, close], { from: buildFrom(80) }),
     chain('first-clear', [start, close, neighbour]),
@@ -171,6 +198,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
               seed: '6a4f12f57f350326fb569913988c2cfe',
               maximumMs: 1_800_000,
               encounter: {
+                kind: 'waves',
                 waves: [
                   [
                     {

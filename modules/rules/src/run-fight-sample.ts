@@ -1,6 +1,12 @@
 import { createStage } from '@vers/fight';
 import type { FightMoment, Stage, StageInput } from '@vers/fight';
-import { buildEncounter, buildHalfwayXP, buildStartingAvatar, pickStageXP } from './avatar/index';
+import {
+  buildEncounter,
+  buildEnemy,
+  buildHalfwayXP,
+  buildStartingAvatar,
+  pickStageXP,
+} from './avatar/index';
 import { createEffects } from './effects.generated';
 import type { ContentDocument, FightSample, FightSampleInput } from './types';
 
@@ -59,20 +65,18 @@ export function runSample(input: SampleInput, xp: number, workshop?: WorkshopOpt
     return malformed;
   }
 
-  const encounter = buildEncounter(content, pool, input.difficulty, input.fightSeed);
+  const encounter = buildEncounter({
+    content,
+    activity,
+    pool,
+    difficulty: input.difficulty,
+    seed: input.fightSeed,
+  });
+
   const effects = createEffects();
 
   const effectIDs = new Set<string>(effects.map((effect) => effect.id));
-  const actors = new Map([['avatar-0', 'avatar']]);
-
-  for (const [wave, enemies] of encounter.waves.entries()) {
-    for (const [slot, enemy] of enemies.entries()) {
-      const by = enemy.kind === 'avatar' ? 'enemy/avatar' : enemy.kind;
-
-      actors.set(`wave-${wave}-enemy-${slot}`, by);
-    }
-  }
-
+  const actors = new Map<string, string>();
   const damage = new Map<string, { by: string; from: string; lostMilli: number }>();
 
   const start = workshop?.start ?? createStage;
@@ -87,6 +91,15 @@ export function runSample(input: SampleInput, xp: number, workshop?: WorkshopOpt
     },
     {
       onMoment(moment) {
+        if (moment.kind === 'enemies-arrived') {
+          for (const fighter of stage?.readSnapshot().fighters ?? []) {
+            const isNamesake = fighter.kind === 'avatar' && fighter.id !== 'avatar-0';
+            const actor = isNamesake ? 'enemy/avatar' : fighter.kind;
+
+            actors.set(fighter.id, actor);
+          }
+        }
+
         if (moment.kind !== 'hit-finished' && moment.kind !== 'hurt') {
           workshop?.onMoment?.(moment);
 
@@ -168,18 +181,9 @@ export function hasPlayableEnemies(input: Pick<SampleInput, 'content' | 'pool' |
     return false;
   }
 
-  const tuning = {
-    ...encounter.tuning,
-    waveCountMin: 1,
-    waveCountMax: 1,
-    waveSizeMin: 1,
-    waveSizeMax: 1,
-  };
+  const multiplier = input.difficulty * encounter.tuning.difficultyScalingFactor;
 
-  const content = { ...input.content, encounter: { ...encounter, tuning } };
-
-  // Check even a rare enemy before sampling. A single-entry pool uses the real
-  // difficulty scaling without relying on a particular roll.
+  // Check even a rare enemy, which no sampled fight may roll.
   for (const entry of pool.entries) {
     const enemy = encounter.archetypes.find((candidate) => candidate.id === entry.archetypeID);
 
@@ -187,16 +191,7 @@ export function hasPlayableEnemies(input: Pick<SampleInput, 'content' | 'pool' |
       continue;
     }
 
-    const sample = buildEncounter(
-      content,
-      { ...pool, entries: [entry] },
-      input.difficulty,
-      '0'.repeat(32),
-    );
-
-    const lines = sample.waves[0]?.[0]?.lines ?? [];
-
-    const life = lines.reduce(
+    const life = buildEnemy(enemy, multiplier).lines.reduce(
       (sum, line) => (line.stat === 'fight/life' ? sum + line.amount : sum),
       0,
     );

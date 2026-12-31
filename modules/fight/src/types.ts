@@ -41,8 +41,18 @@ export interface EnemySetup extends FighterSetup {
   readonly xp: number;
 }
 
-export interface EncounterDefinition {
+export type EncounterDefinition = ArrivalsDefinition | WavesDefinition;
+
+export interface WavesDefinition {
+  readonly kind: 'waves';
   readonly waves: ReadonlyArray<ReadonlyArray<EnemySetup>>;
+}
+
+export interface ArrivalsDefinition {
+  readonly kind: 'arrivals';
+  readonly enemies: ReadonlyArray<EnemySetup>;
+  readonly everyMs: number;
+  readonly lastsMs: number;
 }
 
 export interface StageCondition {
@@ -54,7 +64,6 @@ export interface StageOutcome {
   readonly cause: 'death' | 'event-limit' | 'time-limit' | null;
   readonly atMs: number;
   readonly total: StageTally;
-  readonly atLastWave: StageTally;
 }
 
 export interface StageTally {
@@ -65,12 +74,14 @@ export interface StageTally {
 
 export interface StageSnapshot {
   readonly atMs: number;
-  readonly wave: number;
-  readonly waves: number;
-  readonly enemiesLeft: number;
+  readonly encounter: EncounterView;
   readonly fighters: ReadonlyArray<FighterSnapshot>;
   readonly total: StageTally;
 }
+
+export type EncounterView =
+  | { readonly kind: 'arrivals'; readonly group: number; readonly endsAtMs: number }
+  | { readonly kind: 'waves'; readonly group: number; readonly groups: number };
 
 export interface FighterSnapshot {
   readonly id: FighterID;
@@ -91,7 +102,7 @@ export interface StageOptions {
 }
 
 export type FightMoment = { readonly atUs: number } & (
-  | { readonly kind: 'wave-began' | 'wave-cleared'; readonly wave: number }
+  | { readonly kind: 'enemies-arrived'; readonly group: number }
   | { readonly kind: 'skill-used'; readonly by: FighterID; readonly skill: string }
   | { readonly kind: 'hit-finished'; readonly hit: Hit; readonly lost: LifeLoss }
   | {
@@ -136,7 +147,7 @@ export type FightEvent =
   | { readonly kind: 'died'; readonly who: FighterID; readonly by: FighterID }
   | { readonly kind: 'hit-finished'; readonly hit: Hit; readonly lostMilli: number }
   | { readonly kind: 'skill-used'; readonly by: FighterID; readonly skill: string }
-  | { readonly kind: 'wave-started'; readonly wave: number }
+  | { readonly kind: 'enemies-arrived'; readonly group: number }
   | { readonly kind: 'woke' };
 
 export interface Answer<State> {

@@ -9,4 +9,5 @@ export { readRecord } from './entries/read-record';
 export { buildHalfwayXP } from './build-progress';
 export { buildStartingAvatar } from './entries/build-starting-avatar';
 export { buildEncounter } from './map/build-encounter';
+export { buildEnemy } from './map/build-enemy';
 export { pickStageXP } from './entries/pick-stage-xp';

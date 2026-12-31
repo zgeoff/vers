@@ -24,12 +24,12 @@ export async function readUntilPaid(world: World, closeID: string, release: () =
     goods.set(JSON.stringify(heldNext), heldNext);
     rewards.set(JSON.stringify(paid), paid);
 
-    // the first round's goods are the ones before the payment
+    // the first round's goods and rewards are the ones before the payment
     if (JSON.stringify(held) !== [...goods.keys()][0]) {
       rewardsAfterGoods ??= paid;
     }
 
-    if (paid.length > 0) {
+    if (JSON.stringify(paid) !== [...rewards.keys()][0]) {
       goodsAfterRewards ??= heldNext;
     }
 

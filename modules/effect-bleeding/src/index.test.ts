@@ -100,7 +100,7 @@ test('it uses the three named rolls from the formats example and isolates unrela
       if (
         event.kind === 'hit-finished' &&
         event.hit.to === view.self &&
-        view.self === 'wave-0-enemy-0'
+        view.self === 'group-0-enemy-0'
       ) {
         rolls.push({ other: view.roll('other'), open: view.roll('open') });
       }
@@ -112,7 +112,7 @@ test('it uses the three named rolls from the formats example and isolates unrela
   const input = buildExampleFight({
     name: 'vector',
     avatar: [{ stat: 'bleeding/chance', amount: 1 }],
-    waves: [[{ kind: 'wolf', lines: [] }]],
+    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const stage = createStage([effect], { ...input, seed: '6a4f12f57f350326fb569913988c2cfe' });
@@ -120,9 +120,9 @@ test('it uses the three named rolls from the formats example and isolates unrela
   stage.advance(3001);
 
   expect(rolls).toStrictEqual([
-    { other: 752_187, open: 909_651 },
-    { other: 904_235, open: 915_869 },
-    { other: 841_791, open: 459_719 },
+    { other: 411_826, open: 987_081 },
+    { other: 853_748, open: 689_603 },
+    { other: 546_407, open: 204_823 },
   ]);
 });
 
@@ -130,19 +130,22 @@ test('it keeps an open wound and its source through a wave change for exactly ei
   const input = buildExampleFight({
     name: 'carry',
     avatar: [],
-    waves: [
-      [
-        {
-          kind: 'wolf',
-          lines: [
-            { stat: 'fight/life', amount: -80_000 },
-            { stat: 'bleeding/chance', amount: 1_000_000 },
-            { stat: 'bleeding/damage', amount: 1000 },
-          ],
-        },
+    encounter: {
+      kind: 'waves',
+      waves: [
+        [
+          {
+            kind: 'wolf',
+            lines: [
+              { stat: 'fight/life', amount: -80_000 },
+              { stat: 'bleeding/chance', amount: 1_000_000 },
+              { stat: 'bleeding/damage', amount: 1000 },
+            ],
+          },
+        ],
+        [{ kind: 'wolf', lines: [] }],
       ],
-      [{ kind: 'wolf', lines: [] }],
-    ],
+    },
   }).input;
 
   const moments: Array<FightMoment> = [];
@@ -169,7 +172,7 @@ test('it keeps an open wound and its source through a wave change for exactly ei
   }).toStrictEqual({
     wound: [{ id: 'bleeding', wakesAtMs: 2501 }],
     times: [1_500_001, 2_000_001, 2_500_001, 3_000_001, 3_500_001, 4_000_001, 4_500_001, 5_000_001],
-    sources: ['wave-0-enemy-0'],
+    sources: ['group-0-enemy-0'],
     effects: [{ id: 'bleeding', wakesAtMs: null }],
   });
 });
@@ -178,7 +181,7 @@ test('it resolves two active effects by ID and applies every answer in order', (
   const input = buildExampleFight({
     name: 'order',
     avatar: [{ stat: 'bleeding/chance', amount: 1 }],
-    waves: [[{ kind: 'wolf', lines: [] }]],
+    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const first = defineEffect({
@@ -186,8 +189,8 @@ test('it resolves two active effects by ID and applies every answer in order', (
     stats: ['bleeding/chance'],
     start: 0,
     react: (state, event, view) =>
-      event.kind === 'wave-started'
-        ? { state, moves: [{ kind: 'hurt', by: view.self, to: 'wave-0-enemy-0', amountMilli: 1 }] }
+      event.kind === 'enemies-arrived'
+        ? { state, moves: [{ kind: 'hurt', by: view.self, to: 'group-0-enemy-0', amountMilli: 1 }] }
         : null,
   });
 
@@ -196,8 +199,8 @@ test('it resolves two active effects by ID and applies every answer in order', (
     stats: ['fight/life'],
     start: 0,
     react: (state, event, view) =>
-      event.kind === 'wave-started'
-        ? { state, moves: [{ kind: 'hurt', by: view.self, to: 'wave-0-enemy-0', amountMilli: 2 }] }
+      event.kind === 'enemies-arrived'
+        ? { state, moves: [{ kind: 'hurt', by: view.self, to: 'group-0-enemy-0', amountMilli: 2 }] }
         : null,
   });
 
@@ -218,8 +221,8 @@ test('it resolves two active effects by ID and applies every answer in order', (
   ).toStrictEqual([
     ['avatar-0', 'bleeding', 99_999],
     ['avatar-0', 'fight', 99_997],
-    ['wave-0-enemy-0', 'bleeding', 99_996],
-    ['wave-0-enemy-0', 'fight', 99_994],
+    ['group-0-enemy-0', 'bleeding', 99_996],
+    ['group-0-enemy-0', 'fight', 99_994],
   ]);
 });
 
@@ -241,13 +244,13 @@ test('it constructs independent effects, examples and interleaved stages', () =>
   expect({
     sameEffect: effect === createBleeding(),
     sameBuild: first.input.avatars[0]?.build === second.input.avatars[0]?.build,
-    sameWaves: first.input.encounter.waves === second.input.encounter.waves,
+    sameEncounter: first.input.encounter === second.input.encounter,
     wounded: wounded.readSnapshot().fighters[1]?.effects,
     fresh: fresh.readSnapshot().fighters[1]?.effects,
   }).toStrictEqual({
     sameEffect: false,
     sameBuild: false,
-    sameWaves: false,
+    sameEncounter: false,
     wounded: [{ id: 'bleeding', wakesAtMs: 1501 }],
     fresh: [],
   });

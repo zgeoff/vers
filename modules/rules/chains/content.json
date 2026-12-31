@@ -6,7 +6,8 @@
       {
         "id": "map-fight",
         "startCostMs": 5000,
-        "maximumMs": 1800000
+        "maximumMs": 1800000,
+        "encounter": { "kind": "waves" }
       }
     ],
     "encounter": {

@@ -37,7 +37,7 @@ test.each(['keys', 'replay'])(
         const paid = await waitForPay(world, 1);
         const opened = await world.read();
 
-        expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+        expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
         expect(opened.news.isHeld).toBe(false);
         expect(lost).toBe(10);
       },
@@ -84,7 +84,7 @@ test("it pays one avatar while another's check crashes, and tries the crashed on
       expect(checked).toStrictEqual([
         pickEntry(crashing, 0).id,
         pickEntry(links, 0).id,
-        pickEntry(links, 4).id,
+        pickEntry(links, 3).id,
       ]);
 
       await waitForRetry(world);
@@ -195,7 +195,7 @@ test('it takes a proof that comes back just before 35 seconds, and checks the fi
       const paid = await waitForPay(world, 1);
 
       expect(paid).toHaveLength(1);
-      expect(checked).toStrictEqual([pickEntry(links, 0).id, pickEntry(links, 4).id]);
+      expect(checked).toStrictEqual([pickEntry(links, 0).id, pickEntry(links, 3).id]);
     },
   );
 });
@@ -224,13 +224,13 @@ test('it pays a stored fight after the game restarts, with no more play sent', a
 
       const paid = await waitForPay(world, 1);
 
-      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
       expect(world.restarts).toStrictEqual(['game']);
       expect(world.deliveries).toHaveLength(sent);
 
       expect(world.settlements.map((row) => row.entryID)).toStrictEqual([
         pickEntry(links, 0).id,
-        pickEntry(links, 4).id,
+        pickEntry(links, 3).id,
       ]);
     },
   );

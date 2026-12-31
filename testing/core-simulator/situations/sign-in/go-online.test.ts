@@ -14,9 +14,9 @@ test('it tells an old device what it lost to a takeover, and sends none of its l
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
 
-    const lost = pickEntry(links, 9);
+    const lost = pickEntry(links, 7);
 
-    await deliverLinks(world, links.slice(0, 5));
+    await deliverLinks(world, links.slice(0, 4));
 
     const phone = await signInAs(world, 'phone');
 
@@ -40,7 +40,7 @@ test('it tells an old device what it lost to a takeover, and sends none of its l
     expect(account).toBeUndefined();
     expect(device.readStatus()).toStrictEqual({ doing: { kind: 'signed-out' }, mustSignIn: false });
     expect(again).toStrictEqual({ kind: 'refused', reason: 'signed-out' });
-    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     expect(opened.lastStoredID).toBe(phone.lastStoredID);
   });
 });
@@ -80,9 +80,9 @@ test('it takes the account back with a new sign-in, tells what was lost, and pla
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
 
-    const lost = pickEntry(links, 9);
+    const lost = pickEntry(links, 7);
 
-    await deliverLinks(world, links.slice(0, 5));
+    await deliverLinks(world, links.slice(0, 4));
 
     const phone = await signInAs(world, 'phone');
 
@@ -110,7 +110,7 @@ test('it takes the account back with a new sign-in, tells what was lost, and pla
     ]);
 
     expect(saved.identity.historyID).not.toBeOneOf([lost.historyID, phone.historyID]);
-    expect(saved.identity.historyAfterID).toBe(pickEntry(links, 4).id);
+    expect(saved.identity.historyAfterID).toBe(pickEntry(links, 3).id);
     expect(paid.map((row) => row.xp)).toStrictEqual([45, 45]);
   });
 });
@@ -128,8 +128,8 @@ test('it keeps all its play through a sign-in on the same device', async () => {
     const paid = await waitForPay(world, 2);
 
     expect(paid.map((row) => row.entryID)).toStrictEqual([
-      pickEntry(links, 4).id,
-      pickEntry(links, 9).id,
+      pickEntry(links, 3).id,
+      pickEntry(links, 7).id,
     ]);
 
     expect(world.told).toStrictEqual([]);
@@ -192,7 +192,7 @@ test('it signs in again when the game no longer has its history, and then sends 
       const paid = await waitForPay(world, 1);
       const account = await world.store.readAccount('simulator');
 
-      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
       expect(account?.signInNumber).toBe(2);
       expect(world.told).toStrictEqual([]);
     },
@@ -408,7 +408,7 @@ test('it asks for a sign-in when the session is over, and keeps all its play', a
       expect(status.mustSignIn).toBeTrue();
       expect(signed).toStrictEqual({ kind: 'signed-in' });
       expect(mustSignIn).toBeFalse();
-      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     },
   );
 });
@@ -417,7 +417,7 @@ test('it stops waiting for the pay of a fight from a history that a takeover end
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
 
-    await deliverLinks(world, links.slice(0, 5));
+    await deliverLinks(world, links.slice(0, 4));
     await signInAs(world, 'phone');
 
     world.connect(true);
@@ -432,7 +432,7 @@ test('it stops waiting for the pay of a fight from a history that a takeover end
     const after = await readSaved(world);
 
     expect(before.summary.closes.map((close) => [close.entryID, close.state])).toStrictEqual([
-      [pickEntry(links, 4).id, 'stored'],
+      [pickEntry(links, 3).id, 'stored'],
     ]);
 
     expect(after.summary.closes).toStrictEqual([]);

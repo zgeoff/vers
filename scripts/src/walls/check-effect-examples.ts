@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { CreateStage, FightEffect, FightMoment, FighterSetup, StageInput } from '@vers/fight';
+import { match } from 'ts-pattern';
 import type { EffectExamples, Fault } from './types';
 
 export function checkEffectExamples(
@@ -141,6 +142,15 @@ function zeroStat(input: StageInput, stat: string): StageInput {
       build: zero(avatar.build),
       condition: avatar.condition,
     })),
-    encounter: { waves: input.encounter.waves.map((wave) => wave.map((enemy) => zero(enemy))) },
+    encounter: match(input.encounter)
+      .with({ kind: 'waves' }, (encounter) => ({
+        ...encounter,
+        waves: encounter.waves.map((wave) => wave.map((enemy) => zero(enemy))),
+      }))
+      .with({ kind: 'arrivals' }, (encounter) => ({
+        ...encounter,
+        enemies: encounter.enemies.map((enemy) => zero(enemy)),
+      }))
+      .exhaustive(),
   };
 }
