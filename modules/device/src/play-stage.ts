@@ -27,7 +27,6 @@ interface Turn {
   readonly signInNumber: number;
   readonly nowMs: number;
   readonly action: Action;
-  readonly finishing: boolean;
   readonly current: () => boolean;
 }
 
@@ -187,7 +186,7 @@ export async function playStage(
 
   const run = start?.run ?? repeats;
 
-  if (run && !turn.finishing && (start || !open)) {
+  if (run && (start || !open)) {
     const versions = collectVersions(avatar, nowMs);
 
     if (versions.length === 0 && (avatar.sent.news?.versions.length ?? 0) > 0) {

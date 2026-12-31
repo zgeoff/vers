@@ -140,10 +140,6 @@ export function createDevice(ports: PlayPorts): Device {
       return { kind: 'refused', reason: 'another-fight-is-open' };
     }
 
-    if (run.finishing && action && 'run' in action) {
-      return { kind: 'refused', reason: 'update-needed' };
-    }
-
     if (
       (avatar.play.openStage || avatar.play.plan?.repeats) &&
       nowMs - avatar.play.playedUntilMs > 60_000
@@ -169,7 +165,6 @@ export function createDevice(ports: PlayPorts): Device {
       avatar,
       action,
       nowMs,
-      finishing: run.finishing,
       current: () => current(run) && available(),
     });
 
@@ -301,7 +296,6 @@ export function createDevice(ports: PlayPorts): Device {
         signal,
         stopped: stop.promise,
         stop: abort,
-        finishing: false,
         isSignInDue: false,
         isSessionOver: false,
         askToSignIn: () => {
@@ -591,39 +585,6 @@ export function createDevice(ports: PlayPorts): Device {
         (cutoff, available) => enqueue(() => play(run, null, cutoff, { available })),
         (id) => send(run, id, false),
       );
-    },
-    finishForUpdate: async () => {
-      const run = await startup?.promise;
-
-      if (!run) {
-        throw new Error('No active run');
-      }
-
-      run.finishing = true;
-
-      await Promise.race([tail, run.stopped]);
-
-      while (current(run)) {
-        const avatars = await run.writer.store.readAvatars(run.accountID);
-
-        if (
-          current(run) &&
-          avatars.every(
-            (avatar) =>
-              !avatar.play.openStage && avatar.play.tipEntryID === avatar.sent.news?.settledID,
-          )
-        ) {
-          return { kind: 'finished' };
-        }
-
-        await Promise.race([ports.clock.sleep(100, run.signal), run.stopped]);
-      }
-
-      if (!run.signal.aborted) {
-        return { kind: 'finished' };
-      }
-
-      throw run.signal.reason;
     },
   };
 }

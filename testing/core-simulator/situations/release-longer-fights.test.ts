@@ -1,0 +1,85 @@
+import { expect, test } from 'bun:test';
+import { fight, readSaved, required, start, turn, until, withDevice } from '../with-device';
+import { deliverLinks } from './links/deliver-links';
+import { pickEntry } from './links/pick-entry';
+import { playOffline } from './play-offline';
+import { releaseLongerFights } from './release-longer-fights';
+import { waitForPay } from './wait-for-pay';
+
+test('it ends and pays an open fight on its own rules after an update, and starts the next on the new ones', async () => {
+  await withDevice({}, async (world, device) => {
+    await device.startStage({ ...start, avatarID: world.id });
+    await world.flush(device);
+
+    const opened = await readSaved(world);
+
+    await releaseLongerFights(world);
+
+    await world.flush(device);
+
+    const during = await readSaved(world);
+
+    world.advance(60_000);
+
+    await turn();
+
+    await world.flush(device);
+
+    await waitForPay(world, 1);
+    await fight(world, device);
+
+    const paid = await waitForPay(world, 2);
+    const held = await world.read();
+
+    const batches = world.deliveries.flatMap((delivery) => delivery.input.links);
+
+    const versions = new Map(
+      batches.flatMap((link) =>
+        link.kind === 'entry' ? [[link.entry.id, [link.entry.role, link.entry.version]]] : [],
+      ),
+    );
+
+    expect(required(during.play.openStage).entryID).toBe(required(opened.play.openStage).entryID);
+
+    expect([...versions.values()]).toStrictEqual([
+      ['opens', 1],
+      ['closes', 1],
+      ['opens', 2],
+      ['closes', 2],
+    ]);
+
+    expect(paid.map((row) => row.xp)).toStrictEqual([45, 55]);
+    expect(held.news.isHeld).toBe(false);
+    expect(held.news.versions.map((version) => version.number)).toStrictEqual([2, 1]);
+    expect(world.told).toStrictEqual([]);
+  });
+});
+
+test('it takes the end of an open fight after its rules expire, and no new fight on them', async () => {
+  await withDevice({}, async (world, device) => {
+    const links = await playOffline(world, device, ['fight', 'fight']);
+
+    await deliverLinks(world, links.slice(0, 1));
+    await until(() => world.settlements.length === 1);
+
+    await world.close();
+
+    await releaseLongerFights(world);
+
+    world.advance(259_200_000);
+
+    const close = await deliverLinks(world, links.slice(0, 4));
+    const next = await deliverLinks(world, links);
+    const paid = await waitForPay(world, 1);
+
+    expect(close.outcome).toStrictEqual({ kind: 'landed' });
+
+    expect(next.outcome).toStrictEqual({
+      kind: 'never',
+      fromID: pickEntry(links, 4).id,
+      reason: 'version-expired',
+    });
+
+    expect(paid.map((row) => [row.entryID, row.xp])).toStrictEqual([[pickEntry(links, 3).id, 45]]);
+  });
+});

@@ -18,6 +18,7 @@ import { takeDevice } from '../sign-in/take-device';
 import { play } from '../storage/play';
 import { gameShape } from '../tables';
 import type { AddVersion, ChainLink, ChainsAnswer, Replay } from '../types';
+import { checkVersion } from '../versions/check-version';
 import { createVersionAdmission } from '../versions/create-version-admission';
 import { createVersionStore } from '../versions/create-version-store';
 import { createSettlement } from './create-settlement';
@@ -58,6 +59,25 @@ function setupTest() {
   const replies: Array<ChainsAnswer> = [];
   const retries: Array<() => ReturnType<AddVersion>> = [];
 
+  const replay: Replay['play'] = (fight) => {
+    assert.ok(fight.rulesFile.hash === rulesFile.hash);
+
+    const entry = fight.entry;
+    const settled = fight.settled;
+
+    return Promise.resolve({
+      kind: 'proved',
+      figures: [],
+      drops: entry.role === 'closes' ? [{ kind: 'item', item, needs: null }] : [],
+      state: {
+        ...settled,
+        entryID: entry.id,
+        core: entry.stated.core,
+        xp: entry.role === 'closes' ? 9 : 0,
+      },
+    });
+  };
+
   const open = () => {
     const engine = openBunEngine(join(root, 'game.db'));
     const opened = openFile(engine, gameShape);
@@ -82,12 +102,11 @@ function setupTest() {
     );
 
     const reports = createPlayReports(file);
-    const store = createVersionStore(file, rulesFile, content);
+    const store = createVersionStore(file, 3);
 
     const admission = createVersionAdmission({
-      ...store,
-      rulesFile,
-      content,
+      store,
+      now: clock.now,
       replay: { playChains: () => Promise.resolve(replies.shift() ?? { kind: 'match' }) },
       schedule: (_delay, retry) => {
         retries.push(retry);
@@ -97,25 +116,6 @@ function setupTest() {
         };
       },
     });
-
-    const replay: Replay['play'] = (fight) => {
-      assert.ok(fight.rulesFile.hash === rulesFile.hash);
-
-      const entry = fight.entry;
-      const settled = fight.settled;
-
-      return Promise.resolve({
-        kind: 'proved',
-        figures: [],
-        drops: entry.role === 'closes' ? [{ kind: 'item', item, needs: null }] : [],
-        state: {
-          ...settled,
-          entryID: entry.id,
-          core: entry.stated.core,
-          xp: entry.role === 'closes' ? 9 : 0,
-        },
-      });
-    };
 
     const settlement = createSettlement({
       file,
@@ -128,7 +128,7 @@ function setupTest() {
       readStageKey: () => Promise.resolve({ kind: 'key', key: new Uint8Array(32) }),
     });
 
-    return { file, engine, ledger, reports, admission, settlement };
+    return { file, engine, ledger, reports, store, admission, settlement };
   };
 
   let game = open();
@@ -169,8 +169,10 @@ function setupTest() {
 
   return {
     game,
+    news: { versions: [], marks: [], askAgainMs: null },
     replies,
     retries,
+    image: { checkedAgainst: null, rulesFile, content },
     avatarID,
     makeAvatar,
     made,
@@ -213,13 +215,14 @@ test('it rolls back mint and XP on report failure, then pays once across restart
   const ctx = setupTest();
   const file = ctx.game.file;
   const admission = ctx.game.admission;
+  const store = ctx.game.store;
   const settlement = ctx.game.settlement;
   const engine = ctx.game.engine;
   const player = ctx.player;
   const clock = ctx.clock;
   const avatarID = ctx.avatarID;
   const deviceID = 'phone';
-  const readNews = () => ({ versions: admission.readVersions(), marks: [], askAgainMs: null });
+  const readNews = () => ctx.news;
 
   const historyID = file.run((tx) => {
     const ticket = createSignInNumber(tx, player, 0, 42);
@@ -347,7 +350,12 @@ test('it rolls back mint and XP on report failure, then pays once across restart
           ...clock,
           dayLimitMs: null,
           readNews,
-          admit: (entry) => admission.checkDelivery(entry.version),
+          admit: (entry, avatar) =>
+            checkVersion(tx, avatar, entry, {
+              store,
+              nowMs: 42,
+              retryAfterMs: admission.readRetryMs(),
+            }),
         },
       ),
     );
@@ -362,7 +370,7 @@ test('it rolls back mint and XP on report failure, then pays once across restart
     ctx.replies.push(...delays.map(() => ({ kind })));
   }
 
-  await admission.run();
+  await admission.run(ctx.image);
 
   for (const [, delays] of schedules) {
     for (const delay of delays) {
@@ -428,7 +436,7 @@ test('it rolls back mint and XP on report failure, then pays once across restart
 
   const next = ctx.reopen();
 
-  expect(next.admission.readVersions()).toHaveLength(1);
+  expect(next.store.readLive()?.number).toBe(1);
   expect(next.settlement.readPending()).toStrictEqual([avatarID]);
 
   await expect(
@@ -460,13 +468,13 @@ test('it replaces a full stage at the account limit without spending another sta
   const avatarID = ctx.avatarID;
   const deviceID = 'phone';
 
-  await game.admission.run();
+  await game.admission.run(ctx.image);
 
   const held = ctx.makeAvatar('held');
 
   assert.ok(held.kind === 'created');
 
-  const readNews = () => ({ versions: game.admission.readVersions(), marks: [], askAgainMs: null });
+  const readNews = () => ctx.news;
   const ports = { ...clock, dayLimitMs: null, readNews, admit: () => null };
 
   const historyID = game.file.run((tx) => {

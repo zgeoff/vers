@@ -495,6 +495,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       killed: () => tab?.controller.signal.aborted === true,
       killService: services.kill,
       replaceKeyRoot: services.replaceKeyRoot,
+      releaseContent: services.releaseContent,
       reveal: (nodeIDs: ReadonlyArray<string>) =>
         post((client) => client.revealNodes({ avatarID: id, nodeIDs })),
       restarts: services.restarts,

@@ -164,7 +164,6 @@ export interface Device {
   readonly dismissNotice: (noticeID: string) => Promise<void>;
   readonly askForNews: () => Promise<void>;
   readonly sendAll: () => Promise<{ readonly kind: 'sent' | 'no-answer' }>;
-  readonly finishForUpdate: () => Promise<{ readonly kind: 'finished' }>;
   readonly readStatus: () => DeviceStatus;
 }
 
@@ -523,7 +522,6 @@ export interface Run {
   readonly deviceID: string;
   readonly signal: AbortSignal;
   readonly stopped: Promise<void>;
-  finishing: boolean;
 
   // a sign-in that the game hasn't answered yet, which goes before any delivery
   isSignInDue: boolean;

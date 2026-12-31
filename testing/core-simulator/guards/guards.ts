@@ -3,6 +3,7 @@ import type { Guard } from './types';
 const retryTests = 'situations/wait-for-retry.test.ts';
 const payTests = 'situations/wait-for-pay.test.ts';
 const awayTests = 'situations/play-offline.test.ts';
+const updateTests = 'situations/release-longer-fights.test.ts';
 const worldTests = 'create-world.test.ts';
 
 export const guards: ReadonlyArray<Guard> = [
@@ -88,5 +89,17 @@ export const guards: ReadonlyArray<Guard> = [
     file: awayTests,
     test: 'it keeps what a player saw of a node after the key root is replaced',
     assertion: 'expect(again).toStrictEqual(seen);',
+  },
+  {
+    patch: 'own-rules',
+    file: updateTests,
+    test: 'it ends and pays an open fight on its own rules after an update, and starts the next on the new ones',
+    assertion: 'expect(paid.map((row) => row.xp)).toStrictEqual([45, 55]);',
+  },
+  {
+    patch: 'closing-days',
+    file: updateTests,
+    test: 'it takes the end of an open fight after its rules expire, and no new fight on them',
+    assertion: "expect(close.outcome).toStrictEqual({ kind: 'landed' });",
   },
 ];

@@ -1,0 +1,11 @@
+--- a/modules/play/src/versions/create-version-store.ts
++++ b/modules/play/src/versions/create-version-store.ts
+@@ -115,7 +115,7 @@
+     },
+ 
+     readRules(number: number) {
+-      const row = readRow(number);
++      const row = number > 0 ? readNewest() : null;
+       const rulesFile = row && readRulesFile(row.file_hash);
+       const content = row && readContent(row.content_version);
+ 

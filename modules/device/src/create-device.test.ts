@@ -987,65 +987,6 @@ test('it refuses to open an unsaved avatar during a fight and shows catch-up pro
   }
 });
 
-test('it blocks starts for an update requested as the run begins and releases them on restart', async () => {
-  const ctx = setupTest();
-
-  await ctx.seed();
-
-  const ready = Promise.withResolvers<void>();
-  let first = true;
-
-  const device = createDevice({
-    ...ctx.ports,
-    wakes: {
-      subscribe: (wake) => {
-        if (!first) {
-          ready.resolve();
-        }
-
-        first = false;
-
-        return ctx.ports.wakes.subscribe(wake);
-      },
-    },
-  });
-
-  const done = device.run(ctx.controller.signal);
-
-  try {
-    const result = await device.finishForUpdate();
-
-    expect(result.kind).toBe('finished');
-
-    const blocked = await device.startStage(ctx.tap);
-
-    expect(blocked).toStrictEqual({
-      kind: 'refused',
-      reason: 'update-needed',
-    });
-  } finally {
-    ctx.controller.abort();
-
-    await done;
-  }
-
-  const next = new AbortController();
-
-  const restarted = device.run(next.signal);
-
-  try {
-    await ready.promise;
-
-    const started = await device.startStage(ctx.tap);
-
-    expect(started.kind).toBe('written');
-  } finally {
-    next.abort();
-
-    await restarted;
-  }
-});
-
 test('it increases the retry interval after unanswered deliveries', async () => {
   const ctx = setupTest();
 

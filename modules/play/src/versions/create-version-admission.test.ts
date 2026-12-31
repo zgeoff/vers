@@ -1,42 +1,36 @@
-import { expect, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { buildChains, buildContent } from '@vers/rules/fixtures';
-import type { AddVersion, BuiltRulesFile, ChainsAnswer, Replay, RulesVersion } from '../types';
+import { openFile } from '@vers/sqlite';
+import { openBunEngine } from '@vers/sqlite-bun';
+import invariant from 'tiny-invariant';
+import { gameShape } from '../tables';
+import type { AddVersion, ChainsAnswer, Replay } from '../types';
 import { createVersionAdmission } from './create-version-admission';
+import { createVersionStore } from './create-version-store';
 
 function setupTest() {
+  const opened = openFile(openBunEngine(':memory:'), gameShape);
+
+  invariant(opened.kind === 'opened');
+  onTestFinished(opened.file.close);
+
+  const store = createVersionStore(opened.file, 3);
   const chains = buildChains().map((input) => ({ input, result: [] }));
-
-  const rulesFile: BuiltRulesFile = {
-    hash: 'image-hash',
-    source: 'image-source',
-    results: { shape: 1, lowestAppNumber: 2, chains, lastStates: {} },
-  };
-
   const replies: Array<ChainsAnswer> = [];
   const calls: Array<Parameters<Replay['playChains']>> = [];
-
-  const replay: Pick<Replay, 'playChains'> = {
-    playChains(...args) {
-      calls.push(args);
-
-      return Promise.resolve(replies.shift() ?? { kind: 'match' });
-    },
-  };
-
   const delays: Array<number> = [];
 
   const pending = new Set<() => ReturnType<AddVersion>>();
 
-  const versions: Array<RulesVersion> = [];
-  const content = buildContent();
+  const admission = createVersionAdmission({
+    store,
+    now: () => 42,
+    replay: {
+      playChains(...args) {
+        calls.push(args);
 
-  const parts: Parameters<typeof createVersionAdmission>[0] = {
-    rulesFile,
-    content,
-    replay,
-    readVersion: () => versions[0] ?? null,
-    writeVersion(version) {
-      versions.push(version);
+        return Promise.resolve(replies.shift() ?? { kind: 'match' });
+      },
     },
     schedule(delayMs, retry) {
       delays.push(delayMs);
@@ -46,64 +40,94 @@ function setupTest() {
         pending.delete(retry);
       };
     },
+  });
+
+  return {
+    admission,
+    calls,
+    delays,
+    pending,
+    replies,
+    store,
+    buildImage: (hash: string): Parameters<AddVersion>[0] => ({
+      checkedAgainst: null,
+      rulesFile: {
+        hash,
+        source: `source of ${hash}`,
+        results: { shape: 1, lowestAppNumber: 2, chains, lastStates: {} },
+      },
+      content: buildContent(),
+    }),
+    readNumbers() {
+      const notHeld = { held_at_ms: null, hold_ended_at_ms: null };
+
+      return store.readVersions(notHeld, 42).map((version) => version.number);
+    },
+    runNext() {
+      const [retry] = pending;
+
+      invariant(retry);
+
+      pending.delete(retry);
+
+      return retry();
+    },
   };
-
-  const admission = createVersionAdmission(parts);
-
-  const runNext = () => {
-    const [retry] = pending;
-
-    if (!retry) {
-      throw new Error('Missing retry');
-    }
-
-    pending.delete(retry);
-
-    return retry();
-  };
-
-  return { parts, admission, calls, chains, delays, pending, replies, runNext, versions };
 }
 
-test('it admits the image once and only accepts its version', async () => {
+test('it adds an image once, after its chains match', async () => {
   const ctx = setupTest();
+  const image = ctx.buildImage('first');
 
-  const first = await ctx.admission.run();
-  const repeat = await ctx.admission.run();
+  const first = await ctx.admission.run(image);
+  const repeat = await ctx.admission.run(image);
 
-  expect({
-    first,
-    repeat,
-    calls: ctx.calls,
-    versions: ctx.admission.readVersions(),
-    known: ctx.admission.checkDelivery(1),
-    missing: ctx.admission.checkDelivery(2),
-  }).toStrictEqual({
+  expect({ first, repeat, calls: ctx.calls }).toStrictEqual({
     first: { kind: 'added', number: 1, contentVersion: '1' },
     repeat: { kind: 'unchanged', number: 1 },
-    calls: [[{ hash: 'image-hash', source: 'image-source' }, ctx.chains]],
-    versions: [
-      {
-        number: 1,
-        contentVersion: '1',
-        fileHash: 'image-hash',
-        lowestAppNumber: 2,
-        goodForMs: 259_200_000,
-      },
-    ],
-    known: null,
-    missing: { kind: 'wait', reason: 'version-not-known-yet', retryAfterMs: 1000 },
+    calls: [[{ hash: 'first', source: 'source of first' }, image.rulesFile?.results.chains ?? []]],
   });
 });
 
-test('it keeps a differing chain out of news and stops retrying', async () => {
+test('it plays no chains again for a file that the game already holds', async () => {
+  const ctx = setupTest();
+
+  await ctx.admission.run(ctx.buildImage('first'));
+  await ctx.admission.run(ctx.buildImage('second'));
+
+  const result = await ctx.admission.run(ctx.buildImage('first'));
+
+  expect([result, ctx.calls.map(([file]) => file.hash)]).toStrictEqual([
+    { kind: 'added', number: 3, contentVersion: '1' },
+    ['first', 'second'],
+  ]);
+});
+
+test('it plays no chains for content alone', async () => {
+  const ctx = setupTest();
+
+  await ctx.admission.run(ctx.buildImage('first'));
+
+  const result = await ctx.admission.run({
+    checkedAgainst: 1,
+    rulesFile: null,
+    content: { ...buildContent(), counted: [] },
+  });
+
+  expect([result, ctx.calls.length]).toStrictEqual([
+    { kind: 'added', number: 2, contentVersion: '2' },
+    1,
+  ]);
+});
+
+test('it adds no version and stops trying when a chain differs', async () => {
   const ctx = setupTest();
 
   ctx.replies.push({ kind: 'differs', chain: 'win' });
 
-  const result = await ctx.admission.run();
+  const result = await ctx.admission.run(ctx.buildImage('first'));
 
-  expect([result, ctx.admission.readVersions(), ctx.delays]).toStrictEqual([
+  expect([result, ctx.readNumbers(), ctx.delays]).toStrictEqual([
     { kind: 'chain-differs', chain: 'win' },
     [],
     [],
@@ -119,10 +143,9 @@ test.each([
 
   ctx.replies.push(...delays.map(() => ({ kind })));
 
-  const first = await ctx.admission.run();
+  const first = await ctx.admission.run(ctx.buildImage('first'));
 
-  const versions = ctx.admission.readVersions();
-  const wait = ctx.admission.checkDelivery(1);
+  const waitMs = ctx.admission.readRetryMs();
 
   for (const _ of delays) {
     await ctx.runNext();
@@ -130,21 +153,29 @@ test.each([
 
   expect({
     first,
-    versions,
-    wait,
+    waitMs,
     delays: ctx.delays,
-    saved: ctx.versions.length,
+    numbers: ctx.readNumbers(),
     pending: ctx.pending.size,
-    ready: ctx.admission.checkDelivery(1),
   }).toStrictEqual({
     first: { kind: 'not-checked' },
-    versions: [],
-    wait: { kind: 'wait', reason: 'version-not-known-yet', retryAfterMs: delays[0] },
+    waitMs: delays[0],
     delays: [...delays],
-    saved: 1,
+    numbers: [1],
     pending: 0,
-    ready: null,
   });
+});
+
+test('it leaves the live version in place while the next one waits', async () => {
+  const ctx = setupTest();
+
+  await ctx.admission.run(ctx.buildImage('first'));
+
+  ctx.replies.push({ kind: 'busy' });
+
+  await ctx.admission.run(ctx.buildImage('second'));
+
+  expect(ctx.readNumbers()).toStrictEqual([1]);
 });
 
 test('it cancels a scheduled check on shutdown', async () => {
@@ -152,21 +183,21 @@ test('it cancels a scheduled check on shutdown', async () => {
 
   ctx.replies.push({ kind: 'busy' });
 
-  await ctx.admission.run();
+  await ctx.admission.run(ctx.buildImage('first'));
 
   ctx.admission.stop();
 
   expect(ctx.pending.size).toBe(0);
 });
 
-test('it shares concurrent attempts and ignores a late match after stop', async () => {
+test('it shares one check between equal attempts and ignores a match after shutdown', async () => {
   const ctx = setupTest();
-  const first = ctx.admission.run();
-  const second = ctx.admission.run();
+  const first = ctx.admission.run(ctx.buildImage('first'));
+  const second = ctx.admission.run(ctx.buildImage('first'));
 
   ctx.admission.stop();
 
-  expect([await first, await second, ctx.calls.length, ctx.versions]).toStrictEqual([
+  expect([await first, await second, ctx.calls.length, ctx.readNumbers()]).toStrictEqual([
     { kind: 'not-checked' },
     { kind: 'not-checked' },
     1,
@@ -174,21 +205,38 @@ test('it shares concurrent attempts and ignores a late match after stop', async 
   ]);
 });
 
-test('it refuses a different stored image before serving news', () => {
+test('it adds different versions one at a time', async () => {
   const ctx = setupTest();
 
-  ctx.versions.push({
-    number: 1,
-    contentVersion: '1',
-    fileHash: 'other',
-    lowestAppNumber: 2,
-    goodForMs: 259_200_000,
-  });
+  const results = await Promise.all([
+    ctx.admission.run(ctx.buildImage('first')),
+    ctx.admission.run(ctx.buildImage('second')),
+    ctx.admission.run(ctx.buildImage('third')),
+  ]);
 
-  expect(() => createVersionAdmission(ctx.parts)).toThrow('Stored version differs');
+  expect(results).toStrictEqual([
+    { kind: 'added', number: 1, contentVersion: '1' },
+    { kind: 'added', number: 2, contentVersion: '1' },
+    { kind: 'added', number: 3, contentVersion: '1' },
+  ]);
 });
 
-test('it keeps one timer and reports a mismatch from a later attempt', async () => {
+test('it drops a waiting check when another version arrives', async () => {
+  const ctx = setupTest();
+
+  ctx.replies.push({ kind: 'busy' });
+
+  await ctx.admission.run(ctx.buildImage('first'));
+
+  const result = await ctx.admission.run(ctx.buildImage('second'));
+
+  expect([result, ctx.pending.size]).toStrictEqual([
+    { kind: 'added', number: 1, contentVersion: '1' },
+    0,
+  ]);
+});
+
+test('it keeps one timer and reports a chain that differs on a later attempt', async () => {
   const ctx = setupTest();
 
   ctx.replies.push(
@@ -199,9 +247,9 @@ test('it keeps one timer and reports a mismatch from a later attempt', async () 
     { kind: 'differs', chain: 'win' },
   );
 
-  await ctx.admission.run();
+  await ctx.admission.run(ctx.buildImage('first'));
 
-  const early = await ctx.admission.run();
+  const early = await ctx.admission.run(ctx.buildImage('first'));
 
   await ctx.runNext();
   await ctx.runNext();
@@ -209,25 +257,11 @@ test('it keeps one timer and reports a mismatch from a later attempt', async () 
 
   const result = await ctx.runNext();
 
-  expect([early, result, ctx.delays, ctx.pending.size, ctx.admission.readVersions()]).toStrictEqual(
-    [
-      { kind: 'not-checked' },
-      { kind: 'chain-differs', chain: 'win' },
-      [10_000, 20_000, 1000, 10_000],
-      0,
-      [],
-    ],
-  );
-});
-
-test('it admits content that no shared chain was recorded with', async () => {
-  const ctx = setupTest();
-  const content = { ...ctx.parts.content, contentVersion: 'woods', counted: [] };
-  const admission = createVersionAdmission({ ...ctx.parts, content });
-
-  await expect(admission.run()).resolves.toStrictEqual({
-    kind: 'added',
-    number: 1,
-    contentVersion: 'woods',
-  });
+  expect([early, result, ctx.delays, ctx.pending.size, ctx.readNumbers()]).toStrictEqual([
+    { kind: 'not-checked' },
+    { kind: 'chain-differs', chain: 'win' },
+    [10_000, 20_000, 1000, 10_000],
+    0,
+    [],
+  ]);
 });

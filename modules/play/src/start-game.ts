@@ -1,7 +1,9 @@
 import { openLink, unbuilt } from '@vers/caller';
+import { PLAY_FORMAT } from '@vers/rules/contract';
 import { createQueries } from '@vers/sqlite';
 import type { NotAPromise, Tx } from '@vers/sqlite';
 import { statNames } from '@vers/stats/names';
+import invariant from 'tiny-invariant';
 import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
 import { deliver } from './deliver';
@@ -18,8 +20,10 @@ import { leaveDevice } from './sign-in/leave-device';
 import { takeDevice } from './sign-in/take-device';
 import type { PlayTables } from './tables/play.generated';
 import type { AddVersion, GameParts, HostedPlayerCalls, Player, RunningGame } from './types';
+import { checkVersion } from './versions/check-version';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
+import type { VersionHold } from './versions/types';
 
 export async function startGame(parts: GameParts): Promise<RunningGame> {
   const schedule =
@@ -32,7 +36,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       };
     });
 
-  let currentContent: Parameters<AddVersion>[0]['content'] = null;
+  const store = createVersionStore(parts.file, PLAY_FORMAT);
 
   const storage = await import('@vers/ledger');
 
@@ -43,7 +47,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       readCraftKey: parts.keys.readCraftKey,
       createGrantID: () => parts.random(16).toHex(),
       readInUse: () => [],
-      readCounted: (name) => currentContent?.counted.find((row) => row.name === name) ?? null,
+      readCounted: store.readCounted,
       makeCrafted: () => ({ kind: 'does-not-fit' }),
     },
     {
@@ -67,8 +71,6 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
   const readSignInNumber = (player: Player) =>
     file.run((tx) => readWriter(tx, player)?.sign_in_number ?? 0);
 
-  let admission: ReturnType<typeof createVersionAdmission> | undefined;
-  let store: ReturnType<typeof createVersionStore> | undefined;
   let settler: ReturnType<typeof startSettler> | undefined;
 
   const tasks = new Map<Promise<unknown>, Promise<void>>();
@@ -89,13 +91,13 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     tasks.set(task, observe());
   };
 
-  const startPayment = (image: ReturnType<typeof createVersionStore>) => {
+  const startPayment = () => {
     const settlement = createSettlement({
       file,
       clock: parts.clock,
       ledger,
       reports,
-      readRules: image.readRules,
+      readRules: store.readRules,
       readStageKey: parts.keys.readStageKey,
       play: parts.replay.play,
       run: (id, work) => owners.run(id, (owner) => work(owner.tx)),
@@ -112,52 +114,40 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     });
   };
 
+  // play waits for a proof by its own version, so nothing settles before the game holds one
   const startIfReady = () => {
-    if (store && !settler && (admission?.readVersions().length ?? 0) > 0) {
-      settler = startPayment(store);
+    if (!settler && store.readLive()) {
+      settler = startPayment();
     }
   };
 
+  const admission = createVersionAdmission({
+    store,
+    now: parts.clock.now,
+    replay: parts.replay,
+    schedule(delay, retry) {
+      const check = async () => {
+        await retry();
+
+        startIfReady();
+      };
+
+      return schedule(() => {
+        runBackground('Version retry failed', check);
+      }, delay);
+    },
+  });
+
   const addVersion: AddVersion = async (input) => {
-    const rulesFile = input.rulesFile;
-    const content = input.content;
-
-    if (!rulesFile || !content || input.checkedAgainst !== null) {
-      return { kind: 'not-checked' };
-    }
-
-    if (!admission) {
-      store = createVersionStore(file, rulesFile, content);
-      currentContent = content;
-
-      admission = createVersionAdmission({
-        ...store,
-        rulesFile,
-        content,
-        replay: parts.replay,
-        schedule(delay, retry) {
-          const check = async () => {
-            await retry();
-
-            startIfReady();
-          };
-
-          return schedule(() => {
-            runBackground('Version retry failed', check);
-          }, delay);
-        },
-      });
-    }
-
-    const answer = await admission.run();
+    const answer = await admission.run(input);
 
     startIfReady();
 
     return answer;
   };
 
-  const readNews = () => {
-    const versions = admission?.readVersions() ?? [];
+  const readNews = (hold: VersionHold) => {
+    const versions = store.readVersions(hold, parts.clock.now());
 
     return { versions, marks: [], askAgainMs: versions.length === 0 ? 1000 : null };
   };
@@ -234,10 +224,12 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
             dayLimitMs: parts.dayLimitMs,
             now: parts.clock.now,
             readNews,
-            admit: (entry) =>
-              admission
-                ? admission.checkDelivery(entry.version)
-                : { kind: 'wait', reason: 'version-not-known-yet', retryAfterMs: 1000 },
+            admit: (entry, avatar) =>
+              checkVersion(tx, avatar, entry, {
+                store,
+                nowMs: parts.clock.now(),
+                retryAfterMs: admission.readRetryMs(),
+              }),
           });
 
           return {
@@ -275,34 +267,26 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
           now: parts.clock.now,
           random: parts.random,
           readNews,
-          readVersion(number) {
-            const version = admission?.readVersions().find((row) => row.number === number);
+          readVersion(number, hold) {
+            const version = store.readVersion(number, hold, parts.clock.now());
 
-            if (!version) {
-              throw new Error('Missing version');
-            }
+            invariant(version, 'Missing version');
 
             return version;
           },
         }),
       ),
     readContent: (_player, input) => {
-      const rules = store?.readRules(1);
+      const content = store.readContent(input.contentVersion);
 
-      if (!rules || rules.content.contentVersion !== input.contentVersion) {
-        return Promise.reject(new Error('NOT_FOUND'));
-      }
-
-      return Promise.resolve(rules.content);
+      return content ? Promise.resolve(content) : Promise.reject(new Error('NOT_FOUND'));
     },
     readRulesFile: (_player, input) => {
-      const rules = store?.readRules(1);
+      const rulesFile = store.readRulesFile(input.fileHash);
 
-      if (!rules || rules.rulesFile.hash !== input.fileHash) {
-        return Promise.reject(new Error('NOT_FOUND'));
-      }
-
-      return Promise.resolve({ source: rules.rulesFile.source });
+      return rulesFile
+        ? Promise.resolve({ source: rulesFile.source })
+        : Promise.reject(new Error('NOT_FOUND'));
     },
     renameAvatar: unbuilt,
     deleteAvatar: unbuilt,
@@ -348,13 +332,16 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     parts.file,
   );
 
+  startIfReady();
+
   const stopMetrics = startPaymentMetrics(file, parts.clock);
 
   return {
     ...running,
     stop: async () => {
       stopMetrics();
-      admission?.stop();
+
+      admission.stop();
       settler?.stop();
 
       await Promise.allSettled(tasks.values());
