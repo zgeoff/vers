@@ -29,9 +29,9 @@ bun run dev:app-web
 
 ## Try a fight
 
-The workshop plays fights from the command line, on [the new game's](./docs/design/avatar-chain/)
-rules in your checkout. Run `bun install` first. You don't need the backend. Watch one fight against
-the woods pool, hit by hit:
+[The workshop](./docs/design/avatar-chain/workshop.md) plays fights from the command line, on the
+rules in your checkout's `modules/rules`. Run `bun install` first. You don't need the backend. Watch
+one fight against the woods pool, hit by hit:
 
 ```sh
 bun workshop fight explain --content-file modules/workshop/woods.json --pool woods \

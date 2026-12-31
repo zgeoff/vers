@@ -115,7 +115,7 @@ Here is what the packages with the least obvious names are for.
 | `testing/foundation`          | Starts keys, replay, game and features together, for tests          |
 | `testing/play-simulator`      | Plays the original game at random, until the switch deletes it      |
 | `testing/device-browser-test` | Runs the device's store in real browsers                            |
-| `testing/contract-snapshot`   | Writes the snapshot of an oRPC contract that its lib commits        |
+| `testing/contract-snapshot`   | Writes the `contract.json` that a lib commits for its oRPC contract |
 | `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database     |
 
 Each feature after the shop adds a contract lib of its own. `fight` stays out of `rules` so that an
