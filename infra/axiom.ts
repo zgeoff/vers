@@ -233,6 +233,51 @@ const activityRefusalsMonitor = new axiom.Monitor(
   { provider: axiomProvider },
 );
 
+const fileCopyMonitor = new axiom.Monitor(
+  'vers-file-copy-age',
+  {
+    name: 'vers file copy is old',
+    type: 'Threshold',
+    description:
+      'A service\'s file has had no copy off its machine for 5 minutes, so a lost disk would lose everything since. Follow "Copying has stopped" in docs/runbooks/server-files.md.',
+
+    // Litestream copies each change within about two seconds, so 5 minutes means that it can't
+    mplQuery:
+      '`vers-metrics`:`vers.files.copy_age` | align to 5m using max | group by `file` using max',
+    intervalMinutes: 5,
+    rangeMinutes: 10,
+    operator: 'Above',
+    threshold: 300_000,
+    triggerFromNRuns: 1,
+    alertOnNoData: false,
+    notifyByGroup: true,
+    notifierIds: [alarmsNotifier.id],
+  },
+  { provider: axiomProvider },
+);
+
+const droppedEmailMonitor = new axiom.Monitor(
+  'vers-dropped-email',
+  {
+    name: 'vers email dropped',
+    type: 'Threshold',
+    description:
+      'The accounts service gave up on an email because its code had expired, so a player may be waiting for a code that never comes. Find the "email skipped past its deadline" line in vers-logs. Then read what accounts logged up to that deadline: a failed or slow send, or a restart.',
+
+    // an email that runs out of tries goes to the error tracker instead
+    aplQuery:
+      "['vers-logs'] | where body == 'email skipped past its deadline' | summarize count() by bin(_time, 5m)",
+    intervalMinutes: 5,
+    rangeMinutes: 10,
+    operator: 'AboveOrEqual',
+    threshold: 1,
+    triggerFromNRuns: 1,
+    alertOnNoData: false,
+    notifierIds: [alarmsNotifier.id],
+  },
+  { provider: axiomProvider },
+);
+
 // the provider normalizes state against the configured key set, so fields it manages or defaults
 // (uid, owner, empty overrides, server timestamps) stay out; adding one shows a permanent
 // phantom diff
@@ -312,6 +357,8 @@ export const replayPokeFailedMonitorName = replayPokeFailedMonitor.name;
 export const replayParkedMonitorName = replayParkedMonitor.name;
 export const replayQuarantinedMonitorName = replayQuarantinedMonitor.name;
 export const activityRefusalsMonitorName = activityRefusalsMonitor.name;
+export const fileCopyMonitorName = fileCopyMonitor.name;
+export const droppedEmailMonitorName = droppedEmailMonitor.name;
 export const baselineDashboardUID = baselineDashboard.uid;
 
 // the provider stores the document re-marshalled by Go, which sorts object keys and HTML-escapes
