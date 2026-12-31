@@ -108,11 +108,8 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
   return {
     rulesFile: await runRulesFileBuild(),
     readLive: tools.content.readLive,
-    checkLiveContent: async () => {
-      const live = await content.pull({});
-
-      return content.check({ content: live });
-    },
+    pullLiveContent: () => content.pull({}),
+    checkContent: (checked) => content.check({ content: checked }),
     addVersion: tools.addVersion,
     waitForRetry: () => Bun.sleep(RETRY_WAIT_MS),
   };

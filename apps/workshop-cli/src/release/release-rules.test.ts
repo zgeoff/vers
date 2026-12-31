@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { releaseRules } from './release-rules';
+import { checkRelease, releaseRules } from './release-rules';
 import type { ReleaseParts } from './release-rules';
 
 type AddAnswer = Awaited<ReturnType<ReleaseParts['addVersion']>>;
@@ -19,7 +19,8 @@ function setupTest() {
       },
       readLive: () =>
         Promise.resolve({ number: number++, fileHash: 'old', contentVersion: String(number) }),
-      checkLiveContent: () => {
+      pullLiveContent: () => Promise.resolve({ gear: {} }),
+      checkContent: () => {
         calls.push('check');
 
         return Promise.resolve({ failures: [] });
@@ -58,13 +59,36 @@ test('it adds nothing when the live content fails on the rules', async () => {
 
   const answer = await releaseRules({
     ...ctx.buildParts([]),
-    checkLiveContent: () => Promise.resolve({ failures }),
+    checkContent: () => Promise.resolve({ failures }),
   });
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
     answer: { kind: 'content-fails', failures },
     calls: [],
   });
+});
+
+test('it checks content published before gear as the migration leaves it', async () => {
+  const ctx = setupTest();
+  const checked: Array<Record<string, unknown>> = [];
+
+  await checkRelease({
+    ...ctx.buildParts([]),
+    pullLiveContent: () => Promise.resolve({ contentVersion: '2', counted: [] }),
+    checkContent: (content) => {
+      checked.push(content);
+
+      return Promise.resolve({ failures: [] });
+    },
+  });
+
+  expect(checked).toStrictEqual([
+    {
+      contentVersion: '2',
+      counted: [],
+      gear: expect.objectContaining({ slots: expect.any(Array) }),
+    },
+  ]);
 });
 
 test('it neither checks nor adds rules that are live', async () => {

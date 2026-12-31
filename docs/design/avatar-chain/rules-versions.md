@@ -202,8 +202,9 @@ The author of a change never picks a number, and never edits a released file.
    new results.
 2. On main, the release builds the file once. When its hash and `PLAY_FORMAT` are those of the live
    version, it stops here.
-3. It runs [the content check](./workshop.md#changing-the-content) on the live content with the new
-   file. A failure stops the release before anything is deployed.
+3. It runs [the content check](./workshop.md#changing-the-content) with the new file on the live
+   content, as that content will be after the commit's migrations. A failure stops the release
+   before anything is deployed.
 4. Once the new services are up, it hands the file to `addVersion`. The game has the replay service
    play the shared chains with it, then saves the file and the row together. The version is now
    live.

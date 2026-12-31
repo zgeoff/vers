@@ -1,12 +1,14 @@
 import type { BuiltRulesFile, LiveVersion, ToolCalls } from '@vers/play/contract';
-import type { CheckAnswer } from '@vers/workshop-contract';
+import { buildUpgradedContent } from '@vers/play/tables';
+import type { CheckAnswer, Content } from '@vers/workshop-contract';
 
 type AddAnswer = Awaited<ReturnType<ToolCalls['addVersion']>>;
 
 export interface ReleaseParts {
   readonly rulesFile: BuiltRulesFile;
   readonly readLive: () => Promise<LiveVersion>;
-  readonly checkLiveContent: () => Promise<Pick<CheckAnswer, 'failures'>>;
+  readonly pullLiveContent: () => Promise<Content>;
+  readonly checkContent: (content: Content) => Promise<Pick<CheckAnswer, 'failures'>>;
   readonly addVersion: (checkedAgainst: number, rulesFile: BuiltRulesFile) => Promise<AddAnswer>;
 
   // the game tries a file again by itself, 1 to 10 seconds after the replay service gave no answer
@@ -44,7 +46,7 @@ export async function releaseRules(parts: ReleaseParts): Promise<AddAnswer | Che
 }
 
 export async function checkRelease(
-  parts: Pick<ReleaseParts, 'checkLiveContent' | 'readLive' | 'rulesFile'>,
+  parts: Pick<ReleaseParts, 'checkContent' | 'pullLiveContent' | 'readLive' | 'rulesFile'>,
 ): Promise<Checked> {
   const live = await parts.readLive();
 
@@ -52,7 +54,10 @@ export async function checkRelease(
     return { kind: 'is-live', live };
   }
 
-  const report = await parts.checkLiveContent();
+  const content = await parts.pullLiveContent();
+
+  // the game migrates its content once the new image starts, after the check before the deploy
+  const report = await parts.checkContent(buildUpgradedContent(content));
 
   return report.failures.length > 0
     ? { kind: 'content-fails', failures: report.failures }
