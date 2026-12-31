@@ -1491,6 +1491,7 @@
     "modules/item": {
       "name": "@vers/item",
       "dependencies": {
+        "@vers/canonical-json": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/stats": "workspace:*",

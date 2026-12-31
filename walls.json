@@ -59,6 +59,8 @@
       "Item",
       "ItemContent",
       "RarityContent",
+      "craftItem",
+      "hashItemContent",
       "readItemLines",
       "rollItem"
     ],

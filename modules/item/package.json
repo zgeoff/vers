@@ -9,6 +9,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/canonical-json": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/rolls": "workspace:*",
     "@vers/stats": "workspace:*"

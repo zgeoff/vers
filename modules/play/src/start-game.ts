@@ -32,6 +32,7 @@ import type {
   SessionCheck,
 } from './types';
 import { checkVersion } from './versions/check-version';
+import { craftFromContent } from './versions/craft-from-content';
 import { createContentStore } from './versions/create-content-store';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
@@ -75,7 +76,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       createGrantID: () => parts.random(16).toHex(),
       readInUse: () => [],
       readCounted: store.readCounted,
-      makeCrafted: () => ({ kind: 'does-not-fit' }),
+      makeCrafted: (input) => craftFromContent(store.readNewestContent()?.items ?? null, input),
     },
     {
       limits: parts.limits,
