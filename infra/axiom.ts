@@ -241,15 +241,15 @@ const fileCopyMonitor = new axiom.Monitor(
     description:
       'A service\'s file has had no copy off its machine for 5 minutes, so a lost disk would lose everything since. Follow "Copying has stopped" in docs/runbooks/server-files.md.',
 
-    // Litestream copies each change within about two seconds, so 5 minutes means that it can't. The
-    // smallest age in the window keeps one late copy from firing.
+    // Litestream copies each change within about two seconds, so 5 minutes means that it can't
     mplQuery:
-      '`vers-metrics`:`vers.files.copy_age` | align to 5m using min | group by `file` using min',
+      '`vers-metrics`:`vers.files.copy_age` | align to 5m using max | group by `file` using max',
     intervalMinutes: 5,
     rangeMinutes: 10,
     operator: 'Above',
     threshold: 300_000,
     triggerFromNRuns: 1,
+    alertOnNoData: false,
     notifyByGroup: true,
     notifierIds: [alarmsNotifier.id],
   },
@@ -262,7 +262,7 @@ const droppedEmailMonitor = new axiom.Monitor(
     name: 'vers email dropped',
     type: 'Threshold',
     description:
-      'The accounts service dropped an email unsent, because its code had expired by the time it could go out. The player waits for a code that never comes. Read the "email job failed" lines before it for the reason.',
+      'The accounts service gave up on an email because its code had expired, so a player may be waiting for a code that never comes. Find the "email skipped past its deadline" line in vers-logs. Then read what accounts logged up to that deadline: a failed or slow send, or a restart.',
 
     // an email that runs out of tries goes to the error tracker instead
     aplQuery:
@@ -272,6 +272,7 @@ const droppedEmailMonitor = new axiom.Monitor(
     operator: 'AboveOrEqual',
     threshold: 1,
     triggerFromNRuns: 1,
+    alertOnNoData: false,
     notifierIds: [alarmsNotifier.id],
   },
   { provider: axiomProvider },
