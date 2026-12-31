@@ -38,7 +38,7 @@ function setupTest() {
     write(`${folder}/src/index.ts`, 'export {}');
   }
 
-  for (const name of ['game', 'feature']) {
+  for (const name of ['accounts', 'game', 'feature']) {
     write(`libs/${name}-contract/src/contract.ts`, 'export const contract = {};');
   }
 

@@ -4,7 +4,7 @@ import type { PublicType } from './types';
 
 export async function readInputFaults(checker: Checker, all: Array<PublicType>) {
   const forbidden = all.filter((entry) =>
-    /\/(?:Item|Affix|AvatarCore|SettledState|OpenedAvatar|SavedAvatar|SavedFile)$/u.test(
+    /\/(?:Item|Affix|AvatarCore|SettledState|OpenedAvatar|SavedAvatar|SavedFile|SavedPlay)$/u.test(
       entry.path,
     ),
   );
@@ -17,17 +17,17 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
   const seen = new Set<number>();
 
   const visit = async (type: Type, path: string): Promise<void> => {
-    if (seen.has(type.id)) {
-      return;
-    }
-
-    seen.add(type.id);
-
     if (type.id === json?.id || type.flags & (TypeFlags.Any | TypeFlags.Unknown)) {
       faults.push(path);
 
       return;
     }
+
+    if (seen.has(type.id)) {
+      return;
+    }
+
+    seen.add(type.id);
 
     if (type.isUnionType()) {
       for (const arm of await type.getTypes()) {
@@ -64,12 +64,15 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
       }
     }
 
+    const signed = entry ? await checker.isTypeAssignableTo(type, entry) : false;
+    const called = feature ? await checker.isTypeAssignableTo(type, feature) : false;
+
     const values = await checker.getTypeOfSymbol(fields);
 
     for (const [index, field] of fields.entries()) {
       if (
-        (type === entry && ['stated', 'body'].includes(field.name)) ||
-        (type === feature && field.name === 'input')
+        (signed && ['stated', 'body'].includes(field.name)) ||
+        (called && field.name === 'input')
       ) {
         continue;
       }
@@ -110,12 +113,31 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
     }
   };
 
-  const readRouter = async (router: Type, routerPath: string): Promise<void> => {
+  const readInputType = async (procedure: Type) => {
+    const schema = await readField(checker, procedure, ['__TInputSchema', 'type']);
+
+    if (!schema) {
+      return;
+    }
+
+    const own = await checker.getPropertyOfType(schema, '_input');
+
+    if (own) {
+      return checker.getTypeOfSymbol(own);
+    }
+
+    // a call that takes nothing has a schema of this kind for unknown
+    const input = await readField(checker, schema, ['~standard', 'types', 'input']);
+
+    return input && input.flags & TypeFlags.Unknown ? undefined : input;
+  };
+
+  const readRouter = async (router: Type, routerPath: string, top = true): Promise<void> => {
     for (const call of await checker.getPropertiesOfType(router)) {
       const value = await checker.getTypeOfSymbol(call);
 
       // no page can call the group of calls that services make to each other
-      if (!value || call.name === 'services') {
+      if (!value || (top && call.name === 'services')) {
         continue;
       }
 
@@ -124,13 +146,12 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
       const procedure = await readField(checker, value, ['~orpc']);
 
       if (!procedure) {
-        await readRouter(value, path);
+        await readRouter(value, path, false);
 
         continue;
       }
 
-      // a call that takes nothing has no schema
-      const input = await readField(checker, procedure, ['__TInputSchema', 'type', '_input']);
+      const input = await readInputType(procedure);
 
       if (input) {
         await visit(input, path);

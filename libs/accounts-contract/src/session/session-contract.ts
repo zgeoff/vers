@@ -16,7 +16,7 @@ export const sessionContract = {
     .meta(openapi({ method: 'POST', path: '/sessions', summary: 'Create a session' }))
     .input(
       z.object({
-        expiresAt: z.coerce.date().optional(),
+        expiresAt: z.coerce.date<Date | string>().optional(),
         ipAddress: z.string(),
         passwordVersion: z.int(),
         rememberMe: z.boolean().optional(),

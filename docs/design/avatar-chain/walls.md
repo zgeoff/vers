@@ -92,8 +92,8 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
    `any`, `unknown` or `Json`, which could hide one, except in four places: an entry's `stated` and
    its `body`, the `moves` that a player asks to have signed, and a feature call's `input`. The
    workshop's own calls are left out, because they carry the content that a designer wrote.
-4. **Only the ledger names its tables.** A string that starts with `ledger_` appears only in
-   `modules/ledger`.
+4. **Only the ledger names its tables.** A string with a `ledger_` name in it appears only in
+   `modules/ledger`, in a test and in `testing/`.
 5. **An example needs its feature.** Each effect has an example fight whose end or length differs
    without that effect, and one that differs when each of its stats reads 0. Each feature has an
    example that writes a row of its own.

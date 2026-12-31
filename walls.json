@@ -85,7 +85,7 @@
       "MintBatch",
       "createLedger"
     ],
-    "@vers/ledger/tables": ["createLedger", "removeHoldTerms"],
+    "@vers/ledger/tables": ["createLedger", "removeHoldTerms", "removeOwnership"],
     "@vers/play": [
       "AccountAnswer",
       "AddVersion",

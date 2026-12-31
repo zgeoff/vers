@@ -1,3 +1,4 @@
+import { removeOwnership } from '@vers/ledger/tables';
 import type { Migration } from '@vers/sqlite';
 import { replaceRewardGeneration } from './create-play';
 
@@ -8,11 +9,6 @@ const emptied = [
   'play_steps',
   'play_records',
   'play_revealed_nodes',
-  'ledger_holds',
-  'ledger_items',
-  'ledger_balances',
-  'ledger_batches',
-  'ledger_faucets',
   'reports_play',
   'reports_heads',
 ];
@@ -24,6 +20,8 @@ export const wipeAvatars: Migration = {
     for (const table of emptied) {
       all(`DELETE FROM ${table}`, []);
     }
+
+    removeOwnership(all);
 
     all(
       `UPDATE play_avatars SET xp = 0, level = 1, history_id = NULL, tip_id = NULL,

@@ -42,8 +42,18 @@ export async function readCallFaults(
     }
 
     const named = features.filter((path) => pickEffectName(path) === null);
+    const json = resolve(root, 'libs/canonical-json/src/index.ts');
 
-    for (const name of ['game', 'feature', ...named.map((folder) => basename(folder))]) {
+    if (existsSync(json)) {
+      all.push(...(await readExports(project, json, 'canonical-json')));
+    }
+
+    for (const name of [
+      'accounts',
+      'game',
+      'feature',
+      ...named.map((folder) => basename(folder)),
+    ]) {
       const file = resolve(root, `libs/${name}-contract/src/contract.ts`);
 
       const contract = await readExports(project, file, name);

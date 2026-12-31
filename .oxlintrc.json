@@ -90,11 +90,16 @@
           "old": [
             "contracts/**",
             "libs/{core,data,game,service,testing}/**",
+            "services/{activity,avatar,keys-old,replay-old}",
             "services/{activity,avatar,keys-old,replay-old}/**",
             "apps/web/src/{components,lib,routes,server}/**",
             "apps/web/src/start-sentry-react.ts"
           ],
-          "old-service": ["services/{activity,avatar,keys-old,replay-old}/**"],
+          "old-service": [
+            "services/{activity,avatar,keys-old,replay-old}",
+            "services/{activity,avatar,keys-old,replay-old}/**"
+          ],
+          "old-lib": ["contracts/**", "libs/{core,data,game,service,testing}/**"],
           "old-server-only": [
             "libs/{game/worldmap-content,testing/qa-account}",
             "libs/{game/worldmap-content,testing/qa-account}/**"
@@ -103,11 +108,13 @@
             "**/*.{test,spec,bench}.{ts,tsx,js}",
             "**/test-utils",
             "**/test-utils/**",
+            "**/mocks",
             "**/mocks/**",
             "**/e2e/**",
             "**/test-setup.ts",
-            "modules/*/{examples,src/examples}",
-            "modules/*/{examples,src/examples}/**",
+            "modules/*/{examples,fixtures,src/examples}",
+            "modules/*/{examples,fixtures,src/examples}/**",
+            "libs/game/idle-client/memory-outbox",
             "modules/*/src/examples.ts"
           ]
         },
@@ -157,7 +164,7 @@
             "from": ["module", "adapter"],
             "to": ["sqlite-engine"],
             "allowWithin": "adapters/*",
-            "ignore": ["**/*.{test,spec,bench}.ts", "**/test-utils/**"],
+            "ignore": ["**/*.{test,spec,bench}.{ts,tsx}", "**/test-utils/**"],
             "reason": "take the open file or its engine from the start file"
           },
           {
@@ -179,6 +186,18 @@
             "from": ["app"],
             "to": ["service", "old-service"],
             "reason": "call the service through its contract"
+          },
+          {
+            "name": "An original lib or a script never imports a service or an app",
+            "from": ["old-lib", "tooling"],
+            "to": ["service", "old-service", "app"],
+            "reason": "move the code that both need into a lib or a module"
+          },
+          {
+            "name": "An original service never imports a new service or an app",
+            "from": ["old-service"],
+            "to": ["service", "app"],
+            "reason": "call the other service through its contract"
           },
           {
             "name": "Only a server imports the original server-only code",
@@ -213,9 +232,10 @@
             "name": "Only an app's start file runs the device",
             "from": ["app"],
             "to": ["device"],
-            "allowTypeOnly": true,
             "ignore": [
               "apps/*/src/{start-*,*-worker}.ts",
+              // step 14 of #1921 moves the fight's screen to the device's contract
+              "apps/web/src/fight/types.ts",
               "**/*.{test,spec}.{ts,tsx}",
               "**/{test-utils,e2e}/**"
             ],
@@ -244,8 +264,8 @@
         ],
         "modules": [
           {
-            "name": "Only sqlite-bun opens a file with bun:sqlite",
-            "modules": ["bun:sqlite"],
+            "name": "Only sqlite-bun opens a file with Bun's or Node's SQLite",
+            "modules": ["bun:sqlite", "node:sqlite"],
             "allow": ["sqlite-bun", "test"],
             "reason": "open the file with openBunEngine"
           },

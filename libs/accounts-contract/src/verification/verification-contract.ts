@@ -11,7 +11,7 @@ export const verificationContract = {
     )
     .input(
       z.object({
-        expiresAt: z.coerce.date().nullable().optional(),
+        expiresAt: z.coerce.date<Date | string>().nullable().optional(),
         period: z.int().optional(),
         target: z.string(),
         type: VerificationTypeSchema,

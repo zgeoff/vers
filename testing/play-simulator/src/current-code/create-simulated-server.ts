@@ -5,7 +5,7 @@ import type { DB } from '@vers/db';
 import { resolveServiceURL } from '@vers/mock-services';
 import { buildKeysMockHandlers, mockKeysService } from '@vers/mock-services/keys';
 import { runCheckpointSweep } from '@vers/scripts/run-checkpoint-sweep';
-import { startStubS3 } from '@vers/scripts/start-stub-s3';
+import { startStubS3 } from '@vers/scripts/test-utils/start-stub-s3';
 import { updateParkedActivities } from '@vers/scripts/update-parked-activities';
 import { createActivityService } from '@vers/service-activity';
 import { createAvatarService } from '@vers/service-avatar/create-avatar-service';

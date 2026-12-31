@@ -30,7 +30,7 @@ function setupTest() {
     write(`modules/${folder}/src/index.ts`, 'export {}');
   }
 
-  for (const name of ['game', 'feature']) {
+  for (const name of ['accounts', 'game', 'feature']) {
     write(`libs/${name}-contract/src/contract.ts`, 'export const contract = {};');
   }
 
@@ -110,6 +110,36 @@ test('it refuses an item in a call that a page makes, and skips the calls betwee
   const faults = await readCallFaults(['modules/item'], [], ctx.root);
 
   expect(faults).toStrictEqual(['game/contract.players.sell.sold']);
+});
+
+test.each([
+  { name: 'anything', input: 'z.unknown()', path: '' },
+  { name: 'any JSON', input: 'z.custom<Json>()', path: '' },
+  { name: 'a saved play', input: 'z.custom<SavedPlay>()', path: '' },
+  { name: 'a type with no schema', input: 'type<{ bag: unknown }>()', path: '.bag' },
+])('it refuses a call that takes $name, in a group named services too', async (row) => {
+  const ctx = setupTest();
+
+  ctx.write('modules/device/src/index.ts', 'export interface SavedPlay { rows: string[] }');
+
+  ctx.write(
+    'libs/canonical-json/src/index.ts',
+    'export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };',
+  );
+
+  ctx.write(
+    'libs/accounts-contract/src/contract.ts',
+    `import { oc, type } from '@orpc/contract';
+    import { z } from 'zod';
+    import type { Json } from '../../canonical-json/src/index';
+    import type { SavedPlay } from '../../../modules/device/src/index';
+    export type Used = [Json, SavedPlay, typeof type, typeof z];
+    export const contract = { user: { services: { send: oc.input(${row.input}) } } };`,
+  );
+
+  const faults = await readCallFaults(['modules/device'], [], ctx.root);
+
+  expect(faults).toStrictEqual([`accounts/contract.user.services.send${row.path}`]);
 });
 
 test('it skips an effect, which has no contract', async () => {

@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "types": [], "lib": ["ES2024"], "skipLibCheck": true },
+  "compilerOptions": { "types": [], "lib": ["ES2024"], "skipLibCheck": true, "checkJs": true },
   "include": [
     "device/src/**/*.ts",
     "../testing/rules-file/device-globals.d.ts",

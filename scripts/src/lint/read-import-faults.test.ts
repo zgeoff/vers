@@ -1,8 +1,10 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { readImportFaults, readImportRules } from './read-import-faults';
+import { join, resolve } from 'node:path';
+import { z } from 'zod';
+import { readImportFaults } from './read-import-faults';
+import { readImportZones } from './read-import-zones';
 
 function setupTest() {
   const directory = mkdtempSync(join(tmpdir(), 'vers-import-rules-'));
@@ -75,6 +77,26 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['A service never imports another service or an app'],
     },
     {
+      path: 'services/game/src/planted-original.ts',
+      source: "import '@vers/service-activity';",
+      rules: ['A service never imports another service or an app'],
+    },
+    {
+      path: 'services/activity/src/planted-new.ts',
+      source: "import '@vers/game';",
+      rules: ['An original service never imports a new service or an app'],
+    },
+    {
+      path: 'libs/game/idle-client/src/planted-service.ts',
+      source: "import '@vers/game';",
+      rules: ['An original lib or a script never imports a service or an app'],
+    },
+    {
+      path: 'scripts/src/planted-service.ts',
+      source: "import '@vers/service-activity';",
+      rules: ['An original lib or a script never imports a service or an app'],
+    },
+    {
       path: 'services/game/src/planted-app.ts',
       source: "import '@vers/web/screens';",
       rules: ['A service never imports another service or an app'],
@@ -132,7 +154,17 @@ test('it refuses a planted mistake with each import rule', () => {
     {
       path: 'services/game/src/planted-bun-sqlite.ts',
       source: "import 'bun:sqlite';",
-      rules: ['Only sqlite-bun opens a file with bun:sqlite'],
+      rules: ["Only sqlite-bun opens a file with Bun's or Node's SQLite"],
+    },
+    {
+      path: 'adapters/device-http/src/planted-node-sqlite.ts',
+      source: "import 'node:sqlite';",
+      rules: ["Only sqlite-bun opens a file with Bun's or Node's SQLite"],
+    },
+    {
+      path: 'apps/web/src/fight/planted-device-types.ts',
+      source: "import type { PlayStore } from '@vers/device/storage';",
+      rules: ["Only an app's start file runs the device"],
     },
     {
       path: 'adapters/device-browser/src/planted-wasm.ts',
@@ -178,7 +210,7 @@ test('it refuses a planted mistake with each import rule', () => {
 
   const planted = new Set(plants.flatMap((plant) => plant.rules));
 
-  expect([...planted].toSorted()).toStrictEqual(readImportRules().toSorted());
+  expect([...planted].toSorted()).toStrictEqual(readImportZones().names.toSorted());
 });
 
 test('it accepts the imports that each kind of file is allowed', () => {
@@ -187,6 +219,7 @@ test('it accepts the imports that each kind of file is allowed', () => {
   const files = {
     'modules/play/src/planted-ledger.ts': "import '@vers/ledger';",
     'modules/play/src/planted.test.ts': "import '@vers/sqlite-bun';",
+    'modules/play/src/planted-screen.test.tsx': "import '@vers/sqlite-browser';",
     'modules/play/src/test-utils/planted.ts': "import '@vers/sqlite-bun';",
     'services/game/src/start-planted.ts': "import '@vers/keys-http';",
     'apps/web/src/planted-worker.ts': "import '@vers/device';",
@@ -197,4 +230,32 @@ test('it accepts the imports that each kind of file is allowed', () => {
   };
 
   expect(Object.values(readImportFaults(ctx.directory, files)).flat()).toStrictEqual([]);
+});
+
+test('it refuses test code under each name that a package exports it by', () => {
+  const ctx = setupTest();
+  const repo = resolve(import.meta.dir, '../../..');
+  const targets = z.record(z.string(), z.json());
+  const manifest = z.object({ name: z.string(), exports: targets });
+  const files: Record<string, string> = {};
+
+  for (const folder of readImportZones().zones.workspaces) {
+    for (const path of new Bun.Glob(`${folder}/package.json`).scanSync(repo)) {
+      const source: unknown = JSON.parse(readFileSync(join(repo, path), 'utf8'));
+      const parsed = manifest.safeParse(source);
+
+      for (const [entry, target] of Object.entries(parsed.data?.exports ?? {})) {
+        if (/\/(?:test-utils|mocks|examples)[/.]/u.test(JSON.stringify(target))) {
+          const specifier = `${parsed.data?.name}${entry.slice(1)}`;
+
+          files[`apps/web/src/planted-${Object.keys(files).length}.ts`] = `import '${specifier}';`;
+        }
+      }
+    }
+  }
+
+  const faults = Object.values(readImportFaults(ctx.directory, files));
+
+  expect(faults).not.toBeEmpty();
+  expect(faults).toSatisfyAll((rules) => rules.includes('Only tests import test code'));
 });
