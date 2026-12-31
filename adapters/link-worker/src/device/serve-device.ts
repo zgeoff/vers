@@ -1,7 +1,7 @@
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/message-port';
 import { contract } from '@vers/device-contract';
-import type { DeviceOutputs } from '@vers/device-contract';
+import type { DeviceOutputs, ServerCalls } from '@vers/device-contract';
 import type { CallArgs, CallName, LinkPort, WatchCall } from './types';
 
 type DeviceCalls = {
@@ -10,6 +10,7 @@ type DeviceCalls = {
 
 export interface ServedPage {
   readonly calls: DeviceCalls;
+  readonly server: ServerCalls;
   readonly close: () => void;
 }
 
@@ -17,6 +18,7 @@ export interface ServedPage {
 export function serveDevice(port: LinkPort, page: ServedPage): void {
   const os = implement(contract);
   const calls = page.calls;
+  const server = page.server;
 
   const router = os.router({
     watch: os.watch.handler((call) => calls.watch(call.input, call.signal)),
@@ -36,6 +38,16 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
     askForNews: os.askForNews.handler(() => calls.askForNews()),
     acknowledgeCloses: os.acknowledgeCloses.handler((call) => calls.acknowledgeCloses(call.input)),
     dismissNotice: os.dismissNotice.handler((call) => calls.dismissNotice(call.input)),
+    server: {
+      listAvatars: os.server.listAvatars.handler((call) => server.listAvatars(call.input)),
+      createAvatar: os.server.createAvatar.handler((call) => server.createAvatar(call.input)),
+      renameAvatar: os.server.renameAvatar.handler((call) => server.renameAvatar(call.input)),
+      deleteAvatar: os.server.deleteAvatar.handler((call) => server.deleteAvatar(call.input)),
+      readRewards: os.server.readRewards.handler((call) => server.readRewards(call.input)),
+      readGoods: os.server.readGoods.handler((call) => server.readGoods(call.input)),
+      callFeature: os.server.callFeature.handler((call) => server.callFeature(call.input)),
+      signYes: os.server.signYes.handler((call) => server.signYes(call.input)),
+    },
   });
 
   port.addEventListener('close', page.close, { once: true });

@@ -1,6 +1,6 @@
 import { ConnectionClosedError, createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/message-port';
-import type { DeviceClient, DeviceOutputs } from '@vers/device-contract';
+import type { DeviceClient, DeviceOutputs, ServerCalls } from '@vers/device-contract';
 import type { CallArgs, CallName, LinkPort, WatchCall } from './types';
 
 interface NoAnswer {
@@ -13,6 +13,7 @@ export type DeviceLink = {
 } & {
   // it ends with the device, and a new one waits for the next device
   readonly watch: WatchCall;
+  readonly server: ServerCalls;
 };
 
 interface Connection {
@@ -112,5 +113,15 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
     askForNews: () => call((client) => client.askForNews()),
     acknowledgeCloses: (input) => call((client) => client.acknowledgeCloses(input)),
     dismissNotice: (input) => call((client) => client.dismissNotice(input)),
+    server: {
+      listAvatars: (input) => call((client) => client.server.listAvatars(input)),
+      createAvatar: (input) => call((client) => client.server.createAvatar(input)),
+      renameAvatar: (input) => call((client) => client.server.renameAvatar(input)),
+      deleteAvatar: (input) => call((client) => client.server.deleteAvatar(input)),
+      readRewards: (input) => call((client) => client.server.readRewards(input)),
+      readGoods: (input) => call((client) => client.server.readGoods(input)),
+      callFeature: (input) => call((client) => client.server.callFeature(input)),
+      signYes: (input) => call((client) => client.server.signYes(input)),
+    },
   };
 }

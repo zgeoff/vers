@@ -4,8 +4,10 @@ import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import * as memory from './create-memory-play-store';
-import { createDevice, createMemoryPlayStore } from './index';
-import type { PlayPoint, PlayPorts, PlayStore } from './types';
+import { createMemoryPlayStore } from './index';
+import { createOneGameDevice } from './test-utils/create-one-game-device';
+import type { OneGamePorts } from './test-utils/types';
+import type { PlayPoint, PlayStore } from './types';
 
 function setupTest() {
   const store = createMemoryPlayStore();
@@ -18,7 +20,7 @@ function setupTest() {
   const unavailable = { kind: 'no-answer' } as const;
   const offline = () => Promise.resolve(unavailable);
 
-  const ports: PlayPorts = {
+  const ports: OneGamePorts = {
     store,
     app: { requestUpdate: () => {} },
     rulesFiles: {
@@ -71,7 +73,7 @@ function setupTest() {
     },
   };
 
-  const device = createDevice(ports);
+  const device = createOneGameDevice(ports);
 
   const start = async () => {
     const done = device.run(controller.signal);
@@ -258,7 +260,7 @@ test('it requests an update on an outdated delivery and retains the unsent start
 
   const update = Promise.withResolvers<void>();
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     app: {
       requestUpdate: () => {
@@ -319,7 +321,7 @@ test.each(['revealNodes', 'readContent'] as const)(
 
     const update = Promise.withResolvers<string>();
 
-    const device = createDevice({
+    const device = createOneGameDevice({
       ...ctx.ports,
       app: {
         requestUpdate: () => {
@@ -401,7 +403,7 @@ test('it prepares the newest compatible version received during delivery', async
   const prepared: Array<number> = [];
   const changed = Promise.withResolvers<void>();
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     screens: {
       ...ctx.ports.screens,
@@ -478,7 +480,7 @@ test('it stops the first run before resuming on the retained store', async () =>
 
   const started = Promise.withResolvers<void>();
 
-  const second = createDevice({
+  const second = createOneGameDevice({
     ...ctx.ports,
     wakes: {
       subscribe: () => {
@@ -572,7 +574,7 @@ test('it keeps a stored close through a restart until the complete reward scan m
   const cursors: Array<string | null> = [];
   const published = Promise.withResolvers<void>();
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     screens: {
       ...ctx.ports.screens,
@@ -697,7 +699,7 @@ test('it asks around clears and caches only facts game returns', async () => {
     contentsRoll: 7,
   } as const;
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     game: {
       ...ctx.ports.game,
@@ -901,7 +903,7 @@ test('it waits for a delayed close and an outstanding delivery before confirming
   const rewards = Promise.withResolvers<void>();
   const ids: Array<string> = [];
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     rulesFiles: {
       ...ctx.ports.rulesFiles,
@@ -1006,7 +1008,7 @@ test('it refuses to open an unsaved avatar during a fight and shows catch-up pro
 
   const statuses: Array<string> = [];
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     screens: {
       ...ctx.ports.screens,
@@ -1049,7 +1051,7 @@ test('it increases the retry interval after unanswered deliveries', async () => 
   const second = Promise.withResolvers<number>();
   let delay = 0;
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     clock: {
       ...ctx.ports.clock,
@@ -1093,7 +1095,7 @@ test('it sends the fights of a catch-up together once it ends', async () => {
 
   const deliveries: Array<number> = [];
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     clock: {
       ...ctx.ports.clock,
@@ -1156,7 +1158,7 @@ test('it starts over a missing pinned file only for the matching stage and charg
 
   let missing = false;
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     rulesFiles: {
       ...ctx.ports.rulesFiles,
@@ -1264,7 +1266,7 @@ test('it waits for each previous run to stop when two restarts are requested tog
   const second = Promise.withResolvers<void>();
   let runs = 0;
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     writer: {
       runAsWriter: async (_signal, run) => {
@@ -1364,7 +1366,7 @@ test.each(['retry', 'stop'] as const)(
 
         const ready = Promise.withResolvers<void>();
 
-        const device = createDevice({
+        const device = createOneGameDevice({
           ...ctx.ports,
           wakes: {
             subscribe: () => {
@@ -1984,7 +1986,7 @@ test('it removes the account in the same write as its last avatar', async () => 
 
   const shown: Array<Promise<unknown>> = [];
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     screens: {
       ...ctx.ports.screens,
@@ -2032,7 +2034,7 @@ test('it stays signed in when the only avatar was deleted', async () => {
 
   const removed = Promise.withResolvers<void>();
 
-  const device = createDevice({
+  const device = createOneGameDevice({
     ...ctx.ports,
     screens: {
       ...ctx.ports.screens,

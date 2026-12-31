@@ -95,7 +95,7 @@ let ready = createSubscription();
 
 const deviceOptions: Parameters<typeof createDevice>[0] = {
   store,
-  game,
+  openGame: () => game,
   rulesFiles,
   session: {
     readSession: () => Promise.resolve({ accountID, deviceID: 'one', isCurrent }),

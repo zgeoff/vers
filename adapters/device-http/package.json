@@ -11,7 +11,9 @@
   "dependencies": {
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
+    "@vers/caller": "workspace:*",
     "@vers/device": "workspace:*",
+    "@vers/device-contract": "workspace:*",
     "@vers/feature-contract": "workspace:*",
     "@vers/game-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",

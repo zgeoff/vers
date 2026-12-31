@@ -334,7 +334,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         store,
         clock: { now: clock.now, sleep: clock.sleep, schedule: clock.scheduleWake },
         rulesFiles,
-        game: {
+        openGame: () => ({
           ...game,
           async readRewards(input) {
             const result = await game.readRewards(input);
@@ -369,7 +369,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
               flight = undefined;
             }
           },
-        },
+        }),
         writer: { runAsWriter: (_, run) => run() },
         session: {
           readSession: () =>

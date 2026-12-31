@@ -1,23 +1,13 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
 import { isContentDocument } from '@vers/device';
-import type { GameAnswer, GameClient } from '@vers/device';
+import type { GameClient } from '@vers/device';
 import { playersContract } from '@vers/game-contract/players';
 import { buildGearRowSchema, buildItemSchema } from '@vers/ledger-contract';
-import type { GearRowOf } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { createPlayerLink } from './create-player-link';
 import { readGameAnswer } from './read-game-answer';
-import type { LinkOptions } from './types';
-
-type Goods =
-  Awaited<ReturnType<GameClient['readGoods']>> extends GameAnswer<infer Value> ? Value : never;
-
-type StatName = Goods['gear'][number] extends GearRowOf<infer Stat> ? Stat : never;
-
-interface GameClientOptions extends LinkOptions {
-  readonly statNames: ReadonlyArray<StatName>;
-}
+import type { GameClientOptions } from './types';
 
 export function createGameClient(options: GameClientOptions): GameClient {
   const link = createPlayerLink(playersContract, options);

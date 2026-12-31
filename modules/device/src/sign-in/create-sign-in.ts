@@ -29,8 +29,8 @@ export function createSignIn(ports: PlayPorts, host: Host) {
 
       return run.writer.attach(
         {
-          createSignInNumber: () => readAnswer(run, ports.game.createSignInNumber()),
-          takeDevice: (input) => readAnswer(run, ports.game.takeDevice(input)),
+          createSignInNumber: () => readAnswer(run, run.game.createSignInNumber()),
+          takeDevice: (input) => readAnswer(run, run.game.takeDevice(input)),
           readServerAvatar: (avatarID, fights) => readServerAvatar(ports, run, avatarID, fights),
           holdPlay: host.holdPlay,
         },
@@ -166,7 +166,7 @@ export function createSignIn(ports: PlayPorts, host: Host) {
   const publishSaved = async (run: Run, avatarIDs: ReadonlyArray<string>) => {
     // a new state comes with no revealed node, and a fight can't start without one
     for (const avatarID of avatarIDs) {
-      await refreshReveals(ports, run, avatarID);
+      await refreshReveals(run, avatarID);
       await prepareVersions(ports, run, avatarID);
     }
 

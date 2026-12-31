@@ -6,6 +6,7 @@ import { deviceRefusalSchema } from './device-refusal-schema';
 import { deviceStatusSchema } from './device-status-schema';
 import { frameSchema } from './frame-schema';
 import { savedAvatarSchema } from './saved-avatar-schema';
+import { serverContract } from './server-contract';
 
 const id = z.string().min(1);
 const avatarID = id;
@@ -116,4 +117,5 @@ export const contract = {
   askForNews: oc.output(z.void()),
   acknowledgeCloses: oc.input(seenClosesSchema).output(savedSchema),
   dismissNotice: oc.input(z.strictObject({ noticeID: id })).output(savedSchema),
+  server: serverContract,
 };

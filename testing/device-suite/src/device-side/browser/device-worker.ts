@@ -1,4 +1,4 @@
-import { createDeviceHost } from '@vers/device';
+import { createDeviceHost, createRulesSource } from '@vers/device';
 import {
   createBrowserLock,
   createBrowserRulesFiles,
@@ -13,13 +13,8 @@ import { importRules } from './import-rules';
 import { setFaults } from './set-faults';
 
 const pages = acceptPages(globalThis, navigator.locks);
-const session = createBrowserSession(SAVE);
 
-const side = await startControl(location.origin, async () => {
-  const signedIn = await session.readSession();
-
-  return signedIn?.accountID ?? null;
-});
+const side = await startControl(location.origin, createBrowserSession(SAVE));
 
 setFaults(side.readControl);
 
@@ -30,21 +25,18 @@ const opened = await openBrowserPlayStore(SAVE, () => {
 
 const host = createDeviceHost({
   ...side.ports,
-  session,
   store: opened.store,
   writer: createBrowserLock(`${SAVE}-writer`, navigator.locks),
-  rulesFiles: createBrowserRulesFiles({ name: SAVE, importRules, readSource }),
+  rulesFiles: createBrowserRulesFiles({
+    name: SAVE,
+    importRules,
+    readSource: createRulesSource(side.ports),
+  }),
   wakes: createBrowserWakes(globalThis),
 });
 
 pages.start((port) => {
-  serveDevice(port, host.openPage());
+  serveDevice(port, { ...host.openPage(), server: side.ports.server });
 });
 
 await host.run(new AbortController().signal);
-
-async function readSource(fileHash: string) {
-  const answer = await side.ports.game.readRulesFile({ fileHash });
-
-  return answer.kind === 'answered' ? answer.value.source : null;
-}

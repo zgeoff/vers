@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { pickTokenUse } from '@vers/caller';
+import { tokenUses } from '@vers/caller';
 import { createClock } from '@vers/core-simulator/clock';
 import { readGameCall } from '@vers/core-simulator/read-game-call';
 import { startServices } from '@vers/core-simulator/services';
@@ -74,22 +74,43 @@ export async function startSuiteWorld(scripts: string) {
     return known;
   };
 
-  const sendToGame = async (request: Request, name: string) => {
-    const accountID = request.headers.get('x-account') ?? '';
+  // the account of each token, which only the services can read from the token itself
+  const owners = new Map<string, string>();
 
-    const token = await services.signer.createToken(readSession(accountID), pickTokenUse(name));
+  // the web service's route, where the header stands in for the player's cookie
+  const answerToken = async (request: Request, url: URL) => {
+    const accountID = request.headers.get('x-account') ?? '';
+    const use = tokenUses.find((known) => known === url.searchParams.get('use'));
+
+    if (use === undefined) {
+      return new Response(null, { status: 400 });
+    }
+
+    if (accountID === '') {
+      return Response.json({ kind: 'signed-out' });
+    }
+
+    const token = await services.signer.createToken(readSession(accountID), use);
+
+    const lifeMs = use === 'play' ? 300_000 : 60_000;
+
+    owners.set(token, accountID);
+
+    return Response.json({ kind: 'token', token, accountID, expiresAtMs: clock.now() + lifeMs });
+  };
+
+  const sendToGame = async (request: Request, name: string) => {
+    const token = request.headers.get('authorization')?.replace('Bearer ', '') ?? '';
+
     const body = await request.text();
 
-    const headers = new Headers(request.headers);
-
-    headers.set('authorization', `Bearer ${token}`);
-    calls.push({ name, accountID });
+    calls.push({ name, accountID: owners.get(token) ?? '' });
 
     return interfere(name, () =>
       services.send(
         new Request(`${services.GAME_URL}/players/${name}`, {
           method: request.method,
-          headers,
+          headers: request.headers,
           body,
         }),
       ),
@@ -134,10 +155,16 @@ export async function startSuiteWorld(scripts: string) {
     async fetch(request) {
       const url = new URL(request.url);
 
+      if (url.pathname.startsWith('/api/') && !isConnected) {
+        return new Response(null, { status: 503 });
+      }
+
+      if (url.pathname === '/api/accounts/readToken') {
+        return answerToken(request, url);
+      }
+
       if (url.pathname.startsWith('/api/game/')) {
-        return isConnected
-          ? sendToGame(request, url.pathname.slice('/api/game/'.length))
-          : new Response(null, { status: 503 });
+        return sendToGame(request, url.pathname.slice('/api/game/'.length));
       }
 
       if (url.pathname === '/control') {

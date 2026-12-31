@@ -17,6 +17,7 @@ import { createSettlement } from './payment/create-settlement';
 import { startPaymentMetrics } from './payment/record-payment';
 import { startSettler } from './payment/start-settler';
 import { readGoods, readRewards } from './read-rewards';
+import { renameAvatar } from './rename-avatar';
 import { createPlayReports } from './reports/create-play-reports';
 import { leaveDevice } from './sign-in/leave-device';
 import { requireRecentCheck } from './sign-in/require-recent-check';
@@ -338,7 +339,8 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         ? Promise.resolve({ source: rulesFile.source })
         : Promise.reject(new Error('NOT_FOUND'));
     },
-    renameAvatar: unbuilt,
+    renameAvatar: (player, input) =>
+      owners.run(input.avatarID, (owner) => renameAvatar(owner.tx, player, input)),
     deleteAvatar(player, input, check = openSessionCheck(player)) {
       const now = parts.clock.now;
 

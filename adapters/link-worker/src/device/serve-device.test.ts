@@ -1,9 +1,10 @@
 import { expect, onTestFinished, test } from 'bun:test';
-import type { ShownItem } from '@vers/device-contract';
+import type { ServerCalls, ShownItem } from '@vers/device-contract';
 import { waitFor } from '@zgeoff/testing';
 import { connectDevice } from './connect-device';
 import { serveDevice } from './serve-device';
 import { buildMockDeviceCalls } from './test-utils/build-mock-device-calls';
+import { buildMockServerCalls } from './test-utils/build-mock-server-calls';
 import { openChannelLink } from './test-utils/open-channel-link';
 import { openLineLink } from './test-utils/open-line-link';
 import type { TestLink } from './test-utils/types';
@@ -27,14 +28,15 @@ function setupTest(openLink: () => TestLink) {
       kind: 'status',
       status: { mustSignIn: false, doing: { kind: 'idle' } },
     } satisfies ShownItem,
-    connect: (overrides: Overrides) =>
+    connect: (overrides: Overrides, serverOverrides: Partial<ServerCalls> = {}) =>
       connectDevice(() => {
         const link = openLink();
         const calls = buildMockDeviceCalls(overrides);
+        const server = buildMockServerCalls(serverOverrides);
 
         opened.push(link);
 
-        serveDevice(link.deviceEnd, { calls, close: closed.resolve });
+        serveDevice(link.deviceEnd, { calls, server, close: closed.resolve });
 
         return link.pageEnd;
       }),
@@ -62,6 +64,54 @@ test.each([
     taken: [{ avatarID: 'a "\n é' }],
     answer: { kind: 'refused', reason: 'no-avatar-chosen' },
   });
+});
+
+test.each([
+  ['a worker port', openChannelLink],
+  ['lines of text', openLineLink],
+])("it carries a screen's call to a server and its answer over %s", async (_name, openLink) => {
+  const ctx = setupTest(openLink);
+  const taken: Array<unknown> = [];
+
+  const device = ctx.connect(
+    {},
+    {
+      callFeature: (input) => {
+        taken.push(input);
+
+        return Promise.resolve({
+          kind: 'answered',
+          value: { kind: 'answered', answer: { offers: [] } },
+        });
+      },
+    },
+  );
+
+  const call = {
+    accountID: 'ada',
+    input: { feature: 'shop', name: 'listOffers', avatarID: 'a', input: { afterID: null } },
+  };
+
+  const answer = await device.server.callFeature(call);
+
+  expect({ taken, answer }).toStrictEqual({
+    taken: [call],
+    answer: { kind: 'answered', value: { kind: 'answered', answer: { offers: [] } } },
+  });
+});
+
+test("it answers no-answer to a screen's call when the device died before it", async () => {
+  const ctx = setupTest(openLineLink);
+  const device = ctx.connect({});
+
+  ctx.opened[0]?.killDevice();
+
+  const answer = await device.server.renameAvatar({
+    accountID: 'ada',
+    input: { avatarID: 'a', name: 'Sage' },
+  });
+
+  expect(answer).toStrictEqual({ kind: 'no-answer' });
 });
 
 test.each([

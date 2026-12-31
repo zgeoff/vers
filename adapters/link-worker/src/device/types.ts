@@ -9,7 +9,7 @@ export interface Locks {
   readonly request: (name: string, run: () => Promise<void>) => Promise<unknown>;
 }
 
-export type CallName = Exclude<keyof DeviceInputs, 'watch'>;
+export type CallName = Exclude<keyof DeviceInputs, 'server' | 'watch'>;
 
 export type CallArgs<Name extends CallName> = [DeviceInputs[Name]] extends [undefined | void]
   ? []

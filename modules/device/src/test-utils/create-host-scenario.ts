@@ -2,9 +2,10 @@ import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
 import { createMemoryStorage } from '../store/create-memory-storage';
 import { createPlayStore } from '../store/create-play-store';
-import type { PlayPorts } from '../types';
+import { buildOfflineGame } from './build-offline-game';
+import type { OneGamePorts } from './types';
 
-type HostPorts = Omit<PlayPorts, 'screens'>;
+type HostPorts = Omit<OneGamePorts, 'screens'>;
 
 // The ports of a device that has avatar `a` of the account `owner` saved, and a game that answers
 // a sign-in and nothing else.
@@ -55,25 +56,13 @@ export function createHostScenario() {
     wakes: { subscribe: () => () => {} },
     writer: { runAsWriter: (_signal, run) => run() },
     game: {
+      ...buildOfflineGame(),
       createSignInNumber: () => Promise.resolve({ kind: 'answered', value: { signInNumber: 1 } }),
       takeDevice: () =>
         Promise.resolve({
           kind: 'answered',
           value: { kind: 'taken', timeLeftMs: null, restoredToMs: null },
         }),
-      openAvatar: readOffline,
-      readRecords: readOffline,
-      revealNodes: readOffline,
-      readContent: readOffline,
-      readRulesFile: readOffline,
-      readRewards: readOffline,
-      readGoods: readOffline,
-      createAvatar: readOffline,
-      listAvatars: readOffline,
-      renameAvatar: readOffline,
-      deleteAvatar: readOffline,
-      leaveDevice: readOffline,
-      deliver: readOffline,
     },
   };
 
@@ -171,8 +160,4 @@ export function createHostScenario() {
       return avatar?.summary.absence;
     },
   };
-}
-
-function readOffline() {
-  return Promise.resolve({ kind: 'no-answer' } as const);
 }

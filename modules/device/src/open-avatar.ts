@@ -59,7 +59,7 @@ export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
     return false;
   }
 
-  await refreshReveals(ports, run, avatarID, answer.clears);
+  await refreshReveals(run, avatarID, answer.clears);
   await prepareVersions(ports, run, avatarID);
 
   return !(run.signal.aborted || !run.writer.current());
@@ -68,7 +68,6 @@ export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
 const revealedAt = new WeakMap<Run, Map<string, string>>();
 
 export async function refreshReveals(
-  ports: PlayPorts,
   run: Run,
   avatarID: string,
   openedClears?: ReadonlyArray<string>,
@@ -103,7 +102,7 @@ export async function refreshReveals(
 
   const page = openedClears
     ? { clears: openedClears }
-    : await readMap(ports, run, avatarID, avatar.sent.lastStoredID);
+    : await readMap(run, avatarID, avatar.sent.lastStoredID);
 
   const clears = page?.clears;
 
@@ -113,7 +112,7 @@ export async function refreshReveals(
 
   const nodeIDs = collectRevealCandidates(clears);
 
-  const revealed = await readAnswer(run, ports.game.revealNodes({ avatarID, nodeIDs }));
+  const revealed = await readAnswer(run, run.game.revealNodes({ avatarID, nodeIDs }));
 
   if (!revealed || run.signal.aborted || !run.writer.current()) {
     return;
@@ -163,7 +162,7 @@ async function prepareVersion(ports: PlayPorts, run: Run, version: RulesVersion)
 
   const content = await readAnswer(
     run,
-    ports.game.readContent({ contentVersion: version.contentVersion }),
+    run.game.readContent({ contentVersion: version.contentVersion }),
   );
 
   if (!content || isStopped()) {

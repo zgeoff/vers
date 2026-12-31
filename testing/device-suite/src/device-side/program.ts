@@ -28,7 +28,7 @@ const session: PlayPorts['session'] = {
   },
 };
 
-const side = await startControl(origin, () => Promise.resolve(readSignIn()?.accountID ?? null));
+const side = await startControl(origin, session);
 
 let writes = 0;
 let armed: Control['dieAt'] = null;
@@ -38,7 +38,6 @@ await startProgram({
   folder,
   importRules,
   openEngine,
-  session,
   input: console,
   writeLine: (line) => {
     process.stdout.write(`${line}\n`);

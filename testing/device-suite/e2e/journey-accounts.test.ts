@@ -52,6 +52,53 @@ test('it refuses another avatar while one fights, then plays it, and keeps the p
   });
 });
 
+test("it carries a screen's own call to the game as the player who is signed in", async () => {
+  const ctx = await setupTest();
+
+  const avatarID = ctx.avatarID;
+  const accountID = 'simulator';
+
+  await ctx.createAvatar('Thorn', 'other');
+
+  const taken = await ctx.page.server.renameAvatar({
+    accountID,
+    input: { avatarID, name: 'thorn' },
+  });
+
+  const renamed = await ctx.page.server.renameAvatar({
+    accountID,
+    input: { avatarID, name: 'Rue' },
+  });
+
+  await ctx.home.signInAs('other');
+
+  const late = await ctx.page.server.renameAvatar({
+    accountID,
+    input: { avatarID, name: 'Moss' },
+  });
+
+  const others = await ctx.page.server.renameAvatar({
+    accountID: 'other',
+    input: { avatarID, name: 'Moss' },
+  });
+
+  const listed = await ctx.world.readGame((game) => game.listAvatars());
+
+  expect({
+    taken,
+    renamed,
+    late,
+    others,
+    names: listed.map((avatar) => avatar.name),
+  }).toStrictEqual({
+    taken: { kind: 'answered', value: { kind: 'name-taken' } },
+    renamed: { kind: 'answered', value: { kind: 'renamed' } },
+    late: { kind: 'session-expired' },
+    others: { kind: 'not-found' },
+    names: ['Rue'],
+  });
+});
+
 // 65
 test("it shows one account nothing of another's save, and sends the first one's play when it is back", async () => {
   const ctx = await setupTest();
