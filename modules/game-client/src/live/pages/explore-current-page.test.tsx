@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DeviceInputs } from '@vers/device-contract';
+import type { DeviceInputs, DeviceLink } from '@vers/device-contract';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
 import { buildMockFrame } from '../../test-utils/build-mock-frame';
@@ -174,4 +174,35 @@ test('it starts over a fight that came from the server, which only the core name
       ],
     ]);
   });
+});
+
+// 63
+test('it starts nothing for the avatar that plays in another tab on the node that this tab had open', async () => {
+  const startStage = mock(() => Promise.resolve({ kind: 'written' } as const));
+
+  const playing = buildMockFightingAvatar({
+    plan: {
+      number: 1,
+      afterDefeat: 'stop',
+      repeats: { kind: 'start', activityID: 'map-fight', nodeID: '1_0' },
+    },
+  });
+
+  const stub = createStubDevice(playing, {
+    startStage,
+    chooseAvatar: mock<DeviceLink['chooseAvatar']>(() =>
+      Promise.resolve({ kind: 'chosen' }),
+    ).mockResolvedValueOnce({ kind: 'refused', reason: 'another-avatar-is-playing' }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore/current', avatarID: 'rowan' });
+
+  await waitFor(() => {
+    expect(game.chosen).toStrictEqual(['rowan', 'sage']);
+  });
+
+  await game.findByText(/This device: saved/u);
+
+  expect(game.readPath()).toBe('/explore');
+  expect(startStage).not.toHaveBeenCalled();
 });

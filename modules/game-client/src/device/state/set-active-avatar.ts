@@ -1,6 +1,7 @@
 import { usePlayStore } from './use-play-store';
 
-// what the last avatar's fight showed goes with it
+// What the last avatar's fight showed goes with it. Where its fights ended stays, for when the player
+// comes back to that avatar.
 export function setActiveAvatar(avatarID: string | null) {
   usePlayStore.setState((state) =>
     state.activeAvatarID === avatarID
@@ -10,7 +11,6 @@ export function setActiveAvatar(avatarID: string | null) {
           choice: 'waiting',
           watched: null,
           swings: new Map(),
-          closedAt: new Map(),
           engagedNodeID: null,
         },
   );

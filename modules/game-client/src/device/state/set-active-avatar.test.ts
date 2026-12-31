@@ -5,7 +5,7 @@ import { setEngagedNode } from './set-engaged-node';
 import { setWatchedFrame } from './set-watched-frame';
 import { usePlayStore } from './use-play-store';
 
-test('it drops the fight that was shown when another avatar becomes the active one', () => {
+test('it drops the fight that was shown, and keeps where it ended, when another avatar becomes the active one', () => {
   setActiveAvatar('one');
   setWatchedFrame(buildMockFrame({ closeID: 'close' }));
   setEngagedNode('0_0');
@@ -17,7 +17,7 @@ test('it drops the fight that was shown when another avatar becomes the active o
     status: null,
     watched: null,
     swings: new Map(),
-    closedAt: new Map(),
+    closedAt: new Map([['close', '0_0']]),
     engagedNodeID: null,
   });
 });

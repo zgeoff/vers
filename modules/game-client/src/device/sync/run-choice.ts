@@ -1,4 +1,5 @@
 import type { DeviceLink } from '@vers/device-contract';
+import { match } from 'ts-pattern';
 import type { DeviceRefusal } from '../types';
 
 interface ChoiceOptions {
@@ -19,19 +20,19 @@ export async function runChoice(options: ChoiceOptions): Promise<void> {
       return;
     }
 
-    if (answer.kind === 'chosen') {
-      options.onAnswer('chosen');
+    const told = match(answer)
+      .with({ kind: 'chosen' }, () => 'chosen' as const)
+      .with({ kind: 'refused' }, (refused) => refused.reason)
+      .with({ kind: 'no-answer' }, () => null)
+      .exhaustive();
 
-      return;
+    if (told !== null) {
+      options.onAnswer(told);
     }
 
-    if (answer.kind === 'refused') {
-      options.onAnswer(answer.reason);
-
-      // it goes on with the other one, and only the player ends that
-      if (answer.reason === 'another-avatar-is-playing') {
-        return;
-      }
+    // it goes on with the other one, and only the player ends that
+    if (told === 'chosen' || told === 'another-avatar-is-playing') {
+      return;
     }
 
     await options.wait();

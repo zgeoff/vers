@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { DeviceLink } from '@vers/device-contract';
 import { createBackgroundWork } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
@@ -10,6 +9,7 @@ import { setChoice } from '../state/set-choice';
 import { setDeviceStatus } from '../state/set-device-status';
 import { setWatchedFrame } from '../state/set-watched-frame';
 import { usePlayStore } from '../state/use-play-store';
+import type { GameParts } from '../types';
 import { useGameParts } from '../use-game-parts';
 import { createRefresh } from './create-refresh';
 import { followDevice } from './follow-device';
@@ -36,7 +36,7 @@ export function useDeviceSync() {
       },
     });
 
-    const showPlaying = () => followPlayingAvatar(device, aborter.signal);
+    const showPlaying = () => followPlayingAvatar(parts, aborter.signal);
     const refresh = createRefresh(() => queryClient.invalidateQueries({ queryKey: [SAVE_KEY] }));
 
     background.run('watch the device', () =>
@@ -76,7 +76,7 @@ export function useDeviceSync() {
     return () => {
       aborter.abort();
     };
-  }, [avatarID, device, queryClient]);
+  }, [avatarID, device, parts, queryClient]);
 
   useEffect(() => {
     const aborter = new AbortController();
@@ -102,7 +102,7 @@ export function useDeviceSync() {
 
             if (answer === 'another-avatar-is-playing') {
               background.run('show the avatar that plays', () =>
-                followPlayingAvatar(device, aborter.signal),
+                followPlayingAvatar(parts, aborter.signal),
               );
             }
           },
@@ -113,7 +113,7 @@ export function useDeviceSync() {
     return () => {
       aborter.abort();
     };
-  }, [avatarID, device]);
+  }, [avatarID, device, parts]);
 
   useEffect(() => {
     const background = createBackgroundWork({
@@ -149,11 +149,18 @@ export function useDeviceSync() {
   }
 }
 
-// one avatar plays at a time on this device, so every tab shows that one
-async function followPlayingAvatar(device: DeviceLink, signal: AbortSignal) {
-  const playing = await readPlayingAvatar(device);
+// One avatar plays at a time on this device, so every tab shows that one. The node that this tab had
+// open was picked for the avatar before, and opening it for this one would end its fight.
+async function followPlayingAvatar(parts: GameParts, signal: AbortSignal) {
+  const playing = await readPlayingAvatar(parts.device);
 
-  if (playing && !signal.aborted) {
-    setActiveAvatar(playing.avatarID);
+  if (!playing || signal.aborted || playing.avatarID === usePlayStore.getState().activeAvatarID) {
+    return;
   }
+
+  if (parts.address.read() === '/explore/current') {
+    parts.address.replace('/explore');
+  }
+
+  setActiveAvatar(playing.avatarID);
 }

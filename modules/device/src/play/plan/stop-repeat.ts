@@ -1,4 +1,5 @@
 import type { Plan } from '@vers/play/contract';
+import { match } from 'ts-pattern';
 import type { PlayPorts, SavedAvatar, TapAnswer } from '../../types';
 
 interface RepeatEnd {
@@ -27,15 +28,14 @@ export async function stopRepeat(input: RepeatEnd): Promise<TapAnswer | { kind: 
     repeats: null,
   });
 
-  if (saved.kind === 'cannot-save') {
-    return { kind: 'stopped', reason: 'cannot-save' };
-  }
+  return match(saved.kind)
+    .returnType<TapAnswer | { kind: 'moved' }>()
+    .with('cannot-save', () => ({ kind: 'stopped', reason: 'cannot-save' }))
+    .with('ended', 'moved', () => ({ kind: 'moved' }))
+    .with('saved', () => {
+      input.publishChange(identity.avatarID);
 
-  if (saved.kind !== 'saved') {
-    return { kind: 'moved' };
-  }
-
-  input.publishChange(identity.avatarID);
-
-  return { kind: 'written' };
+      return { kind: 'written' };
+    })
+    .exhaustive();
 }

@@ -1368,6 +1368,7 @@
         "@vers/play": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/worldmap": "workspace:*",
+        "ts-pattern": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
