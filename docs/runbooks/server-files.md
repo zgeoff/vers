@@ -2,7 +2,7 @@
 
 Bring back `game.db`, `features.db` or `accounts.db` after a disk is lost or a bad write spoils the
 file. Each service's machine runs [Litestream](https://litestream.io) beside the service. Litestream
-sends each change to the service's own Cloudflare R2 bucket within about two seconds, and keeps 7
+sends each change to the service's own Cloudflare R2 bucket within about two seconds, and keeps 30
 days.
 
 Every restore ends
@@ -15,11 +15,14 @@ A machine that starts with no file fetches the newest copy by itself. Give the s
 with an empty volume:
 
 1. Stop the old machine, so that two machines never send copies to one bucket:
-   `fly machine stop <machine_id> --app <app>`. Go on when it no longer answers.
+   `fly machine stop <machine_id> --app <app>`. Go on when it no longer answers. Don't use
+   `fly machine kill`, because Fly starts a killed machine again.
 2. Clone it: `fly machine clone <machine_id> --app <app>`. The clone runs the same image on an empty
    volume. Expect a log line with `"kind":"restored"`, the time of the copy in `copiedAtMs` and how
    much was lost in `lostMs`.
 3. Remove the old machine: `fly machine destroy <machine_id> --app <app> --force`.
+4. Remove its volume, which Fly keeps and bills for. Find the one with no attached machine in
+   `fly volumes list --app <app>`, then run `fly volumes destroy <volume_id> --app <app>`.
 
 When the machine can't read the bucket, it refuses to start, so that an empty file never takes the
 place of the real one. Fix the address or the key that the log names, and it starts by itself.
@@ -72,7 +75,9 @@ Look for `level=ERROR` in `fly logs --app <app>`. An `api error` there means a w
    | `COPIES_URL`   | `s3://<bucket>/<file_name>?endpoint=https://<cloudflare_account_id>.r2.cloudflarestorage.com&region=auto` |
    | `kill_timeout` | 20 seconds. The service has 10 to stop, and Litestream then has 5 to send the last changes                |
 
-3. Have the owner create a private R2 bucket for this service alone, and a token that can read and
-   write objects in that bucket only. A shared bucket would let one service read another's file.
-   Have the owner set the token's key pair as the app's secrets `LITESTREAM_ACCESS_KEY_ID` and
-   `LITESTREAM_SECRET_ACCESS_KEY`.
+3. Set the app's secrets `LITESTREAM_ACCESS_KEY_ID` and `LITESTREAM_SECRET_ACCESS_KEY` to the key
+   pair of the service's own bucket. The accounts, game and features services each have a private
+   bucket named `vers-<service>-copies`, and its key pair is in the 1Password item
+   `r2-vers-<service>-copies` in the `vers` vault. For any other service, create a bucket and a
+   token that can read and write objects in that bucket only. A shared bucket would let one service
+   read another's file.

@@ -5,7 +5,7 @@
 # how far back a restore can go
 snapshot:
   interval: 24h
-  retention: 168h
+  retention: 720h
 
 # a service has 10 seconds to stop, and Fly kills the machine at its kill_timeout
 shutdown-sync-timeout: 5s
