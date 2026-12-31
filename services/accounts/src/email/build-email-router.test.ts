@@ -1,7 +1,7 @@
 import { expect, expectTypeOf, onTestFinished, test } from 'bun:test';
 import type { ErrorEvent } from '@sentry/bun';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { sentEmails } from '@vers/email/mocks';
+import { sentEmails } from '@vers/mail-resend/mocks';
 import { setSentryHandleForTesting, startErrorReporting } from '@vers/service-runtime';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';

@@ -10,7 +10,7 @@
     "adapters/device-browser",
     "adapters/link-worker",
     "adapters/sqlite-browser",
-    "libs/core/email",
+    "adapters/mail-resend",
     "libs/design-system",
     "libs/styled-system",
     "libs/game/idle-client",

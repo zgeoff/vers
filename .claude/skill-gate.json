@@ -21,6 +21,7 @@
     { "match": "services/**", "skills": ["verify"] },
     { "match": "contracts/**", "skills": ["verify"] },
     { "match": "libs/core/**", "skills": ["verify"] },
+    { "match": "adapters/mail-resend/**", "skills": ["verify"] },
     { "match": "libs/data/**", "skills": ["verify"] },
     {
       "match": "libs/{accounts-contract,contract-base,design-system,panda-preset,styled-system,trace}/**",
