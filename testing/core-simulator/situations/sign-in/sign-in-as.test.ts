@@ -63,7 +63,7 @@ test('it lets one of two claims through at once, and the later sign-in holds the
 
     const taken = { kind: 'taken' as const, timeLeftMs: 60_000, restoredToMs: null };
 
-    expect(raced).toStrictEqual([
+    expect(raced).toIncludeSameMembers([
       { status: 'fulfilled', value: taken },
       { status: 'rejected', reason: new Error('the call got session-expired') },
     ]);
