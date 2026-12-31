@@ -25,12 +25,6 @@ interface Retry {
 export function createVersionAdmission(parts: AdmissionParts) {
   const rulesFile = parts.rulesFile;
   const content = parts.content;
-  const win = rulesFile.results.chains.find((chain) => chain.input.name === 'win');
-
-  if (!win || JSON.stringify(win.input.content) !== JSON.stringify(content)) {
-    throw new Error('Content differs from admission observation');
-  }
-
   let admitted = parts.readVersion();
 
   if (

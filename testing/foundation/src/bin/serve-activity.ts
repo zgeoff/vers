@@ -190,15 +190,15 @@ async function startJourney() {
 
   const start = async () => {
     try {
-      return await startProcesses(
-        () => {},
-        (url) => {
+      return await startProcesses(() => {}, {
+        routeReplay: (url) => {
           replay = url;
 
           return gate.url.origin;
         },
-        9,
-      );
+        generation: 9,
+        content: 'recorded',
+      });
     } catch (error) {
       await gate.stop(true);
 

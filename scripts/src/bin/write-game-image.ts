@@ -1,57 +1,27 @@
 import { resolve } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { runRulesBuild } from '../rules/run-rules-build';
 
 const root = resolve(import.meta.dir, '../../..');
-const chains = resolve(root, 'modules/rules/chains');
 
 const file = await runRulesBuild();
 
-const input = z.looseObject({ name: z.string(), content: z.json() });
-const recordedChain = z.looseObject({ input });
-const recording = z.looseObject({ chains: z.array(recordedChain).length(23) });
+const rawRecording: unknown = await Bun.file(
+  resolve(root, 'modules/rules/chains/results.json'),
+).json();
 
-const rawResults: unknown = await Bun.file(resolve(chains, 'results.json')).json();
+const chains = z.array(z.json()).min(1);
+const recording = z.object({ results: z.looseObject({ chains }) });
+const results = recording.parse(rawRecording).results;
 
-const results = z.object({ results: recording }).parse(rawResults).results;
+const rawContent: unknown = await Bun.file(resolve(root, 'modules/workshop/woods.json')).json();
 
-const rawContent: unknown = await Bun.file(resolve(chains, 'content.json')).json();
-
-const document = z.looseObject({ counted: z.array(z.json()) });
-const content = z.object({ content: document }).parse(rawContent).content;
-
-if (
-  !isDeepStrictEqual(
-    content,
-    results.chains.find((chain) => chain.input.name === 'win')?.input.content,
-  )
-) {
-  throw new Error('Game image content differs from recording');
-}
-
-const served = {
-  ...content,
-  contentVersion: 'step8-gold-1',
-  counted: [
-    ...content.counted,
-    { name: 'gold', title: 'Gold', trades: true, most: 1_000_000_000_000 },
-  ],
-};
-
-// Replay must reproduce the released win with the exact document offered to players.
-const win = results.chains.find((chain) => chain.input.name === 'win');
-
-if (!win) {
-  throw new Error('Missing win observation');
-}
-
-win.input.content = served;
+const content = z.record(z.string(), z.json()).parse(rawContent);
 
 const image = {
   checkedAgainst: null,
   rulesFile: { hash: file.hash, source: file.source, results },
-  content: served,
+  content,
 };
 
 await Bun.write(

@@ -23,6 +23,7 @@
     "@vers/ledger-checks": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/replay": "workspace:*",
+    "@vers/rules": "workspace:*",
     "@vers/rules-file": "workspace:*",
     "@vers/service-http": "workspace:*",
     "@vers/shop-contract": "workspace:*",

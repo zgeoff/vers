@@ -220,13 +220,14 @@ test('it keeps one timer and reports a mismatch from a later attempt', async () 
   );
 });
 
-test('it rejects content that differs from the admission observation before replay', () => {
+test('it admits content that no shared chain was recorded with', async () => {
   const ctx = setupTest();
+  const content = { ...ctx.parts.content, contentVersion: 'woods', counted: [] };
+  const admission = createVersionAdmission({ ...ctx.parts, content });
 
-  expect(() =>
-    createVersionAdmission({ ...ctx.parts, content: { ...ctx.parts.content, counted: [] } }),
-  ).toThrow('Content differs');
-
-  expect(ctx.calls).toStrictEqual([]);
-  expect(ctx.versions).toStrictEqual([]);
+  await expect(admission.run()).resolves.toStrictEqual({
+    kind: 'added',
+    number: 1,
+    contentVersion: 'woods',
+  });
 });

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createGameClient } from '@vers/game-http';
-import { buildContent } from '@vers/rules/fixtures';
 import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
+import woods from '@vers/workshop/woods.json';
 import { maskTimeLeft } from './calls/mask-time-left';
 import { sendPlayerCall } from './calls/send-player-call';
 import { runJourney } from './play-for-item';
@@ -80,19 +80,9 @@ export async function checkGame(
   assert.equal(version.fileHash, fileHash);
 
   const checkImage = async () => {
-    const content = buildContent();
-    const contentVersion = 'step8-gold-1';
+    const served = await call('readContent', { contentVersion: woods.contentVersion });
 
-    const served = await call('readContent', { contentVersion });
-
-    assert.deepEqual(served, {
-      ...content,
-      contentVersion,
-      counted: [
-        ...content.counted,
-        { name: 'gold', title: 'Gold', trades: true, most: 1_000_000_000_000 },
-      ],
-    });
+    assert.deepEqual(served, woods);
 
     const file = await call('readRulesFile', { fileHash });
 

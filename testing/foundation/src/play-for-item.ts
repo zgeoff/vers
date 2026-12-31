@@ -52,9 +52,14 @@ export async function runJourney(journey: Journey) {
 
   const [version] = readRows(offered['news']['versions']);
 
-  assert.ok(version && typeof version['fileHash'] === 'string');
+  assert.ok(
+    version &&
+      typeof version['fileHash'] === 'string' &&
+      typeof version['contentVersion'] === 'string',
+  );
 
   const fileHash = version['fileHash'];
+  const contentVersion = version['contentVersion'];
 
   const file = await call('readRulesFile', { fileHash });
 
@@ -66,7 +71,7 @@ export async function runJourney(journey: Journey) {
   const prepared = await files.prepare({
     number: 1,
     fileHash,
-    contentVersion: 'step8-gold-1',
+    contentVersion,
     lowestAppNumber: 1,
     goodForMs: 259_200_000,
   });
@@ -79,7 +84,7 @@ export async function runJourney(journey: Journey) {
 
   const rules = loaded.rules;
 
-  const document = await call('readContent', { contentVersion: 'step8-gold-1' });
+  const document = await call('readContent', { contentVersion });
 
   const content = buildContent(document);
 

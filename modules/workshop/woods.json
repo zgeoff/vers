@@ -127,6 +127,12 @@
       "title": "Wolf claw",
       "trades": true,
       "most": 1000000
+    },
+    {
+      "name": "gold",
+      "title": "Gold",
+      "trades": true,
+      "most": 1000000000000
     }
   ],
   "drops": [
