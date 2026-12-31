@@ -1,15 +1,15 @@
 import { createPublicKey } from 'node:crypto';
 
-const publicKeyHeader = '-----BEGIN PUBLIC KEY-----';
-
-// node reads a private key as the public one that it holds, so only the header tells them apart
+// node reads a public key out of a private one, and ignores bytes that follow a key, so the text
+// must be exactly what the key it holds exports to
 export function isPublicKey(text: string) {
-  if (text.lastIndexOf('-----BEGIN ') !== 0 || !text.startsWith(publicKeyHeader)) {
-    return false;
-  }
-
   try {
-    return createPublicKey(text).asymmetricKeyType === 'ed25519';
+    const key = createPublicKey(text);
+
+    return (
+      key.asymmetricKeyType === 'ed25519' &&
+      String(key.export({ format: 'pem', type: 'spki' })).trim() === text.trim()
+    );
   } catch {
     return false;
   }

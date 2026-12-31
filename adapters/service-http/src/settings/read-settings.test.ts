@@ -46,6 +46,19 @@ test('it refuses a private key in a list of public ones, and never prints it', (
   });
 });
 
+test('it refuses a list of keys for a caller it does not know', () => {
+  const settings = readSettings('replay', {
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify({
+      players: [],
+      yeses: [],
+      services: { game: [], features: [], web: [], release: [], operator: [], publisher: [] },
+    }),
+  });
+
+  expect(settings).toMatchObject({ kind: 'refused', field: 'PUBLIC_KEYS' });
+});
+
 test.each([
   { title: 'no', url: undefined },
   { title: 'a malformed', url: 'wrong' },

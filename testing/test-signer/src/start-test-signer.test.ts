@@ -74,7 +74,7 @@ test('it signs a yes for a live session alone', async () => {
   expect([live, ended]).toStrictEqual([
     {
       kind: 'signed',
-      consent: { by: 'a', untilMs: 400_000, signature: expect.toBeString() },
+      consent: { by: 'a', untilMs: 400_000, signature: expect.any(String) },
     },
     { kind: 'signed-out' },
   ]);

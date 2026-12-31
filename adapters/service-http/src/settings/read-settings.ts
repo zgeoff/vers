@@ -4,10 +4,10 @@ import { isPublicKey } from './is-public-key';
 
 const keyList = z.array(z.string().refine(isPublicKey, 'expected Ed25519 public keys alone'));
 
-const publicKeys = z.object({
+const publicKeys = z.strictObject({
   players: keyList,
   yeses: keyList,
-  services: z.object({
+  services: z.strictObject({
     features: keyList,
     game: keyList,
     operator: keyList,
