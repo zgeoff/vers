@@ -43,13 +43,13 @@ metadata:
   the owner to make each new package public once, in its settings. The `manifest` job fails until
   then.
 - Split the release into the jobs `migrate`, `manifest`, `preflight`, `full-stack-e2e`, `deploy`
-  (one leg per app), `verify` and `infra`, all in `main.yml`. Each runs in `release` and waits for
-  every test job. The database must migrate once, before any service rolls out, and the deploy fans
-  out per app, so one job cannot hold them.
-- Give each release job a concurrency group of its own, and `queue: max` on `migrate`, `deploy` and
-  `infra`, instead of the shared group. A cancelled flyctl rollout strands green machines, and Fly
-  then fails every later deploy with "found multiple image versions". With these settings, no run
-  cancels a rollout and no waiting run replaces another.
+  (one leg per app), `rules`, `verify` and `infra`, all in `main.yml`. Each runs in `release` and
+  waits for every test job. The database must migrate once, before any service rolls out, the deploy
+  fans out per app, and `rules` needs the game's new version running, so one job cannot hold them.
+- Give each release job a concurrency group of its own, and `queue: max` on `migrate`, `deploy`,
+  `rules` and `infra`, instead of the shared group. A cancelled flyctl rollout strands green
+  machines, and Fly then fails every later deploy with "found multiple image versions". With these
+  settings, no run cancels a rollout and no waiting run replaces another.
 - Run the `full-stack-e2e` gate among the release jobs, with no entry under `slow-tests`. It boots
   the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
   every job that changes production.
@@ -76,9 +76,9 @@ metadata:
   build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Give a new
   app with a Dockerfile a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
-  in its `needs`. Give each job that changes production, which is `migrate`, `deploy` and `infra`,
-  `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that lacks
-  the environment or any test job in its needs, or that reads a repository secret that only tests
-  read. chex checks the push-only `if:`.
+  in its `needs`. Give each job that changes production, which is `migrate`, `deploy`, `rules` and
+  `infra`, `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that
+  lacks the environment or any test job in its needs, or that reads a repository secret that only
+  tests read. chex checks the push-only `if:`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.

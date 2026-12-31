@@ -5,6 +5,7 @@ export {
   activityRefusalsMonitorName,
   alarmsNotifierName,
   baselineDashboardUID,
+  downMonitorNames,
   droppedEmailMonitorName,
   fileCopyMonitorName,
   ingestTokenName,

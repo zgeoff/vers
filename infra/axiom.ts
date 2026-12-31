@@ -209,6 +209,37 @@ const replayQuarantinedMonitor = new axiom.Monitor(
   { provider: axiomProvider },
 );
 
+const gameApps = [
+  { service: 'game', app: 'vers-service-game' },
+  { service: 'features', app: 'vers-service-features' },
+  { service: 'keys', app: 'vers-service-game-keys' },
+  { service: 'replay', app: 'vers-service-game-replay' },
+];
+
+// one monitor for each service, because a missing series fires no alert in a grouped one
+const downMonitors = gameApps.map(
+  (entry) =>
+    new axiom.Monitor(
+      `vers-${entry.service}-down`,
+      {
+        name: `vers ${entry.service} is down`,
+        type: 'Threshold',
+        description: `${entry.app} has not said that it is up for 10 minutes. Run \`fly status --app ${entry.app}\`, then \`fly logs --app ${entry.app}\`, and read why it stopped. The game answers for the replay service, so when both alerts fire, start with the game.`,
+        mplQuery: `\`vers-metrics\`:\`vers.service.up\` | where service == "${entry.service}" | align to 5m using max | group using max`,
+        intervalMinutes: 5,
+        rangeMinutes: 10,
+        operator: 'Below',
+        threshold: 1,
+
+        // two runs in a row, so that a slow start after a release fires nothing
+        triggerFromNRuns: 2,
+        alertOnNoData: true,
+        notifierIds: [alarmsNotifier.id],
+      },
+      { provider: axiomProvider },
+    ),
+);
+
 const activityRefusalsMonitor = new axiom.Monitor(
   'vers-activity-refusals',
   {
@@ -350,6 +381,7 @@ export const metricsDatasetName = metricsDataset.name;
 export const ingestTokenName = ingestToken.name;
 export const mcpTokenName = mcpToken.name;
 export const alarmsNotifierName = alarmsNotifier.name;
+export const downMonitorNames = downMonitors.map((monitor) => monitor.name);
 export const serverErrorsMonitorName = serverErrorsMonitor.name;
 export const slowRequestsMonitorName = slowRequestsMonitor.name;
 export const overdueRequestsMonitorName = overdueRequestsMonitor.name;
