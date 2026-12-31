@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { getDifficulty } from './get-difficulty';
+import { getNodeDifficulty } from './get-node-difficulty';
 
 test.each([
   ['0_0', 1],
@@ -8,5 +8,5 @@ test.each([
   ['-5_-7', 12],
   ['1_100', 100],
 ] as const)('it uses the raised map difficulty of %s', (nodeID, difficulty) => {
-  expect(getDifficulty(nodeID)).toBe(difficulty);
+  expect(getNodeDifficulty(nodeID)).toBe(difficulty);
 });

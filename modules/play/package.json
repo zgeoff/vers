@@ -18,12 +18,12 @@
     "@vers/item": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
-    "@vers/node-grid": "workspace:*",
     "@vers/report": "workspace:*",
     "@vers/rolls": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/sqlite": "workspace:*",
-    "@vers/stats": "workspace:*"
+    "@vers/stats": "workspace:*",
+    "@vers/worldmap": "workspace:*"
   },
   "devDependencies": {
     "@opentelemetry/sdk-metrics": "catalog:",

@@ -15,7 +15,7 @@ test.each([
   ['rules/src/avatar/pick-build.ts', '15_000', '15_001'],
   ['rules/src/avatar/pick-build.ts', '20_000', '20_001'],
   ['rules/src/avatar/build-win-xp.ts', '25', '26'],
-  ['rules/src/avatar/map/collect-neighbours.ts', '2.9', '2.8'],
+  ['worldmap/src/consts.ts', '2.9', '2.8'],
   ['rules/src/avatar/map/build-encounter.ts', 'waveCountMin', 'waveCountMax'],
   [
     'rules/src/run-fight-sample.ts',

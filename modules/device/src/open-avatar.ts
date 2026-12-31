@@ -1,4 +1,4 @@
-import { collectRevealCandidates } from '@vers/node-grid';
+import { collectRevealCandidates } from './collect-reveal-candidates';
 import { readMap } from './sign-in/read-map';
 import { readServerAvatar } from './sign-in/read-server-avatar';
 import type { PlayPorts, Run, SavedAvatar } from './types';

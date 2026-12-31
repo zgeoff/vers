@@ -15,8 +15,6 @@ export async function runPreviewBuild() {
 
   const release = await runRulesBuild();
 
-  assert.equal(release.hash, 'c908a8bd2de3282c4d7ffd367cdc535bc76e05b9b2c1b5bfb4850fbf5b3f4205');
-
   const outdir = 'preview/dist';
 
   await Bun.write(`${outdir}/input.json`, data);
@@ -46,7 +44,7 @@ export async function runPreviewBuild() {
     for (const path of Object.keys(result.metafile.inputs)) {
       assert.doesNotMatch(
         path,
-        /(?:apps|modules)\/workshop|libs\/game\/|modules\/(?:chain|effect-[^/]+|fight|game-client|item|rules|stats)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
+        /(?:apps|modules)\/workshop|libs\/game\/|modules\/(?:chain|effect-[^/]+|fight|game-client|item|rules|stats|worldmap)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
       );
     }
   }

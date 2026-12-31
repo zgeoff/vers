@@ -1,5 +1,6 @@
 import { stringifyCanonical } from '@vers/canonical-json';
 import { formatStageID } from '@vers/chain';
+import { isNodeSelectable } from '@vers/worldmap';
 import { z } from 'zod/mini';
 import { buildStageInput } from '../map/build-stage-input';
 import { collectNeighbours } from '../map/collect-neighbours';
@@ -67,13 +68,11 @@ export function buildOpenStage(): Entries['open-stage'] {
       const key = { kind: 'node', id: nodeID } as const;
       const record = parseNodeRecord(context.records.read(key));
 
-      if (
-        nodeID !== '0_0' &&
-        !record.isCleared &&
-        !collectNeighbours(context.mapSeed, nodeID).some(
-          (id) => parseNodeRecord(context.records.read({ kind: 'node', id })).isCleared,
-        )
-      ) {
+      const cleared = [nodeID, ...collectNeighbours(context.mapSeed, nodeID)].filter(
+        (id) => parseNodeRecord(context.records.read({ kind: 'node', id })).isCleared,
+      );
+
+      if (!isNodeSelectable(context.mapSeed, new Set(cleared), nodeID)) {
         return { kind: 'refused', reason: 'not-reachable' };
       }
 

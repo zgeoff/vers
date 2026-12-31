@@ -1,10 +1,10 @@
 import type { StatName } from '@vers/stats';
 import { z } from 'zod/mini';
-import { findCoordinates } from '../map/find-coordinates';
+import { isNodeID } from '../map/is-node-id';
 
 export function buildSchemas() {
   const IDSchema = z.string().check(z.regex(/^[a-zA-Z0-9_-]+$/u));
-  const NodeSchema = z.string().check(z.refine((id) => findCoordinates(id) !== undefined));
+  const NodeSchema = z.string().check(z.refine(isNodeID));
   const TimeSchema = z.int().check(z.minimum(0));
   const StageIDSchema = z.string().check(z.refine(isStageID));
 
@@ -50,7 +50,7 @@ export function buildSchemas() {
 function isStageID(id: string) {
   const [node, start, stage] = id.split(':');
 
-  if (node === undefined || !findCoordinates(node)) {
+  if (node === undefined || !isNodeID(node)) {
     return false;
   }
 

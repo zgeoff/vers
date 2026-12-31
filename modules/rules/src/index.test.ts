@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { buildCoordHashUnit, isNodeSelectable } from '@vers/worldmap';
 import * as rules from './index';
 import { buildContent } from './test-utils/chains/build-content';
 import type { ApplyInput, EntryDraft } from './types';
@@ -90,6 +91,46 @@ test('it names the origin and neighbours and completes a level two start', () =>
       condition: { lifeMilli: 220_000 },
     },
   });
+});
+
+test('it lets a player start exactly where the world map lets them travel', () => {
+  const example = setupTest();
+  const core = rules.createCore();
+
+  const cells = Array.from({ length: 81 }, (_, index) => [
+    (index % 9) - 4,
+    Math.floor(index / 9) - 4,
+  ]);
+
+  const starts = Array.from({ length: 40 }, (_, mapSeed) => {
+    const cleared = new Set(
+      cells
+        .filter(([x = 0, y = 0]) => buildCoordHashUnit(mapSeed, x, y, 0) < 0.1)
+        .map(([x, y]) => `${x}_${y}`),
+    );
+
+    const input: ApplyInput = {
+      ...example.input,
+      mapSeed,
+      records: { read: (key) => ({ shape: 1, starts: 0, isCleared: cleared.has(key.id) }) },
+    };
+
+    return cells.map(([x, y]) => {
+      const nodeID = `${x}_${y}`;
+      const body = { ...example.tap.body, run: { ...example.tap.body.run, nodeID } };
+      const draft = rules.completeDraft(input, core, { ...example.tap, body });
+      const answer = rules.applyEntry(input, core, draft);
+
+      return {
+        allowed: isNodeSelectable(mapSeed, cleared, nodeID),
+        answer: answer.kind === 'refused' ? answer.reason : answer.kind,
+      };
+    });
+  }).flat();
+
+  expect(new Set(starts.map((start) => `${start.allowed} ${start.answer}`))).toStrictEqual(
+    new Set(['true applied', 'false not-reachable']),
+  );
 });
 
 test('it rejects a different stored shape', () => {
