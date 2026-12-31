@@ -164,7 +164,7 @@ test('it refuses a planted mistake with each import rule', () => {
     },
     {
       path: 'modules/game-client/src/shop/planted-yes.ts',
-      source: "import '@vers/game-contract';",
+      source: "import '@vers/accounts-contract';",
       rules: ['A screen never talks to a server'],
     },
     {

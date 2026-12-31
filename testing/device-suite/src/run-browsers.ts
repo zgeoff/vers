@@ -17,7 +17,16 @@ await writePlayPages(pages);
 
 async function runHost(host: string, files: ReadonlyArray<string>, limitMs: number) {
   const child = Bun.spawn(['bun', 'test', '--timeout', String(limitMs), ...files], {
-    env: { ...process.env, DEVICE_HOST: host, PLAY_PAGES: pages, DEBUG: 'pw:api' },
+    env: {
+      ...process.env,
+      DEVICE_HOST: host,
+      PLAY_PAGES: pages,
+      DEBUG: 'pw:api',
+
+      // the report finds each test's result by its plain text
+      NO_COLOR: '1',
+      FORCE_COLOR: '0',
+    },
     stdout: 'ignore',
     stderr: 'pipe',
   });

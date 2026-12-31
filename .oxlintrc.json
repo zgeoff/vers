@@ -52,7 +52,10 @@
           "local-game": ["modules/local-game", "modules/local-game/**"],
           "game-client": ["modules/game-client", "modules/game-client/**"],
           "map-rules": ["modules/worldmap", "modules/worldmap/**"],
-          "server-contract": ["libs/{accounts,game}-contract", "libs/{accounts,game}-contract/**"],
+          "server-contract": [
+            "libs/{accounts,game,keys,replay,workshop}-contract",
+            "libs/{accounts,game,keys,replay,workshop}-contract/**"
+          ],
           "device": ["modules/device", "modules/device/**"],
           "sqlite": ["modules/sqlite", "modules/sqlite/**"],
           "rules": [
@@ -349,7 +352,7 @@
           {
             "name": "The game client uses no router",
             "from": ["game-client"],
-            "modules": ["@tanstack/react-router", "@tanstack/react-start"],
+            "modules": ["@tanstack/react-router", "@tanstack/react-start", "@tanstack/router-core"],
             "allow": [],
             "reason": "read the address from the app, so that a desktop app can show the same screens"
           },
