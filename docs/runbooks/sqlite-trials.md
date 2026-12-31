@@ -23,10 +23,9 @@ insert, while the transaction is still open.
 
 ## Fly volume
 
-Use an isolated trial app with one Machine and one [Fly volume](https://fly.io/volumes/). The
-default 1 GB volume should suffice. One paused trial occupied 892 KiB on a Linux test host. Use the
-same Machine size and region as the planned service. Keep the receipt and the kill log on another
-host.
+Use an isolated trial app with one Machine and one [Fly volume](https://fly.io/volumes/). Use the
+default 1 GB volume, and the same Machine size and region as the planned service. Keep the receipt
+and the kill log on another host.
 
 1. Copy the Bun bundle from the local checks to the trial Machine. Use the same Bun version on both
    hosts. Confirm the dedicated volume is mounted at `/data`. Create an empty `/data/trials`.
