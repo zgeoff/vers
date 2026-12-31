@@ -35,7 +35,7 @@ function setupTest() {
     },
   });
 
-  return { input, core, draft, rule: buildEntries()['open-stage'] };
+  return { input, core, draft, rule: buildEntries()['open-stage']() };
 }
 
 test('it stops a rule reading an undeclared fact', () => {

@@ -36,11 +36,11 @@ function findRule(kind: string) {
   const entries = buildEntries();
 
   const table = {
-    'open-stage': bindRule(entries['open-stage']),
-    'close-stage': bindRule(entries['close-stage']),
-    wear: bindRule(entries.wear),
-    'choose-skill': bindRule(entries['choose-skill']),
-  } satisfies Record<keyof Entries, BoundRule>;
+    'open-stage': () => bindRule(entries['open-stage']()),
+    'close-stage': () => bindRule(entries['close-stage']()),
+    wear: () => bindRule(entries.wear()),
+    'choose-skill': () => bindRule(entries['choose-skill']()),
+  } satisfies Record<keyof Entries, () => BoundRule>;
 
-  return new Map<string, BoundRule>(Object.entries(table)).get(kind);
+  return new Map<string, () => BoundRule>(Object.entries(table)).get(kind)?.();
 }
