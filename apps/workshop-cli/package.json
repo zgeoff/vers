@@ -15,6 +15,7 @@
     "@orpc/server": "catalog:",
     "@vers/caller": "workspace:*",
     "@vers/drafts-disk": "workspace:*",
+    "@vers/game-contract": "workspace:*",
     "@vers/game-http": "workspace:*",
     "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",

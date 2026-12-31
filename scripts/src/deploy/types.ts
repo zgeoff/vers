@@ -16,6 +16,9 @@ export interface DeployTarget {
   // the app runs exactly one machine, which Fly never stops
   readonly alwaysOn?: true;
 
+  // when one run ships both, this app's leg waits until the named app runs the run's commit
+  readonly deployAfter?: string;
+
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
   readonly probes?: ReadonlyArray<Probe>;

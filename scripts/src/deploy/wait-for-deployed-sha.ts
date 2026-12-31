@@ -4,7 +4,15 @@ import { readAppState } from './read-app-state';
 const WAIT_RETRIES = 9;
 const WAIT_DELAY_MS = 3000;
 
-export async function waitForDeployedSHA(app: string, sha: string): Promise<void> {
+interface WaitOptions {
+  readonly retries?: number;
+}
+
+export async function waitForDeployedSHA(
+  app: string,
+  sha: string,
+  options?: WaitOptions,
+): Promise<void> {
   await pRetry(
     async () => {
       const state = await readAppState(app);
@@ -17,6 +25,6 @@ export async function waitForDeployedSHA(app: string, sha: string): Promise<void
         throw new Error(`${app} fleet reports SHA ${state.deployedSHA ?? 'none'}, expected ${sha}`);
       }
     },
-    { factor: 1, minTimeout: WAIT_DELAY_MS, retries: WAIT_RETRIES },
+    { factor: 1, minTimeout: WAIT_DELAY_MS, retries: options?.retries ?? WAIT_RETRIES },
   );
 }

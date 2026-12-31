@@ -136,6 +136,9 @@ const sweepReplayCommand = define({
   },
 });
 
+// about 8 minutes at one try each 3 seconds, which leaves the 15-minute job time for its own rollout
+const FIRST_APP_RETRIES = 160;
+
 async function runCutover(app: string): Promise<void> {
   const staleness = await checkTargetStaleness(app);
 
@@ -155,6 +158,13 @@ async function runCutover(app: string): Promise<void> {
   }
 
   const target = staleness.target;
+  const first = target.deployAfter;
+
+  if (first !== undefined && (readStaleApps() ?? []).includes(first)) {
+    console.log(`waiting for ${first} to run ${staleness.sha}`);
+
+    await waitForDeployedSHA(first, staleness.sha, { retries: FIRST_APP_RETRIES });
+  }
 
   console.log(`deploying ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
 

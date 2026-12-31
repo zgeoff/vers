@@ -20,6 +20,7 @@ async function setupTest() {
         'preflight',
         'full-stack-e2e',
         'deploy',
+        'rules',
         'verify',
         'infra',
       ],

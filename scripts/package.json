@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./bind-to-parent": "./src/utils/bind-to-parent.ts",
     "./read-changes-since": "./src/deploy/read-changes-since.ts",
+    "./read-commit-relation": "./src/deploy/read-commit-relation.ts",
     "./read-working-copy": "./src/rules/read-working-copy.ts",
     "./run-checkpoint-sweep": "./src/checkpoint-archive/run-checkpoint-sweep.ts",
     "./run-row-types": "./src/sqlite/run-row-types.ts",

@@ -74,6 +74,41 @@ export default defineDeployManifest({
     },
     {
       alwaysOn: true,
+      app: 'vers-service-game',
+      configDir: 'services/game',
+      dockerfile: 'services/Dockerfile',
+      exposure: 'flycast',
+      trigger: { kind: 'turbo-affected', pkg: '@vers/game' },
+    },
+    {
+      alwaysOn: true,
+      app: 'vers-service-features',
+      configDir: 'services/features',
+
+      // the game refuses a feature that its own list lacks, so its list ships before the feature
+      deployAfter: 'vers-service-game',
+      dockerfile: 'services/Dockerfile',
+      exposure: 'flycast',
+      trigger: { kind: 'turbo-affected', pkg: '@vers/features' },
+    },
+    {
+      alwaysOn: true,
+      app: 'vers-service-game-keys',
+      configDir: 'services/keys',
+      dockerfile: 'services/Dockerfile',
+      exposure: 'flycast',
+      trigger: { kind: 'turbo-affected', pkg: '@vers/keys' },
+    },
+    {
+      alwaysOn: true,
+      app: 'vers-service-game-replay',
+      configDir: 'services/replay',
+      dockerfile: 'services/Dockerfile',
+      exposure: 'flycast',
+      trigger: { kind: 'turbo-affected', pkg: '@vers/replay' },
+    },
+    {
+      alwaysOn: true,
       app: 'vers-app-web',
       buildArgsFromEnv: ['VITE_SENTRY_DSN', 'VITE_SIM_ENGINE_HASH', 'VITE_UMAMI_WEBSITE_ID'],
       configDir: 'apps/web',

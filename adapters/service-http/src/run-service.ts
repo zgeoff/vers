@@ -1,4 +1,5 @@
 import { readSettings } from './settings/read-settings';
+import { startUpMetric } from './start-up-metric';
 import type { Boot, Listening, ReportError, Settings, StartTelemetry } from './types';
 
 export async function runService(
@@ -66,7 +67,7 @@ export async function runService(
       stopping: stopping.signal,
     });
 
-    cleanup.push(running.stop);
+    cleanup.push(running.stop, startUpMetric(result.settings));
 
     await Promise.race([signal.promise, running.replaced]);
 
