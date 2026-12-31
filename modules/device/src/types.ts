@@ -154,6 +154,9 @@ export type TapAnswer =
   | { readonly kind: 'stopped'; readonly reason: 'cannot-save' };
 
 interface SignOutWarning {
+  // whose fights they were. Another tab may have signed another account in since
+  readonly accountID: string;
+
   // how many fights the player was told they would lose
   readonly unsentFights: number;
 }
@@ -180,7 +183,7 @@ export interface Device {
   >;
   readonly startStage: (tap: StartTap) => Promise<TapAnswer>;
   readonly leaveStage: (tap: LeaveTap) => Promise<TapAnswer>;
-  readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<void>;
+  readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<StoreAnswer>;
   readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
   readonly askForNews: () => Promise<void>;
   readonly sendAll: () => Promise<{ readonly kind: 'sent' | 'no-answer' }>;

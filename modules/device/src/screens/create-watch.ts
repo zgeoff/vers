@@ -2,85 +2,66 @@ import { stringifyCanonical } from '@vers/canonical-json';
 import type { DeviceStatus, ShownStage } from '../types';
 import type { WatchedItem } from './types';
 
-// It holds at most one item of each kind, so a page that reads slowly gets the latest and nothing
-// piles up here. A frame that a newer one replaces takes its hit numbers with it.
+// It holds at most one status, one change and a frame of each of two stages, in the order they came,
+// so nothing piles up here. A frame that a newer one replaces takes its hit numbers with it.
 export function createWatch(status: DeviceStatus) {
   const state = { isEnded: false };
-  let lastStatus = formatStatus(status);
-  let nextStatus: DeviceStatus | undefined = status;
-  let nextFrame: ShownStage | undefined;
-  let hasChanged = false;
+  let lastRead = '';
+  let waiting: ReadonlyArray<WatchedItem> = [{ kind: 'status', status }];
   let gate = Promise.withResolvers<void>();
 
-  const wake = () => {
+  const setWaiting = (items: ReadonlyArray<WatchedItem>) => {
+    waiting = items;
+
     gate.resolve();
 
     gate = Promise.withResolvers();
   };
 
-  const take = (): WatchedItem | undefined => {
-    if (nextStatus) {
-      const item = { kind: 'status', status: nextStatus } as const;
-
-      nextStatus = undefined;
-
-      return item;
-    }
-
-    // the last frame of a stage comes before the change that ends it
-    if (nextFrame) {
-      const item = { kind: 'frame', ...nextFrame } as const;
-
-      nextFrame = undefined;
-
-      return item;
-    }
-
-    if (hasChanged) {
-      hasChanged = false;
-
-      return { kind: 'changed' };
-    }
-
-    return undefined;
-  };
-
   return {
     // the device says what it is doing at every turn, and a page needs only what is new
     publishStatus: (value: DeviceStatus) => {
-      const text = formatStatus(value);
+      const others = waiting.filter((item) => item.kind !== 'status');
+      const isNews = formatStatus(value) !== lastRead;
 
-      if (text !== lastStatus) {
-        lastStatus = text;
-        nextStatus = value;
-
-        wake();
-      }
+      setWaiting([...others, ...(isNews ? [{ kind: 'status', status: value } as const] : [])]);
     },
     publishFrame: (value: ShownStage) => {
-      nextFrame = value;
+      const others = waiting.filter(
+        (item) => item.kind !== 'frame' || item.stageID !== value.stageID,
+      );
 
-      wake();
+      const oldest = others.filter((item) => item.kind === 'frame').at(-2);
+
+      setWaiting([...others.filter((item) => item !== oldest), { kind: 'frame', ...value }]);
     },
-    publishChange: () => {
-      hasChanged = true;
 
-      wake();
+    // one that waits already makes the page read all that this one is about
+    publishChange: () => {
+      if (!waiting.some((item) => item.kind === 'changed')) {
+        setWaiting([...waiting, { kind: 'changed' }]);
+      }
     },
     end: () => {
       state.isEnded = true;
 
-      wake();
+      setWaiting([]);
     },
     read: async function* read(): AsyncGenerator<WatchedItem> {
       while (!state.isEnded) {
-        const waiting = gate.promise;
-        const item = take();
+        const next = gate.promise;
+        const [item, ...rest] = waiting;
 
         if (item) {
+          waiting = rest;
+
+          if (item.kind === 'status') {
+            lastRead = formatStatus(item.status);
+          }
+
           yield item;
         } else {
-          await waiting;
+          await next;
         }
       }
     },

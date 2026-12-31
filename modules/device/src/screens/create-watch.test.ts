@@ -44,6 +44,43 @@ test('it gives a slow page only the newest frame, before the change that ends it
   ]);
 });
 
+test("it gives the end of one stage, the change and the next stage's frame in the order they came", async () => {
+  const ctx = setupTest();
+  const ending = { stageID: '0_0:0:0', hits: [], frame: buildMockSnapshot({ atMs: 2501 }) };
+  const next = { stageID: '0_0:1:0', hits: [], frame: buildMockSnapshot({ atMs: 0 }) };
+
+  await ctx.items.next();
+
+  ctx.watch.publishFrame(ending);
+  ctx.watch.publishChange();
+  ctx.watch.publishFrame(next);
+  ctx.watch.publishChange();
+
+  const first = await ctx.items.next();
+  const second = await ctx.items.next();
+  const third = await ctx.items.next();
+
+  expect([first.value, second.value, third.value]).toStrictEqual([
+    { kind: 'frame', ...ending },
+    { kind: 'changed' },
+    { kind: 'frame', ...next },
+  ]);
+});
+
+test('it says nothing of a status that came and went before the page read it', async () => {
+  const ctx = setupTest();
+
+  await ctx.items.next();
+
+  ctx.watch.publishStatus({ mustSignIn: false, doing: { kind: 'playing' } });
+  ctx.watch.publishStatus(ctx.idle);
+  ctx.watch.publishChange();
+
+  const next = await ctx.items.next();
+
+  expect(next.value).toStrictEqual({ kind: 'changed' });
+});
+
 test('it repeats no status that says the same', async () => {
   const ctx = setupTest();
 

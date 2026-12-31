@@ -21,12 +21,12 @@ test('it asks again when a fight ended after the warning, and signs out once the
     await waitForPay(world, 1);
 
     const links = await playOffline(world, device, ['fight']);
-    const asked = await device.signOut({ unsentFights: 0 });
+    const asked = await device.signOut({ accountID: 'simulator', unsentFights: 0 });
 
     // the player cancels here, and plays on
     await playOffline(world, device, ['fight']);
 
-    const askedAgain = await device.signOut({ unsentFights: 1 });
+    const askedAgain = await device.signOut({ accountID: 'simulator', unsentFights: 1 });
     const offline = await signOutAgreed(world, device);
 
     world.connect(true);

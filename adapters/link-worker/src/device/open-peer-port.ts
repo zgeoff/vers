@@ -1,3 +1,4 @@
+import { createBackgroundWork } from '@zgeoff/std';
 import type { LinkPort } from './types';
 
 interface Locks {
@@ -14,16 +15,27 @@ interface PeerMessage {
 export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
   const events = new EventTarget();
 
+  const closed = Promise.withResolvers<void>();
   let isOpen = true;
 
   const close = () => {
     if (isOpen) {
       isOpen = false;
 
+      closed.resolve();
       port.close();
       events.dispatchEvent(new Event('close'));
     }
   };
+
+  const answerFreed = () => {
+    close();
+
+    return Promise.resolve();
+  };
+
+  // with no lock, neither side could tell that the other one died
+  const background = createBackgroundWork({ onError: close });
 
   port.addEventListener('close', close);
 
@@ -34,23 +46,22 @@ export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
       return;
     }
 
-    // the browser grants it once the other side is gone
-    locks.request(event.data.lock, () => {
-      close();
+    const lockOfPeer = event.data.lock;
 
-      return Promise.resolve();
-    });
+    // the browser grants it once the other side is gone
+    background.run("wait for the other side's lock", () => locks.request(lockOfPeer, answerFreed));
   });
 
   const lock = `vers-link-${crypto.randomUUID()}`;
 
-  locks.request(lock, () => {
+  const holdLock = () => {
     port.postMessage({ kind: 'peer', lock } satisfies PeerMessage);
 
-    // this side holds it for as long as it lives
-    return new Promise(() => {});
-  });
+    // a worker outlives its pages, so it frees the lock of each link that closed
+    return closed.promise;
+  };
 
+  background.run('hold a lock', () => locks.request(lock, holdLock));
   port.start();
 
   return {

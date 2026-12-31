@@ -12,6 +12,14 @@ export function createLinePort(writeLine: (line: string) => void): LinePort {
 
   let isOpen = true;
 
+  const close = () => {
+    if (isOpen) {
+      isOpen = false;
+
+      events.dispatchEvent(new Event('close'));
+    }
+  };
+
   return {
     addEventListener: events.addEventListener.bind(events),
     postMessage: (message: unknown) => {
@@ -20,17 +28,16 @@ export function createLinePort(writeLine: (line: string) => void): LinePort {
       }
     },
     receive: (line) => {
-      if (isOpen) {
-        events.dispatchEvent(new MessageEvent('message', { data: parseLine(line) }));
-      }
-    },
-    close: () => {
-      if (isOpen) {
-        isOpen = false;
+      const message = isOpen ? parseLine(line) : null;
 
-        events.dispatchEvent(new Event('close'));
+      if (message) {
+        events.dispatchEvent(new MessageEvent('message', message));
+      } else {
+        // a call whose line was lost would wait for ever
+        close();
       }
     },
+    close,
   };
 }
 
@@ -46,8 +53,13 @@ function formatLine(message: unknown) {
   return JSON.stringify(message);
 }
 
+// null for a line that is cut short, or that something else wrote
 function parseLine(line: string) {
-  const parsed: unknown = JSON.parse(line);
+  try {
+    const parsed: unknown = JSON.parse(line);
 
-  return Array.isArray(parsed) ? Uint8Array.fromBase64(String(parsed[0])) : parsed;
+    return { data: Array.isArray(parsed) ? Uint8Array.fromBase64(String(parsed[0])) : parsed };
+  } catch {
+    return null;
+  }
 }

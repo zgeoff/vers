@@ -1,5 +1,5 @@
 import type { Device, PlayPorts } from '../types';
-import { readOwned } from './create-save-reads';
+import { readOwned } from './read-owned';
 import type { Page } from './types';
 
 interface VisibilityParts {
@@ -19,6 +19,7 @@ export function createVisibility(parts: VisibilityParts) {
   const hidden = new WeakSet<Page>();
 
   let marking = Promise.resolve();
+  let hasSaid = false;
 
   // play goes on beside this, so the point that it read may have moved by the write
   const writeMark = async (isVisible: boolean) => {
@@ -53,6 +54,8 @@ export function createVisibility(parts: VisibilityParts) {
   const show = (page: Page) => {
     const isFirst = visible.size === 0;
 
+    hasSaid = true;
+
     visible.add(page);
     hidden.delete(page);
 
@@ -73,9 +76,17 @@ export function createVisibility(parts: VisibilityParts) {
     }
   };
 
+  // a mark that came before the device could write was lost, such as while another tab played
+  const markAgain = () => {
+    if (hasSaid) {
+      marking = markAfter(marking, visible.size > 0);
+    }
+  };
+
   return {
     show,
     hide,
+    markAgain,
 
     // a page that hasn't said yet may be on screen
     isHidden: (page: Page) => hidden.has(page),
@@ -92,5 +103,7 @@ async function readPlaying(ports: Pick<PlayPorts, 'session' | 'store'>) {
 
   const account = await ports.store.readAccount(session.accountID);
 
-  return account?.playingAvatarID ? readOwned(ports, account.playingAvatarID) : null;
+  const avatarID = account?.playingAvatarID ?? null;
+
+  return avatarID === null ? null : readOwned(ports, avatarID);
 }

@@ -22,7 +22,8 @@ interface Connection {
 
 const RECONNECT_MS = 250;
 
-// Opens a port to the device, and another whenever the last one closes.
+// Opens a port to the device, and another whenever the last one closes. openPort answers at once, so
+// a device that can't start shows as a port that closes.
 export function connectDevice(openPort: () => LinkPort): DeviceLink {
   let connecting = Promise.withResolvers<Connection>();
 
@@ -83,7 +84,7 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
       try {
         yield* await used.client.watch(input, options);
       } catch (error) {
-        if (used.isOpen && !signal?.aborted) {
+        if (used.isOpen && signal?.aborted !== true) {
           throw error;
         }
       }

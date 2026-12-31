@@ -5,5 +5,5 @@ import type { World } from '../../start-world';
 export async function signOutAgreed(world: World, device: Device) {
   const unsent = await world.store.readUnsentSummary('simulator');
 
-  return device.signOut({ unsentFights: unsent.fights });
+  return device.signOut({ accountID: 'simulator', unsentFights: unsent.fights });
 }

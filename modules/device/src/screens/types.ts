@@ -44,6 +44,11 @@ interface SeenCloses {
   readonly displayedIDs: ReadonlyArray<string>;
 }
 
+// what a sign-out would lose, and of whom. The player's yes names the same account
+interface UnsentPlay extends LostPlay {
+  readonly accountID: string | null;
+}
+
 interface AvatarInput {
   readonly avatarID: string;
 }
@@ -67,12 +72,12 @@ export interface PageCalls {
   readonly readAvatar: (input: AvatarInput) => Promise<ShownAvatar | null>;
   readonly readMap: (input: AvatarInput) => Promise<ReadonlyArray<ShownNode>>;
   readonly readNotices: () => Promise<ReadonlyArray<PlayNotice>>;
-  readonly readUnsent: () => Promise<LostPlay>;
+  readonly readUnsent: () => Promise<UnsentPlay>;
   readonly setVisible: (input: VisibleInput) => Promise<void>;
   readonly chooseAvatar: (input: AvatarInput) => ReturnType<Device['chooseAvatar']>;
   readonly startStage: (input: StartTap) => Promise<TapAnswer>;
   readonly leaveStage: (input: LeaveTap) => Promise<TapAnswer>;
-  readonly setAfterDefeat: (input: AfterDefeatInput) => Promise<void>;
+  readonly setAfterDefeat: (input: AfterDefeatInput) => Promise<StoreAnswer>;
   readonly signIn: Device['signIn'];
   readonly signOut: Device['signOut'];
   readonly sendAll: Device['sendAll'];

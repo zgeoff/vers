@@ -8,6 +8,7 @@ import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
 import { createFrameFeed } from './play/create-frame-feed';
+import { openStore } from './play/open-store';
 import { createSignIn } from './sign-in/create-sign-in';
 import type {
   Device,
@@ -365,41 +366,38 @@ export function createDevice(ports: PlayPorts): Device {
       };
 
       try {
-        const opened = await writer.store.open();
+        const waitToRetry = (delayMs: number) => {
+          subscribe();
 
-        if (!current(run) || opened.kind === 'moved') {
+          return wait(delayMs, true);
+        };
+
+        const parts = { faults: ports.faults, current, publish, wait: waitToRetry };
+
+        const opened = await openStore(run, parts);
+
+        if (!current(run) || opened === 'moved') {
           return;
         }
 
-        if (opened.kind === 'newer') {
+        if (opened === 'newer') {
           ports.app.requestUpdate();
 
           publish(run, { kind: 'stopped', reason: 'update-needed' });
 
-          return;
-        }
-
-        if (opened.kind !== 'saved') {
-          ports.faults.recordFault({ kind: 'cannot-save', cause: opened });
-
-          publish(run, { kind: 'stopped', reason: 'cannot-save' });
+          // only a newer app reads this save, and until it comes the player is still signed in
+          while (current(run)) {
+            await wait(1000, true);
+          }
 
           return;
         }
 
-        const joined = await signIn.start(run, (delayMs) => {
-          subscribe();
-
-          return wait(delayMs, true);
-        });
+        const joined = await signIn.start(run, waitToRetry);
 
         if (!current(run) || joined !== 'signed-in') {
           return;
         }
-
-        status = { doing: { kind: 'idle' }, mustSignIn: false };
-
-        ports.screens.publishStatus(status);
 
         const account = await writer.store.readAccount(run.accountID);
 
@@ -418,6 +416,10 @@ export function createDevice(ports: PlayPorts): Device {
         if (!current(run)) {
           return;
         }
+
+        status = { doing: { kind: 'idle' }, mustSignIn: run.isSessionOver };
+
+        ports.screens.publishStatus(status);
 
         const playLoop = async () => {
           while (current(run)) {
@@ -578,31 +580,31 @@ export function createDevice(ports: PlayPorts): Device {
     chooseAvatar,
     startStage: tap,
     leaveStage: tap,
-    setAfterDefeat: async (afterDefeat) => {
+    setAfterDefeat: (afterDefeat) => {
       const run = active;
 
       if (!run) {
-        return;
+        return Promise.resolve({ kind: 'moved' });
       }
 
-      await enqueue(async () => {
+      return enqueue(async () => {
         const store = run.writer.store;
 
         const account = await store.readAccount(run.accountID);
 
         if (!account || account.playingAvatarID === null) {
-          return;
+          return { kind: 'moved' };
         }
 
         const avatar = await store.readAvatar(account.playingAvatarID);
 
         if (!avatar || !current(run)) {
-          return;
+          return { kind: 'moved' };
         }
 
         const plan = avatar.play.plan;
 
-        await store.writePlan(account.playingAvatarID, avatar.identity.historyID, {
+        return store.writePlan(account.playingAvatarID, avatar.identity.historyID, {
           afterDefeat,
           number: Math.max(plan?.number ?? 0, avatar.sent.planNumber) + 1,
           repeats: plan?.repeats ?? null,

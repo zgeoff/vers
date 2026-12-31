@@ -7,6 +7,7 @@ export function createMockLocks() {
   const held = new Map<string, Held>();
 
   return {
+    readHeld: () => [...held.keys()],
     openClient: () => {
       const dead = Promise.withResolvers<void>();
 
@@ -23,6 +24,7 @@ export function createMockLocks() {
 
           await run();
 
+          held.delete(name);
           done.resolve();
         },
       };

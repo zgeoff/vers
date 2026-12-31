@@ -6,7 +6,7 @@ export async function waitForItem(
 ): Promise<WatchedItem> {
   const next = await items.next();
 
-  if (next.done) {
+  if (next.done === true) {
     throw new Error('the watch ended');
   }
 

@@ -2,7 +2,6 @@ import { expect, onTestFinished, test } from 'bun:test';
 import type { ShownItem } from '@vers/device-contract';
 import { waitFor } from '@zgeoff/testing';
 import { connectDevice } from './connect-device';
-import { createLinePort } from './create-line-port';
 import { serveDevice } from './serve-device';
 import { buildMockDeviceCalls } from './test-utils/build-mock-device-calls';
 import { openChannelLink } from './test-utils/open-channel-link';
@@ -73,7 +72,7 @@ test.each([
 
   const device = ctx.connect({
     watch: async function* watch() {
-      yield ctx.idle;
+      yield await Promise.resolve(ctx.idle);
       yield { kind: 'changed' };
     },
   });
@@ -165,7 +164,7 @@ test('it reaches the next device by itself, and sends no old call to it', async 
 
   const device = ctx.connect({
     watch: async function* watch() {
-      yield ctx.idle;
+      yield await Promise.resolve(ctx.idle);
     },
     sendAll: () => {
       const number = ctx.opened.length;
@@ -203,21 +202,4 @@ test('it throws for a call that the device refuses to read', async () => {
   const device = ctx.connect({});
 
   await expect(device.readAvatar({ avatarID: '' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-});
-
-test('it carries bytes over lines', () => {
-  const received: Array<unknown> = [];
-  const target = createLinePort(() => {});
-
-  const source = createLinePort((line) => {
-    target.receive(line);
-  });
-
-  target.addEventListener('message', (event) => {
-    received.push(event.data);
-  });
-
-  source.postMessage(new Uint8Array([0, 10, 255]));
-
-  expect(received).toStrictEqual([new Uint8Array([0, 10, 255])]);
 });

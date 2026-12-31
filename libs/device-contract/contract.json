@@ -792,9 +792,12 @@
                   "type": "object",
                   "properties": {
                     "fights": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
-                    "playedMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                    "playedMs": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                    "accountID": {
+                      "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                    }
                   },
-                  "required": ["fights", "playedMs"],
+                  "required": ["fights", "playedMs", "accountID"],
                   "additionalProperties": false
                 }
               }
@@ -1075,7 +1078,23 @@
             }
           }
         },
-        "responses": { "200": { "description": "OK", "content": {} } }
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["cannot-save", "ended", "moved", "saved"] }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/signIn": {
@@ -1145,9 +1164,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "accountID": { "type": "string", "minLength": 1 },
                   "unsentFights": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
                 },
-                "required": ["unsentFights"],
+                "required": ["accountID", "unsentFights"],
                 "additionalProperties": false
               }
             }

@@ -1,9 +1,10 @@
 import { createDevice } from '../create-device';
 import type { DeviceStatus, PlayPorts } from '../types';
 import { createRunLoop } from './create-run-loop';
-import { createSaveReads, readOwned } from './create-save-reads';
+import { createSaveReads } from './create-save-reads';
 import { createVisibility } from './create-visibility';
 import { createWatch } from './create-watch';
+import { readOwned } from './read-owned';
 import type { Page } from './types';
 
 export interface DeviceHost {
@@ -29,7 +30,17 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
     }
   };
 
+  let isWriting = false;
+
   const publishStatus = (status: DeviceStatus) => {
+    const wasWriting = isWriting;
+
+    isWriting = !['other-tab-plays', 'signed-out', 'stopped'].includes(status.doing.kind);
+
+    if (isWriting && !wasWriting) {
+      visibility.markAgain();
+    }
+
     for (const watcher of watchers) {
       watcher.watch.publishStatus(status);
     }
@@ -80,6 +91,7 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
   const loop = createRunLoop({
     device,
     session: ports.session,
+    store: ports.store,
     wakeAll,
     onStop: () => {
       publishStatus(device.readStatus());
@@ -97,7 +109,7 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
       calls: {
         ...reads,
         watch: async function* watch(input, signal) {
-          if (!isOpen || signal?.aborted) {
+          if (!isOpen || signal?.aborted === true) {
             return;
           }
 

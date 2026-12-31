@@ -1,4 +1,5 @@
 import type { Json } from '@vers/canonical-json';
+import type { RevealedNode } from '@vers/rules';
 import type { SavedAvatar } from '../types';
 import type { SavedRules } from './read-saved-rules';
 import type { ShownAvatar } from './types';
@@ -10,7 +11,8 @@ export function buildShownAvatar(avatar: SavedAvatar, saved: SavedRules | null):
 }
 
 // a build needs no fact and no record
-const nothing = new Map<string, never>();
+const noFacts = new Map<string, RevealedNode>();
+const noRecords = new Map<string, Json>();
 
 // Only the rules know how a build comes from the core, and they say so by filling in a start.
 function pickBuild(avatar: SavedAvatar, saved: SavedRules): Json {
@@ -25,8 +27,8 @@ function pickBuild(avatar: SavedAvatar, saved: SavedRules): Json {
       avatarID: avatar.identity.avatarID,
       version: saved.number,
       stage: null,
-      facts: { read: (key) => nothing.get(key.id) },
-      records: { read: (key) => nothing.get(key.id) },
+      facts: { read: (key) => noFacts.get(key.id) },
+      records: { read: (key) => noRecords.get(key.id) },
     },
     core,
     {

@@ -2,17 +2,22 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { createHostScenario } from '../test-utils/create-host-scenario';
 import { waitForDoing, waitForItem } from '../test-utils/wait-for-item';
 import { createDeviceHost } from './create-device-host';
+import type { DeviceHost } from './create-device-host';
 
 function setupTest() {
   const controller = new AbortController();
 
-  onTestFinished(() => {
-    controller.abort();
-  });
-
   return {
     ...createHostScenario(),
-    signal: controller.signal,
+    run: (host: DeviceHost) => {
+      const running = host.run(controller.signal);
+
+      onTestFinished(async () => {
+        controller.abort();
+
+        await running;
+      });
+    },
     start: {
       avatarID: 'a',
       run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
@@ -30,7 +35,7 @@ test('it shows a page its stage and the hits of the fight that it plays', async 
   const page = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(items, 'idle');
 
@@ -53,7 +58,7 @@ test('it shows a page its stage and the hits of the fight that it plays', async 
   });
 });
 
-test('it shows the killing blow of a fight that ends', async () => {
+test('it shows the killing blow once the end of the fight is saved, and then the change', async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -62,7 +67,7 @@ test('it shows the killing blow of a fight that ends', async () => {
   const page = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(items, 'idle');
 
@@ -72,8 +77,22 @@ test('it shows the killing blow of a fight that ends', async () => {
   ctx.advance(5000 + 2600);
 
   const last = await waitForItem(items, (item) => item.kind === 'frame' && item.hits.length > 0);
+  const avatar = await page.calls.readAvatar({ avatarID: 'a' });
+  const next = await waitForItem(items, (item) => item.kind !== 'status');
 
-  expect(last).toMatchObject({ stageID: '0_0:0:0', frame: { atMs: 2501 } });
+  expect({ last, openStage: avatar?.play.openStage, next }).toStrictEqual({
+    last: {
+      kind: 'frame',
+      stageID: '0_0:0:0',
+      frame: expect.objectContaining({ atMs: 2501 }),
+      hits: [
+        { by: 'group-1-enemy-0', to: 'avatar-0', lostMilli: 10_000 },
+        { by: 'avatar-0', to: 'group-1-enemy-0', lostMilli: 15_000 },
+      ],
+    },
+    openStage: null,
+    next: { kind: 'changed' },
+  });
 });
 
 test('it reads the avatar, its level, its build and its map from the save alone', async () => {
@@ -141,7 +160,7 @@ test("it shows nothing of another account's save", async () => {
     listed: [],
     avatar: null,
     map: [],
-    unsent: { fights: 0, playedMs: 0 },
+    unsent: { accountID: 'other', fights: 0, playedMs: 0 },
   });
 });
 
@@ -154,7 +173,7 @@ test('it starts an absence only when the last page hides, and ends it when one i
   const first = host.openPage();
   const second = host.openPage();
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(first.calls.watch({ avatarID: 'a' }), 'idle');
 
@@ -191,7 +210,7 @@ test('it counts a page whose port closed as hidden, and ends its watch', async (
   const other = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(items, 'idle');
 
@@ -219,7 +238,7 @@ test('it sends a hidden page no frame, and plays on', async () => {
   const items = page.calls.watch({ avatarID: 'a' });
   const others = host.openPage().calls.watch({ avatarID: 'a' });
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(items, 'idle');
 
@@ -246,7 +265,7 @@ test('it plays again after a sign-in, with no restart of the program', async () 
   const host = createDeviceHost(ctx.ports);
   const calls = host.openPage().calls;
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   const before = await calls.signIn();
   const signedOut = await calls.startStage(ctx.start);
@@ -264,6 +283,147 @@ test('it plays again after a sign-in, with no restart of the program', async () 
   });
 });
 
+test('it takes the account once when a player signs in with nothing saved', async () => {
+  const ctx = setupTest();
+  let takes = 0;
+
+  ctx.signInAs(null);
+
+  const host = createDeviceHost({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      takeDevice: (input) => {
+        takes += 1;
+
+        return takes === 1
+          ? ctx.ports.game.takeDevice(input)
+          : Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+  });
+
+  const calls = host.openPage().calls;
+
+  ctx.run(host);
+
+  await calls.signIn();
+
+  ctx.signInAs('owner');
+
+  const answer = await calls.signIn();
+
+  expect({ answer, takes }).toStrictEqual({ answer: { kind: 'signed-in' }, takes: 1 });
+});
+
+test("it signs nobody out for a yes that was about another account's play", async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createDeviceHost(ctx.ports);
+  const calls = host.openPage().calls;
+
+  ctx.run(host);
+
+  await waitForDoing(calls.watch({ avatarID: 'a' }), 'idle');
+
+  const answer = await calls.signOut({ accountID: 'other', unsentFights: 5 });
+  const listed = await calls.listAvatars();
+
+  expect({ answer, listed: listed.length }).toStrictEqual({
+    answer: { kind: 'signed-in-since' },
+    listed: 1,
+  });
+});
+
+test('it says that it cannot save while the disk is full, and plays once there is room', async () => {
+  const ctx = setupTest();
+  const faults: Array<string> = [];
+  let isFull = true;
+
+  await ctx.seed();
+
+  const host = createDeviceHost({
+    ...ctx.ports,
+    faults: {
+      recordFault: (fault) => {
+        faults.push(fault.kind);
+      },
+    },
+    store: ctx.openStore(() => isFull),
+  });
+
+  const calls = host.openPage().calls;
+  const items = calls.watch({ avatarID: 'a' });
+
+  ctx.run(host);
+
+  const stopped = await waitForDoing(items, 'stopped');
+  const refused = await calls.startStage(ctx.start);
+
+  isFull = false;
+
+  await waitForDoing(items, 'idle');
+
+  const written = await calls.startStage(ctx.start);
+
+  expect({ stopped, refused, written, faults }).toStrictEqual({
+    stopped: {
+      kind: 'status',
+      status: { mustSignIn: false, doing: { kind: 'stopped', reason: 'cannot-save' } },
+    },
+    refused: { kind: 'stopped', reason: 'cannot-save' },
+    written: { kind: 'written' },
+
+    // one for opening the save, however often it tries, and one for the tap
+    faults: ['cannot-save', 'cannot-save'],
+  });
+});
+
+test('it starts the absence of a page that hid while another tab played', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const freed = Promise.withResolvers<void>();
+
+  const writer = {
+    runAsWriter: async (_signal: AbortSignal, run: () => Promise<void>, onWait: () => void) => {
+      onWait();
+
+      await freed.promise;
+      await run();
+    },
+  };
+
+  const host = createDeviceHost({ ...ctx.ports, writer });
+  const calls = host.openPage().calls;
+  const items = calls.watch({ avatarID: 'a' });
+
+  ctx.run(host);
+
+  await waitForDoing(items, 'other-tab-plays');
+
+  await calls.setVisible({ visible: true });
+  await calls.setVisible({ visible: false });
+
+  const ignored = await calls.setAfterDefeat({ afterDefeat: 'retry' });
+
+  freed.resolve();
+
+  await waitForDoing(items, 'idle');
+
+  await calls.setVisible({ visible: false });
+
+  const absence = await ctx.readAbsence();
+
+  expect({ ignored, cutoffMs: absence?.cutoffMs }).toStrictEqual({
+    ignored: { kind: 'moved' },
+    cutoffMs: null,
+  });
+});
+
 test('it leaves the play of an account that another one replaced', async () => {
   const ctx = setupTest();
 
@@ -272,7 +432,7 @@ test('it leaves the play of an account that another one replaced', async () => {
   const host = createDeviceHost(ctx.ports);
   const calls = host.openPage().calls;
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(calls.watch({ avatarID: 'a' }), 'idle');
 
@@ -307,7 +467,7 @@ test('it reads the save and refuses each tap while another tab plays', async () 
   const calls = host.openPage().calls;
   const items = calls.watch({ avatarID: 'a' });
 
-  host.run(ctx.signal);
+  ctx.run(host);
 
   await waitForDoing(items, 'other-tab-plays');
 

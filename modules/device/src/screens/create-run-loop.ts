@@ -1,8 +1,9 @@
-import type { Device, PlayPorts } from '../types';
+import type { Device, DeviceStatus, PlayPorts } from '../types';
 
 interface RunLoopParts {
-  readonly device: Pick<Device, 'run' | 'signIn'>;
+  readonly device: Pick<Device, 'readStatus' | 'run' | 'signIn'>;
   readonly session: PlayPorts['session'];
+  readonly store: Pick<PlayPorts['store'], 'readAccount'>;
   readonly wakeAll: () => void;
   readonly onStop: () => void;
 }
@@ -34,6 +35,8 @@ export function createRunLoop(parts: RunLoopParts) {
       return second;
     }
 
+    const saved = await parts.store.readAccount(session.accountID);
+
     next ??= Promise.withResolvers();
 
     const asked = next.promise;
@@ -43,7 +46,10 @@ export function createRunLoop(parts: RunLoopParts) {
 
     await asked;
 
-    return parts.device.signIn();
+    // the run signs in by itself when nothing of the account is saved, and once is enough
+    return !saved || saved.isLeaving
+      ? buildSignInAnswer(parts.device.readStatus())
+      : parts.device.signIn();
   };
 
   const run = async (signal: AbortSignal) => {
@@ -79,6 +85,20 @@ export function createRunLoop(parts: RunLoopParts) {
   };
 }
 
-function isSignedOut(answer: Awaited<ReturnType<Device['signIn']>>) {
+type SignInAnswer = Awaited<ReturnType<Device['signIn']>>;
+
+function isSignedOut(answer: SignInAnswer) {
   return answer.kind === 'stopped' && answer.reason === 'signed-out';
+}
+
+function buildSignInAnswer(status: DeviceStatus): SignInAnswer {
+  const doing = status.doing;
+
+  if (doing.kind === 'signed-out' || doing.kind === 'other-tab-plays') {
+    return { kind: 'stopped', reason: doing.kind };
+  }
+
+  return doing.kind === 'stopped' && doing.reason !== 'step-differs'
+    ? { kind: 'stopped', reason: doing.reason }
+    : { kind: 'signed-in' };
 }

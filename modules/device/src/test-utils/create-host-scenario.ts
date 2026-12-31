@@ -1,6 +1,7 @@
 import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
-import { createMemoryPlayStore } from '../create-memory-play-store';
+import { createMemoryStorage } from '../store/create-memory-storage';
+import { createPlayStore } from '../store/create-play-store';
 import type { PlayPorts } from '../types';
 
 type HostPorts = Omit<PlayPorts, 'screens'>;
@@ -8,7 +9,8 @@ type HostPorts = Omit<PlayPorts, 'screens'>;
 // The ports of a device that has avatar `a` of the account `owner` saved, and a game that answers
 // a sign-in and nothing else.
 export function createHostScenario() {
-  const store = createMemoryPlayStore();
+  const storage = createMemoryStorage();
+  const store = createPlayStore(storage);
   let time = 1_000_000;
   let accountID: string | null = 'owner';
 
@@ -148,6 +150,14 @@ export function createHostScenario() {
 
   return {
     ports,
+
+    // the same save on a disk that is full for as long as isFull says so
+    openStore: (isFull: () => boolean) =>
+      createPlayStore({
+        read: storage.read,
+        change: (step, canCommit) =>
+          isFull() ? Promise.reject(new Error('disk full')) : storage.change(step, canCommit),
+      }),
     seed,
     signInAs: (id: string | null) => {
       accountID = id;

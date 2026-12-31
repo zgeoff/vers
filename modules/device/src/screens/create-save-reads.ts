@@ -1,6 +1,7 @@
 import type { PlayPorts, SavedAvatar } from '../types';
 import { buildShownAvatar } from './build-shown-avatar';
 import { buildShownNodes } from './build-shown-nodes';
+import { readOwned } from './read-owned';
 import { readSavedRules } from './read-saved-rules';
 import type { ListedAvatar, PageCalls } from './types';
 
@@ -70,18 +71,15 @@ export function createSaveReads(ports: SavePorts): SaveReads {
     readUnsent: async () => {
       const session = await ports.session.readSession();
 
-      return session
-        ? ports.store.readUnsentSummary(session.accountID)
-        : { fights: 0, playedMs: 0 };
+      if (!session) {
+        return { accountID: null, fights: 0, playedMs: 0 };
+      }
+
+      const unsent = await ports.store.readUnsentSummary(session.accountID);
+
+      return { accountID: session.accountID, ...unsent };
     },
   };
-}
-
-export async function readOwned(ports: Pick<SavePorts, 'session' | 'store'>, avatarID: string) {
-  const session = await ports.session.readSession();
-  const avatar = await ports.store.readAvatar(avatarID);
-
-  return avatar && avatar.identity.accountID === session?.accountID ? avatar : null;
 }
 
 async function readListed(ports: SavePorts, avatar: SavedAvatar): Promise<ListedAvatar> {
