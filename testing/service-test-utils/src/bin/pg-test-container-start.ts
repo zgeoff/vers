@@ -3,7 +3,8 @@ import {
   isTestContainerReachable,
   resolveTestDBTarget,
 } from '@vers/db/test-support';
-import { createPostgresContainer, getContainerConnectionURI } from '@vers/service-test-utils';
+import { createPostgresContainer } from '../create-postgres-container';
+import { getContainerConnectionURI } from '../get-container-connection-uri';
 
 const target = resolveTestDBTarget();
 

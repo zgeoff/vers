@@ -1,6 +1,5 @@
 import { submitWithYes } from '@vers/feature';
-import type { CallingAvatar, PayAnswer } from '@vers/feature';
-import type { FeatureLedger } from '@vers/ledger';
+import type { CallingAvatar, FeatureLedger, PayAnswer } from '@vers/feature';
 import type { Ask, AvatarID, Consent, ItemID, Party } from '@vers/ledger-contract';
 import { z } from 'zod';
 

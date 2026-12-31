@@ -17,6 +17,7 @@
     "@vers/replay-contract": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/service-http": "workspace:*",
+    "@vers/telemetry-otel": "workspace:*",
     "tiny-invariant": "catalog:"
   },
   "devDependencies": {

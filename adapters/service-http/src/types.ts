@@ -28,6 +28,11 @@ export interface Boot {
   readonly settings: Settings;
 }
 
+export type StartTelemetry = (
+  service: Settings['service'],
+  addStop: (stop: () => Promise<void>) => void,
+) => Promise<void>;
+
 export interface Listening extends RunningService {
   readonly url: URL;
 }

@@ -1,12 +1,10 @@
-import { flushErrorReports, startErrorReporting } from '@vers/telemetry-otel';
-import { configureLogging } from '@vers/telemetry-otel/logging';
-import { startMetricsExport, startTraceExport } from '@vers/telemetry-otel/otel';
 import { readSettings } from './read-settings';
-import type { Boot, Listening, Settings } from './types';
+import type { Boot, Listening, Settings, StartTelemetry } from './types';
 
 export async function runService(
   service: Settings['service'],
   start: (boot: Boot) => Promise<Listening>,
+  startTelemetry: StartTelemetry,
 ) {
   const result = readSettings(service, process.env);
 
@@ -40,23 +38,9 @@ export async function runService(
   };
 
   try {
-    configureLogging({ category: service, level: 'info', format: 'json' });
-
-    if (service !== 'replay') {
-      await startErrorReporting(process.env['SENTRY_DSN']);
-
-      cleanup.push(async () => {
-        await flushErrorReports();
-      });
-
-      if (process.env['OTEL_EXPORTER_OTLP_ENDPOINT'] !== undefined) {
-        cleanup.push(startTraceExport({ serviceName: service }).stop);
-
-        const metrics = startMetricsExport({ serviceName: service });
-
-        cleanup.push(metrics.stop);
-      }
-    }
+    await startTelemetry(service, (dispose) => {
+      cleanup.push(dispose);
+    });
 
     const running = await start({
       settings: result.settings,

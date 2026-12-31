@@ -12,7 +12,8 @@
     "@vers/keys-contract": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rolls": "workspace:*",
-    "@vers/service-http": "workspace:*"
+    "@vers/service-http": "workspace:*",
+    "@vers/telemetry-otel": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

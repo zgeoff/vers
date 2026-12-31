@@ -11,7 +11,7 @@ export async function createTestAccounts(config: CreateTestAccountsConfig = {}) 
   const engine = openBunEngine(config.path ?? ':memory:');
 
   const service = await createAccountsService({
-    engine,
+    openEngine: () => engine,
     ...(config.clock !== undefined && { clock: config.clock }),
   });
 

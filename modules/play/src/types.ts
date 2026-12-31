@@ -23,6 +23,8 @@ import type {
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
 
+export type { AvatarLedger, FeatureLedger, GearRow } from '@vers/ledger';
+
 export type ChainLink =
   | { readonly kind: 'entry'; readonly entry: Entry }
   | { readonly kind: 'step'; readonly step: Step };

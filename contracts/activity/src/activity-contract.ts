@@ -1,6 +1,6 @@
 import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
-import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
+import { REVEAL_VIEWPORT_CELL_CAP, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import * as z from 'zod';
 import { ActivityDataSchema } from './activity-data-schema';
 import { ActivityFailureActionSchema } from './activity-failure-action-schema';
@@ -20,7 +20,6 @@ import { MAX_REVEAL_BATCH_NODES } from './max-reveal-batch-nodes';
 import { OfflineActivityStartSubmissionSchema } from './offline-activity-start-submission-schema';
 import { QAAccountNameInvalidReasonSchema } from './qa-account-name-invalid-reason-schema';
 import { QAAccountSchema } from './qa-account-schema';
-import { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';
 import { RewardItemAffixSchema } from './reward-item-affix-schema';
 import { ScopeIdentifierSchema } from './scope-identifier-schema';
 

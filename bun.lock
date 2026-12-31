@@ -93,8 +93,6 @@
       "dependencies": {
         "@opentelemetry/api": "catalog:",
         "@vers/sqlite": "workspace:*",
-        "@vers/sqlite-bun": "workspace:*",
-        "@vers/telemetry-otel": "workspace:*",
         "@zgeoff/std": "catalog:",
         "ts-pattern": "catalog:",
         "zod": "catalog:",
@@ -103,6 +101,7 @@
         "@opentelemetry/sdk-metrics": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "tiny-invariant": "catalog:",
@@ -189,7 +188,6 @@
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/sqlite": "workspace:*",
-        "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
         "@zgeoff/std": "catalog:",
         "zod": "catalog:",
@@ -1274,7 +1272,6 @@
         "@opentelemetry/api": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
-        "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/report": "workspace:*",
@@ -1343,7 +1340,6 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@types/three": "catalog:",
-        "@vers/contract-activity": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "happy-dom": "catalog:",
@@ -1402,7 +1398,6 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/keys": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
@@ -1477,7 +1472,6 @@
       "name": "@vers/shop",
       "dependencies": {
         "@vers/feature": "workspace:*",
-        "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/shop-contract": "workspace:*",
         "zod": "catalog:",
@@ -1606,6 +1600,7 @@
         "@vers/service-utils": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
         "@zgeoff/std": "catalog:",
         "jose": "catalog:",
         "tiny-invariant": "catalog:",
@@ -1712,6 +1707,7 @@
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1733,6 +1729,7 @@
         "@vers/sqlite": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
         "@vers/stats": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1752,6 +1749,7 @@
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
         "@vers/service-http": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1794,6 +1792,7 @@
         "@vers/replay-contract": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/service-http": "workspace:*",
+        "@vers/telemetry-otel": "workspace:*",
         "tiny-invariant": "catalog:",
       },
       "devDependencies": {

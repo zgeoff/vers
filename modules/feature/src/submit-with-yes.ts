@@ -1,5 +1,5 @@
-import type { FeatureLedger } from '@vers/ledger';
 import type { Ask, Consent } from '@vers/ledger-contract';
+import type { FeatureLedger } from '@vers/play/contract';
 import type { PayAnswer } from './types';
 
 export async function submitWithYes(

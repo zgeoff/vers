@@ -32,6 +32,7 @@ export { getHexDistance } from './get-hex-distance';
 export { isEdgeOwner } from './is-edge-owner';
 export { isNodeRevealed } from './is-node-revealed';
 export { isNodeSelectable } from './is-node-selectable';
+export { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';
 export { toCellCoord } from './to-cell-coord';
 export { toChunkCoord } from './to-chunk-coord';
 export { toHexPosition } from './to-hex-position';

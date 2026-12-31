@@ -1,6 +1,4 @@
 import { dirname } from 'node:path';
-import type { FileShape } from '@vers/sqlite';
-import { startMetricsExport } from '@vers/telemetry-otel/otel';
 import { systemClock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
 import { leaveRoot } from './leave-root';
@@ -10,9 +8,16 @@ import { restoreFile } from './restore/restore-file';
 import { startServerFile } from './start-server-file';
 import type { ServerFile } from './types';
 
-interface ServerFileOptions {
-  readonly shape: FileShape;
-  readonly waitMs: number;
+interface MetricsExportOptions {
+  readonly serviceName: string;
+}
+
+interface MetricsExport {
+  readonly stop: () => Promise<void>;
+}
+
+interface ServerFileOptions extends Pick<ServerFile, 'openEngine' | 'shape' | 'waitMs'> {
+  readonly startMetricsExport: (options: MetricsExportOptions) => MetricsExport;
 }
 
 // The program `server-file`, which each service that holds a file ships beside itself.
@@ -30,7 +35,9 @@ export async function runServerFile(options: ServerFileOptions): Promise<void> {
   leaveRoot(dirname(settings.path));
 
   const file: ServerFile = {
-    ...options,
+    shape: options.shape,
+    openEngine: options.openEngine,
+    waitMs: options.waitMs,
     path: settings.path,
     litestream: { binary: 'litestream', config: '/etc/litestream.yml', env: process.env },
     clock: systemClock,
@@ -44,11 +51,14 @@ export async function runServerFile(options: ServerFileOptions): Promise<void> {
 
       return restored.kind === 'restored' ? 0 : 1;
     })
-    .with({ kind: 'start' }, () => runStart(file))
+    .with({ kind: 'start' }, () => runStart(file, options.startMetricsExport))
     .exhaustive();
 }
 
-async function runStart(file: ServerFile): Promise<number> {
+async function runStart(
+  file: ServerFile,
+  startMetricsExport: ServerFileOptions['startMetricsExport'],
+): Promise<number> {
   const stop = new AbortController();
 
   const handleStop = () => {

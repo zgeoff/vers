@@ -13,7 +13,6 @@
     "@orpc/server": "catalog:",
     "@vers/caller": "workspace:*",
     "@vers/sqlite": "workspace:*",
-    "@vers/telemetry-otel": "workspace:*",
     "@vers/trace": "workspace:*",
     "@zgeoff/std": "catalog:",
     "zod": "catalog:"
