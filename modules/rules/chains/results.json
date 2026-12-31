@@ -1,8 +1,8 @@
 {
-  "playFormat": 5,
+  "playFormat": 6,
   "results": {
     "shape": 3,
-    "lowestAppNumber": 3,
+    "lowestAppNumber": 4,
     "chains": [
       {
         "input": {
