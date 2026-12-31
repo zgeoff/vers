@@ -3,8 +3,11 @@
     "JWT_SIGNING_RETIRED_PUBKEY",
     "LOG_LEVEL",
     "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "PLAYER_TOKEN_SIGNING_KEY",
     "PORT",
-    "SENTRY_DSN"
+    "PUBLIC_KEYS",
+    "SENTRY_DSN",
+    "YES_SIGNING_KEY"
   ],
   "required": [
     "API_IDENTIFIER",

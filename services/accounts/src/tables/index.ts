@@ -1,11 +1,13 @@
 import type { FileShape } from '@vers/sqlite';
 import { createAccounts } from './create-accounts';
+import { createAppCodes } from './create-app-codes';
 
 export const accountsShape = {
   name: 'accounts.db',
   applicationID: 0x76670002,
-  migrations: [createAccounts],
+  migrations: [createAccounts, createAppCodes],
   onRestore: (all) => {
+    all('DELETE FROM accounts_app_codes', []);
     all('DELETE FROM accounts_step_up_grants', []);
     all('DELETE FROM accounts_pending_transactions', []);
     all('DELETE FROM accounts_sessions', []);

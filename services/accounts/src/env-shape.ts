@@ -1,3 +1,4 @@
+import { publicKeysSchema } from '@vers/caller/public-keys';
 import * as z from 'zod';
 
 export const envShape = {
@@ -11,5 +12,16 @@ export const envShape = {
     .describe(
       'SPKI public key of the previous signing key, published through the rotation overlap so tokens minted before the rotation still verify',
     ),
+  PLAYER_TOKEN_SIGNING_KEY: z
+    .string()
+    .optional()
+    .describe('Ed25519 PKCS8 private key that player tokens for the new game are signed with'),
+  PUBLIC_KEYS: publicKeysSchema
+    .optional()
+    .describe('JSON lists of the Ed25519 public keys of the services that may call this one'),
   RESEND_API_KEY: z.string().describe('Resend API key the delivery jobs authenticate with'),
+  YES_SIGNING_KEY: z
+    .string()
+    .optional()
+    .describe("Ed25519 PKCS8 private key that a player's yes is signed with, and nothing else"),
 };

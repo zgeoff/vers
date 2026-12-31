@@ -2,6 +2,7 @@ import { verifyTOTP } from '@epic-web/totp';
 import type { VerificationData, VerificationType } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
 import { queries } from '../../tables/queries';
+import { recordWrongCode } from '../metrics/record-wrong-code';
 import type { EmptyErrorPayload } from '../types';
 import { toVerificationData } from './to-verification-data';
 
@@ -33,6 +34,7 @@ export async function verifyCode(
   );
 
   if (row === undefined) {
+    recordWrongCode();
     throw opts.errors.INVALID_CODE({ data: {} });
   }
 
@@ -54,6 +56,7 @@ export async function verifyCode(
   });
 
   if (result === null) {
+    recordWrongCode();
     throw opts.errors.INVALID_CODE({ data: {} });
   }
 

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./public-keys": "./src/public-keys/index.ts",
     "./service-client": "./src/service-client/index.ts"
   },
   "scripts": {
