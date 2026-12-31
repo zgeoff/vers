@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Linux hands out ports from 32768 up to outgoing connections, so a server's fixed port sits below
+// Linux hands out ports from 32768 up to outgoing connections
 const baseURL = 'http://127.0.0.1:23167';
 const executablePath = process.env['CHROMIUM_PATH'];
 
