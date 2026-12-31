@@ -29,6 +29,10 @@ export function findGuardFault(guard: Guard, runs: Runs): string | null {
     return 'the test failed with the guard out, but not at an assertion';
   }
 
+  if (countTests(patched, 'skip') !== 0 || countTests(patched, 'errors?') !== 0) {
+    return 'more than the test went wrong with the guard out';
+  }
+
   if (!failure.line.includes(guard.assertion)) {
     return `another line failed with the guard out: ${failure.line.trim()}`;
   }
@@ -41,7 +45,7 @@ export function findGuardFault(guard: Guard, runs: Runs): string | null {
   return null;
 }
 
-function countTests(run: TestRun, outcome: 'fail' | 'pass' | 'skip') {
+function countTests(run: TestRun, outcome: 'errors?' | 'fail' | 'pass' | 'skip') {
   const summary = new RegExp(String.raw`^\s*(?<count>\d+) ${outcome}$`, 'mu').exec(run.output);
 
   return Number(summary?.groups?.['count'] ?? 0);

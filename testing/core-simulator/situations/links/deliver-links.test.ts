@@ -35,12 +35,13 @@ test.each([
     },
   },
   {
-    name: 'an opening that comes after itself',
+    name: 'an opening that comes after its own close',
     stored: 5,
     build: (links: ReadonlyArray<ChainLink>) => {
-      const entry = pickEntry(links, 5);
+      const previousID = pickEntry(links, 9).id;
+      const entry = buildEntry({ ...pickEntry(links, 5), previousID });
 
-      return [{ kind: 'entry' as const, entry: { ...entry, previousID: entry.id } }];
+      return [{ kind: 'entry' as const, entry }];
     },
   },
   {

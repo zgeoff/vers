@@ -28,7 +28,9 @@ test('it pays no later fight while the check of the first one is blocked', async
       },
     },
     async (world, device) => {
-      const links = await playOffline(world, device, ['fight', 'leave', 'fight']);
+      const links = await playOffline(world, device, ['fight', 'leave', 'fight'], {
+        nodeIDs: ['0_0', '1_0', '0_1'],
+      });
 
       const entries = links.flatMap((link) => (link.kind === 'entry' ? [link.entry.id] : []));
 
@@ -177,12 +179,16 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
 
       expect(pending.lastStoredID).toBe(tip);
       expect(pending.news.settledID).toBe(pickEntry(links, 0).id);
-      expect(answers.goods).toStrictEqual([before, after]);
 
-      expect(answers.rewards).toStrictEqual([
-        [],
-        [{ entryID: tip, xp: 45, items: expect.any(Array), counts: expect.any(Array) }],
-      ]);
+      expect(answers).toStrictEqual({
+        goods: [before, after],
+        rewards: [
+          [],
+          [{ entryID: tip, xp: 45, items: expect.any(Array), counts: expect.any(Array) }],
+        ],
+        rewardsAfterGoods: answers.rewards.at(-1),
+        goodsAfterRewards: after,
+      });
 
       expect(settled.news.settledID).toBe(tip);
       expect(settled.core).toStrictEqual(pending.core);

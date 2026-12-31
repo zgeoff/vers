@@ -174,18 +174,18 @@ test('it answers every call when two avatars deliver, settle and read at once', 
       await device.chooseAvatar(secondID);
 
       // leaving stops the repeat, so the device can change avatar
-      const second = await playOffline(world, device, ['fight', 'leave'], secondID);
+      const second = await playOffline(world, device, ['fight', 'leave'], { avatarID: secondID });
 
       await device.chooseAvatar(world.id);
 
       const links = await playOffline(world, device, ['fight', 'fight']);
 
-      // both avatars have a check in flight while the rest of their play arrives
       await deliverLinks(world, links.slice(0, 1));
       await deliverLinks(world, second.slice(0, 1), null, secondID);
       await until(() => checked.length === 2);
 
-      const calls = Promise.all([
+      // each call answers while both avatars have a check in flight
+      const [first, other, again, part] = await Promise.all([
         deliverLinks(world, links),
         deliverLinks(world, second, null, secondID),
         deliverLinks(world, links),
@@ -196,9 +196,9 @@ test('it answers every call when two avatars deliver, settle and read at once', 
         world.read(),
       ]);
 
-      gate.resolve();
+      const early = world.settlements.length;
 
-      const [first, other, again, part] = await calls;
+      gate.resolve();
 
       await until(() => world.settlements.length === 8);
 
@@ -213,6 +213,7 @@ test('it answers every call when two avatars deliver, settle and read at once', 
         'landed',
       ]);
 
+      expect(early).toBe(0);
       expect(checked.slice(0, 2)).toStrictEqual([pickEntry(links, 0).id, pickEntry(second, 0).id]);
 
       // each avatar's play settles in its own order

@@ -61,7 +61,7 @@ test("it pays one avatar while another's check crashes, and tries the crashed on
 
       await device.chooseAvatar(secondID);
 
-      const crashing = await playOffline(world, device, ['leave'], secondID);
+      const crashing = await playOffline(world, device, ['leave'], { avatarID: secondID });
 
       world.connect(true);
 
@@ -119,7 +119,7 @@ test('it pays one avatar while the check of another hangs, and gives up on it at
 
       await device.chooseAvatar(secondID);
 
-      const hanging = await playOffline(world, device, ['leave'], secondID);
+      const hanging = await playOffline(world, device, ['leave'], { avatarID: secondID });
 
       await deliverLinks(world, hanging, null, secondID);
       await until(() => checked.length === 1);

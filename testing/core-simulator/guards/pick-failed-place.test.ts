@@ -1,12 +1,16 @@
 import { expect, test } from 'bun:test';
 import { pickFailedPlace } from './pick-failed-place';
 
-test('it picks the first frame in the test file with its error, below a logged one and a helper', () => {
+test('it picks the error that the test file threw, after one that a service logged', () => {
   const output = `error: Invalid stored step
       at settle (/copy/settle.ts:20:3)
-error: condition timed out
-      at until (/copy/with-device.ts:83:17)
-      at async <anonymous> (/copy/situations/pay.test.ts:12:8)
+      at async <anonymous> (/copy/situations/pay.test.ts:9:8)
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 2
+
+      at <anonymous> (/copy/situations/pay.test.ts:12:8)
       at async withDevice (/copy/with-device.ts:49:11)
       at async <anonymous> (/copy/situations/pay.test.ts:4:1)
 `;
@@ -14,8 +18,17 @@ error: condition timed out
   expect(pickFailedPlace(output, 'situations/pay.test.ts')).toStrictEqual({
     path: '/copy/situations/pay.test.ts',
     line: 12,
-    error: 'error: condition timed out',
+    error: 'error: expect(received).toBe(expected)',
   });
+});
+
+test('it picks nothing from a matcher that failed in a helper', () => {
+  const output = `error: expect(received).toBe(expected)
+      at fight (/copy/with-device.ts:57:33)
+      at async <anonymous> (/copy/situations/pay.test.ts:12:8)
+`;
+
+  expect(pickFailedPlace(output, 'situations/pay.test.ts')).toBeNull();
 });
 
 test('it picks nothing from a build that failed', () => {

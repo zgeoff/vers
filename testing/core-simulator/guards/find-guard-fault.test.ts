@@ -17,6 +17,13 @@ test.each([
     fault: 'the assertion never ran with the guard out: AssertionError: false == true',
   },
   {
+    name: 'an error outside the test',
+    whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
+    patched: { exitCode: 1, output: ' 0 pass\n 1 fail\n 1 error\n' },
+    failure: { line: '  expect(paid).toBe(1);', error: 'error: expect(received).toBe(expected)' },
+    fault: 'more than the test went wrong with the guard out',
+  },
+  {
     name: 'a test that fails with the guard in place',
     whole: { exitCode: 1, output: ' 0 pass\n 1 fail\n' },
     patched: { exitCode: 1, output: ' 0 pass\n 1 fail\n' },

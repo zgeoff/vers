@@ -5,17 +5,28 @@ import { readSaved, required, start, until } from '../with-device';
 
 type Play = 'fight' | 'leave';
 
+interface PlayOptions {
+  readonly avatarID?: string;
+
+  // the node of each fight, the first node when it's missing
+  readonly nodeIDs?: ReadonlyArray<string>;
+}
+
 // Plays with no connection, and returns every link that the device has still to send.
 export async function playOffline(
   world: World,
   device: Device,
   plays: ReadonlyArray<Play>,
-  avatarID = world.id,
+  options: PlayOptions = {},
 ) {
+  const avatarID = options.avatarID ?? world.id;
+
   world.connect(false);
 
-  for (const play of plays) {
-    const started = await device.startStage({ ...start, avatarID });
+  for (const [index, play] of plays.entries()) {
+    const run = { ...start.run, nodeID: options.nodeIDs?.[index] ?? start.run.nodeID };
+
+    const started = await device.startStage({ ...start, run, avatarID });
 
     assert.equal(started.kind, 'written');
 
