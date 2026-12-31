@@ -21,27 +21,56 @@ export async function sendAll(
 
   const available = () => run.writer.current() && !run.signal.aborted && !expired;
 
-  const flush = async () => {
+  // Returns whether it played, and whether play stopped for lack of time. Null when it can't go on.
+  const playDue = async () => {
+    let hasPlayed = false;
+
     while (available()) {
       const result = await playThrough(cutoff, available);
 
       if (result.kind === 'written') {
+        hasPlayed = true;
         continue;
       }
 
+      const isShort = result.kind === 'refused' && result.reason === 'no-time-left';
+
       if (
-        result.kind !== 'idle' &&
-        !(
-          result.kind === 'refused' &&
-          (result.reason === 'no-avatar-chosen' || result.reason === 'no-time-left')
-        )
+        isShort ||
+        result.kind === 'idle' ||
+        (result.kind === 'refused' && result.reason === 'no-avatar-chosen')
       ) {
-        return false;
+        return { hasPlayed, isShort };
       }
 
-      break;
+      return null;
     }
 
+    return null;
+  };
+
+  const flush = async () => {
+    let due = await playDue();
+
+    while (due) {
+      const landed = await sendSaved();
+
+      if (!landed || !due.isShort) {
+        return landed;
+      }
+
+      // the game has the play now, so the account may cover more of what is due
+      due = await playDue();
+
+      if (due?.hasPlayed === false) {
+        return available();
+      }
+    }
+
+    return false;
+  };
+
+  const sendSaved = async () => {
     const targets = await run.writer.store.readAvatars(run.accountID);
 
     for (const target of targets) {

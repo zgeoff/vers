@@ -5,6 +5,7 @@ import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
 import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
+import { recordDelivery } from './delivery/record-delivery';
 import { revealNodes } from './delivery/reveal-nodes';
 import { createSignInNumber, openAvatar, readWriter, takeDevice } from './open-avatar';
 import { createSettlement } from './payment/create-settlement';
@@ -241,21 +242,19 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         return result;
       };
 
-      const first = await land(new Map());
+      let landed = await land(new Map());
 
-      if (first.missing === undefined) {
-        return first.reply;
+      if (landed.missing !== undefined) {
+        const key = await parts.keys.readNodeKey(avatarID, landed.missing);
+
+        if (key.kind === 'key') {
+          landed = await land(new Map([[landed.missing, key.key]]));
+        }
       }
 
-      const key = await parts.keys.readNodeKey(avatarID, first.missing);
+      recordDelivery(landed.reply.outcome);
 
-      if (key.kind !== 'key') {
-        return first.reply;
-      }
-
-      const retry = await land(new Map([[first.missing, key.key]]));
-
-      return retry.reply;
+      return landed.reply;
     },
     openAvatar: (player, input) =>
       owners.run(input.avatarID, (owner) =>

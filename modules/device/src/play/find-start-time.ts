@@ -19,7 +19,6 @@ interface Start {
 
 // Returns when the start's cost begins, or null when the account can't cover the fight to its end.
 export function findStartTime(covered: Covered, start: Start): number | null {
-  // a repeat that wakes late skips the time that the account doesn't cover
   const unusedMs = Math.max(0, countCovered(covered, start.nowMs) - start.usedMs);
   const fromMs = start.isRepeat ? Math.max(start.fromMs, start.nowMs - unusedMs) : start.fromMs;
   const isCovered = start.usedMs + start.lengthMs <= countCovered(covered, fromMs + start.lengthMs);

@@ -239,7 +239,9 @@ export function deliver(
         const missingMs = entry.playedMs - timeLeftMs;
 
         if (missingMs > 0) {
-          const retryAfterMs = Math.max(1000, Math.ceil(missingMs / writer.time_rate));
+          const untilFillsMs = Math.max(0, writer.time_left_at_ms - nowMs);
+          const fillMs = Math.ceil(missingMs / writer.time_rate);
+          const retryAfterMs = Math.max(1000, untilFillsMs + fillMs);
 
           return reply({ kind: 'wait', reason: 'not-enough-time', retryAfterMs });
         }

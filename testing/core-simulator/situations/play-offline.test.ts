@@ -124,7 +124,7 @@ test("it takes play from two avatars only up to their account's time, and the re
 
     await device.chooseAvatar(secondID);
 
-    const second = await playOffline(world, device, ['fight', 'leave'], secondID);
+    const second = await playOffline(world, device, ['fight', 'leave'], { avatarID: secondID });
 
     await device.chooseAvatar(world.id);
 
@@ -139,8 +139,10 @@ test("it takes play from two avatars only up to their account's time, and the re
       entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
     );
 
-    const first = await deliverLinks(world, long);
-    const early = await deliverLinks(world, claimed, null, secondID);
+    const [first, early] = await Promise.all([
+      deliverLinks(world, long),
+      deliverLinks(world, claimed, null, secondID),
+    ]);
 
     world.advance(30_000);
 
@@ -175,6 +177,12 @@ test('it plays one day of two days away, and the game takes all of it', async ()
 
     const sent = await device.sendAll();
     const landed = await world.read();
+    const again = await device.sendAll();
+    const same = await world.read();
+
+    const landedMs = world.deliveries
+      .flatMap((delivery) => delivery.input.links)
+      .reduce((sum, link) => sum + (link.kind === 'entry' ? link.entry.playedMs : 0), 0);
 
     // the last fight could run for 30 minutes after its cost of five seconds
     expect(away?.undeliveredMs).toBeWithin(84_595_000, 86_400_001);
@@ -182,7 +190,9 @@ test('it plays one day of two days away, and the game takes all of it', async ()
     expect(saved.play.plan?.repeats).toStrictEqual(start.run);
     expect(sent).toStrictEqual({ kind: 'sent' });
     expect(world.replies.map((reply) => reply.outcome.kind)).not.toContain('wait');
-    expect(landed.news.timeLeftMs).toBe(86_400_000 - required(away).undeliveredMs);
+    expect(landed.news.timeLeftMs).toBe(86_400_000 - landedMs);
+    expect(again).toStrictEqual({ kind: 'sent' });
+    expect(same).toStrictEqual(landed);
   });
 });
 

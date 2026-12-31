@@ -604,11 +604,18 @@ test('it lands an entry once the account has the time, and charges it once', () 
       ),
     );
 
+  // the clock goes back first, and the time fills again only once it has caught up
+  const back = send(-5000);
   const early = send(9999);
   const landed = send(10_000);
   const again = send(10_500);
 
-  expect([early, landed, again]).toMatchObject([
+  expect([back, early, landed, again]).toMatchObject([
+    {
+      lastStoredID: null,
+      outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: 15_000 },
+      news: { timeLeftMs: 60_000 },
+    },
     {
       lastStoredID: null,
       outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: 1000 },
