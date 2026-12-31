@@ -16,6 +16,11 @@ export function buildDeployArgs(
     `${DEPLOY_BOUNDS.waitTimeoutMinutes}m`,
   ];
 
+  // on a new app's first deploy, flyctl otherwise creates two machines
+  if (target.alwaysOn === true) {
+    args.push('--ha=false');
+  }
+
   if (image !== null) {
     args.push('--image', image);
   }

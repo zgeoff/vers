@@ -196,8 +196,8 @@ Repo scripts:
   you load says to. CI runs the rest.
 - `apps/bugsink` is Python. Its `test:adapter` script runs `pytest` under `uv`, outside the Bun
   graph.
-- The `bun run qa:*` scripts drive manual QA: a QA account, the verification inbox, a debug Chrome,
-  and a cold fleet. `docs/runbooks/qa.md` covers them.
+- Run manual QA with the `bun run qa:*` scripts, which drive a QA account, the verification inbox
+  and a debug Chrome. `docs/runbooks/qa.md` covers them.
 
 ## Error handling in legacy packages
 

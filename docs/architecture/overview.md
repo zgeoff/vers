@@ -29,13 +29,15 @@ session ([auth](./services/auth.md)).
 
 ## Topology
 
-Each domain service is its own Fly deployment, reachable only on the private mesh. An idle service
-scales to zero, except the session and activity services, which each keep one machine warm. The
-replay service runs off the request path: it carries no player traffic, and the activity service
-requests a wake each time an append leaves unverified work. Older engine builds stay replayable
-through per-version replay provider apps. The deploy CLI provisions one for each new engine build,
-and it keeps running an image for that build, so these apps can stay on an older SHA after a later
-release ([sim-version registry](./game/replay-verification.md#sim-version-registry)).
+Each domain service is its own Fly deployment, reachable only on the private mesh. The web app,
+Umami, Bugsink and the avatar, activity, keys and replay services each keep one machine running, and
+Fly never stops it. The session service keeps at least one machine running, and the user,
+verification and email services scale to zero when idle. The replay service runs off the request
+path: it carries no player traffic, and the activity service requests a wake each time an append
+leaves unverified work. Older engine builds stay replayable through per-version replay provider
+apps. The deploy CLI provisions one for each new engine build, and it keeps running an image for
+that build, so these apps can stay on an older SHA after a later release
+([sim-version registry](./game/replay-verification.md#sim-version-registry)).
 
 Each server image that CI builds comes from a repo Dockerfile. The external accounts and settings
 around the fleet, such as Neon, Axiom and the GitHub repo, live in the `infra/` Pulumi program,
@@ -108,7 +110,7 @@ react-three-fiber, in `@vers/game-client`.
 - **Providers** — each concern runs on one provider behind a vendor-neutral interface.
 - **Manual QA** — a QA pass drives production at `https://versidle.com` with an account under
   `qa.versidle.com`, a debug Chrome, and the `bun run qa:*` scripts that seed accounts, read
-  verification email, log worker traffic, and send the fleet cold ([manual QA](../runbooks/qa.md)).
+  verification email, and log worker traffic ([manual QA](../runbooks/qa.md)).
 - **Load runs** — a local compose stack of images built from the production Dockerfiles takes typed
   player clients through steady play, synchronized offline returns, and a dependency outage, and
   reports settlement age and resource use per scenario ([load runs](../runbooks/load.md)).

@@ -48,10 +48,9 @@ interface RelayInit {
   readonly method: 'POST';
 }
 
-// generous enough to cover the upstream's full cold-start chain — Fly machine wake, app boot, and
-// the database compute resuming — which a first beacon after an idle period pays all at once;
-// dropping that beacon undercounts landings, the funnel's first step
-const UPSTREAM_DEADLINE_MS = 15_000;
+// covers Neon resuming its database compute, which takes up to 5s and holds the first beacon after
+// an idle period; dropping that beacon undercounts landings, the funnel's first step
+const UPSTREAM_DEADLINE_MS = 10_000;
 
 async function sendUpstream(target: URL, init?: RelayInit): Promise<Response> {
   let response: Response;

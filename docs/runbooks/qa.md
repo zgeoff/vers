@@ -2,7 +2,7 @@
 
 Run a manual pass to reproduce a player flow in a browser or investigate a bug that occurs only in
 production. For a production pass, use a QA account on `https://versidle.com`. Get the repo owner's
-approval before you seed, reset, or delete a production QA account or cool the production fleet.
+approval before you seed, reset, or delete a production QA account.
 
 ## Run a pass
 
@@ -17,10 +17,9 @@ approval before you seed, reset, or delete a production QA account or cool the p
    [request identity](../architecture/services/auth.md#qa-seeding-route).
 3. On Linux, run `bun run qa:chrome start`. To take every tab and worker offline together,
    [start with `--netns`](#cut-the-whole-browsers-network).
-4. To capture worker traffic, start `qa:capture` before you run the flow. For a cold-start pass,
-   [wait for the fleet to go cold](#test-a-cold-start) before opening the site. Use `qa:cdp new`
-   without `--context` for a clean sign-up or sign-in. Reuse the returned context ID when a second
-   tab needs the same session.
+4. To capture worker traffic, start `qa:capture` before you run the flow. Use `qa:cdp new` without
+   `--context` for a clean sign-up or sign-in. Reuse the returned context ID when a second tab needs
+   the same session.
 5. Run the flow. If the flow sends email, use `qa:inbox wait` with a Resend key that can read
    received mail. If the wait times out, look up the address with `qa:inbox list` before resending
    the email. If the worker stops responding after a reload, see
@@ -79,14 +78,3 @@ Install Chromium, `pasta`, `unshare`, `nsenter` and `ip`. For IPv6 routes, also 
 6. If restoring still fails, save the evidence before you stop Chromium because stopping Chromium
    closes the test tabs and removes the namespace. Run `bun run qa:chrome stop` and start a fresh
    browser for the next pass.
-
-## Test a cold start
-
-Use `qa:cold` to test the first request to a cold production fleet.
-
-1. Finish any seeding and close existing test tabs before checking whether the fleet is idle.
-2. Get the repo owner's approval before you run `bun run qa:cold --wait` because the command can
-   stop or suspend production machines. Open the game only after the command succeeds. If traffic
-   blocks the command, postpone the pass. If the command fails after changing some machines, check
-   the fleet state before retrying through the same traffic guard.
-3. Send the request you want to test before you send any other request to the public site.

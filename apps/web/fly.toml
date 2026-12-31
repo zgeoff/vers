@@ -8,10 +8,8 @@ primary_region = 'syd'
 [http_service]
 internal_port = 3000
 force_https = true
-auto_stop_machines = 'suspend'
-auto_start_machines = true
-# keep one machine warm so the user-facing SSR app never pays a cold start
-min_machines_running = 1
+auto_stop_machines = 'off'
+auto_start_machines = false
 processes = ['app']
 
 [http_service.concurrency]
@@ -34,6 +32,10 @@ SESSION_SERVICE_URL = 'http://vers-service-session.flycast'
 UMAMI_URL = 'https://vers-umami.fly.dev'
 USER_SERVICE_URL = 'http://vers-service-user.flycast'
 VERIFICATION_SERVICE_URL = 'http://vers-service-verification.flycast'
+
+# Fly's own default gives up after ten failed starts, and its proxy starts no stopped machine here
+[[restart]]
+policy = 'always'
 
 [[vm]]
 memory = '512mb'
