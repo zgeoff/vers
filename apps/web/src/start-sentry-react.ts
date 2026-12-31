@@ -8,11 +8,14 @@ interface StartSentryReactOptions {
   readonly disableDefaultIntegrations?: boolean;
 }
 
-export function startSentryReact(options: Readonly<StartSentryReactOptions> = {}): void {
+// Starts the error reports, and answers with the way to report a fault that something else caught.
+export function startSentryReact(
+  options: Readonly<StartSentryReactOptions> = {},
+): (cause: unknown) => void {
   const dsn: string | undefined = import.meta.env['VITE_SENTRY_DSN'];
 
   if (dsn === undefined) {
-    return;
+    return recordFault;
   }
 
   Sentry.init({
@@ -35,4 +38,10 @@ export function startSentryReact(options: Readonly<StartSentryReactOptions> = {}
       sendClientReports: false,
     }),
   });
+
+  return recordFault;
+}
+
+function recordFault(cause: unknown): void {
+  Sentry.captureException(cause);
 }

@@ -8,6 +8,7 @@ import {
   readAuthSessionConfig,
 } from './lib/auth/read-auth-session-config';
 import { playerAccountsClient } from './lib/rpc/clients/player-accounts-client';
+import { makePlayPage } from './play/make-play-page';
 import { env } from './server/env';
 import { getClientIPAddress } from './server/get-client-ip-address';
 import { logger } from './server/logger';
@@ -70,6 +71,9 @@ const serverEntry = {
       makeRequestLogger(logger),
       removeTrailingSlash,
       redirectToHTTPS,
+
+      // ahead of the secure headers, because the game's page has a policy of its own
+      makePlayPage({ serveFile: servePageFiles, sentryOrigin: SENTRY_ORIGIN }),
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
       ...accountCalls,
@@ -89,11 +93,18 @@ export default serverEntry;
 // resolved from this built file's own location (`dist/server/server.js`) rather than the
 // process's cwd, since the root `server.mjs` shim and the Docker runtime image invoke this bundle
 // from different working directories
+const PAGE_DIRECTORY = fileURLToPath(new URL('../page', import.meta.url));
+const pageFiles = staticMiddleware({ dir: PAGE_DIRECTORY });
+
+function servePageFiles(request: Request, next: () => Promise<Response>): Promise<Response> {
+  // srvx permits a synchronous `Response`; wrapping normalizes its return to this file's own
+  // `Middleware` return type.
+  return Promise.resolve(pageFiles(request, next));
+}
+
 const CLIENT_ASSETS_DIRECTORY = fileURLToPath(new URL('../client', import.meta.url));
 const clientAssets = staticMiddleware({ dir: CLIENT_ASSETS_DIRECTORY });
 
 function serveClientAssets(request: Request, next: () => Promise<Response>): Promise<Response> {
-  // srvx's `clientAssets` permits a synchronous `Response`; wrapping normalizes its return to
-  // this file's own `Middleware` return type.
   return Promise.resolve(clientAssets(request, next));
 }
