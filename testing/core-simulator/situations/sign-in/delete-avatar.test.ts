@@ -24,7 +24,14 @@ test('it takes no play for a deleted avatar from a device that still held it', a
       },
       lastStoredID: null,
       planNumber: 0,
-      news: expect.any(Object),
+      news: {
+        settledID: null,
+        versions: expect.any(Array),
+        timeLeftMs: 68_000,
+        marks: [],
+        isHeld: false,
+        askAgainMs: null,
+      },
     });
 
     expect(listed).toStrictEqual([]);
@@ -56,15 +63,15 @@ test('it removes a deleted avatar from the device, and tells the player what was
 });
 
 test('it pays nothing for a fight whose avatar was deleted while it was checked', async () => {
-  const checked = Promise.withResolvers<void>();
+  const checked = Promise.withResolvers<string>();
   const gate = Promise.withResolvers<void>();
 
   await withDevice(
     {
       // the proof is made by then, and only its way back waits
-      async beforeCloseReply(service) {
+      async beforeCloseReply(service, _id, kind) {
         if (service === 'replay') {
-          checked.resolve();
+          checked.resolve(kind);
 
           await gate.promise;
         }
@@ -74,7 +81,8 @@ test('it pays nothing for a fight whose avatar was deleted while it was checked'
       const links = await playOffline(world, device, ['fight']);
 
       await deliverLinks(world, links);
-      await checked.promise;
+
+      const verdict = await checked.promise;
 
       const settled = [...world.settlements];
 
@@ -84,8 +92,11 @@ test('it pays nothing for a fight whose avatar was deleted while it was checked'
 
       await waitTurns();
 
-      expect(world.settlements).toStrictEqual(settled);
-      expect(world.batches).toStrictEqual([]);
+      expect({
+        verdict,
+        settlements: world.settlements,
+        batches: world.batches,
+      }).toStrictEqual({ verdict: 'proved', settlements: settled, batches: [] });
     },
   );
 });
