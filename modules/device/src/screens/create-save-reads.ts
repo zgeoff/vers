@@ -1,5 +1,6 @@
 import type { PlayPorts, SavedAvatar } from '../types';
 import { buildShownAvatar } from './build-shown-avatar';
+import { buildShownContent } from './build-shown-content';
 import { buildShownNodes } from './build-shown-nodes';
 import { readOwned } from './read-owned';
 import { readSavedRules } from './read-saved-rules';
@@ -7,7 +8,7 @@ import type { ListedAvatar, PageCalls } from './types';
 
 type SaveReads = Pick<
   PageCalls,
-  'listAvatars' | 'readAvatar' | 'readMap' | 'readNotices' | 'readUnsent'
+  'listAvatars' | 'readAvatar' | 'readContent' | 'readMap' | 'readNotices' | 'readUnsent'
 >;
 
 type SavePorts = Pick<PlayPorts, 'rulesFiles' | 'session' | 'store'>;
@@ -37,6 +38,26 @@ export function createSaveReads(ports: SavePorts): SaveReads {
       const saved = await readSavedRules(ports, avatar);
 
       return buildShownAvatar(avatar, saved);
+    },
+    readContent: async (input) => {
+      const avatar = await readOwned(ports, input.avatarID);
+
+      if (!avatar) {
+        return null;
+      }
+
+      const saved = await readSavedRules(ports, avatar);
+
+      if (!saved) {
+        return null;
+      }
+
+      const next = await readSavedRules(ports, {
+        ...avatar,
+        play: { ...avatar.play, openStage: null },
+      });
+
+      return buildShownContent(saved.content, next?.content ?? saved.content);
     },
     readMap: async (input) => {
       const avatar = await readOwned(ports, input.avatarID);

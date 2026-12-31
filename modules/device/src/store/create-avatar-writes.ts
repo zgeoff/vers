@@ -3,7 +3,6 @@ import type {
   AvatarRow,
   Commit,
   Draft,
-  Mark,
   PlayPoint,
   PlayRows,
   PlayStore,
@@ -19,6 +18,7 @@ import { findAvatar } from './find-avatar';
 import { keepClose } from './keep-close';
 import { matches } from './matches';
 import { pickPlace } from './pick-place';
+import type { Mark } from './types';
 import { updateClose } from './update-close';
 import { updateSummary } from './update-summary';
 import { writeAccount } from './write-account';

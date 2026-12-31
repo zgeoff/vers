@@ -322,6 +322,7 @@
                                   "required": ["atMs", "encounter", "fighters", "total"],
                                   "additionalProperties": false
                                 },
+                                "end": { "type": "string", "enum": ["defeated", "running", "won"] },
                                 "hits": {
                                   "type": "array",
                                   "items": {
@@ -340,7 +341,7 @@
                                   }
                                 }
                               },
-                              "required": ["kind", "stageID", "frame", "hits"],
+                              "required": ["kind", "stageID", "frame", "end", "hits"],
                               "additionalProperties": false
                             }
                           ]
@@ -446,6 +447,11 @@
                                   "type": "object",
                                   "properties": {
                                     "id": { "type": "string", "minLength": 1 },
+                                    "fromMs": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
                                     "cutoffMs": {
                                       "anyOf": [
                                         {
@@ -455,9 +461,14 @@
                                         },
                                         { "type": "null" }
                                       ]
+                                    },
+                                    "skippedMs": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
                                     }
                                   },
-                                  "required": ["id", "cutoffMs"],
+                                  "required": ["id", "fromMs", "cutoffMs", "skippedMs"],
                                   "additionalProperties": false
                                 },
                                 { "type": "null" }
@@ -676,6 +687,66 @@
                         "build": { "$ref": "#/components/schemas/__schema0" }
                       },
                       "required": ["summary", "identity", "play", "sent", "build"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readContent": {
+      "post": {
+        "operationId": "readContent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "avatarID": { "type": "string", "minLength": 1 } },
+                "required": ["avatarID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "contentVersion": { "type": "string", "minLength": 1 },
+                        "activityIDs": {
+                          "type": "array",
+                          "items": { "type": "string", "minLength": 1 }
+                        },
+                        "titles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["base", "counted", "enemy", "rarity"]
+                              },
+                              "name": { "type": "string", "minLength": 1 },
+                              "title": { "type": "string", "minLength": 1 }
+                            },
+                            "required": ["kind", "name", "title"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["contentVersion", "activityIDs", "titles"],
                       "additionalProperties": false
                     },
                     { "type": "null" }

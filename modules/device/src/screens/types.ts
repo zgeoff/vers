@@ -30,6 +30,18 @@ export interface ShownAvatar extends Omit<SavedAvatar, 'sent'> {
   readonly build: Json;
 }
 
+export interface ShownContent {
+  readonly contentVersion: string;
+  readonly activityIDs: ReadonlyArray<string>;
+  readonly titles: ReadonlyArray<ShownTitle>;
+}
+
+interface ShownTitle {
+  readonly kind: 'base' | 'counted' | 'enemy' | 'rarity';
+  readonly name: string;
+  readonly title: string;
+}
+
 export interface ShownNode {
   readonly nodeID: string;
   readonly node: Json;
@@ -69,6 +81,7 @@ export interface PageCalls {
   readonly watch: (input: AvatarInput, signal?: AbortSignal) => AsyncGenerator<WatchedItem>;
   readonly listAvatars: () => Promise<ReadonlyArray<ListedAvatar>>;
   readonly readAvatar: (input: AvatarInput) => Promise<ShownAvatar | null>;
+  readonly readContent: (input: AvatarInput) => Promise<ShownContent | null>;
   readonly readMap: (input: AvatarInput) => Promise<ReadonlyArray<ShownNode>>;
   readonly readNotices: () => Promise<ReadonlyArray<PlayNotice>>;
   readonly readUnsent: () => Promise<UnsentPlay>;

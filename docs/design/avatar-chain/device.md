@@ -98,14 +98,20 @@ message, so the two sides can be a page and a worker, or a web view and another 
 for await (const item of await device.watch({ avatarID })) show(item);
 // { kind: 'status', status }    the current one comes first
 // { kind: 'changed' }           read the saved rows again
-// { kind: 'frame', stageID, frame, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
+// { kind: 'frame', stageID, frame, end, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
+//                               end is 'won' or 'defeated' in the last frame of a fight that was played out,
+//                               and 'running' in every other, such as the last of a fight that the player left.
 //                               hits has each one since the last frame, for the numbers on screen
 
-await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next four.
+await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next five.
 //                               level is null, readMap is empty and build is null until a rules file is saved
 await device.readAvatar({ avatarID }); // → SavedAvatar without news and records, and its build, or null
 await device.readMap({ avatarID });
 // → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
+await device.readContent({ avatarID });
+// → { contentVersion, activityIDs, titles: [{ kind: 'enemy', name: 'wolf', title: 'Wolf' }] }, from the version
+//   of the open fight, or the newest saved here. activityIDs is always from the newest. null until one is saved.
+//   The other kinds are 'rarity', 'base' and 'counted'
 await device.readNotices(); // → ReadonlyArray<PlayNotice>
 await device.readUnsent(); // → { accountID, ...LostPlay }, for the sign-out warning. accountID is null when signed out
 
@@ -200,7 +206,7 @@ interface WakeSource {
 
 interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void; // a hint to read the store again
-  readonly publishFrame: (avatarID: string, shown: ShownStage) => void; // { stageID, frame, hits }
+  readonly publishFrame: (avatarID: string, shown: ShownStage) => void; // { stageID, frame, end, hits }
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 

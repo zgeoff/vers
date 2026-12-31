@@ -106,6 +106,8 @@ function createPageCalls(page: Page): PageDevice {
     readItems: () => page.evaluate(() => globalThis.suiteDevice.readItems()),
     listAvatars: () => page.evaluate(() => globalThis.suiteDevice.listAvatars()),
     readAvatar: (input) => page.evaluate((sent) => globalThis.suiteDevice.readAvatar(sent), input),
+    readContent: (input) =>
+      page.evaluate((sent) => globalThis.suiteDevice.readContent(sent), input),
     readMap: (input) => page.evaluate((sent) => globalThis.suiteDevice.readMap(sent), input),
     readNotices: () => page.evaluate(() => globalThis.suiteDevice.readNotices()),
     readUnsent: () => page.evaluate(() => globalThis.suiteDevice.readUnsent()),

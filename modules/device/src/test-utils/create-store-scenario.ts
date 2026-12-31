@@ -89,6 +89,38 @@ export function createStoreScenario(store: PlayStore) {
     });
   };
 
+  // a repeat that starts after the time that the account doesn't cover, with 5 ms of cost
+  const skip = (avatar: SavedAvatar, skippedMs: number) => {
+    const playedUntilMs = avatar.play.playedUntilMs + skippedMs + 5;
+
+    return store.writeLinks(point(avatar), {
+      nowMs: playedUntilMs + 5,
+      skippedMs,
+      puts: [],
+      play: { ...avatar.play, lastLinkID: 'open', tipEntryID: 'open', playedUntilMs },
+      links: [
+        {
+          kind: 'entry',
+          entry: {
+            id: 'open',
+            avatarID: avatar.identity.avatarID,
+            historyID: avatar.identity.historyID,
+            previousID: avatar.play.lastLinkID ?? '',
+            version: 1,
+            kind: 'open-stage',
+            role: 'opens',
+            body: null,
+            facts: [],
+            playedMs: 5,
+            result: 'ok',
+            deviceAtMs: playedUntilMs + 5,
+            stated: { core: null, puts: [], pay: null },
+          },
+        },
+      ],
+    });
+  };
+
   const reply = (lastStoredID: string | null, nowMs: number, resend = false) =>
     store.writeReply({
       avatarID: 'a',
@@ -121,5 +153,5 @@ export function createStoreScenario(store: PlayStore) {
     };
   };
 
-  return { store, signIn, read, point, close, reply, scan };
+  return { store, signIn, read, point, close, skip, reply, scan };
 }

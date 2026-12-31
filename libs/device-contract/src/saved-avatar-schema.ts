@@ -15,7 +15,12 @@ const closeSchema = z.strictObject({
   state: z.enum(['unsent', 'stored', 'paid', 'lost']),
 });
 
-const absenceSchema = z.strictObject({ id, cutoffMs: z.int().nullable() });
+const absenceSchema = z.strictObject({
+  id,
+  fromMs: z.int(),
+  cutoffMs: z.int().nullable(),
+  skippedMs: z.int().nonnegative(),
+});
 
 const summarySchema = z.strictObject({
   absence: absenceSchema.nullable(),

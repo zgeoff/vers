@@ -19,6 +19,7 @@ const watchedFrameSchema = z.strictObject({
   kind: z.literal('frame'),
   stageID,
   frame: frameSchema,
+  end: z.enum(['defeated', 'running', 'won']),
   hits: toListSchema(z.array(hitSchema)),
 });
 
@@ -35,6 +36,18 @@ const listedAvatarSchema = z.strictObject({
 
   // null until the device has a rules file that can read the avatar
   level: z.int().positive().nullable(),
+});
+
+const titleSchema = z.strictObject({
+  kind: z.enum(['base', 'counted', 'enemy', 'rarity']),
+  name: id,
+  title: id,
+});
+
+const contentSchema = z.strictObject({
+  contentVersion: id,
+  activityIDs: toListSchema(z.array(id)),
+  titles: toListSchema(z.array(titleSchema)),
 });
 
 const nodeSchema = z.strictObject({
@@ -97,6 +110,7 @@ export const contract = {
   watch: oc.input(avatarSchema).output(eventIterator(watchedSchema)),
   listAvatars: oc.output(toListSchema(z.array(listedAvatarSchema))),
   readAvatar: oc.input(avatarSchema).output(savedAvatarSchema.nullable()),
+  readContent: oc.input(avatarSchema).output(contentSchema.nullable()),
   readMap: oc.input(avatarSchema).output(toListSchema(z.array(nodeSchema))),
   readNotices: oc.output(toListSchema(z.array(noticeSchema))),
   readUnsent: oc.output(lostPlaySchema.extend({ accountID: id.nullable() })),

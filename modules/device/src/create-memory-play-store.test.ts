@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createWriter } from './create-memory-play-store';
+import { createMemoryPlayStore, createWriter } from './create-memory-play-store';
 import { createObservedPlayStore } from './examples/create-observed-play-store';
 import { createStoreScenario } from './test-utils/create-store-scenario';
 
@@ -72,6 +72,39 @@ test('it forwards a cold return only on a new absence through an observed writer
 
   expect(next.summary.absence?.id).not.toBe(first.summary.absence?.id);
   expect(next.summary.absence?.cutoffMs).toBe(20);
+});
+
+test('it counts the part of a skip that falls in the time away', async () => {
+  const ctx = createStoreScenario(createMemoryPlayStore());
+
+  await ctx.store.writeSignIn(ctx.signIn);
+
+  const before = await ctx.read();
+
+  await ctx.store.writeAbsence(ctx.point(before), 10);
+  await ctx.store.writeReturn(ctx.point(before), 20);
+  await ctx.skip(before, 20);
+
+  const after = await ctx.read();
+
+  expect(after.summary.absence?.skippedMs).toBe(10);
+});
+
+test('it counts no skip from before the time away', async () => {
+  const ctx = createStoreScenario(createMemoryPlayStore());
+
+  await ctx.store.writeSignIn(ctx.signIn);
+
+  const before = await ctx.read();
+
+  await ctx.store.writeAbsence(ctx.point(before), 10);
+  await ctx.store.writeReturn(ctx.point(before), 20);
+  await ctx.store.writeAbsence(ctx.point(before), 35);
+  await ctx.skip(before, 20);
+
+  const after = await ctx.read();
+
+  expect(after.summary.absence?.skippedMs).toBe(0);
 });
 
 test('it checks the target and writer before confirming a later prefix through an observed store', async () => {
