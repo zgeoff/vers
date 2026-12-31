@@ -12,7 +12,7 @@ test.each([
   ['left-before-a-wave', 0, 5001, false],
   ['left-after-a-wave', 10, 6500, false],
   ['left-within-a-wave', 10, 6500, false],
-  ['arrivals', 65, 14_001, true],
+  ['arrivals', 65, 14_000, true],
   ['arrivals-left', 20, 9500, false],
   ['arrivals-defeat', 63, 10_001, false],
   ['defeat', 54, 7001, false],

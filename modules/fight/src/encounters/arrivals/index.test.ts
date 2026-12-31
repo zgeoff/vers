@@ -118,7 +118,7 @@ test('it counts a kill that lands at the moment the time runs out', () => {
   stage.advance(2000);
 
   expect(stage.readOutcome()).toStrictEqual({
-    atMs: 1001,
+    atMs: 1000,
     end: 'won',
     cause: null,
     total: {
@@ -126,6 +126,39 @@ test('it counts a kill that lands at the moment the time runs out', () => {
       drops: [{ enemy: 'wolf', count: 1 }],
       figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
     },
+  });
+});
+
+test('it wins before a wound that would kill the avatar just after the time runs out', () => {
+  const ctx = setupTest();
+
+  const wound = defineEffect<'fight', null>({
+    id: 'fight',
+    stats: ['fight/life'],
+    start: null,
+    react: (state, event, view) => {
+      if (event.kind === 'enemies-arrived') {
+        return { state, wakeAfterUs: 1_000_000 };
+      }
+
+      return event.kind === 'woke'
+        ? {
+            state,
+            moves: [{ kind: 'hurt', by: view.self, to: 'avatar-0', amountMilli: 1_000_000 }],
+          }
+        : null;
+    },
+  });
+
+  const stage = createStage([wound], ctx.buildInput({ lastsMs: 1000 }));
+
+  stage.advance(2000);
+
+  expect(stage.readOutcome()).toStrictEqual({
+    atMs: 1000,
+    end: 'won',
+    cause: null,
+    total: { xp: 0, drops: [], figures: [] },
   });
 });
 
@@ -143,7 +176,7 @@ test('it is a defeat when a blow kills the avatar at the moment the time runs ou
   stage.advance(2000);
 
   expect(stage.readOutcome()).toStrictEqual({
-    atMs: 1001,
+    atMs: 1000,
     end: 'defeated',
     cause: 'death',
     total: { xp: 0, drops: [], figures: [] },

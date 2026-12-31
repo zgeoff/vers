@@ -108,14 +108,11 @@ test.skipIf(slow)(
 
       await run({ kind: 'open-tab', device: 'laptop' });
 
-      // the fifth fight is the first one that drops an item
-      for (let index = 0; index < 5; index++) {
-        await run({ kind: 'start-fight', device: 'laptop', place: 0 });
-        await run({ kind: 'pass-time', ms: 60_000 });
-        await run({ kind: 'leave-fight', device: 'laptop' });
-        await run({ kind: 'settle' });
-      }
-
+      // this seed's first fight drops an item
+      await run({ kind: 'start-fight', device: 'laptop', place: 0 });
+      await run({ kind: 'pass-time', ms: 60_000 });
+      await run({ kind: 'leave-fight', device: 'laptop' });
+      await run({ kind: 'settle' });
       await run({ kind: 'lose-reply' });
 
       const lost = await run(sell);
@@ -125,7 +122,7 @@ test.skipIf(slow)(
       const paid = await world.read();
 
       expect(paid.player.goods.account.counts).toContainEqual(
-        expect.objectContaining({ name: 'gold', amount: 15 }),
+        expect.objectContaining({ name: 'gold', amount: 20 }),
       );
 
       await run({ kind: 'delay-reply' });
@@ -509,53 +506,51 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
 
     await device.chooseAvatar(world.id);
 
-    // the fifth fight is the first one that drops an item
-    for (let index = 0; index < 5; index++) {
-      await device.startStage({
-        avatarID: world.id,
-        run: { kind: 'start' as const, nodeID: '0_0', activityID: 'map-fight' },
-        leavesStageID: null,
-      });
+    // this seed's first fight drops an item
+    await device.startStage({
+      avatarID: world.id,
+      run: { kind: 'start' as const, nodeID: '0_0', activityID: 'map-fight' },
+      leavesStageID: null,
+    });
 
-      world.advance(60_000);
+    world.advance(60_000);
+
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+
+    const saved = await readSaved(world, world.id);
+
+    if (saved.play.openStage) {
+      const loaded = await loadWorldRules(world, required(saved.play.openStage).version.number);
+
+      await device.leaveStage({
+        avatarID: world.id,
+        stageID: required(loaded.rules.readCore(saved.play.core).openStage).id,
+      });
+    }
+
+    await world.flush(device);
+
+    const until = performance.now() + 1500;
+
+    while (true) {
+      const page = await world.scan();
+
+      if (page.length > 0) {
+        break;
+      }
+
+      if (performance.now() > until) {
+        throw new Error('unpaid fight');
+      }
 
       await new Promise((resolve) => {
         setImmediate(resolve);
       });
-
-      const saved = await readSaved(world, world.id);
-
-      if (saved.play.openStage) {
-        const loaded = await loadWorldRules(world, required(saved.play.openStage).version.number);
-
-        await device.leaveStage({
-          avatarID: world.id,
-          stageID: required(loaded.rules.readCore(saved.play.core).openStage).id,
-        });
-      }
-
-      await world.flush(device);
-
-      const until = performance.now() + 1500;
-
-      while (true) {
-        const page = await world.scan();
-
-        if (page.length > index) {
-          break;
-        }
-
-        if (performance.now() > until) {
-          throw new Error('unpaid fight');
-        }
-
-        await new Promise((resolve) => {
-          setImmediate(resolve);
-        });
-      }
-
-      await device.askForNews();
     }
+
+    await device.askForNews();
 
     const original = await world.scan();
 
@@ -599,7 +594,7 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
 
     assert.ok(offer);
 
-    expect(offer.price).toBe(15);
+    expect(offer.price).toBe(20);
 
     const sent = { itemID: offer.itemID };
 
@@ -629,7 +624,7 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
     const goods = await world.goods();
 
     expect(goods.account.counts).toContainEqual(
-      expect.objectContaining({ name: 'gold', amount: 15 }),
+      expect.objectContaining({ name: 'gold', amount: 20 }),
     );
 
     const failures = await checks.checkWorld(world, 'at-rest');

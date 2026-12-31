@@ -226,8 +226,8 @@ moves of one answer happen in their order.
 
 - A wound that hurts at the moment of a swing hurts first, whichever was booked first.
 - A [fight event](./engine-effects.md#an-effect) reaches the effects 1 µs after it happened, and
-  never later than the stage's longest time. Two effects that set each other off therefore take
-  turns, and the event limit counts every turn.
+  never later than the time that the encounter asked for or the stage's longest time. Two effects
+  that set each other off therefore take turns, and the event limit counts every turn.
 - A last blow at the longest time therefore wins, unless what it sets off kills the last avatar. The
   clock never passes that time, and a timer booked for later never wakes.
 - When a use is due, the loop books the next one first, and then plays this one.

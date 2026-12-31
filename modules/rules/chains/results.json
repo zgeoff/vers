@@ -2350,7 +2350,7 @@
             "result": "c93bd062556e818b88d7ae0ecb7988cffff2fe50ddfa7b6e0f37c701e2773d25"
           },
           {
-            "result": "e7be977fa78cfa91a085e1366706e426761a850330f38e4b6c903ac44ed008ef"
+            "result": "60e05e113c91a2c59d5a0f7d7340f1768de57f7860fbbe2aa3030f15ee74c16b"
           }
         ]
       },
@@ -5752,7 +5752,7 @@
         "core": {
           "shape": 2,
           "xp": 65,
-          "playedMs": 14001,
+          "playedMs": 14000,
           "openStage": null
         },
         "pay": {

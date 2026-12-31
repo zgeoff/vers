@@ -208,7 +208,7 @@ export function createLoop(
   const send = (event: FightEvent) => {
     pending++;
 
-    queue.book(Math.min(maximumUs, atUs + 1), 2, () => {
+    queue.book(Math.min(maximumUs, asking?.atUs ?? maximumUs, atUs + 1), 2, () => {
       pending--;
 
       deliver(event);

@@ -164,7 +164,7 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
       },
     },
     async (world, device) => {
-      // the first fight drops nothing, and the second one drops a claw
+      // the first fight drops nothing, and the second one drops two claws
       const links = await playOffline(world, device, ['fight', 'fight']);
 
       const firstID = pickEntry(links, 3).id;
@@ -189,7 +189,7 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
         entryID: tip,
         xp: 45,
         items: [],
-        counts: [{ name: 'wolf-claw', amount: 1 }],
+        counts: [{ name: 'wolf-claw', amount: 2 }],
       };
 
       expect(pending.lastStoredID).toBe(tip);

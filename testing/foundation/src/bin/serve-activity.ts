@@ -197,7 +197,7 @@ async function startJourney() {
 
           return gate.url.origin;
         },
-        2,
+        9,
       );
     } catch (error) {
       await gate.stop(true);
