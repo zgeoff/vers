@@ -352,10 +352,12 @@ async function checkSignOut(running: Running) {
 
     assert.ok(isRecord(page) && Array.isArray(page['rewards']) && page['rewards'].length > 0);
 
-    return page['rewards'];
+    const found: ReadonlyArray<unknown> = page['rewards'];
+
+    return found;
   });
 
-  const [reward]: ReadonlyArray<unknown> = rewards;
+  const [reward] = rewards;
 
   assert.equal(rewards.length, 1);
   assert.ok(isRecord(reward) && Array.isArray(reward['items']));

@@ -42,7 +42,10 @@ export function holdCloses() {
         await held.released.promise;
       }
 
-      return new Response(answer, { status: response.status, headers: response.headers });
+      return new Response(answer, {
+        status: response.status,
+        headers: { 'content-type': response.headers.get('content-type') ?? '' },
+      });
     },
   });
 
