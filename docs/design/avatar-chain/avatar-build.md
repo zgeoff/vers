@@ -96,6 +96,8 @@ await game.returnGear({ avatarID, deviceID, historyID, itemID, rightID });
   backup, the device returns it again.
 - `OpenedAvatar` lists the live history's rights and facts. After a takeover, the new device goes on
   with those that the build record names, and returns the others.
+- When a player signs out, the game takes back each right to an item that the avatar isn't wearing,
+  so the player can sell it from any device.
 - Taking gear off and choosing a skill need no preparation.
 
 ### The skills

@@ -90,7 +90,10 @@ test('it puts on an item that is ready', async () => {
   const links = await ctx.store.readUnsent('a');
 
   expect(answer).toStrictEqual({ kind: 'written' });
-  expect(links).toHaveLength(1);
+
+  expect(links).toMatchObject([
+    { kind: 'entry', entry: { kind: 'wear', body: { slot: 'weapon', itemID: 'sword' } } },
+  ]);
 });
 
 test('it writes nothing when the item goes back to the game during the tap', async () => {

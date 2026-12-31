@@ -6,6 +6,7 @@ import { pickEntry } from '../links/pick-entry';
 import { playOffline } from '../play-offline';
 import { goOnline } from '../sign-in/go-online';
 import { signInAs } from '../sign-in/sign-in-as';
+import { signOutAgreed } from '../sign-in/sign-out-agreed';
 import { waitForPay } from '../wait-for-pay';
 import { collectItemLines } from './collect-item-lines';
 import { readFights } from './read-fights';
@@ -317,6 +318,43 @@ test('it keeps a sword from sale until the device takes it off and sends its las
     });
 
     expect([worn, unsent]).toStrictEqual(['in-use', 'in-use']);
+  });
+});
+
+test('it frees a readied item at sign-out, and goes on with the worn one after the next sign-in', async () => {
+  await withDevice({}, async (world, device) => {
+    const gear = await winGear(world, device);
+
+    const avatarID = world.id;
+
+    await device.prepareGear({ avatarID, itemID: gear.vest.id });
+
+    await device.writeChoice({
+      avatarID,
+      kind: 'wear',
+      body: { slot: 'weapon', itemID: gear.sword.id },
+    });
+
+    await world.flush(device);
+
+    await fight(world, device);
+    await waitForPay(world, 2);
+
+    const signedOut = await signOutAgreed(world, device);
+
+    const sales = [await sellItem(world, gear.vest.id), await sellItem(world, gear.sword.id)];
+
+    await world.close();
+
+    const reopened = await world.open();
+
+    await reopened.chooseAvatar(avatarID);
+
+    const links = await playOffline(world, reopened, ['fight']);
+
+    expect(signedOut).toStrictEqual({ kind: 'signed-out' });
+    expect(sales).toStrictEqual(['done', 'in-use']);
+    expect(readFights(links)[0]?.gearLines).toStrictEqual(collectItemLines(gear.sword));
   });
 });
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { collectNamedRights } from './collect-named-rights';
+import { pickBatch } from './pick-batch';
 
 // one item that was prepared again and again, and put on after each time
 function setupTest() {
@@ -37,16 +37,29 @@ function setupTest() {
 
 test('it sends the preparation that a link names, and no other of the same item', () => {
   const ctx = setupTest();
-  const rights = collectNamedRights(ctx.links.slice(1, 2), ctx.rights);
+  const links = ctx.links.slice(1, 2);
+  const batch = pickBatch(links, ctx.rights);
 
-  expect(rights).toStrictEqual([{ itemID: 'sword', rightID: 'right-1' }]);
+  expect(batch).toStrictEqual({ links, rights: [{ itemID: 'sword', rightID: 'right-1' }] });
 });
 
-test('it keeps what the first links need when more than 100 rights are named', () => {
+test('it ends before the link that names the 101st right', () => {
   const ctx = setupTest();
-  const rights = collectNamedRights(ctx.links, ctx.rights);
+  const batch = pickBatch(ctx.links, ctx.rights);
 
-  expect(rights.map((right) => right.rightID)).toStrictEqual(
-    ctx.rights.slice(0, 100).map((right) => right.rightID),
-  );
+  expect(batch).toStrictEqual({
+    links: ctx.links.slice(0, 100),
+    rights: ctx.rights.slice(0, 100).map((right) => ({
+      itemID: right.itemID,
+      rightID: right.rightID,
+    })),
+  });
+});
+
+test('it sends a right once when several links name it', () => {
+  const ctx = setupTest();
+  const links = [...ctx.links.slice(0, 1), ...ctx.links.slice(0, 1)];
+  const batch = pickBatch(links, ctx.rights);
+
+  expect(batch).toStrictEqual({ links, rights: [{ itemID: 'sword', rightID: 'right-0' }] });
 });
