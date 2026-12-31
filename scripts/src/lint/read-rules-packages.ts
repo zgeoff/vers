@@ -1,6 +1,6 @@
 import { join, relative, resolve } from 'node:path';
 
-const PACKAGE = /^(?:libs|modules)\/[^/]+(?=\/src\/)/u;
+const PACKAGE = /^(?:libs|modules)\/[^/]+/u;
 
 export async function readRulesPackages(): Promise<Array<string>> {
   const root = resolve(import.meta.dir, '../../..');
