@@ -159,6 +159,18 @@
       "path": "dist/client/assets/*.js",
       "gzip": true,
       "limit": "1390 KB"
+    },
+    {
+      "name": "game page's scripts (measured 768 KB gzipped)",
+      "path": "dist/page/play/assets/*.js",
+      "gzip": true,
+      "limit": "845 KB"
+    },
+    {
+      "name": "game page's device worker (measured 86 KB gzipped)",
+      "path": "dist/page/play/assets/start-device-worker-*.js",
+      "gzip": true,
+      "limit": "95 KB"
     }
   ],
   "engines": {

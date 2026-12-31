@@ -12,6 +12,9 @@ const output = {
 
 // The game's page: static files with no server code, which the web server gives under /play. The
 // main build runs after this one, and sends the source maps of both.
+// the maps are only for the upload to the error tracker
+const isUploading = (process.env['SENTRY_AUTH_TOKEN'] ?? '') !== '';
+
 export default defineConfig({
   base: '/play/',
   build: {
@@ -22,7 +25,7 @@ export default defineConfig({
     outDir: 'dist/page/play',
     emptyOutDir: true,
     rolldownOptions: { input: 'play.html', output },
-    sourcemap: process.env['SENTRY_AUTH_TOKEN'] ? 'hidden' : false,
+    sourcemap: isUploading ? 'hidden' : false,
   },
   plugins: [viteReact(), babel({ presets: [reactCompilerPreset()] })],
   publicDir: false,

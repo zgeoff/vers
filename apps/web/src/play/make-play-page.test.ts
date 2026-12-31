@@ -48,12 +48,9 @@ test('it lets the page run its own scripts alone', async () => {
 
   const response = await ctx.open('/play');
 
-  const policy = response.headers.get('content-security-policy')?.split('; ');
-
-  expect(policy).toIncludeAllMembers([
-    "script-src 'self'",
-    "connect-src 'self' https://errors.test",
-  ]);
+  expect(response.headers.get('content-security-policy')).toBe(
+    "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://errors.test; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  );
 });
 
 test('it lets a worker run WebAssembly and import a checked rules file', async () => {
@@ -61,9 +58,9 @@ test('it lets a worker run WebAssembly and import a checked rules file', async (
 
   const response = await ctx.open('/play/assets/start-play.js');
 
-  const policy = response.headers.get('content-security-policy')?.split('; ');
-
-  expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval' blob:");
+  expect(response.headers.get('content-security-policy')).toBe(
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://errors.test; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+  );
 });
 
 test('it asks the browser to check the page on each visit', async () => {

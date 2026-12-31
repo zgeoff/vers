@@ -260,8 +260,6 @@
             "to": ["device"],
             "ignore": [
               "apps/*/src/{start-*,*-worker}.ts",
-              // step 14 of #1921 moves the fight's screen to the device's contract
-              "apps/web/src/fight/types.ts",
               "**/*.{test,spec}.{ts,tsx}",
               "**/{test-utils,e2e}/**"
             ],

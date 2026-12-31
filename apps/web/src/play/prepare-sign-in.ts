@@ -1,4 +1,5 @@
 import type { DeviceLink } from '@vers/device-contract';
+import type { SiteAccount } from './types';
 
 // a player who has played here can play on with no answer
 const SAVED_LIMIT_MS = 3000;
@@ -8,37 +9,45 @@ interface SignInParts {
   readonly device: Pick<DeviceLink, 'signIn' | 'watch'>;
   readonly session: {
     readonly read: () => Promise<{ readonly accountID: string } | null>;
-    readonly write: (accountID: string) => Promise<void>;
+    readonly write: (accountID: string | null) => Promise<void>;
   };
-
-  // the account of the site's session, or null when no answer came in time
-  readonly readAccount: (limitMs: number) => Promise<string | null>;
+  readonly readAccount: (limitMs: number) => Promise<SiteAccount>;
   readonly runLater: (task: () => Promise<void>) => void;
 }
 
 // Brings this device to the account that the site has signed in, before the game shows. With no
-// answer, or when the site's session is over, the game opens as the account that played here last.
+// answer, the game opens as the account that is saved here. When nobody is signed in, it asks for a
+// sign-in, and what was played stays saved for that account.
 export async function prepareSignIn(parts: SignInParts): Promise<void> {
   const saved = await parts.session.read();
 
   const limitMs = saved ? SAVED_LIMIT_MS : FIRST_LIMIT_MS;
 
-  const accountID = await parts.readAccount(limitMs);
+  const site = await parts.readAccount(limitMs);
 
-  if (accountID === null) {
+  // another tab may have changed the account during that wait, on a newer answer
+  const latest = await parts.session.read();
+
+  if (site.kind === 'no-answer' || latest?.accountID !== saved?.accountID) {
     return;
   }
 
-  const isNew = accountID !== saved?.accountID;
+  if (site.kind === 'signed-out') {
+    await parts.session.write(null);
+
+    return;
+  }
+
+  const isNew = site.accountID !== saved?.accountID;
 
   if (isNew) {
-    await parts.session.write(accountID);
+    await parts.session.write(site.accountID);
   }
 
   parts.runLater(async () => {
-    const isOver = await readMustSignIn(parts.device);
+    const mustSignIn = isNew ? true : await readMustSignIn(parts.device);
 
-    if (isNew || isOver) {
+    if (mustSignIn) {
       await parts.device.signIn();
     }
   });

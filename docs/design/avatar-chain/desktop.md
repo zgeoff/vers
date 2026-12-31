@@ -36,7 +36,7 @@ const pages = acceptProgramPages(writeLine, (port) => serveDevice(port, host.ope
 
 // apps/desktop, the page: the same mountGame as the browser's
 const device = connectDevice(() => openWindowPort({ connect, send })); // the window's two commands
-mountGame({ device, features, address });
+mountGame(container, { ...parts, device });
 ```
 
 - The window's Rust side starts the Bun program and owns it, so a reload of the page never loses it.

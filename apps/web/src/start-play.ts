@@ -19,10 +19,13 @@ import { createBackgroundWork } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
 import { createAvatarChoice } from './play/create-avatar-choice';
+import { openSignIn } from './play/open-sign-in';
 import { prepareSignIn } from './play/prepare-sign-in';
 import { readSignedInAccount } from './play/read-signed-in-account';
 import { startSentryReact } from './start-sentry-react';
 
+// how long a press of the sign-in button waits before the login page opens anyway
+const SIGN_IN_LIMIT_MS = 3000;
 const recordFault = startSentryReact();
 const container = document.querySelector('#game');
 
@@ -37,7 +40,7 @@ await prepareSignIn({
     read: createBrowserSession(SAVE).readSession,
     write: (accountID) => writeBrowserSession(SAVE, accountID),
   },
-  readAccount: (limitMs) => readSignedInAccount((path, init) => fetch(path, init), limitMs),
+  readAccount,
   runLater: (task) => {
     background.run('sign in', task);
   },
@@ -48,9 +51,19 @@ mountGame(container, {
   address: createPageAddress('/play', globalThis),
   choice: createAvatarChoice(localStorage),
   openSignIn: () => {
-    const back = encodeURIComponent(location.pathname);
+    background.run('open the sign-in', () =>
+      openSignIn({
+        readAccount: () => readAccount(SIGN_IN_LIMIT_MS),
+        reload: () => {
+          location.reload();
+        },
+        openLogin: () => {
+          const back = encodeURIComponent(location.pathname);
 
-    location.assign(`/login?redirect=${back}`);
+          location.assign(`/login?redirect=${back}`);
+        },
+      }),
+    );
   },
   openAccount: () => {
     location.assign('/account');
@@ -71,4 +84,8 @@ function openPort() {
     new Worker(new URL('start-device-worker.ts', import.meta.url), { type: 'module' }),
     navigator.locks,
   );
+}
+
+function readAccount(limitMs: number) {
+  return readSignedInAccount((path, init) => fetch(path, init), limitMs);
 }

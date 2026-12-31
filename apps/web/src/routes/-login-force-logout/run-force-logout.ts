@@ -1,7 +1,7 @@
 import { redirect } from '@tanstack/react-router';
+import { buildReturnRedirect } from '../../lib/auth/build-return-redirect';
 import { readVerifySession } from '../../lib/auth/read-verify-session';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
-import { toSafeRedirectPath } from '../../lib/auth/to-safe-redirect-path';
 import type { VerifySessionData } from '../../lib/auth/types';
 import { updateAuthSession } from '../../lib/auth/update-auth-session';
 import { updateVerifySession } from '../../lib/auth/update-verify-session';
@@ -56,5 +56,5 @@ export async function runForceLogout(formData: FormData): Promise<never> {
     updateOptions,
   );
 
-  throw redirect({ href: toSafeRedirectPath(redirectTo, '/respite') });
+  throw buildReturnRedirect(redirectTo, '/respite');
 }

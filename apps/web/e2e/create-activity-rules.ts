@@ -2,7 +2,9 @@ import { isRules } from '@vers/device';
 import type { GameClient, LoadedRules, PlayStore, RulesFiles } from '@vers/device';
 import { z } from 'zod';
 import { checkRules } from '../src/fight/check-rules';
-import type { FightFrame, ReleasedRules } from '../src/fight/types';
+import type { FightFrame } from '../src/fight/types';
+
+type ReleasedRules = Extract<LoadedRules, { kind: 'loaded' }>['rules'];
 
 export async function readClose(store: PlayStore, id: string, frame: FightFrame) {
   // Take both memory snapshots in the change callback before delivery can remove the link.
