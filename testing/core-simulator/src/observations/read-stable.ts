@@ -1,4 +1,4 @@
-import { InterruptedCallError } from '../send-player-call.ts';
+import { InterruptedCallError } from '../calls/interrupted-call-error.ts';
 
 export async function readStable<T>(
   read: () => Promise<T | null>,

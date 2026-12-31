@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isJson } from '@vers/rules/fixtures';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { sendGameCall } from './calls/send-game-call';
 import { playForItem } from './play-for-item';
 import { startProcesses } from './start-processes';
 
@@ -23,27 +24,29 @@ export async function startOnlineExample() {
   try {
     const session = services.signer.startSession();
 
-    const post = async (
-      service: 'game' | 'features',
-      name: string,
-      ...args: Array<unknown>
-    ): Promise<unknown> => {
+    const callGame = async (name: string, input?: unknown) => {
       const token = await services.signer.createToken(session);
 
-      const response = await fetch(new URL(`/players/${name}`, services.current(service).url), {
+      return sendGameCall({ url: services.current('game').url, token }, name, input);
+    };
+
+    const callFeature = async (input: object): Promise<unknown> => {
+      const token = await services.signer.createToken(session);
+
+      const response = await fetch(new URL('/players/call', services.current('features').url), {
         method: 'POST',
         redirect: 'error',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(args),
+        body: JSON.stringify([input]),
         signal: AbortSignal.timeout(5000),
       });
 
-      assert.equal(response.status, 200, name);
+      assert.equal(response.status, 200);
 
       return response.json();
     };
 
-    const created = await post('game', 'createAvatar', {
+    const created = await callGame('createAvatar', {
       requestID: crypto.randomUUID(),
       name: 'Sage',
       way: 'trade',
@@ -55,11 +58,11 @@ export async function startOnlineExample() {
 
     assert.ok(typeof avatarID === 'string');
 
-    const issued = await post('game', 'createSignInNumber');
+    const issued = await callGame('createSignInNumber');
 
     assert.ok(isRow(issued));
 
-    const taken = await post('game', 'takeDevice', {
+    const taken = await callGame('takeDevice', {
       deviceID: 'one',
       signInNumber: issued['signInNumber'],
       histories: [],
@@ -129,7 +132,7 @@ export async function startOnlineExample() {
         const sent = step.sent;
 
         const call = async (input: unknown) => {
-          const reply = await post('features', 'call', { avatarID, feature, name, input });
+          const reply = await callFeature({ avatarID, feature, name, input });
 
           assert.ok(isRow(reply));
           assert.equal(reply['kind'], 'answered');

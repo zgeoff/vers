@@ -1,7 +1,12 @@
-import { entrySchema, hashSchema, revealedNodeSchema, stepSchema } from '@vers/chain-contract';
+import {
+  contentSchema,
+  entrySchema,
+  hashSchema,
+  revealedNodeSchema,
+  stepSchema,
+} from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-import { contentSchema } from '../content-schema';
 import { rulesFileSchema } from '../rules-file-schema';
 import { stateSchema } from './state-schema';
 

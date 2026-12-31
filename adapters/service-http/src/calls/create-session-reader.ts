@@ -12,6 +12,10 @@ const sessionReply = z.union([
 
 export function createSessionReader(boot: Boot) {
   return async (sessionID: string): Promise<SessionAnswer> => {
+    if (boot.settings.urls['ACCOUNTS_URL'] === undefined) {
+      return { kind: 'unknown' };
+    }
+
     const request = await createServiceRequest(boot, 'accounts', 'readSession', [sessionID]);
     const body = await sendRequest(boot, request);
 

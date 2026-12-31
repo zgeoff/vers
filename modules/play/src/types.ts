@@ -261,8 +261,23 @@ export interface GameParts {
   readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
 }
 
+// a call that takes the account names the sign-in number read before its session was checked, so a
+// device that was replaced meanwhile is refused
+export interface HostedPlayerCalls extends PlayerCalls {
+  readonly readSignInNumber: (player: Player) => number;
+  readonly createSignInNumber: (
+    player: Player,
+    observed?: number,
+  ) => ReturnType<PlayerCalls['createSignInNumber']>;
+  readonly takeDevice: (
+    player: Player,
+    input: TakeDeviceInput,
+    observed?: number,
+  ) => ReturnType<PlayerCalls['takeDevice']>;
+}
+
 export interface GameCalls {
-  readonly players: PlayerCalls;
+  readonly players: HostedPlayerCalls;
   readonly services: CallsToGame;
   readonly tools: ToolCalls;
 }

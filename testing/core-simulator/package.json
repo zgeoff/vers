@@ -12,6 +12,7 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
     "@vers/device": "workspace:*",
+    "@vers/device-http": "workspace:*",
     "@vers/features": "workspace:*",
     "@vers/game": "workspace:*",
     "@vers/game-http": "workspace:*",
@@ -32,6 +33,7 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"
   }

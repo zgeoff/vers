@@ -1,8 +1,7 @@
-import type { PlayStore } from '@vers/device';
+import type { GameClient, PlayStore } from '@vers/device';
 import { ignoreRejection } from '@zgeoff/std';
 import { useCallback, useEffect, useState } from 'react';
 import type { Progress } from '../src/features/avatars/activity';
-import type { createGameClient } from '../src/fight/create-game-client';
 
 let refreshDelivery: (() => void) | undefined;
 
@@ -12,7 +11,7 @@ export function refreshProgress() {
 
 interface Options {
   store: PlayStore;
-  game: ReturnType<typeof createGameClient>;
+  game: GameClient;
   avatarID: string;
   current: () => { entryID: string; xp: number } | undefined;
   connected: () => boolean;

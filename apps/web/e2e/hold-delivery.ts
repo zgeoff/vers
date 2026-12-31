@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
+import { delivery } from './check-release';
 
 const close = z.object({ entry: z.object({ kind: z.literal('close-stage'), id: z.string() }) });
 
@@ -9,9 +10,8 @@ export async function holdDelivery(page: Page) {
   const release = Promise.withResolvers<void>();
 
   await page.route('**/api/game/deliver', async (route) => {
-    const delivery = z.object({ links: z.array(z.unknown()) });
-    const [input] = z.array(delivery).parse(route.request().postDataJSON());
-    const last = close.safeParse(input?.links.at(-1));
+    const input = delivery.parse(route.request().postDataJSON());
+    const last = close.safeParse(input.json.links.at(-1));
 
     if (!last.success) {
       await route.fallback();
@@ -19,7 +19,9 @@ export async function holdDelivery(page: Page) {
       return;
     }
 
-    const landed = { outcome: { kind: 'landed' }, lastStoredID: last.data.entry.id };
+    const landed = {
+      json: { outcome: { kind: 'landed' }, lastStoredID: last.data.entry.id },
+    };
 
     const reply = await route.fetch();
     const first: unknown = await reply.json();

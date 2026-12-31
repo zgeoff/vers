@@ -1,10 +1,9 @@
+import type { GameClient } from '@vers/device';
 import { ignoreRejection } from '@zgeoff/std';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { gameReplies } from '../src/fight/game-replies';
 
-export const visit =
-  document.querySelector<HTMLMetaElement>('meta[name="activity-visit"]')?.content ?? '';
+const visit = document.querySelector<HTMLMetaElement>('meta[name="activity-visit"]')?.content ?? '';
 
 const signIn = new AbortController();
 
@@ -46,6 +45,8 @@ export async function requestVisit(request: Request) {
     throw new Error('Visit ended');
   }
 
+  request.headers.set('x-activity-visit', visit);
+
   const generation = activity;
 
   if (generation === renewed) {
@@ -70,7 +71,7 @@ export async function post(path: string, input: unknown) {
   const result = await requestVisit(
     new Request(path, {
       method: 'POST',
-      headers: { 'x-activity-visit': visit, 'content-type': 'application/json', 'x-vers-app': '1' },
+      headers: { 'content-type': 'application/json', 'x-vers-app': '1' },
       body: JSON.stringify(input),
       redirect: 'error',
     }),
@@ -85,7 +86,7 @@ export async function post(path: string, input: unknown) {
   return value;
 }
 
-export function useVisitStatus(avatarID: string) {
+export function useVisitStatus(avatarID: string, game: GameClient) {
   const [status, setStatus] = useState<'live' | 'checking' | 'offline'>('live');
   const generation = useRef(0);
 
@@ -97,18 +98,12 @@ export function useVisitStatus(avatarID: string) {
     setStatus('checking');
 
     const verify = async () => {
-      let valid = false;
+      const reply = await game.listAvatars();
 
-      try {
-        const reply = await post('/api/game/listAvatars', []);
+      const valid =
+        reply.kind === 'answered' && reply.value.some((avatar) => avatar.avatarID === avatarID);
 
-        const avatars = gameReplies.listAvatars.parse(reply);
-
-        valid = avatars.some((avatar) => avatar.avatarID === avatarID);
-      } catch {
-        // Only the server's ended header retires a visit.
-      }
-
+      // only the server's ended header retires a visit, so a failed call can be tried again
       if (current === generation.current && isCurrent()) {
         const next = valid ? 'live' : 'offline';
 
@@ -117,7 +112,7 @@ export function useVisitStatus(avatarID: string) {
     };
 
     ignoreRejection(verify(), 'Keep the same visit available for retry.');
-  }, [avatarID]);
+  }, [avatarID, game]);
 
   useLayoutEffect(() => {
     const hide = (event: PageTransitionEvent) => {

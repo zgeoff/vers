@@ -13,7 +13,7 @@ import { startSettler } from './payment/start-settler';
 import { readGoods, readRewards } from './read-rewards';
 import { createPlayReports } from './reports/create-play-reports';
 import type { PlayTables } from './tables/play.generated';
-import type { AddVersion, GameParts, Player, PlayerCalls, RunningGame } from './types';
+import type { AddVersion, GameParts, HostedPlayerCalls, Player, RunningGame } from './types';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
 
@@ -158,7 +158,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     return { versions, marks: [], askAgainMs: versions.length === 0 ? 1000 : null };
   };
 
-  const players: PlayerCalls & { readSignInNumber: typeof readSignInNumber } = {
+  const players: HostedPlayerCalls = {
     readSignInNumber,
     createSignInNumber: (player, observed = readSignInNumber(player)) =>
       Promise.resolve(file.run((tx) => createSignInNumber(tx, player, observed))),

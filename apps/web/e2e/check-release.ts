@@ -2,6 +2,10 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
+const batch = z.object({ links: z.array(z.unknown()), plan: z.unknown() });
+
+export const delivery = z.object({ json: batch });
+
 export function trackRequests(page: Page) {
   const requests: Array<string> = [];
 
@@ -13,11 +17,10 @@ export function trackRequests(page: Page) {
     }
 
     if (path.endsWith('/deliver')) {
-      const input = z.object({ links: z.array(z.unknown()), plan: z.unknown() });
-      const [body] = z.array(input).parse(request.postDataJSON());
+      const body = delivery.parse(request.postDataJSON());
 
-      if (body?.links.length === 0) {
-        const kind = body.plan === null ? 'empty' : 'plan';
+      if (body.json.links.length === 0) {
+        const kind = body.json.plan === null ? 'empty' : 'plan';
 
         requests.push(kind);
 
@@ -43,7 +46,7 @@ export async function checkRelease(page: Page) {
   const visit = await other.locator('meta[name=activity-visit]').getAttribute('content');
 
   const headers = { origin, 'x-vers-app': '1', 'x-activity-visit': z.string().parse(visit) };
-  const list = () => page.request.post(`${origin}/api/game/listAvatars`, { headers, data: [] });
+  const list = () => page.request.post(`${origin}/api/game/listAvatars`, { headers, data: {} });
 
   const rejected = await page.request.post(`${origin}/release`, {
     headers: { ...headers, origin: 'https://invalid.test' },
@@ -59,7 +62,7 @@ export async function checkRelease(page: Page) {
   const resumed = await list();
   const avatars: unknown = await resumed.json();
 
-  expect(avatars).toMatchObject([{ xp: 0 }]);
+  expect(avatars).toMatchObject({ json: [{ xp: 0 }] });
 
   await other.goto('about:blank');
 
@@ -78,7 +81,6 @@ export async function checkRelease(page: Page) {
   await other.close();
 }
 
-export const delivery = z.object({ links: z.array(z.unknown()) });
 export const saleInput = z.object({ yes: z.object({}).nullable() });
 
 export const featureCall = z.object({

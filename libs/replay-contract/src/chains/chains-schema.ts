@@ -1,7 +1,6 @@
-import { jsonSchema, revealedNodeSchema, statedSchema } from '@vers/chain-contract';
+import { contentSchema, jsonSchema, revealedNodeSchema, statedSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
-import { contentSchema } from '../content-schema';
 
 // a chain can record how the rules refuse a draft, so any kind passes
 const draftSchema = z.strictObject({ kind: z.string(), body: jsonSchema });

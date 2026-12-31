@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@vers/design-system';
 import { createDevice, createMemoryPlayStore } from '@vers/device';
+import { createGameClient } from '@vers/device-http';
+import { statNames } from '@vers/stats/names';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityContext } from '../src/features/avatars/activity';
-import { createGameClient } from '../src/fight/create-game-client';
 import type { FightFrame } from '../src/fight/types';
 import { mountPreview } from '../src/mount-preview';
 import { ScreenLayout } from '../src/shared/screen-layout';
@@ -18,7 +19,6 @@ import {
   requestVisit,
   subscribeOnline,
   useVisitStatus,
-  visit,
 } from './activity-request';
 import { checkClose, createActivityRules, readClose } from './create-activity-rules';
 import { SaleConfirmation, createSaleHandler } from './sale-confirmation';
@@ -68,14 +68,15 @@ async function reconnect() {
   }
 }
 
-const game = createGameClient(location.origin, (request) => {
-  if (!connected) {
-    throw new Error('Disconnected');
-  }
+const gameOptions = { url: `${location.origin}/api/game`, statNames, clock: systemClock };
 
-  request.headers.set('x-activity-visit', visit);
+// checks the visit even while the player has the device disconnected
+const visitGame = createGameClient({ ...gameOptions, send: requestVisit });
 
-  return requestVisit(request);
+const game = createGameClient({
+  ...gameOptions,
+  send: (request) =>
+    connected ? requestVisit(request) : Promise.reject(new Error('Disconnected')),
 });
 
 const rulesFiles = createActivityRules(game, (frame) => {
@@ -538,7 +539,7 @@ function useJourney() {
 function Journey(props: JourneyProps) {
   const content = useJourney();
   const [ended, setEnded] = useState(!isCurrent());
-  const binding = useVisitStatus(avatarID);
+  const binding = useVisitStatus(avatarID, visitGame);
 
   useEffect(() => {
     const expire = () => {

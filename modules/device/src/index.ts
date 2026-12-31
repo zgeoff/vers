@@ -30,7 +30,7 @@ export type {
   StoreAnswer,
 } from './types';
 
-export { isRules } from '@vers/rules/contract';
+export { isContentDocument, isRules } from '@vers/rules/contract';
 export { createMemoryPlayStore } from './create-memory-play-store';
 export { createDevice } from './create-device';
 export { APP_NUMBER } from './open-avatar';

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildEntry } from '@vers/chain';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { sendGameCall } from '../calls/send-game-call';
 import { runJourney } from '../play-for-item';
 import { startProcesses } from '../start-processes';
 
@@ -84,19 +85,10 @@ export async function checkAdmission(deadlines: boolean) {
     try {
       const player = services.signer.startSession();
 
-      const call = async (name: string, ...args: ReadonlyArray<unknown>): Promise<unknown> => {
+      const call = async (name: string, input?: unknown) => {
         const token = await services.signer.createToken(player);
 
-        const response = await fetch(new URL(`/players/${name}`, services.current('game').url), {
-          method: 'POST',
-          headers: { authorization: `Bearer ${token}` },
-          body: JSON.stringify(args),
-          signal: AbortSignal.timeout(3000),
-        });
-
-        assert.equal(response.status, 200, name);
-
-        return response.json();
+        return sendGameCall({ url: services.current('game').url, token }, name, input);
       };
 
       const create = async (name: string) => {

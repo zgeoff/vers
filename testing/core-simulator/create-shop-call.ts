@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { APP_NUMBER } from '@vers/device';
 import { contract } from '@vers/shop-contract';
 import { z } from 'zod';
-import { sendPlayerCall } from './src/send-player-call.ts';
+import { sendFeatureCall } from './src/calls/send-feature-call.ts';
 import type { startServices } from './start-services';
 
 interface ShopOptions {
@@ -28,10 +28,9 @@ export function createShopCall(
     const call = async (input: unknown) => {
       const token = await services.signer.createToken(services.session);
 
-      const result = await sendPlayerCall(
+      const result = await sendFeatureCall(
         { send: services.send, origin: services.origin, appNumber: APP_NUMBER, token },
-        'call',
-        [{ avatarID: id, feature: 'shop', name, input }],
+        { avatarID: id, feature: 'shop', name, input },
       );
 
       return z.object({ kind: z.literal('answered'), answer: z.unknown() }).parse(result).answer;

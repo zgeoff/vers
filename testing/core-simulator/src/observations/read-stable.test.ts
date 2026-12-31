@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { InterruptedCallError } from '../send-player-call';
+import { InterruptedCallError } from '../calls/interrupted-call-error';
 import { readStable } from './read-stable';
 
 test('it retries a fenced call only after recovery', async () => {

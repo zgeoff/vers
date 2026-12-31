@@ -1,3 +1,4 @@
+export { contentSchema } from './content-schema';
 export { entrySchema } from './entry-schema';
 export { hashSchema } from './hash-schema';
 export { jsonSchema } from './json-schema';
