@@ -18,6 +18,11 @@ export function pickVersionRefusal(
     return { kind: 'never', fromID: entry.id, reason: 'version-went-back' };
   }
 
+  // the stage could never close behind a newer version
+  if (entry.role === 'other' && state.isStageOpen && entry.version !== state.tipVersion) {
+    return { kind: 'never', fromID: entry.id, reason: 'malformed' };
+  }
+
   // a stage that opened in time still closes on its own version, and so do the choices before it
   const isInStage =
     entry.role !== 'opens' && state.isStageOpen && entry.version === state.tipVersion;

@@ -20,6 +20,10 @@ export function buildChooseSkill(): Entries['choose-skill'] {
     apply(context, core, choice) {
       const skillID = choice.skillID;
 
+      if (core.openStage && core.openStage.version !== context.version) {
+        return { kind: 'refused', reason: 'stage-version-differs' };
+      }
+
       if (!context.content.gear.skills.some((skill) => skill.id === skillID)) {
         return { kind: 'refused', reason: 'malformed' };
       }

@@ -38,15 +38,18 @@ the `arrivals` chains cover them where wolves keep arriving.
 
 A choice puts an item in a slot, or empties the slot, from the next start on. It costs no time and
 pays nothing. The content maps each class of item to one slot, and the rule refuses any other slot.
-The item's class and lines come from its fact, so a content change never alters an item. The
-`gear-during-a-fight` and `gear-taken-off` chains cover the change, and `wear-wrong-slot` and
-`wear-not-revealed` cover the refusals.
+The item's class and lines come from its fact, so a content change never alters an item. When
+content moves a class to another slot, wearing the item there empties its old slot. While a stage is
+open, the rule refuses a choice under any version but the stage's. The `gear-during-a-fight`,
+`gear-taken-off` and `wear-moved-class` chains cover the change, and `wear-wrong-slot`,
+`wear-not-revealed` and `choice-version-differs` cover the refusals.
 
 ## choose-skill
 
 A choice sets the avatar's one skill from the next start on, at no cost and with no pay. The rule
-refuses a skill that the content lacks. The `gear-during-a-fight` and `unknown-skill` chains cover
-it.
+refuses a skill that the content lacks, and another version than an open stage's. The
+`gear-during-a-fight` chain covers the change, and `unknown-skill` and `choice-version-differs`
+cover the refusals.
 
 ## pickStagePay
 

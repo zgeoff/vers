@@ -27,6 +27,10 @@ export function buildWear(): Entries['wear'] {
       const slot = choice.slot;
       const itemID = choice.itemID;
 
+      if (core.openStage && core.openStage.version !== context.version) {
+        return { kind: 'refused', reason: 'stage-version-differs' };
+      }
+
       if (itemID !== null) {
         const fact = context.facts.read({ kind: 'wear', id: itemID });
 
@@ -45,10 +49,14 @@ export function buildWear(): Entries['wear'] {
 
       const record = parseBuildRecord(context.records.read(key));
 
+      // content can move a class to another slot, and one item never fills two
+      const keep = (worn: string | null) => (worn === itemID ? null : worn);
+      const others = { weapon: keep(record.weapon), 'body-armour': keep(record['body-armour']) };
+
       return {
         kind: 'applied',
         core,
-        puts: [{ key, value: { ...record, [slot]: itemID } }],
+        puts: [{ key, value: { ...record, ...others, [slot]: itemID } }],
         playedMs: 0,
         pay: null,
       };

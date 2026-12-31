@@ -146,7 +146,7 @@ interface OpenedAvatar {
   readonly storedIDs: ReadonlyArray<string>; // those of unsentIDs that were stored
   readonly gear: ReadonlyArray<WearFact>; // the live rights, in the gear design. readRecords gives the build
   readonly plan: Plan | null;
-  readonly sinceLastLinkMs: number | null; // how long ago the last link landed
+  readonly sinceLastLinkMs: number | null; // how long ago the last link landed, choices left out
   readonly news: News;
 }
 ```

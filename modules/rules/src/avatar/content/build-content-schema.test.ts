@@ -134,6 +134,31 @@ test('it refuses a craft whose feature is absent', () => {
   expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
 });
 
+test('it keeps the affixes and crafts of a class whose last base is retired', () => {
+  const content = buildContent();
+
+  const craft = {
+    name: 'smith/sharpen',
+    title: 'Sharpen',
+    fits: ['sword'],
+    change: { kind: 'add', affixes: ['sturdy'] },
+  };
+
+  const bases = content.items.bases.filter((base) => base.class !== 'sword');
+  const items = { ...content.items, bases, crafts: [craft] };
+
+  expect(buildContentSchema([], ['smith']).safeParse({ ...content, items }).success).toBe(true);
+});
+
+test('it refuses more lines on a base than an opening entry has room for', () => {
+  const content = buildContent();
+  const lines = Array.from({ length: 11 }, () => ({ stat: 'fight/damage', amount: 1 }));
+  const bases = content.items.bases.map((base) => ({ ...base, lines }));
+  const items = { ...content.items, bases };
+
+  expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
+});
+
 test('it rejects more than twenty different marks', () => {
   const content = buildContent();
 

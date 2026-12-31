@@ -83,7 +83,17 @@ export function buildContentSchema(
     }),
   });
 
-  const base = z.strictObject({ name, title, class: name, slots: buildRange(0, 10), lines });
+  // the opening entry holds the lines of the weapon and the armour twice, in 8 KiB with its marks
+  const gearLines = lines.check(z.maxLength(10));
+
+  const base = z.strictObject({
+    name,
+    title,
+    class: name,
+    slots: buildRange(0, 10),
+    lines: gearLines,
+  });
+
   const weight = buildRange(1, MAX_WEIGHT);
   const affixCount = buildRange(0, 10);
   const rarity = z.strictObject({ name, title, weight, least: affixCount, most: affixCount });
@@ -143,7 +153,7 @@ export function buildContentSchema(
       }),
       gear: z.strictObject({
         slots: z.array(slotRule),
-        startingWeapon: lines,
+        startingWeapon: gearLines,
         skills: z.tuple([titledSkill], titledSkill),
       }),
       counted: z.array(thing),
@@ -267,7 +277,8 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
   const rarities = items.rarities;
   const crafts = items.crafts;
 
-  const classes = new Set(bases.map((base) => base.class));
+  // a class may outlive its last base, because players keep the items
+  const classes = new Set(content.gear.slots.map((rule) => rule.class));
 
   const known = (value: string) => classes.has(value);
 
@@ -300,7 +311,6 @@ function isGearValid(content: ContentDocument) {
   const gear = content.gear;
   const classes = gear.slots.map((rule) => rule.class);
 
-  // a class may outlive its last base, because players keep the items
   return (
     isUnique(classes) &&
     isUnique(gear.skills.map((skill) => skill.id)) &&

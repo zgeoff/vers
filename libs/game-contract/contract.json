@@ -250,11 +250,13 @@
                         "itemID": {
                           "type": "string",
                           "minLength": 1,
+                          "maxLength": 512,
                           "pattern": "^[^\\uD800-\\uDFFF]+$"
                         },
                         "rightID": {
                           "type": "string",
                           "minLength": 1,
+                          "maxLength": 64,
                           "pattern": "^[^\\uD800-\\uDFFF]+$"
                         }
                       },
@@ -2340,11 +2342,13 @@
                   "itemID": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 512,
                     "pattern": "^[^\\uD800-\\uDFFF]+$"
                   },
                   "rightID": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 64,
                     "pattern": "^[^\\uD800-\\uDFFF]+$"
                   },
                   "avatarID": { "type": "string", "minLength": 1 },
@@ -2493,11 +2497,13 @@
                   "itemID": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 512,
                     "pattern": "^[^\\uD800-\\uDFFF]+$"
                   },
                   "rightID": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 64,
                     "pattern": "^[^\\uD800-\\uDFFF]+$"
                   },
                   "avatarID": { "type": "string", "minLength": 1 },

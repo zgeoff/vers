@@ -242,57 +242,90 @@ export function buildChains(): ReadonlyArray<SharedChain> {
     chain('stage-not-over', [start, { kind: closing.kind, body: closing.body }]),
     chain('stage-version-differs', [close], {
       version: 8,
-      from: {
-        ...buildFrom(0),
-        core: {
-          shape: 3,
-          xp: 0,
-          playedMs: 5000,
-          openStage: {
-            id: '0_0:0:0',
-            version: 7,
-            activityID: 'map-fight',
-            marks: [],
-            worn: [],
-            place: { avatarID: opening.avatarID, nodeID: '0_0', startNumber: 0, stageNumber: 0 },
-            input: {
-              avatars: [
-                {
-                  build: {
-                    level: 1,
-                    lines: [
-                      { stat: 'fight/life', amount: 200_000 },
-                      { stat: 'fight/damage', amount: 1000 },
-                    ],
-                    skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
-                  },
-                  condition: { lifeMilli: 200_000 },
-                },
-              ],
-              seed: '6a4f12f57f350326fb569913988c2cfe',
-              maximumMs: 1_800_000,
-              encounter: {
-                kind: 'waves',
-                waves: [
-                  [
-                    {
-                      kind: 'wolf',
-                      level: 1,
-                      xp: 10,
-                      lines: [{ stat: 'fight/life', amount: 15_000 }],
-                      skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
-                    },
-                  ],
-                ],
-              },
+      from: buildFromStage(opening.avatarID),
+    }),
+    chain('choice-version-differs', [wearSword, chooseSkill], {
+      version: 8,
+      from: buildFromStage(opening.avatarID),
+      facts: [sword],
+    }),
+    chain(
+      'wear-moved-class',
+      [
+        { ...wearSword, body: { ...wearSword.body, slot: 'body-armour' } },
+        { ...start, body: { ...start.body, 'body-armour': sword.id } },
+      ],
+      {
+        facts: [fact, sword],
+        from: {
+          ...buildFrom(0),
+          puts: [
+            {
+              key: { kind: 'build', id: 'build' },
+              value: { shape: 3, weapon: sword.id, 'body-armour': null, skillID: null },
             },
-          },
+          ],
+        },
+        content: {
+          ...content,
+          gear: { ...content.gear, slots: [{ class: 'sword', slot: 'body-armour' }] },
         },
       },
-    }),
+    ),
   ];
 }
 
 function buildFrom(xp: number) {
   return { core: { shape: 3, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+}
+
+// a stage that version 7 opened
+function buildFromStage(avatarID: string) {
+  return {
+    ...buildFrom(0),
+    core: {
+      shape: 3,
+      xp: 0,
+      playedMs: 5000,
+      openStage: {
+        id: '0_0:0:0',
+        version: 7,
+        activityID: 'map-fight',
+        marks: [],
+        worn: [],
+        place: { avatarID, nodeID: '0_0', startNumber: 0, stageNumber: 0 },
+        input: {
+          avatars: [
+            {
+              build: {
+                level: 1,
+                lines: [
+                  { stat: 'fight/life', amount: 200_000 },
+                  { stat: 'fight/damage', amount: 1000 },
+                ],
+                skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
+              },
+              condition: { lifeMilli: 200_000 },
+            },
+          ],
+          seed: '6a4f12f57f350326fb569913988c2cfe',
+          maximumMs: 1_800_000,
+          encounter: {
+            kind: 'waves',
+            waves: [
+              [
+                {
+                  kind: 'wolf',
+                  level: 1,
+                  xp: 10,
+                  lines: [{ stat: 'fight/life', amount: 15_000 }],
+                  skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+                },
+              ],
+            ],
+          },
+        },
+      },
+    },
+  };
 }

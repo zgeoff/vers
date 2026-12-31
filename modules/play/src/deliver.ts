@@ -8,7 +8,8 @@ import { measureTimeLeft } from './delivery/measure-time-left';
 import { readEndedHistory } from './delivery/read-ended-history';
 import { readNode } from './delivery/reveal-nodes';
 import { resolveLiveRight } from './gear/resolve-live-right';
-import type { RightReader } from './gear/types';
+import type { Preparation, RightReader } from './gear/types';
+import { writeRights } from './gear/write-rights';
 import { readNews, readPlan, readWriter } from './open-avatar';
 import { play } from './storage/play';
 import type { ChainLink, DeliverInput, DeliverReply, Player } from './types';
@@ -353,6 +354,11 @@ export function deliver(
     avatar.tip_id = id;
     avatar.link_count = position;
 
+    // a choice takes no time, so the fight or the wait that it falls in goes on from the last play
+    if (link.kind === 'step' || link.entry.role !== 'other') {
+      avatar.last_link_at_ms = now;
+    }
+
     tx.all(
       play
         .updateTable('play_avatars')
@@ -361,7 +367,7 @@ export function deliver(
           tip_entry_id: avatar.tip_entry_id,
           open_entry_id: avatar.open_entry_id,
           link_count: position,
-          last_link_at_ms: now,
+          last_link_at_ms: avatar.last_link_at_ms,
         })
         .where('id', '=', avatarID),
     );
@@ -425,14 +431,27 @@ function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): DeliverReply['o
   }
 
   const keys = ports.nodeKeys ?? new Map<string, Uint8Array>();
+  const lost: Array<Preparation> = [];
+
+  const missing = (isNodeLate = false): DeliverReply['outcome'] =>
+    isNodeLate || avatar.tip_entry_id !== avatar.settled_entry_id
+      ? { kind: 'wait', reason: 'server-catching-up', retryAfterMs: 1000 }
+      : { kind: 'never', reason: 'fact-lost', fromID: id };
 
   for (const fact of entry.facts) {
     if (fact.id.startsWith('wear:')) {
       const named = { itemID: fact.id.slice('wear:'.length), hash: fact.hash };
+      const right = resolveLiveRight(tx, input, named, ports.ledger);
 
-      if (resolveLiveRight(tx, input, named, ports.ledger)) {
-        continue;
+      if (right.kind === 'gone') {
+        return missing();
       }
+
+      if (right.kind === 'lost') {
+        lost.push(right.preparation);
+      }
+
+      continue;
     }
 
     const node = fact.id.startsWith('revealed-node:')
@@ -444,13 +463,9 @@ function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): DeliverReply['o
         ports.needKey?.(fact.id.slice('revealed-node:'.length));
       }
 
-      if (node === undefined || avatar.tip_entry_id !== avatar.settled_entry_id) {
-        return { kind: 'wait', reason: 'server-catching-up', retryAfterMs: 1000 };
-      }
-
-      return { kind: 'never', reason: 'fact-lost', fromID: id };
+      return missing(node === undefined);
     }
   }
 
-  return null;
+  return writeRights(tx, input.avatarID, lost) ? null : missing();
 }

@@ -10,7 +10,20 @@ function setupTest() {
 
   assert.ok(prepared.kind === 'ready');
 
-  return { ...ctx, right, fact: prepared.fact };
+  return {
+    ...ctx,
+    right,
+    fact: prepared.fact,
+
+    // returns rights to the vest named old-0 and up, each a millisecond later than the last
+    giveBackMany: (count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        ctx.clock.nowMs += 1;
+
+        ctx.giveBack({ itemID: 'vest', rightID: `old-${index}` });
+      }
+    },
+  };
 }
 
 test('it takes a repeated return', () => {
@@ -45,12 +58,7 @@ test('it keeps the newest 1,000 returned rights and each one that waiting play n
 
   ctx.send([ctx.writeWear(ctx.fact)]);
   ctx.giveBack(ctx.right);
-
-  for (const index of Array.from({ length: 1001 }).keys()) {
-    ctx.clock.nowMs++;
-
-    ctx.giveBack({ itemID: 'vest', rightID: `old-${index}` });
-  }
+  ctx.giveBackMany(1001);
 
   const kept = ctx.file.read(
     play.selectFrom('play_rights').select('right_id').orderBy('returned_at_ms'),
@@ -61,4 +69,15 @@ test('it keeps the newest 1,000 returned rights and each one that waiting play n
     'right-1',
     'old-1',
   ]);
+});
+
+test('it keeps an item that the proven build wears in use after 1,000 later returns', () => {
+  const ctx = setupTest();
+
+  ctx.send([ctx.writeWear(ctx.fact)]);
+  ctx.settleAll({ weapon: 'sword', 'body-armour': null });
+  ctx.giveBack(ctx.right);
+  ctx.giveBackMany(1001);
+
+  expect(ctx.readUse(['sword'])).toStrictEqual([{ itemID: 'sword', untilMs: null }]);
 });

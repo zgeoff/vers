@@ -66,6 +66,19 @@ test.each([
   expect(refusal).toStrictEqual({ kind: 'never', fromID: 'entry', reason: 'version-expired' });
 });
 
+test('it refuses a choice during a stage under a newer version, which the stage could not close behind', () => {
+  const entry = { id: 'entry', role: 'other', version: 3 } as const;
+
+  const refusal = pickVersionRefusal(entry, {
+    isOwnFormat: true,
+    isStageOpen: true,
+    goodForMs: 1,
+    tipVersion: 2,
+  });
+
+  expect(refusal).toStrictEqual({ kind: 'never', fromID: 'entry', reason: 'malformed' });
+});
+
 test('it refuses the end of a stage of another play format', () => {
   const entry = { id: 'entry', role: 'closes', version: 2 } as const;
 

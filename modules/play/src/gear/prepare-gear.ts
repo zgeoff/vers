@@ -5,7 +5,7 @@ import { probeOwnHistory } from './probe-own-history';
 import { readRightRow } from './read-right-row';
 import { readWearFact } from './read-wear-fact';
 import type { RightReader } from './types';
-import { writeRight } from './write-right';
+import { writeRights } from './write-rights';
 
 export function prepareGear(
   tx: Tx,
@@ -18,6 +18,11 @@ export function prepareGear(
   }
 
   const row = readRightRow(tx, input);
+  const fact = readWearFact(input, ledger);
+
+  if (!fact) {
+    return { kind: 'refused' };
+  }
 
   if (row) {
     return row.returned_at_ms === null && row.item_id === input.itemID
@@ -25,7 +30,7 @@ export function prepareGear(
       : { kind: 'refused' };
   }
 
-  const fact = readWearFact(input, ledger);
-
-  return fact && writeRight(tx, input, fact) ? { kind: 'ready', fact } : { kind: 'refused' };
+  return writeRights(tx, input.avatarID, [{ right: input, fact }])
+    ? { kind: 'ready', fact }
+    : { kind: 'refused' };
 }

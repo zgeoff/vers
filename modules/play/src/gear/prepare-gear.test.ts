@@ -15,18 +15,23 @@ function setupTest() {
   return { ...createGearScenario(), right, fact };
 }
 
-test('it answers a repeated call with the same fact, after the item left the avatar too', () => {
+test('it answers a repeated call with the same fact', () => {
   const ctx = setupTest();
   const first = ctx.prepare(ctx.right);
 
-  ctx.items.clear();
-
-  const repeated = ctx.prepare(ctx.right);
-
-  expect([first, repeated]).toStrictEqual([
+  expect([first, ctx.prepare(ctx.right)]).toStrictEqual([
     { kind: 'ready', fact: ctx.fact },
     { kind: 'ready', fact: ctx.fact },
   ]);
+});
+
+test('it refuses a repeated call once the item left the avatar', () => {
+  const ctx = setupTest();
+
+  ctx.prepare(ctx.right);
+  ctx.items.clear();
+
+  expect(ctx.prepare(ctx.right)).toStrictEqual({ kind: 'refused' });
 });
 
 test('it lists each live fact when the avatar opens', () => {

@@ -214,6 +214,19 @@ test('it refuses a step that follows a choice', () => {
   });
 });
 
+test('it counts the time since the last play, and not since a choice', () => {
+  const ctx = createGearScenario();
+  const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
+
+  ctx.send([start, ctx.writeStep(start.entry.id, start.entry.id, 1000)]);
+
+  ctx.clock.nowMs += 500;
+
+  ctx.send([ctx.writeEntry({ kind: 'choose-skill', role: 'other', facts: [] })]);
+
+  expect(ctx.open().sinceLastLinkMs).toBe(500);
+});
+
 test('it hands on a stage with a choice as its last link, and the gear for the new history', () => {
   const ctx = createGearScenario();
   const right = { itemID: 'sword', rightID: 'right-1' };

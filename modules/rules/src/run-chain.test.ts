@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
 import { buildContentSchema } from './avatar/content/build-content-schema';
 import * as rules from './index';
 import { runChain } from './run-chain';
@@ -64,11 +65,35 @@ test.each([
 ] as const)('it refuses the last entry of %s as %s', (name, reason) => {
   const input = buildChains().find((chain) => chain.name === name);
 
-  if (!input) {
-    throw new Error(name);
-  }
+  assert.ok(input);
 
   expect(runChain(rules, input).result.at(-1)).toStrictEqual({ refused: reason });
+});
+
+test('it refuses both choices under another version than the open stage has', () => {
+  const input = buildChains().find((chain) => chain.name === 'choice-version-differs');
+
+  assert.ok(input);
+
+  expect(runChain(rules, input).result).toStrictEqual([
+    { refused: 'stage-version-differs' },
+    { refused: 'stage-version-differs' },
+  ]);
+});
+
+test('it takes an item out of its old slot when content moved its class to another', () => {
+  const input = buildChains().find((chain) => chain.name === 'wear-moved-class');
+
+  assert.ok(input);
+
+  const stage = rules.readCore(runChain(rules, input).last.core).openStage;
+
+  expect(stage?.input.avatars[0]?.build.lines).toStrictEqual([
+    { stat: 'fight/life', amount: 200_000 },
+    { stat: 'fight/damage', amount: 1000 },
+    { stat: 'fight/damage', amount: 2000 },
+    { stat: 'fight/damage', amount: 739 },
+  ]);
 });
 
 // two waves of one wolf, each with 32,000 life
@@ -76,8 +101,8 @@ test.each([
   // two hits of 16,739 a wolf, every 1,250 ms
   [
     'gear',
-    45,
-    10_001,
+    { xp: 45, playedMs: 10_001 },
+    1,
     {
       weapon: `${'a'.repeat(64)}:7:rusty-sword`,
       'body-armour': `${'a'.repeat(64)}:4:leather-vest`,
@@ -88,8 +113,8 @@ test.each([
   // three hits of 15,000 a wolf to the end of the first fight, then one of 32,739 every 2,500 ms
   [
     'gear-during-a-fight',
-    90,
-    12_501 + 10_001,
+    { xp: 90, playedMs: 12_501 + 10_001 },
+    2,
     {
       weapon: `${'a'.repeat(64)}:7:rusty-sword`,
       'body-armour': `${'a'.repeat(64)}:4:leather-vest`,
@@ -98,30 +123,33 @@ test.each([
   ],
 
   // two hits of 31,000 a wolf, every 2,500 ms
-  ['gear-taken-off', 45, 15_001, { weapon: null, 'body-armour': null, skillID: 'heavy-swing' }],
-])('it plays %s and keeps the choices for the next fight', (name, xp, playedMs, choices) => {
+  [
+    'gear-taken-off',
+    { xp: 45, playedMs: 15_001 },
+    1,
+    { weapon: null, 'body-armour': null, skillID: 'heavy-swing' },
+  ],
+])('it plays %s and keeps the choices for the next fight', (name, totals, starts, choices) => {
   const input = buildChains().find((chain) => chain.name === name);
 
-  if (!input) {
-    throw new Error(name);
-  }
+  assert.ok(input);
 
   const last = runChain(rules, input).last;
+  const records = last.puts.map((put) => put.value);
 
-  expect(last.core).toStrictEqual({ shape: 3, xp, playedMs, openStage: null });
-
-  expect(last.puts).toContainEqual({
-    key: { kind: 'build', id: 'build' },
-    value: { shape: 3, ...choices },
+  expect({ core: last.core, records: new Set(records) }).toStrictEqual({
+    core: { shape: 3, ...totals, openStage: null },
+    records: new Set([
+      { shape: 3, ...choices },
+      { shape: 3, starts, isCleared: true },
+    ]),
   });
 });
 
 test('it opens a fight with the lines of both items and names them for the report', () => {
   const input = buildChains().find((chain) => chain.name === 'gear');
 
-  if (!input) {
-    throw new Error('Missing gear');
-  }
+  assert.ok(input);
 
   const last = runChain(rules, { ...input, drafts: input.drafts.slice(0, 3) }).last;
   const stage = rules.readCore(last.core).openStage;

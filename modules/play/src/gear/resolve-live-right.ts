@@ -5,8 +5,7 @@ import { play } from '../storage/play';
 import type { DeliverInput } from '../types';
 import { readRightRow } from './read-right-row';
 import { readWearFact } from './read-wear-fact';
-import type { RightReader } from './types';
-import { writeRight } from './write-right';
+import type { Preparation, RightReader } from './types';
 
 interface NamedItem {
   readonly itemID: ItemID;
@@ -15,13 +14,16 @@ interface NamedItem {
   readonly hash: string;
 }
 
-// whether the avatar holds the right that an entry names, or can hold it again
+type LiveRight =
+  | { readonly kind: 'live' | 'gone' }
+  | { readonly kind: 'lost'; readonly preparation: Preparation };
+
 export function resolveLiveRight(
   tx: Tx,
   input: Pick<DeliverInput, 'avatarID' | 'historyID' | 'rights'>,
   named: NamedItem,
   ledger: RightReader,
-) {
+): LiveRight {
   const avatarID = input.avatarID;
   const itemID = named.itemID;
 
@@ -37,7 +39,7 @@ export function resolveLiveRight(
   );
 
   if (saved) {
-    return ledger.readRight(avatarID, itemID) !== null;
+    return { kind: ledger.readRight(avatarID, itemID) === null ? 'gone' : 'live' };
   }
 
   // a restored game can lack the preparation, and then makes the same fact from the ledger
@@ -51,9 +53,9 @@ export function resolveLiveRight(
     const fact = readWearFact(right, ledger);
 
     if (fact && hashReadFact(fact) === named.hash) {
-      return writeRight(tx, right, fact);
+      return { kind: 'lost', preparation: { right, fact } };
     }
   }
 
-  return false;
+  return { kind: 'gone' };
 }

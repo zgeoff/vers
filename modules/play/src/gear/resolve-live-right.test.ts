@@ -71,6 +71,33 @@ test('it makes a lost right again from the ledger when the device sends it', () 
   });
 });
 
+test('it makes no lost right again for an entry that names a lost item too', () => {
+  const ctx = setupTest();
+  const vest = { itemID: 'vest', rightID: 'right-2' };
+  const prepared = ctx.prepare(vest);
+
+  assert.ok(prepared.kind === 'ready');
+
+  const facts = [ctx.fact, prepared.fact].flatMap((fact) => ctx.writeWear(fact).entry.facts);
+
+  const start = ctx.writeEntry({
+    facts,
+    kind: 'open-stage',
+    role: 'opens',
+    previousID: ctx.historyID,
+  });
+
+  ctx.loseRights();
+  ctx.items.delete('vest');
+
+  const outcome = ctx.send([start], [ctx.right, vest]);
+
+  expect({ outcome, gear: ctx.open().gear }).toStrictEqual({
+    outcome: { kind: 'never', fromID: start.entry.id, reason: 'fact-lost' },
+    gear: [],
+  });
+});
+
 test('it waits for a lost item while earlier play is unpaid, because its proof can bring it', () => {
   const ctx = setupTest();
   const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
