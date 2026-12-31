@@ -290,6 +290,7 @@ export async function startProcesses(
       current,
       createTools,
       operatorKey: operator.privateKey,
+      releaseKey: release.privateKey,
       restart,
       kill,
       stop,

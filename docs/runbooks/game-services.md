@@ -70,16 +70,17 @@ folder that step 2 makes. No step prints a secret.
    stage vers-app-web SIGNING_KEY web.pem
    ```
 
-   Stage the three keys of the accounts service in one command. It refuses to start with only some
-   of them, so a release between two commands would stop sign-in:
+   Stage the three keys of the accounts service while no `Main` run is in progress. The service
+   refuses to start with only some of them, so a deploy between two of these commands would stop
+   sign-in:
 
    ```bash
-   {
-     printf 'PUBLIC_KEYS="""%s\n"""\n' "$(cat public-keys.json)"
-     printf 'PLAYER_TOKEN_SIGNING_KEY="""%s\n"""\n' "$(cat players.pem)"
-     printf 'YES_SIGNING_KEY="""%s\n"""\n' "$(cat yeses.pem)"
-   } | fly secrets import --stage --app vers-service-accounts
+   stage vers-service-accounts PUBLIC_KEYS public-keys.json
+   stage vers-service-accounts PLAYER_TOKEN_SIGNING_KEY players.pem
+   stage vers-service-accounts YES_SIGNING_KEY yeses.pem
    ```
+
+   In `fly secrets list`, expect the same digest of `PUBLIC_KEYS` on all five apps.
 
 5. Copy the error tracker's and the telemetry's settings from the accounts service. The replay
    service gets neither, because it runs rules files and must hold no secret:
@@ -126,11 +127,7 @@ folder that step 2 makes. No step prints a secret.
 7. Give the release its key:
    `gh secret set RELEASE_SIGNING_KEY --env release --repo zgeoff/vers < release.pem`.
 
-8. Ask the owner to make each app's image public, because Fly can't pull a private one. Each of the
-   four packages is at `https://github.com/users/zgeoff/packages/container/<app>/settings`, once
-   `Main` has built it.
-
-9. Check that every app has its secrets, then delete the keys:
+8. Check that every app has its secrets, then delete the keys:
 
    ```bash
    for app in game features game-keys game-replay accounts; do

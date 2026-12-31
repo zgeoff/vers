@@ -37,7 +37,10 @@ export function findWorkflowFaults(input: Readonly<WorkflowFaultInput>): Readonl
 
     return [
       ...findEnvironmentFaults(name, job),
-      ...findNeedsFaults(name, job, testJobs),
+      ...findNeedsFaults(name, job, [
+        ...testJobs,
+        ...collectEarlierReleaseJobs(input, workflow.jobs, job),
+      ]),
       ...findTestSecretFaults(name, job, input.testOnlySecrets),
     ];
   });
@@ -73,6 +76,21 @@ function findNeedsFaults(
 
 function listNeeds(job: Job): ReadonlyArray<string> {
   return typeof job.needs === 'string' ? [job.needs] : (job.needs ?? []);
+}
+
+// GitHub skips a job behind a failed one, and a condition on `needs` sees that skip as a pass
+function collectEarlierReleaseJobs(
+  input: Readonly<WorkflowFaultInput>,
+  jobs: Readonly<Record<string, Job>>,
+  job: Job,
+): ReadonlyArray<string> {
+  const earlier = listNeeds(job).flatMap((name) => {
+    const needed = jobs[name];
+
+    return needed === undefined ? [] : listNeeds(needed);
+  });
+
+  return [...new Set(earlier)].filter((name) => input.releaseJobs.includes(name));
 }
 
 function findTestSecretFaults(

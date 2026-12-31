@@ -46,6 +46,7 @@ import { runSweepReplay } from '../deploy/run-sweep-replay';
 import { runVerify } from '../deploy/run-verify';
 import type { DeployManifest, DeployTarget } from '../deploy/types';
 import { waitForDeployedSHA } from '../deploy/wait-for-deployed-sha';
+import { waitForFirstApp } from '../deploy/wait-for-first-app';
 import { requireEnvVar } from '../utils/require-env-var';
 import { runCommandLine } from '../utils/run-command-line';
 import { withDeadline } from '../utils/with-deadline';
@@ -155,6 +156,13 @@ async function runCutover(app: string): Promise<void> {
   }
 
   const target = staleness.target;
+  const first = target.deployAfter;
+
+  if (first !== undefined && (readStaleApps() ?? []).includes(first)) {
+    console.log(`waiting for ${first} to run ${staleness.sha}`);
+
+    await waitForFirstApp(first);
+  }
 
   console.log(`deploying ${target.app} at ${staleness.sha} — ${staleness.staleReason}`);
 
@@ -401,6 +409,12 @@ async function runRollback(target: DeployTarget, previous: ReleaseRow): Promise<
 
 async function runIPPostureReconcile(target: DeployTarget): Promise<void> {
   const ips = await readIPList(target.app);
+
+  if (target.exposure === 'flycast' && ips.some((ip) => ip.type === 'public')) {
+    throw new Error(
+      `${target.app} has a public address and must have none: see fly ips list --app ${target.app}`,
+    );
+  }
 
   const plan = planIPPosture({ app: target.app, exposure: target.exposure, ips });
 

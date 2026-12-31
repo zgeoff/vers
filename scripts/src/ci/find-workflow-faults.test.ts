@@ -20,6 +20,7 @@ async function setupTest() {
         'preflight',
         'full-stack-e2e',
         'deploy',
+        'rules',
         'verify',
         'infra',
       ],
@@ -63,6 +64,19 @@ test('it finds a release job that does not need every test job', async () => {
   });
 
   expect(faults).toStrictEqual(['release job preflight does not need e2e']);
+});
+
+test('it finds a release job that a failed job two steps earlier does not stop', async () => {
+  const ctx = await setupTest();
+
+  const faults = ctx.find({
+    mainWorkflow: ctx.mainWorkflow.replace(
+      /(?<job> {2}rules:\n[\s\S]*?\n {4}needs:[^\]]*?)\bmigrate,/u,
+      '$<job>',
+    ),
+  });
+
+  expect(faults).toStrictEqual(['release job rules does not need migrate']);
 });
 
 test('it finds a release job that reads a repository secret that only tests read', async () => {

@@ -115,6 +115,15 @@ export async function checkTools(services: Services) {
 
   assert.deepEqual(sent, { version: last.contentVersion });
   assert.equal(last.number, live.number + 1);
+
+  // the longer file is live, so this checkout's own rules count as new ones
+  const checked = await runRelease(services, 'check');
+  const shipped = await runRelease(services, 'add');
+  const again = await runRelease(services, 'add');
+  const ended = await operator.content.readLive();
+
+  assert.deepEqual([checked, shipped, again], ['passed', 'added', 'is-live']);
+  assert.deepEqual(ended, { ...last, number: last.number + 1, fileHash: first.fileHash });
 }
 
 async function startPlayer(services: Services) {
@@ -163,16 +172,25 @@ async function startPlayer(services: Services) {
   return { services, player, avatarID: avatar.avatarID };
 }
 
-async function runWorkshop(services: Services, command: 'publish' | 'pull', content: string) {
+function runWorkshop(services: Services, command: 'publish' | 'pull', content: string) {
   const flags = command === 'publish' ? ['--content-file', '-'] : [];
 
-  const child = Bun.spawn([process.execPath, 'workshop', 'content', command, ...flags], {
+  const settings = {
+    WORKSHOP_GAME_URL: services.current('game').url,
+    WORKSHOP_OPERATOR_KEY: services.operatorKey,
+  };
+
+  return runScript(['workshop', 'content', command, ...flags], settings, content);
+}
+
+async function runScript(
+  args: ReadonlyArray<string>,
+  settings: Record<string, string>,
+  content = '',
+) {
+  const child = Bun.spawn([process.execPath, ...args], {
     cwd: resolve(import.meta.dir, '../../../..'),
-    env: {
-      ...process.env,
-      WORKSHOP_GAME_URL: services.current('game').url,
-      WORKSHOP_OPERATOR_KEY: services.operatorKey,
-    },
+    env: { ...process.env, ...settings },
     stdin: Buffer.from(content),
     stdout: 'pipe',
     stderr: 'inherit',
@@ -185,4 +203,15 @@ async function runWorkshop(services: Services, command: 'publish' | 'pull', cont
   const answer: unknown = JSON.parse(text);
 
   return answer;
+}
+
+async function runRelease(services: Services, step: 'add' | 'check') {
+  const settings = {
+    RELEASE_GAME_URL: services.current('game').url,
+    RELEASE_SIGNING_KEY: services.releaseKey,
+  };
+
+  const answer = await runScript(['rules:release', step], settings);
+
+  return z.object({ kind: z.string() }).parse(answer).kind;
 }

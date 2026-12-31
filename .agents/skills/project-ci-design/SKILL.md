@@ -30,11 +30,11 @@ metadata:
 - Keep `size` in `pr.yml` with a read-only token, because it builds the pull request's own code. It
   posts no comment, and fails the pull request when the bundle passes a budget in
   `apps/web/package.json`. Only the `pr` job holds a write token.
-- Run the `images` job in the `release` environment, though it is a slow test. It reads
-  `SENTRY_AUTH_TOKEN`, the source-map upload token, which is a production credential, and the
-  environment admits `main` alone, so a dispatch on a branch fails there instead of reporting a
-  green run that built nothing. The job holds no Fly credential: it builds on the runner and pushes
-  to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
+- Run the `images` and `images-check` jobs in the `release` environment, though they are slow tests.
+  They read `SENTRY_AUTH_TOKEN`, the source-map upload token, which is a production credential. The
+  environment admits `main` alone, so `images-check` fails on a branch instead of reporting a green
+  run that built nothing. The `images` job holds no Fly credential. It builds on the runner and
+  pushes to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
 - `packages: write` is a job-level grant, so run `images` on a push only, the one event that stores
   images. On the daily and dispatched runs, `images-check` builds the same matrix with the same
   steps, which it takes from `images` through YAML aliases, and holds no write access.
@@ -43,13 +43,13 @@ metadata:
   the owner to make each new package public once, in its settings. The `manifest` job fails until
   then.
 - Split the release into the jobs `migrate`, `manifest`, `preflight`, `full-stack-e2e`, `deploy`
-  (one leg per app), `verify` and `infra`, all in `main.yml`. Each runs in `release` and waits for
-  every test job. The database must migrate once, before any service rolls out, and the deploy fans
-  out per app, so one job cannot hold them.
-- Give each release job a concurrency group of its own, and `queue: max` on `migrate`, `deploy` and
-  `infra`, instead of the shared group. A cancelled flyctl rollout strands green machines, and Fly
-  then fails every later deploy with "found multiple image versions". With these settings, no run
-  cancels a rollout and no waiting run replaces another.
+  (one leg per app), `rules`, `verify` and `infra`, all in `main.yml`. Each runs in `release` and
+  waits for every test job. One job cannot hold them. The database must migrate once, before any
+  service rolls out. The deploy fans out per app, and `rules` needs the game's new version running.
+- Give each release job a concurrency group of its own, and `queue: max` on `migrate`, `deploy`,
+  `rules` and `infra`, instead of the shared group. A cancelled flyctl rollout strands green
+  machines, and Fly then fails every later deploy with "found multiple image versions". With these
+  settings, no run cancels a rollout and no waiting run replaces another.
 - Run the `full-stack-e2e` gate among the release jobs, with no entry under `slow-tests`. It boots
   the images that the `manifest` job pinned by digest, which exist on a push only, and it stops
   every job that changes production.
@@ -72,13 +72,16 @@ metadata:
   it generates the code that `deadcode` and `typecheck` read.
 - Add any other check of the pull request as a step of `checks-web.yml`, which both workflows run.
 - Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
-  job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
-  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Give a new
-  app with a Dockerfile a leg in the matrix of the `images` job.
+  job in the `needs` of the `pr` job. Put a check of the deploy, such as an end-to-end suite or an
+  image build, in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Only the
+  `full-stack-e2e` gate has no entry, because it needs the images of a push. Give a new app with a
+  Dockerfile a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
-  in its `needs`. Give each job that changes production, which is `migrate`, `deploy` and `infra`,
-  `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that lacks
-  the environment or any test job in its needs, or that reads a repository secret that only tests
-  read. chex checks the push-only `if:`.
+  in its `needs`. Also list `full-stack-e2e` in the `needs` of each job that changes production,
+  which is `migrate`, `deploy`, `rules` and `infra`. For each release job in a job's `needs`, list
+  that job's own release `needs` too. GitHub skips the job behind a failed one, and the `if:` counts
+  a skip as a pass. `bun test` in `scripts` fails a release job that lacks the environment or one of
+  these needs, or that reads a repository secret that only tests read. chex checks the push-only
+  `if:`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.

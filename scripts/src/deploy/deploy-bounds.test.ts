@@ -18,7 +18,9 @@ test('it ends an interrupted flyctl before the deploy job timeout', async () => 
   const deployJob = z.object({ 'timeout-minutes': z.number() });
   const workflow = z.object({ jobs: z.object({ deploy: deployJob }) }).parse(parse(workflowText));
 
-  expect(DEPLOY_BOUNDS.interruptAfterMinutes + DEPLOY_BOUNDS.interruptGraceMinutes).toBeLessThan(
-    workflow.jobs.deploy['timeout-minutes'],
-  );
+  expect(
+    DEPLOY_BOUNDS.firstAppMinutes +
+      DEPLOY_BOUNDS.interruptAfterMinutes +
+      DEPLOY_BOUNDS.interruptGraceMinutes,
+  ).toBeLessThan(workflow.jobs.deploy['timeout-minutes']);
 });

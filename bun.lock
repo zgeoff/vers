@@ -247,6 +247,7 @@
     "adapters/service-http": {
       "name": "@vers/service-http",
       "dependencies": {
+        "@opentelemetry/api": "catalog:",
         "@orpc/client": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
@@ -256,6 +257,7 @@
         "zod": "catalog:",
       },
       "devDependencies": {
+        "@opentelemetry/sdk-metrics": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@zgeoff/bun-test-extended": "catalog:",
@@ -479,6 +481,7 @@
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/drafts-disk": "workspace:*",
+        "@vers/game-contract": "workspace:*",
         "@vers/game-http": "workspace:*",
         "@vers/local-game": "workspace:*",
         "@vers/play": "workspace:*",

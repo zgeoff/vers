@@ -1,4 +1,7 @@
 export const DEPLOY_BOUNDS = {
+  // an app that ships after another one waits this long for it
+  firstAppMinutes: 8,
+
   // flyctl's own wait for each machine to start and turn healthy, after which it rolls back itself
   waitTimeoutMinutes: 3,
 
