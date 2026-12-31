@@ -51,7 +51,7 @@ export function Game() {
   }, [isGone]);
 
   useEffect(() => {
-    if (accountID && redirect !== null) {
+    if (typeof accountID === 'string' && redirect !== null) {
       parts.address.open(redirect);
     }
   }, [accountID, parts, redirect]);

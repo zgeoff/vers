@@ -42,10 +42,13 @@ export function useNewestRewards(
     refetchInterval: (asked) => {
       const rewards = asked.state.data;
 
-      const isKnown =
-        rewards && (awaitedID === null || rewards.some((reward) => reward.entryID === awaitedID));
+      if (!rewards) {
+        return ASK_AGAIN_MS;
+      }
 
-      return isKnown ? false : ASK_AGAIN_MS;
+      const isPaid = awaitedID === null || rewards.some((reward) => reward.entryID === awaitedID);
+
+      return isPaid ? false : ASK_AGAIN_MS;
     },
   });
 

@@ -3,9 +3,7 @@ import type { GameAddressSource } from '../address/types';
 
 export type FrameItem = Extract<ShownItem, { kind: 'frame' }>;
 
-export type TapAnswer = DeviceOutputs['startStage'];
-
-export type DeviceRefusal = Extract<TapAnswer, { kind: 'refused' }>['reason'];
+export type DeviceRefusal = Extract<DeviceOutputs['startStage'], { kind: 'refused' }>['reason'];
 
 // waiting until the device has answered for the avatar that the page shows
 export type AvatarChoice = DeviceRefusal | 'chosen' | 'waiting';

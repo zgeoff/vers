@@ -72,10 +72,6 @@ export function useDeviceSync() {
   }, [avatarID, device, queryClient]);
 
   useEffect(() => {
-    if (avatarID === null) {
-      return;
-    }
-
     const aborter = new AbortController();
 
     const background = createBackgroundWork({
@@ -84,30 +80,32 @@ export function useDeviceSync() {
       },
     });
 
-    background.run('choose the avatar', () =>
-      runChoice({
-        device,
-        avatarID,
-        signal: aborter.signal,
-        wait: () =>
-          new Promise((resolve) => {
-            setTimeout(resolve, CHOOSE_AGAIN_MS);
-          }),
-        onAnswer: (answer) => {
-          setChoice(answer);
+    if (avatarID !== null) {
+      background.run('choose the avatar', () =>
+        runChoice({
+          device,
+          avatarID,
+          signal: aborter.signal,
+          wait: () =>
+            new Promise((resolve) => {
+              setTimeout(resolve, CHOOSE_AGAIN_MS);
+            }),
+          onAnswer: (answer) => {
+            setChoice(answer);
 
-          if (answer === 'another-avatar-is-playing') {
-            background.run('show the avatar that plays', async () => {
-              const playing = await readPlayingAvatar(device);
+            if (answer === 'another-avatar-is-playing') {
+              background.run('show the avatar that plays', async () => {
+                const playing = await readPlayingAvatar(device);
 
-              if (playing && !aborter.signal.aborted) {
-                setActiveAvatar(playing.avatarID);
-              }
-            });
-          }
-        },
-      }),
-    );
+                if (playing && !aborter.signal.aborted) {
+                  setActiveAvatar(playing.avatarID);
+                }
+              });
+            }
+          },
+        }),
+      );
+    }
 
     return () => {
       aborter.abort();
