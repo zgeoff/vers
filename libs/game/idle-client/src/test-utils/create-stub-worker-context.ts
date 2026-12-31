@@ -191,7 +191,9 @@ function createStubClient(
   getLifecycle: () => ActorRefFromLogic<typeof workerLifecycleMachine>,
 ): ActivityServiceClient {
   if (!activityProxy) {
-    return createORPCClient(buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' }));
+    return createORPCClient(
+      buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' }),
+    );
   }
 
   return createActivityServiceClient({

@@ -44,6 +44,7 @@ function setupTest(
   const clock = new SimulatedClock();
 
   const link = buildRPCLink<{ traceparent?: string }>({
+    fetch,
     headers: (options) =>
       options.context?.traceparent === undefined
         ? {}

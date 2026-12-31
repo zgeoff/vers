@@ -1,6 +1,5 @@
 import { rename, rm, utimes } from 'node:fs/promises';
 import { openRestoredFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-bun';
 import { withFileLock } from '@zgeoff/std/with-file-lock';
 import { z } from 'zod';
 import { buildFilePaths } from '../build-file-paths';
@@ -86,7 +85,7 @@ async function writeRestoredFile(file: ServerFile, at: string | null): Promise<R
 
   const copiedAtMs = Math.max(...plan.files.map((copy) => copy.timestamp));
   const lostMs = Math.max(0, file.clock.now() - copiedAtMs);
-  const engine = openBunEngine(paths.checking);
+  const engine = file.openEngine(paths.checking);
   const opened = openRestoredFile(engine, file.shape, { copiedAtMs, lostMs });
 
   if (opened.kind !== 'opened') {

@@ -31,7 +31,7 @@ function setupTest(
 ) {
   const clock = new SimulatedClock();
 
-  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
+  const link = buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
   const onAcked = config.onAcked ?? mock<(activityID: string, appendedHead: number) => void>();
   const onInvalid = mock<(activityID: string, reason: string, traceID?: string) => void>();

@@ -12,7 +12,7 @@ import { writeContentDocumentCache } from './write-content-document-cache';
 
 function setupTest() {
   const client: ActivityServiceClient = createORPCClient(
-    buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' }),
+    buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' }),
   );
 
   return { client };

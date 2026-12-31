@@ -11,8 +11,6 @@
   "dependencies": {
     "@opentelemetry/api": "catalog:",
     "@vers/sqlite": "workspace:*",
-    "@vers/sqlite-bun": "workspace:*",
-    "@vers/telemetry-otel": "workspace:*",
     "@zgeoff/std": "catalog:",
     "ts-pattern": "catalog:",
     "zod": "catalog:"
@@ -21,6 +19,7 @@
     "@opentelemetry/sdk-metrics": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/sqlite-bun": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "tiny-invariant": "catalog:",

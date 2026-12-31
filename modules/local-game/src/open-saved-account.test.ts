@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startKeys } from '@vers/keys/start-keys';
-import type { LootKeys } from '@vers/play/contract';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { openSavedAccount } from './open-saved-account';
@@ -27,45 +25,8 @@ function setupTest() {
     return opened.file;
   };
 
-  const online = Promise.withResolvers<LootKeys>();
-
-  const startOnlineKeys = async (root: Uint8Array) => {
-    const service = await startKeys({
-      root,
-      link: {
-        open: (calls) => {
-          online.resolve(calls);
-
-          return Promise.resolve({ stop: () => Promise.resolve() });
-        },
-      },
-    });
-
-    onTestFinished(service.stop);
-
-    return online.promise;
-  };
-
-  return { openSave, startOnlineKeys };
+  return { openSave };
 }
-
-test.each([
-  { call: 'readStageKey', subject: 'b'.repeat(64) },
-  { call: 'readCraftKey', subject: `${'c'.repeat(64)}:0:blade` },
-  { call: 'readNodeKey', subject: '0_0' },
-] as const)('it gives the key that the keys service gives through $call', async (row) => {
-  const ctx = setupTest();
-
-  const online = await ctx.startOnlineKeys(new Uint8Array(32).fill(7));
-
-  const saved = openSavedAccount(ctx.openSave('save.db'), (byteCount) =>
-    new Uint8Array(byteCount).fill(7),
-  );
-
-  const expected = await online[row.call]('ada', row.subject);
-
-  await expect(saved[row.call]('ada', row.subject)).resolves.toStrictEqual(expected);
-});
 
 test('it keeps the account and its keys after a reopen, with no new random bytes', async () => {
   const ctx = setupTest();

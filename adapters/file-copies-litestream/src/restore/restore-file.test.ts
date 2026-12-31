@@ -28,7 +28,14 @@ function setupTest() {
   return {
     disk,
     copies,
-    file: { shape: notesShape, path, waitMs: 60_000, litestream, clock: { now: Date.now } },
+    file: {
+      shape: notesShape,
+      openEngine: openBunEngine,
+      path,
+      waitMs: 60_000,
+      litestream,
+      clock: { now: Date.now },
+    },
     writeCopy: async () => {
       const engine = openBunEngine(path);
 

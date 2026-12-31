@@ -48,7 +48,6 @@ export { QAAccountSchema } from './qa-account-schema';
 export { QA_SIM_SPEED_MAX } from './qa-sim-speed-max';
 export type { OfflineActivityStartSubmission } from './offline-activity-start-submission-schema';
 export { OfflineActivityStartSubmissionSchema } from './offline-activity-start-submission-schema';
-export { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';
 export type { RewardItemAffix } from './reward-item-affix-schema';
 export { RewardItemAffixSchema } from './reward-item-affix-schema';
 export type { RewardSlot } from './reward-slot-schema';

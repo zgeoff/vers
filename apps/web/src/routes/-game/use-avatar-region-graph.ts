@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { REVEAL_VIEWPORT_CELL_CAP } from '@vers/contract-activity';
 import {
   buildChunkAlignedViewport,
   buildViewportGraph,
@@ -10,6 +9,7 @@ import {
 } from '@vers/game-client/map';
 import type { RevealSource, Viewport } from '@vers/worldmap';
 import {
+  REVEAL_VIEWPORT_CELL_CAP,
   buildRevealSources,
   collectRevealedCells,
   collectSelectableNodeIDs,

@@ -1,11 +1,12 @@
 import type { Clock, Link, Unknown } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
-import type { AvatarLedger, Completion, FeatureLedger } from '@vers/ledger';
-import type { Ask, AvatarID, Count, LedgerAnswer } from '@vers/ledger-contract';
-import type { CallsToGame, Player } from '@vers/play/contract';
+import type { Ask, AvatarID, Completion, Count, LedgerAnswer } from '@vers/ledger-contract';
+import type { AvatarLedger, CallsToGame, FeatureLedger, Player } from '@vers/play/contract';
 import type { OwnFigure, Report } from '@vers/report';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { z } from 'zod';
+
+export type { FeatureLedger, GearRow } from '@vers/play/contract';
 
 export interface FeatureDeps {
   readonly ledger: FeatureLedger;

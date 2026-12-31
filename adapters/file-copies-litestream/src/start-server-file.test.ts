@@ -22,6 +22,7 @@ function setupTest() {
 
   const file = {
     shape: notesShape,
+    openEngine: openBunEngine,
     path,
     waitMs: 0,
     litestream: readTestLitestream(path, join(directory, 'copies')),

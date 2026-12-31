@@ -375,9 +375,9 @@
     },
     {
       "files": [
-        "libs/contract-base/src/link/make-link-fetch.ts",
         "libs/game/idle-client/src/submission/create-activity-service-client.ts",
-        "libs/service/product-analytics/src/make-product-event-sender.ts"
+        "libs/service/product-analytics/src/make-product-event-sender.ts",
+        "libs/service/service-utils/src/orpc/send-link-request.ts"
       ],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["fetch"] }] }
     },

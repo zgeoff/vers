@@ -5,7 +5,7 @@ import { buildRPCLink } from '@vers/contract-base';
 import type { SecretRef, keysContract } from '@vers/contract-keys';
 import { createServiceToken } from '@vers/service-auth';
 import type { TokenIssuer } from '@vers/service-auth';
-import { makeTracingInterceptor } from '@vers/service-utils/orpc';
+import { makeTracingInterceptor, sendLinkRequest } from '@vers/service-utils/orpc';
 import type { CryptoKey } from 'jose';
 
 interface ReadScopeSecretDeps {
@@ -36,6 +36,7 @@ export async function readScopeSecret(
   const client: RouterContractClient<typeof keysContract> = createORPCClient(
     buildRPCLink({
       transportInterceptors: [makeTracingInterceptor()],
+      fetch: sendLinkRequest,
       headers: { authorization: `Bearer ${token}` },
       origin: deps.keysServiceURL,
       url: '/rpc',

@@ -4,9 +4,14 @@ import type { RPCLinkOptions } from '@orpc/client/fetch';
 import { RPCLink } from '@orpc/client/fetch';
 import { makeAnswerCheckInterceptor } from './make-answer-check-interceptor';
 import { makeLinkFetch } from './make-link-fetch';
+import type { LinkFetch } from './types';
+
+type RPCLinkConfig<T extends ClientContext> = Omit<RPCLinkOptions<T>, 'fetch' | 'interceptors'> & {
+  readonly fetch: LinkFetch<T>;
+};
 
 export function buildRPCLink<T extends ClientContext>(
-  options: Readonly<Omit<RPCLinkOptions<T>, 'interceptors'>>,
+  options: Readonly<RPCLinkConfig<T>>,
 ): RPCLink<T> {
   return new RPCLink<T>({
     ...options,

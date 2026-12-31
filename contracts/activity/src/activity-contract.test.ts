@@ -2,12 +2,11 @@ import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
 import { ZodToJsonSchemaConverter } from '@orpc/zod';
 import { ERROR_STATUS_MAP } from '@vers/contract-base';
-import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
+import { REVEAL_VIEWPORT_CELL_CAP, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import { activityContract } from './activity-contract';
 import { AdvanceCheckpointInvalidReasonSchema } from './advance-checkpoint-invalid-reason-schema';
 import { CheckpointInvalidReasonSchema } from './checkpoint-invalid-reason-schema';
 import { MAX_CATCH_UP_BATCH_CHECKPOINTS } from './max-catch-up-batch-checkpoints';
-import { REVEAL_VIEWPORT_CELL_CAP } from './reveal-viewport-cell-cap';
 import { requireZodSchema } from './test-utils/require-zod-schema';
 
 test('it declares UNAUTHORIZED and FORBIDDEN on every owner-scoped procedure', () => {

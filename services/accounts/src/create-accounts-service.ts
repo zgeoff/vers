@@ -3,7 +3,6 @@ import { createService, reportUnexpectedError } from '@vers/service-runtime';
 import type { Service } from '@vers/service-runtime';
 import { openFile } from '@vers/sqlite';
 import type { Engine, SQLiteFile } from '@vers/sqlite';
-import { openBunEngine } from '@vers/sqlite-bun';
 import type { Clock } from '@zgeoff/std';
 import { systemClock } from '@zgeoff/std';
 import * as jose from 'jose';
@@ -20,7 +19,7 @@ const EMAIL_STOP_LIMIT_MS = 8000;
 
 interface CreateAccountsServiceConfig {
   readonly clock?: Clock;
-  readonly engine?: Engine;
+  readonly openEngine: (path: string) => Engine;
 }
 
 interface AccountsResources {
@@ -29,7 +28,7 @@ interface AccountsResources {
 }
 
 export function createAccountsService(
-  config: CreateAccountsServiceConfig = {},
+  config: CreateAccountsServiceConfig,
 ): Promise<Service<typeof envShape, AccountsResources>> {
   return createService({
     allowedIssuers: ['app-web'],
@@ -64,7 +63,7 @@ export function createAccountsService(
       return Promise.resolve();
     },
     resources: (runtime, scope) => {
-      const opened = openFile(config.engine ?? openBunEngine(runtime.env.FILE), accountsShape);
+      const opened = openFile(config.openEngine(runtime.env.FILE), accountsShape);
 
       if (opened.kind !== 'opened') {
         throw new Error(`file ${opened.kind}`);

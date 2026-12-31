@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
 import { unbuilt } from '@vers/caller';
-import type { AvatarRows } from '@vers/feature';
-import type { Completion, FeatureLedger, GearRow } from '@vers/ledger';
-import type { Ask, Batch, Consent, LedgerAnswer } from '@vers/ledger-contract';
+import type { AvatarRows, FeatureLedger, GearRow } from '@vers/feature';
+import type { Ask, Batch, Completion, Consent, LedgerAnswer } from '@vers/ledger-contract';
 import { createShopCalls } from './create-shop-calls';
 import { examples } from './examples';
 

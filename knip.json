@@ -81,7 +81,7 @@
       "entry": ["src/bin/*.ts"]
     },
     "testing/service-test-utils": {
-      "entry": ["src/bun/fixtures/*.fixture.ts"]
+      "entry": ["src/bin/*.ts", "src/bun/fixtures/*.fixture.ts"]
     },
     "testing/load-harness": {
       "entry": ["src/bin/*.ts"]

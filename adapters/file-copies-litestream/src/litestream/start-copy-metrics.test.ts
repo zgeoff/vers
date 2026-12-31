@@ -6,6 +6,7 @@ import {
   MeterProvider,
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics';
+import { openBunEngine } from '@vers/sqlite-bun';
 import { notesShape } from '../test-utils/notes-shape';
 import { readTestLitestream } from '../test-utils/read-test-litestream';
 import { startCopyMetrics } from './start-copy-metrics';
@@ -29,6 +30,7 @@ test('it reports a growing age while nothing has been copied', async () => {
 
   const stop = startCopyMetrics({
     shape: notesShape,
+    openEngine: openBunEngine,
     path: '/nowhere/game.db',
     waitMs: 0,
     litestream: readTestLitestream('/nowhere/game.db', '/nowhere/copies'),

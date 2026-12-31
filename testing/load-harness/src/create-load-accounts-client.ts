@@ -20,6 +20,7 @@ export function createLoadAccountsClient(
 ): RouterContractClient<typeof accountsContract, LoadCallContext> {
   return createORPCClient(
     buildRPCLink<LoadCallContext>({
+      fetch,
       headers: async (options) => ({
         authorization: `Bearer ${await createServiceToken({
           audience: 'accounts',

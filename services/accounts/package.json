@@ -23,6 +23,7 @@
     "@vers/service-utils": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
+    "@vers/telemetry-otel": "workspace:*",
     "@zgeoff/std": "catalog:",
     "jose": "catalog:",
     "tiny-invariant": "catalog:",

@@ -1,5 +1,6 @@
 import { createServiceRoutes, runService, startListener } from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
+import { configureLogging } from '@vers/telemetry-otel/logging';
 import { createReplayRouter } from './create-replay-router';
 import { openThread } from './open-thread';
 import { startReplay } from './start-replay';
@@ -22,5 +23,12 @@ export function main(boot: Boot) {
 }
 
 if (import.meta.main) {
-  await runService('replay', main);
+  await runService('replay', main, startLogging);
+}
+
+// Replay plays the rules files that it is sent, so it logs and sends nothing else out.
+function startLogging(service: string) {
+  configureLogging({ category: service, level: 'info', format: 'json' });
+
+  return Promise.resolve();
 }

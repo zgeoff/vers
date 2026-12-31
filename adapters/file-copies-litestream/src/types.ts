@@ -1,8 +1,9 @@
-import type { FileShape } from '@vers/sqlite';
+import type { Engine, FileShape } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 
 export interface ServerFile {
   readonly shape: FileShape;
+  readonly openEngine: (path: string) => Engine;
   readonly path: string;
 
   // how long the service stays down after a restore
