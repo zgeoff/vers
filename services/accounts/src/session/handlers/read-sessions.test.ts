@@ -1,26 +1,24 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { seedViewer } from '../../test-utils/seed-viewer';
 import { seedSession } from '../test-utils/seed-session';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it only returns sessions belonging to the acting user', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const other = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const owned = await seedSession(ctx, { userId: viewer.user.id });
+  const viewer = await seedViewer(ctx);
+  const other = await seedViewer(ctx);
 
-  await seedSession(ctx, { userId: other.user.id });
+  const owned = seedSession(ctx, { userID: viewer.user.id });
+
+  seedSession(ctx, { userID: other.user.id });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
@@ -42,7 +40,7 @@ test('it only returns sessions belonging to the acting user', async () => {
 test('it returns an empty array when the acting user has no sessions', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 

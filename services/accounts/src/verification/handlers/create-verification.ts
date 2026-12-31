@@ -1,8 +1,9 @@
 import { generateTOTP } from '@epic-web/totp';
 import { createId } from '@paralleldrive/cuid2';
 import type { VerificationData, VerificationType } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import invariant from 'tiny-invariant';
+import { queries } from '../../tables/queries';
 import { toVerificationData } from './to-verification-data';
 
 // no 0, O, or I: they read alike to a person typing the code
@@ -41,7 +42,7 @@ interface CreateVerificationOpts {
 }
 
 export async function createVerification(
-  db: Kysely<DB>,
+  file: SQLiteFile,
   opts: CreateVerificationOpts,
 ): Promise<VerificationData & { expiresAt: Date | null; otp: string }> {
   const lifetime = VERIFICATION_TYPE_TO_LIFETIME[opts.input.type];
@@ -56,32 +57,37 @@ export async function createVerification(
     period,
   });
 
-  const row = await db
-    .insertInto('verifications')
-    .values({
-      id: createId(),
-      target: opts.input.target,
-      type: opts.input.type,
-      expiresAt,
-      ...totpConfig,
-    })
-    .onConflict((oc) =>
-      oc.columns(['target', 'type']).doUpdateSet({
-        algorithm: totpConfig.algorithm,
-        charSet: totpConfig.charSet,
-        createdAt: new Date(),
-        digits: totpConfig.digits,
-        expiresAt,
-        lastVerifiedAt: null,
-        lastVerifiedCode: null,
-        period: totpConfig.period,
-        secret: totpConfig.secret,
-      }),
-    )
-    .returningAll()
-    .executeTakeFirstOrThrow();
+  const settings = {
+    algorithm: totpConfig.algorithm,
+    char_set: totpConfig.charSet,
+    created_at_ms: Date.now(),
+    digits: totpConfig.digits,
+    expires_at_ms: expiresAt === null ? null : expiresAt.getTime(),
+    last_verified_at_ms: null,
+    last_verified_code: null,
+    period: totpConfig.period,
+    secret: totpConfig.secret,
+  };
 
-  return { ...toVerificationData(row), expiresAt: row.expiresAt, otp };
+  const row = file.run(
+    (tx) =>
+      tx.all(
+        queries
+          .insertInto('accounts_verifications')
+          .values({
+            id: createId(),
+            target: opts.input.target,
+            type: opts.input.type,
+            ...settings,
+          })
+          .onConflict((oc) => oc.columns(['target', 'type']).doUpdateSet(settings))
+          .returningAll(),
+      )[0],
+  );
+
+  invariant(row, 'an upsert returns its row');
+
+  return { ...toVerificationData(row), expiresAt, otp };
 }
 
 // verifyTOTP also accepts the periods either side of the current one, so the period alone keeps a

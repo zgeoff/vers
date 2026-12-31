@@ -1,17 +1,16 @@
-import { USERNAME_MAX_LENGTH, UsernameSchema } from '@vers/accounts-contract';
+import { QA_EMAIL_DOMAIN, USERNAME_MAX_LENGTH, UsernameSchema } from '@vers/accounts-contract';
 import { AvatarNameSchema } from '@vers/contract-avatar';
 import type { QAUserParse } from './types';
 
-export const QA_DOMAIN = 'qa.versidle.com';
 const NAME_PATTERN = /^[a-z0-9][a-z0-9._+-]{0,63}$/u;
 
 export function parseQAUser(raw: string): QAUserParse {
   const normalized = raw.trim().toLowerCase();
   const at = normalized.indexOf('@');
   const name = at === -1 ? normalized : normalized.slice(0, at);
-  const domain = at === -1 ? QA_DOMAIN : normalized.slice(at + 1);
+  const domain = at === -1 ? QA_EMAIL_DOMAIN : normalized.slice(at + 1);
 
-  if (domain !== QA_DOMAIN) {
+  if (domain !== QA_EMAIL_DOMAIN) {
     return { kind: 'refused', reason: 'outside-qa-domain' };
   }
 
@@ -35,7 +34,7 @@ export function parseQAUser(raw: string): QAUserParse {
     kind: 'parsed',
     user: {
       avatarName: avatarName.data,
-      email: `${name}@${QA_DOMAIN}`,
+      email: `${name}@${QA_EMAIL_DOMAIN}`,
       name,
       username: username.data,
     },

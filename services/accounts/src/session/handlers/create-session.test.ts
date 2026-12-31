@@ -1,21 +1,18 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { seedUser } from '../../test-utils/seed-user';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it creates an unverified session with the short duration by default', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -46,7 +43,7 @@ test('it creates an unverified session with the short duration by default', asyn
 test('it creates a session with the long duration when rememberMe is set', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -68,7 +65,7 @@ test('it creates a session with the long duration when rememberMe is set', async
 test('it honors an explicit expiresAt over the default duration', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -88,7 +85,7 @@ test('it honors an explicit expiresAt over the default duration', async () => {
 test('it refuses a password version that is not the current one', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, { passwordVersion: 2 });
+  const created = await seedUser(ctx, { passwordVersion: 2 });
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;

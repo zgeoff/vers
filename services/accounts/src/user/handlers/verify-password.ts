@@ -1,6 +1,7 @@
 import type { VerifyPasswordOutput } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
+import { queries } from '../../tables/queries';
 
 // verified against on every miss so an unknown email or unset password takes as long as a real
 // check; skipping the hash there would let response timing reveal which emails have accounts
@@ -12,37 +13,44 @@ interface VerifyPasswordOpts {
 }
 
 export async function verifyPassword(
-  db: Kysely<DB>,
+  file: SQLiteFile,
+  clock: Clock,
   opts: VerifyPasswordOpts,
 ): Promise<VerifyPasswordOutput> {
-  const row = await db
-    .selectFrom('users')
-    .selectAll()
-    .where('email', '=', opts.input.email)
-    .executeTakeFirst();
+  const [row] = file.read(
+    queries
+      .selectFrom('accounts_users')
+      .select(['id', 'password_hash', 'password_version'])
+      .where('email', '=', opts.input.email),
+  );
 
-  if (row === undefined || row.passwordHash === null) {
+  if (row === undefined || row.password_hash === null) {
     await Bun.password.verify(opts.input.password, DUMMY_HASH);
 
     return { success: false };
   }
 
-  const isValid = await Bun.password.verify(opts.input.password, row.passwordHash);
+  const storedHash = row.password_hash;
+
+  const isValid = await Bun.password.verify(opts.input.password, storedHash);
 
   if (!isValid) {
     return { success: false };
   }
 
-  if (row.passwordHash.startsWith('$2')) {
+  if (storedHash.startsWith('$2')) {
     const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
 
-    await db
-      .updateTable('users')
-      .set({ passwordHash })
-      .where('id', '=', row.id)
-      .where('passwordHash', '=', row.passwordHash)
-      .execute();
+    file.run((tx) => {
+      tx.all(
+        queries
+          .updateTable('accounts_users')
+          .set({ password_hash: passwordHash, updated_at_ms: clock.now() })
+          .where('id', '=', row.id)
+          .where('password_hash', '=', storedHash),
+      );
+    });
   }
 
-  return { passwordVersion: row.passwordVersion, success: true, userID: row.id };
+  return { passwordVersion: row.password_version, success: true, userID: row.id };
 }

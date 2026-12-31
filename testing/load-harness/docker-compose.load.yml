@@ -83,16 +83,13 @@ services:
     <<: *service-base
     image: ${LOAD_IMAGE_VERS_SERVICE_ACCOUNTS}
     environment:
-      <<: *db-env
+      FILE: /tmp/accounts.db
       API_IDENTIFIER: http://localhost:3000/
       EMAIL_FROM: noreply@transactional.versidle.com
       RESEND_API_KEY: stub-key
-    # the harness creates each player's session here, as app-web's sign-in does
+    # the harness creates each player and their session here, as app-web's sign-in does
     ports:
       - '127.0.0.1:3401:3000'
-    depends_on:
-      postgres:
-        condition: service_healthy
   app-web:
     <<: *service-base
     image: ${LOAD_IMAGE_VERS_APP_WEB}

@@ -24,7 +24,6 @@ export const createUser = os.createUser.handler((opts) => {
     id: createId(),
     name: opts.input.name,
     password: opts.input.password,
-    seed: 0,
     updatedAt: now,
     username: opts.input.username,
   });

@@ -1,27 +1,22 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
-import { startHeldTransaction } from '../../test-utils/start-held-transaction';
-import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
+import { systemClock } from '@zgeoff/std';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredUser } from '../../test-utils/read-stored-user';
+import { seedPasswordHash } from '../../test-utils/seed-password-hash';
+import { seedUser } from '../../test-utils/seed-user';
+import { verifyPassword } from './verify-password';
 
-interface SetupTestConfig {
-  readonly isolation?: 'schema';
-}
-
-async function setupTest(config: Readonly<SetupTestConfig> = {}) {
-  const db = await createTestDB(config);
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it verifies a correct password', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, { password: 'password123' });
+  const created = await seedUser(ctx, { password: 'password123' });
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
@@ -37,7 +32,7 @@ test('it verifies a correct password', async () => {
 test('it returns success=false for an incorrect password', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, { password: 'password123' });
+  const created = await seedUser(ctx, { password: 'password123' });
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
@@ -68,7 +63,7 @@ test('it returns success=false for an unknown email without revealing user exist
 test('it returns success=false for a user without a password set', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, { password: null });
+  const created = await seedUser(ctx, { password: null });
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
@@ -84,7 +79,7 @@ test('it returns success=false for a user without a password set', async () => {
 test('it verifies a legacy bcrypt hash and rehashes it as argon2id on success', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, {
+  const created = await seedUser(ctx, {
     password: 'password123',
     passwordAlgorithm: 'bcrypt',
   });
@@ -99,60 +94,32 @@ test('it verifies a legacy bcrypt hash and rehashes it as argon2id on success', 
   });
 
   expect(result).toStrictEqual({ passwordVersion: 0, success: true, userID: created.user.id });
-
-  const row = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('id', '=', created.user.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.passwordHash).toStartWith('$argon2');
+  expect(readStoredUser(ctx.file, created.user.id)?.passwordHash).toStartWith('$argon2');
 });
 
-test('it keeps a password reset that lands while the old password is being rehashed', async () => {
-  await using ctx = await setupTest({ isolation: 'schema' });
+test('it keeps a password reset that lands before the old password is rehashed', async () => {
+  await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, {
+  const created = await seedUser(ctx, {
     password: 'old-password',
     passwordAlgorithm: 'bcrypt',
   });
 
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
-
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
-
-  await using reset = await startHeldTransaction(ctx.db);
-
-  await reset.trx
-    .updateTable('users')
-    .set({ passwordHash: 'the-hash-the-reset-wrote' })
-    .where('id', '=', created.user.id)
-    .execute();
-
-  const verifying = client.verifyPassword({
-    email: created.user.email,
-    password: 'old-password',
+  const verifying = verifyPassword(ctx.file, systemClock, {
+    input: { email: created.user.email, password: 'old-password' },
   });
 
-  await waitForLockWaiter(ctx.db);
-
-  await reset.trx.commit().execute();
+  seedPasswordHash(ctx, created.user.id, 'the-hash-the-reset-wrote');
 
   await verifying;
 
-  const row = await ctx.db
-    .selectFrom('users')
-    .select('passwordHash')
-    .where('id', '=', created.user.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.passwordHash).toBe('the-hash-the-reset-wrote');
+  expect(readStoredUser(ctx.file, created.user.id)?.passwordHash).toBe('the-hash-the-reset-wrote');
 });
 
 test('it leaves a legacy bcrypt hash untouched on a failed attempt', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db, {
+  const created = await seedUser(ctx, {
     password: 'password123',
     passwordAlgorithm: 'bcrypt',
   });
@@ -167,12 +134,5 @@ test('it leaves a legacy bcrypt hash untouched on a failed attempt', async () =>
   });
 
   expect(result).toStrictEqual({ success: false });
-
-  const row = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('id', '=', created.user.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.passwordHash).toBe(created.user.passwordHash);
+  expect(readStoredUser(ctx.file, created.user.id)?.passwordHash).toBe(created.user.passwordHash);
 });

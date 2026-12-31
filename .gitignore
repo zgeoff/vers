@@ -62,6 +62,11 @@ testem.log
 Thumbs.db
 *Zone.Identifier
 
+# a service's local SQLite file
+*.db
+*.db-shm
+*.db-wal
+
 # caches
 .cache
 

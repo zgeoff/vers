@@ -5,7 +5,6 @@ export const UserDataSchema = z.object({
   email: z.string(),
   id: z.string(),
   name: z.string(),
-  seed: z.int(),
   updatedAt: z.date(),
   username: z.string(),
 });

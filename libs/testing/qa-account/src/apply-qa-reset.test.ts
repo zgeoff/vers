@@ -30,202 +30,107 @@ test('it clears the activity history and returns the avatar to level 1', async (
   await seedSimVersion(ctx, { status: 'active' });
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
-  const outcome = await applyQASeed(ctx.deps, {
+  const seeded = await applyQASeed(ctx.deps, {
+    avatarName: 'qareset',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 4,
     now: new Date(),
-    password: 'known-password',
     runs: 1,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qareset',
-      email: 'qa-reset@qa.versidle.com',
-      name: 'qa-reset',
-      username: 'qa_reset',
-    },
+    userID: 'user_1',
   });
 
-  invariant(outcome.kind === 'created', 'a new address always gets an account');
+  invariant(seeded.kind === 'created', 'a free name always gets an avatar');
 
-  const seeded = outcome.account;
+  const avatarID = seeded.account.avatar.id;
 
-  const reset = await applyQAReset(ctx.db, {
-    all: false,
-    user: {
-      avatarName: 'qareset',
-      email: 'qa-reset@qa.versidle.com',
-      name: 'qa-reset',
-      username: 'qa_reset',
-    },
-  });
+  const reset = await applyQAReset(ctx.db, { all: false, userID: 'user_1' });
 
-  expect(reset).toStrictEqual({ activities: 1, avatars: 1, removedAccount: false });
+  expect(reset).toStrictEqual({ activities: 1, avatars: 1 });
 
   await expect(
     ctx.db
       .selectFrom('avatars')
       .select(['isQa', 'level', 'xp'])
-      .where('id', '=', seeded.avatar.id)
+      .where('id', '=', avatarID)
       .executeTakeFirst(),
   ).resolves.toStrictEqual({ isQa: true, level: 1, xp: 0 });
 
   await expect(
-    ctx.db.selectFrom('activities').select('id').where('avatarId', '=', seeded.avatar.id).execute(),
+    ctx.db.selectFrom('activities').select('id').where('avatarId', '=', avatarID).execute(),
   ).resolves.toBeEmpty();
 
   await expect(
     ctx.db
       .selectFrom('activityChains')
       .select('scopeId')
-      .where('avatarId', '=', seeded.avatar.id)
+      .where('avatarId', '=', avatarID)
       .execute(),
   ).resolves.toBeEmpty();
 
   await expect(
-    ctx.db
-      .selectFrom('avatarGrants')
-      .select('key')
-      .where('avatarId', '=', seeded.avatar.id)
-      .execute(),
+    ctx.db.selectFrom('avatarGrants').select('key').where('avatarId', '=', avatarID).execute(),
   ).resolves.toBeEmpty();
 
   await expect(
-    ctx.db
-      .selectFrom('avatarItems')
-      .select('baseId')
-      .where('avatarId', '=', seeded.avatar.id)
-      .execute(),
+    ctx.db.selectFrom('avatarItems').select('baseId').where('avatarId', '=', avatarID).execute(),
   ).resolves.toBeEmpty();
-
-  await expect(
-    ctx.db.selectFrom('users').select('id').where('id', '=', seeded.user.id).executeTakeFirst(),
-  ).resolves.toStrictEqual({ id: seeded.user.id });
 });
 
-test('it removes the whole account with its two-factor row when asked for all', async () => {
+test("it removes one user's avatars and runs, and keeps another user's, when asked for all", async () => {
   await using ctx = await setupTest();
 
-  const outcome = await applyQASeed(ctx.deps, {
+  await seedSimVersion(ctx, { status: 'active' });
+  await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
+
+  await applyQASeed(ctx.deps, {
+    avatarName: 'qagone',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 1,
     now: new Date(),
-    password: 'known-password',
-    runs: 0,
+    runs: 1,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: true,
-    user: {
-      avatarName: 'qagone',
-      email: 'qa-gone@qa.versidle.com',
-      name: 'qa-gone',
-      username: 'qa_gone',
-    },
+    userID: 'user_1',
   });
 
-  invariant(outcome.kind === 'created', 'a new address always gets an account');
-
-  const seeded = outcome.account;
-
-  const reset = await applyQAReset(ctx.db, {
-    all: true,
-    user: {
-      avatarName: 'qagone',
-      email: 'qa-gone@qa.versidle.com',
-      name: 'qa-gone',
-      username: 'qa_gone',
-    },
-  });
-
-  expect(reset).toStrictEqual({ activities: 0, avatars: 1, removedAccount: true });
-
-  await expect(
-    ctx.db.selectFrom('users').select('id').where('id', '=', seeded.user.id).executeTakeFirst(),
-  ).resolves.toBeUndefined();
-
-  await expect(
-    ctx.db.selectFrom('avatars').select('id').where('id', '=', seeded.avatar.id).executeTakeFirst(),
-  ).resolves.toBeUndefined();
-
-  await expect(
-    ctx.db
-      .selectFrom('verifications')
-      .select('id')
-      .where('target', '=', seeded.user.id)
-      .executeTakeFirst(),
-  ).resolves.toBeUndefined();
-});
-
-test('it removes a step-up grant with no session that targets the account when asked for all', async () => {
-  await using ctx = await setupTest();
-
-  const outcome = await applyQASeed(ctx.deps, {
+  await applyQASeed(ctx.deps, {
+    avatarName: 'qakept',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 1,
     now: new Date(),
-    password: 'known-password',
     runs: 0,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: true,
-    user: {
-      avatarName: 'qagrant',
-      email: 'qa-grant@qa.versidle.com',
-      name: 'qa-grant',
-      username: 'qa_grant',
-    },
+    userID: 'user_2',
   });
 
-  invariant(outcome.kind === 'created', 'a new address always gets an account');
+  const reset = await applyQAReset(ctx.db, { all: true, userID: 'user_1' });
 
-  const seeded = outcome.account;
+  expect(reset).toStrictEqual({ activities: 1, avatars: 1 });
 
-  await ctx.db
-    .insertInto('stepUpGrants')
-    .values({
-      action: 'TwoFactorAuthDisable',
-      expiresAt: new Date(Date.now() + 60_000),
-      sessionId: null,
-      target: seeded.user.id,
-      tokenHash: 'qa-grant-hash',
-    })
-    .execute();
-
-  await applyQAReset(ctx.db, {
-    all: true,
-    user: {
-      avatarName: 'qagrant',
-      email: 'qa-grant@qa.versidle.com',
-      name: 'qa-grant',
-      username: 'qa_grant',
-    },
-  });
+  await expect(ctx.db.selectFrom('avatars').select('name').execute()).resolves.toStrictEqual([
+    { name: 'qakept' },
+  ]);
 
   await expect(
-    ctx.db
-      .selectFrom('stepUpGrants')
-      .select('tokenHash')
-      .where('target', '=', seeded.user.id)
-      .execute(),
+    ctx.db.selectFrom('activeAvatars').select('userId').execute(),
+  ).resolves.toStrictEqual([{ userId: 'user_2' }]);
+
+  await expect(
+    ctx.db.selectFrom('activityChains').select('avatarId').execute(),
   ).resolves.toBeEmpty();
 });
 
-test('it reports a missing account instead of touching anything', async () => {
+test('it reports nothing removed for a user with no avatar', async () => {
   await using ctx = await setupTest();
 
-  await expect(
-    applyQAReset(ctx.db, {
-      all: true,
-      user: {
-        avatarName: 'qamissing',
-        email: 'qa-missing@qa.versidle.com',
-        name: 'qa-missing',
-        username: 'qa_missing',
-      },
-    }),
-  ).rejects.toThrowWithMessage(Error, /no account exists/u);
+  await expect(applyQAReset(ctx.db, { all: true, userID: 'user_missing' })).resolves.toStrictEqual({
+    activities: 0,
+    avatars: 0,
+  });
 });

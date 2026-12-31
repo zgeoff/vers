@@ -1,15 +1,12 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredUser } from '../../test-utils/read-stored-user';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it creates a user with an argon2id-hashed password', async () => {
@@ -32,22 +29,13 @@ test('it creates a user with an argon2id-hashed password', async () => {
     id: expect.toBeString(),
     name: 'Test User',
     passwordVersion: 0,
-    seed: expect.toBeNumber(),
     updatedAt: expect.toBeValidDate(),
     username: 'test_user',
   });
 
-  const row = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('id', '=', result.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.passwordHash).toStartWith('$argon2id$');
+  expect(readStoredUser(ctx.file, result.id)?.passwordHash).toStartWith('$argon2id$');
 });
 
-// after this expected constraint violation, the shared transaction handle is aborted — no
-// further queries run on ctx.db past the assertion
 test('it throws CONFLICT with field email when a user with that email already exists', async () => {
   await using ctx = await setupTest();
 

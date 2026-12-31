@@ -1,41 +1,39 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createDB } from '@vers/db';
-import { removeTestDatabase } from '@vers/db/test-support';
-import {
-  createAnonymousViewer,
-  createDatabaseFromTemplate,
-  createTestDB,
-  createTestUser,
-} from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { seedGrant } from '../../test-utils/seed-grant';
+import { seedUser } from '../../test-utils/seed-user';
 import { buildGrantTokenHash } from '../build-grant-token-hash';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
+  const accounts = await createTestAccounts();
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
-  const client = buildRPCTestClient<AccountsContract>(service.app, { token: viewer.token }).session;
+  const client = buildRPCTestClient<AccountsContract>(accounts.app, {
+    token: viewer.token,
+  }).session;
 
-  return { client, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+  return { ...accounts, client };
 }
 
 test('it redeems a grant for the action, target and session it was issued for', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
-  const session = await seedSession(ctx, { userId: created.user.id });
+  const created = await seedUser(ctx);
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const session = seedSession(ctx, { userID: created.user.id });
+
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: session.id,
+    sessionID: session.id,
     target: created.user.id,
   });
 
@@ -60,10 +58,10 @@ test('it redeems a grant for the action, target and session it was issued for', 
 test('it refuses a grant presented a second time', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangeEmail',
     ipAddress: '127.0.0.1',
-    sessionId: null,
+    sessionID: null,
     target: 'reuse@example.com',
   });
 
@@ -95,16 +93,13 @@ test('it refuses a grant presented a second time', async () => {
 test('it refuses an expired grant', async () => {
   await using ctx = await setupTest();
 
-  await ctx.db
-    .insertInto('stepUpGrants')
-    .values({
-      action: 'ChangeEmail',
-      expiresAt: new Date(Date.now() - 1000),
-      sessionId: null,
-      target: 'expired@example.com',
-      tokenHash: buildGrantTokenHash('expired-grant-token'),
-    })
-    .execute();
+  seedGrant(ctx, {
+    action: 'ChangeEmail',
+    expiresAt: new Date(Date.now() - 1000),
+    sessionID: null,
+    target: 'expired@example.com',
+    tokenHash: buildGrantTokenHash('expired-grant-token'),
+  });
 
   const result = await ctx.client.stepUp.consumeGrant({
     action: 'ChangeEmail',
@@ -135,13 +130,14 @@ test.each([
 ] as const)('it refuses a grant presented for %s', async (_label, presented) => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
-  const session = await seedSession(ctx, { userId: created.user.id });
+  const created = await seedUser(ctx);
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const session = seedSession(ctx, { userID: created.user.id });
+
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: session.id,
+    sessionID: session.id,
     target: 'issued',
   });
 
@@ -166,14 +162,15 @@ test.each([
 test('it refuses a grant presented under another session', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
-  const issuing = await seedSession(ctx, { userId: created.user.id });
-  const other = await seedSession(ctx, { userId: created.user.id });
+  const created = await seedUser(ctx);
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const issuing = seedSession(ctx, { userID: created.user.id });
+  const other = seedSession(ctx, { userID: created.user.id });
+
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: issuing.id,
+    sessionID: issuing.id,
     target: created.user.id,
   });
 
@@ -198,13 +195,14 @@ test('it refuses a grant presented under another session', async () => {
 test('it refuses a session-bound grant presented with no session', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
-  const session = await seedSession(ctx, { userId: created.user.id });
+  const created = await seedUser(ctx);
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const session = seedSession(ctx, { userID: created.user.id });
+
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: session.id,
+    sessionID: session.id,
     target: created.user.id,
   });
 
@@ -229,13 +227,14 @@ test('it refuses a session-bound grant presented with no session', async () => {
 test('it refuses a grant issued with no session when presented under a session', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
-  const session = await seedSession(ctx, { userId: created.user.id });
+  const created = await seedUser(ctx);
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const session = seedSession(ctx, { userID: created.user.id });
+
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangeEmail',
     ipAddress: '127.0.0.1',
-    sessionId: null,
+    sessionID: null,
     target: created.user.id,
   });
 
@@ -260,10 +259,10 @@ test('it refuses a grant issued with no session when presented under a session',
 test('it keeps a grant redeemable after a presentation for a different action', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: null,
+    sessionID: null,
     target: 'kept@example.com',
   });
 
@@ -292,72 +291,49 @@ test('it keeps a grant redeemable after a presentation for a different action', 
   expect(result).toStrictEqual({ consumed: true });
 });
 
-test('it redeems in a fresh process a grant issued in this one', async () => {
-  const databaseURL = await createDatabaseFromTemplate();
+test('it redeems after a restart a grant issued before it', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'accounts-grant-'));
 
-  const db = createDB({ databaseURL });
+  onTestFinished(() => rm(folder, { force: true, recursive: true }));
 
-  onTestFinished(async () => {
-    await db.destroy();
+  const path = join(folder, 'accounts.db');
 
-    await removeTestDatabase(databaseURL);
+  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+  const first = await createTestAccounts({ path });
+
+  onTestFinished(first.stop);
+
+  const transaction = seedPendingTransaction(first, {
+    action: 'ChangePassword',
+    ipAddress: '127.0.0.1',
+    sessionID: null,
+    target: 'restart@example.com',
   });
 
-  const service = await createAccountsService({ db, emailQueue: createIdleEmailQueue() });
-  const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
+  const issuing = buildRPCTestClient<AccountsContract>(first.app, { token: viewer.token }).session;
 
-  const client = buildRPCTestClient<AccountsContract>(service.app, { token: viewer.token }).session;
-
-  const transaction = await seedPendingTransaction(
-    { db },
-    {
-      action: 'ChangePassword',
-      ipAddress: '127.0.0.1',
-      sessionId: null,
-      target: 'fresh-process@example.com',
-    },
-  );
-
-  const grant = await client.stepUp.consumePendingTransaction({
+  const grant = await issuing.stepUp.consumePendingTransaction({
     action: 'ChangePassword',
     id: transaction.id,
     ipAddress: '127.0.0.1',
     sessionID: null,
-    target: 'fresh-process@example.com',
+    target: 'restart@example.com',
   });
 
-  const child = Bun.spawn(
-    [
-      'bun',
-      '-e',
-      `
-        const { createDB } = await import('@vers/db');
-        const { consumeGrant } = await import(${JSON.stringify(join(import.meta.dir, 'consume-grant.ts'))});
-        const db = createDB({ databaseURL: process.env.GRANT_DATABASE_URL });
-        const result = await consumeGrant(db, {
-          input: {
-            action: 'ChangePassword',
-            sessionID: null,
-            target: 'fresh-process@example.com',
-            token: process.env.GRANT_TOKEN,
-          },
-        });
-        await db.destroy();
-        console.log(JSON.stringify(result));
-      `,
-    ],
-    {
-      cwd: join(import.meta.dir, '..', '..'),
-      env: { ...process.env, GRANT_DATABASE_URL: databaseURL, GRANT_TOKEN: grant.token },
-      stderr: 'inherit',
-      stdout: 'pipe',
-    },
-  );
+  await first.stop();
 
-  const output = await new Response(child.stdout).text();
+  await using restarted = await createTestAccounts({ path });
 
-  const exitCode = await child.exited;
+  const client = buildRPCTestClient<AccountsContract>(restarted.app, {
+    token: viewer.token,
+  }).session;
 
-  expect(exitCode).toBe(0);
-  expect(output.trim()).toBe('{"consumed":true}');
+  const result = await client.stepUp.consumeGrant({
+    action: 'ChangePassword',
+    sessionID: null,
+    target: 'restart@example.com',
+    token: grant.token,
+  });
+
+  expect(result).toStrictEqual({ consumed: true });
 });

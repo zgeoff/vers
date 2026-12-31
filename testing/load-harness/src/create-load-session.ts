@@ -1,10 +1,6 @@
-import { createORPCClient } from '@orpc/client';
-import type { RouterContractClient } from '@orpc/contract';
-import type { accountsContract } from '@vers/accounts-contract';
-import { buildRPCLink } from '@vers/contract-base';
-import { createServiceToken } from '@vers/service-auth';
 import { sealData } from 'iron-session';
 import type { CryptoKey } from 'jose';
+import { createLoadAccountsClient } from './create-load-accounts-client';
 import type { CookieJar } from './types';
 
 interface CreateLoadSessionDeps {
@@ -20,23 +16,7 @@ export async function createLoadSession(
   deps: Readonly<CreateLoadSessionDeps>,
   userID: string,
 ): Promise<CookieJar> {
-  const client: RouterContractClient<typeof accountsContract, { actingUserID?: string }> =
-    createORPCClient(
-      buildRPCLink<{ actingUserID?: string }>({
-        headers: async (options) => ({
-          authorization: `Bearer ${await createServiceToken({
-            audience: 'accounts',
-            issuer: 'app-web',
-            privateKey: deps.privateKey,
-            ...(options.context.actingUserID !== undefined && {
-              actingUserID: options.context.actingUserID,
-            }),
-          })}`,
-        }),
-        origin: deps.accountsServiceURL,
-        url: '/rpc',
-      }),
-    );
+  const client = createLoadAccountsClient(deps);
 
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
 

@@ -9,10 +9,11 @@ interface RemovedUserSeedInput {
   readonly userID: string;
 }
 
-// A user gone with everything that cascades from it: no lib-reachable code removes a user.
+// a user gone with their avatars, and with everything that cascades from either
 export async function seedRemovedUser(
   deps: Readonly<RemovedUserSeedDeps>,
   input: Readonly<RemovedUserSeedInput>,
 ): Promise<void> {
+  await deps.db.deleteFrom('avatars').where('userId', '=', input.userID).execute();
   await deps.db.deleteFrom('users').where('id', '=', input.userID).execute();
 }

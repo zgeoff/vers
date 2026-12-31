@@ -20,8 +20,6 @@ test('it runs every area’s checks against an empty database and finds no viola
   const checks = await readRestoreDrillChecks(ctx.db, 'engine-running');
 
   expect(checks.map((check) => `${check.area}: ${check.name}`)).toStrictEqual([
-    'sessions: one verified session per user',
-    'sessions: a verified session holds a refresh token',
     'chain-anchors: the verified anchor sits at or behind the appended anchor',
     'chain-anchors: an active activity starts at its chain’s appended anchor',
     'chain-anchors: every activity has its chain',

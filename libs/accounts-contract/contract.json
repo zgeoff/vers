@@ -1309,11 +1309,6 @@
                     "email": { "type": "string" },
                     "id": { "type": "string" },
                     "name": { "type": "string" },
-                    "seed": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -1331,7 +1326,6 @@
                     "email",
                     "id",
                     "name",
-                    "seed",
                     "updatedAt",
                     "username",
                     "passwordVersion"
@@ -1393,11 +1387,6 @@
                         "email": { "type": "string" },
                         "id": { "type": "string" },
                         "name": { "type": "string" },
-                        "seed": {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
                         "updatedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -1405,15 +1394,7 @@
                         },
                         "username": { "type": "string" }
                       },
-                      "required": [
-                        "createdAt",
-                        "email",
-                        "id",
-                        "name",
-                        "seed",
-                        "updatedAt",
-                        "username"
-                      ],
+                      "required": ["createdAt", "email", "id", "name", "updatedAt", "username"],
                       "additionalProperties": false
                     },
                     { "type": "null" }
@@ -1445,11 +1426,6 @@
                     "email": { "type": "string" },
                     "id": { "type": "string" },
                     "name": { "type": "string" },
-                    "seed": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time",
@@ -1457,7 +1433,7 @@
                     },
                     "username": { "type": "string" }
                   },
-                  "required": ["createdAt", "email", "id", "name", "seed", "updatedAt", "username"],
+                  "required": ["createdAt", "email", "id", "name", "updatedAt", "username"],
                   "additionalProperties": false
                 }
               }
@@ -2088,6 +2064,203 @@
                     { "$ref": "#/components/schemas/CodeAlreadyUsed" },
                     { "$ref": "#/components/schemas/CodeExpired" },
                     { "$ref": "#/components/schemas/InvalidCode" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/qa/users": {
+      "post": {
+        "operationId": "qa.createUser",
+        "summary": "Create a QA user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 100,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "name": { "type": "string", "minLength": 3, "maxLength": 40 },
+                  "password": { "type": "string", "minLength": 1 },
+                  "twoFactor": { "type": "boolean" },
+                  "username": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 20,
+                    "pattern": "^[a-zA-Z0-9_]+$"
+                  }
+                },
+                "required": ["email", "name", "password", "twoFactor", "username"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "twoFactor": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "secret": { "type": "string" },
+                            "uri": { "type": "string" }
+                          },
+                          "required": ["secret", "uri"],
+                          "additionalProperties": false
+                        },
+                        { "type": "null" }
+                      ]
+                    }
+                  },
+                  "required": ["id", "twoFactor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a service token with the QA seeding scope may touch a QA user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A user with that email or username already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Conflict2" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "qa.getUser",
+        "summary": "Look up a QA user by email",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "email",
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 100,
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            },
+            "allowEmptyValue": true,
+            "allowReserved": true,
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": { "id": { "type": "string" } },
+                      "required": ["id"],
+                      "additionalProperties": false
+                    },
+                    { "type": "null" }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a service token with the QA seeding scope may touch a QA user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "qa.removeUser",
+        "summary": "Delete a QA user with its sessions, verifications and step-ups",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 100,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "removed": { "type": "boolean" } },
+                  "required": ["removed"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a service token with the QA seeding scope may touch a QA user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
                     { "$ref": "#/components/schemas/UndefinedError" }
                   ]
                 }

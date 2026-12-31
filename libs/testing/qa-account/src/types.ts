@@ -24,11 +24,6 @@ export type QAUserParse =
   | { readonly kind: 'parsed'; readonly user: QAUser }
   | { readonly kind: 'refused'; readonly reason: QAAccountNameInvalidReason };
 
-export interface QASeedClash {
-  readonly field: 'avatarName' | 'email' | 'username';
-  readonly value: string;
-}
-
 export interface AvatarKeys {
   readonly rollKey: Uint8Array;
   readonly scopeSecret: Uint8Array;

@@ -3,10 +3,12 @@
 The web edge and the domain services split authentication and step-up authorization by role. The
 edge runs the credential and code flows, holds the session cookie, and signs the service-to-service
 token for its own outbound calls. Durable state lives in the accounts service: sessions, step-up
-transactions and grants, password credentials, reset tokens and TOTP verifications. The accounts
-service also sends the emails that carry a code or a reset link. Services never authenticate with
-cookies. The edge validates the session and passes each service a short-lived token naming the
-acting user when the call has one. A service trusts the token's claims and nothing else
+transactions and grants, password credentials, reset tokens and TOTP verifications. It holds them in
+one SQLite file, `accounts.db`, and makes each change in one transaction that nothing else runs
+beside. The accounts service also sends the emails that carry a code or a reset link. A queued email
+is a row in the same file, so a restart loses none. Services never authenticate with cookies. The
+edge validates the session and passes each service a short-lived token naming the acting user when
+the call has one. A service trusts the token's claims and nothing else
 ([service contracts](./service-contracts.md)).
 
 ## Session lifecycle
@@ -33,13 +35,11 @@ reports that the account exists.
 Sign-in redirects to a force-logout prompt when the account already has another session row;
 otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
 and refresh token pair, marks the row verified, and evicts every other session of the same user in
-one statement, so at most one verified session per user survives. Creating a session, verifying one,
-and resetting or changing a password each lock the account's row before they touch its sessions, so
-none of them misses a session that another is still writing. Each token is a JWT subject-bound to
-the user and signed with the accounts service's private key. The edge verifies the access token's
-signature against the accounts service's published key set, selected by the token's key id, and
-requires the token's subject to match the cookie's user before it trusts any claim; a token no
-published key signed, or whose subject is not the cookie's user, reads as signed out.
+one transaction. A unique index refuses a second verified session for one user. Each token is a JWT
+subject-bound to the user and signed with the accounts service's private key. The edge verifies the
+access token's signature against the accounts service's published key set, selected by the token's
+key id, and requires the token's subject to match the cookie's user before it trusts any claim; a
+token no published key signed, or whose subject is not the cookie's user, reads as signed out.
 
 Access tokens are short-lived. A refresh call re-mints the access token, and rotates the refresh
 token only once the session has outlived its short lifetime. A rotation opens a bounded grace window
@@ -92,7 +92,7 @@ transaction atomically. It reserves one of the pending transaction's five attemp
 a code, and checks nothing once none are left. The accounts service reserves in a single update, so
 submissions sent at once share the same five.
 
-A pending transaction lives in postgres with its action, target, IP, and owning session. Postgres
+A pending transaction is a row with its action, target, IP, and owning session, and the database
 cascade-deletes it with the session. The accounts service ignores an expired row at consume time and
 sweeps expired rows on the next create, and consuming a row rejects a request whose action, IP,
 session, or target does not match it.
@@ -105,8 +105,8 @@ edge process, including one started after a deploy or a restart, redeems a grant
 process issued. Redeeming deletes the row in one statement that matches the token's hash, the
 action, the target, and the caller's session, and that skips an expired row. A grant therefore
 redeems once, and only for the pending transaction's mutation and session. A redemption that does
-not match leaves the grant in place. Postgres cascade-deletes a grant with its session, so a logout
-revokes it, and the accounts service sweeps expired grants each time it issues one.
+not match leaves the grant in place. The database cascade-deletes a grant with its session, so a
+logout revokes it, and the accounts service sweeps expired grants each time it issues one.
 
 Only the edge's server code requests a grant, after it checks the code. The browser proxy
 ([service contracts](./service-contracts.md#the-client-side)) refuses every call to the accounts
@@ -157,24 +157,28 @@ service does not accept with a plain 403 ([service contracts](./service-contract
 The `qa:seed` script asks the edge's `/api/qa` route for a QA account: a test account whose email
 address ends in `@qa.versidle.com`, with an avatar at a chosen level and, on request, finished game
 runs ([manual QA](../../runbooks/qa.md#run-a-pass)). The script sends a bearer token in place of a
-session cookie. The edge passes an admitted request to the activity service, which writes the
-account, simulates the runs, and gets the avatar's roll key and scope secret from the keys service.
+session cookie. It makes two calls. The accounts service creates the user, and the activity service
+then writes the avatar, simulates the runs, and gets the avatar's roll key and scope secret from the
+keys service. The script removes the user again when the activity service refuses the avatar. The
+`qa:reset` script finds and removes the user through the same route.
 
 The edge checks each request to `/api/qa` in this order:
 
 1. While the web app's `QA_SEED_TOKEN` variable is unset, the edge answers 404.
 2. When the bearer token differs from `QA_SEED_TOKEN`, the edge answers 401. It compares SHA-256
    digests of the two tokens in constant time.
-3. When the URL path after `/api/qa/` is anything but `createQAAccount`, the edge answers 404.
+3. When the URL path after `/api/qa/` names no QA procedure, the edge answers 404. The procedures
+   are the activity service's `createQAAccount` and the accounts service's `qa` group.
 
-The edge forwards an admitted request to the activity service's `createQAAccount` under a service
-token with no subject and the scope claim `qa:seed`, so the QA token never leaves the edge. These
-checks keep a browser out of `createQAAccount`:
+The edge forwards an admitted request to the service that owns the procedure, under a service token
+with no subject and the scope claim `qa:seed`, so the QA token never leaves the edge. The `qa` group
+refuses an email address outside `qa.versidle.com`, so the QA token reaches no player's account.
+These checks keep a browser out of the QA procedures:
 
-- The browser proxy answers a browser call to `createQAAccount` with 404
+- The browser proxy answers a browser call to one with 404
   ([service contracts](./service-contracts.md#the-client-side)).
-- The activity service answers `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy
-  never mints that scope.
+- Both services answer `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy never
+  mints that scope.
 
 In production, each web app machine gives each client IP 10 requests a minute to any path under
 `/api/qa`, whatever the method, the same budget as a sign-in form submission.

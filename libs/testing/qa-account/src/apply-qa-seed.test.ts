@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createContentVersion } from '@vers/content-registry';
+import type { QAAccount } from '@vers/contract-activity';
 import { CheckpointPayloadSchema } from '@vers/contract-activity';
 import { createMockContentDocument } from '@vers/contract-activity/test-utils';
 import type { Activities } from '@vers/db';
@@ -9,7 +10,6 @@ import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import type { Selectable } from 'kysely';
 import invariant from 'tiny-invariant';
 import { applyQASeed } from './apply-qa-seed';
-import type { QASeedResult } from './apply-qa-seed';
 
 // the seed commits in its own interactive transaction, which the default transaction-isolation
 // handle can't nest
@@ -28,46 +28,27 @@ async function setupTest() {
   return { db: db.db, deps, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
 }
 
-test('it creates a verified account whose password checks and whose avatar starts at level 1 with no runs', async () => {
+test('it gives a user this database never held an active avatar at level 1 with no runs', async () => {
   await using ctx = await setupTest();
 
   const seeded = await applyQASeed(ctx.deps, {
+    avatarName: 'qaaah',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 1,
     now: new Date(),
-    password: 'known-password',
     runs: 0,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qaaah',
-      email: 'qa-007@qa.versidle.com',
-      name: 'qa-007',
-      username: 'qa_007',
-    },
+    userID: 'user_1',
   });
 
-  invariant(seeded.kind === 'created', 'a new address always gets an account');
-
-  const user = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('email', '=', 'qa-007@qa.versidle.com')
-    .executeTakeFirstOrThrow();
-
-  invariant(user.passwordHash !== null, 'a seeded account always carries a password hash');
-
-  const verified = await Bun.password.verify('known-password', user.passwordHash);
-
-  expect(verified).toBe(true);
-  expect(user).toMatchObject({ id: seeded.account.user.id, username: 'qa_007' });
+  invariant(seeded.kind === 'created', 'a free name always gets an avatar');
 
   const avatar = await ctx.db
     .selectFrom('avatars')
     .selectAll()
-    .where('userId', '=', user.id)
+    .where('userId', '=', 'user_1')
     .executeTakeFirstOrThrow();
 
   expect(avatar).toMatchObject({
@@ -82,11 +63,11 @@ test('it creates a verified account whose password checks and whose avatar start
     ctx.db
       .selectFrom('activeAvatars')
       .select('avatarId')
-      .where('userId', '=', user.id)
+      .where('userId', '=', 'user_1')
       .executeTakeFirst(),
   ).resolves.toStrictEqual({ avatarId: avatar.id });
 
-  expect(seeded.account).toMatchObject({ runs: [], twoFactor: null });
+  expect(seeded.account.runs).toBeEmpty();
 
   await expect(
     ctx.db
@@ -97,49 +78,6 @@ test('it creates a verified account whose password checks and whose avatar start
   ).resolves.toBeUndefined();
 });
 
-test('it writes a two-factor verification keyed on the user id when asked', async () => {
-  await using ctx = await setupTest();
-
-  const seeded = await applyQASeed(ctx.deps, {
-    entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
-    keyVersion: 1,
-    level: 1,
-    now: new Date(),
-    password: 'known-password',
-    runs: 0,
-    secretRef: 'worldmap',
-    secretVersion: 1,
-    twoFactor: true,
-    user: {
-      avatarName: 'qacfa',
-      email: 'qa-2fa@qa.versidle.com',
-      name: 'qa-2fa',
-      username: 'qa_2fa',
-    },
-  });
-
-  invariant(seeded.kind === 'created', 'a new address always gets an account');
-
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('target', '=', seeded.account.user.id)
-    .executeTakeFirstOrThrow();
-
-  invariant(seeded.account.twoFactor !== null, 'a two-factor seed reports its secret');
-
-  expect(row).toMatchObject({
-    charSet: '0123456789',
-    digits: 6,
-    expiresAt: null,
-    period: 30,
-    secret: seeded.account.twoFactor.secret,
-    type: '2fa',
-  });
-
-  expect(seeded.account.twoFactor.uri).toStartWith('otpauth://totp/');
-});
-
 test("it seeds verified origin runs whose chain anchors sit on the last run's tail", async () => {
   await using ctx = await setupTest();
 
@@ -147,24 +85,18 @@ test("it seeds verified origin runs whose chain anchors sit on the last run's ta
   await createContentVersion(ctx.db, createMockContentDocument({ contentVersion: '2' }));
 
   const seeded = await applyQASeed(ctx.deps, {
+    avatarName: 'qaruns',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 6,
     now: new Date(),
-    password: 'known-password',
     runs: 2,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qaruns',
-      email: 'qa-runs@qa.versidle.com',
-      name: 'qa-runs',
-      username: 'qa_runs',
-    },
+    userID: 'user_1',
   });
 
-  invariant(seeded.kind === 'created', 'a new address always gets an account');
+  invariant(seeded.kind === 'created', 'a free name always gets an avatar');
 
   const activities = await ctx.db
     .selectFrom('activities')
@@ -223,7 +155,7 @@ test("it seeds verified origin runs whose chain anchors sit on the last run's ta
   expect(avatar.level).toBe(buildLevelFromXP(avatar.xp));
 
   expect(seeded.account.runs).toSatisfyAll(
-    (run: QASeedResult['runs'][number]) => run.outcome === 'completed',
+    (run: QAAccount['runs'][number]) => run.outcome === 'completed',
   );
 
   await expect(
@@ -253,162 +185,80 @@ test('it reads the keys of the avatar it seeds runs for', async () => {
       },
     },
     {
+      avatarName: 'qakeys',
       entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
       keyVersion: 1,
       level: 2,
       now: new Date(),
-      password: 'known-password',
       runs: 1,
       secretRef: 'worldmap',
       secretVersion: 1,
-      twoFactor: false,
-      user: {
-        avatarName: 'qakeys',
-        email: 'qa-keys@qa.versidle.com',
-        name: 'qa-keys',
-        username: 'qa_keys',
-      },
+      userID: 'user_1',
     },
   );
 
-  invariant(seeded.kind === 'created', 'a new address always gets an account');
+  invariant(seeded.kind === 'created', 'a free name always gets an avatar');
 
   expect(readAvatarIDs).toStrictEqual([seeded.account.avatar.id]);
 });
 
-test('it reports an address that already has an account and writes nothing more', async () => {
+test('it reports an avatar name another account holds and writes no avatar', async () => {
   await using ctx = await setupTest();
 
   await applyQASeed(ctx.deps, {
+    avatarName: 'qadup',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 1,
     now: new Date(),
-    password: 'known-password',
     runs: 0,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qadup',
-      email: 'qa-dup@qa.versidle.com',
-      name: 'qa-dup',
-      username: 'qa_dup',
-    },
+    userID: 'user_1',
   });
 
   const second = await applyQASeed(ctx.deps, {
+    avatarName: 'qadup',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 1,
     now: new Date(),
-    password: 'other-password',
     runs: 0,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qadup',
-      email: 'qa-dup@qa.versidle.com',
-      name: 'qa-dup',
-      username: 'qa_dup',
-    },
+    userID: 'user_2',
   });
 
-  expect(second).toStrictEqual({
-    clash: { field: 'email', value: 'qa-dup@qa.versidle.com' },
-    kind: 'exists',
-  });
+  expect(second).toStrictEqual({ kind: 'avatar-name-taken' });
 
   await expect(
-    ctx.db.selectFrom('users').select('id').where('email', '=', 'qa-dup@qa.versidle.com').execute(),
-  ).resolves.toHaveLength(1);
+    ctx.db.selectFrom('avatars').select('userId').where('name', '=', 'qadup').execute(),
+  ).resolves.toStrictEqual([{ userId: 'user_1' }]);
 });
 
-test.each([
-  {
-    clash: { field: 'username', value: 'qa_007' },
-    second: {
-      avatarName: 'qaaahx',
-      email: 'qa.007@qa.versidle.com',
-      name: 'qa.007',
-      username: 'qa_007',
-    },
-  },
-  {
-    clash: { field: 'avatarName', value: 'qaaah' },
-    second: {
-      avatarName: 'qaaah',
-      email: 'qa007@qa.versidle.com',
-      name: 'qa007',
-      username: 'qa007',
-    },
-  },
-])('it reports a $clash.field another account holds and writes no account', async (row) => {
-  await using ctx = await setupTest();
-
-  await applyQASeed(ctx.deps, {
-    entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
-    keyVersion: 1,
-    level: 1,
-    now: new Date(),
-    password: 'known-password',
-    runs: 0,
-    secretRef: 'worldmap',
-    secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qaaah',
-      email: 'qa-007@qa.versidle.com',
-      name: 'qa-007',
-      username: 'qa_007',
-    },
-  });
-
-  const second = await applyQASeed(ctx.deps, {
-    entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
-    keyVersion: 1,
-    level: 1,
-    now: new Date(),
-    password: 'known-password',
-    runs: 0,
-    secretRef: 'worldmap',
-    secretVersion: 1,
-    twoFactor: false,
-    user: row.second,
-  });
-
-  expect(second).toStrictEqual({ clash: row.clash, kind: 'exists' });
-
-  await expect(
-    ctx.db.selectFrom('users').select('id').where('email', '=', row.second.email).execute(),
-  ).resolves.toBeEmpty();
-});
-
-test('it reports a clash for the losing one of two concurrent seeds of one address', async () => {
+test('it reports a taken name to the losing one of two concurrent seeds', async () => {
   await using ctx = await setupTest();
 
   const input = {
+    avatarName: 'qarace',
     entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
     keyVersion: 1,
     level: 1,
     now: new Date(),
-    password: 'known-password',
     runs: 0,
     secretRef: 'worldmap',
     secretVersion: 1,
-    twoFactor: false,
-    user: {
-      avatarName: 'qarace',
-      email: 'qa-race@qa.versidle.com',
-      name: 'qa-race',
-      username: 'qa_race',
-    },
   } as const;
 
-  const outcomes = await Promise.all([applyQASeed(ctx.deps, input), applyQASeed(ctx.deps, input)]);
+  const outcomes = await Promise.all([
+    applyQASeed(ctx.deps, { ...input, userID: 'user_1' }),
+    applyQASeed(ctx.deps, { ...input, userID: 'user_2' }),
+  ]);
 
-  expect(outcomes.map((outcome) => outcome.kind)).toIncludeSameMembers(['created', 'exists']);
+  expect(outcomes.map((outcome) => outcome.kind)).toIncludeSameMembers([
+    'avatar-name-taken',
+    'created',
+  ]);
 });
 
 test('it refuses runs when the registry has no active sim version', async () => {
@@ -416,21 +266,15 @@ test('it refuses runs when the registry has no active sim version', async () => 
 
   await expect(
     applyQASeed(ctx.deps, {
+      avatarName: 'qanosim',
       entropy: { genesisSeed: '0123456789abcdef0123456789abcdef', userSeed: 7 },
       keyVersion: 1,
       level: 1,
       now: new Date(),
-      password: 'known-password',
       runs: 1,
       secretRef: 'worldmap',
       secretVersion: 1,
-      twoFactor: false,
-      user: {
-        avatarName: 'qanosim',
-        email: 'qa-nosim@qa.versidle.com',
-        name: 'qa-nosim',
-        username: 'qa_nosim',
-      },
+      userID: 'user_1',
     }),
   ).rejects.toThrowWithMessage(Error, /no active version/u);
 });

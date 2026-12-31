@@ -1,15 +1,13 @@
 import type { UserData } from '@vers/accounts-contract';
-import type { Users } from '@vers/db';
-import type { Selectable } from 'kysely';
+import type { AccountsTables } from '../../tables/accounts.generated';
 
-export function toUserData(row: Readonly<Selectable<Users>>): UserData {
+export function toUserData(row: Readonly<AccountsTables['accounts_users']>): UserData {
   return {
-    createdAt: row.createdAt,
+    createdAt: new Date(row.created_at_ms),
     email: row.email,
     id: row.id,
     name: row.name,
-    seed: row.seed,
-    updatedAt: row.updatedAt,
+    updatedAt: new Date(row.updated_at_ms),
     username: row.username,
   };
 }

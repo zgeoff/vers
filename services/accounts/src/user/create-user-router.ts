@@ -1,8 +1,8 @@
 import { implement } from '@orpc/server';
 import { userContract } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
 import type { ServiceContext } from '@vers/service-runtime';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
 import { changePassword } from './handlers/change-password';
 import { createPasswordResetToken } from './handlers/create-password-reset-token';
 import { createUser } from './handlers/create-user';
@@ -14,23 +14,28 @@ import { updateUser } from './handlers/update-user';
 import { verifyPassword } from './handlers/verify-password';
 
 interface CreateUserRouterDeps {
-  readonly db: Kysely<DB>;
+  readonly clock: Clock;
+  readonly file: SQLiteFile;
 }
 
 export function createUserRouter(deps: CreateUserRouterDeps) {
   const os = implement(userContract).$context<ServiceContext>();
 
   return {
-    changePassword: os.changePassword.handler((opts) => changePassword(deps.db, opts)),
-    createPasswordResetToken: os.createPasswordResetToken.handler((opts) =>
-      createPasswordResetToken(deps.db, opts),
+    changePassword: os.changePassword.handler((opts) =>
+      changePassword(deps.file, deps.clock, opts),
     ),
-    createUser: os.createUser.handler((opts) => createUser(deps.db, opts)),
-    getCurrentUser: os.getCurrentUser.handler((opts) => readCurrentUser(deps.db, opts)),
-    getUser: os.getUser.handler((opts) => readUser(deps.db, opts)),
-    resetPassword: os.resetPassword.handler((opts) => resetPassword(deps.db, opts)),
-    updateEmail: os.updateEmail.handler((opts) => updateEmail(deps.db, opts)),
-    updateUser: os.updateUser.handler((opts) => updateUser(deps.db, opts)),
-    verifyPassword: os.verifyPassword.handler((opts) => verifyPassword(deps.db, opts)),
+    createPasswordResetToken: os.createPasswordResetToken.handler((opts) =>
+      createPasswordResetToken(deps.file, opts),
+    ),
+    createUser: os.createUser.handler((opts) => createUser(deps.file, deps.clock, opts)),
+    getCurrentUser: os.getCurrentUser.handler((opts) => readCurrentUser(deps.file, opts)),
+    getUser: os.getUser.handler((opts) => readUser(deps.file, opts)),
+    resetPassword: os.resetPassword.handler((opts) => resetPassword(deps.file, opts)),
+    updateEmail: os.updateEmail.handler((opts) => updateEmail(deps.file, deps.clock, opts)),
+    updateUser: os.updateUser.handler((opts) => updateUser(deps.file, deps.clock, opts)),
+    verifyPassword: os.verifyPassword.handler((opts) =>
+      verifyPassword(deps.file, deps.clock, opts),
+    ),
   };
 }

@@ -1,16 +1,14 @@
 import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
+import { seedLastVerification } from '../../test-utils/seed-last-verification';
 import { seedVerification } from '../test-utils/seed-verification';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it verifies a valid code', async () => {
@@ -39,11 +37,7 @@ test('it verifies a valid code', async () => {
     type: 'onboarding',
   });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirst();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
   expect(row).toBeUndefined();
 });
@@ -57,7 +51,7 @@ test('it rejects an invalid code with INVALID_CODE', async () => {
     token: viewer.token,
   }).verification;
 
-  await seedVerification(ctx, { target: 'invalid@example.com', type: 'onboarding' });
+  seedVerification(ctx, { target: 'invalid@example.com', type: 'onboarding' });
 
   await expect(
     client.verifyCode({ code: 'wrong-code', target: 'invalid@example.com', type: 'onboarding' }),
@@ -73,7 +67,7 @@ test('it rejects an expired code with CODE_EXPIRED and deletes it', async () => 
     token: viewer.token,
   }).verification;
 
-  const verification = await seedVerification(ctx, {
+  const verification = seedVerification(ctx, {
     expiresAt: new Date(Date.now() - 60_000),
     target: 'expired@example.com',
     type: 'onboarding',
@@ -83,11 +77,7 @@ test('it rejects an expired code with CODE_EXPIRED and deletes it', async () => 
     client.verifyCode({ code: 'wrong-code', target: 'expired@example.com', type: 'onboarding' }),
   ).rejects.toMatchObject({ code: 'CODE_EXPIRED' });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', verification.id)
-    .executeTakeFirst();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === verification.id);
 
   expect(row).toBeUndefined();
 });
@@ -105,11 +95,7 @@ test('it does not delete a 2fa setup verification', async () => {
 
   await client.verifyCode({ code: created.otp, target: '+15551234567', type: '2fa-setup' });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirst();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
   expect(row).not.toBeUndefined();
 });
@@ -127,11 +113,7 @@ test('it does not delete a 2fa verification', async () => {
 
   await client.verifyCode({ code: created.otp, target: '+15551234568', type: '2fa' });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirst();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
   expect(row).not.toBeUndefined();
 });
@@ -167,14 +149,10 @@ test('it records the verified code and timestamp on a successful 2fa verificatio
 
   await client.verifyCode({ code: created.otp, target: '+15551234570', type: '2fa' });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
-  expect(row.lastVerifiedCode).toBe(created.otp);
-  expect(row.lastVerifiedAt).toBeValidDate();
+  expect(row?.lastVerifiedCode).toBe(created.otp);
+  expect(row?.lastVerifiedAt).toBeValidDate();
 });
 
 test('it accepts the same 2fa code again once the replay window has passed', async () => {
@@ -194,11 +172,7 @@ test('it accepts the same 2fa code again once the replay window has passed', asy
 
   await client.verifyCode({ code: created.otp, target: '+15551234571', type: '2fa' });
 
-  await ctx.db
-    .updateTable('verifications')
-    .set({ lastVerifiedAt: new Date(Date.now() - 300 * 2 * 1000 - 1000) })
-    .where('id', '=', created.id)
-    .execute();
+  seedLastVerification(ctx, created.id, new Date(Date.now() - 300 * 2 * 1000 - 1000));
 
   await expect(
     client.verifyCode({ code: created.otp, target: '+15551234571', type: '2fa' }),

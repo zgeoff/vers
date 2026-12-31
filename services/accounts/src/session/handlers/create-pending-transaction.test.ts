@@ -1,16 +1,13 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it creates a pending transaction under the given id', async () => {
@@ -42,13 +39,12 @@ test('it creates a pending transaction under the given id', async () => {
 test('it throws CONFLICT when the id is already in use', async () => {
   await using ctx = await setupTest();
 
-  await seedPendingTransaction(ctx, { id: 'taken' });
+  seedPendingTransaction(ctx, { id: 'taken' });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
-  // a rejected insert aborts the shared transaction handle — this must be the test's last query
   await expect(
     client.stepUp.createPendingTransaction({
       action: 'TwoFactorAuth',
@@ -63,7 +59,7 @@ test('it throws CONFLICT when the id is already in use', async () => {
 test('it sweeps expired pending transactions before creating a new one', async () => {
   await using ctx = await setupTest();
 
-  await seedPendingTransaction(ctx, {
+  seedPendingTransaction(ctx, {
     expiresAt: new Date(Date.now() - 1000),
     id: 'expired',
   });
@@ -80,11 +76,5 @@ test('it sweeps expired pending transactions before creating a new one', async (
     target: 'user@example.com',
   });
 
-  const row = await ctx.db
-    .selectFrom('pendingTransactions')
-    .selectAll()
-    .where('id', '=', 'expired')
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredPendingTransaction(ctx.file, 'expired')).toBeUndefined();
 });

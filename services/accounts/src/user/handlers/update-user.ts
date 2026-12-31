@@ -1,5 +1,6 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload, FieldConflictPayload, MissingSessionPayload } from '../types';
 
 interface UpdateUserOpts {
@@ -12,62 +13,51 @@ interface UpdateUserOpts {
   readonly input: { readonly name?: string | undefined; readonly username?: string | undefined };
 }
 
-export async function updateUser(
-  db: Kysely<DB>,
+export function updateUser(
+  file: SQLiteFile,
+  clock: Clock,
   opts: UpdateUserOpts,
-): Promise<{ updatedID: string }> {
-  if (opts.context.actingUserID === null) {
+): { updatedID: string } {
+  const actingUserID = opts.context.actingUserID;
+
+  if (actingUserID === null) {
     throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
   }
 
-  // every updatable field is optional, so an empty update must not reach the query builder —
-  // an UPDATE with no SET clause is invalid SQL
-  if (opts.input.name === undefined && opts.input.username === undefined) {
-    const existing = await db
-      .selectFrom('users')
-      .select('id')
-      .where('id', '=', opts.context.actingUserID)
-      .executeTakeFirst();
+  return file.run((tx) => {
+    const [user] = tx.all(
+      queries
+        .selectFrom('accounts_users')
+        .select(['id', 'name', 'username'])
+        .where('id', '=', actingUserID),
+    );
 
-    if (existing === undefined) {
+    if (user === undefined) {
       throw opts.errors.NOT_FOUND({ data: {} });
     }
 
-    return { updatedID: existing.id };
-  }
+    const name = opts.input.name ?? user.name;
+    const username = opts.input.username ?? user.username;
 
-  try {
-    const row = await db
-      .updateTable('users')
-      .set({
-        ...(opts.input.name !== undefined && { name: opts.input.name }),
-        ...(opts.input.username !== undefined && { username: opts.input.username }),
-      })
-      .where('id', '=', opts.context.actingUserID)
-      .returning('id as updatedId')
-      .executeTakeFirst();
+    const taken = tx.all(
+      queries
+        .selectFrom('accounts_users')
+        .select('id')
+        .where('username', '=', username)
+        .where('id', '<>', user.id),
+    );
 
-    if (row === undefined) {
-      throw opts.errors.NOT_FOUND({ data: {} });
-    }
-
-    return { updatedID: row.updatedId };
-  } catch (error: unknown) {
-    if (isUsernameViolation(error)) {
+    if (taken.length > 0) {
       throw opts.errors.CONFLICT({ data: { field: 'username' } });
     }
 
-    throw error;
-  }
-}
+    tx.all(
+      queries
+        .updateTable('accounts_users')
+        .set({ name, updated_at_ms: clock.now(), username })
+        .where('id', '=', user.id),
+    );
 
-function isUsernameViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === '23505' &&
-    'constraint_name' in error &&
-    error.constraint_name === 'users_username_unique'
-  );
+    return { updatedID: user.id };
+  });
 }

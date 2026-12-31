@@ -3,7 +3,7 @@ import { createEdgeServiceToken } from '../rpc/create-edge-service-token';
 import { forwardServiceRequest } from '../rpc/forward-service-request';
 import { SERVICE_URLS } from '../rpc/service-urls';
 import type { AttemptClock } from '../rpc/types';
-import { pickQARequestRefusal } from './pick-qa-request-refusal';
+import { pickQARequestRoute } from './pick-qa-request-route';
 import type { QARequestRefusal } from './types';
 
 export interface SendQARequestOptions {
@@ -28,29 +28,29 @@ export async function sendQARequest(
     .split('/')
     .filter((segment) => segment !== '');
 
-  const refusal = pickQARequestRefusal({
+  const route = pickQARequestRoute({
     authorization: request.headers.get('authorization'),
     configuredToken: options.configuredToken,
     procedurePath,
   });
 
-  if (refusal !== null) {
-    recordQARequestRefusal(refusal);
+  if (route.kind === 'refused') {
+    recordQARequestRefusal(route.reason);
 
-    return new Response(null, { status: REFUSAL_STATUS[refusal] });
+    return new Response(null, { status: REFUSAL_STATUS[route.reason] });
   }
 
   const token = await createEdgeServiceToken({
     actingUserID: null,
-    audience: 'activity',
+    audience: route.service,
     scope: 'qa:seed',
   });
 
   return forwardServiceRequest(request, {
     ...(options.clock !== undefined && { clock: options.clock }),
     retryable: false,
-    service: 'activity',
-    target: new URL('/rpc/createQAAccount', SERVICE_URLS.activity),
+    service: route.service,
+    target: new URL(`/rpc/${route.procedure}`, SERVICE_URLS[route.service]),
     token,
   });
 }

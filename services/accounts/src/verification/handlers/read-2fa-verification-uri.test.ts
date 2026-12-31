@@ -1,16 +1,12 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { seedVerification } from '../test-utils/seed-verification';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it returns a TOTP auth URI for a pending 2fa setup', async () => {
@@ -22,7 +18,7 @@ test('it returns a TOTP auth URI for a pending 2fa setup', async () => {
     token: viewer.token,
   }).verification;
 
-  await seedVerification(ctx, { target: 'setup@example.com', type: '2fa-setup' });
+  seedVerification(ctx, { target: 'setup@example.com', type: '2fa-setup' });
 
   const result = await client.get2FAVerificationURI({ target: 'setup@example.com' });
 

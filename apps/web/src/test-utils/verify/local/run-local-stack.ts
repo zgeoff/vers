@@ -1,3 +1,5 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ignoreRejection, toSettledResult } from '@zgeoff/std';
 import type { Subprocess } from 'bun';
@@ -25,6 +27,7 @@ export interface StackChild {
 }
 
 export interface StackChildContext {
+  readonly accountsFile: string;
   readonly ports: StackPorts;
   readonly databaseURL: string;
 }
@@ -96,6 +99,7 @@ async function readStackChildren(context: StackChildContext): Promise<ReadonlyAr
         env: buildServiceEnv({
           service,
           ports,
+          accountsFile: context.accountsFile,
           databaseURL: context.databaseURL,
           developmentEnvText,
           stackEnvText,
@@ -140,6 +144,12 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
   const startedAt = performance.now();
   const ports = readPorts();
 
+  const dataDirectory = await mkdtemp(join(tmpdir(), 'vers-verify-'));
+
+  const accountsFile = join(dataDirectory, 'accounts.db');
+
+  cleanup.defer(() => rm(dataDirectory, { recursive: true, force: true }));
+
   // The cleanup runs last in, first out, so the container, registered after this, is removed
   // first. The children then stop together, inside the grace wringer gives before its SIGKILL.
   const children = new Set<Subprocess>();
@@ -180,6 +190,7 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
   await parts.setupDatabase(postgres.value.databaseURL);
 
   const stackChildren = await parts.readChildren({
+    accountsFile,
     ports,
     databaseURL: postgres.value.databaseURL,
   });
@@ -206,6 +217,7 @@ async function runParts(cleanup: AsyncDisposableStack, options: RunPartsOptions)
     web: `http://127.0.0.1:${ports.web}`,
     resend: `http://127.0.0.1:${ports.resend}`,
     db: postgres.value.endpoint,
+    accountsFile,
     container: postgres.value.name,
     ...Object.fromEntries(serviceEndpoints),
     startMs: String(startMs),

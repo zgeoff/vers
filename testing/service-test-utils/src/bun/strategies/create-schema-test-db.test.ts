@@ -2,7 +2,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { sql } from 'kysely';
 import postgres from 'postgres';
 import { z } from 'zod';
-import { createAvatarRow } from '../composites/create-avatar-row';
+import { createActiveAvatarRow } from '../composites/create-active-avatar-row';
 import { createTestUser } from '../create-test-user';
 import { releaseWorkerClones } from '../register-worker-clone';
 import { resolveTestDBTarget } from '../resolve-test-db-target';
@@ -127,12 +127,7 @@ test('it rejects a write that violates a cloned foreign key', async () => {
   await using handle = await createSchemaTestDB();
 
   await expect(
-    createAvatarRow(handle.db, {
-      id: 'av_schema_fk_test',
-      name: 'FK Test',
-      seed: 1,
-      userId: 'usr_missing',
-    }),
+    createActiveAvatarRow(handle.db, { avatarId: 'av_missing', userId: 'usr_schema_fk_test' }),
   ).rejects.toMatchObject({ code: '23503' });
 });
 

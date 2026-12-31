@@ -1,35 +1,31 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createInMemoryMetrics } from '@vers/test-utils/bun';
 import { makeAnswerQueue } from '@zgeoff/testing/mocks';
 import * as jose from 'jose';
 import invariant from 'tiny-invariant';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredSession } from '../../test-utils/read-stored-session';
+import { seedUser } from '../../test-utils/seed-user';
 import { SESSION_DURATION_SHORT } from '../constants';
 import { seedSession } from '../test-utils/seed-session';
 import { refreshTokens } from './refresh-tokens';
 
-// the concurrent-rotation tests drive two connections against one committed session row,
-// which the default transaction handle cannot host
-async function setupTest() {
-  const db = await createTestDB({ isolation: 'schema' });
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it returns the same refresh token within the grace window', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     refreshToken: 'fresh-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -44,14 +40,14 @@ test('it returns the same refresh token within the grace window', async () => {
 test('it rotates the refresh token after the grace window and records the previous one', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -62,27 +58,23 @@ test('it rotates the refresh token after the grace window and records the previo
 
   expect(result.refreshToken).not.toBe('old-token');
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredSession(ctx.file, session.id);
 
-  expect(row.refreshToken).toBe(result.refreshToken);
-  expect(row.previousRefreshToken).toBe('old-token');
+  expect(row?.refreshToken).toBe(result.refreshToken);
+  expect(row?.previousRefreshToken).toBe('old-token');
 });
 
 test('it records a rotation window when it rotates the token', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -91,13 +83,9 @@ test('it records a rotation window when it rotates the token', async () => {
 
   await client.refreshTokens({ id: session.id, refreshToken: 'old-token' });
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredSession(ctx.file, session.id);
 
-  invariant(row.rotationGraceUntil !== null, 'rotation records a grace window on the session row');
+  invariant(row?.rotationGraceUntil, 'rotation records a grace window on the session row');
 
   expect(row.rotationGraceUntil).toBeAfter(new Date());
 });
@@ -105,13 +93,13 @@ test('it records a rotation window when it rotates the token', async () => {
 test("it returns the session's current refresh token when the previous token arrives inside the window", async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     previousRefreshToken: 'old-token',
     refreshToken: 'current-token',
     rotationGraceUntil: new Date(Date.now() + 60_000),
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -125,25 +113,19 @@ test("it returns the session's current refresh token when the previous token arr
     refreshToken: 'current-token',
   });
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.refreshToken).toBe('current-token');
+  expect(readStoredSession(ctx.file, session.id)?.refreshToken).toBe('current-token');
 });
 
 test('it revokes the session when the previous token arrives after the window', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     previousRefreshToken: 'old-token',
     refreshToken: 'current-token',
     rotationGraceUntil: new Date(Date.now() - 1000),
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -153,25 +135,19 @@ test('it revokes the session when the previous token arrives after the window', 
 
   await expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredSession(ctx.file, session.id)).toBeUndefined();
 });
 
 test('it revokes the session when the previous token arrives and no window was ever recorded', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     previousRefreshToken: 'old-token',
     refreshToken: 'current-token',
     rotationGraceUntil: null,
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -181,26 +157,20 @@ test('it revokes the session when the previous token arrives and no window was e
 
   await expect(request).rejects.toMatchObject({ code: 'REFRESH_TOKEN_REUSED' });
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredSession(ctx.file, session.id)).toBeUndefined();
 });
 
 test('it answers an immediate reuse of the previous token with the current token instead of revoking the session', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -215,24 +185,18 @@ test('it answers an immediate reuse of the previous token with the current token
     refreshToken: rotated.refreshToken,
   });
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.refreshToken).toBe(rotated.refreshToken);
+  expect(readStoredSession(ctx.file, session.id)?.refreshToken).toBe(rotated.refreshToken);
 });
 
 test('it deletes the session and throws SESSION_EXPIRED for an expired session', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     expiresAt: new Date(Date.now() - 1000),
     refreshToken: 'expired-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -243,13 +207,7 @@ test('it deletes the session and throws SESSION_EXPIRED for an expired session',
     client.refreshTokens({ id: session.id, refreshToken: 'expired-token' }),
   ).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredSession(ctx.file, session.id)).toBeUndefined();
 });
 
 test('it throws NOT_FOUND for a session that does not exist', async () => {
@@ -267,11 +225,11 @@ test('it throws NOT_FOUND for a session that does not exist', async () => {
 test('it throws NOT_FOUND when the presented refresh token does not match', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     refreshToken: 'real-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -286,14 +244,14 @@ test('it throws NOT_FOUND when the presented refresh token does not match', asyn
 test('it converges two concurrent rotations on one refresh token', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -306,14 +264,7 @@ test('it converges two concurrent rotations on one refresh token', async () => {
   ]);
 
   expect(first.refreshToken).toBe(second.refreshToken);
-
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.refreshToken).toBe(first.refreshToken);
+  expect(readStoredSession(ctx.file, session.id)?.refreshToken).toBe(first.refreshToken);
 });
 
 test('it answers a concurrent rotation race with the winning token and records one rotation-grace reply', async () => {
@@ -321,14 +272,14 @@ test('it answers a concurrent rotation race with the winning token and records o
 
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
   const createdAt = new Date(Date.now() - SESSION_DURATION_SHORT - 1000);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     createdAt,
     refreshToken: 'old-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -340,13 +291,9 @@ test('it answers a concurrent rotation race with the winning token and records o
     client.refreshTokens({ id: session.id, refreshToken: 'old-token' }),
   ]);
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredSession(ctx.file, session.id);
 
-  invariant(row.refreshToken !== null, 'a session just rotated by refreshTokens carries a token');
+  invariant(row?.refreshToken, 'a session just rotated by refreshTokens carries a token');
 
   expect(first.refreshToken).toBe(row.refreshToken);
   expect(second.refreshToken).toBe(row.refreshToken);
@@ -359,21 +306,21 @@ test('it answers a concurrent rotation race with the winning token and records o
 test('it starts the grace window once the rotated tokens are signed', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
 
   const readAt = new Date();
   const signedAt = new Date(readAt.getTime() + 5000);
 
-  const session = await seedSession(ctx, {
+  const session = seedSession(ctx, {
     createdAt: new Date(readAt.getTime() - SESSION_DURATION_SHORT - 1000),
     refreshToken: 'old-token',
-    userId: created.user.id,
+    userID: created.user.id,
   });
 
   const keyPair = await jose.generateKeyPair('RS256');
 
   await refreshTokens(
-    ctx.db,
+    ctx.file,
     {
       apiIdentifier: 'vers-test',
       keyID: 'key-thumbprint',
@@ -390,13 +337,7 @@ test('it starts the grace window once the rotated tokens are signed', async () =
     },
   );
 
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .select('rotationGraceUntil')
-    .where('id', '=', session.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.rotationGraceUntil).toStrictEqual(
+  expect(readStoredSession(ctx.file, session.id)?.rotationGraceUntil).toStrictEqual(
     new Date(signedAt.getTime() + ROTATION_GRACE_DURATION),
   );
 });

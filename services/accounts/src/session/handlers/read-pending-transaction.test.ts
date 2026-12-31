@@ -1,22 +1,20 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it returns an existing pending transaction by id', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx);
+  const transaction = seedPendingTransaction(ctx);
+
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -29,7 +27,7 @@ test('it returns an existing pending transaction by id', async () => {
     expiresAt: transaction.expiresAt,
     id: transaction.id,
     ipAddress: transaction.ipAddress,
-    sessionID: transaction.sessionId,
+    sessionID: transaction.sessionID,
     target: transaction.target,
   });
 });
@@ -49,7 +47,7 @@ test('it returns null for an id that does not exist', async () => {
 test('it lazy-deletes and returns null for an expired transaction', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     expiresAt: new Date(Date.now() - 1000),
   });
 
@@ -60,20 +58,14 @@ test('it lazy-deletes and returns null for an expired transaction', async () => 
   const found = await client.stepUp.getPendingTransaction({ id: transaction.id });
 
   expect(found).toBeNull();
-
-  const row = await ctx.db
-    .selectFrom('pendingTransactions')
-    .selectAll()
-    .where('id', '=', transaction.id)
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredPendingTransaction(ctx.file, transaction.id)).toBeUndefined();
 });
 
 test('it never increments attempts while reading', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx);
+  const transaction = seedPendingTransaction(ctx);
+
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -81,11 +73,5 @@ test('it never increments attempts while reading', async () => {
   await client.stepUp.getPendingTransaction({ id: transaction.id });
   await client.stepUp.getPendingTransaction({ id: transaction.id });
 
-  const row = await ctx.db
-    .selectFrom('pendingTransactions')
-    .selectAll()
-    .where('id', '=', transaction.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.attempts).toBe(0);
+  expect(readStoredPendingTransaction(ctx.file, transaction.id)?.attempts).toBe(0);
 });

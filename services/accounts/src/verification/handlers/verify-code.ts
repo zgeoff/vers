@@ -1,7 +1,7 @@
 import { verifyTOTP } from '@epic-web/totp';
 import type { VerificationData, VerificationType } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
 import { toVerificationData } from './to-verification-data';
 
@@ -20,28 +20,33 @@ interface VerifyCodeOpts {
   };
 }
 
-export async function verifyCode(db: Kysely<DB>, opts: VerifyCodeOpts): Promise<VerificationData> {
-  const row = await db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('type', '=', opts.input.type)
-    .where('target', '=', opts.input.target)
-    .orderBy('createdAt', 'desc')
-    .executeTakeFirst();
+export async function verifyCode(
+  file: SQLiteFile,
+  opts: VerifyCodeOpts,
+): Promise<VerificationData> {
+  const [row] = file.read(
+    queries
+      .selectFrom('accounts_verifications')
+      .selectAll()
+      .where('type', '=', opts.input.type)
+      .where('target', '=', opts.input.target),
+  );
 
   if (row === undefined) {
     throw opts.errors.INVALID_CODE({ data: {} });
   }
 
-  if (row.expiresAt !== null && row.expiresAt < new Date()) {
-    await db.deleteFrom('verifications').where('id', '=', row.id).execute();
+  if (row.expires_at_ms !== null && row.expires_at_ms < Date.now()) {
+    file.run((tx) => {
+      tx.all(queries.deleteFrom('accounts_verifications').where('id', '=', row.id));
+    });
 
     throw opts.errors.CODE_EXPIRED({ data: {} });
   }
 
   const result = await verifyTOTP({
     algorithm: row.algorithm,
-    charSet: row.charSet,
+    charSet: row.char_set,
     digits: row.digits,
     otp: opts.input.code,
     period: row.period,
@@ -52,35 +57,29 @@ export async function verifyCode(db: Kysely<DB>, opts: VerifyCodeOpts): Promise<
     throw opts.errors.INVALID_CODE({ data: {} });
   }
 
-  if (DELETING_TYPES.has(opts.input.type)) {
-    const deleteResult = await db
-      .deleteFrom('verifications')
-      .where('id', '=', row.id)
-      .executeTakeFirst();
+  const nowMs = Date.now();
+  const replayWindowMs = row.period * 2 * 1000;
 
-    if (deleteResult.numDeletedRows === 0n) {
-      throw opts.errors.CODE_ALREADY_USED({ data: {} });
-    }
-  } else {
-    const replayWindow = new Date(Date.now() - row.period * 2 * 1000);
+  const change = DELETING_TYPES.has(opts.input.type)
+    ? queries.deleteFrom('accounts_verifications').where('id', '=', row.id).returning('id')
+    : queries
+        .updateTable('accounts_verifications')
+        .set({ last_verified_at_ms: nowMs, last_verified_code: opts.input.code })
+        .where('id', '=', row.id)
+        .where((eb) =>
+          eb.or([
+            eb('last_verified_code', 'is', null),
+            eb('last_verified_at_ms', 'is', null),
+            eb('last_verified_code', '!=', opts.input.code),
+            eb('last_verified_at_ms', '<=', nowMs - replayWindowMs),
+          ]),
+        )
+        .returning('id');
 
-    const updateResult = await db
-      .updateTable('verifications')
-      .set({ lastVerifiedAt: new Date(), lastVerifiedCode: opts.input.code })
-      .where('id', '=', row.id)
-      .where((eb) =>
-        eb.or([
-          eb('lastVerifiedCode', 'is', null),
-          eb('lastVerifiedAt', 'is', null),
-          eb('lastVerifiedCode', '!=', opts.input.code),
-          eb('lastVerifiedAt', '<=', replayWindow),
-        ]),
-      )
-      .executeTakeFirst();
+  const used = file.run((tx) => tx.all(change));
 
-    if (updateResult.numUpdatedRows === 0n) {
-      throw opts.errors.CODE_ALREADY_USED({ data: {} });
-    }
+  if (used.length === 0) {
+    throw opts.errors.CODE_ALREADY_USED({ data: {} });
   }
 
   return toVerificationData(row);

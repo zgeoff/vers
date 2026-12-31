@@ -1,6 +1,5 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
-import { sql } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { MAX_TRANSACTION_ATTEMPTS } from '../constants';
 import type { EmptyErrorPayload } from '../types';
 
@@ -15,22 +14,25 @@ interface ReserveAttemptDeps {
   readonly now: () => Date;
 }
 
-export async function reserveAttempt(
-  db: Kysely<DB>,
+export function reserveAttempt(
+  file: SQLiteFile,
   deps: ReserveAttemptDeps,
   opts: ReserveAttemptOpts,
-): Promise<{ attemptsRemaining: number }> {
-  // Postgres re-checks the predicate under the row lock, so concurrent calls never pass the cap.
+): { attemptsRemaining: number } {
   // The row stays at the cap: the last reserved attempt may still carry the correct code, which
   // consumes it.
-  const reserved = await db
-    .updateTable('pendingTransactions')
-    .set({ attempts: sql`attempts + 1` })
-    .where('id', '=', opts.input.id)
-    .where('expiresAt', '>', deps.now())
-    .where('attempts', '<', MAX_TRANSACTION_ATTEMPTS)
-    .returning('attempts')
-    .executeTakeFirst();
+  const reserved = file.run(
+    (tx) =>
+      tx.all(
+        queries
+          .updateTable('accounts_pending_transactions')
+          .set((eb) => ({ attempts: eb('attempts', '+', 1) }))
+          .where('id', '=', opts.input.id)
+          .where('expires_at_ms', '>', deps.now().getTime())
+          .where('attempts', '<', MAX_TRANSACTION_ATTEMPTS)
+          .returning('attempts'),
+      )[0],
+  );
 
   if (reserved === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });

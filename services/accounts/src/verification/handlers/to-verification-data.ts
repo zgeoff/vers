@@ -1,11 +1,13 @@
 import type { VerificationData } from '@vers/accounts-contract';
-import type { Verifications } from '@vers/db';
-import type { Selectable } from 'kysely';
+import { VerificationTypeSchema } from '@vers/accounts-contract';
+import type { AccountsTables } from '../../tables/accounts.generated';
 
-export function toVerificationData(row: Readonly<Selectable<Verifications>>): VerificationData {
+export function toVerificationData(
+  row: Readonly<AccountsTables['accounts_verifications']>,
+): VerificationData {
   return {
     id: row.id,
     target: row.target,
-    type: row.type,
+    type: VerificationTypeSchema.parse(row.type),
   };
 }

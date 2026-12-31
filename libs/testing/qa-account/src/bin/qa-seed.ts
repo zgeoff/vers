@@ -1,22 +1,18 @@
 import { randomBytes } from 'node:crypto';
-import { createORPCClient, safe } from '@orpc/client';
-import type { RouterContractClient } from '@orpc/contract';
-import type { activityContract } from '@vers/contract-activity';
+import { isDefinedError, safe } from '@orpc/client';
 import { CreateQAAccountInputSchema } from '@vers/contract-activity';
-import { buildRPCLink } from '@vers/contract-base';
 import { runCommandLine } from '@vers/scripts';
 import { define } from 'gunshi';
 import * as z from 'zod';
 import { buildPasswordFromBytes } from '../build-password-from-bytes';
+import { createQAClient } from '../create-qa-client';
 import { findOriginRefusal } from '../find-origin-refusal';
-import { formatQASeedError } from '../format-qa-seed-error';
+import { formatQARequestError } from '../format-qa-request-error';
 import { formatQAUserRefusal } from '../format-qa-user-refusal';
 import { parseHostTarget } from '../parse-host-target';
 import { parseQAUser } from '../parse-qa-user';
 import { QA_SEED_ARGS } from '../qa-seed-args';
 import { requireEnvVar } from '../require-env-var';
-
-type QASeedClient = RouterContractClient<Pick<typeof activityContract, 'createQAAccount'>>;
 
 const PASSWORD_ENTROPY_BYTES = 20;
 
@@ -31,6 +27,20 @@ const entry = define({
 
     if (parsed.kind === 'refused') {
       throw new Error(formatQAUserRefusal(options.user, parsed.reason));
+    }
+
+    const user = parsed.user;
+
+    // checked before the user exists, so a bad level or run count leaves no user behind
+    const input = CreateQAAccountInputSchema.safeParse({
+      level: options.level,
+      runs: options.runs,
+      user: user.name,
+      userID: 'not created yet',
+    });
+
+    if (!input.success) {
+      throw new Error(z.prettifyError(input.error));
     }
 
     const target = parseHostTarget('--origin', options.origin);
@@ -48,38 +58,42 @@ const entry = define({
     const password =
       options.password ?? buildPasswordFromBytes(randomBytes(PASSWORD_ENTROPY_BYTES));
 
-    const input = CreateQAAccountInputSchema.safeParse({
-      level: options.level,
-      password,
-      runs: options.runs,
-      twoFactor: options['two-factor'],
-      user: parsed.user.name,
+    const client = createQAClient({
+      origin: options.origin,
+      token: requireEnvVar('QA_SEED_TOKEN', 'the web app seeds only for its QA token holder'),
     });
-
-    if (!input.success) {
-      throw new Error(z.prettifyError(input.error));
-    }
-
-    const token = requireEnvVar('QA_SEED_TOKEN', 'the web app seeds only for its QA token holder');
-
-    const client: QASeedClient = createORPCClient(
-      buildRPCLink({
-        headers: { authorization: `Bearer ${token}` },
-        origin: new URL(options.origin).origin,
-        url: '/api/qa',
-      }),
-    );
 
     console.log(`password: ${password}`);
 
-    const [error, account] = await safe(client.createQAAccount(input.data));
+    const [userError, created] = await safe(
+      client.qa.createUser({
+        email: user.email,
+        name: user.name,
+        password,
+        twoFactor: options['two-factor'],
+        username: user.username,
+      }),
+    );
 
-    if (error !== null) {
-      throw new Error(formatQASeedError(error, { host: target.host, user: parsed.user }));
+    if (userError !== null) {
+      throw new Error(formatQARequestError(userError, { host: target.host, user }));
     }
 
-    console.log(`email: ${account.user.email}`);
-    console.log(`user id: ${account.user.id}`);
+    const [error, account] = await safe(
+      client.createQAAccount({ ...input.data, userID: created.id }),
+    );
+
+    if (error !== null) {
+      // a typed refusal wrote no avatar, so the user goes too and the name stays free
+      if (isDefinedError(error)) {
+        await client.qa.removeUser({ email: user.email });
+      }
+
+      throw new Error(formatQARequestError(error, { host: target.host, user }));
+    }
+
+    console.log(`email: ${user.email}`);
+    console.log(`user id: ${created.id}`);
 
     console.log(
       `avatar: ${account.avatar.name} (${account.avatar.id}) level ${account.avatar.level}, xp ${account.avatar.xp}`,
@@ -91,9 +105,9 @@ const entry = define({
       );
     }
 
-    if (account.twoFactor !== null) {
-      console.log(`two-factor secret: ${account.twoFactor.secret}`);
-      console.log(`two-factor uri: ${account.twoFactor.uri}`);
+    if (created.twoFactor !== null) {
+      console.log(`two-factor secret: ${created.twoFactor.secret}`);
+      console.log(`two-factor uri: ${created.twoFactor.uri}`);
     }
   },
 });

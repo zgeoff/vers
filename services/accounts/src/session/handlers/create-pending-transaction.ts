@@ -1,6 +1,6 @@
 import type { PendingTransactionData, SecureAction } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { PENDING_TRANSACTION_TTL } from '../constants';
 import type { EmptyErrorPayload } from '../types';
 import { toPendingTransactionData } from './to-pending-transaction-data';
@@ -18,36 +18,36 @@ interface CreatePendingTransactionOpts {
   };
 }
 
-export async function createPendingTransaction(
-  db: Kysely<DB>,
+export function createPendingTransaction(
+  file: SQLiteFile,
   opts: CreatePendingTransactionOpts,
-): Promise<PendingTransactionData> {
-  await db.deleteFrom('pendingTransactions').where('expiresAt', '<=', new Date()).execute();
+): PendingTransactionData {
+  const nowMs = Date.now();
 
-  try {
-    const row = await db
-      .insertInto('pendingTransactions')
-      .values({
-        action: opts.input.action,
-        expiresAt: new Date(Date.now() + PENDING_TRANSACTION_TTL),
-        id: opts.input.id,
-        ipAddress: opts.input.ipAddress,
-        sessionId: opts.input.sessionID,
-        target: opts.input.target,
-      })
-      .returningAll()
-      .executeTakeFirstOrThrow();
+  const row = file.run((tx) => {
+    tx.all(queries.deleteFrom('accounts_pending_transactions').where('expires_at_ms', '<=', nowMs));
 
-    return toPendingTransactionData(row);
-  } catch (error: unknown) {
-    if (isUniqueViolation(error)) {
-      throw opts.errors.CONFLICT({ data: {} });
-    }
+    return tx.all(
+      queries
+        .insertInto('accounts_pending_transactions')
+        .values({
+          action: opts.input.action,
+          attempts: 0,
+          created_at_ms: nowMs,
+          expires_at_ms: nowMs + PENDING_TRANSACTION_TTL,
+          id: opts.input.id,
+          ip_address: opts.input.ipAddress,
+          session_id: opts.input.sessionID,
+          target: opts.input.target,
+        })
+        .onConflict((oc) => oc.column('id').doNothing())
+        .returningAll(),
+    )[0];
+  });
 
-    throw error;
+  if (row === undefined) {
+    throw opts.errors.CONFLICT({ data: {} });
   }
-}
 
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+  return toPendingTransactionData(row);
 }

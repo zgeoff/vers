@@ -1,7 +1,7 @@
 import { createId } from '@paralleldrive/cuid2';
 import type { SessionData } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { SESSION_DURATION_LONG, SESSION_DURATION_SHORT } from '../constants';
 import type { EmptyErrorPayload } from '../types';
 import { toSessionData } from './to-session-data';
@@ -19,42 +19,40 @@ interface CreateSessionOpts {
   };
 }
 
-export async function createSession(db: Kysely<DB>, opts: CreateSessionOpts): Promise<SessionData> {
+export function createSession(file: SQLiteFile, opts: CreateSessionOpts): SessionData {
+  const nowMs = Date.now();
+
   const sessionDuration =
     opts.input.rememberMe === true ? SESSION_DURATION_LONG : SESSION_DURATION_SHORT;
 
-  const sessionExpiresAt = opts.input.expiresAt ?? new Date(Date.now() + sessionDuration);
-
-  // locking the account's row makes a concurrent password reset run wholly before the insert, which
-  // then finds a newer version, or wholly after it, where the reset deletes the session
-  const row = await db
-    .with('account', (qb) =>
-      qb
-        .selectFrom('users')
+  return file.run((tx) => {
+    const [account] = tx.all(
+      queries
+        .selectFrom('accounts_users')
         .select('id')
         .where('id', '=', opts.input.userID)
-        .where('passwordVersion', '=', opts.input.passwordVersion)
-        .forNoKeyUpdate(),
-    )
-    .insertInto('sessions')
-    .columns(['expiresAt', 'id', 'ipAddress', 'userId', 'verified'])
-    .expression((eb) =>
-      eb
-        .selectFrom('account')
-        .select((select) => [
-          select.val(sessionExpiresAt).as('expiresAt'),
-          select.val(createId()).as('id'),
-          select.val(opts.input.ipAddress).as('ipAddress'),
-          'account.id as userId',
-          select.lit(false).as('verified'),
-        ]),
-    )
-    .returningAll()
-    .executeTakeFirst();
+        .where('password_version', '=', opts.input.passwordVersion),
+    );
 
-  if (row === undefined) {
-    throw opts.errors.PASSWORD_CHANGED({ data: {} });
-  }
+    if (account === undefined) {
+      throw opts.errors.PASSWORD_CHANGED({ data: {} });
+    }
 
-  return toSessionData(row);
+    const row = {
+      created_at_ms: nowMs,
+      expires_at_ms: opts.input.expiresAt?.getTime() ?? nowMs + sessionDuration,
+      id: createId(),
+      ip_address: opts.input.ipAddress,
+      previous_refresh_token: null,
+      refresh_token: null,
+      rotation_grace_until_ms: null,
+      updated_at_ms: nowMs,
+      user_id: account.id,
+      verified: 0,
+    };
+
+    tx.all(queries.insertInto('accounts_sessions').values(row));
+
+    return toSessionData(row);
+  });
 }

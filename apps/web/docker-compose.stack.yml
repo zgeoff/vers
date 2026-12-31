@@ -1,7 +1,7 @@
 # The full-stack e2e harness: the real service images the deploy pipeline is about to promote,
 # postgres, and app-web's production image, wired together with the throwaway keypair in stack.env
 # a capture-only Resend stub, and an umami stub behind the analytics proxy. Image refs arrive as IMAGE_* env vars from
-# `bun run deploy image-env`, which reads the refs the manifest job pinned. Host ports: app-web 3200, postgres 5533, resend stub 3020 — off the
+# `bun run deploy image-env`, which reads the refs the manifest job pinned. Host ports: app-web 3200, accounts 3201, postgres 5533, resend stub 3020 — off the
 # dev stack's ranges so both can run beside each other.
 
 x-service-base: &service-base
@@ -62,15 +62,18 @@ services:
       retries: 15
   service-accounts:
     image: ${IMAGE_VERS_SERVICE_ACCOUNTS}
+    # the server alone: the program that copies the file needs a bucket
+    command: ['server']
     environment:
-      <<: *db-env
+      FILE: /tmp/accounts.db
       API_IDENTIFIER: http://localhost:3000/
       EMAIL_FROM: noreply@transactional.versidle.com
       RESEND_API_KEY: stub-key
       RESEND_BASE_URL: http://resend-stub:3020
+    # the seed creates the demo users here
+    ports:
+      - '127.0.0.1:3201:3000'
     depends_on:
-      postgres:
-        condition: service_healthy
       resend-stub:
         condition: service_healthy
     <<: [*service-base, *service-health]

@@ -1,15 +1,14 @@
 import type { SessionData } from '@vers/accounts-contract';
-import type { Sessions } from '@vers/db';
-import type { Selectable } from 'kysely';
+import type { AccountsTables } from '../../tables/accounts.generated';
 
-export function toSessionData(row: Readonly<Selectable<Sessions>>): SessionData {
+export function toSessionData(row: Readonly<AccountsTables['accounts_sessions']>): SessionData {
   return {
-    createdAt: row.createdAt,
-    expiresAt: row.expiresAt,
+    createdAt: new Date(row.created_at_ms),
+    expiresAt: new Date(row.expires_at_ms),
     id: row.id,
-    ipAddress: row.ipAddress,
-    updatedAt: row.updatedAt,
-    userID: row.userId,
-    verified: row.verified,
+    ipAddress: row.ip_address,
+    updatedAt: new Date(row.updated_at_ms),
+    userID: row.user_id,
+    verified: row.verified === 1,
   };
 }

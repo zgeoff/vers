@@ -48,8 +48,8 @@ await accounts.readSession({ accountID, sessionID }); // for the game
 - Each caller has a list of the calls that it may make. The web service has every call but
   `readSession`, and the game has that one alone.
 - `accounts.db` holds the columns of the original tables. A write that was one Postgres statement is
-  one transaction, and the email queue is a table with a loop. The email service's hourly sweep
-  stays.
+  one transaction, and the email queue is a table with a loop in the service. The loop is the only
+  sender, because one machine always runs and no other machine can open the file.
 - The first message in the queue is sent at once. `adapters/mail-resend` sends it, with the row's ID
   as Resend's idempotency key, so that a player gets one copy.
 

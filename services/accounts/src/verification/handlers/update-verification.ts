@@ -1,6 +1,6 @@
 import type { VerificationType } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
 
 interface UpdateVerificationOpts {
@@ -10,36 +10,29 @@ interface UpdateVerificationOpts {
   readonly input: { readonly id: string; readonly type?: VerificationType | undefined };
 }
 
-export async function updateVerification(
-  db: Kysely<DB>,
+export function updateVerification(
+  file: SQLiteFile,
   opts: UpdateVerificationOpts,
-): Promise<{ updatedID: string }> {
-  // every updatable field is optional, so an empty update must not reach the query builder —
-  // an UPDATE with no SET clause is invalid SQL
-  if (opts.input.type === undefined) {
-    const existing = await db
-      .selectFrom('verifications')
-      .select('id')
-      .where('id', '=', opts.input.id)
-      .executeTakeFirst();
+): { updatedID: string } {
+  return file.run((tx) => {
+    const [row] = tx.all(
+      queries
+        .selectFrom('accounts_verifications')
+        .select(['id', 'type'])
+        .where('id', '=', opts.input.id),
+    );
 
-    if (existing === undefined) {
+    if (row === undefined) {
       throw opts.errors.NOT_FOUND({ data: {} });
     }
 
-    return { updatedID: existing.id };
-  }
+    tx.all(
+      queries
+        .updateTable('accounts_verifications')
+        .set({ type: opts.input.type ?? row.type })
+        .where('id', '=', row.id),
+    );
 
-  const row = await db
-    .updateTable('verifications')
-    .set({ type: opts.input.type })
-    .where('id', '=', opts.input.id)
-    .returning('id as updatedId')
-    .executeTakeFirst();
-
-  if (row === undefined) {
-    throw opts.errors.NOT_FOUND({ data: {} });
-  }
-
-  return { updatedID: row.updatedId };
+    return { updatedID: row.id };
+  });
 }

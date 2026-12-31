@@ -7,7 +7,6 @@ export function createMockUser(overrides: Readonly<Partial<UserData>> = {}): Use
     email: faker.internet.email(),
     id: faker.string.uuid(),
     name: faker.person.firstName(),
-    seed: faker.number.int({ max: 100_000, min: 0 }),
     updatedAt: faker.date.recent(),
     username: faker.internet.username(),
     ...overrides,

@@ -1,6 +1,6 @@
 import type { SecureAction } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { buildGrantTokenHash } from '../build-grant-token-hash';
 import { recordGrantRefused } from '../metrics/record-grant-refused';
 
@@ -13,21 +13,21 @@ interface ConsumeGrantOpts {
   };
 }
 
-export async function consumeGrant(
-  db: Kysely<DB>,
-  opts: ConsumeGrantOpts,
-): Promise<{ consumed: boolean }> {
-  const row = await db
-    .deleteFrom('stepUpGrants')
-    .where('tokenHash', '=', buildGrantTokenHash(opts.input.token))
-    .where('action', '=', opts.input.action)
-    .where('target', '=', opts.input.target)
-    .where('sessionId', 'is not distinct from', opts.input.sessionID)
-    .where('expiresAt', '>', new Date())
-    .returning('tokenHash')
-    .executeTakeFirst();
+export function consumeGrant(file: SQLiteFile, opts: ConsumeGrantOpts): { consumed: boolean } {
+  const consumed = file.run((tx) =>
+    tx.all(
+      queries
+        .deleteFrom('accounts_step_up_grants')
+        .where('token_hash', '=', buildGrantTokenHash(opts.input.token))
+        .where('action', '=', opts.input.action)
+        .where('target', '=', opts.input.target)
+        .where('session_id', 'is', opts.input.sessionID)
+        .where('expires_at_ms', '>', Date.now())
+        .returning('token_hash'),
+    ),
+  );
 
-  if (row === undefined) {
+  if (consumed.length === 0) {
     recordGrantRefused();
 
     return { consumed: false };

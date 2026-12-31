@@ -1,0 +1,33 @@
+import { implement } from '@orpc/server';
+import { qaContract } from '@vers/accounts-contract';
+import type { ServiceContext } from '@vers/service-runtime';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
+import { createQAUser } from './handlers/create-qa-user';
+import { readQAUser } from './handlers/read-qa-user';
+import { removeQAUser } from './handlers/remove-qa-user';
+
+interface CreateQARouterDeps {
+  readonly clock: Clock;
+  readonly file: SQLiteFile;
+}
+
+export function createQARouter(deps: CreateQARouterDeps) {
+  // oRPC runs a middleware set on one procedure only after it validates the input, which would show
+  // a refused caller the input schema's issues first
+  const os = implement(qaContract)
+    .$context<ServiceContext>()
+    .use((middleware) => {
+      if (middleware.context.scope !== 'qa:seed') {
+        throw middleware.errors.FORBIDDEN({ data: {} });
+      }
+
+      return middleware.next();
+    });
+
+  return {
+    createUser: os.createUser.handler((opts) => createQAUser(deps.file, deps.clock, opts)),
+    getUser: os.getUser.handler((opts) => readQAUser(deps.file, opts)),
+    removeUser: os.removeUser.handler((opts) => removeQAUser(deps.file, opts)),
+  };
+}

@@ -1,15 +1,12 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it creates a verification code and stores a record of it', async () => {
@@ -34,13 +31,9 @@ test('it creates a verification code and stores a record of it', async () => {
     type: 'onboarding',
   });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
-  expect(row.target).toBe('onboard@example.com');
+  expect(row?.target).toBe('onboard@example.com');
 });
 
 test('it uses a simple charset for 2fa verification codes', async () => {
@@ -88,11 +81,9 @@ test('it replaces an existing verification for the same target and type', async 
     type: 'onboarding',
   });
 
-  const rows = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('target', '=', 'replace@example.com')
-    .execute();
+  const rows = readStoredVerifications(ctx.file).filter(
+    (stored) => stored.target === 'replace@example.com',
+  );
 
   expect(rows).toHaveLength(1);
   expect(rows[0]?.id).toBe(second.id);
@@ -111,25 +102,21 @@ test('it clears the replay guard when a verification is recreated', async () => 
 
   await client.verifyCode({ code: created.otp, target: '+15551234599', type: '2fa' });
 
-  const verified = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('target', '=', '+15551234599')
-    .executeTakeFirstOrThrow();
+  const verified = readStoredVerifications(ctx.file).find(
+    (stored) => stored.target === '+15551234599',
+  );
 
-  expect(verified.lastVerifiedCode).toBe(created.otp);
-  expect(verified.lastVerifiedAt).toBeValidDate();
+  expect(verified?.lastVerifiedCode).toBe(created.otp);
+  expect(verified?.lastVerifiedAt).toBeValidDate();
 
   await client.createVerification({ target: '+15551234599', type: '2fa' });
 
-  const recreated = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('target', '=', '+15551234599')
-    .executeTakeFirstOrThrow();
+  const recreated = readStoredVerifications(ctx.file).find(
+    (stored) => stored.target === '+15551234599',
+  );
 
-  expect(recreated.lastVerifiedCode).toBeNull();
-  expect(recreated.lastVerifiedAt).toBeNull();
+  expect(recreated?.lastVerifiedCode).toBeNull();
+  expect(recreated?.lastVerifiedAt).toBeNull();
 });
 
 test('it creates a verification with an explicit expiry time', async () => {
@@ -149,13 +136,9 @@ test('it creates a verification with an explicit expiry time', async () => {
     type: 'onboarding',
   });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
-  expect(row.expiresAt).toStrictEqual(expiresAt);
+  expect(row?.expiresAt).toStrictEqual(expiresAt);
 });
 
 test.each(['onboarding', 'change-email'] as const)(
@@ -173,14 +156,10 @@ test.each(['onboarding', 'change-email'] as const)(
 
     const created = await client.createVerification({ target: 'emailed@example.com', type });
 
-    const row = await ctx.db
-      .selectFrom('verifications')
-      .selectAll()
-      .where('id', '=', created.id)
-      .executeTakeFirstOrThrow();
+    const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
-    expect(row.period).toBe(600);
-    expect(row.expiresAt).toBeBetween(new Date(before + 600_000), new Date(Date.now() + 600_000));
+    expect(row?.period).toBe(600);
+    expect(row?.expiresAt).toBeBetween(new Date(before + 600_000), new Date(Date.now() + 600_000));
   },
 );
 
@@ -197,14 +176,10 @@ test.each(['2fa', '2fa-setup'] as const)(
 
     const created = await client.createVerification({ target: '+15551234567', type });
 
-    const row = await ctx.db
-      .selectFrom('verifications')
-      .selectAll()
-      .where('id', '=', created.id)
-      .executeTakeFirstOrThrow();
+    const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
-    expect(row.period).toBe(30);
-    expect(row.expiresAt).toBeNull();
+    expect(row?.period).toBe(30);
+    expect(row?.expiresAt).toBeNull();
   },
 );
 
@@ -223,11 +198,7 @@ test('it keeps an explicit null expiry on an emailed code', async () => {
     type: 'onboarding',
   });
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', created.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === created.id);
 
-  expect(row.expiresAt).toBeNull();
+  expect(row?.expiresAt).toBeNull();
 });

@@ -1,16 +1,13 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
 import { seedVerification } from '../test-utils/seed-verification';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it returns an existing verification', async () => {
@@ -22,7 +19,7 @@ test('it returns an existing verification', async () => {
     token: viewer.token,
   }).verification;
 
-  const verification = await seedVerification(ctx, {
+  const verification = seedVerification(ctx, {
     target: 'existing@example.com',
     type: 'onboarding',
   });
@@ -62,7 +59,7 @@ test('it deletes an expired verification and returns null', async () => {
     token: viewer.token,
   }).verification;
 
-  const verification = await seedVerification(ctx, {
+  const verification = seedVerification(ctx, {
     expiresAt: new Date(Date.now() - 60_000),
     target: 'expired@example.com',
     type: 'onboarding',
@@ -72,11 +69,7 @@ test('it deletes an expired verification and returns null', async () => {
 
   expect(found).toBeNull();
 
-  const row = await ctx.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', verification.id)
-    .executeTakeFirst();
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === verification.id);
 
   expect(row).toBeUndefined();
 });

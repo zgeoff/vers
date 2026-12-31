@@ -1,25 +1,24 @@
 import { expect, test } from 'bun:test';
-import { createTestDB } from '@vers/service-test-utils/bun';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
 import { seedPendingTransaction } from './seed-pending-transaction';
 
+function setupTest() {
+  return createTestAccounts();
+}
+
 test('it inserts a pending-transaction row', async () => {
-  await using testDB = await createTestDB();
+  await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(testDB);
+  const transaction = seedPendingTransaction(ctx);
 
-  const row = await testDB.db
-    .selectFrom('pendingTransactions')
-    .selectAll()
-    .where('id', '=', transaction.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.action).toBe('TwoFactorAuth');
+  expect(readStoredPendingTransaction(ctx.file, transaction.id)?.action).toBe('TwoFactorAuth');
 });
 
 test('it applies overrides on top of the faker-generated defaults', async () => {
-  await using testDB = await createTestDB();
+  await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(testDB, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     target: 'override@example.com',
   });

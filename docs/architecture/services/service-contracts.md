@@ -135,11 +135,9 @@ same-origin `/api/rpc/$service` proxy, and the session cookie rides along.
 The proxy mints its token for whichever browser calls it, and a service uses that token to
 authenticate the call. The proxy therefore forwards only the services that browser code calls, and
 answers a call to any other service with a 404. Credential, session, and verification procedures
-stay reachable only from the edge's server functions, which run their own checks first. The activity
-service's `createQAAccount` stays reachable only from the edge's
-[QA seeding route](./auth.md#qa-seeding-route). The proxy answers a browser call to it with a 404,
-and the activity service refuses any token without the QA seeding scope, which the proxy never
-mints.
+stay reachable only from the edge's server functions, which run their own checks first. The QA
+procedures of the accounts and activity services stay reachable only from the edge's
+[QA seeding route](./auth.md#qa-seeding-route).
 
 ## Errors and the trust boundary
 

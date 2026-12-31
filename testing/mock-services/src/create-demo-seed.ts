@@ -20,7 +20,6 @@ export async function createDemoSeed(): Promise<void> {
       id: userID,
       name: account.name,
       password: account.password,
-      seed: 0,
       updatedAt: new Date(),
       username: account.username,
     });

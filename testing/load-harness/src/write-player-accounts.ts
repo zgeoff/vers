@@ -2,35 +2,22 @@ import { createId } from '@paralleldrive/cuid2';
 import type { DB } from '@vers/db';
 import { buildLevelFromXP, buildXPThreshold } from '@vers/idle-core';
 import type { Kysely } from 'kysely';
-import type { LoadPlayerAccount, PlayerProfile } from './types';
+import type { LoadPlayer, LoadPlayerAccount } from './types';
 
-// writes the accounts straight to the database, as the e2e stack seed does: sign-up is not on the
-// pipeline under load, and a seeded level stands in for an avatar that played before the run
+// writes the avatars straight to the database, as the e2e stack seed does: a seeded level stands
+// in for an avatar that played before the run
 export async function writePlayerAccounts(
   db: Kysely<DB>,
-  profiles: ReadonlyArray<PlayerProfile>,
+  players: ReadonlyArray<LoadPlayer>,
   runID: string,
 ): Promise<Array<LoadPlayerAccount>> {
-  const accounts = profiles.map((profile) => ({
+  const accounts = players.map((player) => ({
     avatarID: createId(),
-    profile,
-    userID: createId(),
+    profile: player,
+    userID: player.userID,
   }));
 
   await db.transaction().execute(async (trx) => {
-    await trx
-      .insertInto('users')
-      .values(
-        accounts.map((account) => ({
-          email: `load-${runID}-${account.profile.index}@load.invalid`,
-          id: account.userID,
-          name: `Load ${account.profile.index}`,
-          passwordHash: null,
-          username: `load_${runID}_${account.profile.index}`,
-        })),
-      )
-      .execute();
-
     await trx
       .insertInto('avatars')
       .values(

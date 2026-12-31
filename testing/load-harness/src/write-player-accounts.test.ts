@@ -18,8 +18,20 @@ test('it seeds each avatar at the XP its profile level starts from', async () =>
   const [low, high] = await writePlayerAccounts(
     ctx.db,
     [
-      { failureAction: ActivityFailureAction.Retry, index: 0, level: 3, simVersion: 'engine-a' },
-      { failureAction: ActivityFailureAction.Retry, index: 1, level: 8, simVersion: 'engine-b' },
+      {
+        failureAction: ActivityFailureAction.Retry,
+        index: 0,
+        level: 3,
+        simVersion: 'engine-a',
+        userID: 'user_1',
+      },
+      {
+        failureAction: ActivityFailureAction.Retry,
+        index: 1,
+        level: 8,
+        simVersion: 'engine-b',
+        userID: 'user_2',
+      },
     ],
     'run7',
   );
@@ -33,8 +45,8 @@ test('it seeds each avatar at the XP its profile level starts from', async () =>
     .execute();
 
   expect(avatars).toStrictEqual([
-    { id: low.avatarID, level: 3, userId: low.userID, xp: buildXPThreshold(3) },
-    { id: high.avatarID, level: 8, userId: high.userID, xp: buildXPThreshold(8) },
+    { id: low.avatarID, level: 3, userId: 'user_1', xp: buildXPThreshold(3) },
+    { id: high.avatarID, level: 8, userId: 'user_2', xp: buildXPThreshold(8) },
   ]);
 });
 
@@ -43,7 +55,15 @@ test('it makes each seeded avatar the active avatar of its user', async () => {
 
   const [account] = await writePlayerAccounts(
     ctx.db,
-    [{ failureAction: ActivityFailureAction.Retry, index: 0, level: 1, simVersion: 'engine-a' }],
+    [
+      {
+        failureAction: ActivityFailureAction.Retry,
+        index: 0,
+        level: 1,
+        simVersion: 'engine-a',
+        userID: 'user_1',
+      },
+    ],
     'run8',
   );
 
@@ -51,5 +71,5 @@ test('it makes each seeded avatar the active avatar of its user', async () => {
 
   const active = await ctx.db.selectFrom('activeAvatars').select(['avatarId', 'userId']).execute();
 
-  expect(active).toStrictEqual([{ avatarId: account.avatarID, userId: account.userID }]);
+  expect(active).toStrictEqual([{ avatarId: account.avatarID, userId: 'user_1' }]);
 });

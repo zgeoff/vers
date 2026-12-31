@@ -23,9 +23,13 @@ export const stackServiceFolders: Readonly<Record<StackServiceName, string>> = {
 // browser plays replays on this tree's own engine
 export const localEngineHash = 'verify-local';
 
+// opens the QA routes of the run's own web app, which listens on loopback only
+export const localQASeedToken = 'verify-local-qa-seed-token-32-characters';
+
 interface ServiceEnvRequest {
   readonly service: StackServiceName;
   readonly ports: StackPorts;
+  readonly accountsFile: string;
   readonly databaseURL: string;
   readonly developmentEnvText: string;
   readonly stackEnvText: string;
@@ -43,6 +47,7 @@ export function buildServiceEnv(request: ServiceEnvRequest): Record<string, stri
     HOSTNAME: '127.0.0.1',
     PORT: String(request.ports.services[request.service]),
     DATABASE_URL: request.databaseURL,
+    FILE: request.accountsFile,
     LOG_LEVEL: 'warn',
     RESEND_API_KEY: 'stub-key',
     RESEND_BASE_URL: `http://127.0.0.1:${request.ports.resend}`,
@@ -67,6 +72,7 @@ export function buildWebEnv(request: WebEnvRequest): Record<string, string> {
     LOGGING: 'warn',
     PORT: String(request.ports.web),
     PUBLIC_URL: `http://127.0.0.1:${request.ports.web}`,
+    QA_SEED_TOKEN: localQASeedToken,
     SESSION_SECRET: 'e2e-session-secret-32-characters',
     UMAMI_URL: `http://127.0.0.1:${request.ports.umami}`,
   };

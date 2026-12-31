@@ -1,24 +1,21 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { seedViewer } from '../../test-utils/seed-viewer';
 import { seedSession } from '../test-utils/seed-session';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it returns an owned session by id', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const session = await seedSession(ctx, { userId: viewer.user.id });
+  const viewer = await seedViewer(ctx);
 
+  const session = seedSession(ctx, { userID: viewer.user.id });
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
   const found = await client.getSession({ id: session.id });
@@ -37,10 +34,10 @@ test('it returns an owned session by id', async () => {
 test('it returns null when the session belongs to a different user', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const other = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const foreign = await seedSession(ctx, { userId: other.user.id });
+  const viewer = await seedViewer(ctx);
+  const other = await seedViewer(ctx);
 
+  const foreign = seedSession(ctx, { userID: other.user.id });
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
   const found = await client.getSession({ id: foreign.id });
@@ -51,7 +48,7 @@ test('it returns null when the session belongs to a different user', async () =>
 test('it returns null for an id that does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 

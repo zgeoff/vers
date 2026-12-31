@@ -1,28 +1,42 @@
 import { randomInt } from 'node:crypto';
+import type { AccountsContract } from '@vers/accounts-contract';
 import type { createDB } from '@vers/db';
 import type { DemoAccount } from '@vers/mock-services';
+import { createServiceToken } from '@vers/service-auth';
+import { buildRPCTestClient } from '@vers/test-utils';
+import type { CryptoKey } from 'jose';
+
+interface StackSeedDeps {
+  readonly accountsURL: string;
+  readonly db: ReturnType<typeof createDB>;
+  readonly privateKey: CryptoKey;
+}
 
 export async function seedStackAccounts(
-  db: ReturnType<typeof createDB>,
+  deps: Readonly<StackSeedDeps>,
   accounts: ReadonlyArray<DemoAccount>,
 ): Promise<void> {
-  for (const account of accounts) {
-    const passwordHash = await Bun.password.hash(account.password, 'argon2id');
+  for (const [index, account] of accounts.entries()) {
+    const token = await createServiceToken({
+      audience: 'accounts',
+      issuer: 'app-web',
+      privateKey: deps.privateKey,
+    });
 
-    const user = await db
-      .insertInto('users')
-      .values({
-        email: account.email,
-        id: crypto.randomUUID(),
-        name: account.name,
-        passwordHash,
-        username: account.username,
-      })
-      .returning('id')
-      .executeTakeFirstOrThrow();
+    const client = buildRPCTestClient<AccountsContract>(
+      { handle: fetch },
+      { token, url: `${deps.accountsURL}/rpc` },
+    );
+
+    const user = await client.user.createUser({
+      email: account.email,
+      name: account.name,
+      password: account.password,
+      username: `stack_${index}`,
+    });
 
     if (account.avatarName !== null) {
-      const avatar = await db
+      const avatar = await deps.db
         .insertInto('avatars')
         .values({
           id: crypto.randomUUID(),
@@ -33,7 +47,7 @@ export async function seedStackAccounts(
         .returning('id')
         .executeTakeFirstOrThrow();
 
-      await db
+      await deps.db
         .insertInto('activeAvatars')
         .values({ avatarId: avatar.id, userId: user.id })
         .execute();

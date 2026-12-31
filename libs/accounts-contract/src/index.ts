@@ -17,6 +17,11 @@ export type { SendResetPasswordInput } from './email/send-reset-password-input-s
 export { SendResetPasswordInputSchema } from './email/send-reset-password-input-schema';
 export type { SendWelcomeInput } from './email/send-welcome-input-schema';
 export { SendWelcomeInputSchema } from './email/send-welcome-input-schema';
+export type { QAContract } from './qa/qa-contract';
+export { qaContract } from './qa/qa-contract';
+export { QA_EMAIL_DOMAIN, QAEmailSchema } from './qa/qa-email-schema';
+export type { QAUserData } from './qa/qa-user-data-schema';
+export { QAUserDataSchema } from './qa/qa-user-data-schema';
 export type { PendingTransactionData } from './session/pending-transaction-data-schema';
 export { PendingTransactionDataSchema } from './session/pending-transaction-data-schema';
 export { ROTATION_GRACE_DURATION } from './session/rotation-grace-duration';

@@ -17,7 +17,7 @@ test('it refuses a remote origin without --yes', () => {
       { host: 'preview.example.dev', isLoopback: false, protocol: 'https:' },
       false,
     ),
-  ).toBe('preview.example.dev is not a loopback host; pass --yes to seed through it');
+  ).toBe('preview.example.dev is not a loopback host; pass --yes to act through it');
 });
 
 test('it refuses a remote origin over plain http even with --yes', () => {

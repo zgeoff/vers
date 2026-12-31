@@ -1,12 +1,17 @@
+import { safe } from '@orpc/client';
 import { createDB } from '@vers/db';
 import { runCommandLine } from '@vers/scripts';
 import { define } from 'gunshi';
 import { applyQAReset } from '../apply-qa-reset';
+import { createQAClient } from '../create-qa-client';
 import { env } from '../env';
+import { findOriginRefusal } from '../find-origin-refusal';
+import { formatQARequestError } from '../format-qa-request-error';
 import { formatQAUserRefusal } from '../format-qa-user-refusal';
 import { parseHostTarget } from '../parse-host-target';
 import { parseQAUser } from '../parse-qa-user';
 import { QA_RESET_ARGS } from '../qa-reset-args';
+import { requireEnvVar } from '../require-env-var';
 
 const entry = define({
   name: 'qa-reset',
@@ -21,20 +26,57 @@ const entry = define({
     }
 
     const user = parsed.user;
-    const target = parseHostTarget('DATABASE_URL', env.DATABASE_URL);
+    const target = parseHostTarget('--origin', options.origin);
+    const database = parseHostTarget('DATABASE_URL', env.DATABASE_URL);
 
-    console.log(`target: ${target.host}`);
+    console.log(`target: ${target.host}, database ${database.host}`);
 
-    if (!target.isLoopback && !options.yes) {
-      throw new Error(`${target.host} is not a loopback host; pass --yes to reset on it`);
+    const refusal = findOriginRefusal(target, options.yes);
+
+    if (refusal !== null) {
+      throw new Error(refusal);
+    }
+
+    if (!database.isLoopback && !options.yes) {
+      throw new Error(`${database.host} is not a loopback host; pass --yes to reset on it`);
+    }
+
+    // the user and the avatars live in two stores, and a pair from two environments would reset
+    // nothing and then delete the user
+    if (target.isLoopback !== database.isLoopback) {
+      throw new Error(
+        `${target.host} and the database on ${database.host} belong to different environments`,
+      );
+    }
+
+    const client = createQAClient({
+      origin: options.origin,
+      token: requireEnvVar(
+        'QA_SEED_TOKEN',
+        'the web app finds a user only for its QA token holder',
+      ),
+    });
+
+    const [error, found] = await safe(client.qa.getUser({ email: user.email }));
+
+    if (error !== null) {
+      throw new Error(formatQARequestError(error, { host: target.host, user }));
+    }
+
+    if (found === null) {
+      throw new Error(`no account exists for ${user.email}`);
     }
 
     const db = createDB({ databaseURL: env.DATABASE_URL });
 
     try {
-      const reset = await applyQAReset(db, { all: options.all, user });
+      const reset = await applyQAReset(db, { all: options.all, userID: found.id });
 
-      const summary = reset.removedAccount
+      if (options.all) {
+        await client.qa.removeUser({ email: user.email });
+      }
+
+      const summary = options.all
         ? `removed ${user.email} with ${reset.avatars} avatar(s) and ${reset.activities} activities`
         : `reset ${user.email}: ${reset.activities} activities removed, ${reset.avatars} avatar(s) back at level 1`;
 

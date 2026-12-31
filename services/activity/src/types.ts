@@ -19,9 +19,7 @@ export interface EmptyErrorPayload {
 }
 
 export interface QAAccountConflictPayload {
-  readonly data: {
-    readonly field: 'avatarName' | 'email' | 'username';
-  };
+  readonly data: { readonly field: 'avatarName' };
 }
 
 export interface QAAccountNameInvalidPayload {

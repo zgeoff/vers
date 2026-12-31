@@ -1,5 +1,5 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import type { MissingSessionPayload } from '../types';
 
 interface RemoveSessionOpts {
@@ -10,19 +10,21 @@ interface RemoveSessionOpts {
   readonly input: { readonly id: string };
 }
 
-export async function removeSession(
-  db: Kysely<DB>,
-  opts: RemoveSessionOpts,
-): Promise<Record<string, never>> {
-  if (opts.context.actingUserID === null) {
+export function removeSession(file: SQLiteFile, opts: RemoveSessionOpts): Record<string, never> {
+  const actingUserID = opts.context.actingUserID;
+
+  if (actingUserID === null) {
     throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
   }
 
-  await db
-    .deleteFrom('sessions')
-    .where('id', '=', opts.input.id)
-    .where('userId', '=', opts.context.actingUserID)
-    .execute();
+  file.run((tx) => {
+    tx.all(
+      queries
+        .deleteFrom('accounts_sessions')
+        .where('id', '=', opts.input.id)
+        .where('user_id', '=', actingUserID),
+    );
+  });
 
   return {};
 }
