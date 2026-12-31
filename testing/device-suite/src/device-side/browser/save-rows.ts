@@ -47,11 +47,20 @@ async function writeRow(row: SavedRow): Promise<void> {
   database.close();
 }
 
-// as a browser does when the player clears the site's data
+// Leaves nothing, as when the player clears the site's data. It empties each database in place of
+// deleting it, because WebKit holds a delete back while a worker that has just died still counts as
+// connected, and that can take longer than a test has.
 async function eraseRows(): Promise<void> {
   for (const found of await indexedDB.databases()) {
     if (found.name !== undefined) {
-      await readRequest(indexedDB.deleteDatabase(found.name));
+      const database = await readRequest(indexedDB.open(found.name));
+
+      const tables = [...database.objectStoreNames];
+      const transaction = database.transaction(tables, 'readwrite');
+
+      await Promise.all(tables.map((table) => readRequest(transaction.objectStore(table).clear())));
+
+      database.close();
     }
   }
 }
