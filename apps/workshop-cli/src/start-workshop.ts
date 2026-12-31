@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createDiskDrafts } from '@vers/drafts-disk';
 import { createLocalContent } from '@vers/local-game';
+import type { LocalContent } from '@vers/local-game';
 import { isContentDocument } from '@vers/rules/contract';
 import { readWorkingCopy } from '@vers/scripts/read-working-copy';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
@@ -14,6 +15,9 @@ import invariant from 'tiny-invariant';
 interface WorkshopOptions {
   // holds the drafts and the local game's file, and is .workshop at the repo's root by default
   readonly folder?: string | undefined;
+
+  // the game that content is published to, which is a local one in the folder by default
+  readonly game?: LocalContent;
 }
 
 // Both fronts start the workshop here, so that the page and the commands read the same drafts and
@@ -36,22 +40,24 @@ export async function startWorkshop(options: WorkshopOptions = {}) {
     return building;
   };
 
-  const local = createLocalContent({
-    openEngine: () => {
-      mkdirSync(folder, { recursive: true });
+  const game =
+    options.game ??
+    createLocalContent({
+      openEngine: () => {
+        mkdirSync(folder, { recursive: true });
 
-      return openBunEngine(join(folder, 'game.db'));
-    },
-    buildRulesFile,
-    startingContent,
-    random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
-    clock: systemClock,
-  });
+        return openBunEngine(join(folder, 'game.db'));
+      },
+      buildRulesFile,
+      startingContent,
+      random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
+      clock: systemClock,
+    });
 
   const router = createWorkshopRouter({
     code,
     drafts: createDiskDrafts(join(folder, 'drafts')),
-    content: local.content,
+    content: game.content,
     readFileHash: async () => {
       const own = await buildRulesFile();
 
@@ -60,7 +66,7 @@ export async function startWorkshop(options: WorkshopOptions = {}) {
     loadRulesFile: async (hash) => {
       const own = await buildRulesFile();
 
-      const source = hash === own.hash ? own.source : await local.readRulesFile(hash);
+      const source = hash === own.hash ? own.source : await game.readRulesFile(hash);
 
       const received = new Bun.CryptoHasher('sha256').update(source).digest('hex');
 

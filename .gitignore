@@ -94,6 +94,7 @@ todo.md
 
 ## Panda — generated output only; libs/styled-system is a real package
 apps/web/src/styled-system/
+apps/workshop-web/src/styled-system/
 libs/design-system/src/styled-system/
 libs/design-system/src/scene-colors.generated.ts
 libs/styled-system/styled-system/

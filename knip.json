@@ -37,6 +37,7 @@
     },
     "adapters/telemetry-otel": { "entry": ["src/test-utils/setup.ts"] },
     "apps/offline": { "entry": ["src/main.ts", "src/*-worker.ts"] },
+    "apps/workshop-web": { "entry": ["src/page/main.tsx", "src/worker/fight-worker.ts"] },
     "testing/foundation": {
       "entry": ["src/check-replay.ts", "src/run-service-child.ts", "src/bin/activity-entry.ts"]
     },

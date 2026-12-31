@@ -1,0 +1,49 @@
+{
+  "name": "@vers/workshop-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "codegen": "panda cssgen",
+    "prestart": "bun run --cwd ../.. codegen:styles --filter=@vers/workshop-web --output-logs=errors-only",
+    "start": "bun src/main.ts",
+    "test": "bun test --randomize src",
+    "pretest:page": "bun run prestart",
+    "test:page": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "catalog:",
+    "@fontsource/ibm-plex-mono": "catalog:",
+    "@fontsource/manrope": "catalog:",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
+    "@orpc/tanstack-query": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@vers/canonical-json": "workspace:*",
+    "@vers/design-system": "workspace:*",
+    "@vers/panda-preset": "workspace:*",
+    "@vers/styled-system": "workspace:*",
+    "@vers/workshop": "workspace:*",
+    "@vers/workshop-cli": "workspace:*",
+    "@vers/workshop-contract": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zustand": "catalog:"
+  },
+  "devDependencies": {
+    "@pandacss/dev": "catalog:",
+    "@playwright/test": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vers/core-simulator": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  }
+}
