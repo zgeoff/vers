@@ -1,6 +1,6 @@
 import type { ShownStatus } from '@vers/device-contract';
 import { create } from 'zustand';
-import type { AvatarChoice, FrameItem } from '../types';
+import type { AvatarChoice, FrameItem, ShownHit } from '../types';
 import type { Swings } from './update-swings';
 
 interface PlayState {
@@ -21,6 +21,9 @@ interface PlayState {
   // the node of each fight that ended in front of the player, by the entry that closed it
   readonly closedAt: ReadonlyMap<string, string>;
 
+  // the hits whose numbers float over that frame
+  readonly hits: ReadonlyArray<ShownHit>;
+
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
 }
@@ -32,5 +35,6 @@ export const usePlayStore = create<PlayState>()(() => ({
   watched: null,
   swings: new Map(),
   closedAt: new Map(),
+  hits: [],
   engagedNodeID: null,
 }));

@@ -7,7 +7,14 @@ import { usePlayStore } from './use-play-store';
 
 test('it drops the fight that was shown, and keeps where it ended, when another avatar becomes the active one', () => {
   setActiveAvatar('one');
-  setWatchedFrame(buildMockFrame({ closeID: 'close' }));
+
+  setWatchedFrame(
+    buildMockFrame({
+      closeID: 'close',
+      hits: [{ by: 'avatar-0', to: 'group-0-enemy-0', lostMilli: 5000 }],
+    }),
+  );
+
   setEngagedNode('0_0');
   setActiveAvatar('two');
 
@@ -18,6 +25,7 @@ test('it drops the fight that was shown, and keeps where it ended, when another 
     watched: null,
     swings: new Map(),
     closedAt: new Map([['close', '0_0']]),
+    hits: [],
     engagedNodeID: null,
   });
 });

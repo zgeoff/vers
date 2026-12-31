@@ -1,4 +1,5 @@
 import type { FrameItem } from '../types';
+import { updateHits } from './update-hits';
 import { updateSwings } from './update-swings';
 import { usePlayStore } from './use-play-store';
 
@@ -12,5 +13,6 @@ export function setWatchedFrame(watched: FrameItem) {
       watched.closeID === null
         ? state.closedAt
         : new Map([...state.closedAt, [watched.closeID, nodeID]]),
+    hits: updateHits(state.hits, watched),
   }));
 }

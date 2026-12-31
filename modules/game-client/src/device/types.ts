@@ -38,6 +38,18 @@ export interface CurrentRun {
   readonly stageID: string | null;
 }
 
+// a hit that took life, while its number floats over the fight
+export interface ShownHit {
+  readonly id: string;
+  readonly stageID: string;
+  readonly atMs: number;
+  readonly to: string;
+  readonly lostMilli: number;
+
+  // its place beside the other hits on the same fighter
+  readonly lane: number;
+}
+
 // one swing of a fighter, from when it began until it lands
 export interface Swing {
   readonly readyAtMs: number;

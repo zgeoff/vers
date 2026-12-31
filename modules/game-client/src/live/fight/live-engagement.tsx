@@ -16,6 +16,7 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
   const titles = useContent().data?.titles ?? [];
   const watched = usePlayStore((state) => state.watched);
   const swings = usePlayStore((state) => state.swings);
+  const hits = usePlayStore((state) => state.hits);
   const shown = pickShownFrame(props.run, watched);
 
   const units = shown
@@ -24,6 +25,7 @@ export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
         avatarName: props.avatarName,
         titles,
         swings,
+        hits,
       })
     : null;
 
