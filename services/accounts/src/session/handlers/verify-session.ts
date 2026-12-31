@@ -1,5 +1,5 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { ACCESS_TOKEN_DURATION } from '../constants';
 import { createJWT } from '../create-jwt';
 import type { EmptyErrorPayload, SessionSigningDeps } from '../types';
@@ -12,16 +12,17 @@ interface VerifySessionOpts {
 }
 
 export async function verifySession(
-  db: Kysely<DB>,
+  file: SQLiteFile,
   deps: SessionSigningDeps,
   opts: VerifySessionOpts,
 ): Promise<{ accessToken: string; refreshToken: string }> {
-  const session = await db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', opts.input.id)
-    .where('verified', '=', false)
-    .executeTakeFirst();
+  const [session] = file.read(
+    queries
+      .selectFrom('accounts_sessions')
+      .select(['expires_at_ms', 'id', 'user_id'])
+      .where('id', '=', opts.input.id)
+      .where('verified', '=', 0),
+  );
 
   if (session === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });
@@ -32,62 +33,41 @@ export async function verifySession(
   const tokenPair = await Promise.all([
     createJWT({
       apiIdentifier: deps.apiIdentifier,
-      expiresAt: session.expiresAt,
+      expiresAt: new Date(session.expires_at_ms),
       keyID: deps.keyID,
       signingKey: deps.signingKey,
-      userID: session.userId,
+      userID: session.user_id,
     }),
     createJWT({
       apiIdentifier: deps.apiIdentifier,
       expiresAt: accessTokenExpiresAt,
       keyID: deps.keyID,
       signingKey: deps.signingKey,
-      userID: session.userId,
+      userID: session.user_id,
     }),
   ]);
 
-  const verified = await db.transaction().execute(async (trx) => {
-    // without this lock, a password reset or a second takeover for the same account deadlocks with
-    // this one: each would hold the session row that the other deletes next
-    await trx
-      .selectFrom('users')
-      .select('id')
-      .where('id', '=', session.userId)
-      .forNoKeyUpdate()
-      .execute();
+  file.run((tx) => {
+    tx.all(
+      queries
+        .deleteFrom('accounts_sessions')
+        .where('user_id', '=', session.user_id)
+        .where('id', '<>', session.id),
+    );
 
-    return runVerifyAndEvict(trx, session.id, tokenPair[0]);
+    const verified = tx.all(
+      queries
+        .updateTable('accounts_sessions')
+        .set({ refresh_token: tokenPair[0], updated_at_ms: Date.now(), verified: 1 })
+        .where('id', '=', session.id)
+        .where('verified', '=', 0)
+        .returning('id'),
+    );
+
+    if (verified.length === 0) {
+      throw opts.errors.NOT_FOUND({ data: {} });
+    }
   });
 
-  if (verified.length === 0) {
-    throw opts.errors.NOT_FOUND({ data: {} });
-  }
-
   return { accessToken: tokenPair[1], refreshToken: tokenPair[0] };
-}
-
-function runVerifyAndEvict(
-  db: Kysely<DB>,
-  sessionId: string,
-  refreshToken: string,
-): Promise<Array<{ readonly id: string }>> {
-  return db
-    .with('verified', (qb) =>
-      qb
-        .updateTable('sessions')
-        .set({ refreshToken, verified: true })
-        .where('id', '=', sessionId)
-        .where('verified', '=', false)
-        .returning(['id', 'userId']),
-    )
-    .with('evicted', (qb) =>
-      qb
-        .deleteFrom('sessions')
-        .where('userId', 'in', (eb) => eb.selectFrom('verified').select('userId'))
-        .where('id', '<>', sessionId)
-        .returning('id'),
-    )
-    .selectFrom('verified')
-    .select('id')
-    .execute();
 }

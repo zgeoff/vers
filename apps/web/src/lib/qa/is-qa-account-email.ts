@@ -1,4 +1,4 @@
-const QA_EMAIL_DOMAIN = 'qa.versidle.com';
+import { QA_EMAIL_DOMAIN } from '@vers/accounts-contract';
 
 export function isQAAccountEmail(email: string): boolean {
   const separator = email.lastIndexOf('@');

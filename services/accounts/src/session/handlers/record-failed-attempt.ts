@@ -1,6 +1,5 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
-import { sql } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { MAX_TRANSACTION_ATTEMPTS } from '../constants';
 import { recordFailedAttempt as recordFailedAttemptMetric } from '../metrics/record-failed-attempt';
 import type { EmptyErrorPayload } from '../types';
@@ -12,56 +11,40 @@ interface RecordFailedAttemptOpts {
   readonly input: { readonly id: string };
 }
 
-export async function recordFailedAttempt(
-  db: Kysely<DB>,
+export function recordFailedAttempt(
+  file: SQLiteFile,
   opts: RecordFailedAttemptOpts,
-): Promise<{ attemptsRemaining: number }> {
+): { attemptsRemaining: number } {
   recordFailedAttemptMetric();
 
-  // a pending transaction must never be observable sitting at the attempt cap, so this deletes
-  // the row directly once it has reached the cap-1 attempt rather than incrementing into the cap
-  // and deleting as a separate step
-  const removedAtCap = await removeIfAtCap(db, opts.input.id);
+  return file.run((tx) => {
+    const [row] = tx.all(
+      queries
+        .selectFrom('accounts_pending_transactions')
+        .select('attempts')
+        .where('id', '=', opts.input.id)
+        .where('expires_at_ms', '>', Date.now()),
+    );
 
-  if (removedAtCap) {
-    return { attemptsRemaining: 0 };
-  }
+    if (row === undefined) {
+      throw opts.errors.NOT_FOUND({ data: {} });
+    }
 
-  // this update and the delete-at-cap above each re-validate their predicate against the row
-  // under its row lock, so concurrent failures on the same transaction serialize instead of
-  // racing a read-then-write
-  const incremented = await db
-    .updateTable('pendingTransactions')
-    .set({ attempts: sql`attempts + 1` })
-    .where('id', '=', opts.input.id)
-    .where('expiresAt', '>', new Date())
-    .where('attempts', '<', MAX_TRANSACTION_ATTEMPTS - 1)
-    .returning('attempts')
-    .executeTakeFirst();
+    const attempts = row.attempts + 1;
 
-  if (incremented !== undefined) {
-    return { attemptsRemaining: MAX_TRANSACTION_ATTEMPTS - incremented.attempts };
-  }
+    if (attempts >= MAX_TRANSACTION_ATTEMPTS) {
+      tx.all(queries.deleteFrom('accounts_pending_transactions').where('id', '=', opts.input.id));
 
-  // a concurrent increment may have moved the row to the cap between the delete-at-cap attempt
-  // above and this update; retry the delete once before concluding the row is gone or expired
-  const removedOnRetry = await removeIfAtCap(db, opts.input.id);
+      return { attemptsRemaining: 0 };
+    }
 
-  if (removedOnRetry) {
-    return { attemptsRemaining: 0 };
-  }
+    tx.all(
+      queries
+        .updateTable('accounts_pending_transactions')
+        .set({ attempts })
+        .where('id', '=', opts.input.id),
+    );
 
-  throw opts.errors.NOT_FOUND({ data: {} });
-}
-
-async function removeIfAtCap(db: Kysely<DB>, id: string): Promise<boolean> {
-  const result = await db
-    .deleteFrom('pendingTransactions')
-    .where('id', '=', id)
-    .where('expiresAt', '>', new Date())
-    .where('attempts', '>=', MAX_TRANSACTION_ATTEMPTS - 1)
-    .returning('id')
-    .executeTakeFirst();
-
-  return result !== undefined;
+    return { attemptsRemaining: MAX_TRANSACTION_ATTEMPTS - attempts };
+  });
 }

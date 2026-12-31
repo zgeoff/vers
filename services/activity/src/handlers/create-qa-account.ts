@@ -1,9 +1,9 @@
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import type { CreateQAAccountInput, QAAccount } from '@vers/contract-activity';
 import { createGenesisSeed } from '@vers/contract-activity';
 import type { SecretRef } from '@vers/contract-keys';
 import type { DB } from '@vers/db';
-import { applyQASeed, buildPasswordFromBytes, parseQAUser } from '@vers/qa-account';
+import { applyQASeed, parseQAUser } from '@vers/qa-account';
 import type { Kysely } from 'kysely';
 import { readAvatarKeys } from '../read-avatar-keys';
 import type { KeysClient, QAAccountConflictPayload, QAAccountNameInvalidPayload } from '../types';
@@ -24,8 +24,6 @@ interface CreateQAAccountOpts {
   readonly input: CreateQAAccountInput;
 }
 
-const PASSWORD_ENTROPY_BYTES = 20;
-
 export async function createQAAccount(
   deps: Readonly<CreateQAAccountDeps>,
   opts: CreateQAAccountOpts,
@@ -35,9 +33,6 @@ export async function createQAAccount(
   if (parsed.kind === 'refused') {
     throw opts.errors.QA_ACCOUNT_NAME_INVALID({ data: { reason: parsed.reason } });
   }
-
-  const password =
-    opts.input.password ?? buildPasswordFromBytes(randomBytes(PASSWORD_ENTROPY_BYTES));
 
   const outcome = await applyQASeed(
     {
@@ -51,22 +46,21 @@ export async function createQAAccount(
         }),
     },
     {
+      avatarName: parsed.user.avatarName,
       entropy: { genesisSeed: createGenesisSeed(), userSeed: randomInt(0, 2 ** 31) },
       keyVersion: deps.keyVersion,
       level: opts.input.level,
       now: new Date(),
-      password,
       runs: opts.input.runs,
       secretRef: deps.secretRef,
       secretVersion: deps.secretVersion,
-      twoFactor: opts.input.twoFactor,
-      user: parsed.user,
+      userID: opts.input.userID,
     },
   );
 
-  if (outcome.kind === 'exists') {
-    throw opts.errors.CONFLICT({ data: { field: outcome.clash.field } });
+  if (outcome.kind === 'avatar-name-taken') {
+    throw opts.errors.CONFLICT({ data: { field: 'avatarName' } });
   }
 
-  return { ...outcome.account, password };
+  return outcome.account;
 }

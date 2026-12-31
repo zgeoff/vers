@@ -1,6 +1,7 @@
 import { buildPlayerProfiles } from './build-player-profiles';
 import { collectScenarioExits } from './collect-scenario-exits';
 import { createConnectedPlayers } from './create-connected-players';
+import { createLoadPlayers } from './create-load-players';
 import { createLoadSampler } from './create-load-sampler';
 import { parseLockWaits } from './parse-lock-waits';
 import { readReconciliation } from './read-reconciliation';
@@ -44,7 +45,8 @@ export async function runLiveScenario(
     versions: stack.versions,
   });
 
-  const accounts = await writePlayerAccounts(stack.db, profiles, options.name);
+  const players = await createLoadPlayers(stack, profiles, options.name);
+  const accounts = await writePlayerAccounts(stack.db, players, options.name);
 
   const callLog: CallLog = { calls: [], refusals: [] };
 

@@ -23,15 +23,17 @@ services:
       dockerfile: services/Dockerfile
       args:
         SERVICE: accounts
+      target: with-file
+    # the server alone: the program that copies the file needs a bucket
+    command: ['server']
     env_file:
       - services/accounts/.env.development
     environment:
-      - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
+      - FILE=/data/accounts.db
+    volumes:
+      - accounts:/data
     ports:
       - '3002:3002'
-    depends_on:
-      postgres:
-        condition: service_healthy
   service-activity:
     build:
       context: .
@@ -103,4 +105,5 @@ services:
       service-keys:
         condition: service_healthy
 volumes:
+  accounts:
   postgres:

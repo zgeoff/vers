@@ -1,5 +1,6 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload, FieldConflictPayload, MissingSessionPayload } from '../types';
 
 interface UpdateEmailOpts {
@@ -12,101 +13,53 @@ interface UpdateEmailOpts {
   readonly input: { readonly email: string };
 }
 
-export async function updateEmail(
-  db: Kysely<DB>,
+export function updateEmail(
+  file: SQLiteFile,
+  clock: Clock,
   opts: UpdateEmailOpts,
-): Promise<{ updatedID: string }> {
+): { updatedID: string } {
   const actingUserID = opts.context.actingUserID;
 
   if (actingUserID === null) {
     throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
   }
 
-  const user = await db
-    .selectFrom('users')
-    .select('email')
-    .where('id', '=', actingUserID)
-    .executeTakeFirst();
-
-  if (user === undefined) {
-    throw opts.errors.NOT_FOUND({ data: {} });
-  }
-
-  try {
-    const matched = await runGuardedEmailUpdate(db, actingUserID, user.email, opts.input.email);
-
-    if (matched) {
-      return { updatedID: actingUserID };
-    }
-
-    const retryUser = await db
-      .selectFrom('users')
-      .select('email')
-      .where('id', '=', actingUserID)
-      .executeTakeFirst();
-
-    if (retryUser === undefined) {
-      throw opts.errors.NOT_FOUND({ data: {} });
-    }
-
-    const retryMatched = await runGuardedEmailUpdate(
-      db,
-      actingUserID,
-      retryUser.email,
-      opts.input.email,
+  return file.run((tx) => {
+    const [user] = tx.all(
+      queries.selectFrom('accounts_users').select('email').where('id', '=', actingUserID),
     );
 
-    if (!retryMatched) {
+    if (user === undefined) {
       throw opts.errors.NOT_FOUND({ data: {} });
     }
 
-    return { updatedID: actingUserID };
-  } catch (error: unknown) {
-    if (isEmailViolation(error)) {
+    const taken = tx.all(
+      queries
+        .selectFrom('accounts_users')
+        .select('id')
+        .where('email', '=', opts.input.email)
+        .where('id', '<>', actingUserID),
+    );
+
+    if (taken.length > 0) {
       throw opts.errors.CONFLICT({ data: { field: 'email' } });
     }
 
-    throw error;
-  }
-}
+    tx.all(
+      queries
+        .updateTable('accounts_users')
+        .set({ email: opts.input.email, updated_at_ms: clock.now() })
+        .where('id', '=', actingUserID),
+    );
 
-async function runGuardedEmailUpdate(
-  db: Kysely<DB>,
-  actingUserID: string,
-  oldEmail: string,
-  newEmail: string,
-): Promise<boolean> {
-  const result = await db
-    .with('updated', (qb) =>
-      qb
-        .updateTable('users')
-        .set({ email: newEmail })
-        .where('id', '=', actingUserID)
-        .where('email', '=', oldEmail)
-        .returning('id'),
-    )
-    .with('repointed', (qb) =>
-      qb
-        .updateTable('verifications')
-        .set({ target: newEmail })
-        .where('target', '=', oldEmail)
-        .where('type', 'in', ['2fa', '2fa-setup'])
-        .returning('id'),
-    )
-    .selectFrom('updated')
-    .select('id')
-    .execute();
+    tx.all(
+      queries
+        .updateTable('accounts_verifications')
+        .set({ target: opts.input.email })
+        .where('target', '=', user.email)
+        .where('type', 'in', ['2fa', '2fa-setup']),
+    );
 
-  return result.length > 0;
-}
-
-function isEmailViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === '23505' &&
-    'constraint_name' in error &&
-    error.constraint_name === 'users_email_unique'
-  );
+    return { updatedID: actingUserID };
+  });
 }

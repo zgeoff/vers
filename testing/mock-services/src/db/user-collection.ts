@@ -13,7 +13,6 @@ export const UserRowSchema = UserDataSchema.extend({
   passwordResetToken: z.string().nullable().default(null),
   passwordResetTokenExpiresAt: z.date().nullable().default(null),
   passwordVersion: z.int().default(0),
-  seed: z.int().default(() => faker.number.int({ max: 1000 })),
   updatedAt: z.date().default(() => new Date()),
   username: z.string().default(() => faker.internet.username()),
 });

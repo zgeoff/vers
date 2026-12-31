@@ -1,11 +1,9 @@
 import { isDefinedError, safe } from '@orpc/client';
 import type { AvatarContract } from '@vers/contract-avatar';
 import type { DB } from '@vers/db';
-import { parseQAUser } from '@vers/qa-account';
 import { applyQAReset } from '@vers/qa-account/apply-qa-reset';
 import { buildRPCTestClient } from '@vers/test-utils';
 import type { Kysely } from 'kysely';
-import invariant from 'tiny-invariant';
 import type { Character, CharacterAnswer } from '../types';
 
 interface AccountPageOptions {
@@ -34,18 +32,7 @@ export function createAccountPage(options: AccountPageOptions): AccountPage {
       await client.deleteAvatar({ id: options.characterIDs[character] });
     },
     resetAccount: async () => {
-      const parsed = parseQAUser(`sim${options.userID.replaceAll(/[^a-z]/gu, '').slice(0, 9)}`);
-
-      invariant(parsed.kind === 'parsed', 'a short name in lowercase letters is a valid one');
-
-      // a reset serves test accounts only, which it knows by their address
-      await options.db
-        .updateTable('users')
-        .set({ email: parsed.user.email })
-        .where('id', '=', options.userID)
-        .execute();
-
-      await applyQAReset(options.db, { all: false, user: parsed.user });
+      await applyQAReset(options.db, { all: false, userID: options.userID });
     },
     selectCharacter: async (character) => {
       const [error] = await safe(client.selectAvatar({ id: options.characterIDs[character] }));

@@ -1,21 +1,21 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createFakeClock } from '@zgeoff/testing/clock';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredUser } from '../../test-utils/read-stored-user';
+import { seedRemovedUser } from '../../test-utils/seed-removed-user';
+import { seedViewer } from '../../test-utils/seed-viewer';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it updates the acting user name and username', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
@@ -23,20 +23,16 @@ test('it updates the acting user name and username', async () => {
 
   expect(result).toStrictEqual({ updatedID: viewer.user.id });
 
-  const row = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('id', '=', viewer.user.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredUser(ctx.file, viewer.user.id);
 
-  expect(row.name).toBe('Updated Name');
-  expect(row.username).toBe('updated_username');
+  expect(row?.name).toBe('Updated Name');
+  expect(row?.username).toBe('updated_username');
 });
 
 test('it allows partial updating', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
@@ -44,43 +40,36 @@ test('it allows partial updating', async () => {
 
   expect(result).toStrictEqual({ updatedID: viewer.user.id });
 
-  const row = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('id', '=', viewer.user.id)
-    .executeTakeFirstOrThrow();
+  const row = readStoredUser(ctx.file, viewer.user.id);
 
-  expect(row.name).toBe('Updated Name');
-  expect(row.username).toBe(viewer.user.username);
+  expect(row?.name).toBe('Updated Name');
+  expect(row?.username).toBe(viewer.user.username);
 });
 
 test('it leaves the record unchanged when no fields are provided', async () => {
-  await using ctx = await setupTest();
+  const clock = createFakeClock({ startMs: Date.now() });
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  await using ctx = await createTestAccounts({ clock });
 
+  const viewer = await seedViewer(ctx);
+
+  const before = readStoredUser(ctx.file, viewer.user.id);
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  clock.advance(60_000);
 
   const result = await client.updateUser({});
 
   expect(result).toStrictEqual({ updatedID: viewer.user.id });
-
-  const row = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('id', '=', viewer.user.id)
-    .executeTakeFirstOrThrow();
-
-  expect(row.name).toBe(viewer.user.name);
-  expect(row.username).toBe(viewer.user.username);
+  expect(readStoredUser(ctx.file, viewer.user.id)).toStrictEqual(before);
 });
 
 test('it throws NOT_FOUND when no fields are provided and the user does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
-  await ctx.db.deleteFrom('users').where('id', '=', viewer.user.id).execute();
+  seedRemovedUser(ctx, viewer.user.id);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
@@ -90,9 +79,9 @@ test('it throws NOT_FOUND when no fields are provided and the user does not exis
 test('it throws NOT_FOUND when the acting user no longer exists', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
-  await ctx.db.deleteFrom('users').where('id', '=', viewer.user.id).execute();
+  seedRemovedUser(ctx, viewer.user.id);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
@@ -104,13 +93,9 @@ test('it throws NOT_FOUND when the acting user no longer exists', async () => {
 test('it throws CONFLICT with field username when the username is taken', async () => {
   await using ctx = await setupTest();
 
-  await createViewer({
-    audience: 'service-accounts',
-    db: ctx.db,
-    user: { username: 'taken_username' },
-  });
+  await seedViewer(ctx, { user: { username: 'taken_username' } });
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 

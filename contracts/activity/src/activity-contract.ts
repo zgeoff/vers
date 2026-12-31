@@ -107,11 +107,7 @@ const RevealStampsSchema = z.object({
 });
 
 const CompletedNodeIDsSchema = z.array(z.string());
-
-const QAAccountConflictDataSchema = z.object({
-  field: z.enum(['avatarName', 'email', 'username']),
-});
-
+const QAAccountConflictDataSchema = z.object({ field: z.literal('avatarName') });
 const QAAccountNameInvalidDataSchema = z.object({ reason: QAAccountNameInvalidReasonSchema });
 
 export const activityContract = {
@@ -214,7 +210,7 @@ export const activityContract = {
       openapi({
         method: 'POST',
         path: '/qa/accounts',
-        summary: 'Create a QA account at a level, with verified runs simulated on the server',
+        summary: "Create a QA user's avatar at a level, with verified runs simulated on the server",
       }),
     )
     .input(CreateQAAccountInputSchema)
@@ -223,7 +219,7 @@ export const activityContract = {
       defineErrors({
         CONFLICT: {
           data: QAAccountConflictDataSchema,
-          message: 'Another account holds the email, username or avatar name',
+          message: 'Another account holds the avatar name',
         },
         FORBIDDEN: {
           data: z.object({}),

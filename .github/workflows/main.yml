@@ -280,8 +280,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # it holds a SQLite file, so its image carries the program that copies the file off the machine
           - app: vers-service-accounts
             file: services/Dockerfile
+            target: with-file
             args: SERVICE=accounts
           - app: vers-service-activity
             file: services/Dockerfile
@@ -354,6 +356,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.file }}
+          target: ${{ matrix.target }}
           push: ${{ github.event_name == 'push' }}
           # a single-manifest image: Fly pulls it by digest
           provenance: false
@@ -634,15 +637,16 @@ jobs:
           DATABASE_URL: postgresql://admin:password@localhost:5533/vers
         run: bun run --cwd libs/data/db db:migrate
 
-      # the demo accounts every seeded-login spec signs in as, written straight to the migrated
-      # schema before any service reads it
-      - name: Seed the stack database
-        env:
-          DATABASE_URL: postgresql://admin:password@localhost:5533/vers
-        run: bun run --cwd apps/web stack:seed
-
       - name: Boot the stack
         run: docker compose -f apps/web/docker-compose.stack.yml up -d --quiet-pull --wait
+
+      # the demo accounts every seeded-login spec signs in as: the accounts service creates each user,
+      # and the avatars go straight to the database
+      - name: Seed the stack
+        env:
+          ACCOUNTS_SERVICE_URL: http://localhost:3201
+          DATABASE_URL: postgresql://admin:password@localhost:5533/vers
+        run: bun run --cwd apps/web stack:seed
 
       - name: Install E2E browsers
         run: bun run ci:install-e2e-browsers chromium

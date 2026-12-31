@@ -48,7 +48,7 @@ password on `/login`.
 To show a session began or ended, read the account's sessions before and after:
 
 ```wringer
-bun verify db query "select s.id, s.created_at from sessions s join users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
+bun verify action query-accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
 ```
 
 ## Gotchas

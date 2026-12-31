@@ -1,9 +1,9 @@
-import { chownSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { FileShape } from '@vers/sqlite';
 import { startMetricsExport } from '@vers/telemetry-otel/otel';
 import { systemClock } from '@zgeoff/std';
 import { match } from 'ts-pattern';
+import { leaveRoot } from './leave-root';
 import { startCopyMetrics } from './litestream/start-copy-metrics';
 import { readServerFileSettings } from './read-server-file-settings';
 import { restoreFile } from './restore/restore-file';
@@ -46,20 +46,6 @@ export async function runServerFile(options: ServerFileOptions): Promise<void> {
     })
     .with({ kind: 'start' }, () => runStart(file))
     .exhaustive();
-}
-
-const NOBODY = 65_534;
-
-// Fly mounts a volume as root, so only root can hand its folder to the user that runs the service.
-function leaveRoot(folder: string) {
-  if (process.getuid?.() !== 0) {
-    return;
-  }
-
-  chownSync(folder, NOBODY, NOBODY);
-  process.setgroups?.([NOBODY]);
-  process.setgid?.(NOBODY);
-  process.setuid?.(NOBODY);
 }
 
 async function runStart(file: ServerFile): Promise<number> {

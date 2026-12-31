@@ -25,9 +25,10 @@ approval before you seed, reset, or delete a production QA account.
    the email. If the worker stops responding after a reload, see
    [Recover a paused worker](#recover-a-paused-worker).
 6. Collect the evidence before closing the browser. Stop the capture and the browser you started.
-7. If you have approval to erase avatar progress and items, verify the database in `DATABASE_URL`
-   and the QA address, then run `qa:reset`. Pass `--yes` for a non-loopback target. To delete the
-   account and its sessions, add `--all`.
+7. If you have approval to erase avatar progress and items, verify the QA address, the web app's
+   address in `--origin` and that web app's database in `DATABASE_URL`. Put the web app's
+   `QA_SEED_TOKEN` in your environment, then run `qa:reset`. Pass `--yes` for a non-loopback target.
+   To delete the account and its sessions, add `--all`.
 
 ## Recover a paused worker
 

@@ -1,25 +1,28 @@
 import { expect, test } from 'bun:test';
-import { createTestDB } from '@vers/service-test-utils/bun';
+import invariant from 'tiny-invariant';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredVerifications } from '../../test-utils/read-stored-verifications';
 import { seedVerification } from './seed-verification';
 
+function setupTest() {
+  return createTestAccounts();
+}
+
 test('it inserts a verification row with faker-generated defaults', async () => {
-  await using testDB = await createTestDB();
+  await using ctx = await setupTest();
 
-  const verification = await seedVerification(testDB);
+  const verification = seedVerification(ctx);
+  const row = readStoredVerifications(ctx.file).find((stored) => stored.id === verification.id);
 
-  const row = await testDB.db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('id', '=', verification.id)
-    .executeTakeFirstOrThrow();
+  invariant(row, 'the seeded verification is stored');
 
   expect(row.type).toBe('onboarding');
 });
 
 test('it applies overrides on top of the faker-generated defaults', async () => {
-  await using testDB = await createTestDB();
+  await using ctx = await setupTest();
 
-  const verification = await seedVerification(testDB, {
+  const verification = seedVerification(ctx, {
     target: 'foreign@example.com',
     type: '2fa',
   });

@@ -39,6 +39,7 @@ test('#buildServiceEnv points a service at its own port, the run database and th
         replay: 4205,
       },
     },
+    accountsFile: '/tmp/quarry/accounts.db',
     databaseURL: 'postgresql://quarry:secret@127.0.0.1:4300/vers',
     developmentEnvText: 'PORT=3002\nSERVICE_AUTH_JWKS=dev-jwks\nFEATURE_GLOW=on\n',
     stackEnvText: 'SERVICE_AUTH_JWKS=stack-jwks\n',
@@ -56,6 +57,7 @@ test('#buildServiceEnv points a service at its own port, the run database and th
     HOSTNAME: '127.0.0.1',
     PORT: '4202',
     DATABASE_URL: 'postgresql://quarry:secret@127.0.0.1:4300/vers',
+    FILE: '/tmp/quarry/accounts.db',
     LOG_LEVEL: 'warn',
     RESEND_API_KEY: 'stub-key',
     RESEND_BASE_URL: 'http://127.0.0.1:4101',
@@ -91,6 +93,7 @@ test('#buildWebEnv serves the production build on the web port, with every servi
     LOGGING: 'warn',
     PORT: '5100',
     PUBLIC_URL: 'http://127.0.0.1:5100',
+    QA_SEED_TOKEN: expect.toBeString(),
     SESSION_SECRET: 'e2e-session-secret-32-characters',
     UMAMI_URL: 'http://127.0.0.1:5102',
   });

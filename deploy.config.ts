@@ -21,15 +21,6 @@ export default defineDeployManifest({
       configDir: 'services/accounts',
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
-      scheduledMachines: [
-        {
-          command: ['/usr/local/bin/sweep'],
-          name: 'email-sweeper',
-          region: 'syd',
-          schedule: 'hourly',
-        },
-      ],
-      sharedSecrets: ['DATABASE_URL'],
       trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
     },
     {

@@ -1,31 +1,31 @@
-import { createDB } from '@vers/db';
-import type { DB } from '@vers/db';
 import { createEmailClient } from '@vers/email';
-import { JOB_QUEUE_STOP_TIMEOUT_MS } from '@vers/jobs';
-import type { JobQueue } from '@vers/jobs';
 import { createService, reportUnexpectedError } from '@vers/service-runtime';
 import type { Service } from '@vers/service-runtime';
-import type { BackgroundWork } from '@zgeoff/std';
-import { createBackgroundWork } from '@zgeoff/std';
+import { openFile } from '@vers/sqlite';
+import type { Engine, SQLiteFile } from '@vers/sqlite';
+import { openBunEngine } from '@vers/sqlite-bun';
+import type { Clock } from '@zgeoff/std';
+import { systemClock } from '@zgeoff/std';
 import * as jose from 'jose';
-import type { Kysely } from 'kysely';
 import { createAccountsRouter } from './create-accounts-router';
 import { createEmailJobQueue } from './email/create-email-job-queue';
 import type { EmailJobPayloads } from './email/create-email-job-queue';
 import { envShape } from './env-shape';
+import type { JobQueue } from './jobs/create-job-queue';
 import { exportSigningKeySet } from './session/export-signing-key-set';
+import { accountsShape } from './tables';
+
+// the program that copies the file stops the service 10 seconds after it was asked to
+const EMAIL_STOP_LIMIT_MS = 8000;
 
 interface CreateAccountsServiceConfig {
-  readonly db?: Kysely<DB>;
-  readonly emailQueue?: JobQueue<EmailJobPayloads>;
-  readonly queueConnectionString?: string;
+  readonly clock?: Clock;
+  readonly engine?: Engine;
 }
 
 interface AccountsResources {
-  readonly background: BackgroundWork;
-  readonly db: Kysely<DB>;
+  readonly file: SQLiteFile;
   readonly queue: JobQueue<EmailJobPayloads>;
-  readonly stopSignal: AbortSignal;
 }
 
 export function createAccountsService(
@@ -48,80 +48,63 @@ export function createAccountsService(
 
       return createAccountsRouter({
         apiIdentifier: runtime.env.API_IDENTIFIER,
-        background: resources.background,
-        db: resources.db,
+        clock: config.clock ?? systemClock,
+        file: resources.file,
         keyID: published.activeKeyID,
-        logger: runtime.logger,
         queue: resources.queue,
         signingKey,
         signingKeySet: published.keySet,
-        stopSignal: resources.stopSignal,
       });
     },
     envShape,
     name: 'service-accounts',
-    onBoot: (resources) => resources.queue.drain(),
-    resources: async (runtime, scope) => {
-      const db =
-        config.db ??
-        scope.adopt(createDB({ databaseURL: runtime.env.DATABASE_URL }), (opened) =>
-          opened.destroy(),
-        );
+    onBoot: (resources) => {
+      resources.queue.start();
 
-      const stopping = new AbortController();
+      return Promise.resolve();
+    },
+    resources: (runtime, scope) => {
+      const opened = openFile(config.engine ?? openBunEngine(runtime.env.FILE), accountsShape);
 
-      const background = createBackgroundWork({
-        onError: (error, label) => {
-          runtime.logger.error('email background work failed', { error, label });
+      if (opened.kind !== 'opened') {
+        throw new Error(`file ${opened.kind}`);
+      }
+
+      const file = scope.adopt(opened.file, (adopted) => {
+        adopted.close();
+      });
+
+      const queue = createEmailJobQueue({
+        clock: config.clock ?? systemClock,
+        emailClient: createEmailClient({
+          apiKey: runtime.env.RESEND_API_KEY,
+          from: runtime.env.EMAIL_FROM,
+        }),
+        file,
+        logger: runtime.logger,
+        onError: (error) => {
+          runtime.logger.error('email job queue error', { error });
 
           reportUnexpectedError(error);
         },
+        onJobFailed: (error, context) => {
+          runtime.logger.error('email job failed', { error, ...context });
+
+          if (context.retriesExhausted) {
+            reportUnexpectedError(error);
+          }
+        },
       });
 
-      const queue =
-        config.emailQueue ??
-        createEmailJobQueue({
-          connectionString: config.queueConnectionString ?? runtime.env.DATABASE_URL,
-          emailClient: createEmailClient({
-            apiKey: runtime.env.RESEND_API_KEY,
-            from: runtime.env.EMAIL_FROM,
-          }),
-          logger: runtime.logger,
-          onError: (error) => {
-            runtime.logger.error('email job queue error', { error });
+      scope.adopt(queue, async (adopted) => {
+        const stopped = await adopted.stop(EMAIL_STOP_LIMIT_MS);
 
-            reportUnexpectedError(error);
-          },
-          onJobFailed: (error, context) => {
-            runtime.logger.error('email job failed', { error, ...context });
-
-            if (context.retriesExhausted) {
-              reportUnexpectedError(error);
-            }
-          },
-        });
-
-      scope.adopt(queue, async (started) => {
-        stopping.abort();
-
-        try {
-          const stopped = await background.stop(JOB_QUEUE_STOP_TIMEOUT_MS);
-
-          if (stopped.unfinished.length > 0) {
-            runtime.logger.warn('stopping the email job queue with drains in flight', {
-              unfinished: stopped.unfinished,
-            });
-          }
-        } finally {
-          await started.stop();
+        if (stopped.unfinished.length > 0) {
+          runtime.logger.warn('stopped with emails in flight', { unfinished: stopped.unfinished });
         }
       });
 
-      await queue.start();
-
-      runtime.logger.info('email job queue started');
-
-      return { background, db, queue, stopSignal: stopping.signal };
+      return { file, queue };
     },
   });
 }

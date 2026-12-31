@@ -45,7 +45,6 @@
           "services/activity/src/handlers/create-qa-account.ts",
           "services/activity/src/resolve-sim-version-stamp.ts",
           "services/activity/src/wake/make-replay-waker.ts",
-          "services/accounts/src/email/build-email-router.ts",
           "services/accounts/src/email/is-past-deadline.ts",
           "services/replay-old/src/dispatch/run-replay-segment.ts",
           "services/replay-old/src/worker/apply-match.ts",
@@ -394,10 +393,6 @@
     {
       "files": ["libs/service/service-runtime/src/logging/configure-logging.ts"],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["process.stdout"] }] }
-    },
-    {
-      "files": ["libs/testing/qa-account/src/apply-qa-seed.ts"],
-      "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["Bun.password"] }] }
     },
     {
       "files": [

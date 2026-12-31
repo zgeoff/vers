@@ -1,33 +1,27 @@
 import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import type { AccountsContract } from '@vers/accounts-contract';
-import type { Isolation } from '@vers/service-test-utils/bun';
-import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { sql } from 'kysely';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredGrants } from '../../test-utils/read-stored-grants';
+import { readStoredPendingTransaction } from '../../test-utils/read-stored-pending-transaction';
+import { seedGrant } from '../../test-utils/seed-grant';
+import { seedUser } from '../../test-utils/seed-user';
 import { seedPendingTransaction } from '../test-utils/seed-pending-transaction';
 import { seedSession } from '../test-utils/seed-session';
 
-interface SetupTestConfig {
-  readonly isolation?: Isolation;
-}
-
-async function setupTest(config: SetupTestConfig = {}) {
-  const db = await createTestDB({ isolation: config.isolation ?? 'transaction' });
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it consumes a matching pending transaction and returns a grant token', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'TwoFactorAuth',
     ipAddress: '127.0.0.1',
-    sessionId: null,
+    sessionID: null,
     target: 'user@example.com',
   });
 
@@ -49,13 +43,14 @@ test('it consumes a matching pending transaction and returns a grant token', asy
 test('it stores the grant under its token hash with the transaction action, target and session', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
-  const session = await seedSession(ctx, { userId: created.user.id });
+  const created = await seedUser(ctx);
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const session = seedSession(ctx, { userID: created.user.id });
+
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: session.id,
+    sessionID: session.id,
     target: created.user.id,
   });
 
@@ -73,14 +68,12 @@ test('it stores the grant under its token hash with the transaction action, targ
     target: created.user.id,
   });
 
-  const rows = await ctx.db.selectFrom('stepUpGrants').selectAll().execute();
-
-  expect(rows).toStrictEqual([
+  expect(readStoredGrants(ctx.file)).toStrictEqual([
     {
       action: 'ChangePassword',
       createdAt: expect.toBeDate(),
       expiresAt: expect.toBeAfter(issuedAt),
-      sessionId: session.id,
+      sessionID: session.id,
       target: created.user.id,
       tokenHash: createHash('sha256').update(grant.token).digest('hex'),
     },
@@ -90,18 +83,16 @@ test('it stores the grant under its token hash with the transaction action, targ
 test('it sweeps expired grants when it issues a new one', async () => {
   await using ctx = await setupTest();
 
-  await ctx.db
-    .insertInto('stepUpGrants')
-    .values({
-      action: 'ChangeEmail',
-      expiresAt: new Date(Date.now() - 1000),
-      sessionId: null,
-      target: 'expired@example.com',
-      tokenHash: 'expired-hash',
-    })
-    .execute();
+  seedGrant(ctx, {
+    action: 'ChangeEmail',
+    expiresAt: new Date(Date.now() - 1000),
+    sessionID: null,
+    target: 'expired@example.com',
+    tokenHash: 'expired-hash',
+  });
 
-  const transaction = await seedPendingTransaction(ctx);
+  const transaction = seedPendingTransaction(ctx);
+
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -110,15 +101,11 @@ test('it sweeps expired grants when it issues a new one', async () => {
     action: 'TwoFactorAuth',
     id: transaction.id,
     ipAddress: transaction.ipAddress,
-    sessionID: transaction.sessionId,
+    sessionID: transaction.sessionID,
     target: transaction.target,
   });
 
-  const expired = await ctx.db
-    .selectFrom('stepUpGrants')
-    .selectAll()
-    .where('tokenHash', '=', 'expired-hash')
-    .executeTakeFirst();
+  const expired = readStoredGrants(ctx.file).find((grant) => grant.tokenHash === 'expired-hash');
 
   expect(expired).toBeUndefined();
 });
@@ -126,7 +113,8 @@ test('it sweeps expired grants when it issues a new one', async () => {
 test('it throws NOT_FOUND when consuming the same pending transaction twice', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx);
+  const transaction = seedPendingTransaction(ctx);
+
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
@@ -135,7 +123,7 @@ test('it throws NOT_FOUND when consuming the same pending transaction twice', as
     action: 'TwoFactorAuth',
     id: transaction.id,
     ipAddress: transaction.ipAddress,
-    sessionID: transaction.sessionId,
+    sessionID: transaction.sessionID,
     target: transaction.target,
   });
 
@@ -144,7 +132,7 @@ test('it throws NOT_FOUND when consuming the same pending transaction twice', as
       action: 'TwoFactorAuth',
       id: transaction.id,
       ipAddress: transaction.ipAddress,
-      sessionID: transaction.sessionId,
+      sessionID: transaction.sessionID,
       target: transaction.target,
     }),
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -153,7 +141,7 @@ test('it throws NOT_FOUND when consuming the same pending transaction twice', as
 test('it throws TRANSACTION_MISMATCH and still burns the transaction when a field does not match', async () => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'TwoFactorAuth',
     target: 'user@example.com',
   });
@@ -167,18 +155,12 @@ test('it throws TRANSACTION_MISMATCH and still burns the transaction when a fiel
       action: 'TwoFactorAuth',
       id: transaction.id,
       ipAddress: transaction.ipAddress,
-      sessionID: transaction.sessionId,
+      sessionID: transaction.sessionID,
       target: 'someone-else@example.com',
     }),
   ).rejects.toMatchObject({ code: 'TRANSACTION_MISMATCH', data: { field: 'target' } });
 
-  const row = await ctx.db
-    .selectFrom('pendingTransactions')
-    .selectAll()
-    .where('id', '=', transaction.id)
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredPendingTransaction(ctx.file, transaction.id)).toBeUndefined();
 });
 
 test.each([
@@ -203,10 +185,10 @@ test.each([
 ] as const)('it reports a mismatched %s and issues no grant', async (field, presented) => {
   await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: null,
+    sessionID: null,
     target: 'issued',
   });
 
@@ -218,23 +200,22 @@ test.each([
     client.stepUp.consumePendingTransaction({ ...presented, id: transaction.id }),
   ).rejects.toMatchObject({ code: 'TRANSACTION_MISMATCH', data: { field } });
 
-  const grants = await ctx.db.selectFrom('stepUpGrants').selectAll().execute();
-
-  expect(grants).toBeEmpty();
+  expect(readStoredGrants(ctx.file)).toBeEmpty();
 });
 
 test('it keeps the pending transaction when issuing its grant fails', async () => {
-  await using ctx = await setupTest({ isolation: 'schema' });
+  await using ctx = await setupTest();
 
-  const transaction = await seedPendingTransaction(ctx, {
+  const transaction = seedPendingTransaction(ctx, {
     action: 'ChangePassword',
     ipAddress: '127.0.0.1',
-    sessionId: null,
+    sessionID: null,
     target: 'kept@example.com',
   });
 
-  await sql`ALTER TABLE step_up_grants ADD CONSTRAINT refuse_every_grant CHECK (false)`.execute(
-    ctx.db,
+  ctx.engine.all(
+    "CREATE TRIGGER refuse_grants BEFORE INSERT ON accounts_step_up_grants BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    [],
   );
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
@@ -251,13 +232,7 @@ test('it keeps the pending transaction when issuing its grant fails', async () =
     }),
   ).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
 
-  const kept = await ctx.db
-    .selectFrom('pendingTransactions')
-    .select('id')
-    .where('id', '=', transaction.id)
-    .executeTakeFirst();
-
-  expect(kept).toStrictEqual({ id: transaction.id });
+  expect(readStoredPendingTransaction(ctx.file, transaction.id)?.id).toBe(transaction.id);
 });
 
 test('it throws NOT_FOUND for a transaction that does not exist', async () => {

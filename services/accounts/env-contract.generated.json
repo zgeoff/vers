@@ -8,8 +8,8 @@
   ],
   "required": [
     "API_IDENTIFIER",
-    "DATABASE_URL",
     "EMAIL_FROM",
+    "FILE",
     "JWT_SIGNING_PRIVKEY",
     "RESEND_API_KEY",
     "SERVICE_AUTH_JWKS"

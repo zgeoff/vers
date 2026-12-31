@@ -1,13 +1,18 @@
 import { ROTATION_GRACE_DURATION } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
 import { match } from 'ts-pattern';
+import { queries } from '../../tables/queries';
 import { classifyLostRotation } from '../classify-lost-rotation';
 import { classifyRefresh } from '../classify-refresh';
 import { ACCESS_TOKEN_DURATION } from '../constants';
 import { createJWT } from '../create-jwt';
 import { recordRotationGraceReply } from '../metrics/record-rotation-grace-reply';
-import type { EmptyErrorPayload, RefreshDecision, SessionSigningDeps } from '../types';
+import type {
+  EmptyErrorPayload,
+  RefreshDecision,
+  RefreshSessionState,
+  SessionSigningDeps,
+} from '../types';
 
 interface RefreshTokensOpts {
   readonly errors: {
@@ -28,22 +33,19 @@ interface RefreshTokensDeps extends SessionSigningDeps {
 }
 
 interface RefreshCall {
-  readonly db: Kysely<DB>;
   readonly deps: RefreshTokensDeps;
+  readonly file: SQLiteFile;
   readonly opts: RefreshTokensOpts;
 }
 
 export async function refreshTokens(
-  db: Kysely<DB>,
+  file: SQLiteFile,
   deps: RefreshTokensDeps,
   opts: RefreshTokensOpts,
 ): Promise<RefreshedTokens> {
-  const call: RefreshCall = { db, deps, opts };
-
-  const row = await readSessionRow(call);
-
+  const call: RefreshCall = { deps, file, opts };
   const now = deps.now();
-  const decision = classifyRefresh(row, opts.input.refreshToken, now);
+  const decision = classifyRefresh(readRefreshState(call), opts.input.refreshToken, now);
 
   if (decision.kind !== 'rotate') {
     return applyRefreshDecision(call, decision, now);
@@ -55,23 +57,31 @@ export async function refreshTokens(
     return rotated;
   }
 
-  const raceRow = await readSessionRow(call);
-
   const raceNow = deps.now();
 
   return applyRefreshDecision(
     call,
-    classifyLostRotation(raceRow, opts.input.refreshToken, raceNow),
+    classifyLostRotation(readRefreshState(call), opts.input.refreshToken, raceNow),
     raceNow,
   );
 }
 
-function readSessionRow(call: RefreshCall) {
-  return call.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', call.opts.input.id)
-    .executeTakeFirst();
+function readRefreshState(call: RefreshCall): RefreshSessionState | undefined {
+  const [row] = call.file.read(
+    queries.selectFrom('accounts_sessions').selectAll().where('id', '=', call.opts.input.id),
+  );
+
+  return (
+    row && {
+      createdAt: new Date(row.created_at_ms),
+      expiresAt: new Date(row.expires_at_ms),
+      previousRefreshToken: row.previous_refresh_token,
+      refreshToken: row.refresh_token,
+      rotationGraceUntil:
+        row.rotation_grace_until_ms === null ? null : new Date(row.rotation_grace_until_ms),
+      userId: row.user_id,
+    }
+  );
 }
 
 function applyRefreshDecision(
@@ -83,14 +93,12 @@ function applyRefreshDecision(
     .with({ kind: 'missing' }, { kind: 'mismatch' }, () => {
       throw call.opts.errors.NOT_FOUND({ data: {} });
     })
-    .with({ kind: 'expired' }, async () => {
-      await removeSessionRow(call);
-
+    .with({ kind: 'expired' }, () => {
+      removeSessionRow(call);
       throw call.opts.errors.SESSION_EXPIRED({ data: {} });
     })
-    .with({ kind: 'reuse' }, async () => {
-      await removeSessionRow(call);
-
+    .with({ kind: 'reuse' }, () => {
+      removeSessionRow(call);
       throw call.opts.errors.REFRESH_TOKEN_REUSED({ data: {} });
     })
     .with({ kind: 'grace' }, async (grace) => {
@@ -104,8 +112,10 @@ function applyRefreshDecision(
     .exhaustive();
 }
 
-async function removeSessionRow(call: RefreshCall): Promise<void> {
-  await call.db.deleteFrom('sessions').where('id', '=', call.opts.input.id).execute();
+function removeSessionRow(call: RefreshCall): void {
+  call.file.run((tx) => {
+    tx.all(queries.deleteFrom('accounts_sessions').where('id', '=', call.opts.input.id));
+  });
 }
 
 type KeptRefreshToken = Extract<RefreshDecision, { kind: 'grace' | 'renew' }>;
@@ -150,18 +160,23 @@ async function rotateRefreshToken(
     }),
   ]);
 
-  const rotationGraceUntil = new Date(call.deps.now().getTime() + ROTATION_GRACE_DURATION);
+  const nowMs = call.deps.now().getTime();
 
-  const updateResult = await call.db
-    .updateTable('sessions')
-    .set({ previousRefreshToken: rotate.refreshToken, refreshToken, rotationGraceUntil })
-    .where('id', '=', call.opts.input.id)
-    .where('refreshToken', '=', rotate.refreshToken)
-    .executeTakeFirst();
+  const updated = call.file.run((tx) =>
+    tx.all(
+      queries
+        .updateTable('accounts_sessions')
+        .set({
+          previous_refresh_token: rotate.refreshToken,
+          refresh_token: refreshToken,
+          rotation_grace_until_ms: nowMs + ROTATION_GRACE_DURATION,
+          updated_at_ms: nowMs,
+        })
+        .where('id', '=', call.opts.input.id)
+        .where('refresh_token', '=', rotate.refreshToken)
+        .returning('id'),
+    ),
+  );
 
-  if (updateResult.numUpdatedRows === 0n) {
-    return null;
-  }
-
-  return { accessToken, refreshToken };
+  return updated.length === 0 ? null : { accessToken, refreshToken };
 }

@@ -106,7 +106,7 @@
       "entry": ["src/serve.ts"]
     },
     "services/accounts": {
-      "entry": ["src/serve.ts", "src/sweep.ts"],
+      "entry": ["src/serve.ts", "src/server-file.ts", "src/copy-accounts.ts"],
       "ignoreDependencies": ["@orpc/contract"]
     },
     "services/replay-old": {

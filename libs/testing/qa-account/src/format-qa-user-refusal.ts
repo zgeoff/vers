@@ -1,17 +1,17 @@
+import { QA_EMAIL_DOMAIN } from '@vers/accounts-contract';
 import type { QAAccountNameInvalidReason } from '@vers/contract-activity';
 import { match } from 'ts-pattern';
-import { QA_DOMAIN } from './parse-qa-user';
 
 export function formatQAUserRefusal(raw: string, reason: QAAccountNameInvalidReason): string {
   return match(reason)
     .with(
       'outside-qa-domain',
-      () => `refusing "${raw}": only addresses under ${QA_DOMAIN} are QA accounts`,
+      () => `refusing "${raw}": only addresses under ${QA_EMAIL_DOMAIN} are QA accounts`,
     )
     .with(
       'invalid-name',
       () =>
-        `invalid QA account name "${raw}": use letters, digits, ".", "_", "+" or "-", starting with a letter or digit`,
+        `invalid QA account name "${raw}": use at most 40 letters, digits, ".", "_", "+" or "-", starting with a letter or digit`,
     )
     .with(
       'invalid-avatar-name',

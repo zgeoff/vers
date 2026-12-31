@@ -1,9 +1,9 @@
 # device-takeover
 
-A player plays on one device at a time. A login on a second device while the first one plays asks
-"You are logged in elsewhere", and Confirm ends the first device's session. The second device picks
-up the run. The next time the first device calls the server, the server refuses it, and the first
-device shows the "Playing on another device" dialog or goes to `/login`.
+A player plays on one device at a time. A login on a second device while the first one is signed in
+says "You are logged in elsewhere", and Confirm ends the first device's session. The second device
+picks up the run. The next time the first device calls the server, the server refuses it, and the
+first device shows the "Playing on another device" dialog or goes to `/login`.
 
 ## Sub-features
 
@@ -27,7 +27,7 @@ the browser out. Start a run, and wait until the server holds it:
 ```wringer
 bun verify action navigate-route --path /explore/node/0_0
 bun verify browser click --role link --name "Click to start"
-bun verify db query "select a.id, a.status from activities a join avatars v on v.id = a.avatar_id join users u on u.id = v.user_id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at desc limit 1"
+bun verify db query "select a.id, a.status from activities a join avatars v on v.id = a.avatar_id where v.name = 'Wvheron' order by a.created_at desc limit 1"
 ```
 
 Run the query again until the newest run is `active`. Then sign in on the second device, and read
@@ -48,7 +48,7 @@ none queued it calls nothing, so cut and restore again until the first device le
 the account's sessions before and after the sign-in:
 
 ```wringer
-bun verify db query "select s.id, s.created_at from sessions s join users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
+bun verify action query-accounts --query "select s.id, s.created_at_ms from accounts_sessions s join accounts_users u on u.id = s.user_id where u.email = 'wv-heron@qa.versidle.com'"
 ```
 
 ## Gotchas

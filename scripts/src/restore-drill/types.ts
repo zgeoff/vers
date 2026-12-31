@@ -2,7 +2,6 @@ type RestoreDrillArea =
   | 'chain-anchors'
   | 'item-identities'
   | 'retained-sim-versions'
-  | 'sessions'
   | 'verified-progress';
 
 export interface RestoreDrillCheck {

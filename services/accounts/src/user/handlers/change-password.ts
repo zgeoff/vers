@@ -1,5 +1,6 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload, MissingSessionPayload } from '../types';
 
 interface ChangePasswordOpts {
@@ -16,7 +17,8 @@ interface ChangePasswordOpts {
 }
 
 export async function changePassword(
-  db: Kysely<DB>,
+  file: SQLiteFile,
+  clock: Clock,
   opts: ChangePasswordOpts,
 ): Promise<{ updatedID: string }> {
   const actingSessionID = opts.context.actingSessionID;
@@ -28,58 +30,55 @@ export async function changePassword(
 
   const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
 
-  const row = await db.transaction().execute(async (trx) => {
-    const updated = await trx
-      .updateTable('users')
-      .set((eb) => ({
-        passwordHash,
-        passwordResetToken: null,
-        passwordResetTokenExpiresAt: null,
-        passwordVersion: eb('passwordVersion', '+', 1),
-      }))
-      .where('id', '=', actingUserID)
-      .where('passwordVersion', '=', opts.input.passwordVersion)
-      .returning('id as updatedId')
-      .executeTakeFirst();
+  return file.run((tx) => {
+    const [user] = tx.all(
+      queries
+        .selectFrom('accounts_users')
+        .select(['id', 'password_version'])
+        .where('id', '=', actingUserID),
+    );
 
-    if (updated !== undefined) {
-      // a statement sees only the rows committed before it starts, so one statement that waited for
-      // the row's lock would miss the session whose insert held it; this one starts after the wait
-      await trx
-        .deleteFrom('sessions')
-        .where('userId', '=', actingUserID)
-        .where('id', '<>', actingSessionID)
-        .execute();
-
-      const kept = await trx
-        .selectFrom('sessions')
-        .select('id')
-        .where('id', '=', actingSessionID)
-        .where('userId', '=', actingUserID)
-        .where('verified', '=', true)
-        .executeTakeFirst();
-
-      if (kept === undefined) {
-        throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
-      }
+    if (user === undefined) {
+      throw opts.errors.NOT_FOUND({ data: {} });
     }
 
-    return updated;
+    if (user.password_version !== opts.input.passwordVersion) {
+      throw opts.errors.PASSWORD_CHANGED({ data: {} });
+    }
+
+    const kept = tx.all(
+      queries
+        .selectFrom('accounts_sessions')
+        .select('id')
+        .where('id', '=', actingSessionID)
+        .where('user_id', '=', actingUserID)
+        .where('verified', '=', 1),
+    );
+
+    if (kept.length === 0) {
+      throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
+    }
+
+    tx.all(
+      queries
+        .updateTable('accounts_users')
+        .set({
+          password_hash: passwordHash,
+          password_reset_token: null,
+          password_reset_token_expires_at_ms: null,
+          password_version: user.password_version + 1,
+          updated_at_ms: clock.now(),
+        })
+        .where('id', '=', actingUserID),
+    );
+
+    tx.all(
+      queries
+        .deleteFrom('accounts_sessions')
+        .where('user_id', '=', actingUserID)
+        .where('id', '<>', actingSessionID),
+    );
+
+    return { updatedID: user.id };
   });
-
-  if (row !== undefined) {
-    return { updatedID: row.updatedId };
-  }
-
-  const existing = await db
-    .selectFrom('users')
-    .select('id')
-    .where('id', '=', actingUserID)
-    .executeTakeFirst();
-
-  if (existing === undefined) {
-    throw opts.errors.NOT_FOUND({ data: {} });
-  }
-
-  throw opts.errors.PASSWORD_CHANGED({ data: {} });
 }

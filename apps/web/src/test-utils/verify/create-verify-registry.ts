@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 import { browser } from '@wringer/browser';
 import { WringerError, createHostUploader, createWringer, local } from '@wringer/core';
@@ -7,6 +8,7 @@ import { http } from '@wringer/http';
 import { z } from 'zod';
 import { game } from './game/game';
 import { deviceSchema, gameServiceContract } from './game/game-service-contract';
+import { localQASeedToken } from './local/build-stack-env';
 import { toCredentialedURL } from './local/create-postgres-container';
 import { pickAccountRefusal } from './pick-account-refusal';
 import { readServedBuild } from './prod/read-served-build';
@@ -36,6 +38,8 @@ const qaResetPath = join(
   'qa-reset.ts',
 );
 
+const accountRowSchema = z.record(z.string(), z.unknown());
+const accountRowsSchema = z.strictObject({ rows: z.array(accountRowSchema) });
 const stackCheckDataSchema = z.strictObject({ healthy: z.array(z.string()) });
 const prodOrigin = 'https://versidle.com';
 const anonymousRPCPath = '/api/rpc/avatar/getAvatars';
@@ -203,6 +207,22 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
       run: (_input, ctx) => ctx.drivers.game.snapshotSecond(),
     })
     .action({
+      name: 'query-accounts',
+      summary:
+        "Read the accounts service's file with one SQL --query: accounts_users, accounts_sessions and the tables beside them",
+      effect: 'read',
+      targets: ['local'],
+      input: z.strictObject({ query: z.string().min(1) }),
+      data: accountRowsSchema,
+      run: (input, ctx) => {
+        using file = new Database(String(ctx.endpoints['accountsFile']), { readonly: true });
+
+        const rows = file.query(input.query).all();
+
+        return Promise.resolve(accountRowsSchema.parse({ rows }));
+      },
+    })
+    .action({
       name: 'remove-account',
       summary:
         'Remove a verify account, wv-<name>@qa.versidle.com, with its avatars, runs and sessions',
@@ -221,8 +241,11 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
         const ran = await ctx.exec([
           'env',
           `DATABASE_URL=${toCredentialedURL(String(ctx.endpoints['db']))}`,
+          `QA_SEED_TOKEN=${localQASeedToken}`,
           process.execPath,
           qaResetPath,
+          '--origin',
+          String(ctx.endpoints['web']),
           '--user',
           input.email,
           '--all',

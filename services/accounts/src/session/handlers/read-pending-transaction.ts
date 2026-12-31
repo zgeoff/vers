@@ -1,31 +1,34 @@
 import type { PendingTransactionData } from '@vers/accounts-contract';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import { toPendingTransactionData } from './to-pending-transaction-data';
 
 interface ReadPendingTransactionOpts {
   readonly input: { readonly id: string };
 }
 
-export async function readPendingTransaction(
-  db: Kysely<DB>,
+export function readPendingTransaction(
+  file: SQLiteFile,
   opts: ReadPendingTransactionOpts,
-): Promise<PendingTransactionData | null> {
-  const row = await db
-    .selectFrom('pendingTransactions')
-    .selectAll()
-    .where('id', '=', opts.input.id)
-    .executeTakeFirst();
+): PendingTransactionData | null {
+  return file.run((tx) => {
+    const [row] = tx.all(
+      queries
+        .selectFrom('accounts_pending_transactions')
+        .selectAll()
+        .where('id', '=', opts.input.id),
+    );
 
-  if (row === undefined) {
-    return null;
-  }
+    if (row === undefined) {
+      return null;
+    }
 
-  if (row.expiresAt <= new Date()) {
-    await db.deleteFrom('pendingTransactions').where('id', '=', row.id).execute();
+    if (row.expires_at_ms <= Date.now()) {
+      tx.all(queries.deleteFrom('accounts_pending_transactions').where('id', '=', opts.input.id));
 
-    return null;
-  }
+      return null;
+    }
 
-  return toPendingTransactionData(row);
+    return toPendingTransactionData(row);
+  });
 }

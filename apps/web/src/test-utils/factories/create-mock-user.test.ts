@@ -9,7 +9,6 @@ test('it builds a default user', () => {
     email: expect.toBeString(),
     id: expect.toBeString(),
     name: expect.toBeString(),
-    seed: expect.toBeNumber(),
     updatedAt: expect.toBeDate(),
     username: expect.toBeString(),
   });

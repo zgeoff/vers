@@ -1,20 +1,27 @@
-import type { DB, PendingTransactions } from '@vers/db';
-import type { Insertable, Kysely, Selectable } from 'kysely';
+import { queries } from '../../tables/queries';
+import type { StoredPendingTransaction, TestFileDeps } from '../../test-utils/types';
 import { createMockPendingTransaction } from './factories/create-mock-pending-transaction';
 
-interface PendingTransactionSeedDeps {
-  readonly db: Kysely<DB>;
-}
-
 export function seedPendingTransaction(
-  deps: Readonly<PendingTransactionSeedDeps>,
-  input: Readonly<Partial<Insertable<PendingTransactions>>> = {},
-): Promise<Selectable<PendingTransactions>> {
-  const row = createMockPendingTransaction(input);
+  deps: TestFileDeps,
+  input: Partial<StoredPendingTransaction> = {},
+): StoredPendingTransaction {
+  const transaction = createMockPendingTransaction(input);
 
-  return deps.db
-    .insertInto('pendingTransactions')
-    .values(row)
-    .returningAll()
-    .executeTakeFirstOrThrow();
+  deps.file.run((tx) => {
+    tx.all(
+      queries.insertInto('accounts_pending_transactions').values({
+        action: transaction.action,
+        attempts: transaction.attempts,
+        created_at_ms: transaction.createdAt.getTime(),
+        expires_at_ms: transaction.expiresAt.getTime(),
+        id: transaction.id,
+        ip_address: transaction.ipAddress,
+        session_id: transaction.sessionID,
+        target: transaction.target,
+      }),
+    );
+  });
+
+  return transaction;
 }

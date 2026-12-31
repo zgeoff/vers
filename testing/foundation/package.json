@@ -9,6 +9,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/accounts": "workspace:*",
     "@vers/caller": "workspace:*",
     "@vers/features": "workspace:*",
     "@vers/game": "workspace:*",
@@ -22,8 +23,10 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/chain": "workspace:*",
+    "@vers/feature": "workspace:*",
     "@vers/game-http": "workspace:*",
     "@vers/keys-http": "workspace:*",
+    "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/replay-http": "workspace:*",
     "@vers/rolls": "workspace:*",

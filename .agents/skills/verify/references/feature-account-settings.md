@@ -46,7 +46,7 @@ To show a change reached the account, read its row before and after. Select it b
 stays the same when the email changes:
 
 ```wringer
-bun verify db query "select id, email, updated_at from users where username = 'wv_heron'"
+bun verify action query-accounts --query "select id, email, updated_at_ms from accounts_users where username = 'wv_heron'"
 ```
 
 Then log out and log in, as the [sign-in map](feature-sign-in.md) says, with the new email or

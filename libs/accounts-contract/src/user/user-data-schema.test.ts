@@ -7,7 +7,6 @@ test('it accepts a well-formed user', () => {
     email: 'person@example.com',
     id: 'user_1',
     name: 'Bob Bobson',
-    seed: 42,
     updatedAt: new Date(),
     username: 'bobby',
   });
@@ -29,7 +28,6 @@ test('it strips password fields instead of passing them through', () => {
     id: 'user_1',
     name: 'Bob Bobson',
     passwordHash: 'should-not-be-here',
-    seed: 42,
     updatedAt: new Date(),
     username: 'bobby',
   });

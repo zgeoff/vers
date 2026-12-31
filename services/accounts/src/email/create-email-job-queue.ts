@@ -15,27 +15,19 @@ import {
   renderResetPasswordEmail,
   renderWelcomeEmail,
 } from '@vers/email';
-import type { JobFailureContext, JobPayloadsOf, JobQueue } from '@vers/jobs';
-import { createJobQueue, defineJobs } from '@vers/jobs';
 import type { ServiceContext } from '@vers/service-runtime';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { Clock } from '@zgeoff/std';
+import type { JobFailureContext, JobQueue } from '../jobs/create-job-queue';
+import { createJobQueue } from '../jobs/create-job-queue';
+import { defineJobs } from '../jobs/define-jobs';
+import type { JobPayloadsOf } from '../jobs/types';
 import { isPastDeadline } from './is-past-deadline';
 import { recordDeliveryFailure } from './metrics/record-delivery-failure';
 import { recordExpiredSend } from './metrics/record-expired-send';
 
-const RETRY_POLICY = {
-  deadLetter: true,
-  retryBackoff: true,
-  retryDelay: 30,
-  retryLimit: 5,
-} as const;
-
-const DEADLINE_RETRY_POLICY = {
-  deadLetter: true,
-  expireInSeconds: 60,
-  retryBackoff: true,
-  retryDelay: 15,
-  retryLimit: 4,
-} as const;
+const RETRY_POLICY = { retryDelayMs: 30_000, retryLimit: 5 } as const;
+const DEADLINE_RETRY_POLICY = { retryDelayMs: 15_000, retryLimit: 4 } as const;
 
 export const EMAIL_JOB_DEFS = defineJobs({
   'send-change-email-notification': {
@@ -55,13 +47,12 @@ export const EMAIL_JOB_DEFS = defineJobs({
 export type EmailJobPayloads = JobPayloadsOf<typeof EMAIL_JOB_DEFS>;
 
 export interface CreateEmailJobQueueConfig {
-  readonly connectionString: string;
+  readonly clock: Clock;
   readonly emailClient: EmailClient;
+  readonly file: SQLiteFile;
   readonly logger: ServiceContext['logger'];
-
-  readonly onError?: (error: Error) => void;
-
-  readonly onJobFailed?: (error: unknown, context: Readonly<JobFailureContext>) => void;
+  readonly onError: (error: unknown) => void;
+  readonly onJobFailed: (error: unknown, context: Readonly<JobFailureContext>) => void;
 }
 
 export function createEmailJobQueue(
@@ -74,7 +65,8 @@ export function createEmailJobQueue(
   // is a type inferred jointly with the queue defs argument, and TypeScript only carries that
   // per-job payload typing through when the literal is contextually typed at the call site.
   return createJobQueue(EMAIL_JOB_DEFS, {
-    connectionString: config.connectionString,
+    clock: config.clock,
+    file: config.file,
     handlers: {
       'send-change-email-notification': async (payload, context) => {
         const email = renderChangeEmailNotificationEmail();
@@ -152,11 +144,12 @@ export function createEmailJobQueue(
         });
       },
     },
+    onError: config.onError,
     onJobFailed: (error, context) => {
       recordDeliveryFailure();
-      (config.onJobFailed ?? printJobFailure)(error, context);
+
+      config.onJobFailed(error, context);
     },
-    ...(config.onError !== undefined && { onError: config.onError }),
   });
 }
 
@@ -176,8 +169,4 @@ function checkPastDeadline(
   logger.warn('email skipped past its deadline', { queue, usefulUntil });
 
   return true;
-}
-
-function printJobFailure(error: unknown, context: Readonly<JobFailureContext>): void {
-  console.error('[@vers/accounts] job failed', { err: error, ...context });
 }

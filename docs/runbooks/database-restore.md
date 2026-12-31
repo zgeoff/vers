@@ -3,12 +3,12 @@
 Restore the production Neon branch `main` when a forward fix cannot recover damaged data or schema.
 You will roll back every database on the branch, including the game, error tracker and analytics
 databases. A restore erases every write after the restore point, including settled XP, minted items,
-first clears, revealed chains and new accounts. Players must sign in again after the restore. The
+first clears, revealed chains and new avatars. It leaves the players' accounts alone, because they
+live in [`accounts.db`](./server-files.md). Players must sign in again after the restore. The
 browser discards queued work when an activity response marks the session as superseded. Set the
 restore point at most fifteen minutes before the first bad write. Aim to have players back within
 one hour of the decision. Get the owner's approval for the restore point and the writes you will
-erase. Before you restore production from the restore branch, revoke sessions and pass the drill on
-it.
+erase. Before you restore production from the restore branch, pass the drill on it.
 
 ## Stop releases and choose the source
 
@@ -30,29 +30,9 @@ it.
 1. Create a branch in the production Neon project with read-write compute and no expiry. Pass the
    backup branch or UTC restore timestamp as `--parent` to `neonctl branches create`. Verify the
    branch ID and read-write endpoint in Neon.
-2. You will delete all sessions and step-up state on the branch you connect to. Verify that you are
-   connected to `vers` on the restore branch as `neondb_owner`. Run the transaction in `psql` with
-   `ON_ERROR_STOP` enabled.
-
-   ```sql
-   BEGIN;
-   DELETE FROM pending_transactions;
-   DO $$ BEGIN
-     IF to_regclass('public.step_up_grants') IS NOT NULL THEN
-       DELETE FROM step_up_grants;
-     END IF;
-   END $$;
-   DELETE FROM sessions;
-   COMMIT;
-   ```
-
-   If the connection drops before you see `COMMIT`, reconnect to the restore branch and rerun the
-   transaction. After you restore production from this branch, old sessions cannot authenticate
-   requests. See [request identity](../architecture/services/auth.md#session-lifecycle).
-
-3. Find the common `GIT_SHA` on the replay service machines. If the machines disagree, resolve the
+2. Find the common `GIT_SHA` on the replay service machines. If the machines disagree, resolve the
    interrupted rollout before choosing an engine for the drill.
-4. Run `bun run db:restore-drill` from the replay fleet's revision. Set `RESTORE_DRILL_ENGINE_HASH`
+3. Run `bun run db:restore-drill` from the replay fleet's revision. Set `RESTORE_DRILL_ENGINE_HASH`
    from `bun run --silent deploy engine-hash` at that revision. Point `RESTORE_DRILL_DATABASE_URL`
    at the restore branch with `sslmode=verify-full` and omit `channel_binding`. If the drill cannot
    read a table or column removed by the restore, use the compatible drill from the revert PR and
@@ -82,7 +62,17 @@ it.
    whether Neon preserved the old branch before retrying. Before resuming releases, verify the
    branch tree and confirm that production and the restore source have the same migrations.
 
-3. Check that the running replay engine has an active, unexpired row in production. A missing row
+3. Sign every player out by restoring `accounts.db` to the current time in UTC, because a restore
+   ends every session. You will lose every account change that the newest copy lacks. First check
+   that the accounts service's metric `vers.files.copy_age` is under a few seconds. If it isn't,
+   [get the copies going again](./server-files.md#copying-has-stopped) before you run the command.
+   Sign-in is down until the service has restarted. Expect a line of JSON with `"kind":"restored"`.
+
+   ```bash
+   fly ssh console --app vers-service-accounts -C "server-file restore --at <time_in_utc>"
+   ```
+
+4. Check that the running replay engine has an active, unexpired row in production. A missing row
    can prevent players from starting activities. Before release preflight, confirm that the newest
    active engine covers the restored published content.
 
@@ -94,13 +84,13 @@ it.
    content coverage. If either check fails, keep releases paused and tell the owner what you found.
    See [simulation versions](../architecture/game/replay-verification.md#sim-version-registry).
 
-4. Confirm that the release commit excludes every migration that must stay out, because the next
+5. Confirm that the release commit excludes every migration that must stay out, because the next
    release can apply pending migrations. Enable `Main`, then have the owner merge the revert PR. If
    no revert is needed, rerun all jobs of the push run for the current `main` commit.
-5. Check that the release passed and that players can sign in and start an activity. If a rollout
+6. Check that the release passed and that players can sign in and start an activity. If a rollout
    stopped partway, use the rollout recovery steps. Ask the owner to send or approve the player
    notice with the restore time in UTC, the progress lost and the need to sign in again.
-6. Keep the preserved branch for retrieving lost rows. Keep the restore source while it has
+7. Keep the preserved branch for retrieving lost rows. Keep the restore source while it has
    children. Before deleting either branch, confirm that it has no children, is safe to remove and
    holds no data you still need.
 

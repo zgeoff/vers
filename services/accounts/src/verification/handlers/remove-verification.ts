@@ -1,5 +1,5 @@
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
 
 interface RemoveVerificationOpts {
@@ -9,19 +9,23 @@ interface RemoveVerificationOpts {
   readonly input: { readonly id: string };
 }
 
-export async function removeVerification(
-  db: Kysely<DB>,
+export function removeVerification(
+  file: SQLiteFile,
   opts: RemoveVerificationOpts,
-): Promise<{ deletedID: string }> {
-  const row = await db
-    .deleteFrom('verifications')
-    .where('id', '=', opts.input.id)
-    .returning('id as deletedId')
-    .executeTakeFirst();
+): { deletedID: string } {
+  const row = file.run(
+    (tx) =>
+      tx.all(
+        queries
+          .deleteFrom('accounts_verifications')
+          .where('id', '=', opts.input.id)
+          .returning('id'),
+      )[0],
+  );
 
   if (row === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  return { deletedID: row.deletedId };
+  return { deletedID: row.id };
 }

@@ -78,6 +78,10 @@ export interface PlayerProfile {
   readonly simVersion: string;
 }
 
+export interface LoadPlayer extends PlayerProfile {
+  readonly userID: string;
+}
+
 export interface ActivityRun {
   readonly entries: ReadonlyArray<CheckpointBatchEntry>;
   readonly id: string;

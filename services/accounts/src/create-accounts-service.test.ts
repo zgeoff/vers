@@ -1,40 +1,37 @@
-import { expect, mock, onTestFinished, spyOn, test } from 'bun:test';
-import { getLogger } from '@logtape/logtape';
+import { expect, mock, onTestFinished, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { toJSONWebKeySet } from '@vers/accounts-contract';
-import { createEmailClient } from '@vers/email';
 import { sentEmails } from '@vers/email/mocks';
-import {
-  createAnonymousViewer,
-  createDatabaseFromTemplate,
-  createTestDB,
-  createTestUser,
-} from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient, resolveTestJWTKeyPair } from '@vers/test-utils';
-import { waitFor } from '@zgeoff/testing';
+import { updateEnv, waitFor } from '@zgeoff/testing';
 import * as jose from 'jose';
 import invariant from 'tiny-invariant';
 import { createAccountsService } from './create-accounts-service';
-import { createEmailJobQueue } from './email/create-email-job-queue';
 import { readSessions } from './session/handlers/read-sessions';
 import { seedSession } from './session/test-utils/seed-session';
-import { createIdleEmailQueue } from './test-utils/create-idle-email-queue';
+import { createTestAccounts } from './test-utils/create-test-accounts';
+import { openTestFile } from './test-utils/open-test-file';
+import { seedUser } from './test-utils/seed-user';
 import { readUser } from './user/handlers/read-user';
 import { readVerification } from './verification/handlers/read-verification';
 
 async function setupTest() {
-  const db = await createTestDB({ isolation: 'schema' });
+  const accounts = await createTestAccounts();
 
-  onTestFinished(() => db[Symbol.asyncDispose]());
+  onTestFinished(() => accounts.stop());
 
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
+  const folder = await mkdtemp(join(tmpdir(), 'accounts-service-'));
 
-  onTestFinished(() => service.stop());
+  onTestFinished(() => rm(folder, { force: true, recursive: true }));
 
-  return { app: service.app, db: db.db };
+  return { app: accounts.app, file: accounts.file, path: join(folder, 'accounts.db') };
 }
 
-test('it writes a user to an injected db instead of one built from env', async () => {
+test('it writes a user to its file', async () => {
   const ctx = await setupTest();
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
@@ -47,22 +44,21 @@ test('it writes a user to an injected db instead of one built from env', async (
     username: 'wired_user',
   });
 
-  const user = await readUser(ctx.db, { input: { email: 'wired@example.com' } });
+  const user = readUser(ctx.file, { input: { email: 'wired@example.com' } });
 
   expect(user).toStrictEqual({
     createdAt: expect.toBeValidDate(),
     email: 'wired@example.com',
     id: expect.any(String),
     name: 'Wired User',
-    seed: expect.any(Number),
     updatedAt: expect.toBeValidDate(),
     username: 'wired_user',
   });
 });
 
-test('it writes a session to an injected db instead of one built from env', async () => {
+test('it writes a session to its file', async () => {
   const ctx = await setupTest();
-  const created = await createTestUser(ctx.db);
+  const seeded = await seedUser(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
@@ -70,11 +66,11 @@ test('it writes a session to an injected db instead of one built from env', asyn
   await client.session.createSession({
     ipAddress: '127.0.0.1',
     passwordVersion: 0,
-    userID: created.user.id,
+    userID: seeded.user.id,
   });
 
-  const sessions = await readSessions(ctx.db, {
-    context: { actingUserID: created.user.id },
+  const sessions = readSessions(ctx.file, {
+    context: { actingUserID: seeded.user.id },
     errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
   });
 
@@ -85,13 +81,13 @@ test('it writes a session to an injected db instead of one built from env', asyn
       id: expect.any(String),
       ipAddress: '127.0.0.1',
       updatedAt: expect.toBeValidDate(),
-      userID: created.user.id,
+      userID: seeded.user.id,
       verified: false,
     },
   ]);
 });
 
-test('it writes a verification to an injected db instead of one built from env', async () => {
+test('it writes a verification to its file', async () => {
   const ctx = await setupTest();
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
@@ -99,7 +95,7 @@ test('it writes a verification to an injected db instead of one built from env',
 
   await client.verification.createVerification({ target: 'wired@example.com', type: 'onboarding' });
 
-  const verification = await readVerification(ctx.db, {
+  const verification = readVerification(ctx.file, {
     input: { target: 'wired@example.com', type: 'onboarding' },
   });
 
@@ -110,82 +106,58 @@ test('it writes a verification to an injected db instead of one built from env',
   });
 });
 
-test('it boots from env.DATABASE_URL when no db or queue connection string is injected', async () => {
+test('it keeps its accounts in the file that env.FILE names', async () => {
+  const ctx = await setupTest();
+
+  updateEnv('FILE', ctx.path);
+
   const service = await createAccountsService();
+  const seeded = await seedUser(service.resources);
 
-  onTestFinished(() => service.stop());
+  await service.stop();
 
-  expect(service.env.DATABASE_URL).toStartWith('postgres://');
-});
+  const file = openTestFile(ctx.path);
 
-test('it stops serving, destroys the db it built, stops its job queue and exits 0 on SIGTERM', async () => {
-  const exit = mock((_code: number) => {});
-
-  const service = await createAccountsService({
-    queueConnectionString: await createDatabaseFromTemplate(),
+  onTestFinished(() => {
+    file.close();
   });
 
-  onTestFinished(() => service.stop());
+  expect(readUser(file, { input: { id: seeded.user.id } })?.email).toBe(seeded.user.email);
+});
 
-  const destroy = spyOn(service.resources.db, 'destroy');
+test('it stops serving, closes its file and exits 0 on SIGTERM', async () => {
+  const exit = mock((_code: number) => {});
 
-  service.serve({ exit, port: 0 });
+  const accounts = await createAccountsService();
+
+  onTestFinished(() => accounts.stop());
+
+  accounts.serve({ exit, port: 0 });
   process.emit('SIGTERM');
 
   await waitFor(() => {
     expect(exit).toHaveBeenCalledExactlyOnceWith(0);
   });
 
-  expect(destroy).toHaveBeenCalledOnce();
-
-  await expect(
-    service.resources.queue.send('send-change-email-notification', { to: 'late@example.com' }),
-  ).rejects.toThrow();
+  expect(() => readUser(accounts.resources.file, { input: { id: 'anyone' } })).toThrow();
 });
 
-test('it isolates the queue to the injected connection string instead of pooling from env.DATABASE_URL', async () => {
-  const enqueuedOn = await createDatabaseFromTemplate();
-  const isolatedFrom = await createDatabaseFromTemplate();
-  const enqueued = await createAccountsService({ queueConnectionString: enqueuedOn });
+test('it delivers an email that was stored while the service was down', async () => {
+  const ctx = await setupTest();
+  const down = await createTestAccounts({ path: ctx.path });
 
-  onTestFinished(() => enqueued.stop());
-
-  const isolated = await createAccountsService({ queueConnectionString: isolatedFrom });
-
-  onTestFinished(() => isolated.stop());
-
-  // sent directly through the queue, bypassing the RPC handler's own fire-and-forget drain nudge,
-  // so this test's isolation assertion isn't racing that background delivery
-  await enqueued.resources.queue.send('send-change-email-notification', {
-    to: 'player@example.com',
-  });
-
-  const isolatedDrain = await isolated.resources.queue.drain('send-change-email-notification');
-
-  expect(isolatedDrain).toStrictEqual({ completed: 0, failed: 0 });
-});
-
-test('it delivers a job enqueued while the process was down, once it serves and its boot drain runs', async () => {
-  const queueConnectionString = await createDatabaseFromTemplate();
-
-  const writerQueue = createEmailJobQueue({
-    connectionString: queueConnectionString,
-    emailClient: createEmailClient({ apiKey: 'test-api-key', from: 'test@example.com' }),
-    logger: getLogger(['test-email-service']),
-  });
-
-  await writerQueue.start();
-
-  await writerQueue.send('send-welcome', {
+  down.queue.send('send-welcome', {
     to: 'player@example.com',
     usefulUntil: new Date(Date.now() + 60_000),
     verificationCode: '123456',
     verificationURL: 'https://versidle.com/verify',
   });
 
-  await writerQueue.stop();
+  await down.stop();
 
-  const service = await createAccountsService({ queueConnectionString });
+  updateEnv('FILE', ctx.path);
+
+  const service = await createAccountsService();
 
   onTestFinished(() => service.stop());
 
@@ -228,8 +200,10 @@ test('it publishes the signing key as one RS256 signature key whose id is its th
 
 test('it mints access tokens that verify against the published key set by key id', async () => {
   const ctx = await setupTest();
-  const created = await createTestUser(ctx.db);
-  const session = await seedSession(ctx, { userId: created.user.id, verified: false });
+  const seeded = await seedUser(ctx);
+
+  const session = seedSession(ctx, { userID: seeded.user.id, verified: false });
+
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
@@ -245,7 +219,7 @@ test('it mints access tokens that verify against the published key set by key id
   );
 
   expect(header.kid).toBe(published.keys[0]?.kid);
-  expect(verified.payload.sub).toBe(created.user.id);
+  expect(verified.payload.sub).toBe(seeded.user.id);
 });
 
 test('it accepts a call from app-web', async () => {
@@ -303,7 +277,7 @@ test('it writes nothing for a call it rejects', async () => {
 
   expect(response.status).toBe(403);
 
-  const verification = await readVerification(ctx.db, {
+  const verification = readVerification(ctx.file, {
     input: { target: 'rejected@example.com', type: 'onboarding' },
   });
 

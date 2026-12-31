@@ -6,24 +6,26 @@ without avatars.
 
 ## Copying the accounts
 
-Copy the accounts from Postgres into a new [`accounts.db`](./accounts.md#one-service) with the
-command in the accounts service image. Sign-in is down during the copy.
+The accounts service's machine runs `copy-accounts` before its server, and the command copies the
+accounts from Postgres into a new [`accounts.db`](./accounts.md#one-service). The release that adds
+the volume starts that machine once the old one has stopped, so nothing writes to the old tables
+during the copy. Sign-in is down from that stop until the new machine is healthy.
 
-1. Stop the accounts service.
-2. Copy every row of `users`, unchanged but for `seed`, which nothing reads. Copy each active
-   two-factor secret with its last used code and time, so that code can't be used twice.
-3. Check that both counts match on the two sides.
-4. Start the service on the new file. Sign in to an account that has two-factor on.
+1. Copy every row of `users`. Leave out `seed`, because nothing reads it. Leave out reset links,
+   because they end with the copy. Copy each active two-factor secret with its last used code and
+   time, so that code can't be used twice.
+2. Check that both counts match on the two sides.
+3. Start the service on the new file. Sign in to an account that has two-factor on.
+4. Remove the old database's address from the service's secrets, so that a machine that later loses
+   its disk can't copy the old accounts again. Then delete the command.
 
 - Everyone signs in again, because sessions stay behind. So do emailed codes and reset links, which
   last minutes.
-- The command reads in one read-only transaction and writes in one. It refuses a file that already
-  has an account.
+- The command reads in one read-only transaction and writes in one. It does nothing when the file
+  exists.
 - The old bcrypt and argon2id hashes both work, through `Bun.password.verify`.
-- The old database's address is a secret of that run alone. Delete the command and the secret
-  afterwards.
-- When the check fails, delete the new file, fix the command and run it again. The Postgres tables
-  stay until the old game's database goes.
+- When the copy or its check fails, the command leaves no file and the server doesn't start. The
+  machine starts the command again. The Postgres tables stay until the old game's database goes.
 
 Move the QA tools, the restore check and the browser tests' accounts to the new file with it,
 because they write to the old tables directly.

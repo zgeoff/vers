@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./tables": "./src/tables/index.ts"
   },
   "scripts": {
     "dev": "bun --watch src/serve.ts",
@@ -18,14 +19,13 @@
     "@vers/accounts-contract": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/email": "workspace:*",
-    "@vers/game-utils": "workspace:*",
-    "@vers/jobs": "workspace:*",
+    "@vers/file-copies-litestream": "workspace:*",
     "@vers/service-runtime": "workspace:*",
     "@vers/service-utils": "workspace:*",
-    "@vers/trace": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
     "@zgeoff/std": "catalog:",
     "jose": "catalog:",
-    "kysely": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:",
     "zod": "catalog:"

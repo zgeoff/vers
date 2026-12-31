@@ -3,13 +3,13 @@ import { formatRestoreDrillReport } from './format-restore-drill-report';
 
 test('it reports a pass when every check holds', () => {
   const report = formatRestoreDrillReport([
-    { area: 'sessions', name: 'one verified session per user', violations: [] },
+    { area: 'item-identities', name: 'every item sits at a chain position', violations: [] },
     { area: 'chain-anchors', name: 'every activity has its chain', violations: [] },
   ]);
 
   expect(report).toBe(
     [
-      'ok   sessions: one verified session per user',
+      'ok   item-identities: every item sits at a chain position',
       'ok   chain-anchors: every activity has its chain',
       'PASS: 2 of 2 checks hold',
     ].join('\n'),
@@ -18,7 +18,7 @@ test('it reports a pass when every check holds', () => {
 
 test('it lists the violations of a broken check and fails the report', () => {
   const report = formatRestoreDrillReport([
-    { area: 'sessions', name: 'one verified session per user', violations: [] },
+    { area: 'item-identities', name: 'every item sits at a chain position', violations: [] },
     {
       area: 'chain-anchors',
       name: 'every activity has its chain',
@@ -28,7 +28,7 @@ test('it lists the violations of a broken check and fails the report', () => {
 
   expect(report).toBe(
     [
-      'ok   sessions: one verified session per user',
+      'ok   item-identities: every item sits at a chain position',
       'FAIL chain-anchors: every activity has its chain (2)',
       '     activity act_a',
       '     activity act_b',

@@ -4,10 +4,25 @@
 app = 'vers-service-accounts'
 primary_region = 'syd'
 
+# the service has 10 seconds to stop, and Litestream then has 5 to send the last changes
+kill_signal = 'SIGTERM'
+kill_timeout = '20s'
+
 [build]
 
 [build.args]
 SERVICE = 'accounts'
+
+# the copy runs once: it does nothing when the volume already holds the file
+[processes]
+app = 'sh -c "copy-accounts && exec server-file start"'
+
+[env]
+FILE = '/data/accounts.db'
+
+[mounts]
+source = 'accounts_data'
+destination = '/data'
 
 [http_service]
 internal_port = 3000
@@ -38,4 +53,4 @@ cpu_kind = 'shared'
 cpus = 1
 
 [deploy]
-strategy = 'bluegreen'
+strategy = 'rolling'

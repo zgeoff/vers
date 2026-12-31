@@ -1,21 +1,19 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { seedRemovedUser } from '../../test-utils/seed-removed-user';
+import { seedViewer } from '../../test-utils/seed-viewer';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it returns the acting user', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
@@ -26,7 +24,6 @@ test('it returns the acting user', async () => {
     email: viewer.user.email,
     id: viewer.user.id,
     name: viewer.user.name,
-    seed: viewer.user.seed,
     updatedAt: viewer.user.updatedAt,
     username: viewer.user.username,
   });
@@ -35,9 +32,9 @@ test('it returns the acting user', async () => {
 test('it throws UNAUTHORIZED when the acting user no longer exists', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
-  await ctx.db.deleteFrom('users').where('id', '=', viewer.user.id).execute();
+  seedRemovedUser(ctx, viewer.user.id);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 

@@ -22,7 +22,6 @@ test('it reads getCurrentUser through the isomorphic client against a mocked ser
     email: user.email,
     id: user.id,
     name: user.name,
-    seed: user.seed,
     updatedAt: user.updatedAt,
     username: user.username,
   });

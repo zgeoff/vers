@@ -12,9 +12,15 @@ export const QA_RESET_ARGS = {
     description: 'delete the account itself instead of resetting its progress',
     type: 'boolean',
   },
+  origin: {
+    description: 'origin of the web app that holds the account',
+    metavar: 'url',
+    required: true,
+    type: 'string',
+  },
   yes: {
     default: false,
-    description: 'act on a database host that is not a loopback address',
+    description: 'act on an origin and a database host that are not loopback addresses',
     type: 'boolean',
   },
 } as const satisfies Args;

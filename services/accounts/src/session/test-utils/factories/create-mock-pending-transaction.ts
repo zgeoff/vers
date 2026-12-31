@@ -1,17 +1,20 @@
 import { faker } from '@faker-js/faker';
 import { createId } from '@paralleldrive/cuid2';
-import type { PendingTransactions } from '@vers/db';
-import type { Insertable } from 'kysely';
+import type { StoredPendingTransaction } from '../../../test-utils/types';
 
 export function createMockPendingTransaction(
-  overrides: Partial<Insertable<PendingTransactions>> = {},
-): Insertable<PendingTransactions> {
+  overrides: Partial<StoredPendingTransaction> = {},
+): StoredPendingTransaction {
+  const now = new Date();
+
   return {
     action: 'TwoFactorAuth',
-    expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    attempts: 0,
+    createdAt: now,
+    expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
     id: createId(),
     ipAddress: faker.internet.ip(),
-    sessionId: null,
+    sessionID: null,
     target: faker.internet.email(),
     ...overrides,
   };

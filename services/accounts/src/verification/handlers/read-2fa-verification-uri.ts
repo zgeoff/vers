@@ -1,7 +1,7 @@
-import { getTOTPAuthUri } from '@epic-web/totp';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
+import { buildAuthenticatorURI } from './build-authenticator-uri';
 
 interface Read2FAVerificationURIOpts {
   readonly errors: {
@@ -10,29 +10,21 @@ interface Read2FAVerificationURIOpts {
   readonly input: { readonly target: string };
 }
 
-export async function read2FAVerificationURI(
-  db: Kysely<DB>,
+export function read2FAVerificationURI(
+  file: SQLiteFile,
   opts: Read2FAVerificationURIOpts,
-): Promise<{ otpURI: string }> {
-  const row = await db
-    .selectFrom('verifications')
-    .selectAll()
-    .where('type', '=', '2fa-setup')
-    .where('target', '=', opts.input.target)
-    .executeTakeFirst();
+): { otpURI: string } {
+  const [row] = file.read(
+    queries
+      .selectFrom('accounts_verifications')
+      .selectAll()
+      .where('type', '=', '2fa-setup')
+      .where('target', '=', opts.input.target),
+  );
 
   if (row === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  const otpURI = getTOTPAuthUri({
-    accountName: opts.input.target,
-    algorithm: row.algorithm,
-    digits: row.digits,
-    issuer: 'vers',
-    period: row.period,
-    secret: row.secret,
-  });
-
-  return { otpURI };
+  return { otpURI: buildAuthenticatorURI(row) };
 }

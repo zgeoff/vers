@@ -45,10 +45,12 @@ guard ([infra deploys](../runbooks/infra.md)).
 ## Data
 
 The shared Neon database holds several shapes of game data, and it scales to zero when nobody is
-playing. Every application table is accessed through Kysely and migrated by kysely-ctl in
-`@vers/db`, except the `pgboss` schema, which pg-boss owns and migrates itself.
+playing. Every table is accessed through Kysely and migrated by kysely-ctl in `@vers/db`. Users,
+sessions, verifications and unsent emails live outside it, in `accounts.db`, a SQLite file on the
+accounts service's own volume ([server files](../runbooks/server-files.md)). An avatar row names its
+user by ID, and no constraint spans the two stores.
 
-- **Relational identity data** — users, sessions, verifications, and avatars.
+- **Avatars** — each user's avatars, and the active one.
 - **The activity checkpoint tables** — an append-only checkpoint log plus a per-activity head row
   that carries the simulation's progress and the cursors its verification advances
   ([checkpoint streams](./game/game-simulation.md#checkpoint-streams)).

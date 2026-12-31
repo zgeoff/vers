@@ -1,21 +1,18 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createTestUser } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { seedUser } from '../../test-utils/seed-user';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it gets a user by id', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
@@ -27,7 +24,6 @@ test('it gets a user by id', async () => {
     email: created.user.email,
     id: created.user.id,
     name: created.user.name,
-    seed: created.user.seed,
     updatedAt: created.user.updatedAt,
     username: created.user.username,
   });
@@ -36,7 +32,7 @@ test('it gets a user by id', async () => {
 test('it gets a user by email', async () => {
   await using ctx = await setupTest();
 
-  const created = await createTestUser(ctx.db);
+  const created = await seedUser(ctx);
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
@@ -61,7 +57,7 @@ test('it returns null for a non-existent user', async () => {
 test('it returns null when neither id nor email is provided', async () => {
   await using ctx = await setupTest();
 
-  await createTestUser(ctx.db);
+  await seedUser(ctx);
 
   const viewer = await createAnonymousViewer({ audience: 'service-accounts' });
 

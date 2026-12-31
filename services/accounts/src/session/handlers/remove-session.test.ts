@@ -1,65 +1,49 @@
 import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
-import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
+import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { createAccountsService } from '../../create-accounts-service';
-import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { createTestAccounts } from '../../test-utils/create-test-accounts';
+import { readStoredSession } from '../../test-utils/read-stored-session';
+import { seedViewer } from '../../test-utils/seed-viewer';
 import { seedSession } from '../test-utils/seed-session';
 
-async function setupTest() {
-  const db = await createTestDB();
-  const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
-
-  return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
+function setupTest() {
+  return createTestAccounts();
 }
 
 test('it deletes an owned session', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const session = await seedSession(ctx, { userId: viewer.user.id });
+  const viewer = await seedViewer(ctx);
 
+  const session = seedSession(ctx, { userID: viewer.user.id });
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
   const result = await client.deleteSession({ id: session.id });
 
   expect(result).toStrictEqual({});
-
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', session.id)
-    .executeTakeFirst();
-
-  expect(row).toBeUndefined();
+  expect(readStoredSession(ctx.file, session.id)).toBeUndefined();
 });
 
 test('it does not delete a session owned by a different user', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const other = await createViewer({ audience: 'service-accounts', db: ctx.db });
-  const foreign = await seedSession(ctx, { userId: other.user.id });
+  const viewer = await seedViewer(ctx);
+  const other = await seedViewer(ctx);
 
+  const foreign = seedSession(ctx, { userID: other.user.id });
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 
   const result = await client.deleteSession({ id: foreign.id });
 
   expect(result).toStrictEqual({});
-
-  const row = await ctx.db
-    .selectFrom('sessions')
-    .selectAll()
-    .where('id', '=', foreign.id)
-    .executeTakeFirst();
-
-  expect(row).not.toBeUndefined();
+  expect(readStoredSession(ctx.file, foreign.id)).not.toBeUndefined();
 });
 
 test('it silently no-ops for a session that does not exist', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await seedViewer(ctx);
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).session;
 

@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
 import { createTestDB, createTestTemplate, resolveTestDBTarget } from '@vers/db/test-support';
+import * as mockDB from '@vers/mock-services/db';
+import { parseServicePrivateKey } from '@vers/service-auth';
 import invariant from 'tiny-invariant';
+import { SERVICE_URLS } from '../lib/rpc/service-urls';
+import { env } from '../server/env';
 import { seedStackAccounts } from './seed-stack-accounts';
 
 async function setupTest() {
@@ -8,15 +12,20 @@ async function setupTest() {
 
   const testDB = await createTestDB();
 
-  return { db: testDB.db, testDB };
+  return {
+    accountsURL: SERVICE_URLS.accounts,
+    db: testDB.db,
+    privateKey: await parseServicePrivateKey(env.SERVICE_AUTH_PRIVATE_KEY),
+    testDB,
+  };
 }
 
-test('it writes a user, an avatar and an active avatar for an account with an avatar', async () => {
+test('it creates a user, an avatar and an active avatar for an account with an avatar', async () => {
   const ctx = await setupTest();
 
   await using _testDB = ctx.testDB;
 
-  await seedStackAccounts(ctx.db, [
+  await seedStackAccounts(ctx, [
     {
       avatarName: 'Seed Avatar',
       email: 'seed-one@example.test',
@@ -26,55 +35,26 @@ test('it writes a user, an avatar and an active avatar for an account with an av
     },
   ]);
 
-  const user = await ctx.db
-    .selectFrom('users')
-    .selectAll()
-    .where('username', '=', 'seed-one')
-    .executeTakeFirstOrThrow();
+  const user = mockDB.userCollection.findFirst((query) =>
+    query.where({ email: 'seed-one@example.test' }),
+  );
 
-  const avatar = await ctx.db
-    .selectFrom('avatars')
-    .selectAll()
-    .where('userId', '=', user.id)
-    .executeTakeFirstOrThrow();
+  invariant(user !== undefined, 'the accounts service has the seeded user');
 
-  const active = await ctx.db
+  const avatars = await ctx.db.selectFrom('avatars').select(['id', 'name', 'userId']).execute();
+
+  const activeAvatars = await ctx.db
     .selectFrom('activeAvatars')
-    .selectAll()
-    .where('userId', '=', user.id)
-    .executeTakeFirstOrThrow();
+    .select(['avatarId', 'userId'])
+    .execute();
 
-  expect(user).toMatchObject({ email: 'seed-one@example.test', name: 'Seed One' });
-  expect(avatar).toMatchObject({ name: 'Seed Avatar', userId: user.id });
-  expect(active).toMatchObject({ avatarId: avatar.id, userId: user.id });
-});
+  expect(user.name).toBe('Seed One');
 
-test('it hashes the password so it can be verified against the stored hash', async () => {
-  const ctx = await setupTest();
-
-  await using _testDB = ctx.testDB;
-
-  await seedStackAccounts(ctx.db, [
-    {
-      avatarName: null,
-      email: 'seed-two@example.test',
-      name: 'Seed Two',
-      password: 'another-test-password',
-      username: 'seed-two',
-    },
+  expect(avatars).toStrictEqual([
+    { id: expect.toBeString(), name: 'Seed Avatar', userId: user.id },
   ]);
 
-  const user = await ctx.db
-    .selectFrom('users')
-    .select('passwordHash')
-    .where('username', '=', 'seed-two')
-    .executeTakeFirstOrThrow();
-
-  invariant(user.passwordHash !== null, 'a seeded account stores a password hash');
-
-  const verified = await Bun.password.verify('another-test-password', user.passwordHash);
-
-  expect(verified).toBeTrue();
+  expect(activeAvatars).toMatchObject([{ avatarId: avatars[0]?.id, userId: user.id }]);
 });
 
 test('it writes no avatar for an account without an avatar name', async () => {
@@ -82,7 +62,7 @@ test('it writes no avatar for an account without an avatar name', async () => {
 
   await using _testDB = ctx.testDB;
 
-  await seedStackAccounts(ctx.db, [
+  await seedStackAccounts(ctx, [
     {
       avatarName: null,
       email: 'seed-three@example.test',
@@ -103,7 +83,7 @@ test('it seeds every account it is given', async () => {
 
   await using _testDB = ctx.testDB;
 
-  await seedStackAccounts(ctx.db, [
+  await seedStackAccounts(ctx, [
     {
       avatarName: 'First Avatar',
       email: 'first@example.test',
@@ -120,7 +100,7 @@ test('it seeds every account it is given', async () => {
     },
   ]);
 
-  const users = await ctx.db.selectFrom('users').select('username').orderBy('username').execute();
+  const avatars = await ctx.db.selectFrom('avatars').select('name').orderBy('name').execute();
 
-  expect(users).toStrictEqual([{ username: 'first' }, { username: 'second' }]);
+  expect(avatars).toStrictEqual([{ name: 'First Avatar' }, { name: 'Second Avatar' }]);
 });

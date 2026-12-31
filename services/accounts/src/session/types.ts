@@ -1,6 +1,4 @@
-import type { Sessions } from '@vers/db';
 import type { CryptoKey } from 'jose';
-import type { Selectable } from 'kysely';
 
 export interface MissingSessionPayload {
   readonly data: { readonly reason: 'missing-session' };
@@ -16,15 +14,14 @@ export interface SessionSigningDeps {
   readonly signingKey: CryptoKey;
 }
 
-export type RefreshSessionState = Pick<
-  Selectable<Sessions>,
-  | 'createdAt'
-  | 'expiresAt'
-  | 'previousRefreshToken'
-  | 'refreshToken'
-  | 'rotationGraceUntil'
-  | 'userId'
->;
+export interface RefreshSessionState {
+  readonly createdAt: Date;
+  readonly expiresAt: Date;
+  readonly previousRefreshToken: string | null;
+  readonly refreshToken: string | null;
+  readonly rotationGraceUntil: Date | null;
+  readonly userId: string;
+}
 
 export type RefreshDecision =
   | { readonly kind: 'expired' }

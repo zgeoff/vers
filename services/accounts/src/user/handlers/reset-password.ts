@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { DB } from '@vers/db';
-import type { Kysely } from 'kysely';
+import type { SQLiteFile } from '@vers/sqlite';
+import { queries } from '../../tables/queries';
 import type { EmptyErrorPayload } from '../types';
 
 interface ResetPasswordOpts {
@@ -13,29 +13,35 @@ interface ResetPasswordOpts {
 }
 
 export async function resetPassword(
-  db: Kysely<DB>,
+  file: SQLiteFile,
   opts: ResetPasswordOpts,
 ): Promise<Record<string, never>> {
-  const user = await db
-    .selectFrom('users')
-    .select(['passwordResetToken', 'passwordResetTokenExpiresAt'])
-    .where('id', '=', opts.input.id)
-    .executeTakeFirst();
+  const [user] = file.read(
+    queries
+      .selectFrom('accounts_users')
+      .select(['password_reset_token', 'password_reset_token_expires_at_ms'])
+      .where('id', '=', opts.input.id),
+  );
 
   if (user === undefined) {
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  if (user.passwordResetToken === null) {
+  const storedToken = user.password_reset_token;
+
+  if (storedToken === null) {
     throw opts.errors.INVALID_RESET_TOKEN({ data: {} });
   }
 
-  if (user.passwordResetTokenExpiresAt !== null && user.passwordResetTokenExpiresAt < new Date()) {
+  if (
+    user.password_reset_token_expires_at_ms !== null &&
+    user.password_reset_token_expires_at_ms < Date.now()
+  ) {
     throw opts.errors.RESET_TOKEN_EXPIRED({ data: {} });
   }
 
   const providedTokenHash = createHash('sha256').update(opts.input.resetToken).digest();
-  const storedTokenHash = Buffer.from(user.passwordResetToken, 'hex');
+  const storedTokenHash = Buffer.from(storedToken, 'hex');
 
   const tokenMatches =
     providedTokenHash.length === storedTokenHash.length &&
@@ -47,30 +53,30 @@ export async function resetPassword(
 
   const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
 
-  return db.transaction().execute(async (trx) => {
-    // the update locks the account's row, and matches only while the row still holds the token
-    // hash validated above, so a concurrent reset that consumed the token first leaves no match
-    const updated = await trx
-      .updateTable('users')
-      .set((eb) => ({
-        passwordHash,
-        passwordResetToken: null,
-        passwordResetTokenExpiresAt: null,
-        passwordVersion: eb('passwordVersion', '+', 1),
-      }))
-      .where('id', '=', opts.input.id)
-      .where('passwordResetToken', '=', user.passwordResetToken)
-      .returning('id')
-      .executeTakeFirst();
+  file.run((tx) => {
+    // the update matches only while the row still holds the token hash checked above, so of two
+    // resets that hash their new passwords at once, the later one finds no match
+    const updated = tx.all(
+      queries
+        .updateTable('accounts_users')
+        .set((eb) => ({
+          password_hash: passwordHash,
+          password_reset_token: null,
+          password_reset_token_expires_at_ms: null,
+          password_version: eb('password_version', '+', 1),
+          updated_at_ms: Date.now(),
+        }))
+        .where('id', '=', opts.input.id)
+        .where('password_reset_token', '=', storedToken)
+        .returning('id'),
+    );
 
-    if (updated === undefined) {
+    if (updated.length === 0) {
       throw opts.errors.INVALID_RESET_TOKEN({ data: {} });
     }
 
-    // a statement sees only the rows committed before it starts, so one statement that waited for
-    // the row's lock would miss the session whose insert held it; this one starts after the wait
-    await trx.deleteFrom('sessions').where('userId', '=', opts.input.id).execute();
-
-    return {};
+    tx.all(queries.deleteFrom('accounts_sessions').where('user_id', '=', opts.input.id));
   });
+
+  return {};
 }

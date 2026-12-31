@@ -9,10 +9,9 @@ const QA_ACCOUNT_MAX_RUNS = 20;
 export const CreateQAAccountInputSchema = z
   .object({
     level: z.int().min(1).max(QA_ACCOUNT_MAX_LEVEL),
-    password: z.string().min(1).optional(),
     runs: z.int().min(0).max(QA_ACCOUNT_MAX_RUNS),
-    twoFactor: z.boolean(),
     user: z.string().min(1),
+    userID: z.string().min(1),
   })
   .refine((input) => input.level === 1 || input.runs > 0, {
     // with no activity row to resync from, the game client folds its first start from xp 0, and the

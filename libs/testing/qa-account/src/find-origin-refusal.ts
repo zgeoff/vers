@@ -6,7 +6,7 @@ export function findOriginRefusal(target: HostTarget, allowRemote: boolean): str
   }
 
   if (!allowRemote) {
-    return `${target.host} is not a loopback host; pass --yes to seed through it`;
+    return `${target.host} is not a loopback host; pass --yes to act through it`;
   }
 
   if (target.protocol !== 'https:') {

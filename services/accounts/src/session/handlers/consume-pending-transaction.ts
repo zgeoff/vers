@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { SecureAction } from '@vers/accounts-contract';
-import type { DB, PendingTransactions } from '@vers/db';
-import type { Kysely, Selectable } from 'kysely';
-import invariant from 'tiny-invariant';
+import type { SQLiteFile } from '@vers/sqlite';
+import type { AccountsTables } from '../../tables/accounts.generated';
+import { queries } from '../../tables/queries';
 import { buildGrantTokenHash } from '../build-grant-token-hash';
 import { STEP_UP_GRANT_TTL } from '../constants';
 import type { EmptyErrorPayload } from '../types';
@@ -29,65 +29,63 @@ interface ConsumePendingTransactionOpts {
   readonly input: ConsumePendingTransactionInput;
 }
 
-export async function consumePendingTransaction(
-  db: Kysely<DB>,
+export function consumePendingTransaction(
+  file: SQLiteFile,
   opts: ConsumePendingTransactionOpts,
-): Promise<{ token: string }> {
-  await db.deleteFrom('stepUpGrants').where('expiresAt', '<=', new Date()).execute();
-
+): { token: string } {
   const token = randomBytes(32).toString('base64url');
+  const nowMs = Date.now();
 
-  const issued = await db
-    .with('consumed', (query) =>
-      query
-        .deleteFrom('pendingTransactions')
+  // the refusals are thrown after the transaction, because a throw inside it would bring the
+  // removed row back
+  const consumed = file.run((tx) => {
+    tx.all(queries.deleteFrom('accounts_step_up_grants').where('expires_at_ms', '<=', nowMs));
+
+    const [row] = tx.all(
+      queries
+        .deleteFrom('accounts_pending_transactions')
         .where('id', '=', opts.input.id)
-        .where('expiresAt', '>', new Date())
-        .where('action', '=', opts.input.action)
-        .where('target', '=', opts.input.target)
-        .where('ipAddress', '=', opts.input.ipAddress)
-        .where('sessionId', 'is not distinct from', opts.input.sessionID)
-        .returning(['action', 'sessionId', 'target']),
-    )
-    .insertInto('stepUpGrants')
-    .columns(['action', 'expiresAt', 'sessionId', 'target', 'tokenHash'])
-    .expression((eb) =>
-      eb
-        .selectFrom('consumed')
-        .select((select) => [
-          'consumed.action',
-          select.val(new Date(Date.now() + STEP_UP_GRANT_TTL)).as('expiresAt'),
-          'consumed.sessionId',
-          'consumed.target',
-          select.val(buildGrantTokenHash(token)).as('tokenHash'),
-        ]),
-    )
-    .returning('tokenHash')
-    .executeTakeFirst();
+        .where('expires_at_ms', '>', nowMs)
+        .returningAll(),
+    );
 
-  if (issued !== undefined) {
-    return { token };
-  }
+    if (row === undefined) {
+      return { kind: 'missing' } as const;
+    }
 
-  const burned = await db
-    .deleteFrom('pendingTransactions')
-    .where('id', '=', opts.input.id)
-    .where('expiresAt', '>', new Date())
-    .returningAll()
-    .executeTakeFirst();
+    const field = findMismatchedField(row, opts.input);
 
-  if (burned === undefined) {
+    if (field !== undefined) {
+      return { kind: 'mismatch', field } as const;
+    }
+
+    tx.all(
+      queries.insertInto('accounts_step_up_grants').values({
+        action: row.action,
+        created_at_ms: nowMs,
+        expires_at_ms: nowMs + STEP_UP_GRANT_TTL,
+        session_id: row.session_id,
+        target: row.target,
+        token_hash: buildGrantTokenHash(token),
+      }),
+    );
+
+    return { kind: 'issued' } as const;
+  });
+
+  if (consumed.kind === 'missing') {
     throw opts.errors.NOT_FOUND({ data: {} });
   }
 
-  const field = findMismatchedField(burned, opts.input);
+  if (consumed.kind === 'mismatch') {
+    throw opts.errors.TRANSACTION_MISMATCH({ data: { field: consumed.field } });
+  }
 
-  invariant(field !== undefined, 'a pending transaction that matches every field issues a grant');
-  throw opts.errors.TRANSACTION_MISMATCH({ data: { field } });
+  return { token };
 }
 
 function findMismatchedField(
-  row: Readonly<Selectable<PendingTransactions>>,
+  row: Readonly<AccountsTables['accounts_pending_transactions']>,
   input: ConsumePendingTransactionInput,
 ): MismatchedField | undefined {
   if (row.action !== input.action) {
@@ -98,11 +96,11 @@ function findMismatchedField(
     return 'target';
   }
 
-  if (row.ipAddress !== input.ipAddress) {
+  if (row.ip_address !== input.ipAddress) {
     return 'ipAddress';
   }
 
-  if (row.sessionId !== input.sessionID) {
+  if (row.session_id !== input.sessionID) {
     return 'sessionID';
   }
 
