@@ -41,6 +41,7 @@ test.each([
   { raw: 'player@versidle.com', reason: 'outside-qa-domain' },
   { raw: 'qa 007', reason: 'invalid-name' },
   { raw: '@qa.versidle.com', reason: 'invalid-name' },
+  { raw: 'a-name-one-character-too-long-for-a-login', reason: 'invalid-name' },
   { raw: 'q1', reason: 'invalid-avatar-name' },
 ])('it refuses $raw as $reason', (row) => {
   expect(parseQAUser(row.raw)).toStrictEqual({ kind: 'refused', reason: row.reason });

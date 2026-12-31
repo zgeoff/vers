@@ -2,7 +2,7 @@ import { QA_EMAIL_DOMAIN, USERNAME_MAX_LENGTH, UsernameSchema } from '@vers/acco
 import { AvatarNameSchema } from '@vers/contract-avatar';
 import type { QAUserParse } from './types';
 
-const NAME_PATTERN = /^[a-z0-9][a-z0-9._+-]{0,63}$/u;
+const NAME_PATTERN = /^[a-z0-9][a-z0-9._+-]{0,39}$/u;
 
 export function parseQAUser(raw: string): QAUserParse {
   const normalized = raw.trim().toLowerCase();

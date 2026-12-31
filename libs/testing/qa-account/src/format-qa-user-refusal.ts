@@ -11,7 +11,7 @@ export function formatQAUserRefusal(raw: string, reason: QAAccountNameInvalidRea
     .with(
       'invalid-name',
       () =>
-        `invalid QA account name "${raw}": use letters, digits, ".", "_", "+" or "-", starting with a letter or digit`,
+        `invalid QA account name "${raw}": use at most 40 letters, digits, ".", "_", "+" or "-", starting with a letter or digit`,
     )
     .with(
       'invalid-avatar-name',

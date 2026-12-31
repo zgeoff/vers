@@ -10,7 +10,7 @@ test.each([
   },
   {
     expected:
-      'invalid QA account name "qa 007": use letters, digits, ".", "_", "+" or "-", starting with a letter or digit',
+      'invalid QA account name "qa 007": use at most 40 letters, digits, ".", "_", "+" or "-", starting with a letter or digit',
     raw: 'qa 007',
     reason: 'invalid-name',
   },
