@@ -10,7 +10,7 @@ import {
   seedAvatarGrant,
 } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
-import { REVEAL_RADIUS, WORLD_COORD_MAX } from '@vers/worldmap-core';
+import { REVEAL_RADIUS, WORLD_COORD_MAX } from '@vers/worldmap';
 import { createActivityService } from '../create-activity-service';
 
 // publishing content in-test opens its own interactive transaction, which the default

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import type { EncounterContent } from '@vers/game-utils';
 import { buildMockScopeSecret } from '@vers/mock-services/keys';
+import { getDifficulty } from '@vers/worldmap';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
-import { getDifficulty } from '@vers/worldmap-core';
 import { createMockEncounterNode } from '../test-utils/factories/create-mock-encounter-node';
 import { findDescriptorDivergence } from './find-descriptor-divergence';
 

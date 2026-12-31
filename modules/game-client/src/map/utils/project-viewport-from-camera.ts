@@ -1,5 +1,5 @@
-import type { Viewport } from '@vers/worldmap-core';
-import { HEX_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
+import { HEX_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import type { PerspectiveCamera } from 'three';
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { NODE_POSITION_SCALING_FACTOR } from '../constants';

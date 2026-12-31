@@ -3,7 +3,7 @@ import {
   canEncodeMortonKey,
   findCellCoord,
   isNodeRevealed,
-} from '@vers/worldmap-core';
+} from '@vers/worldmap';
 import invariant from 'tiny-invariant';
 import { findLiveActivityAvatar } from '../avatar/find-live-activity-avatar';
 import { upsertActiveAvatar } from '../avatar/upsert-active-avatar';

@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { JITTER, WORLD_COORD_MAX, WORLD_COORD_MIN, toHexPosition } from '@vers/worldmap-core';
+import { JITTER, WORLD_COORD_MAX, WORLD_COORD_MIN, toHexPosition } from '@vers/worldmap';
 import { ignoreRejection } from '@zgeoff/std';
 import CameraControlsImpl from 'camera-controls';
 import { useCallback, useEffect, useRef, useState } from 'react';

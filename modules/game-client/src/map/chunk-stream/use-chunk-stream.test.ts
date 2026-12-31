@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import type { Viewport } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
 import { StrictMode, createElement } from 'react';
 import type { ReactNode } from 'react';
 import { useChunkStream } from './use-chunk-stream';

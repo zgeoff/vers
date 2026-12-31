@@ -1,8 +1,8 @@
 import { isDefinedError } from '@orpc/client';
 import { SecretRefSchema } from '@vers/contract-keys';
 import { buildLevelFromXP } from '@vers/idle-core';
+import { ORIGIN_CELL, isNodeSelectable, toNodeID } from '@vers/worldmap';
 import { readScopeSecret } from '@vers/worldmap-content';
-import { ORIGIN_CELL, isNodeSelectable, toNodeID } from '@vers/worldmap-core';
 import invariant from 'tiny-invariant';
 import { findDescriptorDivergence } from '../replay/find-descriptor-divergence';
 import { findSeedDivergence } from '../replay/find-seed-divergence';

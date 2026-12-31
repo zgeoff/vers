@@ -16,7 +16,7 @@
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
     "@vers/contract-base": "workspace:*",
-    "@vers/worldmap-core": "workspace:*",
+    "@vers/worldmap": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import type { Viewport } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
 
 export interface ViewportSlice {
   viewport: null | Viewport;

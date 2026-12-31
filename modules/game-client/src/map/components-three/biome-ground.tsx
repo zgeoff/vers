@@ -1,6 +1,6 @@
 import { sceneColors } from '@vers/design-system';
-import type { BiomeField, Viewport } from '@vers/worldmap-core';
-import { BIOME_ROSTER, CHUNK_SIZE, buildBiomeField, toHexPosition } from '@vers/worldmap-core';
+import type { BiomeField, Viewport } from '@vers/worldmap';
+import { BIOME_ROSTER, CHUNK_SIZE, buildBiomeField, toHexPosition } from '@vers/worldmap';
 import {
   BufferAttribute,
   BufferGeometry,

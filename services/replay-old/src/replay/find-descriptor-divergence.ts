@@ -1,6 +1,6 @@
 import type { EncounterContent } from '@vers/game-utils';
+import { findCellCoord, getDifficulty } from '@vers/worldmap';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
-import { findCellCoord, getDifficulty } from '@vers/worldmap-core';
 import type { CompareVerdict } from './types';
 
 interface FindDescriptorDivergenceInput {

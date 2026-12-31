@@ -13,7 +13,7 @@ import { mockKeysService } from '@vers/mock-services/keys';
 import { deriveAvatarKey } from '@vers/roll-crypto';
 import { createTestDB, resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
 import { createInMemoryMetrics } from '@vers/test-utils/bun';
-import { ORIGIN_CELL, toNodeID } from '@vers/worldmap-core';
+import { ORIGIN_CELL, toNodeID } from '@vers/worldmap';
 import invariant from 'tiny-invariant';
 import { applyVerifiedSegment } from '../apply/apply-verified-segment';
 import { readAvatarGrants } from '../apply/read-avatar-grants';

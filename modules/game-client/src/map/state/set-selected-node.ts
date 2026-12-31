@@ -1,4 +1,4 @@
-import type { WorldMapNode } from '@vers/worldmap-core';
+import type { WorldMapNode } from '@vers/worldmap';
 import type { Object3D } from 'three';
 import { useWorldmapStore } from './use-worldmap-store';
 

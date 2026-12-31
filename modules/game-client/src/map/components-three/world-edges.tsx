@@ -1,6 +1,6 @@
 import { extend } from '@react-three/fiber';
 import { sceneColors } from '@vers/design-system';
-import type { WorldEdge } from '@vers/worldmap-core';
+import type { WorldEdge } from '@vers/worldmap';
 import { useLayoutEffect, useRef } from 'react';
 import type { BufferGeometry } from 'three';
 import { BufferAttribute } from 'three';

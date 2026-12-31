@@ -22,7 +22,7 @@
     "@vers/service-auth": "workspace:*",
     "@vers/service-utils": "workspace:*",
     "@vers/sim-registry": "workspace:*",
-    "@vers/worldmap-core": "workspace:*",
+    "@vers/worldmap": "workspace:*",
     "@zgeoff/testing": "catalog:",
     "gunshi": "catalog:",
     "iron-session": "catalog:",

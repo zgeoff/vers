@@ -11,8 +11,8 @@ import {
 } from '@vers/idle-core';
 import { runSimulation } from '@vers/idle-core/replay';
 import { ITEM_INTERPRETERS, buildPositionStream, rollItemFromStream } from '@vers/item-gen';
+import { ORIGIN_CELL, getDifficulty, toNodeID } from '@vers/worldmap';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
-import { ORIGIN_CELL, getDifficulty, toNodeID } from '@vers/worldmap-core';
 import type { Insertable } from 'kysely';
 import invariant from 'tiny-invariant';
 import type { PlannedCheckpointRow, PlannedRun, QARunsPlan } from './types';

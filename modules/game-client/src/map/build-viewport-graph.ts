@@ -1,5 +1,5 @@
-import { CHUNK_SIZE, buildChunk, collectNodeEdges } from '@vers/worldmap-core';
-import type { Viewport, WorldEdge, WorldMapNode } from '@vers/worldmap-core';
+import { CHUNK_SIZE, buildChunk, collectNodeEdges } from '@vers/worldmap';
+import type { Viewport, WorldEdge, WorldMapNode } from '@vers/worldmap';
 import type { WorldGraph } from './types';
 import { createLRUMap } from './utils/create-lru-map';
 

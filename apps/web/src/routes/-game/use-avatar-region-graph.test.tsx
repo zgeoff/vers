@@ -19,7 +19,7 @@ import {
 import { ActivityCheckpointType } from '@vers/idle-core';
 import { mockActivityService } from '@vers/mock-services/activity';
 import * as db from '@vers/mock-services/db';
-import { REVEAL_RADIUS, collectNodeEdges, toCellCoord, toNodeID } from '@vers/worldmap-core';
+import { REVEAL_RADIUS, collectNodeEdges, toCellCoord, toNodeID } from '@vers/worldmap';
 import invariant from 'tiny-invariant';
 import { network } from '../../mocks/network';
 import { createActiveAvatar } from '../../test-utils/create-active-avatar';

@@ -330,7 +330,7 @@
         "@vers/styled-system": "workspace:*",
         "@vers/trace": "workspace:*",
         "@vers/utils": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "iron-session": "catalog:",
         "jose": "catalog:",
         "msw": "catalog:",
@@ -421,7 +421,7 @@
         "@orpc/contract": "catalog:",
         "@orpc/openapi": "catalog:",
         "@vers/contract-base": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -988,20 +988,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/game/worldmap-core": {
-      "name": "@vers/worldmap-core",
-      "version": "0.0.0",
-      "dependencies": {
-        "tiny-invariant": "catalog:",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "libs/keys-contract": {
       "name": "@vers/keys-contract",
       "dependencies": {
@@ -1236,8 +1222,8 @@
         "@vers/scripts": "workspace:*",
         "@vers/service-utils": "workspace:*",
         "@vers/sim-registry": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@vers/worldmap-content": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
         "@zgeoff/testing": "catalog:",
         "gunshi": "catalog:",
         "kysely": "catalog:",
@@ -1368,7 +1354,7 @@
         "@vers/client-test-utils": "workspace:*",
         "@vers/design-system": "workspace:*",
         "@vers/styled-system": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@zgeoff/std": "catalog:",
         "camera-controls": "catalog:",
         "react": "catalog:",
@@ -1572,6 +1558,20 @@
         "typescript": "catalog:",
       },
     },
+    "modules/worldmap": {
+      "name": "@vers/worldmap",
+      "version": "0.0.0",
+      "dependencies": {
+        "tiny-invariant": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "scripts": {
       "name": "@vers/scripts",
       "version": "0.0.0",
@@ -1684,8 +1684,8 @@
         "@vers/service-runtime": "workspace:*",
         "@vers/service-utils": "workspace:*",
         "@vers/sim-registry": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@vers/worldmap-content": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
         "jose": "catalog:",
         "kysely": "catalog:",
         "tiny-invariant": "catalog:",
@@ -1859,8 +1859,8 @@
         "@vers/service-utils": "workspace:*",
         "@vers/sim-registry": "workspace:*",
         "@vers/trace": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@vers/worldmap-content": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
         "@zgeoff/std": "catalog:",
         "jose": "catalog:",
         "kysely": "catalog:",
@@ -2036,7 +2036,7 @@
         "@vers/service-auth": "workspace:*",
         "@vers/service-utils": "workspace:*",
         "@vers/sim-registry": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@zgeoff/testing": "catalog:",
         "gunshi": "catalog:",
         "iron-session": "catalog:",
@@ -2076,7 +2076,7 @@
         "@vers/idle-core": "workspace:*",
         "@vers/roll-crypto": "workspace:*",
         "@vers/service-auth": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@zgeoff/testing": "catalog:",
         "jose": "catalog:",
         "msw": "catalog:",
@@ -2117,7 +2117,7 @@
         "@vers/service-utils": "workspace:*",
         "@vers/sim-registry": "workspace:*",
         "@vers/test-utils": "workspace:*",
-        "@vers/worldmap-core": "workspace:*",
+        "@vers/worldmap": "workspace:*",
         "@zgeoff/std": "catalog:",
         "@zgeoff/testing": "catalog:",
         "jose": "catalog:",
@@ -3851,9 +3851,9 @@
 
     "@vers/workshop-cli": ["@vers/workshop-cli@workspace:apps/workshop-cli"],
 
-    "@vers/worldmap-content": ["@vers/worldmap-content@workspace:libs/game/worldmap-content"],
+    "@vers/worldmap": ["@vers/worldmap@workspace:modules/worldmap"],
 
-    "@vers/worldmap-core": ["@vers/worldmap-core@workspace:libs/game/worldmap-core"],
+    "@vers/worldmap-content": ["@vers/worldmap-content@workspace:libs/game/worldmap-content"],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 

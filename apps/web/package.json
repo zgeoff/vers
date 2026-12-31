@@ -68,7 +68,7 @@
     "@vers/styled-system": "workspace:*",
     "@vers/trace": "workspace:*",
     "@vers/utils": "workspace:*",
-    "@vers/worldmap-core": "workspace:*",
+    "@vers/worldmap": "workspace:*",
     "iron-session": "catalog:",
     "jose": "catalog:",
     "msw": "catalog:",

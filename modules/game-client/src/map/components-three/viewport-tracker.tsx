@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import type { Viewport } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
 import { setViewport } from '../state/set-viewport';
 import { useWorldmapStore } from '../state/use-worldmap-store';
 import { projectViewportFromCamera } from '../utils/project-viewport-from-camera';

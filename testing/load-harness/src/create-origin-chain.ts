@@ -1,4 +1,4 @@
-import { ORIGIN_CELL, toNodeID } from '@vers/worldmap-core';
+import { ORIGIN_CELL, toNodeID } from '@vers/worldmap';
 import invariant from 'tiny-invariant';
 import type { PlayerChain, PlayerClient } from './types';
 

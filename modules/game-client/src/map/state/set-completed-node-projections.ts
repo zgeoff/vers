@@ -1,4 +1,4 @@
-import type { RevealSource } from '@vers/worldmap-core';
+import type { RevealSource } from '@vers/worldmap';
 import { useWorldmapStore } from './use-worldmap-store';
 
 export function setCompletedNodeProjections(

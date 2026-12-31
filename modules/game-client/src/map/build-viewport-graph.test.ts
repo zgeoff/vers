@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import type { WorldEdge } from '@vers/worldmap-core';
-import { toNodeID } from '@vers/worldmap-core';
+import type { WorldEdge } from '@vers/worldmap';
+import { toNodeID } from '@vers/worldmap';
 import invariant from 'tiny-invariant';
 import { buildViewportGraph } from './build-viewport-graph';
 

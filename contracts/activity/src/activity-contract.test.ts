@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { OpenAPIGenerator } from '@orpc/openapi';
 import { ZodToJsonSchemaConverter } from '@orpc/zod';
 import { ERROR_STATUS_MAP } from '@vers/contract-base';
-import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
+import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import { activityContract } from './activity-contract';
 import { AdvanceCheckpointInvalidReasonSchema } from './advance-checkpoint-invalid-reason-schema';
 import { CheckpointInvalidReasonSchema } from './checkpoint-invalid-reason-schema';

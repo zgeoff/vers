@@ -1,5 +1,5 @@
 {
-  "name": "@vers/worldmap-core",
+  "name": "@vers/worldmap",
   "version": "0.0.0",
   "private": true,
   "type": "module",

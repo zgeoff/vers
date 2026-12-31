@@ -1,6 +1,6 @@
 import { openapi } from '@orpc/openapi';
 import { authedRoute, defineErrors, publicRoute } from '@vers/contract-base';
-import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
+import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import * as z from 'zod';
 import { ActivityDataSchema } from './activity-data-schema';
 import { ActivityFailureActionSchema } from './activity-failure-action-schema';
