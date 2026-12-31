@@ -30,7 +30,11 @@ export function startUpMetric(settings: Pick<Settings, 'service' | 'urls'>): () 
 
 async function probeReplay(url: string): Promise<boolean> {
   try {
-    const reply = await fetch(new URL('/health', url), { signal: AbortSignal.timeout(2000) });
+    const reply = await fetch(new URL('/health', url), {
+      redirect: 'error',
+      signal: AbortSignal.timeout(2000),
+    });
+
     const health: unknown = await reply.json();
 
     return reply.ok && isRecord(health) && health['service'] === 'replay';

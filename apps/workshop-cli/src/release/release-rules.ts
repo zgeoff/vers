@@ -35,7 +35,9 @@ export async function releaseRules(parts: ReleaseParts): Promise<AddAnswer | Che
       await parts.waitForRetry();
     }
 
-    last = attempt + 1 < MOST_TRIES ? await checkRelease(parts) : answer;
+    const next = await checkRelease(parts);
+
+    last = attempt + 1 < MOST_TRIES || next.kind !== 'passed' ? next : answer;
   }
 
   return last;

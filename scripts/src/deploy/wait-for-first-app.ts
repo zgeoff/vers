@@ -29,10 +29,14 @@ export function isServing(state: AppState, relation: CommitRelation): boolean {
   return (
     (relation === 'same' || relation === 'descendant') &&
     state.machines.length > 0 &&
-    state.machines.every(
-      (machine) =>
+    state.machines.every((machine) => {
+      const checks = machine.checks ?? [];
+
+      return (
         machine.state === 'started' &&
-        (machine.checks ?? []).every((check) => check.status === 'passing'),
-    )
+        checks.length > 0 &&
+        checks.every((check) => check.status === 'passing')
+      );
+    })
   );
 }

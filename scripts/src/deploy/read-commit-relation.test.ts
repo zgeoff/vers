@@ -83,7 +83,28 @@ test('it reports a commit on another branch as diverged', async () => {
   await expect(readCommitRelation(mainSHA, { cwd: ctx.cwd })).resolves.toBe('diverged');
 });
 
-test('it reports a commit the repository does not hold as missing', async () => {
+test.each([
+  { title: 'full', flags: [] },
+  { title: 'shallow', flags: ['--depth', '1'] },
+])('it fetches a newer commit that a $title checkout of an older one lacks', async (row) => {
+  const ctx = await setupTest();
+
+  const checkout = createTempDir('older-checkout').path;
+
+  await ctx.git(['commit', '-q', '--allow-empty', '-m', 'a']);
+  await ctx.git(['branch', 'older']);
+  await ctx.git(['commit', '-q', '--allow-empty', '-m', 'b']);
+
+  const newerSHA = await ctx.git(['rev-parse', 'HEAD']);
+
+  const older = ['--single-branch', '--branch', 'older', ...row.flags];
+
+  await ctx.git(['clone', '-q', ...older, `file://${ctx.cwd}`, checkout]);
+
+  await expect(readCommitRelation(newerSHA, { cwd: checkout })).resolves.toBe('descendant');
+});
+
+test('it reports a commit that no repository holds as missing', async () => {
   const ctx = await setupTest();
 
   await ctx.git(['commit', '-q', '--allow-empty', '-m', 'a']);

@@ -14,10 +14,15 @@ export async function readCommitRelation(
   const cwd = options?.cwd ?? process.cwd();
   const head = options?.head ?? 'HEAD';
 
-  const baseExists = await $`git cat-file -e ${`${baseSHA}^{commit}`}`.cwd(cwd).nothrow().quiet();
+  const isHeld = await probeCommit(baseSHA, cwd);
 
-  if (baseExists.exitCode !== 0) {
-    return 'missing';
+  // a rerun of an older run checks out that run's history, which lacks each newer commit
+  if (!isHeld) {
+    const isFetched = await runFetch(baseSHA, cwd);
+
+    if (!isFetched) {
+      return 'missing';
+    }
   }
 
   const [baseIsAncestor, headIsAncestor] = await Promise.all([
@@ -38,6 +43,20 @@ export async function readCommitRelation(
   }
 
   return 'diverged';
+}
+
+async function probeCommit(sha: string, cwd: string): Promise<boolean> {
+  const result = await $`git cat-file -e ${`${sha}^{commit}`}`.cwd(cwd).nothrow().quiet();
+
+  return result.exitCode === 0;
+}
+
+async function runFetch(sha: string, cwd: string): Promise<boolean> {
+  const args = ['fetch', '--quiet', '--no-tags', '--filter=blob:none', 'origin', sha];
+
+  const result = await $`git ${args}`.cwd(cwd).nothrow().quiet();
+
+  return result.exitCode === 0;
 }
 
 async function probeAncestor(older: string, newer: string, cwd: string): Promise<boolean> {

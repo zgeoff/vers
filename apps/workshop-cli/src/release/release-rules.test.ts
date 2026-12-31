@@ -89,7 +89,10 @@ test('it gives up while the replay service never answers', async () => {
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
     answer: { kind: 'not-checked' },
-    calls: [3, 4, 5, 6, 7].flatMap((number) => ['check', `add over ${number}`, 'wait']),
+    calls: [
+      ...[3, 4, 5, 6, 7].flatMap((number) => ['check', `add over ${number}`, 'wait']),
+      'check',
+    ],
   });
 });
 
@@ -107,4 +110,20 @@ test('it finds the rules live when the game added them on its own retry', async 
     answer: { kind: 'is-live', live },
     calls: ['check', 'add over 3', 'wait'],
   });
+});
+
+test('it finds the rules live when the game added them after the last try', async () => {
+  const ctx = setupTest();
+  const live = { number: 8, fileHash: 'new', contentVersion: '8' };
+  const parts = ctx.buildParts([]);
+
+  const answer = await releaseRules({
+    ...parts,
+    readLive: () =>
+      ctx.calls.filter((call) => call === 'wait').length === 5
+        ? Promise.resolve(live)
+        : parts.readLive(),
+  });
+
+  expect(answer).toStrictEqual({ kind: 'is-live', live });
 });
