@@ -58,6 +58,10 @@ interface PlayStore {
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>; // the next request's worth
+  // each fight that the server hasn't confirmed, in order, an open one included
+  readonly readUnsentFights: (
+    avatarID: string,
+  ) => Promise<ReadonlyArray<{ entryID: string; playedMs: number }>>;
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
 
@@ -128,6 +132,7 @@ interface BaseWrite {
   readonly steps: ReadonlyArray<Step>; // the open stage's
   readonly records: Stated['puts']; // from readRecords
   readonly notices: ReadonlyArray<PlayNotice>;
+  readonly storedIDs?: ReadonlyArray<string>; // from openAvatar. The other unsent closes are lost
 }
 
 interface SignInWrite {
@@ -142,6 +147,7 @@ interface SignInWrite {
     lastStoredID: string | null;
   }>;
   readonly notices: ReadonlyArray<PlayNotice>; // about the account, such as a restore
+  readonly removed?: ReadonlyArray<string>; // the avatars that the server answered not-found for
 }
 
 interface SavedAccount {

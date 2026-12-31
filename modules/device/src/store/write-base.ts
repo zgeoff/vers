@@ -33,6 +33,10 @@ export function writeBase(
       } else if (close.state === 'unsent') {
         retained = updateClose(close, { state: 'stored' });
       }
+    } else if (!prefix && !same && close.state === 'unsent') {
+      const isStored = base.storedIDs?.includes(close.entryID) ?? false;
+
+      retained = updateClose(close, { state: isStored ? 'stored' : 'lost' });
     }
 
     if (keepClose(retained)) {

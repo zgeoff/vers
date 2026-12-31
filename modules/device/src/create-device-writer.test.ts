@@ -95,7 +95,12 @@ function setupTest() {
     return id;
   };
 
-  return { store, writer, session, seed, reply };
+  const saves = {
+    readServerAvatar: () => Promise.resolve({ kind: 'no-answer' } as const),
+    holdPlay: <T>(task: () => Promise<T>) => task(),
+  };
+
+  return { store, writer, session, seed, reply, saves };
 }
 
 test('it retries a lost attachment with the original number and keeps the store on reopen', async () => {
@@ -104,6 +109,7 @@ test('it retries a lost attachment with the original number and keeps the store 
   let issued = 0;
 
   const calls = {
+    ...ctx.saves,
     createSignInNumber: () => Promise.resolve({ signInNumber: ++issued }),
     takeDevice: (request: Numbered) => {
       numbers.push(request.signInNumber);
@@ -139,6 +145,7 @@ test('it rejects an attachment completed by a previous writer', async () => {
   const started = Promise.withResolvers<void>();
 
   const result = ctx.writer.attach({
+    ...ctx.saves,
     createSignInNumber: () => Promise.resolve({ signInNumber: 1 }),
     takeDevice: () => {
       started.resolve();
@@ -160,6 +167,43 @@ test('it rejects an attachment completed by a previous writer', async () => {
   const account = await ctx.store.readAccount('owner');
 
   expect(account).toBeUndefined();
+});
+
+test('it names every saved history in a new sign-in, and keeps the account when an avatar gets no answer', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const before = await ctx.store.readAccount('owner');
+
+  const taken: Array<unknown> = [];
+
+  const answer = await ctx.writer.attach(
+    {
+      ...ctx.saves,
+      createSignInNumber: () => Promise.resolve({ signInNumber: 2 }),
+      takeDevice: (request) => {
+        taken.push(request);
+
+        return Promise.resolve({ kind: 'taken', timeLeftMs: null, restoredToMs: null });
+      },
+    },
+    true,
+  );
+
+  const after = await ctx.store.readAccount('owner');
+
+  expect(answer).toBe('no-answer');
+
+  expect(taken).toStrictEqual([
+    {
+      deviceID: 'local',
+      signInNumber: 2,
+      histories: [{ avatarID: 'a', historyID: 'h', afterID: null }],
+    },
+  ]);
+
+  expect(after).toStrictEqual(before);
 });
 
 test.each(['restart', 'interrupted'])('it discards every partial reward on $0', async (mode) => {
@@ -397,6 +441,8 @@ test('it times out after fifteen seconds including the queued save without sendi
     catchUpFrom: null,
     stopped: Promise.withResolvers<void>().promise,
     finishing: false,
+    isSignInDue: false,
+    stop: () => {},
     wake: () => {},
     notify: () => {},
   };
@@ -457,6 +503,8 @@ test('it rechecks a prefix confirmed by background delivery during a flush', asy
     catchUpFrom: null,
     stopped: Promise.withResolvers<void>().promise,
     finishing: false,
+    isSignInDue: false,
+    stop: () => {},
     wake: () => {},
     notify: () => {},
   };

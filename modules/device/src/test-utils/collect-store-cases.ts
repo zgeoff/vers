@@ -5,6 +5,7 @@ import { collectGuardCases } from './collect-guard-cases';
 import { collectOwnerCases } from './collect-owner-cases';
 import { collectPlayStoreCases } from './collect-play-store-cases';
 import { collectSavedPlayCases } from './collect-saved-play-cases';
+import { collectSignInCases } from './collect-sign-in-cases';
 import { collectSweepCases } from './collect-sweep-cases';
 import { collectWriterCases } from './collect-writer-cases';
 import type { PlayStoreCase } from './types';
@@ -20,5 +21,6 @@ export function collectStoreCases(): ReadonlyArray<PlayStoreCase> {
     ...collectBacklogCases(),
     ...collectSweepCases(),
     ...collectOwnerCases(),
+    ...collectSignInCases(),
   ];
 }

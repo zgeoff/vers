@@ -166,6 +166,11 @@ export interface LostPlay {
   readonly playedMs: number;
 }
 
+export interface UnsentFight {
+  readonly entryID: string;
+  readonly playedMs: number;
+}
+
 interface ReturnOptions {
   readonly cold: true;
 }
@@ -192,6 +197,7 @@ export interface PlayStore {
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>;
+  readonly readUnsentFights: (avatarID: string) => Promise<ReadonlyArray<UnsentFight>>;
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>;
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
 
@@ -269,6 +275,9 @@ export interface BaseWrite {
   readonly steps: ReadonlyArray<Step>;
   readonly records: Stated['puts'];
   readonly notices: ReadonlyArray<PlayNotice>;
+
+  // the unsent entries that the game had stored after all
+  readonly storedIDs?: ReadonlyArray<string>;
 }
 
 export interface SignInWrite {
@@ -283,6 +292,9 @@ export interface SignInWrite {
     lastStoredID: string | null;
   }>;
   readonly notices: ReadonlyArray<PlayNotice>;
+
+  // the avatars that the game doesn't have
+  readonly removed?: ReadonlyArray<string>;
 }
 
 export interface SavedAccount {
@@ -498,6 +510,10 @@ export interface Run {
   readonly signal: AbortSignal;
   readonly stopped: Promise<void>;
   finishing: boolean;
+
+  // a sign-in that the game hasn't answered yet, which goes before any delivery
+  isSignInDue: boolean;
+  readonly stop: () => void;
   wake: () => void;
   notify: () => void;
 }

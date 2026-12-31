@@ -1,4 +1,6 @@
 import { collectRevealCandidates } from '@vers/node-grid';
+import { readMap } from './sign-in/read-map';
+import { readServerAvatar } from './sign-in/read-server-avatar';
 import type { PlayPorts, Run, SavedAvatar } from './types';
 
 export const APP_NUMBER = 1;
@@ -57,117 +59,22 @@ export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: stri
 }
 
 export async function openAvatar(ports: PlayPorts, run: Run, avatarID: string) {
-  const response = await ports.game.openAvatar({ avatarID, deviceID: run.deviceID, unsentIDs: [] });
+  const answer = await readServerAvatar(ports, run, avatarID);
 
-  if (
-    response.kind !== 'answered' ||
-    response.value.kind !== 'opened' ||
-    run.signal.aborted ||
-    !run.writer.current()
-  ) {
+  if (answer.kind !== 'opened') {
     return false;
   }
 
-  const opened = response.value;
-  const store = run.writer.store;
-
-  const page = await readMap(ports, run, avatarID, opened.lastStoredID);
-
-  if (!page) {
-    return false;
-  }
-
-  const nowMs = ports.clock.now();
-  const news = opened.news;
-  const steps = opened.openStage?.steps ?? [];
-
-  const play: SavedAvatar['play'] = {
-    lastLinkID: opened.lastStoredID,
-    tipEntryID: opened.tipEntryID,
-    core: opened.core,
-    openStage: opened.openStage
-      ? { entryID: opened.openStage.entryID, version: opened.openStage.version }
-      : null,
-    plan: opened.plan,
-    playedUntilMs:
-      nowMs -
-      (opened.openStage || opened.plan?.repeats ? (opened.sinceLastLinkMs ?? 0) : 0) -
-      (steps.at(-1)?.atMs ?? 0),
-  };
-
-  const saved = await store.writeBase(null, {
-    identity: {
-      accountID: run.accountID,
-      avatarID,
-      historyID: opened.historyID,
-      historyAfterID: opened.historyAfterID,
-      mapSeed: opened.mapSeed,
-      name: opened.name,
-      way: opened.way,
-    },
-    play,
-    sent: {
-      lastStoredID: opened.lastStoredID,
-      news,
-      newsAtMs: nowMs,
-      planNumber: opened.plan?.number ?? 0,
-      endedBy: null,
-    },
-    notices: [],
-    nowMs,
-    steps,
-    records: page.records,
-    timeLeftMs: news.timeLeftMs,
-  });
+  const saved = await run.writer.store.writeBase(null, { ...answer.base, notices: [] });
 
   if (saved.kind !== 'saved') {
     return false;
   }
 
-  await refreshReveals(ports, run, avatarID, page.clears);
+  await refreshReveals(ports, run, avatarID, answer.clears);
   await prepareVersions(ports, run, avatarID);
 
   return !(run.signal.aborted || !run.writer.current());
-}
-
-async function readMap(ports: PlayPorts, run: Run, avatarID: string, lastStoredID: string | null) {
-  const records = [];
-  const clears: Array<string> = [];
-  let afterID: string | null = null;
-
-  do {
-    const result: Awaited<ReturnType<PlayPorts['game']['readRecords']>> =
-      await ports.game.readRecords({ avatarID, lastStoredID, afterID });
-
-    if (
-      result.kind !== 'answered' ||
-      result.value.kind === 'moved' ||
-      run.signal.aborted ||
-      !run.writer.current()
-    ) {
-      return null;
-    }
-
-    for (const record of result.value.records) {
-      records.push({ key: { ...record.key }, value: record.value });
-
-      const value = record.value;
-
-      if (
-        record.key.kind === 'node' &&
-        value !== null &&
-        typeof value === 'object' &&
-        'isCleared' in value &&
-        value['isCleared'] === true
-      ) {
-        clears.push(record.key.id);
-      }
-    }
-
-    afterID = result.value.nextID;
-  } while (afterID !== null);
-
-  return { records, clears };
 }
 
 const revealedAt = new WeakMap<Run, Map<string, string>>();
@@ -176,7 +83,7 @@ export async function refreshReveals(
   ports: PlayPorts,
   run: Run,
   avatarID: string,
-  openedClears?: Array<string>,
+  openedClears?: ReadonlyArray<string>,
 ) {
   const store = run.writer.store;
 

@@ -1,13 +1,15 @@
 import { createDeviceWriter } from './create-device-writer';
+import { queueRequest } from './delivery/queue-request';
+import { readAnswer } from './delivery/read-answer';
 import { sendAll } from './delivery/send-all';
 import { sendAvatars } from './delivery/send-avatars';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
+import { createSignIn } from './sign-in/create-sign-in';
 import type {
   Device,
   DeviceStatus,
-  GameAnswer,
   LeaveTap,
   PlayPoint,
   PlayPorts,
@@ -82,11 +84,14 @@ export function createDevice(ports: PlayPorts): Device {
     });
   };
 
-  const attach = (run: Run) =>
-    run.writer.attach({
-      createSignInNumber: () => readAnswer(ports.game.createSignInNumber()),
-      takeDevice: (input) => readAnswer(ports.game.takeDevice(input)),
-    });
+  const signIn = createSignIn(ports, {
+    current,
+    publish,
+    holdPlay: enqueue,
+    clearSignIn: () => {
+      status = { ...status, mustSignIn: false };
+    },
+  });
 
   const play = async (
     run: Run,
@@ -244,6 +249,18 @@ export function createDevice(ports: PlayPorts): Device {
       }),
     );
 
+    if (current(run) && result === 'history-unknown') {
+      const joined = await signIn.signInAgain(run);
+
+      return joined === 'signed-in' ? 'reopened' : 'no-answer';
+    }
+
+    const saved = await run.writer.store.readAvatar(avatarID);
+
+    if (current(run) && saved && saved.sent.endedBy !== null) {
+      return signIn.reopen(run, avatarID);
+    }
+
     if (current(run) && typeof result === 'object') {
       if (!refresh) {
         ports.screens.publishChange(avatarID);
@@ -274,6 +291,14 @@ export function createDevice(ports: PlayPorts): Device {
     return result;
   };
 
+  const sendDue = async (run: Run, retryMs = 1000) => {
+    const joined = run.isSignInDue ? await signIn.signInAgain(run) : null;
+
+    return run.isSignInDue && joined !== 'signed-in'
+      ? { delayMs: retryMs, unanswered: true }
+      : sendAvatars(run, send, retryMs);
+  };
+
   const tap = (action: StartTap | LeaveTap) =>
     submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()));
 
@@ -288,12 +313,19 @@ export function createDevice(ports: PlayPorts): Device {
       const stop = Promise.withResolvers<void>();
       const writer = createDeviceWriter(ports.store, session, ports.clock.now);
 
+      const abort = () => {
+        stop.resolve();
+        writer.stop();
+      };
+
       const run: Run = {
         ...session,
         writer,
         signal,
         stopped: stop.promise,
+        stop: abort,
         finishing: false,
+        isSignInDue: false,
         network: Promise.resolve(),
         catchUpFrom: null,
         wake: () => {},
@@ -302,17 +334,12 @@ export function createDevice(ports: PlayPorts): Device {
 
       active = run;
 
-      const abort = () => {
-        stop.resolve();
-        writer.stop();
-      };
-
       signal.addEventListener('abort', abort, { once: true });
 
       let unsubscribe: (() => void) | undefined;
 
       try {
-        const joined = await Promise.race([attach(run), stop.promise]);
+        const joined = await Promise.race([signIn.attach(run), stop.promise]);
 
         if (!current(run) || joined !== 'signed-in') {
           return;
@@ -392,7 +419,7 @@ export function createDevice(ports: PlayPorts): Device {
               cleanupAt = nowMs + 86_400_000;
             }
 
-            const result = await Promise.race([sendAvatars(run, send, retryMs), stop.promise]);
+            const result = await Promise.race([sendDue(run, retryMs), stop.promise]);
 
             if (current(run) && result) {
               retryMs = result.unanswered ? Math.min(60_000, retryMs * 2) : 1000;
@@ -511,28 +538,10 @@ export function createDevice(ports: PlayPorts): Device {
     acknowledgeCloses: (from, ids) =>
       record(from, (store) => store.acknowledgeCloses(from, ids), false),
     readStatus: () => status,
-    signIn: async () => {
-      const run = active;
-
-      if (!run) {
-        return { kind: 'stopped', reason: 'signed-out' };
-      }
-
-      const answer = await attach(run);
-
-      if (!current(run)) {
-        return { kind: 'stopped', reason: 'signed-out' };
-      }
-
-      if (answer === 'signed-in' || answer === 'later-sign-in-won') {
-        return { kind: answer };
-      }
-
-      return {
-        kind: 'stopped',
-        reason: answer === 'cannot-save' ? 'cannot-save' : 'needs-connection',
-      };
-    },
+    signIn: () =>
+      active
+        ? signIn.answerSignIn(active)
+        : Promise.resolve({ kind: 'stopped', reason: 'signed-out' }),
     chooseAvatar,
     startStage: tap,
     leaveStage: tap,
@@ -572,7 +581,7 @@ export function createDevice(ports: PlayPorts): Device {
     },
     askForNews: async () => {
       if (active) {
-        await sendAvatars(active, send);
+        await sendDue(active);
       }
     },
     sendAll: () => {
@@ -616,28 +625,11 @@ export function createDevice(ports: PlayPorts): Device {
         await Promise.race([ports.clock.sleep(100, run.signal), run.stopped]);
       }
 
+      if (!run.signal.aborted) {
+        return { kind: 'finished' };
+      }
+
       throw run.signal.reason;
     },
   };
-}
-
-async function readAnswer<T>(answer: GameAnswer<T> | Promise<GameAnswer<T>>) {
-  const result = await answer;
-
-  return result.kind === 'answered' ? result.value : null;
-}
-
-async function queueRequest<T>(run: Run, task: () => Promise<T>) {
-  const previous = run.network;
-  const gate = Promise.withResolvers<void>();
-
-  run.network = gate.promise;
-
-  try {
-    await previous;
-
-    return await task();
-  } finally {
-    gate.resolve();
-  }
 }
