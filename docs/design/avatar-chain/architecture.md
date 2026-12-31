@@ -106,19 +106,17 @@ testing/    core-simulator  play-simulator  foundation  ledger-checks  rules-fil
 infra/  scripts/  docs/  patches/  preview/
 ```
 
-The later steps of [the build plan](https://github.com/zgeoff/vers/issues/1921) add the packages
-that the repo doesn't have yet. Here is what the packages with the least obvious names are for.
+Here is what the packages with the least obvious names are for.
 
-| Package                       | What it's for                                                      |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `adapters/link-worker`        | Carries calls between the page and the workers, over message ports |
-| `libs/chain-contract`         | The schemas of a chain's entries, steps and content                |
-| `testing/foundation`          | Starts the real services together, and runs `bun run walls`        |
-| `testing/core-simulator`      | Plays the new game in one process, with failures between saves     |
-| `testing/play-simulator`      | Plays the original game at random, until the switch deletes it     |
-| `testing/device-browser-test` | Runs the device's store in real browsers                           |
-| `testing/contract-snapshot`   | Writes the snapshot that each contract commits                     |
-| `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database    |
+| Package                       | What it's for                                                       |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `adapters/link-worker`        | Carries calls to a worker, from the page or from another worker     |
+| `libs/chain-contract`         | The shapes of a chain's entries and steps, with the content as JSON |
+| `testing/foundation`          | Starts keys, replay, game and features together, for tests          |
+| `testing/play-simulator`      | Plays the original game at random, until the switch deletes it      |
+| `testing/device-browser-test` | Runs the device's store in real browsers                            |
+| `testing/contract-snapshot`   | Writes the snapshot of an oRPC contract that its lib commits        |
+| `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database     |
 
 Each feature after the shop adds a contract lib of its own. `fight` stays out of `rules` so that an
 effect can use it and still be ripped out.
