@@ -24,9 +24,9 @@ export function planAlwaysOnActions(
     ...extra.flatMap((machine) => {
       const destroy = { kind: 'destroy' as const, machineID: machine.id };
 
-      return machine.state === 'started'
-        ? [{ kind: 'stop' as const, machineID: machine.id }, destroy]
-        : [destroy];
+      return machine.state === 'stopped' || machine.state === 'suspended'
+        ? [destroy]
+        : [{ kind: 'stop' as const, machineID: machine.id }, destroy];
     }),
   ];
 }

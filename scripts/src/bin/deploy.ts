@@ -408,6 +408,10 @@ async function runIPPostureReconcile(target: DeployTarget): Promise<void> {
 }
 
 async function runAlwaysOnReconcile(target: DeployTarget): Promise<void> {
+  if (target.alwaysOn !== true) {
+    return;
+  }
+
   const state = await readAppState(target.app);
 
   await applyAlwaysOnActions(target.app, planAlwaysOnActions(target, state));

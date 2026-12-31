@@ -117,6 +117,33 @@ test('it keeps the started machine beside a stopped one', () => {
   expect(planAlwaysOnActions(target, state)).toStrictEqual([{ kind: 'destroy', machineID: 'm1' }]);
 });
 
+test('it waits for an extra machine that is still stopping before it destroys it', () => {
+  const target: DeployTarget = {
+    alwaysOn: true,
+    app: 'vers-umami',
+    configDir: 'apps/umami',
+    exposure: 'public',
+    trigger: { globs: ['apps/umami/**'], kind: 'paths' },
+  };
+
+  const image = 'registry.fly.io/x:tag1';
+
+  const state = {
+    deployedSHA: 'abc123',
+    machines: [
+      { gitSHA: 'abc123', id: 'm1', image, state: 'stopping' },
+      { gitSHA: 'abc123', id: 'm2', image, state: 'started' },
+    ],
+    scheduledMachines: [],
+    serviceImage: image,
+  };
+
+  expect(planAlwaysOnActions(target, state)).toStrictEqual([
+    { kind: 'stop', machineID: 'm1' },
+    { kind: 'destroy', machineID: 'm1' },
+  ]);
+});
+
 test('it leaves one started machine alone', () => {
   const target: DeployTarget = {
     alwaysOn: true,
