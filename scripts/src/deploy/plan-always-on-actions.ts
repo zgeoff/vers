@@ -21,7 +21,13 @@ export function planAlwaysOnActions(
 
   return [
     ...(keep.state === 'started' ? [] : [{ kind: 'start' as const, machineID: keep.id }]),
-    ...extra.map((machine) => ({ kind: 'remove' as const, machineID: machine.id })),
+    ...extra.flatMap((machine) => {
+      const destroy = { kind: 'destroy' as const, machineID: machine.id };
+
+      return machine.state === 'started'
+        ? [{ kind: 'stop' as const, machineID: machine.id }, destroy]
+        : [destroy];
+    }),
   ];
 }
 
@@ -30,5 +36,7 @@ function rankMachine(machine: AppMachine): number {
     return 2;
   }
 
-  return (machine.checks ?? []).every((check) => check.status === 'passing') ? 0 : 1;
+  const checks = machine.checks ?? [];
+
+  return checks.length > 0 && checks.every((check) => check.status === 'passing') ? 0 : 1;
 }

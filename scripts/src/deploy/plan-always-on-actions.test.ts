@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { planAlwaysOnActions } from './plan-always-on-actions';
 import type { DeployTarget } from './types';
 
-test('it removes the second machine of an app that runs two', () => {
+test('it stops then destroys the less healthy machine of an app that runs two', () => {
   const target: DeployTarget = {
     alwaysOn: true,
     app: 'vers-service-activity',
@@ -35,7 +35,43 @@ test('it removes the second machine of an app that runs two', () => {
     serviceImage: image,
   };
 
-  expect(planAlwaysOnActions(target, state)).toStrictEqual([{ kind: 'remove', machineID: 'm1' }]);
+  expect(planAlwaysOnActions(target, state)).toStrictEqual([
+    { kind: 'stop', machineID: 'm1' },
+    { kind: 'destroy', machineID: 'm1' },
+  ]);
+});
+
+test('it keeps a machine that passes its check over one that has reported none', () => {
+  const target: DeployTarget = {
+    alwaysOn: true,
+    app: 'vers-service-activity',
+    configDir: 'services/activity',
+    exposure: 'flycast',
+    trigger: { kind: 'turbo-affected', pkg: '@vers/service-activity' },
+  };
+
+  const image = 'registry.fly.io/x:tag1';
+
+  const state = {
+    deployedSHA: 'abc123',
+    machines: [
+      { checks: [], gitSHA: 'abc123', id: 'm1', image, state: 'started' },
+      {
+        checks: [{ name: 'http', status: 'passing' }],
+        gitSHA: 'abc123',
+        id: 'm2',
+        image,
+        state: 'started',
+      },
+    ],
+    scheduledMachines: [],
+    serviceImage: image,
+  };
+
+  expect(planAlwaysOnActions(target, state)).toStrictEqual([
+    { kind: 'stop', machineID: 'm1' },
+    { kind: 'destroy', machineID: 'm1' },
+  ]);
 });
 
 test('it starts the only machine when a deploy left it suspended', () => {
@@ -78,7 +114,7 @@ test('it keeps the started machine beside a stopped one', () => {
     serviceImage: image,
   };
 
-  expect(planAlwaysOnActions(target, state)).toStrictEqual([{ kind: 'remove', machineID: 'm1' }]);
+  expect(planAlwaysOnActions(target, state)).toStrictEqual([{ kind: 'destroy', machineID: 'm1' }]);
 });
 
 test('it leaves one started machine alone', () => {

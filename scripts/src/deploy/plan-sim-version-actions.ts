@@ -19,7 +19,8 @@ export function planSimVersionActions(
 
   const machineIsCurrent =
     input.providerMachineImageDigest === input.fleetImage.digest &&
-    input.providerMachineRegion === input.region;
+    input.providerMachineRegion === input.region &&
+    input.providerMachineState === 'started';
 
   if (rowIsCurrent && input.providerAppExists && input.providerMachineExists && machineIsCurrent) {
     return [];

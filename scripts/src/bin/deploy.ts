@@ -463,6 +463,7 @@ async function runSimVersionReconcile(target: DeployTarget): Promise<void> {
     providerMachineID: providerAppState.machineID,
     providerMachineImageDigest: providerAppState.machineImageDigest,
     providerMachineRegion: providerAppState.machineRegion,
+    providerMachineState: providerAppState.machineState,
     region: target.simVersionProvider.region,
     registryRow: registryRows.registered,
     retentionDays: target.simVersionProvider.retentionDays,

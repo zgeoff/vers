@@ -55,7 +55,6 @@ const PROVIDER_MACHINE_FLAGS = [
   'always',
   '--vm-memory',
   '256',
-  '--detach',
 ];
 
 // the image's `CMD` starts the full-service `server` binary, which a provider machine's narrowed

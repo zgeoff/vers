@@ -97,7 +97,8 @@ export interface MachineSweepTarget {
 
 export type AlwaysOnAction =
   | { readonly kind: 'start'; readonly machineID: string }
-  | { readonly kind: 'remove'; readonly machineID: string };
+  | { readonly kind: 'stop'; readonly machineID: string }
+  | { readonly kind: 'destroy'; readonly machineID: string };
 
 export type ScheduledMachineAction =
   | { readonly kind: 'create'; readonly machine: ScheduledMachine; readonly image: string }
@@ -143,6 +144,7 @@ export interface SimVersionActionInput {
   readonly providerMachineID: string | null;
   readonly providerMachineImageDigest: string | null;
   readonly providerMachineRegion: string | null;
+  readonly providerMachineState: string | null;
   readonly region: string;
   readonly registryRow: SimVersionRow | undefined;
   readonly retentionDays: number;
@@ -154,6 +156,7 @@ export interface ProviderAppState {
   readonly machineID: string | null;
   readonly machineImageDigest: string | null;
   readonly machineRegion: string | null;
+  readonly machineState: string | null;
 }
 
 interface CreateProviderAppAction {

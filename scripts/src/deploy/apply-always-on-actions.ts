@@ -9,7 +9,8 @@ export async function applyAlwaysOnActions(
   for (const action of actions) {
     await match(action)
       .with({ kind: 'start' }, (start) => runStart(app, start.machineID))
-      .with({ kind: 'remove' }, (remove) => runRemove(app, remove.machineID))
+      .with({ kind: 'stop' }, (stop) => runStop(app, stop.machineID))
+      .with({ kind: 'destroy' }, (destroy) => runDestroy(app, destroy.machineID))
       .exhaustive();
   }
 }
@@ -17,13 +18,19 @@ export async function applyAlwaysOnActions(
 async function runStart(app: string, machineID: string): Promise<void> {
   console.log(`${app} is always on — starting machine ${machineID}`);
 
-  await runFlyctl(['machine', 'start', machineID, '-a', app]);
+  // without the wait, flyctl exits 0 before it knows whether the machine boots
+  await runFlyctl(['machine', 'start', machineID, '-a', app, '--wait']);
 }
 
-async function runRemove(app: string, machineID: string): Promise<void> {
-  console.log(`${app} keeps one machine — removing machine ${machineID}`);
+async function runStop(app: string, machineID: string): Promise<void> {
+  console.log(`${app} keeps one machine — stopping machine ${machineID}`);
 
-  // the stop lets requests in flight finish, which a forced destroy cuts off
-  await runFlyctl(['machine', 'stop', machineID, '-a', app]);
+  // without the wait, flyctl exits while the machine still finishes its requests
+  await runFlyctl(['machine', 'stop', machineID, '-a', app, '--wait-timeout', '30s']);
+}
+
+async function runDestroy(app: string, machineID: string): Promise<void> {
+  console.log(`${app} keeps one machine — destroying machine ${machineID}`);
+
   await runFlyctl(['machine', 'destroy', '--force', machineID, '-a', app]);
 }
