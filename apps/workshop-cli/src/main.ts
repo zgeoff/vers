@@ -6,7 +6,7 @@ import { startWorkshop } from './start-workshop';
 
 const workshop = await startWorkshop({
   folder: process.env['WORKSHOP_FOLDER'],
-  game: readLiveGame(process.env),
+  liveGame: readLiveGame(process.env),
 });
 
 const code = workshop.code;

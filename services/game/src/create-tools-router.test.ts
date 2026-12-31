@@ -20,7 +20,7 @@ function setupTest() {
       readContent: (version) => {
         calls.push(['readContent', version]);
 
-        return Promise.resolve({ kind: 'not-found' });
+        return Promise.resolve({ kind: 'found', content: image.content });
       },
       publishContent: (content, checkedAgainst) => {
         calls.push(['publishContent', content, checkedAgainst]);
@@ -91,7 +91,7 @@ test('it gives an agent the live version, a content and a rules file', async () 
   expect({ answers, calls: ctx.calls }).toStrictEqual({
     answers: [
       { json: ctx.live },
-      { json: { kind: 'not-found' } },
+      { json: { kind: 'found', content: image.content } },
       { json: { kind: 'found', source: 'export {};' } },
     ],
     calls: [['readLive'], ['readContent', '9'], ['readRulesFile', ctx.live.fileHash]],
@@ -107,7 +107,10 @@ test("it publishes an agent's content", async () => {
 
   expect({ answer, calls: ctx.calls }).toStrictEqual({
     answer: { json: { kind: 'replaced', live: ctx.live } },
-    calls: [['publishContent', content, 6]],
+    calls: [
+      ['readContent', null],
+      ['publishContent', content, 6],
+    ],
   });
 });
 
@@ -115,6 +118,18 @@ test.each([
   { title: 'no version of its own', content: { ...image.content, contentVersion: undefined } },
   { title: 'a part missing', content: { ...image.content, drops: undefined } },
   { title: 'no row for what a feature pays out', content: { ...image.content, counted: [] } },
+  {
+    title: 'a traded good that stops trading',
+    content: {
+      ...image.content,
+      counted: image.content.counted.map((thing) => ({
+        name: thing.name,
+        title: thing.title,
+        trades: false,
+        most: thing.most,
+      })),
+    },
+  },
 ])('it refuses content with $title', async (row) => {
   const ctx = setupTest();
 
@@ -123,7 +138,7 @@ test.each([
     checkedAgainst: 6,
   });
 
-  expect([reply.status, ctx.calls]).toStrictEqual([400, []]);
+  expect([reply.status, ctx.calls]).toStrictEqual([400, [['readContent', null]]]);
 });
 
 test("it adds a release's rules file, and keeps the live content", async () => {

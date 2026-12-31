@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/start-workshop.ts"
+    ".": "./src/start-workshop.ts",
+    "./read-live-game": "./src/read-live-game.ts"
   },
   "scripts": {
     "snapshot": "bun src/write-snapshot.ts && oxfmt cli.json",

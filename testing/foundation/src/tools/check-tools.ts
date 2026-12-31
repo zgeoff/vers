@@ -142,13 +142,17 @@ async function startPlayer(services: Services) {
     return taken['timeLeftMs'];
   };
 
+  const startedAtMs = performance.now();
+
   const beforeMs = await readTimeLeft();
 
   await Bun.sleep(100);
 
-  const afterMs = await readTimeLeft();
+  const gainedMs = (await readTimeLeft()) - beforeMs;
+  const passedMs = performance.now() - startedAtMs;
 
-  assert.ok(afterMs - beforeMs >= 2000, 'A QA account plays 20 times as fast');
+  // at the normal rate, a slow machine could gain this much, but never more than the time that passed
+  assert.ok(gainedMs >= 2000 && gainedMs > passedMs, 'A QA account plays 20 times as fast');
   assert.ok(made !== null && typeof made === 'object' && 'avatar' in made);
 
   const avatar = made.avatar;

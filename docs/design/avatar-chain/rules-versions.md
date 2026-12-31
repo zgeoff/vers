@@ -360,7 +360,8 @@ the recording in every runtime below.
   download one more small file, and nothing else happens.
 - **A version made in the second that a dead disk loses is gone.** Whoever released or published it
   sees that the live number went back, and does it again. A fight played under the lost number
-  waits, or is held if another version took that number, and an agent is told.
+  waits. When another version took that number, that version pays for the fight if it plays the same
+  there. Otherwise the fight is held, and an agent is told.
 
 ## Builder decides
 
