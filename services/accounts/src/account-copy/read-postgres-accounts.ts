@@ -2,7 +2,7 @@ import { createDB } from '@vers/db';
 import type { CopiedAccounts } from './types';
 
 export async function readPostgresAccounts(databaseURL: string): Promise<CopiedAccounts> {
-  const db = createDB({ databaseURL, resumeDetection: false });
+  const db = createDB({ databaseURL });
 
   try {
     return await db

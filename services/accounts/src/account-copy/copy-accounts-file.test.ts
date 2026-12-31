@@ -21,7 +21,7 @@ import { seedPostgresVerification } from './test-utils/seed-postgres-verificatio
 async function setupTest() {
   const databaseURL = await createDatabaseFromTemplate();
 
-  const db = createDB({ databaseURL, resumeDetection: false });
+  const db = createDB({ databaseURL });
 
   onTestFinished(() => db.destroy());
 
