@@ -1,12 +1,11 @@
-import { onTestFinished } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from '@playwright/test';
 import type { BrowserContext } from '@playwright/test';
 import { makePlayPage } from '@vers/web/play-page';
 import { startSuiteWorld } from '../start-suite-world';
-import { writePlayPage } from './write-play-page';
+import { writePlayPages } from './write-play-pages';
 
 const types = { chromium, firefox, webkit };
 const name = process.env['DEVICE_HOST']?.split('-')[0] ?? 'chromium';
@@ -16,17 +15,20 @@ if (!type) {
   throw new Error(`No such browser: ${name}`);
 }
 
-const folder = mkdtempSync(join(tmpdir(), 'vers-play-page-'));
+const readyFolder = process.env['PLAY_PAGES'];
+const folder = readyFolder ?? mkdtempSync(join(tmpdir(), 'vers-play-pages-'));
 
 // built and launched as the file loads, so no test's time counts it
-await writePlayPage(folder);
+if (readyFolder === undefined) {
+  await writePlayPages(folder);
+}
 
 // without a graphics card, Firefox draws in 3D only on a display, which xvfb-run gives it
 const browser = await type.launch({ headless: name !== 'firefox' });
 
 // The page that players get, on the real services, in a browser that is signed in to the site.
 export async function startPlayPage() {
-  let site = makeSite(folder, 'on');
+  let site = makeSite(join(folder, 'own'), 'on');
   let isOnline = true;
 
   const world = await startSuiteWorld('', (request) =>
@@ -79,20 +81,11 @@ export async function startPlayPage() {
     },
 
     // the site gives another build of the page from now on
-    installNewer: async () => {
-      const newer = mkdtempSync(join(tmpdir(), 'vers-play-newer-'));
-
-      onTestFinished(() => {
-        rmSync(newer, { recursive: true, force: true });
-      });
-
-      // it goes into the page's script, whose name then changes
-      await writePlayPage(newer, { VITE_SENTRY_DSN: 'https://key@errors.test/1' });
-
-      site = makeSite(newer, 'on');
+    installNewer: () => {
+      site = makeSite(join(folder, 'newer'), 'on');
     },
     removeCopies: () => {
-      site = makeSite(folder, 'off');
+      site = makeSite(join(folder, 'own'), 'off');
     },
     stop: async () => {
       for (const context of contexts) {

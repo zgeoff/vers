@@ -1,13 +1,21 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { writePlayPages } from './play-page/write-play-pages';
+
 // Runs the suite in each browser, with one worker for all pages and with one for each page, and then
 // the game's own page. The browsers run side by side, and the runs of one browser in turn.
 const LIMIT_MS = 30_000;
 
 // a page draws its map in software on a host with no graphics card
 const PAGE_LIMIT_MS = 60_000;
+const pages = mkdtempSync(join(tmpdir(), 'vers-play-pages-'));
+
+await writePlayPages(pages);
 
 async function runHost(host: string, files: ReadonlyArray<string>, limitMs: number) {
   const child = Bun.spawn(['bun', 'test', '--timeout', String(limitMs), ...files], {
-    env: { ...process.env, DEVICE_HOST: host },
+    env: { ...process.env, DEVICE_HOST: host, PLAY_PAGES: pages },
     stdout: 'ignore',
     stderr: 'pipe',
   });
@@ -34,6 +42,8 @@ async function runBrowser(name: string) {
 const names = process.argv.length > 2 ? process.argv.slice(2) : ['chromium', 'firefox', 'webkit'];
 
 const failed = await Promise.all(names.map((name) => runBrowser(name)));
+
+rmSync(pages, { recursive: true, force: true });
 
 if (failed.flat().length > 0) {
   console.error(`The suite failed in ${failed.flat().join(', ')}`);

@@ -72,7 +72,9 @@ test('it opens a newer version once the player asks, and the fight goes on', asy
 
   await ctx.startFight();
   await ctx.waitUntilSaved();
-  await ctx.installNewer();
+
+  ctx.installNewer();
+
   await ctx.waitForNewer();
 
   // the newer version is on the device already, so the button needs no connection
@@ -96,7 +98,9 @@ test('it plays on in a newer version that opens for the first time with no conne
   await ctx.startFight();
   await ctx.page.getByText('Content 1').waitFor();
   await ctx.waitUntilSaved();
-  await ctx.installNewer();
+
+  ctx.installNewer();
+
   await ctx.waitForNewer();
 
   const content = buildGoldContent();

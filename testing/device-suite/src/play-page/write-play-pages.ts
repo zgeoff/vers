@@ -1,11 +1,17 @@
 import { join } from 'node:path';
 
+// Builds two versions of the game's page as the web image does, into the folder's `own` and `newer`.
+// It needs the generated styles. Vite refuses a build while another one runs, so they take turns.
+export async function writePlayPages(folder: string): Promise<void> {
+  await writePage(join(folder, 'own/play'), {});
+
+  // it goes into the page's script, whose name then changes
+  await writePage(join(folder, 'newer/play'), { VITE_SENTRY_DSN: 'https://key@errors.test/1' });
+}
+
 type Settings = Readonly<Record<string, string>>;
 
-// Builds the game's page as the web image does, into the folder. It needs the generated styles.
-export async function writePlayPage(folder: string, settings: Settings = {}): Promise<void> {
-  const outDir = join(folder, 'play');
-
+async function writePage(outDir: string, settings: Settings) {
   await runBuild('play.vite.config.ts', outDir, settings);
 
   // it lists the files that the first one wrote
