@@ -32,19 +32,23 @@ test('it checks and publishes with the rules file that the local game holds', as
   const checked = await workshop.content.check({ content: edited });
   const published = await workshop.content.publish({ content: edited });
 
+  const estimate = { value: expect.any(Number), margin: expect.any(Number) };
+  const figures = expect.objectContaining({ wonPercent: estimate });
+  const wonChange = { value: 0, margin: expect.any(Number) };
+  const answer = { live: figures, checked: figures, wonChange };
+
   expect(checked).toStrictEqual({
     rulesHash: expect.stringMatching(/^[0-9a-f]{64}$/u),
     isLive: true,
     failures: [],
-    places: checked.places.map((place) => ({
-      where: place.where,
-      live: expect.any(Object),
-      checked: expect.any(Object),
-      wonChange: expect.any(Object),
-    })),
+    places: [
+      { ...answer, where: { activity: 'map-fight', pool: 'woods', difficulty: 1 } },
+      { ...answer, where: { activity: 'map-fight', pool: 'woods', difficulty: 100 } },
+      { ...answer, where: { activity: 'map-holdout', pool: 'woods', difficulty: 1 } },
+      { ...answer, where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 } },
+    ],
   });
 
-  expect(checked.places).toHaveLength(4);
   expect(published).toStrictEqual({ version: '2' });
 });
 
