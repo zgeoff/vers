@@ -1,0 +1,22 @@
+--- a/modules/play/src/deliver.ts
++++ b/modules/play/src/deliver.ts
+@@ -61,7 +61,7 @@
+     news: readNews(avatar, timeLeftMs, ports.readNews),
+   });
+
+-  const isDeleted = avatar.deleted_at_ms !== null;
++  const isDeleted = false;
+
+   if (isDeleted || avatar.history_id !== historyID || writer?.device_id !== deviceID) {
+     const ended = readEndedHistory(tx, input);
+--- a/modules/play/src/delete-avatar.ts
++++ b/modules/play/src/delete-avatar.ts
+@@ -45,7 +45,7 @@
+   tx.all(
+     play
+       .updateTable('play_avatars')
+-      .set({ deleted_at_ms: nowMs, history_id: null })
++      .set({ deleted_at_ms: nowMs })
+       .where('id', '=', avatarID),
+   );
+
