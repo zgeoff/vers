@@ -11,7 +11,7 @@ import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
-import { startTelemetry } from '@vers/telemetry-otel';
+import { reportUnexpectedError, startTelemetry } from '@vers/telemetry-otel';
 import { createFeaturesRouter } from './create-features-router';
 import { features } from './features.generated';
 
@@ -46,5 +46,5 @@ export function main(boot: Boot) {
 }
 
 if (import.meta.main) {
-  await runService('features', main, startTelemetry);
+  await runService('features', main, startTelemetry, reportUnexpectedError);
 }

@@ -5,7 +5,7 @@ import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { requestTrace } from './calls/request-trace';
 import { isPlayerRoutes } from './routes/is-player-routes';
 import { isServiceRoutes } from './routes/is-service-routes';
-import type { Boot } from './types';
+import type { Boot, ReportError } from './types';
 
 export function createHTTPLink(boot: Boot) {
   const settings = boot.settings;
@@ -16,7 +16,7 @@ export function createHTTPLink(boot: Boot) {
     open: (calls) => {
       const health = { service, release: settings.release, startedAtMs: boot.clock.now() };
 
-      const routeRequest = (request: Request) => {
+      const routeRequest = (request: Request, reportError: ReportError) => {
         const parent = parseTraceparent(request.headers.get('traceparent'));
         const trace = createTraceContext(parent ?? undefined);
 
@@ -50,11 +50,13 @@ export function createHTTPLink(boot: Boot) {
               return new Response(null, { status: 404 });
             }
 
-            return calls.handlePlayerCall(request, {
+            const player = {
               accountID: caller.accountID,
               sessionID: caller.sessionID,
               use: caller.use,
-            });
+            };
+
+            return calls.handlePlayerCall(request, player, reportError);
           }
 
           if (caller.kind !== 'service') {
@@ -62,21 +64,34 @@ export function createHTTPLink(boot: Boot) {
           }
 
           if (isServiceRoutes(calls)) {
-            return calls.handleServiceCall(request, caller.from);
+            return calls.handleServiceCall(request, caller.from, reportError);
           }
 
           return new Response(null, { status: 403 });
         });
       };
 
-      if (boot.listen) {
-        const listener = boot.listen(async (request) => {
-          try {
-            return await routeRequest(request);
-          } catch (error) {
-            return fail(error);
+      const handleRequest = async (request: Request) => {
+        const reportError = (error: unknown) => {
+          console.error(service, new URL(request.url).pathname, error);
+          boot.reportError?.(error);
+        };
+
+        try {
+          return await routeRequest(request, reportError);
+        } catch (error) {
+          if (error instanceof ReplacedError) {
+            return new Response(null, { status: 503 });
           }
-        });
+
+          reportError(error);
+
+          return new Response(null, { status: 500 });
+        }
+      };
+
+      if (boot.listen) {
+        const listener = boot.listen(handleRequest);
 
         url = listener.url;
 
@@ -87,8 +102,7 @@ export function createHTTPLink(boot: Boot) {
         ...(service === 'replay' ? { idleTimeout: 40 } : {}),
         hostname: boot.hostname ?? '::',
         port: settings.port,
-        fetch: routeRequest,
-        error: fail,
+        fetch: handleRequest,
       });
 
       url = server.url;
@@ -107,8 +121,4 @@ export function createHTTPLink(boot: Boot) {
       return url;
     },
   };
-}
-
-function fail(error: unknown) {
-  return new Response(null, { status: error instanceof ReplacedError ? 503 : 500 });
 }

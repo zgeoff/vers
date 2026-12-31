@@ -1,0 +1,13 @@
+{
+  "optional": ["FIGHTS_AT_ONCE", "GIT_SHA", "THREADS"],
+  "required": [
+    "COPIES_URL",
+    "FILE",
+    "GAME_URL",
+    "LITESTREAM_ACCESS_KEY_ID",
+    "LITESTREAM_SECRET_ACCESS_KEY",
+    "PORT",
+    "PUBLIC_KEYS",
+    "SIGNING_KEY"
+  ]
+}

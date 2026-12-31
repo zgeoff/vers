@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
+import { isCoreService } from '../env/build-core-env-contract';
 import { collectComposeEnvKeys } from '../env/collect-compose-env-keys';
 import { findEnvGaps } from '../env/find-env-gaps';
 import { loadEnvContract } from '../env/load-env-contract';
@@ -47,7 +48,8 @@ for (const leaf of serviceEntries
   .map((entry) => entry.name)) {
   const contract = await loadEnvContract(join('services', leaf, 'env-contract.generated.json'));
 
-  if (contract === null) {
+  // the new game's services run in no compose stack: a test starts them with keys of its own
+  if (contract === null || isCoreService(leaf)) {
     continue;
   }
 

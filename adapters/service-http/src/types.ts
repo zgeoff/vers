@@ -25,8 +25,11 @@ export interface Boot {
   readonly startWatchdog?: () => () => void;
   readonly hostname?: string;
   readonly beginStep?: (stage: 'file' | 'loops' | 'link') => void;
+  readonly reportError?: ReportError | undefined;
   readonly settings: Settings;
 }
+
+export type ReportError = (error: unknown) => void;
 
 export type StartTelemetry = (
   service: Settings['service'],

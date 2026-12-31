@@ -1,5 +1,5 @@
-import { isAbsolute } from 'node:path';
 import { z } from 'zod';
+import { serverFileShape } from './server-file-shape';
 
 type Command =
   | { readonly kind: 'restore'; readonly at: string | null }
@@ -9,12 +9,7 @@ type ServerFileSettings =
   | { readonly kind: 'refused'; readonly field: string; readonly message: string }
   | { readonly kind: 'settings'; readonly path: string; readonly command: Command };
 
-const schema = z.object({
-  FILE: z.string().refine(isAbsolute, 'is not an absolute path'),
-  COPIES_URL: z.url({ protocol: /^s3$/u, error: 'is not an s3:// URL' }),
-  LITESTREAM_ACCESS_KEY_ID: z.string().min(1),
-  LITESTREAM_SECRET_ACCESS_KEY: z.string().min(1),
-});
+const schema = z.object(serverFileShape);
 
 export function readServerFileSettings(
   words: ReadonlyArray<string>,

@@ -15,7 +15,7 @@ import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
-import { startTelemetry } from '@vers/telemetry-otel';
+import { reportUnexpectedError, startTelemetry } from '@vers/telemetry-otel';
 import { image } from '../tmp/image';
 import { serviceCallers } from './constants';
 import { createConsentVerifier } from './create-consent-verifier';
@@ -93,5 +93,5 @@ function secureRandom(byteCount: number): Uint8Array {
 }
 
 if (import.meta.main) {
-  await runService('game', main, startTelemetry);
+  await runService('game', main, startTelemetry, reportUnexpectedError);
 }

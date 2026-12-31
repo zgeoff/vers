@@ -1,10 +1,11 @@
 import { readSettings } from './settings/read-settings';
-import type { Boot, Listening, Settings, StartTelemetry } from './types';
+import type { Boot, Listening, ReportError, Settings, StartTelemetry } from './types';
 
 export async function runService(
   service: Settings['service'],
   start: (boot: Boot) => Promise<Listening>,
   startTelemetry: StartTelemetry,
+  reportError?: ReportError,
 ) {
   const result = readSettings(service, process.env);
 
@@ -48,6 +49,7 @@ export async function runService(
       beginStep: (name) => {
         step = name;
       },
+      reportError,
     });
 
     cleanup.push(running.stop);
@@ -66,6 +68,7 @@ export async function runService(
     await stop(0);
   } catch (error) {
     console.error(service, step, error);
+    reportError?.(error);
 
     await stop(1);
   }

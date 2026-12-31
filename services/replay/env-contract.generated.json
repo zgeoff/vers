@@ -1,0 +1,4 @@
+{
+  "optional": ["FIGHTS_AT_ONCE", "FILE", "GIT_SHA", "THREADS"],
+  "required": ["PORT", "PUBLIC_KEYS"]
+}
