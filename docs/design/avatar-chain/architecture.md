@@ -73,7 +73,8 @@ A call can go unanswered in any app, and the screen then says so and tries again
 
 ## The folders
 
-The repo has six flat folders. Give a piece of code its own module only when one of these holds:
+The repo keeps its packages in six flat folders. Give a piece of code its own module only when one
+of these holds:
 
 - more than one thing runs it;
 - it's a feature that the owner would want to rip out;
@@ -91,18 +92,33 @@ modules/    game-client  device
             feature  shop  quests  crafting  trading  guild
 adapters/   sqlite-bun  sqlite-browser  device-browser  device-desktop
             service-http  device-http  game-http  replay-http  keys-http
-            accounts-http  drafts-disk  mail-resend  telemetry-otel
-            file-copies-litestream
+            accounts-http  link-worker  drafts-disk  mail-resend
+            telemetry-otel  file-copies-litestream
 libs/       device-contract  game-contract  ledger-contract  replay-contract
             keys-contract  accounts-contract  feature-contract  shop-contract
-            workshop-contract  contract-base
+            workshop-contract  chain-contract  contract-base
             design-system  panda-preset  styled-system
             caller  canonical-json  report  trace
-testing/    core-simulator  service-harness  ledger-checks  rules-file  sqlite-test
-            test-signer  qa-account  load-harness  mock-services
+testing/    core-simulator  play-simulator  foundation  ledger-checks  rules-file
+            sqlite-test  device-browser-test  contract-snapshot  test-signer
+            qa-account  load-harness  mock-services  service-test-utils
             client-test-utils  test-utils
 infra/  scripts/  docs/  patches/  preview/
 ```
+
+The later steps of [the build plan](https://github.com/zgeoff/vers/issues/1921) add the packages
+that the repo doesn't have yet. Here is what the packages with the least obvious names are for.
+
+| Package                       | What it's for                                                      |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `adapters/link-worker`        | Carries calls between the page and the workers, over message ports |
+| `libs/chain-contract`         | The schemas of a chain's entries, steps and content                |
+| `testing/foundation`          | Starts the real services together, and runs `bun run walls`        |
+| `testing/core-simulator`      | Plays the new game in one process, with failures between saves     |
+| `testing/play-simulator`      | Plays the original game at random, until the switch deletes it     |
+| `testing/device-browser-test` | Runs the device's store in real browsers                           |
+| `testing/contract-snapshot`   | Writes the snapshot that each contract commits                     |
+| `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database    |
 
 Each feature after the shop adds a contract lib of its own. `fight` stays out of `rules` so that an
 effect can use it and still be ripped out.

@@ -27,6 +27,26 @@ bun run dev:app-web
 
 `bun run stack stop` tears the backend down.
 
+## Try a fight
+
+The workshop plays fights from the command line, on the game's own rules. Run `bun install` first.
+You don't need the backend. Watch one fight against the woods pool, hit by hit:
+
+```sh
+bun workshop fight explain --content-file modules/workshop/woods.json --pool woods \
+  --difficulty 1 --build '{"level":1}' --fight 0 --human
+```
+
+Compare level 1 with level 2 against the same pool, over 1,000 fights each:
+
+```sh
+bun workshop fight compare --content-file modules/workshop/woods.json --pool woods \
+  --difficulty 1 --build '{"level":1}' --second-build '{"level":2}' --human
+```
+
+To try other enemies, copy `woods.json`, edit the copy, and give it to `compare` as
+`--second-content-file`. Run `bun workshop fight --help` for the other commands.
+
 ## Features
 
 - **[Same seed, same world](./docs/architecture/game/game-simulation.md):** every roll comes from a
