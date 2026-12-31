@@ -10,7 +10,7 @@ import { createReports } from './create-reports';
 import { wipeAvatars } from './wipe-avatars';
 import { wipeForGear } from './wipe-for-gear';
 
-export { migrateContent } from './migrate-content';
+export { addGearContent } from './add-gear-content';
 
 export const gameShape = {
   name: 'game.db',

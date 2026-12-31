@@ -196,7 +196,7 @@
       "ToolCalls",
       "WaitReason"
     ],
-    "@vers/play/tables": ["gameShape", "migrateContent"],
+    "@vers/play/tables": ["addGearContent", "gameShape"],
     "@vers/feature": [
       "AvatarRows",
       "CallingAvatar",

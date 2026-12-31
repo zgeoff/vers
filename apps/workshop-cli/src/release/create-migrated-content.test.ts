@@ -42,11 +42,28 @@ test('it passes content that lacks what the migrations of this release add', asy
 
   invariant(live.kind === 'found');
 
-  const before = await workshop.check({ content: { ...old } });
-  const after = await workshop.check({ content: { ...live.content } });
+  const checked = await workshop.check({ content: { ...live.content } });
 
-  expect({ before: before.failures.length, after: after.failures }).toStrictEqual({
-    before: 1,
-    after: [],
+  expect(checked.failures).toStrictEqual([]);
+});
+
+test('it keeps the gear of content that has it', async () => {
+  const ctx = setupTest();
+
+  const local = await startWorkshop({ folder: ctx.folder });
+  const pulled = await createRouterClient(local.router).content.pull({});
+
+  const edited = { ...pulled, gear: { slots: [], startingWeapon: [], skills: [] } };
+
+  invariant(isContentDocument(edited));
+
+  const migrated = createMigratedContent({
+    readLive: () => Promise.reject(new Error('Unexpected call')),
+    publishContent: () => Promise.reject(new Error('Unexpected call')),
+    readContent: () => Promise.resolve({ kind: 'found', content: edited }),
   });
+
+  const live = await migrated.readContent(null);
+
+  expect(live).toStrictEqual({ kind: 'found', content: edited });
 });

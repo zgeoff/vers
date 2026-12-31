@@ -1,6 +1,6 @@
 import type { Migration } from '@vers/sqlite';
 import invariant from 'tiny-invariant';
-import { migrateContent } from './migrate-content';
+import { addGearContent } from './add-gear-content';
 import { wipePlay } from './wipe-play';
 
 export const wipeForGear: Migration = {
@@ -30,7 +30,7 @@ export const wipeForGear: Migration = {
 
     all('INSERT INTO play_contents VALUES (?, ?)', [
       contentVersion,
-      JSON.stringify({ ...migrateContent(document), contentVersion }),
+      JSON.stringify({ ...addGearContent(document), contentVersion }),
     ]);
 
     // the next version is made from the newest one's content

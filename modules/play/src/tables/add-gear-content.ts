@@ -11,8 +11,6 @@ const gear = {
   ],
 };
 
-// The published content as the migrations of this release leave it. A release checks the live
-// content before any of them has run.
-export function migrateContent<Document extends object>(document: Document) {
-  return { gear, ...document };
+export function addGearContent<Document extends object>(document: Document) {
+  return 'gear' in document ? document : { ...document, gear };
 }
