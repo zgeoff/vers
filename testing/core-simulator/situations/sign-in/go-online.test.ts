@@ -335,6 +335,46 @@ test('it stops at the second avatar when the first one starts a sign-in that get
   );
 });
 
+test('it sends no delivery that was already waiting when the game asks for a sign-in', async () => {
+  const delivered: Array<string> = [];
+  const gate = Promise.withResolvers<void>();
+  let isUnknown = false;
+
+  await withDevice(
+    {
+      takeDevice: (_input, send) => (isUnknown ? Promise.resolve({ kind: 'no-answer' }) : send()),
+      async deliver(input, send) {
+        const answer = await send();
+
+        delivered.push(input.avatarID);
+
+        if (!isUnknown || answer.kind !== 'answered') {
+          return answer;
+        }
+
+        await gate.promise;
+
+        return {
+          kind: 'answered',
+          value: { ...answer.value, outcome: { kind: 'history-unknown' } },
+        };
+      },
+    },
+    async (_world, device) => {
+      delivered.length = 0;
+      isUnknown = true;
+
+      const asked = [device.askForNews(), device.askForNews()];
+
+      gate.resolve();
+
+      await Promise.all(asked);
+
+      expect(delivered).toHaveLength(1);
+    },
+  );
+});
+
 test('it asks for a sign-in when the session is over, and keeps all its play', async () => {
   let isOver = false;
 

@@ -1,4 +1,5 @@
 import { createDeviceWriter } from './create-device-writer';
+import { deliverDue } from './delivery/deliver-due';
 import { queueRequest } from './delivery/queue-request';
 import { readAnswer } from './delivery/read-answer';
 import { sendAll } from './delivery/send-all';
@@ -227,21 +228,7 @@ export function createDevice(ports: PlayPorts): Device {
   };
 
   const send = async (run: Run, avatarID: string, refresh = true) => {
-    const result = await queueRequest(run, () => {
-      if (run.isSignInDue) {
-        return Promise.resolve('no-answer' as const);
-      }
-
-      return run.writer.send(avatarID, async (input) => {
-        const reply = await ports.game.deliver(input);
-
-        if (current(run) && reply.kind === 'app-outdated') {
-          ports.app.requestUpdate();
-        }
-
-        return readAnswer(run, reply);
-      });
-    });
+    const result = await deliverDue(ports, run, avatarID);
 
     if (current(run) && result === 'history-unknown') {
       const joined = await signIn.signInAgain(run);

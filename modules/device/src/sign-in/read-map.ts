@@ -1,4 +1,8 @@
+import type { PlayerCalls } from '@vers/play/contract';
+import { readAnswer } from '../delivery/read-answer';
 import type { PlayPorts, Run } from '../types';
+
+type RecordsPage = Awaited<ReturnType<PlayerCalls['readRecords']>>;
 
 export async function readMap(
   ports: PlayPorts,
@@ -11,19 +15,16 @@ export async function readMap(
   let afterID: string | null = null;
 
   do {
-    const result: Awaited<ReturnType<PlayPorts['game']['readRecords']>> =
-      await ports.game.readRecords({ avatarID, lastStoredID, afterID });
+    const page: RecordsPage | null = await readAnswer(
+      run,
+      ports.game.readRecords({ avatarID, lastStoredID, afterID }),
+    );
 
-    if (
-      result.kind !== 'answered' ||
-      result.value.kind === 'moved' ||
-      run.signal.aborted ||
-      !run.writer.current()
-    ) {
+    if (!page || page.kind === 'moved' || run.signal.aborted || !run.writer.current()) {
       return null;
     }
 
-    for (const record of result.value.records) {
+    for (const record of page.records) {
       records.push({ key: { ...record.key }, value: record.value });
 
       const value = record.value;
@@ -39,7 +40,7 @@ export async function readMap(
       }
     }
 
-    afterID = result.value.nextID;
+    afterID = page.nextID;
   } while (afterID !== null);
 
   return { records, clears };
