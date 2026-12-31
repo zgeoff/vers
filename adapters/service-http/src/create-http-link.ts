@@ -2,7 +2,6 @@ import { verifyCaller } from '@vers/caller';
 import type { Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
-import { z } from 'zod';
 import { requestTrace } from './calls/request-trace';
 import { isPlayerRoutes } from './routes/is-player-routes';
 import { isServiceRoutes } from './routes/is-service-routes';
@@ -65,11 +64,7 @@ export function createHTTPLink(boot: Boot) {
             return calls.handleServiceCall(request, caller.from);
           }
 
-          return service === 'accounts' &&
-            caller.from === 'game' &&
-            path === '/services/readSession'
-            ? readSession(calls, request)
-            : new Response(null, { status: 403 });
+          return new Response(null, { status: 403 });
         });
       };
 
@@ -111,37 +106,6 @@ export function createHTTPLink(boot: Boot) {
       return url;
     },
   };
-}
-
-async function readSession(calls: unknown, request: Request) {
-  let body: unknown;
-
-  try {
-    body = await request.json();
-  } catch {
-    return new Response(null, { status: 400 });
-  }
-
-  const args = z.tuple([z.string().min(1)]).safeParse(body);
-
-  if (!args.success) {
-    return new Response(null, { status: 400 });
-  }
-
-  const session = z.strictObject({ kind: z.enum(['live', 'ended', 'unknown']) });
-  const handler = z.function({ input: [z.string()], output: z.promise(session) });
-
-  const handlers = z
-    .object({
-      services: z.object({
-        readSession: handler,
-      }),
-    })
-    .parse(calls);
-
-  const answer = await handlers.services.readSession(...args.data);
-
-  return Response.json(answer);
 }
 
 function fail(error: unknown) {

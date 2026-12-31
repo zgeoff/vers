@@ -8,10 +8,12 @@
     "./test-utils": "./src/test-utils/index.ts"
   },
   "scripts": {
+    "snapshot": "bun ../../testing/contract-snapshot/src/bin/write-snapshot.ts && oxfmt contract.json",
     "test": "bun test --randomize"
   },
   "dependencies": {
     "@faker-js/faker": "catalog:",
+    "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
     "@vers/contract-base": "workspace:*",
     "zod": "catalog:"
@@ -20,6 +22,7 @@
     "@orpc/zod": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/contract-snapshot": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"

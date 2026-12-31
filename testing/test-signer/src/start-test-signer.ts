@@ -1,3 +1,5 @@
+import { implement } from '@orpc/server';
+import { servicesContract } from '@vers/accounts-contract';
 import { openLink, signPlayerToken } from '@vers/caller';
 import type { Clock, Unknown } from '@vers/caller';
 import { stringifyCanonical } from '@vers/canonical-json';
@@ -5,7 +7,7 @@ import type { Json } from '@vers/canonical-json';
 import type { AvatarID, Consent } from '@vers/ledger-contract';
 import type { CallsToGame } from '@vers/play/contract';
 import type { Boot } from '@vers/service-http';
-import { startListener } from '@vers/service-http';
+import { createServiceRoutes, startListener } from '@vers/service-http';
 import { exportSPKI, generateKeyPair } from 'jose';
 
 interface Options {
@@ -115,8 +117,14 @@ export async function startTestSigner(options: Options) {
     return { kind: 'signed', consent: { by, untilMs, signature } };
   };
 
-  const readSession = (sessionID: string) =>
-    Promise.resolve({ kind: sessions.has(sessionID) ? 'live' : 'ended' });
+  const router = {
+    readSession: implement(servicesContract).readSession.handler((call) => {
+      const session = call.input;
+      const isLive = sessions.get(session.sessionID) === session.accountID;
+
+      return { kind: isLive ? ('live' as const) : ('ended' as const) };
+    }),
+  };
 
   const running = await startListener(
     {
@@ -145,7 +153,7 @@ export async function startTestSigner(options: Options) {
         },
       },
     },
-    (link) => openLink(link, { services: { readSession } }),
+    (link) => openLink(link, createServiceRoutes(router, { readSession: ['game'] })),
   );
 
   let stopped: Promise<void> | undefined;

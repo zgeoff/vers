@@ -1,5 +1,6 @@
 export type { AccountsContract } from './accounts-contract';
 export { accountsContract } from './accounts-contract';
+export { contract } from './contract';
 export type { EmailContract } from './email/email-contract';
 export { emailContract } from './email/email-contract';
 export type { EmailJobOutput } from './email/email-job-output-schema';
@@ -21,6 +22,7 @@ export { PendingTransactionDataSchema } from './session/pending-transaction-data
 export { ROTATION_GRACE_DURATION } from './session/rotation-grace-duration';
 export type { SecureAction } from './session/secure-action-schema';
 export { SecureActionSchema } from './session/secure-action-schema';
+export { servicesContract } from './services/services-contract';
 export type { SessionContract } from './session/session-contract';
 export { sessionContract } from './session/session-contract';
 export type { SessionData } from './session/session-data-schema';

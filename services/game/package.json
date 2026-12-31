@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@orpc/server": "catalog:",
+    "@vers/accounts-http": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
     "@vers/game-contract": "workspace:*",
     "@vers/keys-http": "workspace:*",

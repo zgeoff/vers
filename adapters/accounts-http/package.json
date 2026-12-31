@@ -1,0 +1,26 @@
+{
+  "name": "@vers/accounts-http",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@vers/accounts-contract": "workspace:*",
+    "@vers/caller": "workspace:*",
+    "@vers/play": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "jose": "catalog:",
+    "typescript": "catalog:"
+  }
+}

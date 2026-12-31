@@ -50,8 +50,8 @@ function setupTest() {
     },
   };
 
-  const router = createPlayersRouter(game, (sessionID) => {
-    events.push(['readSession', sessionID]);
+  const router = createPlayersRouter(game, (session) => {
+    events.push(['readSession', session]);
 
     return Promise.resolve(sessions.shift() ?? { kind: 'unknown' });
   });
@@ -100,7 +100,12 @@ test.each([
   const reply = await ctx.send(row.name, row.input);
 
   expect(reply.status).toBe(200);
-  expect(ctx.events).toStrictEqual(['readSignInNumber', ['readSession', 'first'], [row.name, 7]]);
+
+  expect(ctx.events).toStrictEqual([
+    'readSignInNumber',
+    ['readSession', { accountID: 'ada', sessionID: 'first' }],
+    [row.name, 7],
+  ]);
 });
 
 test('it deletes an avatar for the caller of a live session', async () => {
@@ -113,7 +118,7 @@ test('it deletes an avatar for the caller of a live session', async () => {
   await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'deleted' } });
 
   expect(ctx.events).toStrictEqual([
-    ['readSession', 'first'],
+    ['readSession', { accountID: 'ada', sessionID: 'first' }],
     ['deleteAvatar', { accountID: 'ada', sessionID: 'first' }],
   ]);
 });
