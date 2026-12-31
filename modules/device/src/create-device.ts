@@ -9,6 +9,7 @@ import { syncRights } from './gear/sync-rights';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage } from './play-stage';
 import { createFrameFeed } from './play/create-frame-feed';
+import { createQueue } from './play/create-queue';
 import { isForFight } from './play/is-for-fight';
 import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
@@ -39,23 +40,8 @@ export function createDevice(ports: PlayPorts): Device {
     mustUpdate: false,
   };
 
-  let tail = Promise.resolve();
-
-  const enqueue = async <T>(task: () => Promise<T>) => {
-    const previous = tail;
-    const gate = Promise.withResolvers<void>();
-
-    tail = gate.promise;
-
-    await previous;
-
-    try {
-      return await task();
-    } finally {
-      gate.resolve();
-    }
-  };
-
+  const queue = createQueue();
+  const enqueue = queue.enqueue;
   const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
 
   const tell = (change: Partial<DeviceStatus>) => {
@@ -497,7 +483,7 @@ export function createDevice(ports: PlayPorts): Device {
 
         active = undefined;
 
-        await tail;
+        await queue.settle();
 
         status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
       }
