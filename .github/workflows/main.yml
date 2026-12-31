@@ -350,10 +350,15 @@ jobs:
       # image config or cache holds it. A build without it skips the source maps. No registry cache
       # is exported: a cache with every layer would hold the build's intermediate stages in a
       # package of its own.
+      # ghcr.io can reject the manifest with "blob unknown to registry" moments after it accepted
+      # every layer, and pushing the same build again gets past it. The retry builds from the
+      # builder's local cache, so it only pushes again.
       - name: Build ${{ matrix.app }}
+        id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         timeout-minutes: 15
-        with:
+        continue-on-error: true
+        with: &build-inputs
           context: .
           file: ${{ matrix.file }}
           target: ${{ matrix.target }}
@@ -368,6 +373,12 @@ jobs:
             ${{ matrix.is-web && format('VITE_SENTRY_DSN={0}', vars.VITE_SENTRY_DSN) }}
           secrets: |
             ${{ matrix.is-web && format('SENTRY_AUTH_TOKEN={0}', secrets.SENTRY_AUTH_TOKEN) }}
+
+      - name: Retry build ${{ matrix.app }}
+        if: ${{ steps.build.outcome != 'success' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        timeout-minutes: 15
+        with: *build-inputs
 
   # chex-allow release-shape: images-check builds without pushing on a schedule or dispatch run
   images-check:
