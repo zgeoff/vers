@@ -91,7 +91,7 @@ test('it fails under the timeout reason once the second attempt runs out of time
   ]);
 });
 
-test('it gives a non-retryable call one attempt of 10s', async () => {
+test('it gives a non-retryable call one attempt of 20s', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
   const clock = new SimulatedClock();
@@ -107,7 +107,7 @@ test('it gives a non-retryable call one attempt of 10s', async () => {
     expect(sendAttempt).toHaveBeenCalledOnce();
   });
 
-  clock.increment(9999);
+  clock.increment(19_999);
 
   const [first] = sendAttempt.mock.calls;
 

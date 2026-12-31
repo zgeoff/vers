@@ -3,7 +3,7 @@ import * as z from 'zod';
 // an avatar's xp is a 4-byte integer column, and the threshold of level 1000 still fits it
 const QA_ACCOUNT_MAX_LEVEL = 1000;
 
-// the service simulates every seeded run inside one request, which the edge bounds at 24s
+// the service simulates every seeded run inside one request, which the edge bounds at 20s
 const QA_ACCOUNT_MAX_RUNS = 20;
 
 export const CreateQAAccountInputSchema = z

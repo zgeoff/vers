@@ -335,7 +335,7 @@ test('it answers a hung mutation with a 503 after one attempt', async () => {
       expect(resolver).toHaveBeenCalledOnce();
     });
 
-    clock.increment(10_000);
+    clock.increment(20_000);
 
     return pending;
   });
