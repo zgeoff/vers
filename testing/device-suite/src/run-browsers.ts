@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { formatRunOutput } from './format-run-output';
 import { writePlayPages } from './play-page/write-play-pages';
 
 // Runs the suite in each browser, with one worker for all pages and with one for each page, and then
@@ -16,14 +17,14 @@ await writePlayPages(pages);
 
 async function runHost(host: string, files: ReadonlyArray<string>, limitMs: number) {
   const child = Bun.spawn(['bun', 'test', '--timeout', String(limitMs), ...files], {
-    env: { ...process.env, DEVICE_HOST: host, PLAY_PAGES: pages },
+    env: { ...process.env, DEVICE_HOST: host, PLAY_PAGES: pages, DEBUG: 'pw:api' },
     stdout: 'ignore',
     stderr: 'pipe',
   });
 
   const [output, exitCode] = await Promise.all([new Response(child.stderr).text(), child.exited]);
 
-  console.log(`\n${host}\n${output}`);
+  console.log(`\n${host}\n${formatRunOutput(output)}`);
 
   return exitCode === 0 ? [] : [host];
 }
