@@ -56,7 +56,7 @@ export function createPlayersRouter(
       throw new ORPCError('SERVICE_UNAVAILABLE');
     }
 
-    return check;
+    return { ...check, isQA: session.isQA };
   };
 
   return {

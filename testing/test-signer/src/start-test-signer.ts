@@ -48,6 +48,7 @@ export async function startTestSigner(options: Options) {
     sessions.delete(sessionID);
   };
 
+  // an account whose ID starts with qa- is a QA one
   const startSession = (accountID: string = crypto.randomUUID()) => {
     for (const [id, owner] of sessions) {
       if (owner === accountID) {
@@ -95,7 +96,9 @@ export async function startTestSigner(options: Options) {
       const session = call.input;
       const isLive = sessions.get(session.sessionID) === session.accountID;
 
-      return { kind: isLive ? ('live' as const) : ('ended' as const) };
+      return isLive
+        ? { kind: 'live' as const, isQA: session.accountID.startsWith('qa-') }
+        : { kind: 'ended' as const };
     }),
   };
 

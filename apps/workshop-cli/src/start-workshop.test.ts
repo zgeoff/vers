@@ -21,7 +21,7 @@ function setupTest() {
   return { start };
 }
 
-test('it checks and publishes with the rules file that the local game holds', async () => {
+test('it checks content with the rules file that the local game holds', async () => {
   const ctx = setupTest();
 
   const workshop = await ctx.start();
@@ -30,7 +30,6 @@ test('it checks and publishes with the rules file that the local game holds', as
   const edited = { ...pulled, drops: [] };
 
   const checked = await workshop.content.check({ content: edited });
-  const published = await workshop.content.publish({ content: edited });
 
   const estimate = { value: expect.any(Number), margin: expect.any(Number) };
   const figures = expect.objectContaining({ wonPercent: estimate });
@@ -48,8 +47,6 @@ test('it checks and publishes with the rules file that the local game holds', as
       { ...answer, where: { activity: 'map-holdout', pool: 'woods', difficulty: 100 } },
     ],
   });
-
-  expect(published).toStrictEqual({ version: '2' });
 });
 
 test('it keeps what one start published for the next start', async () => {

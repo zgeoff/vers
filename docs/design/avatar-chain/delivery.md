@@ -282,8 +282,8 @@ one it stored, one by one. It stops at the first that can't land, and keeps thos
 | The same, with everything earlier settled                                                                                                                            | `never`, `fact-lost`            |
 | The account has less time left than the entry's `playedMs`                                                                                                           | `wait`, `not-enough-time`       |
 
-[The versions design](./rules-versions.md#the-bucket-and-the-table) has the tables of versions,
-rules files and content.
+[The versions design](./rules-versions.md#the-tables) has the tables of versions, rules files and
+content.
 
 `fromID` is the first link refused. A link that a sign-out voided doesn't count as stored. A plan is
 stored when its number is higher than the stored one, whether or not the links land. A request holds
@@ -326,7 +326,8 @@ at most 500 links and 256 KiB of canonical JSON.
   the `dayLimitMs` that [the game was started with](./services.md#starting-and-stopping), and starts
   at one minute. With no limit, no entry is refused for its time. An entry's `playedMs` is taken off
   as it lands, in the transaction that checks it, so no delivery ever adds time. Steps cost nothing.
-  `takeDevice` sets the rate to 20 when one of the account's avatars is a QA one, and 1 otherwise.
+  `takeDevice` learns from `readSession` whether the account is a QA one. It sets the rate to 20 for
+  a QA account, and to 1 for any other.
 - Play that is voided gives no time back.
 
 **Room:**

@@ -84,7 +84,9 @@ interface Sessions {
   readonly readSession: (input: {
     readonly accountID: AccountID;
     readonly sessionID: string;
-  }) => Promise<Unknown | { readonly kind: 'ended' | 'live' }>;
+  }) => Promise<
+    Unknown | { readonly kind: 'ended' } | { readonly kind: 'live'; readonly isQA: boolean }
+  >;
 }
 
 // modules/feature → game. In libs/game-contract
@@ -148,7 +150,7 @@ type Caller =
   | { readonly kind: 'refused' }
   | { readonly kind: 'service'; readonly from: CallingService };
 
-// operator is an agent's CLI, and release makes a rules file live and can do nothing else
+// operator is an agent's CLI, and release checks the live content and makes a rules file live
 type CallingService = 'features' | 'game' | 'operator' | 'release' | 'web';
 
 interface PublicKeys {
@@ -164,12 +166,14 @@ interface PublicKeys {
 
 - Every call between services is safe to send again. A repeated write answers as the first did. The
   ledger's batch key does that for a payment. A repeated `createAppCode` gives another code instead,
-  because the file holds only a hash of the first, and the first swap ends both.
+  because the file holds only a hash of the first, and the first swap ends both. A repeated publish
+  or release gets `stale` and adds nothing.
 - An adapter sends each call once and never retries. The loop that asked retries, and a player's
   call passes `unknown` back, so that the device sends the same key again.
 - An adapter gives up when it can't connect, and after 2 seconds with no reply from `keys`, 5 from
   the game and 35 from the replay service. The replay service plays a fight that differs twice, and
-  gives each run 15 seconds.
+  gives each run 15 seconds. The operator and the release give the game 40 seconds, because it waits
+  for the replay service before it adds a version.
 - An adapter throws when the other service refuses its token or its input. That is a bug or a wrong
   setting, so an agent hears of it.
 - The replay service loads a rules file only when its bytes match its hash, and keeps it for the
@@ -185,9 +189,10 @@ interface PublicKeys {
   service and the keys service take `game` alone. `accounts` takes `web`, and `game` for
   `readSession` alone. The game takes `features`, and takes these callers for some calls alone:
   - `operator`, for [the holds](./proving.md#held-avatars),
-    [the settled fights](./proving.md#the-cheat-detector), and reading and
+    [the settled fights](./proving.md#the-cheat-detector), reading a rules file, and reading and
     [publishing content](./workshop.md#publishing);
-  - `release`, for [`addVersion`](./rules-versions.md#the-bucket-and-the-table) with no content.
+  - `release`, for reading content, and for [`addVersion`](./rules-versions.md#the-tables) with no
+    content.
 - No service has the last two keys. Agents and the owner read the operator's from 1Password, and the
   release job has its own. Both reach the game's services' port over the private network, because
   the web service passes nothing on to that port.

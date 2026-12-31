@@ -28,6 +28,9 @@ interface Journey {
   avatarID: string;
   activity: Activity;
   mode: 'example' | 'restart' | 'mismatch' | 'invalid-figure';
+
+  // runs once, while the game holds the first fight's opening and nothing after it
+  duringFight?: () => Promise<void>;
 }
 
 export async function runJourney(journey: Journey) {
@@ -219,6 +222,17 @@ export async function runJourney(journey: Journey) {
 
     const delivery = { avatarID, historyID, deviceID, afterID, links, plan: null };
     const interrupt = mode === 'restart' && attempt === 0;
+
+    if (journey.duringFight && attempt === 0) {
+      const begun = await call('deliver', {
+        ...delivery,
+        links: [{ kind: 'entry', entry: opening }],
+      });
+
+      assert.ok(isRow(begun) && begun['lastStoredID'] === opening.id);
+
+      await journey.duringFight();
+    }
 
     if (interrupt) {
       await services.kill('replay');

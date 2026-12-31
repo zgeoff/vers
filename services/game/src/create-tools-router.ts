@@ -1,0 +1,45 @@
+import { ORPCError, implement } from '@orpc/server';
+import { contract } from '@vers/game-contract';
+import type { ToolCalls } from '@vers/play';
+import { buildContentSchema } from '@vers/rules/content';
+import { isContentDocument } from '@vers/rules/contract';
+import { resolveEffectStats } from '@vers/rules/workshop';
+import { faucets } from './faucets.generated';
+
+const paidNames = Object.values(faucets).flatMap((rows) => rows.map((row) => row.name));
+const effectStats = resolveEffectStats();
+
+export function createToolsRouter(tools: Omit<ToolCalls, 'holds'>) {
+  const os = implement(contract.services);
+
+  return {
+    readLive: os.readLive.handler(() => tools.content.readLive()),
+    readContent: os.readContent.handler((options) =>
+      tools.content.readContent(options.input.version),
+    ),
+    readRulesFile: os.readRulesFile.handler((options) => tools.readRulesFile(options.input.hash)),
+    publishContent: os.publishContent.handler(async (options) => {
+      const content = options.input.content;
+
+      const live = await tools.content.readContent(null);
+
+      const previous = live.kind === 'found' ? [live.content] : [];
+
+      // the workshop checks its fights, and only the game knows what its features pay out
+      const schema = buildContentSchema(effectStats, [], { faucets: paidNames, previous });
+      const issue = schema.safeParse(content, { jitless: true }).error?.issues[0];
+
+      if (issue || !isContentDocument(content)) {
+        // an issue with no path is a name that nothing defines, or one that the live content defines
+        // in another way
+        console.warn('Refused content', { path: issue?.path ?? [], paidNames });
+        throw new ORPCError('BAD_REQUEST');
+      }
+
+      return tools.content.publishContent(content, options.input.checkedAgainst);
+    }),
+    addVersion: os.addVersion.handler((options) =>
+      tools.addVersion({ ...options.input, content: null }),
+    ),
+  };
+}

@@ -42,7 +42,8 @@ await accounts.readToken({ refreshToken, use: 'play' }); // for the web service
 await accounts.signYes({ refreshToken, by: avatarID, feature: 'shop', key: 'shop-12', moves }); // the same
 // → { kind: 'signed', consent } | { kind: 'signed-out' }
 await accounts.readSession({ accountID, sessionID }); // for the game
-// → { kind: 'live' } | { kind: 'ended' } | { kind: 'unknown' }, when no reply came
+// → { kind: 'live', isQA } | { kind: 'ended' } | { kind: 'unknown' }, when no reply came
+// isQA is true for an account whose email is at qa.versidle.com
 ```
 
 - Each caller has a list of the calls that it may make. The web service has every call but

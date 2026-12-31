@@ -12,6 +12,7 @@ import {
 } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { reportPageSchema } from './report-page-schema';
+import { toolsContract } from './tools-contract';
 
 const feature = nameSchema;
 const avatarID = nameSchema;
@@ -43,4 +44,5 @@ export const servicesContract = {
     .output(completionSchema),
   readReports: oc.input(pageSchema).output(reportPageSchema),
   readAccountID: oc.input(z.strictObject({ avatarID })).output(ownerSchema),
+  ...toolsContract,
 };

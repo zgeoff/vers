@@ -21,6 +21,7 @@ import { serviceCallers } from './constants';
 import { createConsentVerifier } from './create-consent-verifier';
 import { createPlayersRouter } from './create-players-router';
 import { createServicesRouter } from './create-services-router';
+import { createToolsRouter } from './create-tools-router';
 import { faucets } from './faucets.generated';
 
 const DAY_LIMIT_MS = 86_400_000;
@@ -48,10 +49,11 @@ export function main(boot: Boot, random = secureRandom, content: Content = image
           open: (calls) => {
             const players = createPlayersRouter(calls.players, accounts.readSession);
             const services = createServicesRouter(calls.services);
+            const tools = createToolsRouter(calls.tools);
 
             return link.open({
               ...createPlayerRoutes(players),
-              ...createServiceRoutes(services, serviceCallers),
+              ...createServiceRoutes({ ...services, ...tools }, serviceCallers),
             });
           },
         },
@@ -69,9 +71,9 @@ export function main(boot: Boot, random = secureRandom, content: Content = image
       });
 
       try {
-        const result = await game.addVersion({ ...image, content });
+        const result = await game.addFirstVersion({ ...image, content });
 
-        if (result.kind === 'chain-differs') {
+        if (result?.kind === 'chain-differs') {
           throw new Error(`Rules differ on ${result.chain}`);
         }
 

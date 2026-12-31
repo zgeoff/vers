@@ -10,7 +10,7 @@ a version is made and kept, and how each side runs it. To change a number in the
 ```mermaid
 flowchart LR
   P["PR changes a rule"] --> C["CI: build once, play the shared chains"]
-  C -->|on main| B["bucket: file and its results"]
+  C -->|on main| B["release: check the live content with the file"]
   B --> G["game service: next number, and the file"]
   G -->|named in replies, then read by hash| D["device: RulesFiles port"]
   G -->|hands it the file| S["replay: one thread for each fight"]
@@ -121,11 +121,10 @@ interface RulesVersion {
 }
 ```
 
-### The bucket and the table
+### The tables
 
 ```sql
--- game.db holds these. The bucket holds rules/<sha256>.js and rules/<sha256>.results.json, which only
--- the release writes, and only the workshop reads
+-- game.db holds these. The workshop reads a released file through the game
 CREATE TABLE play_rules_versions (
   number            INTEGER PRIMARY KEY, -- counts up by one
   file_hash         TEXT NOT NULL,       -- repeats when only the content changed
@@ -203,12 +202,15 @@ The author of a change never picks a number, and never edits a released file.
    new results.
 2. On main, the release builds the file once. When its hash and `PLAY_FORMAT` are those of the live
    version, it stops here.
-3. It uploads the file and its results to the bucket, under the hash.
-4. It runs [the content check](./workshop.md#changing-the-content) on the live content with the new
+3. It runs [the content check](./workshop.md#changing-the-content) on the live content with the new
    file. A failure stops the release before anything is deployed.
-5. Once the new services are up, it hands the file to `addVersion`. The game has the replay service
+4. Once the new services are up, it hands the file to `addVersion`. The game has the replay service
    play the shared chains with it, then saves the file and the row together. The version is now
    live.
+
+**An empty game** starts from the rules file and the content in its image. So does the first start
+under a new `PLAY_FORMAT`, which keeps the published content. Any other start adds no version, so a
+restart undoes neither a release nor a publish.
 
 **The app number.** `modules/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
 app can't use the file, because a function of `Rules` changed or it needs more from its host. A test
@@ -358,11 +360,12 @@ the recording in every runtime below.
   download one more small file, and nothing else happens.
 - **A version made in the second that a dead disk loses is gone.** Whoever released or published it
   sees that the live number went back, and does it again. A fight played under the lost number
-  waits, or is held if another version took that number, and an agent is told.
+  waits. When another version took that number, that version pays for the fight if it plays the same
+  there. Otherwise the fight is held, and an agent is told.
 
 ## Builder decides
 
-- The bucket's provider and address, and how CI gets its bare engine.
+- How CI gets its bare engine.
 - How the build finds the versions that still take entries.
 - The names of the CI jobs.
 

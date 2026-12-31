@@ -9,7 +9,13 @@ import { createHistory } from './create-history';
 
 type Input = Parameters<PlayerCalls['takeDevice']>[1];
 
-type Ports = Clock & Pick<GameParts, 'dayLimitMs' | 'random'> & { readonly observed: number };
+type Ports = Clock &
+  Pick<GameParts, 'dayLimitMs' | 'random'> & {
+    readonly observed: number;
+    readonly isQA?: boolean;
+  };
+
+const QA_TIME_RATE = 20;
 
 export function takeDevice(
   tx: Tx,
@@ -32,6 +38,8 @@ export function takeDevice(
   }
 
   const repeat = writer.device_id === deviceID && writer.sign_in_number === signInNumber;
+  const nowMs = ports.now();
+  const timeLeftMs = measureTimeLeft(writer, ports.dayLimitMs, nowMs);
 
   if (!repeat) {
     if (writer.sign_in_number !== ports.observed) {
@@ -50,6 +58,11 @@ export function takeDevice(
         .set({
           device_id: deviceID,
           sign_in_number: signInNumber,
+
+          // the time up to now filled at the old rate
+          time_left_ms: timeLeftMs ?? writer.time_left_ms,
+          time_left_at_ms: Math.max(nowMs, writer.time_left_at_ms),
+          time_rate: ports.isQA === true ? QA_TIME_RATE : 1,
           restore_answered: writer.restored_to_ms === null ? 0 : 1,
         })
         .where('account_id', '=', player.accountID),
@@ -58,7 +71,7 @@ export function takeDevice(
 
   return {
     kind: 'taken',
-    timeLeftMs: measureTimeLeft(writer, ports.dayLimitMs, ports.now()),
+    timeLeftMs,
     restoredToMs: writer.restored_to_ms,
   };
 }

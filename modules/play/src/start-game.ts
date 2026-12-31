@@ -208,8 +208,14 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       ),
     takeDevice(player, input, check = openSessionCheck(player)) {
       const now = parts.clock.now;
-      const observed = check.signInNumber;
-      const ports = { observed, now, random: parts.random, dayLimitMs: parts.dayLimitMs };
+
+      const ports = {
+        observed: check.signInNumber,
+        isQA: check.isQA ?? false,
+        now,
+        random: parts.random,
+        dayLimitMs: parts.dayLimitMs,
+      };
 
       return runAccount(player, (tx) => {
         requireRecentCheck(check, now());
@@ -378,6 +384,13 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       tools: {
         holds: { list: unbuilt, retry: unbuilt },
         content: contentStore,
+        readRulesFile: (hash) => {
+          const rulesFile = store.readRulesFile(hash);
+
+          return rulesFile
+            ? Promise.resolve({ kind: 'found', source: rulesFile.source })
+            : Promise.resolve({ kind: 'not-found' });
+        },
         addVersion,
       },
     },
@@ -404,5 +417,10 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     },
     content: contentStore,
     addVersion,
+    addFirstVersion: (image) => {
+      const first = store.readFirst(image);
+
+      return first ? addVersion(first) : Promise.resolve(null);
+    },
   };
 }

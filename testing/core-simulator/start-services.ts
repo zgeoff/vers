@@ -83,7 +83,7 @@ export async function startServices(
   const engines = new Map<Service, Engine>();
 
   const restarts: Array<Service> = [];
-  let content = buildGoldContent();
+  const content = buildGoldContent();
   let interrupted: Service | undefined;
   let game: Listening | undefined;
 
@@ -301,21 +301,32 @@ export async function startServices(
 
   assert.ok(ledger);
 
+  // the running game's own content calls, which no player and no service reaches
+  const readContentStore = () => {
+    assert.ok(game && hasContent(game));
+
+    return game.content;
+  };
+
   return {
     clock,
     kill,
-    releaseContent: (next: typeof content) => {
-      content = next;
 
-      return kill('game', 0);
+    // a release restarts the game before it adds a version
+    releaseContent: async (next: typeof content) => {
+      await kill('game', 0);
+
+      const store = readContentStore();
+
+      const live = await store.readLive();
+
+      const document = { ...next, contentVersion: live.contentVersion };
+
+      const answer = await store.publishContent(document, live.number);
+
+      assert.equal(answer.kind, 'published');
     },
-
-    // the running game's own content calls, which no player and no service reaches
-    readContentStore: () => {
-      assert.ok(game && hasContent(game));
-
-      return game.content;
-    },
+    readContentStore,
 
     // runs each database's own wipe again, and starts its service on what's left
     async wipeAvatars() {

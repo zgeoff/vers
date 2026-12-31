@@ -8,4 +8,9 @@ export const serviceCallers = {
   readCompletion: ['features'],
   readReports: ['features'],
   readAccountID: ['features'],
+  readLive: ['operator', 'release'],
+  readContent: ['operator', 'release'],
+  readRulesFile: ['operator'],
+  publishContent: ['operator'],
+  addVersion: ['release'],
 } as const;

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/start-workshop.ts"
+    ".": "./src/start-workshop.ts",
+    "./read-live-game": "./src/read-live-game.ts"
   },
   "scripts": {
     "snapshot": "bun src/write-snapshot.ts && oxfmt cli.json",
@@ -12,8 +13,11 @@
   "dependencies": {
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
+    "@vers/caller": "workspace:*",
     "@vers/drafts-disk": "workspace:*",
+    "@vers/game-http": "workspace:*",
     "@vers/local-game": "workspace:*",
+    "@vers/play": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/scripts": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
@@ -30,6 +34,7 @@
     "@types/node": "catalog:",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
+    "jose": "catalog:",
     "typescript": "catalog:"
   }
 }

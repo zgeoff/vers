@@ -2323,10 +2323,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": { "kind": { "type": "string", "enum": ["live", "ended"] } },
-                  "required": ["kind"],
-                  "additionalProperties": false
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "live" },
+                        "isQA": { "type": "boolean" }
+                      },
+                      "required": ["kind", "isQA"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "ended" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }

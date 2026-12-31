@@ -1,7 +1,8 @@
 import { buildGoldContent } from '@vers/rules/fixtures';
 import type { World } from '../start-world';
 
-// Restarts the game on content whose fights have three waves, so each lasts longer and pays more.
+// Restarts the game and adds content whose fights have three waves, so each lasts longer and pays
+// more.
 export function releaseLongerFights(world: World) {
   const content = buildGoldContent();
   const encounter = content.encounter;
