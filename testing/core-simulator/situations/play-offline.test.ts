@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import type { DeliverInput } from '@vers/play/contract';
 import { loadEncounter, readSaved, required, start, until, withDevice } from '../with-device';
 import { collectEntryIDs } from './links/collect-entry-ids';
@@ -139,23 +139,26 @@ test("it takes play from two avatars only up to their account's time, and the re
       entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
     );
 
-    const [first, early] = await Promise.all([
-      deliverLinks(world, long),
-      deliverLinks(world, claimed, null, secondID),
-    ]);
+    const deliverBoth = () =>
+      Promise.all([deliverLinks(world, long), deliverLinks(world, claimed, null, secondID)]);
+
+    const early = await deliverBoth();
 
     world.advance(30_000);
 
-    const late = await deliverLinks(world, claimed, null, secondID);
+    const late = await deliverBoth();
 
-    expect(first.outcome).toStrictEqual({ kind: 'landed' });
+    expect(early.map((reply) => reply.outcome)).toIncludeSameMembers([
+      { kind: 'landed' },
+      { kind: 'wait', reason: 'not-enough-time', retryAfterMs: expect.any(Number) },
+    ]);
 
-    expect(early).toMatchObject({
-      lastStoredID: null,
-      outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: expect.any(Number) },
-    });
+    expect(early.map((reply) => reply.lastStoredID)).toIncludeAllMembers([null]);
 
-    expect(late.outcome).toStrictEqual({ kind: 'landed' });
+    expect(late.map((reply) => [reply.lastStoredID, reply.outcome])).toStrictEqual([
+      [pickEntry(long, 4).id, { kind: 'landed' }],
+      [pickEntry(claimed, 4).id, { kind: 'landed' }],
+    ]);
   });
 });
 
@@ -194,6 +197,48 @@ test('it plays one day of two days away, and the game takes all of it', async ()
     expect(again).toStrictEqual({ kind: 'sent' });
     expect(same).toStrictEqual(landed);
   });
+});
+
+test('it sends a long time away in one go when the first reply takes a second', async () => {
+  const passTime = mock<() => void>();
+
+  await withDevice(
+    {
+      load: (load) => loadEncounter(load, true),
+      async deliver(_input, send) {
+        const reply = await send();
+
+        passTime();
+
+        return reply;
+      },
+    },
+    async (world, device) => {
+      world.connect(false);
+
+      await device.setAfterDefeat('retry');
+      await device.startStage({ ...start, avatarID: world.id });
+
+      world.advance(2 * 86_400_000);
+
+      await device.sendAll();
+
+      passTime.mockImplementationOnce(() => {
+        world.advance(1000);
+      });
+
+      world.connect(true);
+
+      const sent = await device.sendAll();
+      const landed = await world.read();
+      const again = await device.sendAll();
+      const same = await world.read();
+
+      expect(sent).toStrictEqual({ kind: 'sent' });
+      expect(again).toStrictEqual({ kind: 'sent' });
+      expect(same).toStrictEqual(landed);
+    },
+  );
 });
 
 test('it keeps what a player saw of a node after the key root is replaced', async () => {

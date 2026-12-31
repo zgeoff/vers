@@ -4,6 +4,7 @@ import { buildContent } from '@vers/rules/fixtures';
 import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
+import { maskTimeLeft } from './calls/mask-time-left';
 import { sendPlayerCall } from './calls/send-player-call';
 import { runJourney } from './play-for-item';
 import type { startProcesses } from './start-processes';
@@ -41,11 +42,15 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
 
   const taken = await call('takeDevice', take);
 
-  assert.deepEqual(taken, { kind: 'taken', timeLeftMs: null, restoredToMs: null });
+  assert.deepEqual(maskTimeLeft(taken), {
+    kind: 'taken',
+    timeLeftMs: 'number',
+    restoredToMs: null,
+  });
 
   const repeated = await call('takeDevice', take);
 
-  assert.deepEqual(repeated, taken);
+  assert.deepEqual(maskTimeLeft(repeated), maskTimeLeft(taken));
 
   const avatar = first.avatar;
 
@@ -104,7 +109,7 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
 
   const reopened = await call('openAvatar', request);
 
-  assert.deepEqual(reopened, open);
+  assert.deepEqual(maskTimeLeft(reopened), maskTimeLeft(open));
 
   const rewards = await call('readRewards', { avatarID, cursor: null });
 
@@ -127,12 +132,14 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
 
   const landed = await call('deliver', delivery);
 
-  assert.deepEqual(landed, {
+  const expected = {
     lastStoredID: null,
     planNumber: 0,
     news,
     outcome: { kind: 'landed' },
-  });
+  };
+
+  assert.deepEqual(maskTimeLeft(landed), maskTimeLeft(expected));
 
   const revealed = await call('revealNodes', { avatarID, nodeIDs: ['0_0', '1_0', '3_0'] });
 

@@ -9,7 +9,7 @@ export async function sendAll(
   ) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
   send: (id: string) => ReturnType<Run['writer']['send']>,
 ): ReturnType<Device['sendAll']> {
-  const cutoff = clock.now();
+  const tappedAtMs = clock.now();
   const deadline = Promise.withResolvers<void>();
   let expired = false;
 
@@ -22,7 +22,7 @@ export async function sendAll(
   const available = () => run.writer.current() && !run.signal.aborted && !expired;
 
   // Returns whether it played, and whether play stopped for lack of time. Null when it can't go on.
-  const playDue = async () => {
+  const playDue = async (cutoff: number) => {
     let hasPlayed = false;
 
     while (available()) {
@@ -50,7 +50,7 @@ export async function sendAll(
   };
 
   const flush = async () => {
-    let due = await playDue();
+    let due = await playDue(tappedAtMs);
 
     while (due) {
       const landed = await sendSaved();
@@ -59,8 +59,7 @@ export async function sendAll(
         return landed;
       }
 
-      // the game has the play now, so the account may cover more of what is due
-      due = await playDue();
+      due = await playDue(clock.now());
 
       if (due?.hasPlayed === false) {
         return available();

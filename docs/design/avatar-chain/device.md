@@ -358,8 +358,10 @@ Three things can still differ, and each is settled:
 
 - For [a download](./offline-game.md#download-and-load), call `sendAll` on the tap. Read the clock
   once. Through the usual queues, save play due through that time, including a close in progress or
-  due during catch-up. Record the last link to send for each avatar. Keep those targets fixed as
-  play continues. Return without waiting for any fight still open at the tap to end.
+  due during catch-up. When the day's limit stops that play and a delivery then makes room for more,
+  read the clock again, and save and send the play due through the new time. Record the last link to
+  send for each avatar. Keep those targets fixed as play continues. Return without waiting for any
+  fight still open at the tap to end.
 - Set the `sendAll` deadline at invocation, including waits for queues and writes. Return `sent`
   only after the game confirms storage through each target. If the deadline passes or saving or
   delivery can't be confirmed, return `no-answer`, refuse the download and offer Retry. Continue
