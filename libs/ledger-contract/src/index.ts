@@ -6,7 +6,6 @@ export { batchSchema } from './batch/batch-schema';
 export { consentSchema } from './batch/consent-schema';
 export { faucetSchema } from './batch/faucet-schema';
 export { movesSchema } from './batch/moves-schema';
-export { signText } from './batch/sign-text';
 export { termsSchema } from './batch/terms-schema';
 export { writeYes } from './batch/write-yes';
 export { buildItemSchema } from './goods/build-item-schema';
