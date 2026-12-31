@@ -88,8 +88,8 @@ testing/    the simulator and other tools that only tests import
 to where the table puts it, and never add an exception. When you add an adapter or a lib, add it to
 its zone under `zgeoff/import-zones` in `.oxlintrc.json`. When you add a feature or an effect, or
 change a name that the core exports, run `bun run walls --write` to regenerate the lists. Run
-`bun run walls` before you push. [Hold the boundaries](docs/design/avatar-chain/walls.md) explains
-each rule and check. The build plan names the step that turns on each one that is still off.
+`bun run walls` before you push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for
+each rule and check, and the build plan for the step that turns on each one that is still off.
 
 The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
 the lead when the core lacks something that your feature needs. Never fake it.
@@ -140,7 +140,7 @@ Dependencies:
 - TypeScript is version 7, with no `baseUrl` and no path aliases, so write each import relative to
   the importing file.
 
-Imports:
+Follow these import rules for legacy packages.
 
 - Declare each package that you import in the importer's `package.json`. `bun run boundaries` flags
   one that is missing.

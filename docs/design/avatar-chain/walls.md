@@ -22,7 +22,7 @@ flowchart LR
 | Command                            | What it does                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------- |
 | `bun run lint`                     | Runs the [import rules](#import-rules) and the rules for the fight's code |
-| `bun run boundaries`               | Refuses an import that the importer's `package.json` doesn't declare      |
+| `bunx turbo boundaries`            | Refuses an import that the importer's `package.json` doesn't declare      |
 | `bun run walls`                    | Runs [vers's own checks](#the-checks-that-vers-keeps)                     |
 | `bun run walls --write`            | Writes the generated lists and `walls.json` again                         |
 | `bun run walls --delete <feature>` | [Removes one feature](#take-each-feature-out), in a copy of the repo      |
@@ -55,8 +55,7 @@ These entries refine them:
 - Only `testing/` and test files import from `testing/`, except that `testing/` may import anything.
 - A module's test files and `test-utils/` import a SQLite adapter to open a file. They can't get it
   from `testing/sqlite-test`, which imports each module that owns tables.
-- `bun run rules:portable` type-checks the device and the rules with no browser types and no Bun
-  types.
+- A type check with no browser types and no Bun types covers the device and the rules.
 - `chex name-leaks` keeps feature names out of the core, and a lint rule refuses another package's
   name in a string. They stop a guild tied into the shop with no import to show it.
 
@@ -167,8 +166,9 @@ removal.
 ## Prove each rule
 
 Keep one small planted fault for each rule and each check. A test applies it to a copy of the repo
-and expects that rule's message. An import rule with no planted fault fails
-[its test](../../../scripts/src/lint/read-import-faults.test.ts).
+and expects that rule's message.
+[The import-fault test](../../../scripts/src/lint/read-import-faults.test.ts) fails when an import
+rule has no planted fault.
 
 | Planted fault                                         | Refused by              |
 | ----------------------------------------------------- | ----------------------- |
