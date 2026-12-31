@@ -187,8 +187,7 @@ Play the valid cases online and completely offline.
 ## Accepted risks
 
 - **An item that was prepared on a lost device stays in use** until the player opens the avatar on
-  another one, which goes on with what is worn and returns the rest. Selling an item opens its
-  avatar first.
+  another one, which goes on with what is worn and returns the rest.
 - **An item can stay in use after a restore** when the device returned its right after the copy was
   made, and the avatar took no other step since. The player can't sell the item until they sign in
   again, which returns it.

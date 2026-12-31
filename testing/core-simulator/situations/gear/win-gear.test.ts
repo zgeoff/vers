@@ -127,14 +127,17 @@ test('it changes gear and skill during a fight with no connection, and the next 
   });
 });
 
-test('it goes back to the starting weapon once every choice is removed', async () => {
+test('it goes back to the starting weapon and the first skill once every choice is removed', async () => {
   await withDevice({}, async (world, device) => {
     const gear = await winGear(world, device);
 
     const tap = { avatarID: world.id, kind: 'wear' } as const;
+    const skill = { avatarID: world.id, kind: 'choose-skill' } as const;
 
     await device.writeChoice({ ...tap, body: { slot: 'weapon', itemID: gear.sword.id } });
+    await device.writeChoice({ ...skill, body: { skillID: 'heavy-swing' } });
     await device.writeChoice({ ...tap, body: { slot: 'weapon', itemID: null } });
+    await device.writeChoice({ ...skill, body: { skillID: 'weapon' } });
 
     const links = await playOffline(world, device, ['fight']);
 
