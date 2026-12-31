@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
 import * as rules from '@vers/rules';
+import type { Rules } from '@vers/rules';
 import invariant from 'tiny-invariant';
 import woods from '../woods.json';
 import { createWorkshopRouter } from './create-workshop-router';
@@ -11,7 +12,8 @@ import { createMemoryDrafts } from './test-utils/create-memory-drafts';
 function setupTest() {
   const content = { ...checkContent(woods).document };
   const memory = createMemoryContent(content);
-  const loads = { asked: new Array<string>(), during: () => {} };
+  const ownRules: Partial<Rules> = {};
+  const loads = { asked: new Array<string>(), during: () => {}, ownRules };
 
   const client = createRouterClient(
     createWorkshopRouter({
@@ -23,7 +25,7 @@ function setupTest() {
         loads.asked.push(hash);
         loads.during();
 
-        return Promise.resolve({ ...rules });
+        return Promise.resolve({ ...rules, ...loads.ownRules });
       },
     }),
   );
@@ -107,11 +109,43 @@ test('it checks the live content with no failures and no change in wins', async 
 
   const answer = await ctx.client.content.check({ content: ctx.content });
 
-  expect(answer).toMatchObject({ rulesHash: 'working-copy', isLive: false, failures: [] });
-  expect(answer.places).toHaveLength(4);
+  const places = answer.places.map((place) => place.where);
 
-  expect(answer.places.map((place) => place.checked)).toStrictEqual(
-    answer.places.map((place) => place.live),
+  expect(answer).toStrictEqual({
+    rulesHash: 'working-copy',
+    isLive: false,
+    failures: [],
+    places: answer.places.map((place) => ({
+      where: place.where,
+      live: place.checked,
+      checked: expect.objectContaining({ wonPercent: expect.any(Object) }),
+      wonChange: expect.objectContaining({ value: 0 }),
+    })),
+  });
+
+  expect(places).toIncludeSameMembers(
+    ['map-fight', 'map-holdout'].flatMap((activity) =>
+      [1, 100].map((difficulty) => ({ activity, pool: 'woods', difficulty })),
+    ),
+  );
+});
+
+test('it shows no live figures where these rules refuse the live content', async () => {
+  const ctx = setupTest();
+
+  ctx.loads.ownRules = {
+    applyEntry: (input, core, draft) =>
+      input.content.drops.length > 0
+        ? { kind: 'refused', reason: 'malformed' }
+        : rules.applyEntry(input, core, draft),
+  };
+
+  const answer = await ctx.client.content.check({ content: { ...ctx.content, drops: [] } });
+
+  expect(answer.failures).toStrictEqual([]);
+
+  expect(answer.places.map((place) => [place.live, place.checked])).toStrictEqual(
+    Array.from({ length: 4 }, () => [null, expect.any(Object)]),
   );
 });
 
@@ -190,6 +224,20 @@ test('it fails content that changes whether a live thing trades', async () => {
   expect(answer).toMatchObject({
     failures: [{ where: null, reason: expect.stringContaining('trades') }],
     places: [],
+  });
+});
+
+test('it fails content that brings back a removed thing with a different trade rule', async () => {
+  const ctx = setupTest();
+
+  await ctx.client.content.publish({ content: { ...ctx.content, counted: [], drops: [] } });
+
+  const counted = ctx.content.counted.map((thing) => ({ ...thing, trades: !thing.trades }));
+  const content = { ...ctx.content, contentVersion: '2', counted, drops: [] };
+
+  await expect(ctx.client.content.publish({ content })).rejects.toMatchObject({
+    code: 'CONTENT_BROKEN',
+    data: { failures: [{ where: null, reason: expect.stringContaining('trades') }] },
   });
 });
 

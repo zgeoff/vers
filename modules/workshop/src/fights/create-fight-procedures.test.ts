@@ -288,6 +288,33 @@ test('it sweeps a number of the build that takes its default value', async () =>
   expect(sweep.points.map((point) => point.value)).toStrictEqual([0, 1]);
 });
 
+test('it sweeps away from a number that no fight can use', async () => {
+  const ctx = setupTest();
+  const [wolf] = content.encounter.archetypes;
+  const lines = [{ stat: 'fight/life', amount: -15_000 }];
+  const encounter = { ...content.encounter, archetypes: [{ ...wolf, lines }] };
+
+  const sweep = await ctx.fight.sweep({
+    ...ctx.input,
+    content: { ...content, encounter },
+    fights: 100,
+    change: { path: 'encounter.archetypes.wolf.baseLife', from: 20, to: 21, steps: 2 },
+  });
+
+  expect(sweep.points.map((point) => point.figures.wonPercent)).toStrictEqual([
+    { value: 74, margin: expect.any(Number) },
+    { value: 74, margin: expect.any(Number) },
+  ]);
+});
+
+test('it refuses broken content before it asks for a second side', async () => {
+  const ctx = setupTest();
+
+  await expect(ctx.fight.compare({ ...ctx.input, content: {} })).rejects.toMatchObject({
+    code: 'BAD_REQUEST',
+  });
+});
+
 test('it names the closest numbers when a sweep asks for one that is missing', async () => {
   const ctx = setupTest();
   const change = { path: 'encounter.archetypes.wolf.life', from: 1, to: 2, steps: 2 };

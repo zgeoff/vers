@@ -5,7 +5,7 @@ import { contract } from '@vers/workshop-contract';
 import invariant from 'tiny-invariant';
 import { match } from 'ts-pattern';
 import { checkContent } from '../input/check-content';
-import type { WorkshopParts } from '../types';
+import type { PublishedContent, WorkshopParts } from '../types';
 import { runContentCheck } from './run-content-check';
 
 const procedures = implement(contract).content;
@@ -16,9 +16,19 @@ export function createContentProcedures(parts: WorkshopParts) {
   const readStored = async (version: string) => {
     const answer = await store.readContent(version);
 
-    invariant(answer.kind === 'found', 'The live version has no content');
+    invariant(answer.kind === 'found', `The game has no content ${version}`);
 
     return answer.content;
+  };
+
+  // the game numbers its content from 1
+  const readPublished = async (liveVersion: string): Promise<PublishedContent> => {
+    const versions = Array.from({ length: Number(liveVersion) - 1 }, (_, index) => index + 1);
+
+    const earlier = await Promise.all(versions.map((version) => readStored(String(version))));
+    const live = await readStored(liveVersion);
+
+    return { live, earlier };
   };
 
   const loadRules = async (hash: string) => {
@@ -55,9 +65,9 @@ export function createContentProcedures(parts: WorkshopParts) {
       const live = await store.readLive();
       const fileHash = await parts.readFileHash();
       const rules = await loadRules(fileHash);
-      const current = await readStored(live.contentVersion);
+      const published = await readPublished(live.contentVersion);
 
-      const report = runContentCheck(rules, current, options.input.content);
+      const report = runContentCheck(rules, published, options.input.content);
 
       return {
         rulesHash: fileHash,
@@ -81,9 +91,9 @@ export function createContentProcedures(parts: WorkshopParts) {
       }
 
       const rules = await loadRules(live.fileHash);
-      const current = await readStored(live.contentVersion);
+      const published = await readPublished(live.contentVersion);
 
-      const report = runContentCheck(rules, current, content);
+      const report = runContentCheck(rules, published, content);
 
       if (report.failures.length > 0 || !report.document) {
         throw errors.CONTENT_BROKEN({ data: { failures: report.failures } });
@@ -92,7 +102,7 @@ export function createContentProcedures(parts: WorkshopParts) {
       const answer = await store.publishContent(report.document, live.number);
 
       return match(answer)
-        .with({ kind: 'published' }, (published) => ({ version: published.version }))
+        .with({ kind: 'published' }, (added) => ({ version: added.version }))
         .with({ kind: 'stale' }, (stale) => {
           throw createStaleError(stale.live);
         })

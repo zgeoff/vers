@@ -2,7 +2,7 @@ import type { ContentDocument, Rules } from '@vers/rules';
 import type { CheckAnswer, Estimate } from '@vers/workshop-contract';
 import { buildFigures } from '../fights/build-figures';
 import { parseContent } from '../input/parse-content';
-import type { Failure, Place } from '../types';
+import type { Failure, Place, PublishedContent } from '../types';
 import { playPlace } from './play-place';
 import type { PlacePlay } from './play-place';
 
@@ -10,8 +10,9 @@ interface ContentReport extends Pick<CheckAnswer, 'failures' | 'places'> {
   readonly document: ContentDocument | null;
 }
 
-export function runContentCheck(rules: Rules, live: ContentDocument, value: unknown) {
-  const parsed = parseContent(value, live);
+export function runContentCheck(rules: Rules, published: PublishedContent, value: unknown) {
+  const live = published.live;
+  const parsed = parseContent(value, published);
 
   if (parsed.kind === 'invalid') {
     const failures = parsed.issues.map((issue) => ({
@@ -30,13 +31,14 @@ export function runContentCheck(rules: Rules, live: ContentDocument, value: unkn
       : [];
 
   const places = collectPlaces([checked, live]).map((where) => {
-    const played = playPlace(rules, checked, where, { withEntries: true });
+    const played = playPlace(rules, checked, where);
 
     if (played.kind === 'failed') {
       failures.push({ where, reason: played.reason });
     }
 
-    const current = playPlace(rules, live, where, { withEntries: false });
+    // live content passed every one on the rules it went live with, so a few show what new rules refuse
+    const current = playPlace(rules, live, where, { entryFights: 10 });
 
     return buildPlaceReport(where, current, played);
   });

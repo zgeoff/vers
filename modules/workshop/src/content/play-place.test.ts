@@ -11,7 +11,7 @@ function setupTest() {
   const place = { activity: 'map-fight', pool: 'woods', difficulty: 1 };
 
   const play = (changes: Partial<Rules>, played: ContentDocument = content) =>
-    playPlace({ ...rules, ...changes }, played, place, { withEntries: true });
+    playPlace({ ...rules, ...changes }, played, place);
 
   return { content, play };
 }
@@ -103,5 +103,44 @@ test('it fails a pool with an enemy too rare to roll that has no life', () => {
     },
   );
 
-  expect(played).toMatchObject({ kind: 'failed', reason: expect.stringContaining('one point') });
+  expect(played).toStrictEqual({
+    kind: 'failed',
+    reason: 'A fight against only rare is refused: an enemy has under one point of life',
+  });
+});
+
+test('it fails a place where only the fight of a device reaches the longest time', () => {
+  const ctx = setupTest();
+
+  const played = ctx.play({
+    // the sample ends on its own, and the stage that an entry opens never does
+    createStage: (input, options) => rules.createStage({ ...input, maximumMs: 10 }, options),
+    applyEntry: (input, core, draft) => rules.applyEntry({ ...input, stage: null }, core, draft),
+  });
+
+  expect(played).toStrictEqual({
+    kind: 'failed',
+    reason: 'Fight 0 reaches the longest time a fight may have',
+  });
+});
+
+test('it measures an opening entry with values as long as a player has', () => {
+  const ctx = setupTest();
+  const [activity] = ctx.content.activities;
+
+  invariant(activity);
+
+  // the entry would still fit with a short avatar ID and a short history ID
+  const id = 'a'.repeat(15_617);
+
+  const played = playPlace(
+    rules,
+    { ...ctx.content, activities: [{ ...activity, id }] },
+    { activity: id, pool: 'woods', difficulty: 1 },
+  );
+
+  expect(played).toMatchObject({
+    kind: 'failed',
+    reason: expect.stringContaining('Entry exceeds 32 KiB'),
+  });
 });

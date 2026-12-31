@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
-import { readdir, writeFile } from 'node:fs/promises';
+import { readdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import woods from '@vers/workshop/woods.json';
@@ -45,6 +45,19 @@ test('it reads back what it wrote, from another opening of the folder', async ()
   const [read, listed] = await Promise.all([later.read('harder-wolves'), later.list()]);
 
   expect(read).toStrictEqual(ctx.content);
+  expect(listed).toStrictEqual([saved]);
+});
+
+test('it lists the other drafts when one is gone by the time it is read', async () => {
+  const ctx = setupTest();
+
+  const saved = await ctx.drafts.write('kept', ctx.content);
+
+  // a link to nothing is in the folder's list, and reading it finds no file
+  await symlink(join(ctx.folder, 'nothing'), join(ctx.folder, 'removed.json'));
+
+  const listed = await ctx.drafts.list();
+
   expect(listed).toStrictEqual([saved]);
 });
 

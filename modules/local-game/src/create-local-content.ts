@@ -39,7 +39,7 @@ export interface LocalContent {
 // the file, and the next call waits until it closes.
 export function createLocalContent(parts: LocalContentParts): LocalContent {
   let last: Promise<unknown> = Promise.resolve();
-  let isReleased = false;
+  let isLive = false;
 
   const runAfter = async <Result>(
     previous: Promise<unknown>,
@@ -50,10 +50,10 @@ export function createLocalContent(parts: LocalContentParts): LocalContent {
     const open = await openGame(parts);
 
     try {
-      if (!isReleased) {
-        await addWorkingCopy(open.game, parts);
+      if (!isLive) {
+        await startLive(open.game, parts);
 
-        isReleased = true;
+        isLive = true;
       }
 
       return await call(open);
@@ -122,8 +122,17 @@ async function openGame(parts: LocalContentParts): Promise<OpenGame> {
   return { game, calls };
 }
 
-// the content that is live stays, and only a file with none takes the starting content
-async function addWorkingCopy(game: RunningGame, parts: LocalContentParts) {
+// A game that already takes play keeps its rules and its content, as the live game does when someone
+// opens the workshop. Only a game with no live version takes this checkout's.
+async function startLive(game: RunningGame, parts: LocalContentParts) {
+  const unchanged = { checkedAgainst: null, rulesFile: null, content: null };
+
+  const current = await game.addVersion(unchanged);
+
+  if (current.kind !== 'not-checked') {
+    return;
+  }
+
   const source = await parts.buildRulesFile();
 
   const rulesFile: BuiltRulesFile = {

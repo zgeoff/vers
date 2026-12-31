@@ -57,12 +57,11 @@ export function createFightProcedures(code: Code) {
       const input = options.input;
       const errors = options.errors;
       const { secondContent, secondBuild, ...base } = input;
+      const first = buildSide(base, errors);
 
       if (!secondContent && !secondBuild) {
         throw errors.SIDES_EQUAL();
       }
-
-      const first = buildSide(base, errors);
 
       const second = buildSide(
         {
@@ -173,12 +172,7 @@ function buildSide(request: Input, errors: Options['errors'], fields = FIELDS) {
     });
   }
 
-  if (!hasPlayableEnemies({ content, pool, difficulty })) {
-    throw errors.FIGHT_REFUSED({
-      data: { reason: 'Enemy life must reach one point at this difficulty.' },
-    });
-  }
-
+  const isPlayable = hasPlayableEnemies({ content, pool, difficulty });
   const hash = hashText(parsed.canonical);
   const { skills, ...base } = request.build;
 
@@ -193,6 +187,13 @@ function buildSide(request: Input, errors: Options['errors'], fields = FIELDS) {
   const standardEnemies = content.encounter.archetypes.every((enemy) => enemy.lines.length === 0);
 
   const play = (index: number, onMoment?: (moment: FightMoment) => void) => {
+    // refused here, because a sweep never plays the number that it replaces
+    if (!isPlayable) {
+      throw errors.FIGHT_REFUSED({
+        data: { reason: 'Enemy life must reach one point at this difficulty.' },
+      });
+    }
+
     const fightSeed = buildFightSeed(seed, index);
     const sample = { content, pool, activity: input.activity, fightSeed };
 

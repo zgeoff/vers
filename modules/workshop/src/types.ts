@@ -1,7 +1,7 @@
 import type { StageOutcome } from '@vers/fight';
 import type { ContentDocument } from '@vers/rules';
 
-export type { Estimate, Figures } from '@vers/workshop-contract';
+export type { Estimate } from '@vers/workshop-contract';
 
 export type End = 'won' | NonNullable<StageOutcome['cause']>;
 
@@ -59,7 +59,14 @@ export interface ContentStore {
   ) => Promise<PublishAnswer>;
 }
 
-export type ContentAnswer =
+export interface PublishedContent {
+  readonly live: ContentDocument;
+
+  // every version that was live before it
+  readonly earlier: ReadonlyArray<ContentDocument>;
+}
+
+type ContentAnswer =
   | { readonly kind: 'found'; readonly content: ContentDocument }
   | { readonly kind: 'not-found' };
 

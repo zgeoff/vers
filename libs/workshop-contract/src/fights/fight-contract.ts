@@ -105,7 +105,7 @@ const sweepChange = z
     steps: z.int().min(2).max(20),
   })
   .describe(
-    'JSON such as {"path":"encounter.archetypes.wolf.baseLife","from":10,"to":30,"steps":5}. A member of a list goes by its ID or name. Takes 2 to 20 values, both ends included, each rounded to a whole number.',
+    'JSON such as {"path":"encounter.archetypes.wolf.baseLife","from":10,"to":30,"steps":5}. A member of a list goes by its ID or name. Takes 2 to 20 values, both ends included, each rounded to a whole number. Values that round alike play once.',
   );
 
 export const fightContract = {

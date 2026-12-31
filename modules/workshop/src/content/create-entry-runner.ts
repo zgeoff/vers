@@ -1,5 +1,6 @@
 import { buildEntry, formatStageID, hashFact } from '@vers/chain';
 import type { Entry, Stated } from '@vers/chain';
+import type { StageInput, StageOutcome } from '@vers/fight';
 import type { ApplyInput, AvatarCore, ContentDocument, RuleAnswer, Rules } from '@vers/rules';
 import { isJson, resolveThreshold } from '@vers/rules/workshop';
 import { getDifficulty } from '@vers/worldmap';
@@ -11,13 +12,20 @@ interface Run {
   readonly difficulty: number;
 }
 
-const avatarID = 'workshop-avatar';
-const historyID = 'workshop-history';
-const mapSeed = 0;
-const version = 1;
+export type EntryRun =
+  | { readonly kind: 'refused'; readonly reason: string }
+  | { readonly kind: 'played'; readonly cause: StageOutcome['cause'] };
 
-// Plays a fight as a device does, through the entry that starts it and the one that ends it. Each run
-// answers why the rules refused it, or null. An entry that is too large to send throws.
+// as long as the values in a player's entry, because the check measures each entry
+const avatarID = 'a'.repeat(32);
+const historyID = 'b'.repeat(32);
+const lastEntryID = 'c'.repeat(64);
+const version = 1_000_000;
+const deviceAtMs = 1_800_000_000_000;
+const mapSeed = 0;
+
+// Plays a fight as a device does, through the entry that starts it and the one that ends it. An
+// entry that is too large to send throws.
 export function createEntryRunner(rules: Rules, content: ContentDocument, run: Run) {
   const nodeID = `${run.difficulty}_0`;
 
@@ -36,17 +44,19 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
     body: { run: { kind: 'start', nodeID, activityID: run.activity }, marks },
   };
 
+  const maximumMs = content.activities.find((entry) => entry.id === run.activity)?.maximumMs ?? 0;
+
   const closing = {
     kind: 'close-stage',
     body: {
       stageID: formatStageID(nodeID, 0, 0),
       lastStepID: null,
       end: 'ended',
-      atMs: content.activities.find((entry) => entry.id === run.activity)?.maximumMs ?? 0,
+      atMs: maximumMs,
     },
   };
 
-  const runEntries = (seed: string): string | null => {
+  const runEntries = (seed: string): EntryRun => {
     const fact = { kind: 'revealed-node', id: nodeID, contentsRoll: run.poolIndex, seed } as const;
 
     const context: ApplyInput = {
@@ -65,24 +75,36 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
     const opened = rules.applyEntry(context, core, completed);
 
     if (opened.kind === 'refused') {
-      return opened.reason;
+      return opened;
     }
 
-    const envelope = { avatarID, historyID, version, deviceAtMs: 0 };
+    const envelope = { avatarID, historyID, version, deviceAtMs };
 
     const entry = buildEntry({
       ...envelope,
       ...completed,
       role: 'opens',
-      previousID: historyID,
+      previousID: lastEntryID,
       facts: [{ id: `${fact.kind}:${fact.id}`, hash: hashFact(fact) }],
       ...pickResult(opened),
     });
 
-    const closed = rules.applyEntry(context, opened.core, closing);
+    invariant(opened.core.openStage, 'Expected an open fight');
+
+    const input = opened.core.openStage.input;
+
+    if (!areEnemiesAlive(input)) {
+      return { kind: 'refused', reason: 'an enemy has under one point of life' };
+    }
+
+    const stage = rules.createStage(input);
+
+    stage.advance(maximumMs);
+
+    const closed = rules.applyEntry({ ...context, stage }, opened.core, closing);
 
     if (closed.kind === 'refused') {
-      return closed.reason;
+      return closed;
     }
 
     buildEntry({
@@ -94,7 +116,7 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
       ...pickResult(closed),
     });
 
-    return null;
+    return { kind: 'played', cause: stage.readOutcome().cause };
   };
 
   return runEntries;
@@ -131,4 +153,19 @@ function isStated(value: unknown): value is Stated {
     Array.isArray(value.puts) &&
     isJson(value)
   );
+}
+
+// The engine lifts any enemy to one point of life, which hides a mistake in the numbers.
+function areEnemiesAlive(input: StageInput) {
+  const encounter = input.encounter;
+  const enemies = encounter.kind === 'waves' ? encounter.waves.flat() : encounter.enemies;
+
+  return enemies.every((enemy) => {
+    const lifeMilli = enemy.lines.reduce(
+      (sum, line) => (line.stat === 'fight/life' ? sum + line.amount : sum),
+      0,
+    );
+
+    return lifeMilli >= 1000;
+  });
 }

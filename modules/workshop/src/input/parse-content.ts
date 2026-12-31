@@ -2,6 +2,7 @@ import { stringifyCanonical } from '@vers/canonical-json';
 import type { ContentDocument } from '@vers/rules';
 import { buildContentSchema } from '@vers/rules/content';
 import { resolveEffectStats } from '@vers/rules/workshop';
+import type { PublishedContent } from '../types';
 import type { Issue } from './types';
 
 export type ParsedContent =
@@ -11,15 +12,16 @@ export type ParsedContent =
 const stats = resolveEffectStats();
 const contentSchema = buildContentSchema(stats, []);
 
-// a publish and a check also hold content to what the live content already promises
-export function parseContent(value: unknown, live?: ContentDocument): ParsedContent {
+// A publish and a check also hold content to what every published version promised, because players
+// keep what they earned from a thing that has since left the content.
+export function parseContent(value: unknown, published?: PublishedContent): ParsedContent {
   const own = parseWith(contentSchema, value);
 
-  if (own.kind === 'invalid' || !live) {
+  if (own.kind === 'invalid' || !published) {
     return own;
   }
 
-  const history = { previous: [live], active: [live] };
+  const history = { previous: published.earlier, active: [published.live] };
   const kept = parseWith(buildContentSchema(stats, [], history), value);
 
   if (kept.kind === 'parsed') {
@@ -27,7 +29,7 @@ export function parseContent(value: unknown, live?: ContentDocument): ParsedCont
   }
 
   const message =
-    'A counted thing changed whether it trades, or a drop changed the mark it needs, from the live content. Add a new name instead.';
+    'A counted thing changed whether it trades, or a drop changed the mark it needs, from a version that was published. Add a new name instead.';
 
   return { kind: 'invalid', issues: [{ path: [], message }] };
 }

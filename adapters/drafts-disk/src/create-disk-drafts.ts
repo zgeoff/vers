@@ -20,6 +20,21 @@ export function createDiskDrafts(folder: string): Drafts {
     return { name, savedAtMs: Math.floor(info.mtimeMs) };
   };
 
+  // null for a draft that the page or another command removed since the folder was read
+  const probeSaved = async (name: string) => {
+    const [info] = await Promise.allSettled([readSaved(name)]);
+
+    if (info.status === 'fulfilled') {
+      return info.value;
+    }
+
+    if (isRecord(info.reason) && info.reason['code'] === 'ENOENT') {
+      return null;
+    }
+
+    throw info.reason;
+  };
+
   return {
     async list() {
       await mkdir(folder, { recursive: true });
@@ -30,7 +45,9 @@ export function createDiskDrafts(folder: string): Drafts {
         .filter((file) => /^[a-z0-9-]+\.json$/u.test(file))
         .map((file) => file.slice(0, -EXTENSION.length));
 
-      return Promise.all(names.map((name) => readSaved(name)));
+      const drafts = await Promise.all(names.map((name) => probeSaved(name)));
+
+      return drafts.filter((draft) => draft !== null);
     },
     async read(name) {
       const path = buildPath(name);

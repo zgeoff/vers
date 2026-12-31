@@ -69,6 +69,59 @@ test('it refuses the second publish of one file and names the live version', () 
 });
 
 test.each([
+  {
+    group: 'fight',
+    command: 'sweep',
+    input: {
+      content,
+      build: { level: 1 },
+      pool: 'woods',
+      difficulty: 1,
+      change: { path: 'build.levels', from: 1, to: 2, steps: 2 },
+    },
+    refusal: {
+      code: 'CHANGE_UNKNOWN',
+      data: { paths: expect.toIncludeAllMembers(['build.level']) },
+    },
+  },
+  {
+    group: 'draft',
+    command: 'read',
+    input: { name: 'missing' },
+    refusal: { code: 'DRAFT_UNKNOWN', data: { drafts: [] } },
+  },
+  {
+    group: 'draft',
+    command: 'remove',
+    input: { name: 'missing' },
+    refusal: { code: 'DRAFT_UNKNOWN', data: { drafts: [] } },
+  },
+  {
+    group: 'content',
+    command: 'pull',
+    input: { contentVersion: '7' },
+    refusal: { code: 'VERSION_UNKNOWN', data: { live: '1' } },
+  },
+  {
+    group: 'content',
+    command: 'publish',
+    input: { content: { ...content, activities: [] } },
+    refusal: {
+      code: 'CONTENT_BROKEN',
+      data: { failures: [{ where: null, reason: expect.stringContaining('no activities') }] },
+    },
+  },
+])('it returns the refusal and data from $group $command', (row) => {
+  const ctx = setupTest();
+  const flags = ['--input-file', '-'];
+  const result = ctx.runGroup(row.group, row.command, flags, JSON.stringify(row.input));
+  const line = result.stderr.split('\n').find((text) => text.startsWith('{'));
+
+  expect(result.code).toBe(1);
+  expect(JSON.parse(line ?? '')).toMatchObject({ error: row.refusal });
+});
+
+test.each([
   ['play', { fights: 100 }],
   ['sweep', { fights: 100, change: { path: 'build.level', from: 1, to: 3, steps: 3 } }],
   ['compare', { fights: 100, secondBuild: { level: 2 } }],

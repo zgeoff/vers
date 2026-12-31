@@ -54,7 +54,7 @@ test('it starts an empty file with the starting content on the given rules', asy
   expect(live).toStrictEqual({ number: 1, fileHash: 'hash-of-one', contentVersion: '1' });
 });
 
-test('it keeps the published content when a later checkout brings new rules', async () => {
+test('it keeps the live rules and content when a checkout with other rules opens the file', async () => {
   const ctx = setupTest();
   const local = ctx.openContent('one');
 
@@ -73,7 +73,7 @@ test('it keeps the published content when a later checkout brings new rules', as
   ]);
 
   expect([live, stored]).toStrictEqual([
-    { number: 3, fileHash: 'hash-of-two', contentVersion: '2' },
+    { number: 2, fileHash: 'hash-of-one', contentVersion: '2' },
     { kind: 'found', content: { ...edited, contentVersion: '2' } },
   ]);
 });

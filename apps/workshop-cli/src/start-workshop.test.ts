@@ -32,7 +32,19 @@ test('it checks and publishes with the rules file that the local game holds', as
   const checked = await workshop.content.check({ content: edited });
   const published = await workshop.content.publish({ content: edited });
 
-  expect(checked).toMatchObject({ isLive: true, failures: [] });
+  expect(checked).toStrictEqual({
+    rulesHash: expect.stringMatching(/^[0-9a-f]{64}$/u),
+    isLive: true,
+    failures: [],
+    places: checked.places.map((place) => ({
+      where: place.where,
+      live: expect.any(Object),
+      checked: expect.any(Object),
+      wonChange: expect.any(Object),
+    })),
+  });
+
+  expect(checked.places).toHaveLength(4);
   expect(published).toStrictEqual({ version: '2' });
 });
 
@@ -56,5 +68,5 @@ test('it keeps what one start published for the next start', async () => {
   const next = await ctx.start();
   const repulled = await next.content.pull({});
 
-  expect(repulled).toMatchObject({ contentVersion: '2', counted, drops });
+  expect(repulled).toStrictEqual({ ...pulled, contentVersion: '2', counted, drops });
 });

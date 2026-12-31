@@ -1,7 +1,8 @@
 import { isRecord } from '@zgeoff/std';
 
 // A list's member goes by its own name, so a path still points at the same wolf after another enemy
-// joins the list. Two members that share a name go by their places.
+// joins the list. Two members that share a name go by their places, and so does one whose name could
+// be the place of another.
 export function nameMembers(list: ReadonlyArray<unknown>): Array<string> {
   const names = list.map((member) => findName(member));
 
@@ -21,7 +22,7 @@ function findName(member: unknown) {
     const name = member[field];
 
     if (typeof name === 'string' && name !== '') {
-      return name;
+      return /^\d+$/u.test(name) ? null : name;
     }
   }
 

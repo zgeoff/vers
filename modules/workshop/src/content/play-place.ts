@@ -1,8 +1,7 @@
 import type { ContentDocument, Rules } from '@vers/rules';
-import { hasPlayableEnemies } from '@vers/rules/workshop';
 import { buildFightSeed } from '../fights/build-fight-seed';
 import { toSample } from '../fights/to-sample';
-import type { Place, Sample } from '../types';
+import type { End, Place, Sample } from '../types';
 import { createEntryRunner } from './create-entry-runner';
 
 const FIGHTS = 200;
@@ -16,60 +15,65 @@ export type PlacePlay =
   | { readonly kind: 'played'; readonly samples: ReadonlyArray<Sample> };
 
 interface PlayOptions {
-  // They take most of the time, and content that is live has passed them.
-  readonly withEntries: boolean;
+  // How many of the fights also go through their entries, which take most of the time.
+  readonly entryFights?: number;
 }
 
 export function playPlace(
   rules: Rules,
   content: ContentDocument,
   place: Place,
-  options: PlayOptions,
+  options: PlayOptions = {},
 ): PlacePlay {
+  const entryFights = options.entryFights ?? FIGHTS;
   const activity = place.activity;
-  const pool = place.pool;
   const difficulty = place.difficulty;
-  const poolIndex = content.encounter.pools.findIndex((entry) => entry.id === pool);
+  const poolIndex = content.encounter.pools.findIndex((entry) => entry.id === place.pool);
 
   if (poolIndex === -1 || !content.activities.some((entry) => entry.id === activity)) {
     return { kind: 'no-place' };
   }
 
-  // no fight here may roll the rare enemy that can't be played
-  if (!hasPlayableEnemies({ content, pool, difficulty })) {
-    return { kind: 'failed', reason: 'An enemy has under one point of life at this difficulty' };
-  }
-
+  const run = { activity, poolIndex, difficulty };
   const samples: Array<Sample> = [];
-  let index = 0;
+  let playing = 'A fight';
 
   try {
-    const runEntries = options.withEntries
-      ? createEntryRunner(rules, content, { activity, poolIndex, difficulty })
-      : () => null;
+    // no fight below may roll the rare enemy that can't be played
+    for (const alone of collectLoneEnemies(content, poolIndex)) {
+      playing = `A fight against only ${alone.enemy}`;
 
-    for (; index < FIGHTS; index++) {
-      const fightSeed = buildFightSeed(SEED, index);
+      const runAlone = createEntryRunner(rules, alone.content, { ...run, poolIndex: 0 });
+      const entries = runAlone(buildFightSeed(SEED, 0));
 
-      const result = rules.buildFightSample({
-        content,
-        activity,
-        pool,
-        difficulty: difficulty === 1 ? 1 : 100,
-        fightSeed,
-      });
+      if (entries.kind === 'refused') {
+        return { kind: 'failed', reason: `${playing} is refused: ${entries.reason}` };
+      }
+    }
 
-      const refused = result.kind === 'refused' ? result.reason : runEntries(fightSeed);
+    const runEntries = createEntryRunner(rules, content, run);
 
-      if (refused !== null || result.kind === 'refused') {
-        return { kind: 'failed', reason: `The rules refuse fight ${index}: ${refused}` };
+    for (let index = 0; index < FIGHTS; index++) {
+      playing = `Fight ${index}`;
+
+      const input = buildSampleInput(content, place, index);
+      const result = rules.buildFightSample(input);
+
+      if (result.kind === 'refused') {
+        return { kind: 'failed', reason: `The rules refuse fight ${index}: ${result.reason}` };
+      }
+
+      // a device's fight takes its own luck from the same seed, so it can end another way
+      const entries = index < entryFights ? runEntries(input.fightSeed) : null;
+
+      if (entries?.kind === 'refused') {
+        return { kind: 'failed', reason: `The rules refuse fight ${index}: ${entries.reason}` };
       }
 
       const sample = toSample(result);
+      const limit = pickLimit(sample.end) ?? pickLimit(entries?.cause ?? null);
 
-      if (sample.end === 'time-limit' || sample.end === 'event-limit') {
-        const limit = sample.end === 'time-limit' ? 'longest time' : 'most events';
-
+      if (limit !== null) {
         return { kind: 'failed', reason: `Fight ${index} reaches the ${limit} a fight may have` };
       }
 
@@ -78,8 +82,46 @@ export function playPlace(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
-    return { kind: 'failed', reason: `Fight ${index} crashes: ${message}` };
+    return { kind: 'failed', reason: `${playing} crashes: ${message}` };
   }
 
   return { kind: 'played', samples };
+}
+
+// The content with one pool that holds one enemy, for each enemy of the place's own pool.
+function collectLoneEnemies(content: ContentDocument, poolIndex: number) {
+  const encounter = content.encounter;
+  const pool = encounter.pools[poolIndex];
+
+  // every fight of a pool with one enemy is already against only that enemy
+  if (!pool || pool.entries.length === 1) {
+    return [];
+  }
+
+  return pool.entries.map((entry) => {
+    const pools = [{ id: pool.id, entries: [entry] as const }] as const;
+
+    return {
+      enemy: entry.archetypeID,
+      content: { ...content, encounter: { ...encounter, pools } },
+    };
+  });
+}
+
+function buildSampleInput(content: ContentDocument, place: Place, index: number) {
+  return {
+    content,
+    activity: place.activity,
+    pool: place.pool,
+    difficulty: place.difficulty === 1 ? (1 as const) : (100 as const),
+    fightSeed: buildFightSeed(SEED, index),
+  };
+}
+
+function pickLimit(end: End | null) {
+  if (end === 'time-limit') {
+    return 'longest time';
+  }
+
+  return end === 'event-limit' ? 'most events' : null;
 }
