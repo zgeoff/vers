@@ -78,8 +78,10 @@ metadata:
   Dockerfile a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
   in its `needs`. Also list `full-stack-e2e` in the `needs` of each job that changes production,
-  which is `migrate`, `deploy`, `rules` and `infra`. `bun test` in `scripts` fails a release job
-  that lacks the environment or any test job in its needs, or that reads a repository secret that
-  only tests read. chex checks the push-only `if:`.
+  which is `migrate`, `deploy`, `rules` and `infra`. For each release job in a job's `needs`, list
+  that job's own release `needs` too. GitHub skips the job behind a failed one, and the `if:` counts
+  a skip as a pass. `bun test` in `scripts` fails a release job that lacks the environment or one of
+  these needs, or that reads a repository secret that only tests read. chex checks the push-only
+  `if:`.
 - Run the unit tests with `bun run test --concurrency=4`, one Turbo task per vCPU of the 4-vCPU
   runner. Measure the step again before you change the count or the runner.
