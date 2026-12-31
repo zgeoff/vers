@@ -62,10 +62,12 @@ test('it lets one of two claims through at once, and the later sign-in holds the
     const late = await claim('phone', phone.signInNumber);
 
     const taken = { kind: 'taken' as const, timeLeftMs: 60_000, restoredToMs: null };
+    const through = { status: 'fulfilled', value: taken };
+    const refused = { status: 'rejected', reason: new Error('the call got session-expired') };
 
-    expect(raced).toStrictEqual([
-      { status: 'fulfilled', value: taken },
-      { status: 'rejected', reason: new Error('the call got session-expired') },
+    expect(raced).toBeOneOf([
+      [through, refused],
+      [refused, through],
     ]);
 
     expect(kept).toStrictEqual(taken);
