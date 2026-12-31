@@ -1,22 +1,23 @@
-import type { AnchorHTMLAttributes } from 'react';
-import { useContext } from 'react';
-import invariant from 'tiny-invariant';
-import { AddressContext } from './address-context';
+import type { ReactNode } from 'react';
+import { isWithinPath } from './is-within-path';
 import type { GamePath } from './types';
+import { useAddress } from './use-address';
 
-interface GameLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'onClick'> {
+interface GameLinkProps {
+  readonly 'aria-label'?: string;
+  readonly children: ReactNode;
+  readonly className?: string;
   readonly to: GamePath;
 }
 
 export function GameLink(props: Readonly<GameLinkProps>) {
   const { children, to, ...anchorProps } = props;
-  const address = useContext(AddressContext);
-
-  invariant(address, 'a screen links through the address of the app that hosts it');
+  const address = useAddress();
 
   return (
     <a
       {...anchorProps}
+      aria-current={isWithinPath(address.current, to) ? 'page' : undefined}
       href={address.buildHref(to)}
       onClick={(event) => {
         // the browser itself handles a click that asks for a new tab, a window or a download

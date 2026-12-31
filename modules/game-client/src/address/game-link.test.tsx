@@ -17,6 +17,19 @@ test('it carries the href that the app gives the path', () => {
 });
 
 test.each([
+  ['/avatars', 'page'],
+  ['/avatars/create', 'page'],
+  ['/avatar', null],
+  ['/', null],
+])('it says at %s whether it links to the current page', (current, expected) => {
+  const rendered = renderWithAddress(<GameLink to="/avatars">Avatars</GameLink>, current);
+
+  expect(rendered.getByRole('link', { name: 'Avatars' }).getAttribute('aria-current')).toBe(
+    expected,
+  );
+});
+
+test.each([
   { ctrlKey: true },
   { metaKey: true },
   { shiftKey: true },

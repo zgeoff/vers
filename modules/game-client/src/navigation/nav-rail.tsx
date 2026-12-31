@@ -1,6 +1,8 @@
 import { Icon } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
 import { GameLink } from '../address/game-link';
+import { isWithinPath } from '../address/is-within-path';
+import { useAddress } from '../address/use-address';
 import { AvatarChip } from './avatar-chip';
 
 type RailTarget =
@@ -60,7 +62,6 @@ interface NavRailProps {
   readonly avatarName: string | null;
   readonly hasActivity: boolean;
   readonly hasMarket: boolean;
-  readonly pathname: string;
 }
 
 export function NavRail(props: Readonly<NavRailProps>) {
@@ -74,7 +75,6 @@ export function NavRail(props: Readonly<NavRailProps>) {
           hasActivity={props.hasActivity}
           hasMarket={props.hasMarket}
           items={group}
-          pathname={props.pathname}
           showDivider={index > 0}
         />
       ))}
@@ -86,7 +86,6 @@ interface RailGroupProps {
   readonly hasActivity: boolean;
   readonly hasMarket: boolean;
   readonly items: ReadonlyArray<RailItem>;
-  readonly pathname: string;
   readonly showDivider: boolean;
 }
 
@@ -134,6 +133,7 @@ const railLabel = css({
 });
 
 function RailGroup(props: Readonly<RailGroupProps>) {
+  const address = useAddress();
   const visible = props.items.filter((item) => item.to !== '/market' || props.hasMarket);
 
   if (visible.length === 0) {
@@ -154,8 +154,7 @@ function RailGroup(props: Readonly<RailGroupProps>) {
         ) : (
           <GameLink
             key={item.to}
-            aria-current={isActive(props.pathname, item.to) ? 'page' : undefined}
-            className={cx(railButton, isActive(props.pathname, item.to) && railButtonActive)}
+            className={cx(railButton, isWithinPath(address.current, item.to) && railButtonActive)}
             to={item.to}
           >
             <item.Glyph className={railGlyph} />
@@ -165,8 +164,4 @@ function RailGroup(props: Readonly<RailGroupProps>) {
       )}
     </>
   );
-}
-
-function isActive(pathname: string, to: RailTarget): boolean {
-  return pathname === to || pathname.startsWith(`${to}/`);
 }

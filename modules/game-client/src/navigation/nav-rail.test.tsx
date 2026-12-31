@@ -3,9 +3,7 @@ import { renderWithAddress } from '../test-utils/render-with-address';
 import { NavRail } from './nav-rail';
 
 test('it links every rail destination to its route', () => {
-  const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity hasMarket pathname="/" />,
-  );
+  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity hasMarket />);
 
   const links = rendered
     .getAllByRole('link')
@@ -25,25 +23,22 @@ test('it links every rail destination to its route', () => {
 });
 
 test('it disables the Engage destination when no activity is running', () => {
-  const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity={false} hasMarket pathname="/" />,
-  );
+  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity={false} hasMarket />);
 
   expect(rendered.queryByRole('link', { name: /Engage/u })).not.toBeInTheDocument();
   expect(rendered.getByText('Engage').closest('[aria-disabled="true"]')).not.toBeNull();
 });
 
 test('it hides the Market destination when there is no market', () => {
-  const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity hasMarket={false} pathname="/" />,
-  );
+  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity hasMarket={false} />);
 
   expect(rendered.queryByRole('link', { name: /Market/u })).not.toBeInTheDocument();
 });
 
 test('it marks the destination of an address below it as the current page', () => {
   const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity hasMarket pathname="/market/listing/listing-1" />,
+    <NavRail avatarName="Karnak" hasActivity hasMarket />,
+    '/market/listing/listing-1',
   );
 
   const current = rendered

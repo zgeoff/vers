@@ -7,7 +7,7 @@ import { renderWithRouter } from '../../test-utils/render-with-router';
 import { setIdleWorkerHandle } from '../../test-utils/set-idle-worker-handle';
 import { LiveNavRail } from './live-nav-rail';
 
-test('it links to the run in play', async () => {
+test('it links every destination to its route for an account with no avatar', async () => {
   setIdleWorkerHandle({
     activity: createMockActivitySnapshot(),
     client: undefined,
@@ -18,9 +18,21 @@ test('it links to the run in play', async () => {
 
   renderWithRouter(<LiveNavRail />, { flags: { 'game-renderer': true, market: true } });
 
-  const link = await screen.findByRole('link', { name: /Engage/u });
+  await screen.findByRole('link', { name: 'Create avatar' });
 
-  expect(link).toHaveAttribute('href', '/activity');
+  const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+
+  expect(hrefs).toStrictEqual([
+    '/avatars/create',
+    '/activity',
+    '/respite',
+    '/explore',
+    '/avatar',
+    '/stash',
+    '/market',
+    '/codex',
+    '/settings',
+  ]);
 });
 
 test('it hides the Market destination when the market flag is off', async () => {
