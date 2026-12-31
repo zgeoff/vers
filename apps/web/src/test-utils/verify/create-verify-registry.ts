@@ -315,6 +315,12 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
           "Log in, log out, and reset a forgotten password from the emailed link (can't be driven: 2FA at login, no command makes an authenticator code)",
       },
       {
+        name: 'app-sign-in',
+        area: 'Account',
+        summary:
+          "Sign in to the desktop app from the browser, which signs the browser out (can't be driven: the app's own half, which isn't built)",
+      },
+      {
         name: 'account-settings',
         area: 'Account',
         summary:

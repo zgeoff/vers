@@ -65,6 +65,13 @@ export const DEMO_ACCOUNTS: ReadonlyArray<DemoAccount> = [
     password: 'password123',
     username: 'e2e-analytics',
   },
+  {
+    avatarName: 'App Sign In Test Avatar',
+    email: 'e2e-app-sign-in@vers.test',
+    name: 'App Sign In Demo Account',
+    password: 'password123',
+    username: 'e2e-app-sign-in',
+  },
 
   // the device-state specs read the writer worker through the QA debug hook, which app-web
   // installs only for an address under the QA domain

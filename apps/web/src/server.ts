@@ -2,6 +2,12 @@ import { fileURLToPath } from 'node:url';
 import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server';
 import { startMetricsExport, startTraceExport } from '@vers/service-utils/otel';
 import { staticMiddleware } from 'srvx/static';
+import { makeAccountCalls } from './account-calls/make-account-calls';
+import {
+  AUTH_SESSION_DEFAULT_TTL_SECONDS,
+  readAuthSessionConfig,
+} from './lib/auth/read-auth-session-config';
+import { playerAccountsClient } from './lib/rpc/clients/player-accounts-client';
 import { env } from './server/env';
 import { getClientIPAddress } from './server/get-client-ip-address';
 import { logger } from './server/logger';
@@ -11,6 +17,7 @@ import { makeSecureHeaders } from './server/make-secure-headers';
 import { makeUmamiProxy } from './server/make-umami-proxy';
 import { withMiddleware } from './server/middleware';
 import { RATE_LIMIT_MAX_MULTIPLE } from './server/rate-limit-max-multiple';
+import { readRequestSession } from './server/read-request-session';
 import { recoverFailedRequest } from './server/recover-failed-request';
 import { redirectToHTTPS } from './server/redirect-to-https';
 import { rejectNonHTMLAccept } from './server/reject-non-html-accept';
@@ -35,6 +42,23 @@ if (env.OTEL_EXPORTER_OTLP_ENDPOINT !== undefined) {
 const SENTRY_ORIGIN =
   env.VITE_SENTRY_DSN === undefined ? null : new URL(env.VITE_SENTRY_DSN).origin;
 
+const authSessionConfig = readAuthSessionConfig(AUTH_SESSION_DEFAULT_TTL_SECONDS);
+
+const accountCalls =
+  playerAccountsClient === null
+    ? []
+    : [
+        makeAccountCalls({
+          accounts: playerAccountsClient,
+          address: env.PUBLIC_URL,
+          readCookieToken: async (request) => {
+            const session = await readRequestSession(request, authSessionConfig);
+
+            return session.refreshToken;
+          },
+        }),
+      ];
+
 const serverEntry = {
   fetch: withMiddleware(
     [
@@ -48,10 +72,8 @@ const serverEntry = {
       redirectToHTTPS,
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
-      startForwarding(
-        { game: env.GAME_URL, accounts: env.ACCOUNTS_URL, features: env.FEATURES_URL },
-        getClientIPAddress,
-      ),
+      ...accountCalls,
+      startForwarding({ game: env.GAME_URL, features: env.FEATURES_URL }, getClientIPAddress),
       makeUmamiProxy({ upstream: env.UMAMI_URL ?? null }),
       serveClientAssets,
 

@@ -352,6 +352,8 @@
         "@tanstack/react-router-ssr-query": "catalog:",
         "@tanstack/react-start": "catalog:",
         "@vers/accounts-contract": "workspace:*",
+        "@vers/accounts-http": "workspace:*",
+        "@vers/caller": "workspace:*",
         "@vers/contract-activity": "workspace:*",
         "@vers/contract-avatar": "workspace:*",
         "@vers/contract-base": "workspace:*",

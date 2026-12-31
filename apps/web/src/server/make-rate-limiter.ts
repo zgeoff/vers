@@ -7,7 +7,7 @@ import { getClientIPAddress } from './get-client-ip-address';
 import type { Middleware } from './middleware';
 import { readSessionID } from './read-session-id';
 
-type RateLimitTier = 'default' | 'rpc' | 'strict' | 'strong';
+type RateLimitTier = 'accounts' | 'default' | 'rpc' | 'strict' | 'strong';
 
 interface RateLimitBucket {
   readonly limit: number;
@@ -36,6 +36,7 @@ export function makeRateLimiter(options: MakeRateLimiterOptions): Middleware {
   const windows = new Map<string, RateLimitWindow>();
 
   const buckets: Readonly<Record<RateLimitTier, RateLimitBucket>> = {
+    accounts: { limit: 60 * options.maxMultiple, windowMs: 60_000 },
     default: { limit: 1000 * options.maxMultiple, windowMs: 60_000 },
     rpc: { limit: 60 * options.maxMultiple, windowMs: 60_000 },
     strict: { limit: 10 * options.maxMultiple, windowMs: 60_000 },
@@ -81,6 +82,8 @@ const STRICT_ROUTES: ReadonlyArray<string> = [
 ];
 
 const QA_PATH_PREFIX = '/api/qa';
+const ACCOUNTS_PATH_PREFIX = '/api/accounts/';
+const SWAP_APP_CODE_PATH = '/api/accounts/swapAppCode';
 
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 
@@ -93,6 +96,10 @@ function pickRateLimitTier(request: Request): RateLimitTier {
 
   if (pathname === QA_PATH_PREFIX || pathname.startsWith(`${QA_PATH_PREFIX}/`)) {
     return 'strict';
+  }
+
+  if (pathname.startsWith(ACCOUNTS_PATH_PREFIX)) {
+    return pathname === SWAP_APP_CODE_PATH ? 'strict' : 'accounts';
   }
 
   const isStrictRoute = STRICT_ROUTES.some((route) => pathname.includes(route));

@@ -28,7 +28,15 @@ export { ROTATION_GRACE_DURATION } from './session/rotation-grace-duration';
 export type { SecureAction } from './session/secure-action-schema';
 export { SecureActionSchema } from './session/secure-action-schema';
 export type { AppSession } from './services/services-contract';
-export { servicesContract } from './services/services-contract';
+
+export {
+  createAppCodeInputSchema,
+  readTokenInputSchema,
+  servicesContract,
+  signYesInputSchema,
+  swapAppCodeInputSchema,
+} from './services/services-contract';
+
 export type { SessionContract } from './session/session-contract';
 export { sessionContract } from './session/session-contract';
 export type { SessionData } from './session/session-data-schema';

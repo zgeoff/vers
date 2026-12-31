@@ -2,16 +2,9 @@ interface Clock {
   now: () => number;
 }
 
-type Targets = Partial<Record<'accounts' | 'features' | 'game', string | undefined>>;
+type Targets = Partial<Record<'features' | 'game', string | undefined>>;
 
-const sensitive = new Set([
-  'signIn',
-  'startSignUp',
-  'checkSignUpCode',
-  'finishSignUp',
-  'startReset',
-  'finishReset',
-]);
+const CALLS_PER_MINUTE = 60;
 
 export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch) {
   const windows = new Map<string, number>();
@@ -25,7 +18,7 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
 
     if (
       prefix !== 'api' ||
-      (target !== 'accounts' && target !== 'game' && target !== 'features') ||
+      (target !== 'game' && target !== 'features') ||
       path[0] === undefined ||
       path[0].length === 0
     ) {
@@ -46,13 +39,11 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
       minute = current;
     }
 
-    const strict = target === 'accounts' && sensitive.has(path[0]);
-    const key = String(strict) + address;
-    const count = (windows.get(key) ?? 0) + 1;
+    const count = (windows.get(address) ?? 0) + 1;
 
-    windows.set(key, count);
+    windows.set(address, count);
 
-    if (count > (strict ? 10 : 60)) {
+    if (count > CALLS_PER_MINUTE) {
       return new Response(null, { status: 429 });
     }
 
@@ -64,10 +55,7 @@ export function makeForwarder(targets: Targets, clock: Clock, send: typeof fetch
     const headers = new Headers(request.headers);
 
     headers.delete('host');
-
-    if (target !== 'accounts') {
-      headers.delete('cookie');
-    }
+    headers.delete('cookie');
 
     const body = request.body ? { body: await request.arrayBuffer() } : {};
 
@@ -88,7 +76,7 @@ export function makeForwardingMiddleware(
 
     if (
       prefix !== 'api' ||
-      (service !== 'game' && service !== 'accounts' && service !== 'features') ||
+      (service !== 'game' && service !== 'features') ||
       targets[service] === undefined
     ) {
       return next();

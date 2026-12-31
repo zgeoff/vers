@@ -22,6 +22,13 @@ export function createAppCode(file: SQLiteFile, input: AppCodeInput, nowMs: numb
     }
 
     tx.all(
+      queries
+        .deleteFrom('accounts_app_codes')
+        .where('session_id', '=', session.sessionID)
+        .where('expires_at_ms', '<=', nowMs),
+    );
+
+    tx.all(
       queries.insertInto('accounts_app_codes').values({
         code_hash: buildCodeHash(code),
         session_id: session.sessionID,
