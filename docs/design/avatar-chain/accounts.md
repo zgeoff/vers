@@ -275,7 +275,8 @@ Move every test of the original four services with its code. Add these:
 - **Keep the original sign-in except for the changes in this design.**
 - **The client never asks for a two-factor code when two players trade.** A player who has
   two-factor on gave a code to sign in.
-- **The three keys exist.** The owner names the app and the secret when each one is created.
+- **The three keys exist.** The technical lead creates each one and sets it on its Fly app, with the
+  owner's standing permission.
 
 ## Designer's calls and assumptions
 
