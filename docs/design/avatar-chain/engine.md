@@ -155,7 +155,7 @@ kinds. Each one is a folder in `modules/fight/src/encounters/` that fills one in
 ```ts
 // modules/fight
 interface EncounterKind<Definition, State extends Json> {
-  start: (definition: Definition) => State;
+  start: (definition: Definition, maximumMs: number) => State; // the stage's longest time
   // every enemy that can come, so the stage checks their numbers before it starts
   collectEnemies: (definition: Definition) => ReadonlyArray<EnemySetup>;
   // the loop asks at the start, after each death, and at the time that the last answer named

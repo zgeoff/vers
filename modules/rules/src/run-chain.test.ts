@@ -26,10 +26,10 @@ test.each([
 
   const last = runChain(rules, input).last;
 
-  expect(last.core).toStrictEqual({ shape: 1, xp, playedMs, openStage: null });
+  expect(last.core).toStrictEqual({ shape: 2, xp, playedMs, openStage: null });
 
   expect(last.puts).toStrictEqual([
-    { key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared } },
+    { key: { kind: 'node', id: '0_0' }, value: { shape: 2, starts: 1, isCleared } },
   ]);
 });
 
@@ -88,8 +88,8 @@ test('it pays five XP at the cap after a ten XP kill and defeat in the same wave
   const last = runChain(rules, input).last;
 
   expect(last).toStrictEqual({
-    core: { shape: 1, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared: false } }],
+    core: { shape: 2, xp: 1_000_000_000_000, playedMs: 7001, openStage: null },
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 2, starts: 1, isCleared: false } }],
     pay: {
       drops: [{ enemy: 'wolf', count: 1 }],
       marks: [],

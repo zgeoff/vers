@@ -4,12 +4,13 @@ import type { EncounterKind } from '../types';
 
 export function createArrivals(): EncounterKind<ArrivalsDefinition, number> {
   return {
-    start(definition) {
+    start(definition, maximumMs) {
       const count = definition.enemies.length;
+      const lastsMs = definition.lastsMs;
 
       invariant(count > 0 && count <= 999, 'Expected 1 to 999 enemies');
       invariant(isDuration(definition.everyMs), 'Invalid time between arrivals');
-      invariant(isDuration(definition.lastsMs), 'Invalid encounter duration');
+      invariant(isDuration(lastsMs) && lastsMs <= maximumMs, 'Invalid encounter duration');
 
       return 0;
     },

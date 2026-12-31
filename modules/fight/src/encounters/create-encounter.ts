@@ -15,18 +15,21 @@ interface Encounter {
   readonly view: (atMs: number) => EncounterView;
 }
 
-export function createEncounter(encounter: EncounterDefinition): Encounter {
+export function createEncounter(encounter: EncounterDefinition, maximumMs: number): Encounter {
   return match(encounter)
-    .with({ kind: 'arrivals' }, (definition) => openEncounter(createArrivals(), definition))
-    .with({ kind: 'waves' }, (definition) => openEncounter(createWaves(), definition))
+    .with({ kind: 'arrivals' }, (definition) =>
+      openEncounter(createArrivals(), definition, maximumMs),
+    )
+    .with({ kind: 'waves' }, (definition) => openEncounter(createWaves(), definition, maximumMs))
     .exhaustive();
 }
 
 function openEncounter<Definition, State extends Json>(
   kind: EncounterKind<Definition, State>,
   definition: Definition,
+  maximumMs: number,
 ): Encounter {
-  let state = kind.start(definition);
+  let state = kind.start(definition, maximumMs);
 
   return {
     enemies: kind.collectEnemies(definition),

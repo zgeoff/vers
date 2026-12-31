@@ -175,7 +175,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
       from: {
         ...buildFrom(0),
         core: {
-          shape: 1,
+          shape: 2,
           xp: 0,
           playedMs: 5000,
           openStage: {
@@ -220,5 +220,5 @@ export function buildChains(): ReadonlyArray<SharedChain> {
 }
 
 function buildFrom(xp: number) {
-  return { core: { shape: 1, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
+  return { core: { shape: 2, xp, playedMs: 0, openStage: null }, puts: [], pay: null };
 }

@@ -112,7 +112,7 @@ test('it lets a player start exactly where the world map lets them travel', () =
     const input: ApplyInput = {
       ...example.input,
       mapSeed,
-      records: { read: (key) => ({ shape: 1, starts: 0, isCleared: cleared.has(key.id) }) },
+      records: { read: (key) => ({ shape: 2, starts: 0, isCleared: cleared.has(key.id) }) },
     };
 
     return cells.map(([x, y]) => {
@@ -134,10 +134,10 @@ test('it lets a player start exactly where the world map lets them travel', () =
 });
 
 test('it rejects a different stored shape', () => {
-  expect(() => rules.readCore({ ...rules.createCore(), shape: 2, openStage: null })).toThrow();
+  expect(() => rules.readCore({ ...rules.createCore(), shape: 1, openStage: null })).toThrow();
 
   expect(() =>
-    rules.readRecord({ kind: 'node', id: '0_0' }, { shape: 2, starts: 1, isCleared: false }),
+    rules.readRecord({ kind: 'node', id: '0_0' }, { shape: 1, starts: 1, isCleared: false }),
   ).toThrow();
 });
 
@@ -167,9 +167,9 @@ test('it pays once and uses the same outcome from a running stage and a fresh re
 
   expect(answer).toStrictEqual({
     kind: 'applied',
-    core: { shape: 1, xp: 45, playedMs: 7501, openStage: null },
+    core: { shape: 2, xp: 45, playedMs: 7501, openStage: null },
     playedMs: 2501,
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared: true } }],
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 2, starts: 1, isCleared: true } }],
     pay: {
       marks: [],
       drops: [{ enemy: 'wolf', count: 2 }],
@@ -250,7 +250,7 @@ test('it never writes unreadable start counts or played time', () => {
   const core = rules.createCore();
   const body = rules.completeDraft(input, core, tap);
   const max = Number.MAX_SAFE_INTEGER;
-  const records = { read: () => ({ shape: 1, starts: max, isCleared: false }) };
+  const records = { read: () => ({ shape: 2, starts: max, isCleared: false }) };
 
   expect(() => rules.applyEntry({ ...input, records }, core, body)).toThrow(RangeError);
   expect(() => rules.applyEntry(input, { ...core, playedMs: max }, body)).toThrow(RangeError);

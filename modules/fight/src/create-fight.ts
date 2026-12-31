@@ -16,7 +16,7 @@ export function createFight(
     }
   }
 
-  for (const enemy of createEncounter(input.encounter).enemies) {
+  for (const enemy of createEncounter(input.encounter, input.maximumMs).enemies) {
     for (const line of enemy.lines) {
       names.add(line.stat);
     }

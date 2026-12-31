@@ -67,7 +67,7 @@ export function createLoop(
     buildFighter(avatar.build, `avatar-${index}`, undefined, avatar.condition.lifeMilli),
   );
 
-  const encounter = createEncounter(input.encounter);
+  const encounter = createEncounter(input.encounter, maximumMs);
 
   // refuse a bad enemy when the stage opens, before anyone waits for it to arrive
   for (const enemy of encounter.enemies) {
@@ -140,17 +140,17 @@ export function createLoop(
     enemies = [...living, ...added];
     fighters = [...avatars, ...enemies];
 
-    if (started) {
-      onMoment?.({ kind: 'enemies-arrived', group, atUs });
-      record();
-    }
-
     send({ kind: 'enemies-arrived', group });
 
     for (const fighter of living.length > 0 ? added : fighters) {
       if (isAlive(fighter)) {
         bookUse(fighter, 0);
       }
+    }
+
+    if (started) {
+      record();
+      onMoment?.({ kind: 'enemies-arrived', group, atUs });
     }
   };
 

@@ -1,7 +1,7 @@
 {
   "playFormat": 3,
   "results": {
-    "shape": 1,
+    "shape": 2,
     "lowestAppNumber": 1,
     "chains": [
       {
@@ -207,7 +207,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -232,10 +232,10 @@
         },
         "result": [
           {
-            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
+            "result": "996d23028556452a78a99be0097db338599d24890f34633710612259d86f90d1"
           },
           {
-            "result": "a377aab9d747047648be2f93b7f9a81b33d3bd7e0c18f042d4b02edd6476cc65"
+            "result": "87d6b6922b7f2de966bd02fd6eee513fd2639fed240fb8bb195b0dbf2c3f6442"
           }
         ]
       },
@@ -461,7 +461,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -486,10 +486,10 @@
         },
         "result": [
           {
-            "result": "3b0941436c7ee35c1607cb53f4a02cb9d75b552ce1ff7746abee07860620ea68"
+            "result": "762b140090bcd99d80f006ebc815e76d5f8e47a90b72686adee5a49f51d58b96"
           },
           {
-            "result": "4ce58cdc2c0ad3bbac2e07f1bc09fd42cb98520af5d426bab0a7a257d59f5d89"
+            "result": "cd89444635015e00c9a7ded28d6e7df4ca3c32616f03720f75b9285b39fdd887"
           }
         ]
       },
@@ -696,7 +696,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 999999999995,
               "playedMs": 0,
               "openStage": null
@@ -721,10 +721,10 @@
         },
         "result": [
           {
-            "result": "4ddb6e1f53a32ba5093f2d92c3a577bb8aaa4622c1714b9d52d5b5323246fab5"
+            "result": "50b87e3b7cea4fc05dde7ea31f864f313755b12c00461de62f9c32c41bf0c736"
           },
           {
-            "result": "89160275e3c94ef656a3d9f8d12370f182b6d0c7876296c47c49737f3449fe8f"
+            "result": "b9100606d45ce3cc23fbd8e6df693835ddd054e71de187c82405748767ff1d81"
           }
         ]
       },
@@ -910,7 +910,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -935,10 +935,10 @@
         },
         "result": [
           {
-            "result": "4c6ed1b2afaac7663e410ce9d96bf8d541b56a011fac3f4c4cfa8eb0e31f94bf"
+            "result": "c267433952741d76aae868a9db0ed810d6781d139a21daa5b4bb85f40ad7095e"
           },
           {
-            "result": "cf41775161e9bb1f75892874efd5546c40fa5c8f0d90e98337923d0ad8255b36"
+            "result": "edb85ab9dd963e8f18b1dc29b30e9f98ee039bde0740a9ef94093f44569c9ec7"
           }
         ]
       },
@@ -1145,7 +1145,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 98,
               "playedMs": 0,
               "openStage": null
@@ -1170,10 +1170,10 @@
         },
         "result": [
           {
-            "result": "d2e1fe514220e83f650436f7a0b2c9b09bd35686aee371a7ecffa3180ae234a7"
+            "result": "151ebe3701d5d88b3a9608c1b2c3bf0b9b28cf2b2c2bbdd865ace83d6ecd5203"
           },
           {
-            "result": "37de1dc611e4e07327f22cad71ffc80c032ae86f7764a5cef9a36548d168f962"
+            "result": "e82d83241b752df9940359a325539aabe79f4ade33be5981974f291d2187e9dc"
           }
         ]
       },
@@ -1380,7 +1380,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 50,
               "playedMs": 0,
               "openStage": null
@@ -1405,10 +1405,10 @@
         },
         "result": [
           {
-            "result": "322bd5e5a9b5649ef34ec4db696c7392444c425e5dff71d1d1bd78c85b6d33d4"
+            "result": "c3c8b3f794751b089706323d5be097b244620eef6423455fd8e445c520465549"
           },
           {
-            "result": "92664ae1309809e90baa6be32bd265b1906b1f6d57fe8333600d6fa5b94c0c3f"
+            "result": "47e853655c14f240025903be5ad7e1e808f9f55ddbb0a8457407dd07a2d9fdbd"
           }
         ]
       },
@@ -1615,7 +1615,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -1640,10 +1640,10 @@
         },
         "result": [
           {
-            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
+            "result": "996d23028556452a78a99be0097db338599d24890f34633710612259d86f90d1"
           },
           {
-            "result": "b7bb4c08d86f192b27d4e55ae3ab4dd5ba8d7e14f9a4edc80388de7b4d3fc3d8"
+            "result": "381dcfe1b2de1b2df37b70540a7790d807a74da479fe909170ec429e76c7e378"
           }
         ]
       },
@@ -1850,7 +1850,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -1875,10 +1875,10 @@
         },
         "result": [
           {
-            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
+            "result": "996d23028556452a78a99be0097db338599d24890f34633710612259d86f90d1"
           },
           {
-            "result": "ea159601abf76e856aca5f43fad455eed212749ab2267bb80ec30425ad41a63f"
+            "result": "4f757c281d44125dee0e10e0b669da4abf102d568f6fd990e46f476730417d55"
           }
         ]
       },
@@ -2085,7 +2085,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2110,10 +2110,10 @@
         },
         "result": [
           {
-            "result": "a7cc9bcebecc54c6c4beeecac40e134afe15358f6e49ab23db95e1c07d33e190"
+            "result": "dd5df5ca54727fa04d3cf0aabc4ca788f857bcfd3c9f6ce23a29df2eeea27124"
           },
           {
-            "result": "ea159601abf76e856aca5f43fad455eed212749ab2267bb80ec30425ad41a63f"
+            "result": "4f757c281d44125dee0e10e0b669da4abf102d568f6fd990e46f476730417d55"
           }
         ]
       },
@@ -2322,7 +2322,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2347,10 +2347,10 @@
         },
         "result": [
           {
-            "result": "c570979325a3ac7f633f230658ef7108dab1a39d9738f49411475f74f95997a6"
+            "result": "c93bd062556e818b88d7ae0ecb7988cffff2fe50ddfa7b6e0f37c701e2773d25"
           },
           {
-            "result": "73fcb7c8f2d7dcbe365b0f631632df0dd5c5972e1910f69512d8db6b171bed6e"
+            "result": "e7be977fa78cfa91a085e1366706e426761a850330f38e4b6c903ac44ed008ef"
           }
         ]
       },
@@ -2559,7 +2559,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -2584,10 +2584,10 @@
         },
         "result": [
           {
-            "result": "c570979325a3ac7f633f230658ef7108dab1a39d9738f49411475f74f95997a6"
+            "result": "c93bd062556e818b88d7ae0ecb7988cffff2fe50ddfa7b6e0f37c701e2773d25"
           },
           {
-            "result": "fcd316b71d4e0b042d7c91a2d1e20d7ead6cb645ae6e689ec515a78084f649e5"
+            "result": "3700e5f79adba03637d9a0d8131de663ca3ed0c642e07b1e56a5821430558f41"
           }
         ]
       },
@@ -2796,7 +2796,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 50,
               "playedMs": 0,
               "openStage": null
@@ -2821,10 +2821,10 @@
         },
         "result": [
           {
-            "result": "1dbea7fa54f3433f3ec7ce116a2d87f28cacba1f7be8b9a6aee3071387f6989e"
+            "result": "f9e7a2988f0737f55fc3b2b202345407ffece3006135c36599ed168f16228239"
           },
           {
-            "result": "21e581805f39e831f371adc2ba7645ab4092267ccc94696b5a453c62b67a9b67"
+            "result": "7c9f8166c38607ec0c74d8a771462071c707e35860a3a2aaf162af57cc1b7221"
           }
         ]
       },
@@ -3042,7 +3042,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3067,13 +3067,13 @@
         },
         "result": [
           {
-            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
+            "result": "996d23028556452a78a99be0097db338599d24890f34633710612259d86f90d1"
           },
           {
-            "result": "df3be4b7af6ee3344ba3a5148e4a01509bcec897a1baedf62119c37e7938a503"
+            "result": "ca5db07fa8d1300d62ea1dd7b949d51cbab0e8de95142e5c3b45c1e142c99876"
           },
           {
-            "result": "5d2e0fe380f6c6a5d7c9c7eb816260170a144a368312125778aa0026615f006b"
+            "result": "789b38ac5ece6d177b4c678bf8cd971ce763fa2b5c82787b63207af2c2f4bf78"
           }
         ]
       },
@@ -3280,7 +3280,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 80,
               "playedMs": 0,
               "openStage": null
@@ -3305,10 +3305,10 @@
         },
         "result": [
           {
-            "result": "27657ea10595d427158655c7092ca3615fefa2ecf89893e731affb567742c730"
+            "result": "2e8ca261d6a7bab3a2259ecb8373311ba7e639166dc1f335b8861added9c8179"
           },
           {
-            "result": "01de84d10cb133e29d379380b351d04a996e847d454c9c7a46c7791dc87cc7d5"
+            "result": "e1f41bfcbaf8446587d49f5b00fa59b7b79b5a2b4d0c06bb6fa2703bcc64d01f"
           }
         ]
       },
@@ -3526,7 +3526,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3551,13 +3551,13 @@
         },
         "result": [
           {
-            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
+            "result": "996d23028556452a78a99be0097db338599d24890f34633710612259d86f90d1"
           },
           {
-            "result": "a377aab9d747047648be2f93b7f9a81b33d3bd7e0c18f042d4b02edd6476cc65"
+            "result": "87d6b6922b7f2de966bd02fd6eee513fd2639fed240fb8bb195b0dbf2c3f6442"
           },
           {
-            "result": "c3820e4717607d4923eaf3854e5e7afd973b45ef8190372379ebe6ac59bfb076"
+            "result": "a8e1f8ce2dd61592df550cbaba4673a1031d84ccb38506738d7e568afcd4d95f"
           }
         ]
       },
@@ -3748,7 +3748,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -3971,7 +3971,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4194,7 +4194,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4404,7 +4404,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4646,7 +4646,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -4867,7 +4867,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5099,7 +5099,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 0,
               "openStage": null
@@ -5124,7 +5124,7 @@
         },
         "result": [
           {
-            "result": "d744d9870b82f1ebb2042d1a3b687045dd5b7194afa4005ded5b9f00cfee4254"
+            "result": "996d23028556452a78a99be0097db338599d24890f34633710612259d86f90d1"
           },
           {
             "refused": "stage-not-over"
@@ -5323,7 +5323,7 @@
           },
           "from": {
             "core": {
-              "shape": 1,
+              "shape": 2,
               "xp": 0,
               "playedMs": 5000,
               "openStage": {
@@ -5419,7 +5419,7 @@
     "lastStates": {
       "win": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 45,
           "playedMs": 7501,
           "openStage": null
@@ -5447,7 +5447,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": true
             }
@@ -5456,7 +5456,7 @@
       },
       "weighted": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 61,
           "playedMs": 19251,
           "openStage": null
@@ -5493,7 +5493,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5502,7 +5502,7 @@
       },
       "defeat-at-cap": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 1000000000000,
           "playedMs": 7001,
           "openStage": null
@@ -5530,7 +5530,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5539,7 +5539,7 @@
       },
       "starter": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 35,
           "playedMs": 7501,
           "openStage": null
@@ -5567,7 +5567,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": true
             }
@@ -5576,7 +5576,7 @@
       },
       "lost-progress": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 89,
           "playedMs": 7001,
           "openStage": null
@@ -5604,7 +5604,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5613,7 +5613,7 @@
       },
       "defeat": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 54,
           "playedMs": 7001,
           "openStage": null
@@ -5641,7 +5641,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5650,7 +5650,7 @@
       },
       "left-before-a-wave": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 5001,
           "openStage": null
@@ -5667,7 +5667,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5676,7 +5676,7 @@
       },
       "left-after-a-wave": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 10,
           "playedMs": 6500,
           "openStage": null
@@ -5704,7 +5704,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5713,7 +5713,7 @@
       },
       "left-within-a-wave": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 10,
           "playedMs": 6500,
           "openStage": null
@@ -5741,7 +5741,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5750,7 +5750,7 @@
       },
       "arrivals": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 65,
           "playedMs": 14001,
           "openStage": null
@@ -5778,7 +5778,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": true
             }
@@ -5787,7 +5787,7 @@
       },
       "arrivals-left": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 20,
           "playedMs": 9500,
           "openStage": null
@@ -5815,7 +5815,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5824,7 +5824,7 @@
       },
       "arrivals-defeat": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 63,
           "playedMs": 10001,
           "openStage": null
@@ -5852,7 +5852,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -5861,7 +5861,7 @@
       },
       "start-over": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 45,
           "playedMs": 12501,
           "openStage": null
@@ -5889,7 +5889,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 2,
               "isCleared": true
             }
@@ -5898,7 +5898,7 @@
       },
       "level-gained": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 125,
           "playedMs": 7501,
           "openStage": null
@@ -5926,7 +5926,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": true
             }
@@ -5935,7 +5935,7 @@
       },
       "first-clear": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 45,
           "playedMs": 12501,
           "openStage": {
@@ -6031,7 +6031,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": true
             }
@@ -6042,7 +6042,7 @@
               "id": "1_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -6051,7 +6051,7 @@
       },
       "malformed": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -6061,7 +6061,7 @@
       },
       "unknown-activity": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -6071,7 +6071,7 @@
       },
       "not-revealed": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -6081,7 +6081,7 @@
       },
       "unreachable-node": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -6091,7 +6091,7 @@
       },
       "build-differs": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -6101,7 +6101,7 @@
       },
       "stage-not-open": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 0,
           "openStage": null
@@ -6111,7 +6111,7 @@
       },
       "stage-not-over": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -6207,7 +6207,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -6216,7 +6216,7 @@
       },
       "stage-version-differs": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -6468,11 +6468,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "4c6ed1b2afaac7663e410ce9d96bf8d541b56a011fac3f4c4cfa8eb0e31f94bf",
-      "id": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
+      "result": "c267433952741d76aae868a9db0ed810d6781d139a21daa5b4bb85f40ad7095e",
+      "id": "9d7e354c5c314a0a0edfc7c0d8f04281637f49e8f176ebf46fdf058c26225a86",
       "stated": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -6548,7 +6548,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -6559,33 +6559,33 @@
     },
     "steps": [
       {
-        "openEntryID": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
-        "previousID": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
+        "openEntryID": "9d7e354c5c314a0a0edfc7c0d8f04281637f49e8f176ebf46fdf058c26225a86",
+        "previousID": "9d7e354c5c314a0a0edfc7c0d8f04281637f49e8f176ebf46fdf058c26225a86",
         "atMs": 2501,
         "result": "1fd975039535bbdb27787fc7f4afea1d8b7d5aa901b2e5e440cf5115a3127b26",
-        "id": "3912a8f8cf6584ddffdfdef79980aa8715bcfe2d56acbfb34adf5fb4bea34919"
+        "id": "fe8f575b5cb0a7df3c5407c6a97cf1864cf76f2a25bc5c45bf7fc7648d4bc1d3"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "747c7a548af843e2a353b71a08220b3b07374ea8c8d8d5b92a16c6248e4c197d",
+      "previousID": "9d7e354c5c314a0a0edfc7c0d8f04281637f49e8f176ebf46fdf058c26225a86",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "3912a8f8cf6584ddffdfdef79980aa8715bcfe2d56acbfb34adf5fb4bea34919",
+        "lastStepID": "fe8f575b5cb0a7df3c5407c6a97cf1864cf76f2a25bc5c45bf7fc7648d4bc1d3",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 2501,
-      "result": "cf41775161e9bb1f75892874efd5546c40fa5c8f0d90e98337923d0ad8255b36",
-      "id": "e28a3640d7bc0d9972bc2d4eb4097ccd855cfe9c9c819b809d9ecf02b99fb5f5",
+      "result": "edb85ab9dd963e8f18b1dc29b30e9f98ee039bde0740a9ef94093f44569c9ec7",
+      "id": "d9534845499031e73d874d16aed8f4995b9471b60a6138e7a38659121737f2bc",
       "stated": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 35,
           "playedMs": 7501,
           "openStage": null
@@ -6613,7 +6613,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": true
             }
@@ -6627,7 +6627,7 @@
         "kind": "item",
         "needs": null,
         "item": {
-          "id": "e28a3640d7bc0d9972bc2d4eb4097ccd855cfe9c9c819b809d9ecf02b99fb5f5:0:rusty-sword",
+          "id": "d9534845499031e73d874d16aed8f4995b9471b60a6138e7a38659121737f2bc:0:rusty-sword",
           "base": "rusty-sword",
           "baseLines": [
             {
@@ -6685,11 +6685,11 @@
         }
       ],
       "playedMs": 5000,
-      "result": "3b0941436c7ee35c1607cb53f4a02cb9d75b552ce1ff7746abee07860620ea68",
-      "id": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+      "result": "762b140090bcd99d80f006ebc815e76d5f8e47a90b72686adee5a49f51d58b96",
+      "id": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
       "stated": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 0,
           "playedMs": 5000,
           "openStage": {
@@ -6879,7 +6879,7 @@
               "id": "0_0"
             },
             "value": {
-              "shape": 1,
+              "shape": 2,
               "starts": 1,
               "isCleared": false
             }
@@ -6890,54 +6890,54 @@
     },
     "steps": [
       {
-        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
-        "previousID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+        "openEntryID": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
+        "previousID": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
         "atMs": 2501,
         "result": "4a8cdbdfba1b8c41ede1e8e161b550bae9cb5aafed6c057f3dd938dc3eb6a20f",
-        "id": "caa9fa16f67173339a0069ce32daa3347ebd045b1f502b23ccbbad3aae59f608"
+        "id": "a55cabc8860e92240d5d18d5a26f42b5e96a36d83abaec23082fc3daaa98f2f9"
       },
       {
-        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
-        "previousID": "caa9fa16f67173339a0069ce32daa3347ebd045b1f502b23ccbbad3aae59f608",
+        "openEntryID": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
+        "previousID": "a55cabc8860e92240d5d18d5a26f42b5e96a36d83abaec23082fc3daaa98f2f9",
         "atMs": 5001,
         "result": "f181fca456d437dfe92a7b0169a16cbc60f86357340a0eb2b59e24cf007d5d02",
-        "id": "b66f8eb31b239a1733375590b8d6b29ea23d6c7eff15f9442ce26eba238d7b02"
+        "id": "e404a3bd4e457fa54b127840cb1a525f984cf208a8bdc41cfa200d1753112a87"
       },
       {
-        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
-        "previousID": "b66f8eb31b239a1733375590b8d6b29ea23d6c7eff15f9442ce26eba238d7b02",
+        "openEntryID": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
+        "previousID": "e404a3bd4e457fa54b127840cb1a525f984cf208a8bdc41cfa200d1753112a87",
         "atMs": 11251,
         "result": "213d93ec2c175e665e6eeeb26e9b70b03c3b2e55b84abcc8e964cad15b27c31c",
-        "id": "df306392585d84a2489419694f2b6446760244baf799e9b2b660e09246e6e0c3"
+        "id": "ee396fbc90e296a6254dd292e7b7efba1616cfbe8b0a94b6c01eb08dc4fe8639"
       },
       {
-        "openEntryID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
-        "previousID": "df306392585d84a2489419694f2b6446760244baf799e9b2b660e09246e6e0c3",
+        "openEntryID": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
+        "previousID": "ee396fbc90e296a6254dd292e7b7efba1616cfbe8b0a94b6c01eb08dc4fe8639",
         "atMs": 14251,
         "result": "9f960b9757cfd8ec082a4b78e5e4cea7bb558f144034f83459c1fa1a103c1c1a",
-        "id": "c7aaa3c42f754c9e2c6bc4fc3073ec404b11f9974673b086158c56dbbc80f9a4"
+        "id": "272d6e5f420fa63ac9bdc4a54fb512fda4da6db19dc7d209fc753c904a564023"
       }
     ],
     "closing": {
       "avatarID": "avatar1",
       "historyID": "history1",
-      "previousID": "c2a4950e20723acbbfe07c0d372b34dc20890447b0bf5f0eb64761ea35496f71",
+      "previousID": "e3d522d785ac9d0d41f0f68120d67c0cd6037c3b4239328a2a14db499f4e86b2",
       "version": 7,
       "kind": "close-stage",
       "role": "closes",
       "body": {
         "stageID": "0_0:0:0",
-        "lastStepID": "c7aaa3c42f754c9e2c6bc4fc3073ec404b11f9974673b086158c56dbbc80f9a4",
+        "lastStepID": "272d6e5f420fa63ac9bdc4a54fb512fda4da6db19dc7d209fc753c904a564023",
         "end": "ended",
         "atMs": 7200000
       },
       "facts": [],
       "playedMs": 14251,
-      "result": "4ce58cdc2c0ad3bbac2e07f1bc09fd42cb98520af5d426bab0a7a257d59f5d89",
-      "id": "db2e1c62ddce9b0d744e19b5eae649f3cffd585cbe0d86c5cfdd4accee9ddd01",
+      "result": "cd89444635015e00c9a7ded28d6e7df4ca3c32616f03720f75b9285b39fdd887",
+      "id": "b2388cacceba43d07dc60c485c6abc4bf618d94d8b93aa637f30cdc2be1407f7",
       "stated": {
         "core": {
-          "shape": 1,
+          "shape": 2,
           "xp": 61,
           "playedMs": 19251,
           "openStage": null
@@ -6977,14 +6977,6 @@
         "needs": null,
         "count": {
           "name": "wolf-claw",
-          "amount": 2
-        }
-      },
-      {
-        "kind": "count",
-        "needs": null,
-        "count": {
-          "name": "wolf-claw",
           "amount": 1
         }
       },
@@ -6992,23 +6984,31 @@
         "kind": "item",
         "needs": null,
         "item": {
-          "id": "db2e1c62ddce9b0d744e19b5eae649f3cffd585cbe0d86c5cfdd4accee9ddd01:5:leather-vest",
-          "base": "leather-vest",
+          "id": "b2388cacceba43d07dc60c485c6abc4bf618d94d8b93aa637f30cdc2be1407f7:4:rusty-sword",
+          "base": "rusty-sword",
           "baseLines": [
             {
-              "stat": "fight/life",
-              "amount": 5000
+              "stat": "fight/damage",
+              "amount": 2000
             }
           ],
-          "class": "body-armour",
+          "class": "sword",
           "rarity": "magic",
           "affixes": [
             {
               "affix": "sturdy",
-              "roll": 460,
+              "roll": 971,
               "line": {
                 "stat": "fight/life",
-                "amount": 5144
+                "amount": 9748
+              }
+            },
+            {
+              "affix": "keen",
+              "roll": 958,
+              "line": {
+                "stat": "fight/damage",
+                "amount": 979
               }
             }
           ],

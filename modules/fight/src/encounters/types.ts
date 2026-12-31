@@ -2,7 +2,7 @@ import type { Json } from '@vers/canonical-json';
 import type { EncounterView, EnemySetup } from '../types';
 
 export interface EncounterKind<Definition, State extends Json> {
-  readonly start: (definition: Definition) => State;
+  readonly start: (definition: Definition, maximumMs: number) => State;
   readonly collectEnemies: (definition: Definition) => ReadonlyArray<EnemySetup>;
   readonly pickNext: (
     definition: Definition,

@@ -177,6 +177,29 @@ test('it still lasts its whole time once every wolf has come and died', () => {
   }).toStrictEqual({ deaths: [1_000_000, 2_700_000, 4_400_000], atMs: 4500 });
 });
 
+test('it refuses arrivals that last longer than the stage can', () => {
+  const ctx = setupTest();
+
+  expect(() => createStage([], { ...ctx.buildInput({}), maximumMs: 4499 })).toThrow();
+});
+
+test('it shows a listener when the new wolf strikes', () => {
+  const ctx = setupTest();
+  const readyAtMs: Array<number | null | undefined> = [];
+
+  const stage = createStage([], ctx.buildInput({}), {
+    onMoment: (moment) => {
+      if (moment.kind === 'enemies-arrived') {
+        readyAtMs.push(stage.readSnapshot().fighters.at(-1)?.next.readyAtMs);
+      }
+    },
+  });
+
+  stage.advance(1700);
+
+  expect(readyAtMs).toStrictEqual([1000, 2700]);
+});
+
 test('it plays the same fight however its calls are cut', () => {
   const ctx = setupTest();
 

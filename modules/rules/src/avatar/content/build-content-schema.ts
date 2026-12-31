@@ -165,6 +165,9 @@ function isUnique(values: ReadonlyArray<string>) {
   return new Set(values).size === values.length;
 }
 
+// The opening entry of a stage also holds the avatar's build, its marks and its facts.
+const MAX_ENEMY_BYTES = MAX_ENTRY_BYTES - 8 * 1024;
+
 function isEncounterValid(content: ContentDocument) {
   const encounter = content.encounter;
   const activities = content.activities;
@@ -216,8 +219,8 @@ function isEncounterValid(content: ContentDocument) {
           const wave = 1 + tuning.waveSizeMax * (bytes + 1);
 
           return (
-            1 + tuning.waveCountMax * (wave + 1) <= MAX_ENTRY_BYTES &&
-            1 + mostArrivals * (bytes + 1) <= MAX_ENTRY_BYTES
+            1 + tuning.waveCountMax * (wave + 1) <= MAX_ENEMY_BYTES &&
+            1 + mostArrivals * (bytes + 1) <= MAX_ENEMY_BYTES
           );
         }),
     )

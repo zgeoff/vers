@@ -193,7 +193,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     core: null,
     entryID: null,
     records: [
-      { key: { kind: 'node', id: '1_0' }, value: { shape: 1, starts: 1, isCleared: true } },
+      { key: { kind: 'node', id: '1_0' }, value: { shape: 2, starts: 1, isCleared: true } },
     ],
     xp: 0,
     level: 1,

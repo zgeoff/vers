@@ -26,6 +26,9 @@ function setupTest() {
       { everyMs: 1000, lastsMs: 1_800_001 },
       { everyMs: 1000, lastsMs: 1_000_000 },
       { everyMs: 1000, lastsMs: 300_000 },
+
+      // the wolves alone fit in an entry, but not beside the rest of what it holds
+      { everyMs: 1000, lastsMs: 190_000 },
     ].map((policy) => ({
       activities: [{ ...activities[0], encounter: { kind: 'arrivals', ...policy } }],
     })),
