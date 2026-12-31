@@ -21,6 +21,8 @@ import { createPlayersRouter } from './create-players-router';
 import { createServicesRouter } from './create-services-router';
 import { faucets } from './faucets.generated';
 
+const DAY_LIMIT_MS = 86_400_000;
+
 export function main(boot: Boot, random = secureRandom) {
   const settings = boot.settings;
   const signer = createConsentVerifier(settings.publicKeys.yeses);
@@ -55,7 +57,7 @@ export function main(boot: Boot, random = secureRandom) {
         },
         signer,
         limits: faucets,
-        dayLimitMs: null,
+        dayLimitMs: DAY_LIMIT_MS,
         clock: boot.clock,
         random,
       });

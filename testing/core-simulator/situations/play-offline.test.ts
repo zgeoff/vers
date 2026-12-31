@@ -1,9 +1,10 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import type { DeliverInput } from '@vers/play/contract';
-import { readSaved, required, start, until, withDevice } from '../with-device';
+import { loadEncounter, readSaved, required, start, until, withDevice } from '../with-device';
 import { collectEntryIDs } from './links/collect-entry-ids';
 import { deliverLinks } from './links/deliver-links';
 import { pickEntry } from './links/pick-entry';
+import { rebuildLinks } from './links/rebuild-links';
 import { playOffline } from './play-offline';
 import { waitForPay } from './wait-for-pay';
 
@@ -113,6 +114,129 @@ test('it drops the steps of a paid fight, and keeps its entries and the steps of
       expect(paid.map((row) => row.entryID)).toStrictEqual(
         [4, 9].map((place) => pickEntry(links, place).id),
       );
+    },
+  );
+});
+
+test("it takes play from two avatars only up to their account's time, and the rest once it passes", async () => {
+  await withDevice({}, async (world, device) => {
+    const secondID = await world.createSecondAvatar();
+
+    await device.chooseAvatar(secondID);
+
+    const second = await playOffline(world, device, ['fight', 'leave'], { avatarID: secondID });
+
+    await device.chooseAvatar(world.id);
+
+    const links = await playOffline(world, device, ['fight']);
+
+    // each opening claims 50 seconds, and the account has a minute and the 16 seconds played
+    const long = rebuildLinks(links, (entry) =>
+      entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
+    );
+
+    const claimed = rebuildLinks(second.slice(0, 5), (entry) =>
+      entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
+    );
+
+    const deliverBoth = () =>
+      Promise.all([deliverLinks(world, long), deliverLinks(world, claimed, null, secondID)]);
+
+    const early = await deliverBoth();
+
+    world.advance(30_000);
+
+    const late = await deliverBoth();
+
+    expect(early.map((reply) => reply.outcome)).toIncludeSameMembers([
+      { kind: 'landed' },
+      { kind: 'wait', reason: 'not-enough-time', retryAfterMs: expect.any(Number) },
+    ]);
+
+    expect(early.map((reply) => reply.lastStoredID)).toIncludeAllMembers([null]);
+
+    expect(late.map((reply) => [reply.lastStoredID, reply.outcome])).toStrictEqual([
+      [pickEntry(long, 4).id, { kind: 'landed' }],
+      [pickEntry(claimed, 4).id, { kind: 'landed' }],
+    ]);
+  });
+});
+
+test('it plays one day of two days away, and the game takes all of it', async () => {
+  await withDevice({ load: (load) => loadEncounter(load, true) }, async (world, device) => {
+    world.connect(false);
+
+    await device.setAfterDefeat('retry');
+    await device.startStage({ ...start, avatarID: world.id });
+
+    world.advance(2 * 86_400_000);
+
+    await device.sendAll();
+
+    const saved = await readSaved(world);
+    const away = await world.store.readAccount(saved.identity.accountID);
+
+    world.connect(true);
+
+    const sent = await device.sendAll();
+    const landed = await world.read();
+    const again = await device.sendAll();
+    const same = await world.read();
+
+    const landedMs = world.deliveries
+      .flatMap((delivery) => delivery.input.links)
+      .reduce((sum, link) => sum + (link.kind === 'entry' ? link.entry.playedMs : 0), 0);
+
+    // the last fight could run for 30 minutes after its cost of five seconds
+    expect(away?.undeliveredMs).toBeWithin(84_595_000, 86_400_001);
+    expect(saved.play.openStage).toBeNull();
+    expect(saved.play.plan?.repeats).toStrictEqual(start.run);
+    expect(sent).toStrictEqual({ kind: 'sent' });
+    expect(world.replies.map((reply) => reply.outcome.kind)).not.toContain('wait');
+    expect(landed.news.timeLeftMs).toBe(86_400_000 - landedMs);
+    expect(again).toStrictEqual({ kind: 'sent' });
+    expect(same).toStrictEqual(landed);
+  });
+});
+
+test('it sends a long time away in one go when the first reply takes a second', async () => {
+  const passTime = mock<() => void>();
+
+  await withDevice(
+    {
+      load: (load) => loadEncounter(load, true),
+      async deliver(_input, send) {
+        const reply = await send();
+
+        passTime();
+
+        return reply;
+      },
+    },
+    async (world, device) => {
+      world.connect(false);
+
+      await device.setAfterDefeat('retry');
+      await device.startStage({ ...start, avatarID: world.id });
+
+      world.advance(2 * 86_400_000);
+
+      await device.sendAll();
+
+      passTime.mockImplementationOnce(() => {
+        world.advance(1000);
+      });
+
+      world.connect(true);
+
+      const sent = await device.sendAll();
+      const landed = await world.read();
+      const again = await device.sendAll();
+      const same = await world.read();
+
+      expect(sent).toStrictEqual({ kind: 'sent' });
+      expect(again).toStrictEqual({ kind: 'sent' });
+      expect(same).toStrictEqual(landed);
     },
   );
 });

@@ -23,6 +23,7 @@ function setupTest() {
   const player = { accountID: 'ada', sessionID: null };
 
   const ports = {
+    dayLimitMs: null,
     now: () => 42,
     random: (size: number) => crypto.getRandomValues(new Uint8Array(size)),
     readNews: () => ({ versions: [], marks: [], askAgainMs: null }),
@@ -56,7 +57,7 @@ function setupTest() {
 
   const signIn = (tx: Tx, deviceID: string) => {
     const observed = readWriter(tx, player)?.sign_in_number ?? 0;
-    const ticket = createSignInNumber(tx, player, observed);
+    const ticket = createSignInNumber(tx, player, observed, 42);
 
     return { ticket, answer: take(tx, deviceID, ticket.signInNumber) };
   };

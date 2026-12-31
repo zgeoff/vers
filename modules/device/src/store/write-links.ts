@@ -37,7 +37,7 @@ export function writeLinks(
   const save = resolveSave(
     {
       prepared: atMs,
-      current: fresh ? write.nowMs : avatar.play.playedUntilMs,
+      current: fresh ? write.nowMs : avatar.play.playedUntilMs + (write.skippedMs ?? 0),
       nowMs: write.nowMs,
       clockSeenMs: options.clockSeenMs,
     },

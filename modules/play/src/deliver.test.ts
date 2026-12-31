@@ -52,14 +52,14 @@ function setupTest() {
       }
 
       const avatarID = made.avatar.avatarID;
-      const ticket = createSignInNumber(tx, player, 0);
+      const ticket = createSignInNumber(tx, player, 0, 42);
 
       const takePhone = () =>
         takeDevice(
           tx,
           player,
           { ...ticket, deviceID: 'phone', histories: [] },
-          { ...source, observed: 0 },
+          { ...ports, observed: 0 },
         );
 
       takePhone();
@@ -85,6 +85,7 @@ function setupTest() {
 
   const ports = {
     ...source,
+    dayLimitMs: null,
     readNews: () => ({ versions: [], marks: [], askAgainMs: null }),
     readVersion: () => ({
       number: 1,
@@ -572,6 +573,57 @@ test('it refuses oversized entries, excess simulated time and unpayable backlog 
     lastStoredID: null,
     outcome: { kind: 'wait', reason: 'too-much-unpaid' },
   });
+});
+
+test('it lands an entry once the account has the time, and charges it once', () => {
+  const ctx = setupTest();
+
+  using game = ctx.createAvatarDelivery();
+
+  const entry = buildEntry({
+    avatarID: game.request.avatarID,
+    historyID: game.request.historyID,
+    previousID: game.request.historyID,
+    role: 'opens',
+    kind: 'open-stage',
+    body: null,
+    version: 1,
+    playedMs: 70_000,
+    deviceAtMs: 1,
+    facts: [],
+    stated: { core: 42, puts: [], pay: null },
+  });
+
+  const send = (passedMs: number) =>
+    game.file.run((tx) =>
+      deliver(
+        tx,
+        ctx.player,
+        { ...game.request, links: [{ kind: 'entry', entry }] },
+        { ...ctx.ports, dayLimitMs: 86_400_000, now: () => 42 + passedMs },
+      ),
+    );
+
+  // the clock goes back first, and the time fills again only once it has caught up
+  const back = send(-5000);
+  const early = send(9999);
+  const landed = send(10_000);
+  const again = send(10_500);
+
+  expect([back, early, landed, again]).toMatchObject([
+    {
+      lastStoredID: null,
+      outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: 15_000 },
+      news: { timeLeftMs: 60_000 },
+    },
+    {
+      lastStoredID: null,
+      outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: 1000 },
+      news: { timeLeftMs: 69_999 },
+    },
+    { lastStoredID: entry.id, outcome: { kind: 'landed' }, news: { timeLeftMs: 0 } },
+    { lastStoredID: entry.id, outcome: { kind: 'landed' }, news: { timeLeftMs: 500 } },
+  ]);
 });
 
 test('it lands a replacement start after steps', () => {

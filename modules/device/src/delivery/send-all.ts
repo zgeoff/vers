@@ -9,7 +9,7 @@ export async function sendAll(
   ) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
   send: (id: string) => ReturnType<Run['writer']['send']>,
 ): ReturnType<Device['sendAll']> {
-  const cutoff = clock.now();
+  const tappedAtMs = clock.now();
   const deadline = Promise.withResolvers<void>();
   let expired = false;
 
@@ -21,24 +21,55 @@ export async function sendAll(
 
   const available = () => run.writer.current() && !run.signal.aborted && !expired;
 
-  const flush = async () => {
+  // Returns whether it played, and whether play stopped for lack of time. Null when it can't go on.
+  const playDue = async (cutoff: number) => {
+    let hasPlayed = false;
+
     while (available()) {
       const result = await playThrough(cutoff, available);
 
       if (result.kind === 'written') {
+        hasPlayed = true;
         continue;
       }
 
+      const isShort = result.kind === 'refused' && result.reason === 'no-time-left';
+
       if (
-        result.kind !== 'idle' &&
-        !(result.kind === 'refused' && result.reason === 'no-avatar-chosen')
+        isShort ||
+        result.kind === 'idle' ||
+        (result.kind === 'refused' && result.reason === 'no-avatar-chosen')
       ) {
-        return false;
+        return { hasPlayed, isShort };
       }
 
-      break;
+      return null;
     }
 
+    return null;
+  };
+
+  const flush = async () => {
+    let due = await playDue(tappedAtMs);
+
+    while (due) {
+      const landed = await sendSaved();
+
+      if (!landed || !due.isShort) {
+        return landed;
+      }
+
+      due = await playDue(clock.now());
+
+      if (due?.hasPlayed === false) {
+        return available();
+      }
+    }
+
+    return false;
+  };
+
+  const sendSaved = async () => {
     const targets = await run.writer.store.readAvatars(run.accountID);
 
     for (const target of targets) {

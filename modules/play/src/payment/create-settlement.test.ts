@@ -220,13 +220,13 @@ test('it rolls back mint and XP on report failure, then pays once across restart
   const readNews = () => ({ versions: admission.readVersions(), marks: [], askAgainMs: null });
 
   const historyID = file.run((tx) => {
-    const ticket = createSignInNumber(tx, player, 0);
+    const ticket = createSignInNumber(tx, player, 0, 42);
 
     takeDevice(
       tx,
       player,
       { ...ticket, deviceID, histories: [] },
-      { ...clock, random: ctx.random, observed: 0 },
+      { ...clock, random: ctx.random, observed: 0, dayLimitMs: null },
     );
 
     const opened = openAvatar(
@@ -235,6 +235,7 @@ test('it rolls back mint and XP on report failure, then pays once across restart
       { avatarID, deviceID, unsentIDs: [] },
       {
         ...clock,
+        dayLimitMs: null,
         random: ctx.random,
         readNews,
         readVersion: () => {
@@ -340,7 +341,12 @@ test('it rolls back mint and XP on report failure, then pays once across restart
             { kind: 'entry', entry: close },
           ],
         },
-        { ...clock, readNews, admit: (entry) => admission.checkDelivery(entry.version) },
+        {
+          ...clock,
+          dayLimitMs: null,
+          readNews,
+          admit: (entry) => admission.checkDelivery(entry.version),
+        },
       ),
     );
 
@@ -459,16 +465,16 @@ test('it replaces a full stage at the account limit without spending another sta
   assert.ok(held.kind === 'created');
 
   const readNews = () => ({ versions: game.admission.readVersions(), marks: [], askAgainMs: null });
-  const ports = { ...clock, readNews, admit: () => null };
+  const ports = { ...clock, dayLimitMs: null, readNews, admit: () => null };
 
   const historyID = game.file.run((tx) => {
-    const ticket = createSignInNumber(tx, player, 0);
+    const ticket = createSignInNumber(tx, player, 0, 42);
 
     takeDevice(
       tx,
       player,
       { ...ticket, deviceID, histories: [] },
-      { ...clock, random: ctx.random, observed: 0 },
+      { ...clock, random: ctx.random, observed: 0, dayLimitMs: null },
     );
 
     const opened = openAvatar(
@@ -477,6 +483,7 @@ test('it replaces a full stage at the account limit without spending another sta
       { avatarID, deviceID, unsentIDs: [] },
       {
         ...clock,
+        dayLimitMs: null,
         random: ctx.random,
         readNews,
         readVersion: () => {
