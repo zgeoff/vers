@@ -10,6 +10,7 @@ import { runRulesBuild } from '@vers/scripts/run-rules-build';
 import { systemClock } from '@zgeoff/std';
 import { z } from 'zod';
 import { createLiveContent } from './create-live-content';
+import { createMigratedContent } from './release/create-migrated-content';
 import { checkRelease, releaseRules } from './release/release-rules';
 import type { ReleaseParts } from './release/release-rules';
 import { startGameProxy } from './start-game-proxy';
@@ -53,7 +54,12 @@ async function runRelease(step: string | undefined) {
       return 0;
     }
 
-    const parts = await startRelease({ url: game.url, signingKey });
+    // the check runs before the deploy, so the live game has yet to migrate its content
+    const parts = await startRelease({
+      url: game.url,
+      signingKey,
+      hasMigrated: step === 'add',
+    });
 
     const answer = step === 'add' ? await releaseRules(parts) : await checkRelease(parts);
 
@@ -81,6 +87,7 @@ async function probeNewer(url: string) {
 interface ReleaseGame {
   readonly url: string;
   readonly signingKey: string;
+  readonly hasMigrated: boolean;
 }
 
 async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
@@ -97,10 +104,11 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
   );
 
   const drafts = join(tmpdir(), 'vers-release-');
+  const store = game.hasMigrated ? tools.content : createMigratedContent(tools.content);
 
   const workshop = await startWorkshop({
     folder: await mkdtemp(drafts),
-    game: createLiveContent(tools),
+    game: createLiveContent({ content: store, readRulesFile: tools.readRulesFile }),
   });
 
   const content = createRouterClient(workshop.router).content;
