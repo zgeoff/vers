@@ -27,6 +27,82 @@ test('it accepts positive concurrency and refuses zero', () => {
   expect(settings).toMatchObject({ kind: 'refused', field: 'FIGHTS_AT_ONCE' });
 });
 
+test("it reads the settings of a service whose signing key is one of the service's own", () => {
+  const pair = generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { format: 'pem', type: 'spki' },
+    privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
+  });
+
+  const services = { game: [], features: [pair.publicKey], web: [], release: [], operator: [] };
+  const publicKeys = { players: [], yeses: [], services };
+
+  const settings = readSettings('features', {
+    GAME_URL: 'http://localhost:8080',
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify(publicKeys),
+    SIGNING_KEY: pair.privateKey,
+  });
+
+  expect(settings).toStrictEqual({
+    kind: 'settings',
+    settings: {
+      service: 'features',
+      port: 8888,
+      file: 'features.db',
+      release: 'local',
+      publicKeys,
+      threads: 1,
+      fightsAtOnce: 1,
+      root: new Uint8Array(),
+      urls: { GAME_URL: 'http://localhost:8080' },
+      signingKey: pair.privateKey,
+    },
+  });
+});
+
+test("it refuses the service's own signing key with a line before it", () => {
+  const pair = generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { format: 'pem', type: 'spki' },
+    privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
+  });
+
+  const services = { game: [], features: [pair.publicKey], web: [], release: [], operator: [] };
+
+  const settings = readSettings('features', {
+    GAME_URL: 'http://localhost:8080',
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify({ players: [], yeses: [], services }),
+    SIGNING_KEY: `\n${pair.privateKey}`,
+  });
+
+  expect(settings).toMatchObject({ kind: 'refused', field: 'SIGNING_KEY' });
+});
+
+test.each([
+  {
+    title: "another service's",
+    privateKey: generateKeyPairSync('ed25519').privateKey.export({ format: 'pem', type: 'pkcs8' }),
+  },
+  { title: 'a malformed', privateKey: 'not a key' },
+])('it refuses $title signing key, and never prints it', (row) => {
+  const settings = readSettings('features', {
+    GAME_URL: 'http://localhost:8080',
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify({
+      players: [],
+      yeses: [],
+      services: { game: [], features: [], web: [], release: [], operator: [] },
+    }),
+    SIGNING_KEY: row.privateKey,
+  });
+
+  expect(settings).toStrictEqual({
+    kind: 'refused',
+    field: 'SIGNING_KEY',
+    message: "is no key that PUBLIC_KEYS lists as this service's",
+  });
+});
+
 test('it refuses a private key in a list of public ones, and never prints it', () => {
   const pair = generateKeyPairSync('ed25519');
 

@@ -1,44 +1,19 @@
-import { publicKeysSchema } from '@vers/caller/public-keys';
+import { pick } from '@zgeoff/std';
 import { z } from 'zod';
 import type { Settings } from '../types';
-
-const required = {
-  game: ['REPLAY_URL', 'KEYS_URL', 'ACCOUNTS_URL'],
-  accounts: [],
-  features: ['GAME_URL'],
-  keys: [],
-  replay: [],
-};
+import { buildSettingsShape } from './build-settings-shape';
+import { commonShape } from './common-shape';
+import { isOwnKey } from './is-own-key';
+import { urlFields } from './url-fields';
 
 export function readSettings(
   service: Settings['service'],
   environment: Record<string, string | undefined>,
 ) {
-  const urls: Record<string, string> = {};
+  const checked = z.object(buildSettingsShape(service)).safeParse(environment);
 
-  for (const field of required[service]) {
-    const parsed = z.url({ protocol: /^https?$/u }).safeParse(environment[field]);
-
-    if (!parsed.success) {
-      return { kind: 'refused', field, message: 'is not a URL' } as const;
-    }
-
-    urls[field] = parsed.data;
-  }
-
-  const schema = z.object({
-    PORT: z.coerce.number().int().min(1).max(65_535),
-    GIT_SHA: z.string().min(1).default('local'),
-    FILE: z.string().min(1).default(`${service}.db`),
-    FIGHTS_AT_ONCE: z.coerce.number().int().positive().default(1),
-    THREADS: z.coerce.number().int().positive().default(1),
-    PUBLIC_KEYS: publicKeysSchema,
-  });
-
-  const parsed = schema.safeParse(environment);
-
-  if (!parsed.success) {
-    const [first] = parsed.error.issues;
+  if (!checked.success) {
+    const [first] = checked.error.issues;
 
     return {
       kind: 'refused',
@@ -47,18 +22,19 @@ export function readSettings(
     } as const;
   }
 
-  const data = parsed.data;
-  const key = service === 'keys' ? (environment['LOOT_ROOT'] ?? '') : '';
+  const data = z.object(commonShape).parse(environment);
+  const urls = z.record(z.string(), z.string()).parse(pick(environment, urlFields[service]));
+  const signingKey = 'SIGNING_KEY' in checked.data ? environment['SIGNING_KEY'] : undefined;
+  const root = 'LOOT_ROOT' in checked.data ? environment['LOOT_ROOT'] : undefined;
+  const ownKeys = data.PUBLIC_KEYS.services[service === 'game' ? 'game' : 'features'];
 
-  if (service === 'keys' && !/^[0-9a-f]{64}$/iu.test(key)) {
-    return { kind: 'refused', field: 'LOOT_ROOT', message: 'expected 32 bytes' } as const;
-  }
-
-  const signs = service === 'features' || service === 'game';
-  const signingKey = signs ? environment['SIGNING_KEY'] : undefined;
-
-  if (signs && (signingKey === undefined || signingKey.length === 0)) {
-    return { kind: 'refused', field: 'SIGNING_KEY', message: 'missing' } as const;
+  // with any other key the service starts, and then every call that it makes is refused
+  if (signingKey !== undefined && !isOwnKey(signingKey, ownKeys)) {
+    return {
+      kind: 'refused',
+      field: 'SIGNING_KEY',
+      message: "is no key that PUBLIC_KEYS lists as this service's",
+    } as const;
   }
 
   return {
@@ -66,14 +42,14 @@ export function readSettings(
     settings: {
       service,
       port: data.PORT,
-      file: data.FILE,
+      file: data.FILE ?? `${service}.db`,
       release: data.GIT_SHA,
       publicKeys: data.PUBLIC_KEYS,
       threads: data.THREADS,
       fightsAtOnce: data.FIGHTS_AT_ONCE,
-      root: Uint8Array.from(Buffer.from(key, 'hex')),
+      root: Uint8Array.from(Buffer.from(root ?? '', 'hex')),
       urls,
-      ...(signingKey === undefined ? {} : { signingKey }),
+      ...(signingKey !== undefined && { signingKey }),
     } satisfies Settings,
   } as const;
 }

@@ -2,6 +2,7 @@ import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildEnvContract } from '@vers/service-runtime';
 import type { EnvContract } from '@vers/service-runtime';
+import { buildCoreEnvContract, isCoreService } from '../env/build-core-env-contract';
 import { loadEnvContract } from '../env/load-env-contract';
 import { loadEnvShape } from '../env/load-env-shape';
 import { renderEnvContract } from '../env/render-env-contract';
@@ -15,20 +16,9 @@ for (const leaf of serviceEntries
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)) {
   const serviceDir = join('services', leaf);
-
-  const entry = await Bun.file(join(serviceDir, 'src/main.ts')).exists();
-  const legacy = await Bun.file(join(serviceDir, 'src/env-shape.ts')).exists();
-
-  if (entry && !legacy) {
-    continue;
-  }
-
   const contractPath = join(serviceDir, 'env-contract.generated.json');
 
-  const shape = await loadEnvShape(serviceDir);
-
-  const contract = buildEnvContract(shape);
-
+  const contract = await loadCurrentContract(leaf);
   const committed = await loadEnvContract(contractPath);
 
   if (committed !== null && isSameEnvContract(committed, contract)) {
@@ -53,6 +43,16 @@ if (failed) {
   process.exitCode = 1;
 } else if (check) {
   console.log('✓ every committed env contract matches its service env shape');
+}
+
+async function loadCurrentContract(service: string): Promise<EnvContract> {
+  if (isCoreService(service)) {
+    return buildCoreEnvContract(service);
+  }
+
+  const shape = await loadEnvShape(join('services', service));
+
+  return buildEnvContract(shape);
 }
 
 function isSameEnvContract(committed: EnvContract, contract: EnvContract): boolean {

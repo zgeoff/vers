@@ -381,6 +381,21 @@ jobs:
             file: services/Dockerfile
             args: SERVICE=replay-old
             engine-arg: SIM_ENGINE_HASH
+          # the new game's services, beside the original keys and replay services until the switch
+          - app: vers-service-game
+            file: services/Dockerfile
+            target: with-file
+            args: SERVICE=game
+          - app: vers-service-features
+            file: services/Dockerfile
+            target: with-file
+            args: SERVICE=features
+          - app: vers-service-game-keys
+            file: services/Dockerfile
+            args: SERVICE=keys
+          - app: vers-service-game-replay
+            file: services/Dockerfile
+            args: SERVICE=replay
           # app-web bakes the browser DSN, the analytics website id and the engine hash into the
           # client bundle, and uploads source maps to the error tracker with a build secret. The
           # Umami site id is public: the browser sends it with every event, so it stays a literal.

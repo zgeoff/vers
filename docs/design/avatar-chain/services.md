@@ -202,8 +202,9 @@ interface OwnerTransaction {
   as it opens the file, and every save checks it. [The SQLite design](./sqlite.md) has the function
   that does both, and throws once a newer copy has started. The call then answers
   `SERVICE_UNAVAILABLE`.
-- A replaced copy stops, and exits with code 0. The platform starts a service again only after
-  another code, or two copies would replace each other for ever.
+- A replaced copy stops, and exits with code 0. Fly starts it again, as it does after any exit. Two
+  copies can't go on replacing each other, because a volume holds the file and only one machine can
+  mount it.
 - The number guards one file, so a restore stops the old machine before it starts the new one.
 
 **Owners:**
@@ -264,7 +265,7 @@ replay service alone takes 35 seconds, and a `bun test` may take 5:
 | Case                                                                 | What must hold                                          |
 | -------------------------------------------------------------------- | ------------------------------------------------------- |
 | The game is killed after each step of a pass                         | The entry is paid once                                  |
-| Two copies of the game open one file                                 | The first stops with code 0, and stays stopped          |
+| Two copies of the game open one file                                 | The first stops with code 0, and the second pays        |
 | A takeover lands while a fight is being checked                      | The stored entry is paid once                           |
 | A sign-out voids the entry that is being checked                     | The pass answers `moved`, and pays nothing              |
 | `work` throws after it has written                                   | Nothing is saved, and the next request reads the file   |
@@ -279,9 +280,6 @@ replay service alone takes 35 seconds, and a `bun test` may take 5:
 - **An owner is a memory of one avatar's play, and the one place that writes it.** SQLite runs each
   transaction to its end, and that alone takes requests in turn. `run` answers with a promise, so
   that saves can later share one write to disk.
-- **Assumes Fly starts a machine again only after a failure code,** with its restart policy set to
-  `on-failure`, as its documentation says. Before building on it, the builder ends a test machine
-  with code 0 and then 1. If it restarts after 0, a replaced copy waits until it is stopped.
 - **A thread can kill a Bun process whose main thread is stuck.** The watchdog's own test proves it.
 
 ## Accepted risks
