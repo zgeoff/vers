@@ -26,7 +26,7 @@ export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
     assert.equal(file, join(services.directory, 'game.db'));
     assert.ok(statSync(join(services.directory, 'features.db')).isFile());
 
-    await checkGame(services);
+    await checkGame(services, fight.rulesFile.hash);
 
     const previous = services.current('game');
     const before = statSync(file);

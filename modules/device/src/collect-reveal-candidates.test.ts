@@ -11,9 +11,19 @@ test('it names the nodes around the origin and around each clear once', () => {
 });
 
 test('it names only the nodes around the origin when a clear names no node', () => {
-  const invalid = ['01_0', '-0_0', '2_0_0', '33554432_0', '0_-33554433'];
+  const ids = collectRevealCandidates(['01_0', '-0_0', '2_0_0', '33554432_0', '0_-33554433']);
 
-  expect(collectRevealCandidates(invalid)).toStrictEqual(collectRevealCandidates([]));
+  expect(new Set(ids)).toStrictEqual(
+    new Set(
+      [
+        ['0_-2', '1_-2', '2_-2'],
+        ['-1_-1', '0_-1', '1_-1', '2_-1'],
+        ['-2_0', '-1_0', '0_0', '1_0', '2_0'],
+        ['-2_1', '-1_1', '0_1', '1_1'],
+        ['-2_2', '-1_2', '0_2'],
+      ].flat(),
+    ),
+  );
 });
 
 test('it stops at the edge of the map', () => {
