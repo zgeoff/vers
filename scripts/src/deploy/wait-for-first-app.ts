@@ -1,12 +1,10 @@
 import pRetry from 'p-retry';
+import { DEPLOY_BOUNDS } from './deploy-bounds';
 import { readAppState } from './read-app-state';
 import { readCommitRelation } from './read-commit-relation';
 import type { AppState, CommitRelation } from './types';
 
 const DELAY_MS = 3000;
-
-// about 8 minutes, which leaves the 15-minute deploy job time for its own rollout
-const MOST_RETRIES = 160;
 
 export async function waitForFirstApp(app: string): Promise<void> {
   await pRetry(
@@ -20,7 +18,12 @@ export async function waitForFirstApp(app: string): Promise<void> {
         throw new Error(`${app} is not healthy on this commit or a newer one`);
       }
     },
-    { factor: 1, minTimeout: DELAY_MS, retries: MOST_RETRIES },
+    {
+      factor: 1,
+      minTimeout: DELAY_MS,
+      retries: Number.POSITIVE_INFINITY,
+      maxRetryTime: DEPLOY_BOUNDS.firstAppMinutes * 60_000,
+    },
   );
 }
 

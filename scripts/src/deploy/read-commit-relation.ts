@@ -52,7 +52,7 @@ async function probeCommit(sha: string, cwd: string): Promise<boolean> {
 }
 
 async function runFetch(sha: string, cwd: string): Promise<boolean> {
-  const args = ['fetch', '--quiet', '--no-tags', '--filter=blob:none', 'origin', sha];
+  const args = ['fetch', '--quiet', '--no-tags', 'origin', sha];
 
   const result = await $`git ${args}`.cwd(cwd).nothrow().quiet();
 

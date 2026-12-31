@@ -517,6 +517,8 @@ jobs:
         workshop-page,
         images,
         images-check,
+        manifest,
+        preflight,
         full-stack-e2e,
       ]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
@@ -844,8 +846,9 @@ jobs:
       !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     environment: release
-    # bluegreen cutover plus probes is ~3 minutes at worst; headroom without holding the queue
-    timeout-minutes: 15
+    # an app that ships after another waits up to 8 minutes for it, and a stuck rollout is stopped and
+    # rolled back after 12 more
+    timeout-minutes: 25
     # never cancel a rollout mid-flight; every waiting deploy keeps its turn, as the default queue
     # drops a waiting deploy when a later one arrives, which may be an older commit's
     concurrency:
@@ -916,6 +919,9 @@ jobs:
         workshop-page,
         images,
         images-check,
+        migrate,
+        manifest,
+        preflight,
         full-stack-e2e,
         deploy,
       ]
@@ -976,7 +982,10 @@ jobs:
         workshop-page,
         images,
         images-check,
+        migrate,
         manifest,
+        preflight,
+        full-stack-e2e,
         deploy,
       ]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
@@ -1078,6 +1087,8 @@ jobs:
         workshop-page,
         images,
         images-check,
+        manifest,
+        preflight,
         full-stack-e2e,
       ]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
