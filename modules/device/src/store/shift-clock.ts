@@ -17,10 +17,11 @@ export function shiftClock(row: AvatarRow, deltaMs: number): AvatarRow {
       sent: { ...sent, newsAtMs: sent.newsAtMs - deltaMs },
       summary: {
         ...summary,
-        absence:
-          absence && absence.cutoffMs !== null
-            ? { ...absence, cutoffMs: absence.cutoffMs - deltaMs }
-            : absence,
+        absence: absence && {
+          ...absence,
+          fromMs: absence.fromMs - deltaMs,
+          cutoffMs: absence.cutoffMs === null ? null : absence.cutoffMs - deltaMs,
+        },
       },
     },
   };

@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import invariant from 'tiny-invariant';
 import { createHostScenario } from '../test-utils/create-host-scenario';
 import { createOneGameHost } from '../test-utils/create-one-game-host';
 import { waitForDoing, waitForItem } from '../test-utils/wait-for-item';
@@ -121,6 +122,7 @@ test('it shows the killing blow once the end of the fight is saved, and then the
       kind: 'frame',
       stageID: '0_0:0:0',
       frame: expect.objectContaining({ atMs: 2501 }),
+      end: 'won',
       hits: [
         { by: 'group-1-enemy-0', to: 'avatar-0', lostMilli: 10_000 },
         { by: 'avatar-0', to: 'group-1-enemy-0', lostMilli: 15_000 },
@@ -140,10 +142,9 @@ test('it reads the avatar, its level, its build and its map from the save alone'
 
   const listed = await calls.listAvatars();
   const avatar = await calls.readAvatar({ avatarID: 'a' });
-  const content = await calls.readContent({ avatarID: 'a' });
   const map = await calls.readMap({ avatarID: 'a' });
 
-  expect({ listed, build: avatar?.build, sent: avatar?.sent, content, map }).toStrictEqual({
+  expect({ listed, build: avatar?.build, sent: avatar?.sent, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: 1 }],
     build: {
       level: 1,
@@ -151,24 +152,88 @@ test('it reads the avatar, its level, its build and its map from the save alone'
       skills: [{ id: 'weapon', damageMilli: 15_000, attackMs: 1250 }],
     },
     sent: { lastStoredID: null, newsAtMs: 1_000_000, endedBy: null, planNumber: 0 },
-    content: {
-      contentVersion: '1',
-      activityIDs: ['map-fight'],
-      titles: [
-        { kind: 'enemy', name: 'wolf', title: 'Wolf' },
-        { kind: 'rarity', name: 'common', title: 'Common' },
-        { kind: 'rarity', name: 'magic', title: 'Magic' },
-        { kind: 'rarity', name: 'rare', title: 'Rare' },
-        { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
-        { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
-        { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
-      ],
-    },
     map: [
       { nodeID: '0_0', node: expect.any(Object), isCleared: false, canStart: true },
       { nodeID: '3_3', node: expect.any(Object), isCleared: false, canStart: false },
     ],
   });
+});
+
+test('it reads the titles of the content, and what the avatar can start', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const calls = createOneGameHost(ctx.ports).openPage().calls;
+
+  const content = await calls.readContent({ avatarID: 'a' });
+
+  expect(content).toStrictEqual({
+    contentVersion: '1',
+    activityIDs: ['map-fight'],
+    titles: [
+      { kind: 'enemy', name: 'wolf', title: 'Wolf' },
+      { kind: 'rarity', name: 'common', title: 'Common' },
+      { kind: 'rarity', name: 'magic', title: 'Magic' },
+      { kind: 'rarity', name: 'rare', title: 'Rare' },
+      { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
+      { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
+      { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
+    ],
+  });
+});
+
+test("it reads an open fight's titles, and what the newest version can start", async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const store = {
+    ...ctx.ports.store,
+    readAvatar: async (avatarID: string) => {
+      const avatar = await ctx.ports.store.readAvatar(avatarID);
+
+      const [newest] = avatar?.sent.news?.versions ?? [];
+
+      invariant(avatar && newest);
+
+      const version = { ...newest, number: 6, contentVersion: 'older' };
+
+      return { ...avatar, play: { ...avatar.play, openStage: { entryID: 'open', version } } };
+    },
+    readContent: async (contentVersion: string) => {
+      const content = await ctx.ports.store.readContent('one');
+
+      invariant(content);
+
+      return contentVersion === 'older'
+        ? { ...content, contentVersion: '0', activities: [] }
+        : content;
+    },
+  };
+
+  const calls = createOneGameHost({ ...ctx.ports, store }).openPage().calls;
+
+  const content = await calls.readContent({ avatarID: 'a' });
+
+  expect(content).toMatchObject({ contentVersion: '0', activityIDs: ['map-fight'] });
+});
+
+test('it reads no content while no rules file is saved', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const rulesFiles = {
+    ...ctx.ports.rulesFiles,
+    load: () => Promise.resolve({ kind: 'not-here' } as const),
+  };
+
+  const calls = createOneGameHost({ ...ctx.ports, rulesFiles }).openPage().calls;
+
+  const content = await calls.readContent({ avatarID: 'a' });
+
+  expect(content).toBeNull();
 });
 
 test('it lists an avatar with no level while no rules file is saved', async () => {
@@ -184,12 +249,10 @@ test('it lists an avatar with no level while no rules file is saved', async () =
   const calls = createOneGameHost({ ...ctx.ports, rulesFiles }).openPage().calls;
 
   const listed = await calls.listAvatars();
-  const content = await calls.readContent({ avatarID: 'a' });
   const map = await calls.readMap({ avatarID: 'a' });
 
-  expect({ listed, content, map }).toStrictEqual({
+  expect({ listed, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: null }],
-    content: null,
     map: [],
   });
 });

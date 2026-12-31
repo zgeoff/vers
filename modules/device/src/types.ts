@@ -21,7 +21,7 @@ import type {
 import type { createDeviceWriter } from './create-device-writer';
 import type { FrameFeed } from './play/create-frame-feed';
 
-type StageSnapshot = ReturnType<ReturnType<Rules['createStage']>['readSnapshot']>;
+type Stage = ReturnType<Rules['createStage']>;
 
 interface Clock {
   readonly now: () => number;
@@ -115,7 +115,8 @@ export interface ScreenFeed {
 
 export interface ShownStage {
   readonly stageID: string;
-  readonly frame: StageSnapshot;
+  readonly frame: ReturnType<Stage['readSnapshot']>;
+  readonly end: ReturnType<Stage['readOutcome']>['end'];
 
   // each hit since the last frame of this stage, up to a second old
   readonly hits: ReadonlyArray<ShownHit>;
@@ -380,6 +381,7 @@ export interface SavedSummary {
 
 interface SavedAbsence {
   readonly id: string;
+  readonly fromMs: number;
   readonly cutoffMs: number | null;
 
   // the time away that the account doesn't cover, so nothing played in it

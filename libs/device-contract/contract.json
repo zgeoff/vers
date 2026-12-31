@@ -322,6 +322,7 @@
                                   "required": ["atMs", "encounter", "fighters", "total"],
                                   "additionalProperties": false
                                 },
+                                "end": { "type": "string", "enum": ["defeated", "running", "won"] },
                                 "hits": {
                                   "type": "array",
                                   "items": {
@@ -340,7 +341,7 @@
                                   }
                                 }
                               },
-                              "required": ["kind", "stageID", "frame", "hits"],
+                              "required": ["kind", "stageID", "frame", "end", "hits"],
                               "additionalProperties": false
                             }
                           ]
@@ -446,6 +447,11 @@
                                   "type": "object",
                                   "properties": {
                                     "id": { "type": "string", "minLength": 1 },
+                                    "fromMs": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
                                     "cutoffMs": {
                                       "anyOf": [
                                         {
@@ -462,7 +468,7 @@
                                       "maximum": 9007199254740991
                                     }
                                   },
-                                  "required": ["id", "cutoffMs", "skippedMs"],
+                                  "required": ["id", "fromMs", "cutoffMs", "skippedMs"],
                                   "additionalProperties": false
                                 },
                                 { "type": "null" }

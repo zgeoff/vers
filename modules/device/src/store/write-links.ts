@@ -143,7 +143,7 @@ export function writeLinks(
       play: { ...write.play, plan: save.plan },
       summary: {
         ...summary,
-        absence: addSkipped(summary.absence, atMs - skippedMs, skippedMs),
+        absence: addSkipped(summary.absence, atMs - skippedMs, atMs),
         closes,
       },
     },
@@ -187,9 +187,14 @@ function countKills(pay: Json) {
   return kills;
 }
 
-// time that an open game couldn't cover belongs to no absence, because the player watched it stand
-function addSkipped(absence: SavedSummary['absence'], fromMs: number, skippedMs: number) {
-  const isAway = absence !== null && (absence.cutoffMs === null || fromMs < absence.cutoffMs);
+// only the part of the skip that falls in the absence, because the player watched the rest
+function addSkipped(absence: SavedSummary['absence'], fromMs: number, untilMs: number) {
+  if (absence === null) {
+    return null;
+  }
 
-  return isAway ? { ...absence, skippedMs: absence.skippedMs + skippedMs } : absence;
+  const startMs = Math.max(fromMs, absence.fromMs);
+  const endMs = Math.min(untilMs, absence.cutoffMs ?? untilMs);
+
+  return { ...absence, skippedMs: absence.skippedMs + Math.max(0, endMs - startMs) };
 }

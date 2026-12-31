@@ -19,6 +19,7 @@ const watchedFrameSchema = z.strictObject({
   kind: z.literal('frame'),
   stageID,
   frame: frameSchema,
+  end: z.enum(['defeated', 'running', 'won']),
   hits: toListSchema(z.array(hitSchema)),
 });
 

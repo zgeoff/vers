@@ -20,7 +20,15 @@ function setupTest() {
         avatarID: 'avatar-1',
         openEntryID,
         stageID: '0_0:0:0',
-        fight: { readSnapshot: () => buildMockSnapshot({ atMs }) },
+        fight: {
+          readSnapshot: () => buildMockSnapshot({ atMs }),
+          readOutcome: () => ({
+            end: 'running',
+            cause: null,
+            atMs,
+            total: { xp: 0, drops: [], figures: [] },
+          }),
+        },
         moments,
       });
     },

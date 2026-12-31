@@ -48,7 +48,16 @@ export function createSaveReads(ports: SavePorts): SaveReads {
 
       const saved = await readSavedRules(ports, avatar);
 
-      return saved ? buildShownContent(saved.content) : null;
+      if (!saved) {
+        return null;
+      }
+
+      const next = await readSavedRules(ports, {
+        ...avatar,
+        play: { ...avatar.play, openStage: null },
+      });
+
+      return buildShownContent(saved.content, next?.content ?? saved.content);
     },
     readMap: async (input) => {
       const avatar = await readOwned(ports, input.avatarID);

@@ -1,14 +1,14 @@
 import type { ContentDocument } from '@vers/rules';
 import type { ShownContent } from './types';
 
-// What a screen reads of the content: what an avatar can do, and the title of each thing that a
-// frame or a reward names.
-export function buildShownContent(content: ContentDocument): ShownContent {
+// What a screen reads of the content: the title of each thing that a frame or a reward names, and
+// what the avatar can start next, which an open fight on an older version doesn't decide.
+export function buildShownContent(content: ContentDocument, next: ContentDocument): ShownContent {
   const items = content.items;
 
   return {
     contentVersion: content.contentVersion,
-    activityIDs: content.activities.map((activity) => activity.id),
+    activityIDs: next.activities.map((activity) => activity.id),
     titles: [
       ...content.encounter.archetypes.map((enemy) => ({
         kind: 'enemy' as const,

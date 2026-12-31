@@ -17,6 +17,7 @@ const closeSchema = z.strictObject({
 
 const absenceSchema = z.strictObject({
   id,
+  fromMs: z.int(),
   cutoffMs: z.int().nullable(),
   skippedMs: z.int().nonnegative(),
 });

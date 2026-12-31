@@ -175,8 +175,9 @@ interface PaidWrite {
 interface SavedSummary {
   readonly absence: {
     readonly id: string;
+    readonly fromMs: number; // when the last tab hid, or where play had reached if the game just closed
     readonly cutoffMs: number | null;
-    readonly skippedMs: number; // the time away that the account doesn't cover, so nothing played in it
+    readonly skippedMs: number; // the part of it that the account doesn't cover, so nothing played in it
   } | null;
   readonly generation: number;
   readonly closes: ReadonlyArray<SavedClose>;
