@@ -7,7 +7,7 @@ export async function sendAll(
     cutoff: number,
     available: () => boolean,
   ) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
-  send: (id: string) => ReturnType<Run['writer']['send']>,
+  send: (id: string) => Promise<'reopened' | Awaited<ReturnType<Run['writer']['send']>>>,
 ): ReturnType<Device['sendAll']> {
   const tappedAtMs = clock.now();
   const deadline = Promise.withResolvers<void>();

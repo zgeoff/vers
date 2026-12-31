@@ -27,6 +27,16 @@ function setupTest() {
 
   const reply = { news, planNumber: 0, lastStoredID: null, outcome: { kind: 'landed' } } as const;
 
+  const readSaved = async () => {
+    const avatar = await store.readAvatar('a');
+
+    if (!avatar) {
+      throw new Error('missing avatar');
+    }
+
+    return avatar;
+  };
+
   const seed = async () => {
     const identity = {
       accountID: 'owner',
@@ -64,11 +74,7 @@ function setupTest() {
 
     await writer.store.writeAbsence(point, 2);
 
-    const avatar = await store.readAvatar('a');
-
-    if (!avatar) {
-      throw new Error('missing avatar');
-    }
+    const avatar = await readSaved();
 
     const write = buildPlay(
       avatar,
@@ -95,7 +101,12 @@ function setupTest() {
     return id;
   };
 
-  return { store, writer, session, seed, reply };
+  const saves = {
+    readServerAvatar: () => Promise.resolve({ kind: 'no-answer' } as const),
+    holdPlay: <T>(task: () => Promise<T>) => task(),
+  };
+
+  return { store, writer, session, seed, readSaved, reply, saves };
 }
 
 test('it retries a lost attachment with the original number and keeps the store on reopen', async () => {
@@ -104,6 +115,7 @@ test('it retries a lost attachment with the original number and keeps the store 
   let issued = 0;
 
   const calls = {
+    ...ctx.saves,
     createSignInNumber: () => Promise.resolve({ signInNumber: ++issued }),
     takeDevice: (request: Numbered) => {
       numbers.push(request.signInNumber);
@@ -139,6 +151,7 @@ test('it rejects an attachment completed by a previous writer', async () => {
   const started = Promise.withResolvers<void>();
 
   const result = ctx.writer.attach({
+    ...ctx.saves,
     createSignInNumber: () => Promise.resolve({ signInNumber: 1 }),
     takeDevice: () => {
       started.resolve();
@@ -160,6 +173,90 @@ test('it rejects an attachment completed by a previous writer', async () => {
   const account = await ctx.store.readAccount('owner');
 
   expect(account).toBeUndefined();
+});
+
+test('it names every saved history in a new sign-in, and keeps the account when an avatar gets no answer', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const before = await ctx.store.readAccount('owner');
+
+  const taken: Array<unknown> = [];
+
+  const answer = await ctx.writer.attach(
+    {
+      ...ctx.saves,
+      createSignInNumber: () => Promise.resolve({ signInNumber: 2 }),
+      takeDevice: (request) => {
+        taken.push(request);
+
+        return Promise.resolve({ kind: 'taken', timeLeftMs: null, restoredToMs: null });
+      },
+    },
+    true,
+  );
+
+  const after = await ctx.store.readAccount('owner');
+
+  expect(answer).toBe('no-answer');
+
+  expect(taken).toStrictEqual([
+    {
+      deviceID: 'local',
+      signInNumber: 2,
+      histories: [{ avatarID: 'a', historyID: 'h', afterID: null }],
+    },
+  ]);
+
+  expect(after).toStrictEqual(before);
+});
+
+test('it takes the state of the game in one sign-in when it no longer has the links to send again', async () => {
+  const ctx = setupTest();
+
+  const id = await ctx.seed();
+
+  await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, lastStoredID: id }));
+  await ctx.writer.store.removeSent(6);
+
+  const saved = await ctx.readSaved();
+
+  const answer = await ctx.writer.attach(
+    {
+      ...ctx.saves,
+      createSignInNumber: () => Promise.resolve({ signInNumber: 2 }),
+      takeDevice: () => Promise.resolve({ kind: 'taken', timeLeftMs: null, restoredToMs: 1 }),
+      readServerAvatar: () =>
+        Promise.resolve({
+          kind: 'opened',
+          clears: [],
+          base: {
+            identity: saved.identity,
+            play: { ...saved.play, lastLinkID: null, tipEntryID: null, core: null },
+            sent: { ...saved.sent, lastStoredID: null },
+            storedIDs: [],
+            records: [],
+            steps: [],
+            nowMs: 5,
+            timeLeftMs: null,
+          },
+        }),
+    },
+    true,
+  );
+
+  const after = await ctx.store.readAvatar('a');
+  const notices = await ctx.store.readNotices('owner');
+
+  expect(answer).toBe('signed-in');
+  expect(after?.sent.endedBy).toBeNull();
+  expect(after?.play.lastLinkID).toBeNull();
+
+  expect(notices.map((notice) => notice.reason).toSorted()).toStrictEqual([
+    'missing-link',
+    'restored',
+  ]);
 });
 
 test.each(['restart', 'interrupted'])('it discards every partial reward on $0', async (mode) => {
@@ -397,6 +494,10 @@ test('it times out after fifteen seconds including the queued save without sendi
     catchUpFrom: null,
     stopped: Promise.withResolvers<void>().promise,
     finishing: false,
+    isSignInDue: false,
+    isSessionOver: false,
+    askToSignIn: () => {},
+    stop: () => {},
     wake: () => {},
     notify: () => {},
   };
@@ -457,6 +558,10 @@ test('it rechecks a prefix confirmed by background delivery during a flush', asy
     catchUpFrom: null,
     stopped: Promise.withResolvers<void>().promise,
     finishing: false,
+    isSignInDue: false,
+    isSessionOver: false,
+    askToSignIn: () => {},
+    stop: () => {},
     wake: () => {},
     notify: () => {},
   };

@@ -4,6 +4,7 @@ import { countUndelivered } from './count-undelivered';
 import { findAccount } from './find-account';
 import { findAvatar } from './find-avatar';
 import { pickPlace } from './pick-place';
+import { removeAvatar } from './remove-avatar';
 import { updateGeneration } from './update-generation';
 import { writeAccount } from './write-account';
 import { writeAvatar } from './write-avatar';
@@ -64,6 +65,16 @@ export function writeSignIn(draft: Draft, rows: PlayRows, input: SignInWrite): A
     next.set(kept.avatarID, writePrefix(draft, row, { lastStoredID, place, reset: true }));
   }
 
+  const removed = input.removed ?? [];
+
+  for (const avatarID of removed) {
+    if (next.delete(avatarID)) {
+      removeAvatar(draft, avatarID);
+    }
+  }
+
+  const playingAvatarID = old?.playingAvatarID ?? null;
+  const isPlayingRemoved = playingAvatarID !== null && removed.includes(playingAvatarID);
   let undeliveredMs = 0;
 
   for (const row of next.values()) {
@@ -78,7 +89,7 @@ export function writeSignIn(draft: Draft, rows: PlayRows, input: SignInWrite): A
     timeLeftMs: input.timeLeftMs,
     clockSeenMs: nowMs,
     repliedAtMs: nowMs,
-    playingAvatarID: old?.playingAvatarID ?? null,
+    playingAvatarID: isPlayingRemoved ? null : playingAvatarID,
     isLeaving: false,
     undeliveredMs,
   });

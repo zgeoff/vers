@@ -1,6 +1,7 @@
 import { collectRows } from '../collect-rows';
+import { countLost } from '../sign-in/count-lost';
 import type { PlayRead, PlayRows, PlayScope, PlayStorage, PlayStore, StoreWriter } from '../types';
-import { buildLostRead } from './build-lost-read';
+import { buildFightsRead } from './build-fights-read';
 import { buildPlaceSelection } from './build-place-selection';
 import { collectUnsent } from './collect-unsent';
 import { ACCOUNTS, AVATARS, META } from './constants';
@@ -13,6 +14,7 @@ import { pickRows } from './pick-rows';
 
 type PlayReads = Pick<
   PlayStore,
+  | 'probeLinksAfter'
   | 'hasStored'
   | 'readAccount'
   | 'readAvatar'
@@ -23,6 +25,7 @@ type PlayReads = Pick<
   | 'readRecords'
   | 'readSteps'
   | 'readUnsent'
+  | 'readUnsentFights'
   | 'readUnsentSummary'
 >;
 
@@ -81,6 +84,13 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
             : [],
       ),
     hasStored: probeStored,
+    probeLinksAfter: (id, linkID) =>
+      read([{ table: 'avatar', ids: [[id]] }, buildPlaceSelection(id, [linkID])], (rows) => {
+        const row = findAvatar(rows, id);
+        const place = row ? pickPlace(rows, row, linkID) : null;
+
+        return row !== undefined && place !== null && place.position + 1 >= row.firstLink;
+      }),
     readUnsent: (id) =>
       readChain({
         scope: [{ table: 'avatar', ids: [[id]] }],
@@ -99,13 +109,23 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
           };
         },
       }),
-    readUnsentSummary: (id) =>
+    readUnsentFights: (id) =>
       readChain({
-        scope: [AVATARS],
-        visit: (rows) => ({
-          next: buildLostRead(collectRows(rows, id), { fights: 0, playedMs: 0 }),
-        }),
+        scope: [{ table: 'avatar', ids: [[id]] }],
+        visit: (rows) => {
+          const found = pickRows(rows, 'avatar').map((row) => row.value);
+
+          return { next: buildFightsRead(found) };
+        },
       }),
+    readUnsentSummary: async (id) => {
+      const fights = await readChain({
+        scope: [AVATARS],
+        visit: (rows) => ({ next: buildFightsRead(collectRows(rows, id)) }),
+      });
+
+      return countLost(fights);
+    },
     readFacts: async (id, keys) => {
       const ids = keys.map((key) => [id, key.id] as const);
 

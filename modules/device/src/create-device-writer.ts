@@ -2,7 +2,9 @@ import type { DeliverInput, DeliverReply, PlayerCalls } from '@vers/play/contrac
 import { createWriter } from './create-memory-play-store';
 import { buildDelivery } from './delivery/build-delivery';
 import { readPayments } from './delivery/read-payments';
-import type { PlayStore } from './types';
+import { buildSignIn } from './sign-in/build-sign-in';
+import type { ServerAvatar } from './sign-in/types';
+import type { PlayStore, UnsentFight } from './types';
 
 interface Session {
   readonly isCurrent: () => boolean;
@@ -15,6 +17,13 @@ interface Attachment {
   readonly takeDevice: (
     input: Parameters<PlayerCalls['takeDevice']>[1],
   ) => Promise<Awaited<ReturnType<PlayerCalls['takeDevice']>> | null>;
+  readonly readServerAvatar: (
+    avatarID: string,
+    fights: ReadonlyArray<UnsentFight>,
+  ) => Promise<ServerAvatar>;
+
+  // runs a task while no play is saved
+  readonly holdPlay: <T>(task: () => Promise<T>) => Promise<T>;
 }
 
 type Deliver = (input: DeliverInput) => Promise<DeliverReply | null>;
@@ -37,14 +46,15 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
 
   const key = JSON.stringify([accountID, deviceID]);
 
-  const attach = async (calls: Attachment) => {
+  // A device that has the account saved plays on with no call, unless the player signed in again.
+  const attach = async (calls: Attachment, isNew = false) => {
     const saved = await store.readAccount(accountID);
 
     if (!current()) {
       return 'moved';
     }
 
-    if (saved) {
+    if (saved && !isNew) {
       return saved.isLeaving ? 'ended' : 'signed-in';
     }
 
@@ -66,7 +76,15 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
       numbers.set(key, signInNumber);
     }
 
-    const taken = await calls.takeDevice({ deviceID, signInNumber, histories: [] });
+    const avatars = await store.readAvatars(accountID);
+
+    const histories = avatars.map((avatar) => ({
+      avatarID: avatar.identity.avatarID,
+      historyID: avatar.identity.historyID,
+      afterID: avatar.identity.historyAfterID,
+    }));
+
+    const taken = await calls.takeDevice({ deviceID, signInNumber, histories });
 
     if (!current()) {
       return 'moved';
@@ -77,17 +95,61 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
     }
 
     if (taken.kind === 'later-sign-in-won') {
+      numbers.delete(key);
+
       return taken.kind;
     }
 
-    const answer = await store.writeSignIn({
-      accountID,
-      signInNumber,
-      timeLeftMs: taken.timeLeftMs,
-      nowMs: now(),
-      bases: [],
-      kept: [],
-      notices: [],
+    const opened: Array<Pick<Parameters<typeof buildSignIn>[0][number], 'answer' | 'avatar'>> = [];
+
+    for (const avatar of avatars) {
+      const avatarID = avatar.identity.avatarID;
+
+      const unsent = await store.readUnsentFights(avatarID);
+      const answer = await calls.readServerAvatar(avatarID, unsent);
+
+      if (!current()) {
+        return 'moved';
+      }
+
+      if (answer.kind === 'no-answer') {
+        return 'no-answer';
+      }
+
+      if (answer.kind === 'not-your-device') {
+        numbers.delete(key);
+
+        return 'later-sign-in-won';
+      }
+
+      opened.push({ avatar, answer });
+    }
+
+    const answer = await calls.holdPlay(async () => {
+      const account = await store.readAccount(accountID);
+
+      const returning = [];
+
+      // play went on during the calls, so what is lost counts from here
+      for (const one of opened) {
+        const avatarID = one.avatar.identity.avatarID;
+
+        const lastStoredID =
+          one.answer.kind === 'opened' ? one.answer.base.sent.lastStoredID : null;
+
+        const fights = await store.readUnsentFights(avatarID);
+        const canSendOn = await store.probeLinksAfter(avatarID, lastStoredID);
+
+        returning.push({ ...one, fights, canSendOn });
+      }
+
+      return store.writeSignIn({
+        accountID,
+        signInNumber,
+        timeLeftMs: taken.timeLeftMs,
+        nowMs: Math.max(now(), account?.clockSeenMs ?? 0),
+        ...buildSignIn(returning, { accountID, restoredToMs: taken.restoredToMs }),
+      });
     });
 
     if (answer.kind !== 'saved') {
@@ -185,9 +247,7 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
     }
 
     const eligible = avatar.summary.closes.filter(
-      (close) =>
-        close.historyID === avatar.identity.historyID &&
-        (close.state === 'stored' || close.state === 'paid'),
+      (close) => close.state === 'stored' || close.state === 'paid',
     );
 
     if (avatar.sent.endedBy !== null || !eligible.some((close) => close.state === 'stored')) {
@@ -224,12 +284,12 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
     },
     send,
     scan,
-    attach: async (calls: Attachment) => {
+    attach: async (calls: Attachment, isNew = false) => {
       if (attaching) {
         return attaching;
       }
 
-      attaching = attach(calls);
+      attaching = attach(calls, isNew);
 
       try {
         return await attaching;

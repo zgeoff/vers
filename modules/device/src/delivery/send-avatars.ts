@@ -2,7 +2,10 @@ import type { Run } from '../types';
 
 export async function sendAvatars(
   run: Run,
-  send: (run: Run, avatarID: string) => ReturnType<Run['writer']['send']>,
+  send: (
+    run: Run,
+    avatarID: string,
+  ) => Promise<'reopened' | Awaited<ReturnType<Run['writer']['send']>>>,
   retryMs = 1000,
 ) {
   let delayMs = Number.POSITIVE_INFINITY;
@@ -17,7 +20,9 @@ export async function sendAvatars(
 
     const result = await send(run, avatar.identity.avatarID);
 
-    if (typeof result === 'string') {
+    if (result === 'reopened') {
+      delayMs = 0;
+    } else if (typeof result === 'string') {
       unanswered = true;
       delayMs = Math.min(delayMs, retryMs);
     } else if (result.kind === 'wait') {

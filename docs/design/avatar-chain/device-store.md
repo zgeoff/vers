@@ -57,7 +57,13 @@ interface PlayStore {
   // the open stage's steps in order, sent ones and those from openAvatar included
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
+  // every link after this one is still saved, so the device can send again from it
+  readonly probeLinksAfter: (avatarID: string, linkID: string | null) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>; // the next request's worth
+  // each fight that the server hasn't confirmed, in order, an open one included
+  readonly readUnsentFights: (
+    avatarID: string,
+  ) => Promise<ReadonlyArray<{ entryID: string; playedMs: number }>>;
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
 
@@ -128,6 +134,7 @@ interface BaseWrite {
   readonly steps: ReadonlyArray<Step>; // the open stage's
   readonly records: Stated['puts']; // from readRecords
   readonly notices: ReadonlyArray<PlayNotice>;
+  readonly storedIDs?: ReadonlyArray<string>; // from openAvatar. The other unsent closes are lost
 }
 
 interface SignInWrite {
@@ -142,6 +149,7 @@ interface SignInWrite {
     lastStoredID: string | null;
   }>;
   readonly notices: ReadonlyArray<PlayNotice>; // about the account, such as a restore
+  readonly removed?: ReadonlyArray<string>; // the avatars that the server answered not-found for
 }
 
 interface SavedAccount {
@@ -220,8 +228,8 @@ interface SavedSent {
 }
 
 interface PlayNotice {
-  // the ended history's ID, or the first lost link's when the history goes on. For a restore, its
-  // moment. Saving it twice keeps one
+  // the ended history's ID, or the first lost link's when the history goes on. For a restore, the
+  // account's ID and the restore's moment. Saving it twice keeps one
   readonly id: string;
   readonly accountID: string;
   readonly avatarID: string | null; // null when it's about the whole account

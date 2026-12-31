@@ -169,9 +169,7 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
 
           return {
             row: updateCloses(saved.row, (close) =>
-              close.historyID === input.historyID &&
-              close.state === 'stored' &&
-              paid.has(close.entryID)
+              close.state === 'stored' && paid.has(close.entryID)
                 ? updateClose(close, { state: 'paid' })
                 : close,
             ),

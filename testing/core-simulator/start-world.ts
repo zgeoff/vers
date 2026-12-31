@@ -26,7 +26,7 @@ interface Fight {
   entry: { role: string; id: string };
 }
 
-type Hook<K extends 'deliver' | 'takeDevice'> = (
+type Hook<K extends 'deliver' | 'openAvatar' | 'takeDevice'> = (
   input: Parameters<GameClient[K]>[0],
   send: () => ReturnType<GameClient[K]>,
 ) => ReturnType<GameClient[K]>;
@@ -39,6 +39,7 @@ export interface Controls {
   beforeCloseReply?: (service: 'keys' | 'replay', id: string, kind: string) => Promise<void>;
   takeDevice?: Hook<'takeDevice'>;
   deliver?: Hook<'deliver'>;
+  openAvatar?: Hook<'openAvatar'>;
   replay?: (
     fight: Fight,
     play: () => Promise<Response>,
@@ -208,7 +209,6 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
     const game: GameClient = {
       createSignInNumber: () => request(() => post((client) => client.createSignInNumber())),
-      openAvatar: (input) => request(() => post((client) => client.openAvatar(input))),
       revealNodes: (input) => request(() => post((client) => client.revealNodes(input))),
       readContent: (input) => request(() => post((client) => client.readContent(input))),
       readRecords: (input) => request(() => post((client) => client.readRecords(input))),
@@ -221,6 +221,11 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       deleteAvatar: (input) => request(() => post((client) => client.deleteAvatar(input))),
       leaveDevice: (input) => request(() => post((client) => client.leaveDevice(input))),
 
+      openAvatar(input) {
+        const send = () => request(() => post((client) => client.openAvatar(input)));
+
+        return controls.openAvatar ? controls.openAvatar(input, send) : send();
+      },
       deliver(input) {
         const send = () => request(() => deliverLinks(input));
 
