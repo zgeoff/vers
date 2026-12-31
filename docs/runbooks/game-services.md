@@ -61,15 +61,24 @@ folder that step 2 makes. No step prints a secret.
 
    ```bash
    stage() { fly secrets set --stage --app "$1" "$2=-" < "$3"; }
-   for app in game features game-keys game-replay accounts; do
+   for app in game features game-keys game-replay; do
      stage "vers-service-$app" PUBLIC_KEYS public-keys.json
    done
    stage vers-service-game SIGNING_KEY game.pem
    stage vers-service-features SIGNING_KEY features.pem
    stage vers-service-game-keys LOOT_ROOT loot-root
-   stage vers-service-accounts PLAYER_TOKEN_SIGNING_KEY players.pem
-   stage vers-service-accounts YES_SIGNING_KEY yeses.pem
    stage vers-app-web SIGNING_KEY web.pem
+   ```
+
+   Stage the three keys of the accounts service in one command. It refuses to start with only some
+   of them, so a release between two commands would stop sign-in:
+
+   ```bash
+   {
+     printf 'PUBLIC_KEYS="""%s\n"""\n' "$(cat public-keys.json)"
+     printf 'PLAYER_TOKEN_SIGNING_KEY="""%s\n"""\n' "$(cat players.pem)"
+     printf 'YES_SIGNING_KEY="""%s\n"""\n' "$(cat yeses.pem)"
+   } | fly secrets import --stage --app vers-service-accounts
    ```
 
 5. Copy the error tracker's and the telemetry's settings from the accounts service. The replay
