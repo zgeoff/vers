@@ -150,6 +150,14 @@ test('it keeps the affixes and crafts of a class whose last base is retired', ()
   expect(buildContentSchema([], ['smith']).safeParse({ ...content, items }).success).toBe(true);
 });
 
+test('it refuses a title that canonical JSON cannot hold', () => {
+  const content = buildContent();
+  const bases = content.items.bases.map((base) => ({ ...base, title: 'Sword \uD800' }));
+  const items = { ...content.items, bases };
+
+  expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
+});
+
 test('it refuses more lines on a base than an opening entry has room for', () => {
   const content = buildContent();
   const lines = Array.from({ length: 11 }, () => ({ stat: 'fight/damage', amount: 1 }));

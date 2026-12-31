@@ -22,7 +22,9 @@ export function buildContentSchema(
 ) {
   const name = z.string().check(z.regex(/^[A-Za-z0-9_/-]+$/u));
   const id = z.string().check(z.regex(/^[A-Za-z0-9_-]+$/u));
-  const title = z.string().check(z.minLength(1));
+
+  // canonical JSON has no form for half of a character
+  const title = z.string().check(z.regex(/^[^\uD800-\uDFFF]+$/u));
   const count = buildRange(1, amount);
   const line = { name, chance: buildRange(1, 1_000_000), needs: z.nullable(name) };
 
