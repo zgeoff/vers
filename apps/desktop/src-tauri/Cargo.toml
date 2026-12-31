@@ -1,0 +1,14 @@
+[package]
+name = "vers-desktop"
+version = "0.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "=2.8.1"
+
+[dependencies]
+tauri = "=2.13.1"
+tauri-plugin-shell = "=2.6.0"
+
+[profile.release]
+strip = true

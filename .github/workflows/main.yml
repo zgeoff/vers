@@ -147,6 +147,52 @@ jobs:
         env: { HOME: /tmp/offline-home }
         run: bun run --cwd apps/offline test:offline
 
+      - run: bun run --cwd services/game codegen
+
+      - name: Check the device in each browser
+        env: { HOME: /tmp/offline-home }
+        run: bun run --cwd testing/device-suite test:browser
+
+  desktop:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['desktop'] }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-desktop-${{ github.sha }}
+      cancel-in-progress: false
+    env:
+      LEFTHOOK: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Refresh package lists
+        run: sudo apt-get update
+
+      - name: Install the web view, its driver and a display
+        run: >-
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+          libayatana-appindicator3-dev webkit2gtk-driver xvfb
+
+      - name: Build the app
+        run: bun run build:desktop
+
+      - run: bun run --cwd services/game codegen
+
+      - name: Play in the window
+        run: xvfb-run -a bun run --cwd testing/device-suite test:host
+
   # the page over a whole running game, in the browser that it is written for
   workshop-page:
     needs: [pick-tests, checks, checks-web]
@@ -451,6 +497,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -504,6 +551,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -587,6 +635,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -642,6 +691,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -754,6 +804,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -836,6 +887,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -937,6 +989,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -1082,6 +1135,7 @@ jobs:
         python,
         e2e,
         offline,
+        desktop,
         simulator,
         workshop-page,
         images,
@@ -1127,13 +1181,13 @@ jobs:
           ALERT_FAILED_JOBS: >-
             pick-tests=${{ needs.pick-tests.result }}, checks=${{ needs.checks.result }},
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
-            needs.e2e.result }}, offline=${{ needs.offline.result }}, simulator=${{
-            needs.simulator.result }}, workshop-page=${{ needs.workshop-page.result }}, images=${{
-            needs.images.result }}, images-check=${{ needs.images-check.result }}, migrate=${{
-            needs.migrate.result }}, manifest=${{ needs.manifest.result }}, preflight=${{
-            needs.preflight.result }}, full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{
-            needs.deploy.result }}, verify=${{ needs.verify.result }}, infra=${{ needs.infra.result
-            }}
+            needs.e2e.result }}, offline=${{ needs.offline.result }}, desktop=${{
+            needs.desktop.result }}, simulator=${{ needs.simulator.result }}, workshop-page=${{
+            needs.workshop-page.result }}, images=${{ needs.images.result }}, images-check=${{
+            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
+            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
+            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, verify=${{
+            needs.verify.result }}, infra=${{ needs.infra.result }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

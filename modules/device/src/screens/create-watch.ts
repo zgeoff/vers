@@ -4,10 +4,10 @@ import type { WatchedItem } from './types';
 
 // It holds at most one status, one change and a frame of each of two stages, in the order they came,
 // so nothing piles up here. A frame that a newer one replaces takes its hit numbers with it.
-export function createWatch(status: DeviceStatus) {
+export function createWatch(status: DeviceStatus | null) {
   const state = { isEnded: false };
   let lastRead = '';
-  let waiting: ReadonlyArray<WatchedItem> = [{ kind: 'status', status }];
+  let waiting: ReadonlyArray<WatchedItem> = status ? [{ kind: 'status', status }] : [];
   let gate = Promise.withResolvers<void>();
 
   const setWaiting = (items: ReadonlyArray<WatchedItem>) => {

@@ -16,7 +16,7 @@ export function buildShownNodes(
 
   return nodes.map((saved) => ({
     nodeID: saved.node.id,
-    node: saved.node,
+    node: { ...saved.node },
     isCleared: cleared.has(saved.node.id),
     canStart: startable.has(saved.node.id),
   }));

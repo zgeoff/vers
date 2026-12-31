@@ -557,6 +557,9 @@ export type Commit = <Input>(
 export interface Run {
   network: Promise<void>;
   catchUpFrom: number | null;
+
+  // the last time that a turn left nothing to play. An open fight's saved time is where it began
+  reached: { readonly avatarID: string; readonly atMs: number } | null;
   readonly frames: FrameFeed;
   readonly writer: ReturnType<typeof createDeviceWriter>;
   readonly accountID: string;

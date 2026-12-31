@@ -3,6 +3,7 @@ export const owners = {
   'features.db': ['feature'],
   'accounts.db': ['accounts'],
   'save.db': ['save'],
+  'play.db': ['device'],
 };
 
 export const rowTypePaths: Readonly<Record<string, string>> = {

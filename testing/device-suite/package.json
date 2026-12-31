@@ -1,0 +1,35 @@
+{
+  "name": "@vers/device-suite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test --randomize",
+    "test:browser": "bun src/run-browsers.ts",
+    "test:host": "bun test --timeout 15000 ./window/play-in-window.ts"
+  },
+  "dependencies": {
+    "@playwright/test": "catalog:",
+    "@vers/caller": "workspace:*",
+    "@vers/core-simulator": "workspace:*",
+    "@vers/desktop": "workspace:*",
+    "@vers/device": "workspace:*",
+    "@vers/device-browser": "workspace:*",
+    "@vers/device-contract": "workspace:*",
+    "@vers/device-http": "workspace:*",
+    "@vers/link-worker": "workspace:*",
+    "@vers/rules": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
+    "@vers/stats": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "typescript": "catalog:"
+  }
+}

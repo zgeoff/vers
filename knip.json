@@ -7,7 +7,7 @@
     ".claude/**",
     ".agents/**"
   ],
-  "ignoreBinaries": ["flyctl", "ladle", "op", "pulumi", "uv"],
+  "ignoreBinaries": ["flyctl", "ladle", "op", "pulumi", "rustc", "uv"],
   "rules": {
     "enumMembers": "off"
   },
@@ -38,6 +38,14 @@
     "adapters/telemetry-otel": { "entry": ["src/test-utils/setup.ts"] },
     "apps/offline": { "entry": ["src/main.ts", "src/*-worker.ts"] },
     "apps/workshop-web": { "entry": ["src/page/main.tsx", "src/worker/fight-worker.ts"] },
+    "apps/desktop": { "entry": ["src/main.ts", "src/start-page.ts"] },
+    "testing/device-suite": {
+      "entry": [
+        "src/device-side/program.ts",
+        "src/device-side/browser/{page,device-worker}.ts",
+        "{e2e,window}/*.ts"
+      ]
+    },
     "testing/foundation": {
       "entry": ["src/check-replay.ts", "src/run-service-child.ts", "src/bin/activity-entry.ts"]
     },

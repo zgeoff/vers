@@ -2,6 +2,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { APP_NUMBER } from '@vers/game-contract/constants';
 import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
+import { waitFor } from '@zgeoff/testing';
 import * as memory from './create-memory-play-store';
 import { createDevice, createMemoryPlayStore } from './index';
 import type { PlayPoint, PlayPorts, PlayStore } from './types';
@@ -1085,6 +1086,60 @@ test('it increases the retry interval after unanswered deliveries', async () => 
   }
 });
 
+test('it sends the fights of a catch-up together once it ends', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const deliveries: Array<number> = [];
+
+  const device = createDevice({
+    ...ctx.ports,
+    clock: {
+      ...ctx.ports.clock,
+
+      // play goes on, and no wait between two requests ends by itself
+      schedule: (fire, delayMs) => {
+        const timer = delayMs <= 100 ? setTimeout(fire, 0) : undefined;
+
+        return () => {
+          clearTimeout(timer);
+        };
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: (input) => {
+        deliveries.push(input.links.length);
+
+        return Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  try {
+    await ctx.ready;
+
+    await device.startStage(ctx.tap);
+
+    ctx.elapse(600_000);
+
+    // at least a fight for each 10 seconds, with a link for its start and its end
+    await waitFor(() => {
+      expect(deliveries.at(-1)).toBeGreaterThan(120);
+    });
+
+    // the fights of the last minute, which is no catch-up, each go at once
+    expect(deliveries.length).toBeLessThan(15);
+  } finally {
+    ctx.controller.abort();
+
+    await done;
+  }
+});
+
 test('it starts over a missing pinned file only for the matching stage and charges from now', async () => {
   const ctx = setupTest();
 
@@ -1485,6 +1540,102 @@ test.each([
   }
 });
 
+test('it leaves a stage when later writes to the save keep coming between the tap and its links', async () => {
+  const ctx = setupTest();
+
+  const running = await ctx.setupMovedTap();
+
+  const writer = running.writer;
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    const writeOther = async (from: PlayPoint) => {
+      ctx.elapse(2);
+
+      await writer.writeAbsence(from, ctx.ports.clock.now());
+
+      return { kind: 'moved' } as const;
+    };
+
+    spyOn(writer, 'writeLinks')
+      .mockImplementationOnce(writeOther)
+      .mockImplementationOnce(writeOther);
+
+    const answer = await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
+    const saved = await writer.readAvatar('a');
+
+    expect({ answer, open: saved?.play.openStage }).toStrictEqual({
+      answer: { kind: 'written' },
+      open: null,
+    });
+  } finally {
+    await running.stop();
+  }
+});
+
+test('it sends all play when a later write to the save comes while the play that is due saves', async () => {
+  const ctx = setupTest();
+
+  const running = await ctx.setupMovedTap();
+
+  const writer = running.writer;
+
+  spyOn(ctx.ports.game, 'deliver').mockImplementation((input) => {
+    const last = input.links.at(-1);
+    const lastID = last?.kind === 'entry' ? last.entry.id : last?.step.id;
+
+    return Promise.resolve({
+      kind: 'answered',
+      value: {
+        lastStoredID: lastID ?? input.afterID,
+        planNumber: 0,
+        outcome: { kind: 'landed' },
+        news: {
+          settledID: null,
+          versions: [
+            {
+              number: 7,
+              contentVersion: 'one',
+              fileHash: 'file',
+              lowestAppNumber: 1,
+              goodForMs: 1_000_000,
+            },
+          ],
+          marks: [],
+          timeLeftMs: null,
+          isHeld: false,
+          askAgainMs: null,
+        },
+      },
+    });
+  });
+
+  try {
+    await ctx.device.startStage(ctx.tap);
+
+    // the fight is over by then
+    ctx.elapse(60_000);
+
+    const write = spyOn(writer, 'writeLinks').mockImplementationOnce(async (from) => {
+      ctx.elapse(2);
+
+      await writer.writeAbsence(from, ctx.ports.clock.now());
+
+      return { kind: 'moved' };
+    });
+
+    const sent = await ctx.device.sendAll();
+
+    expect({ sent, isMoved: write.mock.calls.length > 1 }).toStrictEqual({
+      sent: { kind: 'sent' },
+      isMoved: true,
+    });
+  } finally {
+    await running.stop();
+  }
+});
+
 test('it refuses a stale stage before loading rules or shifting time', async () => {
   const ctx = setupTest();
 
@@ -1872,4 +2023,65 @@ test('it removes the account in the same write as its last avatar', async () => 
   expect(accounts).toStrictEqual([undefined]);
   expect(avatar).toBeUndefined();
   expect(notices.map((notice) => notice.reason)).toStrictEqual(['taken-over']);
+});
+
+test('it stays signed in when the only avatar was deleted', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const removed = Promise.withResolvers<void>();
+
+  const device = createDevice({
+    ...ctx.ports,
+    screens: {
+      ...ctx.ports.screens,
+      publishChange: () => {
+        removed.resolve();
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: (input) =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            outcome: {
+              kind: 'history-ended',
+              historyID: input.historyID,
+              reason: 'avatar-deleted',
+            },
+            lastStoredID: null,
+            planNumber: 0,
+            news: {
+              versions: [],
+              marks: [],
+              askAgainMs: null,
+              timeLeftMs: null,
+              settledID: null,
+              isHeld: false,
+            },
+          },
+        }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  await removed.promise;
+
+  const account = await ctx.store.readAccount('owner');
+  const avatars = await ctx.store.readAvatars('owner');
+
+  const doing = device.readStatus().doing;
+
+  ctx.controller.abort();
+
+  await done;
+
+  expect({ accountID: account?.accountID, avatars, doing }).toStrictEqual({
+    accountID: 'owner',
+    avatars: [],
+    doing: { kind: 'idle' },
+  });
 });

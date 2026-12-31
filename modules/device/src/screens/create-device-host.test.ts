@@ -26,6 +26,42 @@ function setupTest() {
   };
 }
 
+test('it tells a page nothing until it knows whether anyone is signed in', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createDeviceHost(ctx.ports);
+  const page = host.openPage();
+
+  // the page watches while the device still starts
+  const first = page.calls.watch({ avatarID: 'a' }).next();
+
+  ctx.run(host);
+
+  const item = await first;
+
+  expect(item.value).toStrictEqual({
+    kind: 'status',
+    status: { mustSignIn: false, doing: { kind: 'idle' } },
+  });
+});
+
+test('it answers a tap from before the device had started once it plays', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const host = createDeviceHost(ctx.ports);
+  const asked = host.openPage().calls.startStage(ctx.start);
+
+  ctx.run(host);
+
+  const answer = await asked;
+
+  expect(answer).toStrictEqual({ kind: 'written' });
+});
+
 test('it shows a page its stage and the hits of the fight that it plays', async () => {
   const ctx = setupTest();
 

@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { createDiskRulesFiles } from './create-disk-rules-files';
+import { createDiskRulesFiles } from '@vers/device-desktop';
 import { createFakeRulesFiles } from './create-fake-rules-files';
 import { readRules } from './read-rules';
 import { runRulesBuild } from './run-rules-build';
@@ -16,7 +16,9 @@ async function setupTest(kind: 'disk' | 'fake') {
   const available = new Map<string, string>();
 
   const open = () =>
-    kind === 'disk' ? createDiskRulesFiles(directory, readRules) : createFakeRulesFiles(available);
+    kind === 'disk'
+      ? createDiskRulesFiles(directory, readRules, () => Promise.resolve(null))
+      : createFakeRulesFiles(available);
 
   const files = open();
 
@@ -165,11 +167,15 @@ test('it checks the disk hash before running the module importer', async () => {
 
   const calls: Array<string> = [];
 
-  const files = createDiskRulesFiles(ctx.directory, (source) => {
-    calls.push(source);
+  const files = createDiskRulesFiles(
+    ctx.directory,
+    (source) => {
+      calls.push(source);
 
-    return readRules(source);
-  });
+      return readRules(source);
+    },
+    () => Promise.resolve(null),
+  );
 
   await expect(files.prepare(ctx.version)).resolves.toStrictEqual({ kind: 'not-available' });
 

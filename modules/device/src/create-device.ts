@@ -9,6 +9,7 @@ import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
 import { createFrameFeed } from './play/create-frame-feed';
 import { openStore } from './play/open-store';
+import { pickCatchUp } from './play/pick-catch-up';
 import { createSignIn } from './sign-in/create-sign-in';
 import type {
   Device,
@@ -99,8 +100,8 @@ export function createDevice(ports: PlayPorts): Device {
   const play = async (
     run: Run,
     action: BoundTap | null,
-    nowMs: number,
-    options: { retry?: boolean; available?: () => boolean } = {},
+    dueMs: number,
+    options: { triesLeft?: number; available?: () => boolean } = {},
   ): Promise<TapAnswer | { kind: 'idle' | 'step-differs' }> => {
     const available = options.available ?? (() => true);
     const store = run.writer.store;
@@ -142,20 +143,17 @@ export function createDevice(ports: PlayPorts): Device {
       return { kind: 'refused', reason: 'another-fight-is-open' };
     }
 
-    if (
-      (avatar.play.openStage || avatar.play.plan?.repeats) &&
-      nowMs - avatar.play.playedUntilMs > 60_000
-    ) {
-      run.catchUpFrom ??= avatar.play.playedUntilMs;
+    // a reply that landed since the tap has saved a later time, and the save's clock never goes back
+    // while the computer's own runs on
+    const nowMs =
+      account.clockSeenMs <= ports.clock.now() ? Math.max(dueMs, account.clockSeenMs) : dueMs;
 
-      publish(run, {
-        kind: 'catching-up',
-        fromMs: run.catchUpFrom,
-        atMs: avatar.play.playedUntilMs,
-        toMs: nowMs,
-      });
-    } else {
-      run.catchUpFrom = null;
+    const catchUp = pickCatchUp(run, avatar, nowMs);
+
+    run.catchUpFrom = catchUp?.fromMs ?? null;
+
+    if (catchUp && !isOutOfTime(status)) {
+      publish(run, catchUp);
     }
 
     const result = await playStage({
@@ -176,8 +174,10 @@ export function createDevice(ports: PlayPorts): Device {
     }
 
     if (result.kind === 'moved') {
-      if (options.retry !== false && action) {
-        return play(run, action, nowMs, { retry: false });
+      const triesLeft = options.triesLeft ?? 5;
+
+      if (triesLeft > 0) {
+        return play(run, action, dueMs, { ...options, triesLeft: triesLeft - 1 });
       }
 
       return { kind: 'refused', reason: 'waiting-for-server' };
@@ -195,21 +195,19 @@ export function createDevice(ports: PlayPorts): Device {
       publish(run, { kind: 'stopped', reason: 'cannot-save' });
     } else if (result.kind === 'step-differs') {
       publish(run, { kind: 'stopped', reason: 'step-differs' });
+    } else if (result.kind === 'refused' && result.reason === 'no-time-left' && !action) {
+      publish(run, { kind: 'stopped', reason: 'no-time-left' });
     } else if (result.kind === 'written' || result.kind === 'idle') {
+      if (result.kind === 'idle') {
+        run.reached = { avatarID: avatar.identity.avatarID, atMs: nowMs };
+      }
+
       const saved = await store.readAvatar(account.playingAvatarID);
 
-      if (
-        run.catchUpFrom !== null &&
-        saved &&
-        (saved.play.openStage || saved.play.plan?.repeats) &&
-        nowMs - saved.play.playedUntilMs > 60_000
-      ) {
-        publish(run, {
-          kind: 'catching-up',
-          fromMs: run.catchUpFrom,
-          atMs: saved.play.playedUntilMs,
-          toMs: nowMs,
-        });
+      const rest = catchUp && saved ? pickCatchUp(run, saved, nowMs) : null;
+
+      if (rest) {
+        publish(run, rest);
       } else if (saved?.play.openStage) {
         const atMs = saved.play.playedUntilMs;
 
@@ -330,6 +328,7 @@ export function createDevice(ports: PlayPorts): Device {
         },
         network: Promise.resolve(),
         catchUpFrom: null,
+        reached: null,
         wake: () => {},
         notify: () => {},
       };
@@ -422,9 +421,12 @@ export function createDevice(ports: PlayPorts): Device {
         ports.screens.publishStatus(status);
 
         const playLoop = async () => {
+          let wasBehind = false;
+
           while (current(run)) {
+            // a delivery makes room for more play, so this stop ends by itself
             const result =
-              status.doing.kind === 'stopped'
+              status.doing.kind === 'stopped' && !isOutOfTime(status)
                 ? null
                 : await enqueue(() => play(run, null, ports.clock.now()));
 
@@ -432,9 +434,14 @@ export function createDevice(ports: PlayPorts): Device {
               return;
             }
 
-            if (result?.kind === 'written') {
+            const isBehind = run.catchUpFrom !== null && !isOutOfTime(status);
+
+            // a catch-up ends many fights a second, so they go together once it ends
+            if (!isBehind && (wasBehind || result?.kind === 'written')) {
               run.notify();
             }
+
+            wasBehind = isBehind;
 
             const delayMs = result?.kind === 'written' ? 0 : 100;
 
@@ -633,4 +640,8 @@ export function createDevice(ports: PlayPorts): Device {
       );
     },
   };
+}
+
+function isOutOfTime(status: DeviceStatus) {
+  return status.doing.kind === 'stopped' && status.doing.reason === 'no-time-left';
 }

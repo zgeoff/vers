@@ -64,6 +64,24 @@
         "idb": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "fake-indexeddb": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "adapters/device-desktop": {
+      "name": "@vers/device-desktop",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+        "@zgeoff/std": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/sqlite-bun": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -303,6 +321,25 @@
     "apps/bugsink": {
       "name": "@vers/bugsink",
       "version": "0.0.0",
+    },
+    "apps/desktop": {
+      "name": "@vers/desktop",
+      "dependencies": {
+        "@vers/device": "workspace:*",
+        "@vers/device-contract": "workspace:*",
+        "@vers/device-desktop": "workspace:*",
+        "@vers/device-http": "workspace:*",
+        "@vers/link-worker": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "@zgeoff/std": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+      },
     },
     "apps/offline": {
       "name": "@vers/offline",
@@ -1330,6 +1367,7 @@
         "@types/node": "catalog:",
         "@vers/device-contract": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -2035,6 +2073,34 @@
         "typescript": "catalog:",
       },
     },
+    "testing/device-suite": {
+      "name": "@vers/device-suite",
+      "dependencies": {
+        "@playwright/test": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@vers/core-simulator": "workspace:*",
+        "@vers/desktop": "workspace:*",
+        "@vers/device": "workspace:*",
+        "@vers/device-browser": "workspace:*",
+        "@vers/device-contract": "workspace:*",
+        "@vers/device-http": "workspace:*",
+        "@vers/link-worker": "workspace:*",
+        "@vers/rules": "workspace:*",
+        "@vers/sqlite": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
+        "@vers/stats": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "tiny-invariant": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "testing/foundation": {
       "name": "@vers/foundation",
       "dependencies": {
@@ -2219,6 +2285,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/device-desktop": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "typescript": "catalog:",
@@ -3758,6 +3825,8 @@
 
     "@vers/design-system": ["@vers/design-system@workspace:libs/design-system"],
 
+    "@vers/desktop": ["@vers/desktop@workspace:apps/desktop"],
+
     "@vers/device": ["@vers/device@workspace:modules/device"],
 
     "@vers/device-browser": ["@vers/device-browser@workspace:adapters/device-browser"],
@@ -3766,7 +3835,11 @@
 
     "@vers/device-contract": ["@vers/device-contract@workspace:libs/device-contract"],
 
+    "@vers/device-desktop": ["@vers/device-desktop@workspace:adapters/device-desktop"],
+
     "@vers/device-http": ["@vers/device-http@workspace:adapters/device-http"],
+
+    "@vers/device-suite": ["@vers/device-suite@workspace:testing/device-suite"],
 
     "@vers/drafts-disk": ["@vers/drafts-disk@workspace:adapters/drafts-disk"],
 

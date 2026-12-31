@@ -1,0 +1,25 @@
+{
+  "name": "@vers/desktop",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./import-rules": "./src/import-rules.ts",
+    "./start-program": "./src/start-program.ts"
+  },
+  "dependencies": {
+    "@vers/device": "workspace:*",
+    "@vers/device-contract": "workspace:*",
+    "@vers/device-desktop": "workspace:*",
+    "@vers/device-http": "workspace:*",
+    "@vers/link-worker": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
+    "@vers/stats": "workspace:*",
+    "@zgeoff/std": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

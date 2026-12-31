@@ -1,5 +1,4 @@
 import type { Json } from '@vers/canonical-json';
-import type { RevealedNode } from '@vers/rules';
 import type {
   Device,
   DeviceStatus,
@@ -33,7 +32,7 @@ export interface ShownAvatar extends Omit<SavedAvatar, 'sent'> {
 
 export interface ShownNode {
   readonly nodeID: string;
-  readonly node: RevealedNode;
+  readonly node: Json;
   readonly isCleared: boolean;
   readonly canStart: boolean;
 }
