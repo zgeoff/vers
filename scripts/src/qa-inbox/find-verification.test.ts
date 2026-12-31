@@ -4,7 +4,7 @@ import {
   renderResetPasswordEmail,
   renderTwoFactorEmail,
   renderWelcomeEmail,
-} from '@vers/email';
+} from '@vers/mail-resend';
 import { findVerification } from './find-verification';
 
 test('it reads the sign-up code and link out of the welcome email', () => {

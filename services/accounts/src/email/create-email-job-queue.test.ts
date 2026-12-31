@@ -1,7 +1,7 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
-import * as mail from '@vers/email';
-import { RESEND_ENDPOINT_URL, network, sentEmails } from '@vers/email/mocks';
+import * as mail from '@vers/mail-resend';
+import { RESEND_ENDPOINT_URL, network, sentEmails } from '@vers/mail-resend/mocks';
 import { createInMemoryLogs, createInMemoryMetrics } from '@vers/test-utils/bun';
 import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';

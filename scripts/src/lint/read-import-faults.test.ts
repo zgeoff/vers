@@ -183,6 +183,16 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['Only device-browser talks to IndexedDB'],
     },
     {
+      path: 'services/accounts/src/email/planted-resend.ts',
+      source: "import { Resend } from 'resend';",
+      rules: ['Only mail-resend sends email'],
+    },
+    {
+      path: 'services/accounts/src/email/planted-mail.ts',
+      source: "import type { EmailClient } from '@vers/mail-resend';",
+      rules: ['Only a start file imports an adapter'],
+    },
+    {
       path: 'services/game/src/planted-telemetry.ts',
       source: "import '@opentelemetry/sdk-metrics';",
       rules: ['Only telemetry-otel sends telemetry'],

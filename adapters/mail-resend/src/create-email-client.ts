@@ -32,7 +32,7 @@ export function createEmailClient(config: Readonly<CreateEmailClientConfig>): Em
 
   return {
     sendEmail: (input) => {
-      const tracer = trace.getTracer('@vers/email');
+      const tracer = trace.getTracer('@vers/mail-resend');
 
       return tracer.startActiveSpan('resend.send', { kind: SpanKind.CLIENT }, async (span) => {
         try {

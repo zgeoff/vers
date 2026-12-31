@@ -70,13 +70,14 @@
             "adapters/{sqlite-*,file-copies-*,service-http}/**"
           ],
           "adapter-for-libs": [
-            "adapters/{link-worker,telemetry-otel}",
-            "adapters/{link-worker,telemetry-otel}/**"
+            "adapters/{link-worker,mail-resend,telemetry-otel}",
+            "adapters/{link-worker,mail-resend,telemetry-otel}/**"
           ],
           "sqlite-engine": ["adapters/sqlite-*", "adapters/sqlite-*/**"],
           "sqlite-bun": ["adapters/sqlite-bun/**"],
           "sqlite-browser": ["adapters/sqlite-browser/**"],
           "device-browser": ["adapters/device-browser/**"],
+          "mail-resend": ["adapters/mail-resend/**"],
           "telemetry": ["adapters/telemetry-otel/**"],
           "lib": [
             "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,report,styled-system,trace}",
@@ -290,6 +291,12 @@
             "reason": "store it through the device's own store"
           },
           {
+            "name": "Only mail-resend sends email",
+            "modules": ["resend"],
+            "allow": ["mail-resend"],
+            "reason": "send it through the accounts service's email queue"
+          },
+          {
             "name": "Only telemetry-otel sends telemetry",
             "modules": [
               "@sentry/bun",
@@ -480,7 +487,7 @@
           "apps/web",
           "contracts/activity",
           "contracts/replay",
-          "libs/core/email",
+          "adapters/mail-resend",
           "libs/data/db",
           "libs/game/game-utils",
           "libs/game/idle-core",
@@ -502,7 +509,7 @@
         "pending": [
           "apps/web",
           "infra",
-          "libs/core/email",
+          "adapters/mail-resend",
           "libs/data/db",
           "libs/game/idle-client",
           "libs/game/idle-core",
@@ -625,7 +632,7 @@
     // review of vers must remove every entry by fixing its code. Never add an entry
     // for new code: route the call through a port instead.
     {
-      "files": ["libs/core/email/scripts/preview.ts"],
+      "files": ["adapters/mail-resend/scripts/preview.ts"],
       "rules": {
         "zgeoff/no-domain-io": [
           "error",

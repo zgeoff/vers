@@ -1,4 +1,4 @@
-import * as mail from '@vers/email';
+import * as mail from '@vers/mail-resend';
 import { openBunEngine } from '@vers/sqlite-bun';
 import type { Clock } from '@zgeoff/std';
 import { createAccountsService } from '../create-accounts-service';
