@@ -13,7 +13,7 @@ import {
 import { ActivityFailureAction } from '@vers/idle-core';
 import { ignoreRejection } from '@zgeoff/std';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { RunOutcomePanel } from '../-activity/run-outcome-panel';
+import { EndedRun } from '../-activity/ended-run';
 import { WorldMapNodeCodexSlot } from '../../components/world-map-node-codex-slot';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';
 import { sendIdleInitialize } from '../../lib/idle/send-idle-initialize';
@@ -271,7 +271,7 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
 
   if (endedRunOutcome !== null) {
     return (
-      <RunOutcomePanel
+      <EndedRun
         onBackToMap={() => {
           navigate({ to: '/explore' });
         }}

@@ -40,7 +40,7 @@ export async function runPreviewBuild() {
     for (const path of Object.keys(result.metafile.inputs)) {
       assert.doesNotMatch(
         path,
-        /(?:apps|modules)\/workshop|libs\/game\/|modules\/game-client\/src\/(?!(?:fight|layout)\/)|modules\/(?:chain|effect-[^/]+|fight|item|rules|stats|worldmap)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
+        /(?:apps|modules)\/workshop|libs\/game\/|modules\/game-client\/src\/(?!layout\/|fight\/(?:engagement|index|life-readout|mission-header)\.tsx?$)|modules\/(?:chain|effect-[^/]+|fight|item|rules|stats|worldmap)\/|src\/(?:routes\/|router\.tsx|routeTree|lib\/rpc)|testing\//u,
       );
     }
   }

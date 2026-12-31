@@ -55,6 +55,7 @@
     "@vers/feature-contract": "workspace:*",
     "@vers/flags": "workspace:*",
     "@vers/game-client": "workspace:*",
+    "@vers/game-utils": "workspace:*",
     "@vers/idle-client": "workspace:*",
     "@vers/idle-core": "workspace:*",
     "@vers/ledger-contract": "workspace:*",

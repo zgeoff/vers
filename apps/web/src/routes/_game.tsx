@@ -6,13 +6,14 @@ import { requireAuth } from '../lib/auth/require-auth';
 import { readWithLastKnown } from '../lib/offline/read-with-last-known';
 import { readQADebugHookAccess } from '../lib/qa/read-qa-debug-hook-access';
 import { GameOutlet } from '../shared/game-outlet';
+import { RouterAddress } from '../shared/router-address';
 import { AmbientSheet } from './-game/ambient-sheet';
 import { GameAssetPreload } from './-game/game-asset-preload';
 import { GameCanvasMount } from './-game/game-canvas-mount';
 import { GameErrorScreen } from './-game/game-error-screen';
 import { GameSimulationMount } from './-game/game-simulation-mount';
 import { JournalFailureNotice } from './-game/journal-failure-notice';
-import { NavRail } from './-game/nav-rail';
+import { LiveNavRail } from './-game/live-nav-rail';
 import { PlayingElsewhereNotice } from './-game/playing-elsewhere-notice';
 import { QADebugHookMount } from './-game/qa-debug-hook-mount';
 import { QASpeedBadge } from './-game/qa-speed-badge';
@@ -65,7 +66,7 @@ function GameLayout() {
     ?.staticData.presentation;
 
   return (
-    <>
+    <RouterAddress>
       <GameCanvasMount gameRenderer={routeContext.flags['game-renderer']} />
       <SatelliteStack />
       <SceneStateSync />
@@ -77,9 +78,9 @@ function GameLayout() {
       <WriterContentionNotice />
       <JournalFailureNotice />
       <SaveStatusLine />
-      <NavRail />
+      <LiveNavRail />
       <GameAssetPreload />
       <GameOutlet {...(presentation === 'ambient' && { sheet: AmbientSheet })} />
-    </>
+    </RouterAddress>
   );
 }

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { css } from '@vers/styled-system/css';
-import { RespitePanel } from '../-respite/respite-panel';
+import { RespiteScreen } from '../-respite/respite-screen';
 import { requireActiveAvatarOrLastKnown } from '../../lib/avatar/require-active-avatar-or-last-known';
 
 export const Route = createFileRoute('/_game/respite')({
@@ -23,7 +23,7 @@ function RespitePage() {
         textAlign: 'center',
       })}
     >
-      <RespitePanel orpc={ctx.orpc} />
+      <RespiteScreen orpc={ctx.orpc} />
     </main>
   );
 }

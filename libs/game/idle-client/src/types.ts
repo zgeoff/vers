@@ -1,12 +1,3 @@
-import type { ComponentType, ReactNode } from 'react';
-
-export type LifeReadoutComponent = ComponentType<{
-  readonly life: number;
-  readonly maxLife: number;
-  readonly tint: 'normal' | 'self';
-  readonly children?: ReactNode;
-}>;
-
 export type {
   RewardSlotLedgerEntry,
   RewardSlotLedgerSnapshot,

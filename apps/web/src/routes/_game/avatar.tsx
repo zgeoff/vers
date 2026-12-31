@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { AvatarPanel } from '../-avatar/avatar-panel';
+import { AvatarPanel } from '@vers/game-client/avatar';
+import { LiveAvatarProgression } from '../-avatar/live-avatar-progression';
 import { getAvatarContent } from '../../lib/avatar/get-avatar-content';
 import { requireActiveAvatarOrLastKnown } from '../../lib/avatar/require-active-avatar-or-last-known';
 import { readWithLastKnown } from '../../lib/offline/read-with-last-known';
@@ -23,5 +24,11 @@ function AvatarPage() {
   const data = Route.useLoaderData();
   const routeContext = Route.useRouteContext();
 
-  return <AvatarPanel Content={data.Content} placeholder={!routeContext.flags['game-renderer']} />;
+  return (
+    <AvatarPanel
+      heading={data.Content}
+      placeholder={!routeContext.flags['game-renderer']}
+      progression={<LiveAvatarProgression />}
+    />
+  );
 }

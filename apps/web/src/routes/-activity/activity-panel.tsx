@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Spinner } from '@vers/design-system';
-import { Engagement, LifeReadout, MissionHeader } from '@vers/game-client/fight';
-import { EngagementView, useHasSettledResync, useRunOutcome } from '@vers/idle-client';
+import { Engagement } from '@vers/game-client/fight';
+import { useHasSettledResync, useRunOutcome } from '@vers/idle-client';
 import { css } from '@vers/styled-system/css';
 import { ignoreRejection } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
@@ -13,7 +13,8 @@ import { sendIdleStartActivity } from '../../lib/idle/send-idle-start-activity';
 import { sendIdleStopActivity } from '../../lib/idle/send-idle-stop-activity';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
 import { activityClient } from '../../lib/rpc/clients/activity-client';
-import { RunOutcomePanel } from './run-outcome-panel';
+import { EndedRun } from './ended-run';
+import { LiveEngagement } from './live-engagement';
 
 const settlingIndicator = css({
   bottom: '4',
@@ -133,14 +134,12 @@ export function ActivityPanel() {
   return (
     <Engagement>
       {runOutcome === null ? (
-        <EngagementView
-          header={MissionHeader}
-          life={LifeReadout}
+        <LiveEngagement
           {...(avatarName !== undefined && { avatarName })}
           {...(endRun !== undefined && { onEndRun: endRun })}
         />
       ) : (
-        <RunOutcomePanel
+        <EndedRun
           isRetryPending={isRetryPending}
           onBackToMap={() => {
             navigate({ to: '/explore' });
