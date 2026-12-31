@@ -1,6 +1,6 @@
 import { sceneColors } from '@vers/design-system';
-import type { RevealDistanceField, Viewport } from '@vers/worldmap-core';
-import { buildRevealDistanceField, toHexPosition } from '@vers/worldmap-core';
+import type { RevealDistanceField, Viewport } from '@vers/worldmap';
+import { buildRevealDistanceField, toHexPosition } from '@vers/worldmap';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import {
   BufferAttribute,

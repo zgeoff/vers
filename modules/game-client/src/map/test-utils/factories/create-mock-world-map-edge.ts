@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { WorldEdge } from '@vers/worldmap-core';
+import type { WorldEdge } from '@vers/worldmap';
 
 export function createMockWorldMapEdge(overrides: Partial<WorldEdge> = {}): WorldEdge {
   return {

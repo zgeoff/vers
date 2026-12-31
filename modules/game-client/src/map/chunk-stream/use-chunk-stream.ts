@@ -1,4 +1,4 @@
-import type { Viewport } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
 import { useDeferredValue, useEffect, useReducer, useRef } from 'react';
 import { createChunkCache } from './create-chunk-cache';
 import { parseChunkKey } from './parse-chunk-key';

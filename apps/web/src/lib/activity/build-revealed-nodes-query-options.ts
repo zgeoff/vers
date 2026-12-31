@@ -1,4 +1,4 @@
-import type { Viewport } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
 import { orpc } from '../rpc/orpc';
 
 const REVEALED_NODES_STALE_TIME_MS = 30_000;

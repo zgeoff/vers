@@ -1,5 +1,5 @@
-import type { Viewport } from '@vers/worldmap-core';
-import { CHUNK_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
+import { CHUNK_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 
 export function buildChunkAlignedViewport(viewport: Viewport, cellCap?: number): Viewport {
   let minCX = Math.max(WORLD_COORD_MIN, Math.floor(viewport.minCX / CHUNK_SIZE) * CHUNK_SIZE);

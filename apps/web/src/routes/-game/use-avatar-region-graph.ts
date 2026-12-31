@@ -8,14 +8,14 @@ import {
   useRegionKey,
   useViewport,
 } from '@vers/game-client/map';
-import type { RevealSource, Viewport } from '@vers/worldmap-core';
+import type { RevealSource, Viewport } from '@vers/worldmap';
 import {
   buildRevealSources,
   collectRevealedCells,
   collectSelectableNodeIDs,
   decodeMortonKey,
   toNodeID,
-} from '@vers/worldmap-core';
+} from '@vers/worldmap';
 import { useEffect, useRef, useState } from 'react';
 import { buildRevealedNodesQueryOptions } from '../../lib/activity/build-revealed-nodes-query-options';
 import { buildActiveAvatarQueryOptions } from '../../lib/avatar/build-active-avatar-query-options';

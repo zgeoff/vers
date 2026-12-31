@@ -29,7 +29,7 @@
     "@vers/service-utils": "workspace:*",
     "@vers/sim-registry": "workspace:*",
     "@vers/test-utils": "workspace:*",
-    "@vers/worldmap-core": "workspace:*",
+    "@vers/worldmap": "workspace:*",
     "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "jose": "catalog:",

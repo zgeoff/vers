@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
-import { CHUNK_SIZE } from '@vers/worldmap-core';
+import { CHUNK_SIZE } from '@vers/worldmap';
 import { DataTexture } from 'three';
 import type { Mesh, Object3D } from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';

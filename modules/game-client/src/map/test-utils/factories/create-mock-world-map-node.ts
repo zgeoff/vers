@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
-import type { WorldMapNode } from '@vers/worldmap-core';
-import { toNodeID } from '@vers/worldmap-core';
+import type { WorldMapNode } from '@vers/worldmap';
+import { toNodeID } from '@vers/worldmap';
 
 export function createMockWorldMapNode(overrides: Partial<WorldMapNode> = {}): WorldMapNode {
   const cx = faker.number.int({ max: 100, min: -100 });

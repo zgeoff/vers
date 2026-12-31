@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { CHUNK_SIZE, WORLD_COORD_MAX } from '@vers/worldmap-core';
+import { CHUNK_SIZE, WORLD_COORD_MAX } from '@vers/worldmap';
 import { buildChunkKey } from './build-chunk-key';
 import { createChunkCache } from './create-chunk-cache';
 import type { ChunkRange } from './resolve-chunk-stream';

@@ -12,7 +12,7 @@ import {
   collectSelectableNodeIDs,
   findCellCoord,
   getHexDistance,
-} from '@vers/worldmap-core';
+} from '@vers/worldmap';
 import { ignoreRejection } from '@zgeoff/std';
 import type { FakeClock } from '@zgeoff/testing/clock';
 import invariant from 'tiny-invariant';

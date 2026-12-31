@@ -8,8 +8,8 @@ import { buildMockScopeSecret, mockKeysService } from '@vers/mock-services/keys'
 import { createAnonymousViewer, createTestDB } from '@vers/service-test-utils/bun';
 import { seedSimVersion } from '@vers/sim-registry/test-utils';
 import { buildRPCTestClient } from '@vers/test-utils';
+import { ORIGIN_CELL } from '@vers/worldmap';
 import { deriveWorldmapContent } from '@vers/worldmap-content';
-import { ORIGIN_CELL } from '@vers/worldmap-core';
 import { createActivityService } from '../create-activity-service';
 import { network } from '../mocks/network';
 

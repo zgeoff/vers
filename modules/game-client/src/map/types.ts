@@ -1,4 +1,4 @@
-import type { WorldEdge, WorldMapNode } from '@vers/worldmap-core';
+import type { WorldEdge, WorldMapNode } from '@vers/worldmap';
 
 export type VectorTuple = [number, number, number];
 

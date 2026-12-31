@@ -13,7 +13,8 @@
     "modules/rules",
     "modules/sqlite",
     "modules/stats",
-    "modules/workshop"
+    "modules/workshop",
+    "modules/worldmap"
   ],
   "old": [
     "contracts",

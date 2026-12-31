@@ -2,14 +2,14 @@ import { readCurrentContentVersion } from '@vers/content-registry';
 import type { ContentDocument } from '@vers/contract-activity';
 import type { SecretRef } from '@vers/contract-keys';
 import type { DB } from '@vers/db';
-import { deriveWorldmapContent, readScopeSecret } from '@vers/worldmap-content';
 import {
   buildRevealSources,
   collectRevealedCells,
   decodeMortonKey,
   findCellCoord,
   toNodeID,
-} from '@vers/worldmap-core';
+} from '@vers/worldmap';
+import { deriveWorldmapContent, readScopeSecret } from '@vers/worldmap-content';
 import type { CryptoKey } from 'jose';
 import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';

@@ -1,4 +1,4 @@
-import type { RevealSource } from '@vers/worldmap-core';
+import type { RevealSource } from '@vers/worldmap';
 
 export interface RevealSlice {
   revealSources: null | ReadonlyArray<RevealSource>;

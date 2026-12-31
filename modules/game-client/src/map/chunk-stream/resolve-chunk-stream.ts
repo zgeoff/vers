@@ -1,5 +1,5 @@
-import type { Viewport } from '@vers/worldmap-core';
-import { CHUNK_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
+import type { Viewport } from '@vers/worldmap';
+import { CHUNK_SIZE, WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import { buildChunkKey } from './build-chunk-key';
 import type { ChunkCache } from './create-chunk-cache';
 

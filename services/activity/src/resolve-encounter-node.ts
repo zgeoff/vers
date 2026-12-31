@@ -1,4 +1,4 @@
-import { findCellCoord, getDifficulty } from '@vers/worldmap-core';
+import { findCellCoord, getDifficulty } from '@vers/worldmap';
 
 export function resolveEncounterNode(
   scopeType: string,

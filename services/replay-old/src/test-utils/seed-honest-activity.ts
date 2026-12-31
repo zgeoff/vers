@@ -13,14 +13,14 @@ import type { ActivityCheckpoint } from '@vers/idle-core';
 import { buildLevelFromXP, buildSimulationInput } from '@vers/idle-core';
 import { runSimulation } from '@vers/idle-core/replay';
 import { buildMockScopeSecret } from '@vers/mock-services/keys';
-import { deriveWorldmapContent } from '@vers/worldmap-content';
 import {
   ORIGIN_CELL,
   collectNodeEdges,
   findCellCoord,
   getDifficulty,
   toNodeID,
-} from '@vers/worldmap-core';
+} from '@vers/worldmap';
+import { deriveWorldmapContent } from '@vers/worldmap-content';
 import type { Insertable, Kysely, Selectable } from 'kysely';
 import invariant from 'tiny-invariant';
 import { TERMINAL_CHECKPOINT_TYPES } from '../replay/types';

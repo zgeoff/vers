@@ -1,4 +1,4 @@
-import type { RevealSource, WorldMapNode } from '@vers/worldmap-core';
+import type { RevealSource, WorldMapNode } from '@vers/worldmap';
 import type { WorldGraph } from '../types';
 import { useWorldmapStore } from './use-worldmap-store';
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { REVEAL_VIEWPORT_CELL_CAP } from '@vers/contract-activity';
-import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap-core';
+import { WORLD_COORD_MAX, WORLD_COORD_MIN } from '@vers/worldmap';
 import { buildChunkAlignedViewport } from './build-chunk-aligned-viewport';
 
 test('it rounds a viewport out to the chunk grid it overlaps', () => {

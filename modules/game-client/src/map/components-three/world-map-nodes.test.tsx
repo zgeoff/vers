@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import ReactThreeTestRenderer from '@react-three/test-renderer';
 import { sceneColors } from '@vers/design-system';
-import type { WorldMapNode } from '@vers/worldmap-core';
+import type { WorldMapNode } from '@vers/worldmap';
 import type { InstancedMesh, Object3D } from 'three';
 import { Color } from 'three';
 import invariant from 'tiny-invariant';
