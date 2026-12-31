@@ -99,7 +99,8 @@ for await (const item of await device.watch({ avatarID })) show(item);
 // { kind: 'status', status }    the current one comes first
 // { kind: 'changed' }           read the saved rows again
 // { kind: 'frame', stageID, frame, end, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
-//                               end is 'running' until the last frame, which says 'won' or 'defeated'.
+//                               end is 'won' or 'defeated' in the last frame of a fight that was played out,
+//                               and 'running' in every other, such as the last of a fight that the player left.
 //                               hits has each one since the last frame, for the numbers on screen
 
 await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next five.

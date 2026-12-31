@@ -207,7 +207,14 @@ test("it reads an open fight's titles, and what the newest version can start", a
       invariant(content);
 
       return contentVersion === 'older'
-        ? { ...content, contentVersion: '0', activities: [] }
+        ? {
+            ...content,
+            contentVersion: '0',
+            activities: [],
+            encounter: { ...content.encounter, archetypes: [] },
+            items: { ...content.items, rarities: [], bases: [] },
+            counted: [{ name: 'old-claw', title: 'Old claw' }],
+          }
         : content;
     },
   };
@@ -216,7 +223,11 @@ test("it reads an open fight's titles, and what the newest version can start", a
 
   const content = await calls.readContent({ avatarID: 'a' });
 
-  expect(content).toMatchObject({ contentVersion: '0', activityIDs: ['map-fight'] });
+  expect(content).toStrictEqual({
+    contentVersion: '0',
+    activityIDs: ['map-fight'],
+    titles: [{ kind: 'counted', name: 'old-claw', title: 'Old claw' }],
+  });
 });
 
 test('it reads no content while no rules file is saved', async () => {
