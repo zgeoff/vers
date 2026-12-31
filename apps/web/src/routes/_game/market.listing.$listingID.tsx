@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { MarketListingPanel } from '../-market-listing/market-listing-panel';
+import { MarketListingPanel } from '@vers/game-client/market';
 
 export const Route = createFileRoute('/_game/market/listing/$listingID')({
   component: MarketListingRoute,

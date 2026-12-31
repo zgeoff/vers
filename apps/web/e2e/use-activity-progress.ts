@@ -1,7 +1,7 @@
 import type { GameClient, PlayStore } from '@vers/device';
 import { ignoreRejection } from '@zgeoff/std';
 import { useCallback, useEffect, useState } from 'react';
-import type { Progress } from '../src/features/avatars/activity';
+import type { Progress } from '../src/fight/activity';
 
 let refreshDelivery: (() => void) | undefined;
 

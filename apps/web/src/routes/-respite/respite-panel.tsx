@@ -2,7 +2,7 @@ import { isDefinedError } from '@orpc/client';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Heading, Text } from '@vers/design-system';
-import { ScreenPanel } from '../../components/screen-panel';
+import { ScreenPanel } from '@vers/game-client/layout';
 import { findActiveAvatar } from '../../lib/avatar/find-active-avatar';
 import type { OrpcQueryUtils } from '../../lib/rpc/orpc';
 

@@ -1,6 +1,7 @@
 import { createFileRoute, useMatches } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { resolveFlags } from '@vers/flags';
+import { SatelliteStack } from '@vers/game-client/scene';
 import { requireAuth } from '../lib/auth/require-auth';
 import { readWithLastKnown } from '../lib/offline/read-with-last-known';
 import { readQADebugHookAccess } from '../lib/qa/read-qa-debug-hook-access';
@@ -15,7 +16,6 @@ import { NavRail } from './-game/nav-rail';
 import { PlayingElsewhereNotice } from './-game/playing-elsewhere-notice';
 import { QADebugHookMount } from './-game/qa-debug-hook-mount';
 import { QASpeedBadge } from './-game/qa-speed-badge';
-import { SatelliteStack } from './-game/satellite-stack';
 import { SaveStatusLine } from './-game/save-status-line';
 import { SceneStateSync } from './-game/scene-state-sync';
 import { WelcomeBackModal } from './-game/welcome-back-modal';

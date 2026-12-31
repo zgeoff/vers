@@ -7,7 +7,6 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./screens": "./src/shared/screens.generated.ts",
     "./forwarding": "./src/forwarding/index.ts"
   },
   "scripts": {
@@ -38,7 +37,6 @@
     "@orpc/contract": "catalog:",
     "@orpc/tanstack-query": "catalog:",
     "@paralleldrive/cuid2": "catalog:",
-    "@react-three/fiber": "catalog:",
     "@sentry/node": "catalog:",
     "@sentry/react": "catalog:",
     "@tanstack/react-query": "catalog:",
@@ -65,7 +63,6 @@
     "@vers/service-auth": "workspace:*",
     "@vers/service-runtime": "workspace:*",
     "@vers/service-utils": "workspace:*",
-    "@vers/shop-contract": "workspace:*",
     "@vers/stats": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/trace": "workspace:*",
@@ -78,7 +75,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "srvx": "catalog:",
-    "three": "catalog:",
     "tiny-invariant": "catalog:",
     "ts-pattern": "catalog:",
     "undici": "catalog:",
@@ -106,7 +102,6 @@
     "@types/qrcode": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/three": "catalog:",
     "@vers/client-test-utils": "workspace:*",
     "@vers/db": "workspace:*",
     "@vers/game-contract": "workspace:*",

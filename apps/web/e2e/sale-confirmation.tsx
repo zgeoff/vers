@@ -1,9 +1,9 @@
 import { Button } from '@vers/design-system';
+import type { ScreenProvider } from '@vers/game-client/screens';
 import { systemClock } from '@zgeoff/std';
 import type { ComponentProps, ReactNode } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import type { ScreenProvider } from '../src/shared/screens.generated';
 import { post } from './activity-request';
 
 interface Offer {

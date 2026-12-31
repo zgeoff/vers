@@ -1,4 +1,4 @@
-import { screens } from '@vers/web/screens';
+import { screens } from '@vers/game-client/screens';
 import { formatWorkerStates } from './page/format-worker-states';
 import { startWorkers } from './page/start-workers';
 

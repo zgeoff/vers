@@ -53,8 +53,7 @@ function setupTest() {
   for (const folder of [
     'modules/feature/src/registration',
     'apps/offline/src',
-    'apps/web/src/features',
-    'apps/web/src/shared',
+    'modules/game-client/src',
     'services/features/src',
     'services/game/src',
     'libs/report/src',

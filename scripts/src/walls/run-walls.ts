@@ -37,9 +37,13 @@ export async function runWalls(
     .filter((path) => !walls.core.includes(path))
     .toSorted();
 
-  const screens = readFolders('apps/web/src/features');
-
   const metadata = await readFeatures(folders);
+
+  // a feature's screen is the game client's folder of the same name
+  const screens = readFolders('modules/game-client/src').filter((name) =>
+    metadata.features.some((feature) => feature.name === name),
+  );
+
   const previous = await readPreviousFaucets();
 
   const retired = [

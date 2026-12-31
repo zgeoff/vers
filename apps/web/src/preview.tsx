@@ -1,10 +1,10 @@
 import { Button, Text } from '@vers/design-system';
+import { Engagement } from '@vers/game-client/fight';
 import { useEffect, useState } from 'react';
-import { FightView } from './features/avatars/fight-view';
+import { FightView } from './fight/fight-view';
 import { recordPreviewFailure } from './fight/record-preview-failure';
 import type { FightFrame } from './fight/types';
 import { mountPreview } from './mount-preview';
-import { Engagement } from './shared/engagement';
 
 const label = 'Fight 14 · Sample · No progress saved or rewards earned';
 const column = 'preview-column';

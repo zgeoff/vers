@@ -1,5 +1,5 @@
 import { GameCanvas } from '@vers/game-client/rendering';
-import { SceneRoot } from './scene-root';
+import { SceneRoot } from '@vers/game-client/scene';
 import { useAvatarRegionGraph } from './use-avatar-region-graph';
 import { useSeedPrefetch } from './use-seed-prefetch';
 

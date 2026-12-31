@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { CodexPanel } from '../-codex/codex-panel';
+import { CodexPanel } from '@vers/game-client/codex';
 
 export const Route = createFileRoute('/_game/codex')({
   component: CodexPanel,

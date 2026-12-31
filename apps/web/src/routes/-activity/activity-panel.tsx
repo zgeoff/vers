@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Spinner } from '@vers/design-system';
+import { Engagement, LifeReadout, MissionHeader } from '@vers/game-client/fight';
 import { EngagementView, useHasSettledResync, useRunOutcome } from '@vers/idle-client';
 import { css } from '@vers/styled-system/css';
 import { ignoreRejection } from '@zgeoff/std';
@@ -12,9 +13,6 @@ import { sendIdleStartActivity } from '../../lib/idle/send-idle-start-activity';
 import { sendIdleStopActivity } from '../../lib/idle/send-idle-stop-activity';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
 import { activityClient } from '../../lib/rpc/clients/activity-client';
-import { Engagement } from '../../shared/engagement';
-import { LifeReadout } from '../../shared/life-readout';
-import { MissionHeader } from '../../shared/mission-header';
 import { RunOutcomePanel } from './run-outcome-panel';
 
 const settlingIndicator = css({

@@ -10,12 +10,12 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 import { Text } from '@vers/design-system';
+import { ScreenLayout } from '@vers/game-client/layout';
 import type { ComponentType, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { GameOutlet } from './shared/game-outlet';
 import { GameSheet } from './shared/game-sheet';
 import { getRouterOptions } from './shared/get-router-options';
-import { ScreenLayout } from './shared/screen-layout';
 
 export function mountPreview(
   Activity: ComponentType,

@@ -1,6 +1,6 @@
 import { Heading } from '@vers/design-system';
+import { ScreenPanel } from '@vers/game-client/layout';
 import { css } from '@vers/styled-system/css';
-import { ScreenPanel } from '../../components/screen-panel';
 
 const sections = css({ display: 'flex', flexDirection: 'column', gap: '8', marginTop: '8' });
 const section = css({ display: 'flex', flexDirection: 'column', gap: '3' });

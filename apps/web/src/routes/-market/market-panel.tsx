@@ -1,8 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Tabs, Text } from '@vers/design-system';
+import { ScreenLayout, ScreenPanel } from '@vers/game-client/layout';
 import { css } from '@vers/styled-system/css';
-import { ScreenLayout } from '../../components/screen-layout';
-import { ScreenPanel } from '../../components/screen-panel';
 
 export function MarketPanel() {
   return (
