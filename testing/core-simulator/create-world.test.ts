@@ -2,7 +2,6 @@ import { expect, spyOn, test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import type { DeviceFault, GameClient } from '@vers/device';
-import { waitFor } from '@zgeoff/testing';
 import { z } from 'zod';
 import { createWorld, replay, runSchema } from './create-world.ts';
 import { rejectStartSave } from './reject-start-save';
@@ -1340,109 +1339,6 @@ test.skipIf(slow)(
     });
   },
 );
-
-test.skipIf(slow)('it refuses new starts during update and waits for a paid tip', async () => {
-  const world = await startWorld(1);
-
-  let finished: Promise<ReadonlyArray<PromiseSettledResult<unknown>>> = Promise.resolve([]);
-
-  const check = async () => {
-    const device = await world.open();
-
-    await device.chooseAvatar(world.id);
-    await device.startStage({ ...startTap, avatarID: world.id });
-
-    let done = false;
-
-    const finish = async () => {
-      try {
-        return await device.finishForUpdate();
-      } finally {
-        done = true;
-      }
-    };
-
-    finished = Promise.allSettled([finish()]);
-
-    await turn();
-
-    expect(done).toBe(false);
-
-    const startStageResult = await device.startStage({ ...startTap, avatarID: world.id });
-
-    expect(startStageResult).toStrictEqual({
-      kind: 'refused',
-      reason: 'update-needed',
-    });
-
-    const saved = await readSaved(world);
-
-    const opening = required(saved.play.openStage);
-    const stage = `stage ${opening.stageID ?? opening.entryID}, opening ${opening.entryID}`;
-
-    await world.flush(device);
-
-    await waitFor(
-      () => {
-        const entries = world.settlements.filter((row) => row.avatarID === world.id);
-
-        expect(entries.map((row) => row.entryID)).toContain(opening.entryID);
-      },
-      { timeoutMs: 1500, label: `opening settlement for ${stage}` },
-    );
-
-    const pending = await readSaved(world);
-
-    expect(pending.play.openStage?.entryID).toBe(opening.entryID);
-    expect(done).toBe(false);
-
-    world.advance(60_000);
-
-    await turn();
-
-    await world.flush(device);
-
-    await waitFor(
-      async () => {
-        const settledRows = await world.scan();
-
-        expect(settledRows).toHaveLength(1);
-      },
-      { timeoutMs: 1500, label: `closing reward for ${stage}` },
-    );
-
-    await device.askForNews();
-
-    world.advance(100);
-
-    const finishedResult = await finished;
-
-    expect(finishedResult).toStrictEqual([{ status: 'fulfilled', value: { kind: 'finished' } }]);
-
-    const avatar = await world.read();
-
-    expect(avatar.tipEntryID).toBe(avatar.news.settledID);
-  };
-
-  const checked = await Promise.allSettled([check()]);
-  const stopped = await Promise.allSettled([world.stop()]);
-  const updated = await finished;
-
-  const failures: Array<unknown> = [];
-
-  for (const result of [...checked, ...updated, ...stopped]) {
-    if (result.status === 'rejected') {
-      failures.push(result.reason);
-    }
-  }
-
-  if (failures.length > 0) {
-    const [first] = failures;
-    const message = first instanceof Error ? first.message : 'Update failed';
-
-    throw new AggregateError(failures, message, { cause: first });
-  }
-});
 
 test.skipIf(slow)(
   'it retains play through unavailable delivery and waits for the delayed answer',

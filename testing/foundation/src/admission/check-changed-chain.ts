@@ -68,7 +68,7 @@ export async function checkChangedChain(
     });
 
     assert.deepEqual(outcome, { kind: 'chain-differs', chain: last.input.name });
-    assert.deepEqual(engine.all('SELECT number FROM play_versions', []), []);
+    assert.deepEqual(engine.all('SELECT number FROM play_rules_versions', []), []);
   } finally {
     await game.stop();
   }

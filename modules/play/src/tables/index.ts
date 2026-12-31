@@ -1,5 +1,6 @@
 import { createLedger, removeHoldTerms } from '@vers/ledger/tables';
 import type { FileShape } from '@vers/sqlite';
+import { addRulesVersions } from './add-rules-versions';
 import { addSettledMark } from './add-settled-mark';
 import { addTakeover } from './add-takeover';
 import { createAvatars } from './create-avatars';
@@ -9,7 +10,15 @@ import { createReports } from './create-reports';
 export const gameShape = {
   name: 'game.db',
   applicationID: 0x76670001,
-  migrations: [createLedger, createAvatars, createPlay, createReports, addTakeover, addSettledMark],
+  migrations: [
+    createLedger,
+    createAvatars,
+    createPlay,
+    createReports,
+    addTakeover,
+    addSettledMark,
+    addRulesVersions,
+  ],
   onRestore: (all, copiedAtMs?: number) => {
     replaceRewardGeneration(all);
 

@@ -31,7 +31,10 @@ interface Admission {
   readonly dayLimitMs: number | null;
   now: () => number;
   readNews: Parameters<typeof readNews>[2];
-  admit: (entry: Entry) => Extract<DeliverReply['outcome'], { kind: 'wait' | 'never' }> | null;
+  admit: (
+    entry: Entry,
+    avatar: ReturnType<typeof readDeliveryAvatar>,
+  ) => Extract<DeliverReply['outcome'], { kind: 'wait' | 'never' }> | null;
 }
 
 export function deliver(
@@ -228,7 +231,7 @@ export function deliver(
         return size;
       }
 
-      const refusal = ports.admit(entry);
+      const refusal = ports.admit(entry, avatar);
 
       if (refusal) {
         return reply(refusal);

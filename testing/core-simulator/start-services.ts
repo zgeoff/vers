@@ -83,6 +83,7 @@ export async function startServices(
   const restart = new Map<Service, () => Promise<void>>();
 
   const restarts: Array<Service> = [];
+  let content = buildGoldContent();
   let interrupted: Service | undefined;
 
   const recover = async () => {
@@ -222,9 +223,7 @@ export async function startServices(
       };
 
       try {
-        current = await (service === 'game'
-          ? entry.main(boot, random, buildGoldContent())
-          : entry.main(boot));
+        current = await (service === 'game' ? entry.main(boot, random, content) : entry.main(boot));
 
         if (service === 'game') {
           advanceRetry = timers.advanceRetry;
@@ -295,6 +294,11 @@ export async function startServices(
   return {
     clock,
     kill,
+    releaseContent: (next: typeof content) => {
+      content = next;
+
+      return kill('game', 0);
+    },
     replaceKeyRoot: () => {
       base.root = new Uint8Array(32).fill(7);
 

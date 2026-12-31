@@ -128,7 +128,7 @@ function endHold(tx: Tx, avatarID: string, voidIDs: ReadonlyArray<string>, nowMs
   const [avatar] = tx.all(
     play
       .selectFrom('play_avatars')
-      .select('hold_json')
+      .select(['held_at_ms', 'hold_json'])
       .where('id', '=', avatarID)
       .where('held_at_ms', 'is not', null),
   );
@@ -136,6 +136,7 @@ function endHold(tx: Tx, avatarID: string, voidIDs: ReadonlyArray<string>, nowMs
   const hold: unknown = JSON.parse(avatar?.hold_json ?? 'null');
 
   if (
+    avatar &&
     typeof hold === 'object' &&
     hold !== null &&
     'entryID' in hold &&
@@ -144,7 +145,11 @@ function endHold(tx: Tx, avatarID: string, voidIDs: ReadonlyArray<string>, nowMs
     tx.all(
       play
         .updateTable('play_avatars')
-        .set({ held_at_ms: null, hold_ended_at_ms: nowMs })
+        .set({
+          held_at_ms: null,
+          hold_started_at_ms: avatar.held_at_ms,
+          hold_ended_at_ms: nowMs,
+        })
         .where('id', '=', avatarID),
     );
   }

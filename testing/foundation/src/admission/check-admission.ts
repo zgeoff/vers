@@ -178,7 +178,7 @@ export async function checkAdmission(deadlines: boolean) {
           assert.equal(view.delay, 1000);
 
           if (!release || (failedAt !== 0 && Date.now() - failedAt < wait / 2)) {
-            assert.equal(db.all('SELECT number FROM play_versions', []).length, 0);
+            assert.equal(db.all('SELECT number FROM play_rules_versions', []).length, 0);
 
             const reply = await call('deliver', input);
 
@@ -200,7 +200,7 @@ export async function checkAdmission(deadlines: boolean) {
 
         assert.ok(attempts >= 3 && failedAt > 0 && Date.now() - failedAt >= wait - 50);
         assert.equal(view.versions, 1);
-        assert.deepEqual(db.all('SELECT number FROM play_versions', []), [{ number: 1 }]);
+        assert.deepEqual(db.all('SELECT number FROM play_rules_versions', []), [{ number: 1 }]);
 
         const reason = deadlines ? 'stopped' : 'unknown';
 

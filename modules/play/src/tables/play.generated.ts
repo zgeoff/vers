@@ -28,6 +28,11 @@ export interface PlayTables {
     held_at_ms: number | null;
     hold_ended_at_ms: number | null;
     hold_json: string | null;
+    hold_started_at_ms: number | null;
+  };
+  play_contents: {
+    version: string;
+    document: string;
   };
   play_entries: {
     id: string;
@@ -69,6 +74,19 @@ export interface PlayTables {
     singleton: Generated<number>;
     generation: string;
   };
+  play_rules_files: {
+    hash: string;
+    source: string;
+  };
+  play_rules_versions: {
+    number: Generated<number>;
+    file_hash: string;
+    content_version: string;
+    lowest_app_number: number;
+    play_format: number;
+    created_at_ms: number;
+    replaced_at_ms: number | null;
+  };
   play_steps: {
     history_id: string;
     id: string;
@@ -77,15 +95,6 @@ export interface PlayTables {
     bytes: Generated<number>;
     at_ms: number;
     result: string;
-  };
-  play_versions: {
-    number: Generated<number>;
-    file_hash: string;
-    source: string;
-    content_version: string;
-    content_json: string;
-    lowest_app_number: number;
-    good_for_ms: number;
   };
   play_writers: {
     account_id: string;

@@ -23,7 +23,8 @@
     "@vers/rules": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/stats": "workspace:*",
-    "@vers/worldmap": "workspace:*"
+    "@vers/worldmap": "workspace:*",
+    "tiny-invariant": "catalog:"
   },
   "devDependencies": {
     "@opentelemetry/sdk-metrics": "catalog:",

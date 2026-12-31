@@ -1,19 +1,15 @@
-import type { ContentDocument } from '@vers/rules';
 import { recordRetry } from '../payment/record-payment';
-import type { AddVersion, BuiltRulesFile, DeliverReply, Replay, RulesVersion } from '../types';
+import type { AddVersion, Replay } from '../types';
+import type { createVersionStore } from './create-version-store';
 
 type Answer = Awaited<ReturnType<AddVersion>>;
 
+type Input = Parameters<AddVersion>[0];
+
 interface AdmissionParts {
-  readonly rulesFile: BuiltRulesFile;
-  readonly content: ContentDocument;
+  readonly now: () => number;
   readonly replay: Pick<Replay, 'playChains'>;
-  readonly readVersion: () => RulesVersion | null;
-  readonly writeVersion: (
-    version: RulesVersion,
-    file: BuiltRulesFile,
-    content: ContentDocument,
-  ) => undefined;
+  readonly store: Pick<ReturnType<typeof createVersionStore>, 'readNext' | 'writeVersion'>;
   readonly schedule: (delayMs: number, retry: () => Promise<Answer>) => () => void;
 }
 
@@ -23,54 +19,61 @@ interface Retry {
 }
 
 export function createVersionAdmission(parts: AdmissionParts) {
-  const rulesFile = parts.rulesFile;
-  const content = parts.content;
-  let admitted = parts.readVersion();
-
-  if (
-    admitted &&
-    (admitted.fileHash !== rulesFile.hash ||
-      admitted.contentVersion !== content.contentVersion ||
-      admitted.lowestAppNumber !== rulesFile.results.lowestAppNumber)
-  ) {
-    throw new Error('Stored version differs from the game image');
-  }
-
   let stopped = false;
-  let pending: Promise<Answer> | null = null;
+  let pending: { key: string; answer: Promise<Answer> } | null = null;
+  let waiting: { key: string; cancel: () => void } | null = null;
   let retry: Retry | null = null;
-  let cancel: (() => void) | null = null;
 
-  const run = async (): Promise<Answer> => {
-    if (stopped || cancel) {
+  const run = async (input: Input): Promise<Answer> => {
+    const key = JSON.stringify([input.checkedAgainst, input.rulesFile?.hash, input.content]);
+
+    if (pending && pending.key !== key) {
+      await Promise.allSettled([pending.answer]);
+
+      return run(input);
+    }
+
+    if (stopped || waiting?.key === key) {
       return { kind: 'not-checked' };
     }
 
     if (pending) {
-      return pending;
+      return pending.answer;
     }
 
-    pending = runCheck();
+    const answer = runCheck(input, key);
+
+    pending = { key, answer };
 
     try {
-      return await pending;
+      return await answer;
     } finally {
       pending = null;
     }
   };
 
-  const runCheck = async (): Promise<Answer> => {
-    if (admitted) {
-      return { kind: 'unchanged', number: admitted.number };
+  const runCheck = async (input: Input, key: string): Promise<Answer> => {
+    const next = parts.store.readNext(input);
+
+    if (next.kind !== 'next') {
+      return next;
     }
 
-    const hash = rulesFile.hash;
-    const results = rulesFile.results;
+    if (waiting) {
+      waiting.cancel();
 
-    const answer = await parts.replay.playChains(
-      { hash, source: rulesFile.source },
-      results.chains,
-    );
+      waiting = null;
+      retry = null;
+    }
+
+    // a saved file played its chains when it was saved
+    const answer =
+      next.isNewFile && input.rulesFile
+        ? await parts.replay.playChains(
+            { hash: next.fileHash, source: next.source },
+            input.rulesFile.results.chains,
+          )
+        : { kind: 'match' as const };
 
     if (stopped) {
       return { kind: 'not-checked' };
@@ -87,52 +90,29 @@ export function createVersionAdmission(parts: AdmissionParts) {
 
       retry = pickRetry(answer.kind, retry);
 
-      cancel = parts.schedule(retry.delayMs, () => {
-        cancel = null;
+      const cancel = parts.schedule(retry.delayMs, () => {
+        waiting = null;
 
-        return run();
+        return run(input);
       });
+
+      waiting = { key, cancel };
 
       return { kind: 'not-checked' };
     }
 
     retry = null;
 
-    const version = {
-      number: 1,
-      fileHash: hash,
-      contentVersion: content.contentVersion,
-      lowestAppNumber: results.lowestAppNumber,
-      goodForMs: 3 * 24 * 60 * 60 * 1000,
-    };
-
-    parts.writeVersion(version, rulesFile, content);
-
-    admitted = version;
-
-    return { kind: 'added', number: version.number, contentVersion: version.contentVersion };
+    return parts.store.writeVersion(next, parts.now());
   };
 
   return {
     run,
+    readRetryMs: () => retry?.delayMs ?? 1000,
     stop() {
       stopped = true;
-      cancel?.();
-      cancel = null;
-    },
-    readVersions() {
-      return admitted ? [admitted] : [];
-    },
-    checkDelivery(number: number): Extract<DeliverReply['outcome'], { kind: 'wait' }> | null {
-      if (admitted?.number === number) {
-        return null;
-      }
-
-      return {
-        kind: 'wait',
-        reason: 'version-not-known-yet',
-        retryAfterMs: retry?.delayMs ?? 1000,
-      };
+      waiting?.cancel();
+      waiting = null;
     },
   };
 }

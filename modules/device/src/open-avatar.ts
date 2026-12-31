@@ -1,3 +1,4 @@
+import type { RulesVersion } from '@vers/play/contract';
 import { collectRevealCandidates } from './collect-reveal-candidates';
 import { readMap } from './sign-in/read-map';
 import { readServerAvatar } from './sign-in/read-server-avatar';
@@ -25,35 +26,22 @@ export async function prepareVersions(ports: PlayPorts, run: Run, avatarID: stri
     return;
   }
 
+  const open = avatar.play.openStage?.version;
+
+  // an open fight ends on the version that it started on, which may take no new fight any more
+  if (open) {
+    await prepareVersion(ports, run, open);
+  }
+
   for (const version of collectVersions(avatar, ports.clock.now())) {
-    if (run.signal.aborted || !run.writer.current()) {
+    if (version.number === open?.number) {
       return;
     }
 
-    const cached = await store.readContent(version.contentVersion);
+    const isReady = await prepareVersion(ports, run, version);
 
-    if (run.signal.aborted || !run.writer.current()) {
+    if (isReady) {
       return;
-    }
-
-    const prepared = await ports.rulesFiles.prepare(version);
-
-    if (prepared.kind !== 'ready' || run.signal.aborted || !run.writer.current()) {
-      continue;
-    }
-
-    if (cached) {
-      return;
-    }
-
-    const content = await ports.game.readContent({ contentVersion: version.contentVersion });
-
-    if (!(run.signal.aborted || !run.writer.current()) && content.kind === 'answered') {
-      const result = await store.writeContent(version.contentVersion, content.value);
-
-      if (result.kind === 'saved') {
-        return;
-      }
     }
   }
 }
@@ -147,4 +135,39 @@ export async function refreshReveals(
   if (answer.kind === 'saved') {
     completed.set(avatarID, key);
   }
+}
+
+async function prepareVersion(ports: PlayPorts, run: Run, version: RulesVersion): Promise<boolean> {
+  const store = run.writer.store;
+  const isStopped = () => run.signal.aborted || !run.writer.current();
+
+  if (isStopped()) {
+    return false;
+  }
+
+  const cached = await store.readContent(version.contentVersion);
+
+  if (isStopped()) {
+    return false;
+  }
+
+  const prepared = await ports.rulesFiles.prepare(version);
+
+  if (prepared.kind !== 'ready' || isStopped()) {
+    return false;
+  }
+
+  if (cached) {
+    return true;
+  }
+
+  const content = await ports.game.readContent({ contentVersion: version.contentVersion });
+
+  if (content.kind !== 'answered' || isStopped()) {
+    return false;
+  }
+
+  const result = await store.writeContent(version.contentVersion, content.value);
+
+  return result.kind === 'saved';
 }

@@ -38,7 +38,6 @@
     "@types/node": "catalog:",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/std": "catalog:",
-    "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"
   }
 }

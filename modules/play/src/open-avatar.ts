@@ -5,6 +5,7 @@ import { measureTimeLeft } from './delivery/measure-time-left';
 import { createHistory } from './sign-in/create-history';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
+import type { NewsAvatar, VersionHold } from './versions/types';
 
 export function readWriter(tx: Tx, player: Player) {
   return tx.all(
@@ -46,10 +47,10 @@ export function createSignInNumber(tx: Tx, player: Player, observed: number, now
 export function readNews(
   avatar: ReturnType<typeof readAvatar>,
   timeLeftMs: number | null,
-  read: (avatarID: string) => Pick<News, 'marks' | 'versions' | 'askAgainMs'>,
+  read: (avatar: NewsAvatar) => Pick<News, 'marks' | 'versions' | 'askAgainMs'>,
 ): News {
   return {
-    ...read(avatar.id),
+    ...read(avatar),
     ...(avatar.tip_entry_id !== avatar.settled_entry_id && avatar.held_at_ms === null
       ? { askAgainMs: 1000 }
       : {}),
@@ -109,7 +110,7 @@ export function openAvatar(
   ports: Pick<GameParts, 'dayLimitMs' | 'random'> & {
     now: () => number;
     readNews: Parameters<typeof readNews>[2];
-    readVersion: (version: number) => RulesVersion;
+    readVersion: (version: number, hold: VersionHold) => RulesVersion;
   },
 ): Awaited<ReturnType<PlayerCalls['openAvatar']>> {
   const avatarID = input.avatarID;
@@ -194,7 +195,7 @@ export function openAvatar(
         return value;
       });
 
-    openStage = { entryID, steps, version: ports.readVersion(row.version) };
+    openStage = { entryID, steps, version: ports.readVersion(row.version, avatar) };
   }
 
   return {
