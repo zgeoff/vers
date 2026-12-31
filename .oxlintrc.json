@@ -51,6 +51,8 @@
           "play": ["modules/play", "modules/play/**"],
           "local-game": ["modules/local-game", "modules/local-game/**"],
           "game-client": ["modules/game-client", "modules/game-client/**"],
+          "map-rules": ["modules/worldmap", "modules/worldmap/**"],
+          "server-contract": ["libs/{accounts,game}-contract", "libs/{accounts,game}-contract/**"],
           "device": ["modules/device", "modules/device/**"],
           "sqlite": ["modules/sqlite", "modules/sqlite/**"],
           "rules": [
@@ -266,6 +268,18 @@
             "reason": "a screen talks to the device through its contract"
           },
           {
+            "name": "The game client imports only the map's rules and libs",
+            "from": ["game-client"],
+            "allow": ["game-client", "map-rules", "lib", "testing"],
+            "reason": "let the app pass it in, or ask the device through its contract"
+          },
+          {
+            "name": "A screen never talks to a server",
+            "from": ["game-client"],
+            "to": ["server-contract"],
+            "reason": "ask the device, which sends the call and signs a yes"
+          },
+          {
             "name": "The device and the rules import no screen",
             "from": ["device", "rules"],
             "to": ["game-client", "look"],
@@ -331,6 +345,13 @@
             ],
             "allow": ["telemetry", "old", "test", "testing"],
             "reason": "record through @opentelemetry/api, and start the export in the start file"
+          },
+          {
+            "name": "The game client uses no router",
+            "from": ["game-client"],
+            "modules": ["@tanstack/react-router", "@tanstack/react-start"],
+            "allow": [],
+            "reason": "read the address from the app, so that a desktop app can show the same screens"
           },
           {
             "name": "Only the game client draws",

@@ -153,6 +153,26 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['The device and the rules import no screen'],
     },
     {
+      path: 'modules/game-client/src/planted-device.ts',
+      source: "import '@vers/device';",
+      rules: ["The game client imports only the map's rules and libs"],
+    },
+    {
+      path: 'modules/game-client/src/planted-fight.test.ts',
+      source: "import '@vers/fight';",
+      rules: ["The game client imports only the map's rules and libs"],
+    },
+    {
+      path: 'modules/game-client/src/shop/planted-yes.ts',
+      source: "import '@vers/game-contract';",
+      rules: ['A screen never talks to a server'],
+    },
+    {
+      path: 'modules/game-client/src/planted-router.ts',
+      source: "import '@tanstack/react-router';",
+      rules: ['The game client uses no router'],
+    },
+    {
       path: 'modules/fight/src/planted-look.ts',
       source: "import '@vers/design-system';",
       rules: ['The device and the rules import no screen'],
