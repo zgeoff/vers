@@ -1,7 +1,7 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { createHostScenario } from '../test-utils/create-host-scenario';
+import { createOneGameHost } from '../test-utils/create-one-game-host';
 import { waitForDoing, waitForItem } from '../test-utils/wait-for-item';
-import { createDeviceHost } from './create-device-host';
 import type { DeviceHost } from './create-device-host';
 
 function setupTest() {
@@ -31,7 +31,7 @@ test('it tells a page nothing until it knows whether anyone is signed in', async
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const page = host.openPage();
 
   // the page watches while the device still starts
@@ -52,7 +52,7 @@ test('it answers a tap from before the device had started once it plays', async 
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const asked = host.openPage().calls.startStage(ctx.start);
 
   ctx.run(host);
@@ -67,7 +67,7 @@ test('it shows a page its stage and the hits of the fight that it plays', async 
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const page = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
 
@@ -99,7 +99,7 @@ test('it shows the killing blow once the end of the fight is saved, and then the
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const page = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
 
@@ -136,7 +136,7 @@ test('it reads the avatar, its level, its build and its map from the save alone'
 
   await ctx.seed();
 
-  const calls = createDeviceHost(ctx.ports).openPage().calls;
+  const calls = createOneGameHost(ctx.ports).openPage().calls;
 
   const listed = await calls.listAvatars();
   const avatar = await calls.readAvatar({ avatarID: 'a' });
@@ -167,7 +167,7 @@ test('it lists an avatar with no level while no rules file is saved', async () =
     load: () => Promise.resolve({ kind: 'not-here' } as const),
   };
 
-  const calls = createDeviceHost({ ...ctx.ports, rulesFiles }).openPage().calls;
+  const calls = createOneGameHost({ ...ctx.ports, rulesFiles }).openPage().calls;
 
   const listed = await calls.listAvatars();
   const map = await calls.readMap({ avatarID: 'a' });
@@ -185,7 +185,7 @@ test("it shows nothing of another account's save", async () => {
 
   ctx.signInAs('other');
 
-  const calls = createDeviceHost(ctx.ports).openPage().calls;
+  const calls = createOneGameHost(ctx.ports).openPage().calls;
 
   const listed = await calls.listAvatars();
   const avatar = await calls.readAvatar({ avatarID: 'a' });
@@ -205,7 +205,7 @@ test('it starts an absence only when the last page hides, and ends it when one i
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const first = host.openPage();
   const second = host.openPage();
 
@@ -241,7 +241,7 @@ test('it counts a page whose port closed as hidden, and ends its watch', async (
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const page = host.openPage();
   const other = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
@@ -269,7 +269,7 @@ test('it sends a hidden page no frame, and plays on', async () => {
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const page = host.openPage();
   const items = page.calls.watch({ avatarID: 'a' });
   const others = host.openPage().calls.watch({ avatarID: 'a' });
@@ -298,7 +298,7 @@ test('it plays again after a sign-in, with no restart of the program', async () 
 
   ctx.signInAs(null);
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const calls = host.openPage().calls;
 
   ctx.run(host);
@@ -325,7 +325,7 @@ test('it takes the account once when both tabs tell of one sign-in', async () =>
 
   ctx.signInAs(null);
 
-  const host = createDeviceHost({
+  const host = createOneGameHost({
     ...ctx.ports,
     game: {
       ...ctx.ports.game,
@@ -360,7 +360,7 @@ test('it takes the account once when a player signs in with nothing saved', asyn
 
   ctx.signInAs(null);
 
-  const host = createDeviceHost({
+  const host = createOneGameHost({
     ...ctx.ports,
     game: {
       ...ctx.ports.game,
@@ -392,7 +392,7 @@ test("it signs nobody out for a yes that was about another account's play", asyn
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const calls = host.openPage().calls;
 
   ctx.run(host);
@@ -415,7 +415,7 @@ test('it says that it cannot save while the disk is full, and plays once there i
 
   await ctx.seed();
 
-  const host = createDeviceHost({
+  const host = createOneGameHost({
     ...ctx.ports,
     faults: {
       recordFault: (fault) => {
@@ -468,7 +468,7 @@ test('it starts the absence of a page that hid while another tab played', async 
     },
   };
 
-  const host = createDeviceHost({ ...ctx.ports, writer });
+  const host = createOneGameHost({ ...ctx.ports, writer });
   const calls = host.openPage().calls;
   const items = calls.watch({ avatarID: 'a' });
 
@@ -500,7 +500,7 @@ test('it leaves the play of an account that another one replaced', async () => {
 
   await ctx.seed();
 
-  const host = createDeviceHost(ctx.ports);
+  const host = createOneGameHost(ctx.ports);
   const calls = host.openPage().calls;
 
   ctx.run(host);
@@ -534,7 +534,7 @@ test('it reads the save and refuses each tap while another tab plays', async () 
     },
   };
 
-  const host = createDeviceHost({ ...ctx.ports, writer });
+  const host = createOneGameHost({ ...ctx.ports, writer });
   const calls = host.openPage().calls;
   const items = calls.watch({ avatarID: 'a' });
 

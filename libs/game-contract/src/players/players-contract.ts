@@ -7,6 +7,7 @@ import { deliverySchema } from './delivery-schema';
 import { openedAvatarSchema } from './opened-avatar-schema';
 import { rewardsPageSchema } from './rewards-page-schema';
 
+export { rewardsPageSchema } from './rewards-page-schema';
 const id = z.string().min(1);
 const ids = toListSchema(z.array(id));
 const avatarID = id;
@@ -41,19 +42,27 @@ const recordsPageSchema = z.discriminatedUnion('kind', [
 
 const gearRowSchema = buildGearRowSchema(nameSchema);
 
-const goodsSchema = z.strictObject({
+export const goodsSchema = z.strictObject({
   account: accountSchema,
   gear: toListSchema(z.array(gearRowSchema).max(500)),
 });
 
-const createdSchema = z.discriminatedUnion('kind', [
+export const newAvatarSchema = z.strictObject({ requestID: id, name, way });
+
+export const createdSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('created'), avatar: listedAvatarSchema }),
   z.strictObject({ kind: z.literal('name-taken') }),
   z.strictObject({ kind: z.literal('too-many'), most: z.literal(5) }),
 ]);
 
-const renamedSchema = z.strictObject({ kind: z.enum(['renamed', 'name-taken']) });
-const deletedSchema = z.strictObject({ kind: z.enum(['deleted', 'name-differs']) });
+export const newNameSchema = z.strictObject({ avatarID, name });
+export const renamedSchema = z.strictObject({ kind: z.enum(['renamed', 'name-taken']) });
+
+// what the player typed, which may be no name at all
+export const typedNameSchema = z.strictObject({ avatarID, name: id });
+export const deletedSchema = z.strictObject({ kind: z.enum(['deleted', 'name-differs']) });
+export const rewardsPlaceSchema = z.strictObject({ avatarID, cursor: z.string().nullable() });
+export const goodsPlaceSchema = z.strictObject({ avatarID, afterID });
 const startSchema = z.strictObject({ avatarID, historyID, afterID });
 const histories = toListSchema(z.array(startSchema));
 const timeLeftMs = z.int().nonnegative().nullable();
@@ -82,7 +91,8 @@ const call = oc.errors({
 });
 
 const nodesSchema = toListSchema(z.array(revealedNodeSchema));
-const avatarsSchema = toListSchema(z.array(listedAvatarSchema));
+
+export const avatarsSchema = toListSchema(z.array(listedAvatarSchema));
 
 export const playersContract = {
   deliver: call.input(deliverySchema).output(deliveryReplySchema),
@@ -97,14 +107,12 @@ export const playersContract = {
   readRulesFile: call
     .input(z.strictObject({ fileHash: id }))
     .output(z.strictObject({ source: z.string() })),
-  readRewards: call
-    .input(z.strictObject({ avatarID, cursor: z.string().nullable() }))
-    .output(rewardsPageSchema),
-  readGoods: call.input(z.strictObject({ avatarID, afterID })).output(goodsSchema),
-  createAvatar: call.input(z.strictObject({ requestID: id, name, way })).output(createdSchema),
+  readRewards: call.input(rewardsPlaceSchema).output(rewardsPageSchema),
+  readGoods: call.input(goodsPlaceSchema).output(goodsSchema),
+  createAvatar: call.input(newAvatarSchema).output(createdSchema),
   listAvatars: call.output(avatarsSchema),
-  renameAvatar: call.input(z.strictObject({ avatarID, name })).output(renamedSchema),
-  deleteAvatar: call.input(z.strictObject({ avatarID, name: id })).output(deletedSchema),
+  renameAvatar: call.input(newNameSchema).output(renamedSchema),
+  deleteAvatar: call.input(typedNameSchema).output(deletedSchema),
   createSignInNumber: call.output(z.strictObject({ signInNumber })),
   takeDevice: call.input(z.strictObject({ deviceID, signInNumber, histories })).output(takenSchema),
   leaveDevice: call.input(z.strictObject({ deviceID, signInNumber, keep })).output(leftSchema),

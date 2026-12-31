@@ -124,5 +124,9 @@ function createPageCalls(page: Page): PageDevice {
       page.evaluate((sent) => globalThis.suiteDevice.acknowledgeCloses(sent), input),
     dismissNotice: (input) =>
       page.evaluate((sent) => globalThis.suiteDevice.dismissNotice(sent), input),
+    server: {
+      renameAvatar: (input) =>
+        page.evaluate((sent) => globalThis.suiteDevice.server.renameAvatar(sent), input),
+    },
   };
 }

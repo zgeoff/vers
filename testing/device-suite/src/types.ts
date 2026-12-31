@@ -6,7 +6,8 @@ import type { controlSchema } from './device-side/control-schema';
 export type Control = Readonly<z.output<typeof controlSchema>>;
 
 // the calls that a screen has, whatever runs behind them
-export interface PageDevice extends Omit<DeviceLink, 'watch'> {
+export interface PageDevice extends Omit<DeviceLink, 'server' | 'watch'> {
+  readonly server: Pick<DeviceLink['server'], 'renameAvatar'>;
   readonly startWatch: (avatarID: string) => Promise<void>;
 
   // each item of the watch so far

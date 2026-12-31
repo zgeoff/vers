@@ -15,7 +15,7 @@ export async function readServerAvatar(
   const isCurrent = () => !run.signal.aborted && run.writer.current();
   const unsentIDs = fights.slice(0, MOST_IDS).map((fight) => fight.entryID);
 
-  const response = await ports.game.openAvatar({ avatarID, deviceID: run.deviceID, unsentIDs });
+  const response = await run.game.openAvatar({ avatarID, deviceID: run.deviceID, unsentIDs });
 
   if (!isCurrent()) {
     return { kind: 'no-answer' };
@@ -35,7 +35,7 @@ export async function readServerAvatar(
     return opened;
   }
 
-  const map = await readMap(ports, run, avatarID, opened.lastStoredID);
+  const map = await readMap(run, avatarID, opened.lastStoredID);
   const account = await run.writer.store.readAccount(run.accountID);
 
   if (!map || !isCurrent()) {

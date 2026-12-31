@@ -33,6 +33,7 @@ export type {
 export { isContentDocument, isRules } from '@vers/rules/contract';
 export { createMemoryPlayStore } from './create-memory-play-store';
 export { createDevice } from './create-device';
+export { createRulesSource } from './play/create-rules-source';
 export { createDeviceHost } from './screens/create-device-host';
 export type { DeviceHost } from './screens/create-device-host';
 export type { Page, PageCalls, ShownAvatar, WatchedItem } from './screens/types';

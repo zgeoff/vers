@@ -136,10 +136,10 @@ await device.setVisible({ visible: true }); // the page came to the front or lef
   never sends a tap a second time by itself.
 - The start file on the device's side calls `run`, and stops it. A screen never does.
 - `readRecords` and `readFacts` stay on the device's side, because they answer with functions.
-- The same port carries the screens' calls to the game, the features and accounts, each by its own
-  contract. The device's side adds the player's token and sends them on, or hands them to
-  [the local game](./offline-game.md). Each answers a [`GameAnswer`](#the-ports), and its 15 seconds
-  include getting a token. A screen holds no token, and can't tell which it reached.
+- The same port carries the screens' own calls to the game, the features and accounts, in the
+  `server` part of the contract. The device's side adds the player's token and sends them on, or
+  hands them to [the local game](./offline-game.md). Each answers a [`GameAnswer`](#the-ports), and
+  its 15 seconds include getting a token. A screen holds no token, and can't tell which it reached.
 
 ### The ports
 
@@ -151,7 +151,8 @@ interface PlayPorts {
   readonly app: AppUpdater;
   readonly clock: Clock; // from @zgeoff/std. now() is wall time
   readonly faults: FaultReporter;
-  readonly game: GameClient;
+  // each call goes out as this account, or answers session-expired once another one is signed in
+  readonly openGame: (accountID: string) => GameClient;
   readonly rulesFiles: RulesFiles; // in Versions and the rules file
   readonly screens: ScreenFeed;
   readonly session: SessionSource;

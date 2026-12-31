@@ -58,7 +58,7 @@ export function createSignOut(ports: PlayPorts, host: Host) {
 
     host.publish(run, { kind: 'stopped', reason: 'waiting-for-server' });
 
-    const answer = await callLeaveDevice(ports, run, marked.account, marked.avatars);
+    const answer = await callLeaveDevice(run, marked.account, marked.avatars);
 
     if (!answer) {
       return { kind: 'no-answer' } as const;
@@ -173,12 +173,7 @@ async function readLeaving(run: Run) {
   return leaving;
 }
 
-function callLeaveDevice(
-  ports: PlayPorts,
-  run: Run,
-  account: SavedAccount,
-  avatars: ReadonlyArray<Leaving>,
-) {
+function callLeaveDevice(run: Run, account: SavedAccount, avatars: ReadonlyArray<Leaving>) {
   const keep = avatars.map((leaving) => ({
     avatarID: leaving.avatar.identity.avatarID,
     historyID: leaving.avatar.identity.historyID,
@@ -187,7 +182,7 @@ function callLeaveDevice(
 
   const signInNumber = account.signInNumber;
 
-  return readAnswer(run, ports.game.leaveDevice({ deviceID: run.deviceID, signInNumber, keep }));
+  return readAnswer(run, run.game.leaveDevice({ deviceID: run.deviceID, signInNumber, keep }));
 }
 
 interface Kept {

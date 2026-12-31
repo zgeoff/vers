@@ -1,4 +1,9 @@
-import type { PlayStore } from '../types';
+import type { GameClient, PlayPorts, PlayStore } from '../types';
+
+// a test's ports, with one game that answers whichever account asks
+export interface OneGamePorts extends Omit<PlayPorts, 'openGame'> {
+  readonly game: GameClient;
+}
 
 interface Matchers {
   readonly toBe: (expected: unknown) => void;

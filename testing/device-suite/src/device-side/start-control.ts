@@ -1,11 +1,12 @@
 import type { PlayPorts } from '@vers/device';
-import { createGameClient } from '@vers/device-http';
+import { createServers } from '@vers/device-http';
 import { statNames } from '@vers/stats/names';
 import { createBackgroundWork } from '@zgeoff/std';
 import type { Control } from '../types';
 import { controlSchema } from './control-schema';
 
-type SuitePorts = Pick<PlayPorts, 'app' | 'clock' | 'faults' | 'game'>;
+type SuitePorts = Pick<PlayPorts, 'app' | 'clock' | 'faults' | 'session'> &
+  ReturnType<typeof createServers>;
 
 interface ControlledSide {
   readonly ports: SuitePorts;
@@ -16,7 +17,7 @@ interface ControlledSide {
 // report of each fault. It follows what the test sets for as long as the device lives.
 export async function startControl(
   origin: string,
-  readAccountID: () => Promise<string | null>,
+  session: PlayPorts['session'],
 ): Promise<ControlledSide> {
   const timers = new Set<{ readonly atMs: number; readonly fire: () => void }>();
 
@@ -71,16 +72,20 @@ export async function startControl(
 
   background.run('follow the test', follow);
 
-  const game = createGameClient({
-    url: `${origin}/api/game`,
+  const servers = createServers({
+    origin,
     clock,
     statNames,
-    send: async (request) => {
-      const accountID = await readAccountID();
+    session,
+    send: (request) => fetch(request),
+
+    // stands in for the cookie of whoever is signed in
+    sendWithSession: async (request) => {
+      const signedIn = await session.readSession();
 
       const headers = new Headers(request.headers);
 
-      headers.set('x-account', accountID ?? '');
+      headers.set('x-account', signedIn?.accountID ?? '');
 
       return fetch(new Request(request, { headers }));
     },
@@ -89,8 +94,9 @@ export async function startControl(
   return {
     readControl: () => control,
     ports: {
+      ...servers,
       clock,
-      game,
+      session,
       app: { requestUpdate: () => {} },
       faults: {
         recordFault: (fault) => {

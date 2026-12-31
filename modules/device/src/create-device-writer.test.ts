@@ -5,6 +5,7 @@ import { buildDelivery } from './delivery/build-delivery';
 import { readPayments } from './delivery/read-payments';
 import { sendAll } from './delivery/send-all';
 import { buildPlay, hasMatchingSteps } from './play/build-play';
+import { buildOfflineGame } from './test-utils/build-offline-game';
 import type { Run } from './types';
 
 interface Numbered {
@@ -505,6 +506,7 @@ test('it times out after fifteen seconds including the queued save without sendi
 
   const run: Run = {
     ...ctx.session,
+    game: buildOfflineGame(),
     writer: ctx.writer,
     signal: new AbortController().signal,
     network: Promise.resolve(),
@@ -571,6 +573,7 @@ test('it rechecks a prefix confirmed by background delivery during a flush', asy
 
   const run: Run = {
     ...ctx.session,
+    game: buildOfflineGame(),
     writer: ctx.writer,
     signal: new AbortController().signal,
     network: Promise.resolve(),

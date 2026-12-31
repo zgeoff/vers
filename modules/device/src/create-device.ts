@@ -224,7 +224,7 @@ export function createDevice(ports: PlayPorts): Device {
   };
 
   const send = async (run: Run, avatarID: string, refresh = true) => {
-    const result = await deliverDue(ports, run, avatarID);
+    const result = await deliverDue(run, avatarID);
 
     if (current(run) && result === 'history-unknown') {
       const joined = await signIn.signInAgain(run);
@@ -247,11 +247,11 @@ export function createDevice(ports: PlayPorts): Device {
       }
 
       await Promise.all([
-        refreshReveals(ports, run, avatarID),
+        refreshReveals(run, avatarID),
         prepareVersions(ports, run, avatarID),
         run.writer.scan(avatarID, (cursor) =>
           current(run)
-            ? readAnswer(run, ports.game.readRewards({ avatarID, cursor }))
+            ? readAnswer(run, run.game.readRewards({ avatarID, cursor }))
             : Promise.resolve(null),
         ),
       ]);
@@ -307,6 +307,7 @@ export function createDevice(ports: PlayPorts): Device {
       const run: Run = {
         ...session,
         frames: createFrameFeed(ports.screens),
+        game: ports.openGame(session.accountID),
         writer,
         signal,
         stopped: stop.promise,
@@ -510,13 +511,9 @@ export function createDevice(ports: PlayPorts): Device {
         return { kind: 'refused', reason: 'another-avatar-is-playing' };
       }
 
-      const opened = await queueRequest(run, () => {
-        if (!current(run)) {
-          return Promise.resolve(false);
-        }
-
-        return openAvatar(ports, run, avatarID);
-      });
+      const opened = await queueRequest(run, () =>
+        current(run) ? openAvatar(ports, run, avatarID) : Promise.resolve(false),
+      );
 
       if (!opened) {
         return { kind: 'refused', reason: 'needs-connection' };

@@ -68,7 +68,9 @@ export interface PlayPorts {
   readonly app: AppUpdater;
   readonly clock: Clock;
   readonly faults: FaultReporter;
-  readonly game: GameClient;
+
+  // each call goes out as this account or not at all, whoever has signed in since
+  readonly openGame: (accountID: string) => GameClient;
   readonly rulesFiles: RulesFiles;
   readonly screens: ScreenFeed;
   readonly session: SessionSource;
@@ -561,6 +563,7 @@ export interface Run {
   // the last time that a turn left nothing to play. An open fight's saved time is where it began
   reached: { readonly avatarID: string; readonly atMs: number } | null;
   readonly frames: FrameFeed;
+  readonly game: GameClient;
   readonly writer: ReturnType<typeof createDeviceWriter>;
   readonly accountID: string;
   readonly deviceID: string;

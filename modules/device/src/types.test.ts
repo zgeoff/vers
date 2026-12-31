@@ -21,8 +21,8 @@ test('it publishes a frame that the contract carries', () => {
   expectTypeOf<ShownFrame>().toExtend<Published['frame']>();
 });
 
-test('it answers each call of the contract, and shows what a watch carries', () => {
-  expectTypeOf<keyof PageCalls>().toEqualTypeOf<keyof DeviceOutputs>();
+test('it answers each call of the contract that needs no server, and shows what a watch carries', () => {
+  expectTypeOf<keyof PageCalls>().toEqualTypeOf<Exclude<keyof DeviceOutputs, 'server'>>();
   expectTypeOf<WatchedItem>().toExtend<ShownItem>();
   expectTypeOf<ShownItem>().toExtend<WatchedItem>();
 });
