@@ -279,10 +279,15 @@
                 "properties": {
                   "expiresAt": { "type": "string", "format": "date-time", "x-native-type": "date" },
                   "ipAddress": { "type": "string" },
+                  "passwordVersion": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
                   "rememberMe": { "type": "boolean" },
                   "userID": { "type": "string" }
                 },
-                "required": ["ipAddress", "userID"]
+                "required": ["ipAddress", "passwordVersion", "userID"]
               }
             }
           }
@@ -325,6 +330,19 @@
                     "verified"
                   ],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The password changed after it was checked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/PasswordChanged" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
                 }
               }
             }
@@ -1103,9 +1121,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "password": { "type": "string", "minLength": 8, "maxLength": 100 }
+                  "password": { "type": "string", "minLength": 8, "maxLength": 100 },
+                  "passwordVersion": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
                 },
-                "required": ["password"]
+                "required": ["password", "passwordVersion"]
               }
             }
           }
@@ -1120,6 +1143,19 @@
                   "properties": { "updatedID": { "type": "string" } },
                   "required": ["updatedID"],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The password changed after it was checked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/PasswordChanged" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
                 }
               }
             }
@@ -1283,9 +1319,23 @@
                       "format": "date-time",
                       "x-native-type": "date"
                     },
-                    "username": { "type": "string" }
+                    "username": { "type": "string" },
+                    "passwordVersion": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
                   },
-                  "required": ["createdAt", "email", "id", "name", "seed", "updatedAt", "username"],
+                  "required": [
+                    "createdAt",
+                    "email",
+                    "id",
+                    "name",
+                    "seed",
+                    "updatedAt",
+                    "username",
+                    "passwordVersion"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1706,10 +1756,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": { "success": { "type": "boolean" } },
-                  "required": ["success"],
-                  "additionalProperties": false
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "passwordVersion": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "success": { "type": "boolean", "const": true },
+                        "userID": { "type": "string" }
+                      },
+                      "required": ["passwordVersion", "success", "userID"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "success": { "type": "boolean", "const": false } },
+                      "required": ["success"],
+                      "additionalProperties": false
+                    }
+                  ]
                 }
               }
             }
@@ -2078,6 +2146,17 @@
           "data": {}
         },
         "required": ["defined", "code", "message"]
+      },
+      "PasswordChanged": {
+        "title": "PASSWORD_CHANGED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "PASSWORD_CHANGED" },
+          "message": { "type": "string" },
+          "data": { "type": "object", "properties": {}, "additionalProperties": false }
+        },
+        "required": ["defined", "code", "message", "data"]
       },
       "Forbidden": {
         "title": "FORBIDDEN",
