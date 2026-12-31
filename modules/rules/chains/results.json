@@ -5227,6 +5227,33 @@
         "affixes": [],
         "madeFrom": []
       }
+    },
+    {
+      "kind": "item",
+      "needs": null,
+      "item": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:7:rusty-sword",
+        "base": "rusty-sword",
+        "baseLines": [
+          {
+            "stat": "fight/damage",
+            "amount": 2000
+          }
+        ],
+        "class": "sword",
+        "rarity": "magic",
+        "affixes": [
+          {
+            "affix": "keen",
+            "roll": 477,
+            "line": {
+              "stat": "fight/damage",
+              "amount": 739
+            }
+          }
+        ],
+        "madeFrom": []
+      }
     }
   ],
   "starter": {

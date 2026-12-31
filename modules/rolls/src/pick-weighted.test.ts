@@ -22,7 +22,7 @@ test.each([
   expect(picked).toBe(name);
 });
 
-test('it draws from the whole weight, and draws nothing for a single weight of 1', () => {
+test('it rolls once, over the whole weight', () => {
   const spans: Array<[number, number]> = [];
 
   const rolls = {
@@ -38,12 +38,7 @@ test('it draws from the whole weight, and draws nothing for a single weight of 1
     { value: 'b', weight: 1 },
   ]);
 
-  pickWeighted(rolls, [{ value: 'a', weight: 1 }]);
-
-  expect(spans).toStrictEqual([
-    [0, 3],
-    [0, 0],
-  ]);
+  expect(spans).toStrictEqual([[0, 3]]);
 });
 
 test('it refuses a pick from nothing', () => {

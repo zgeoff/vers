@@ -42,7 +42,7 @@ export function runFixtures(rules: Rules) {
     entryID: 'a'.repeat(64),
     place: { avatarID: 'avatar1', nodeID: '0_0', startNumber: 0, stageNumber: 0 },
     marks: [],
-    drops: [{ enemy: 'wolf', count: 6 }],
+    drops: [{ enemy: 'wolf', count: 8 }],
   };
 
   const wolves = rules.rollDrops({

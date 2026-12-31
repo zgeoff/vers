@@ -88,7 +88,7 @@ test.each([
 });
 
 test('it draws the rarity, the count, then each fitting affix by name, weight and unused group', () => {
-  const line = { stat: 'fight/life', least: 0, most: 999 } as const;
+  const line = { stat: 'fight/life', least: -500_000_000_000, most: 500_000_000_000 } as const;
   const spans: Array<[number, number]> = [];
   const draws = [70, 4, 3, 999, 0, 0];
 
@@ -134,8 +134,8 @@ test('it draws the rarity, the count, then each fitting affix by name, weight an
       class: 'sword',
       rarity: 'magic',
       affixes: [
-        { affix: 'c', roll: 999, line: { stat: 'fight/life', amount: 999 } },
-        { affix: 'd', roll: 0, line: { stat: 'fight/life', amount: 0 } },
+        { affix: 'c', roll: 999, line: { stat: 'fight/life', amount: 500_000_000_000 } },
+        { affix: 'd', roll: 0, line: { stat: 'fight/life', amount: -500_000_000_000 } },
       ],
       madeFrom: [],
     },
