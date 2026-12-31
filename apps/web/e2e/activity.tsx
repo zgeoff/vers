@@ -2,16 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@vers/design-system';
 import { createDevice, createMemoryPlayStore } from '@vers/device';
 import { createFeatureClient, createGameClient } from '@vers/device-http';
+import { createFeatureMemory } from '@vers/game-client/feature-host';
+import { ScreenLayout } from '@vers/game-client/layout';
+import { ScreenProvider, screens } from '@vers/game-client/screens';
 import { statNames } from '@vers/stats/names';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
-import { ActivityContext } from '../src/features/avatars/activity';
+import { Activity, ActivityContext } from '../src/fight/activity';
 import type { FightFrame } from '../src/fight/types';
 import { mountPreview } from '../src/mount-preview';
-import { ScreenLayout } from '../src/shared/screen-layout';
-import { ScreenProvider, screens } from '../src/shared/screens.generated';
-import { createFeatureMemory } from '../src/shared/use-feature';
 import {
   createSubscription,
   isCurrent,
@@ -532,7 +532,7 @@ function useJourney() {
               ),
             }}
           >
-            <screens.avatars.Page />
+            <Activity />
           </ActivityContext>
         )}
       </ScreenProvider>

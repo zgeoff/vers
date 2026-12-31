@@ -55,7 +55,7 @@ export const retired = [] as const;
   const sources = await Promise.all([
     readList('services/features/src/features.generated.ts'),
     readList('apps/offline/src/features.generated.ts'),
-    readList('apps/web/src/shared/screens.generated.ts'),
+    readList('modules/game-client/src/screens.generated.ts'),
     readList('services/game/src/faucets.generated.ts'),
     readList('apps/offline/src/faucets.generated.ts'),
   ]);
@@ -64,10 +64,10 @@ export const retired = [] as const;
     `${solo}export const features = [...soloFeatures] as const;
 `,
     solo,
-    `import { screen as stall } from '../features/stall';
-import { screen as rareStall } from '../features/rare-stall';
+    `import { screen as stall } from './stall';
+import { screen as rareStall } from './rare-stall';
 
-export { ScreenProvider } from './use-feature';
+export { ScreenProvider } from './feature-host/use-feature';
 export const screens = { stall, 'rare-stall': rareStall } as const;
 `,
     faucets,

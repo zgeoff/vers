@@ -9,9 +9,7 @@ import { registerGameCanvasMock } from './src/test-utils/register-game-canvas-mo
 import { registerIdleCheckpointDBReset } from './src/test-utils/register-idle-checkpoint-db-reset';
 import { registerIdleWorkerHandleMock } from './src/test-utils/register-idle-worker-handle-mock';
 import { registerRequestContextMock } from './src/test-utils/register-request-context-mock';
-import { registerRespiteSceneMock } from './src/test-utils/register-respite-scene-mock';
 import { registerWorldMapNodeCodexSlotMock } from './src/test-utils/register-world-map-node-codex-slot-mock';
-import { registerWorldmapSceneMock } from './src/test-utils/register-worldmap-scene-mock';
 import { resetZustandStores } from './src/test-utils/reset-zustand-stores';
 
 process.env['SESSION_SECRET'] = 'test-session-secret-test-session-secret';
@@ -50,8 +48,6 @@ registerIdleCheckpointDBReset();
 
 await registerGameCanvasMock();
 await registerAvatarViewerMock();
-await registerWorldmapSceneMock();
-await registerRespiteSceneMock();
 await registerWorldMapNodeCodexSlotMock();
 
 // imported dynamically, after `GlobalRegistrator.register()`: `@testing-library/react` reads

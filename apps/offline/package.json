@@ -10,13 +10,13 @@
   },
   "dependencies": {
     "@vers/feature": "workspace:*",
+    "@vers/game-client": "workspace:*",
     "@vers/link-worker": "workspace:*",
     "@vers/local-game": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/shop": "workspace:*",
     "@vers/sqlite": "workspace:*",
-    "@vers/sqlite-browser": "workspace:*",
-    "@vers/web": "workspace:*"
+    "@vers/sqlite-browser": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",

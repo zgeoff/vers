@@ -53,11 +53,11 @@ export function buildLists(data: Lists) {
       .toSorted()
       .map((name) => JSON.stringify(name))
       .join(' | ')}\n`,
-    'apps/web/src/shared/screens.generated.ts': `${data.screens
-      .map((name) => `import { screen as ${toName(name)} } from '../features/${name}'\n`)
+    'modules/game-client/src/screens.generated.ts': `${data.screens
+      .map((name) => `import { screen as ${toName(name)} } from './${name}'\n`)
       .join(
         '',
-      )}\nexport { ScreenProvider } from './use-feature'\nexport const screens = {${data.screens
+      )}\nexport { ScreenProvider } from './feature-host/use-feature'\nexport const screens = {${data.screens
       .map((name) => (name === toName(name) ? name : `${JSON.stringify(name)}: ${toName(name)}`))
       .join(', ')}} as const\n`,
   };

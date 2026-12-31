@@ -16,7 +16,6 @@
     "services/replay",
     "testing/foundation",
     "testing/sqlite-test",
-    "apps/web/src/features",
     "apps/web/src/fight",
     "apps/web/src/shared",
     "scripts/src/walls"

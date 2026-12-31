@@ -37,10 +37,10 @@ function setupTest() {
 
     write(`modules/${name}/package.json`, JSON.stringify({ name: `@vers/${name}` }));
     write(`libs/${name}-contract/package.json`, JSON.stringify({ name: `@vers/${name}-contract` }));
-    write(`apps/web/src/features/${name}/index.ts`, 'export const screen = {}');
+    write(`modules/game-client/src/${name}/index.ts`, 'export const screen = {}');
   }
 
-  for (const path of ['services/features', 'apps/offline', 'apps/web']) {
+  for (const path of ['services/features', 'apps/offline', 'modules/game-client']) {
     write(`${path}/package.json`, JSON.stringify({ dependencies }));
   }
 
@@ -196,23 +196,26 @@ test('it removes only the feature and joint registration in a copy', async () =>
     expect(read('services/features/package.json')).not.toContain('@vers/counter');
     expect(read('apps/offline/package.json')).not.toContain('@vers/counter');
     expect(read('services/features/src/features.generated.ts')).not.toContain('createCounter');
-    expect(read('apps/web/package.json')).not.toContain('@vers/counter');
+    expect(read('modules/game-client/package.json')).not.toContain('@vers/counter');
     expect(read('apps/offline/src/features.generated.ts')).not.toContain('counter');
     expect(read('services/features/src/features.generated.ts')).toContain('createBadge');
-    expect(read('apps/web/src/shared/screens.generated.ts')).not.toContain('counter');
+    expect(read('modules/game-client/src/screens.generated.ts')).not.toContain('counter');
 
     expect(read('services/game/src/faucets.generated.ts')).toContain(
       "['counter', 'counter-and-badge', 'former']",
     );
 
-    expect(existsSync(join(copy, 'apps/web/src/features/counter/index.ts'))).toBe(false);
+    expect(existsSync(join(copy, 'modules/game-client/src/counter/index.ts'))).toBe(false);
     expect(existsSync(join(copy, 'modules/counter-and-badge/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/counter-contract/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/badge-contract/package.json'))).toBe(true);
   });
 
   expect(result).toStrictEqual([]);
-  expect(readFileSync(join(ctx.root, 'apps/web/package.json'), 'utf8')).toContain('@vers/counter');
+
+  expect(readFileSync(join(ctx.root, 'modules/game-client/package.json'), 'utf8')).toContain(
+    '@vers/counter',
+  );
 });
 
 test.each([
@@ -220,7 +223,7 @@ test.each([
   'core.ts',
   'unrelated.ts',
   'unexpected.txt',
-  'apps/web/src/shared/screens.generated.ts',
+  'modules/game-client/src/screens.generated.ts',
   'services/features/package.json',
   'services/features/src/features.generated.ts',
   'services/game/src/faucets.generated.ts',

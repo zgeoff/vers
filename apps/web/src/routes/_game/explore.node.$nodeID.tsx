@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { ExploreNodeFocus } from '../-explore-node/explore-node-focus';
+import { ExploreNodeFocus } from '@vers/game-client/explore';
 
 export const Route = createFileRoute('/_game/explore/node/$nodeID')({
   component: ExploreNodeRoute,

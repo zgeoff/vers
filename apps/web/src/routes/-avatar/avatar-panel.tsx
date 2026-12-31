@@ -1,10 +1,10 @@
 import { Tabs } from '@vers/design-system';
+import { AvatarViewer } from '@vers/game-client/avatar';
+import { ScreenPanel } from '@vers/game-client/layout';
 import { useSatellite } from '@vers/game-client/rendering';
 import { css } from '@vers/styled-system/css';
 import type { ReactNode } from 'react';
-import { ScreenPanel } from '../../components/screen-panel';
 import { AvatarProgression } from './avatar-progression';
-import { AvatarViewer } from './avatar-viewer';
 
 interface AvatarPanelProps {
   readonly Content: ReactNode;

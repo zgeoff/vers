@@ -1,8 +1,7 @@
 import { Tabs } from '@vers/design-system';
+import { ScreenLayout, ScreenPanel } from '@vers/game-client/layout';
 import type { ReactNode } from 'react';
 import { AccountScreen } from '../-account/account-screen';
-import { ScreenLayout } from '../../components/screen-layout';
-import { ScreenPanel } from '../../components/screen-panel';
 
 interface SettingsScreenProps {
   readonly Content: ReactNode;

@@ -7,20 +7,35 @@
     "./src/map/**"
   ],
   "exports": {
+    "./avatar": "./src/avatar/index.ts",
+    "./codex": "./src/codex/index.ts",
+    "./explore": "./src/explore/index.ts",
+    "./feature-host": "./src/feature-host/index.ts",
+    "./fight": "./src/fight/index.ts",
+    "./layout": "./src/layout/index.ts",
     "./map": "./src/map/index.ts",
     "./map/test-utils": "./src/map/test-utils/index.ts",
-    "./rendering": "./src/rendering/index.ts"
+    "./market": "./src/market/index.ts",
+    "./rendering": "./src/rendering/index.ts",
+    "./scene": "./src/scene/index.ts",
+    "./screens": "./src/screens.generated.ts",
+    "./stash": "./src/stash/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
     "@faker-js/faker": "catalog:",
+    "@orpc/contract": "catalog:",
     "@react-hookz/web": "catalog:",
     "@react-spring/rafz": "catalog:",
     "@react-three/fiber": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "@vers/client-test-utils": "workspace:*",
     "@vers/design-system": "workspace:*",
+    "@vers/feature-contract": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
+    "@vers/shop-contract": "workspace:*",
     "@vers/styled-system": "workspace:*",
     "@vers/worldmap": "workspace:*",
     "@zgeoff/std": "catalog:",
@@ -29,11 +44,14 @@
     "react-dom": "catalog:",
     "three": "catalog:",
     "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:",
     "zustand": "catalog:"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "catalog:",
     "@react-three/test-renderer": "catalog:",
+    "@tanstack/react-router": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",

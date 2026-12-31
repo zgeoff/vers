@@ -14,6 +14,11 @@ expect.extend(jestDOMMatchers);
 // test file in one process with no isolation, so the worldmap store would otherwise
 // leak state across files
 const resetZustandStores = await registerZustandReset();
+const respiteSceneMock = await import('./src/test-utils/register-respite-scene-mock');
+const worldmapSceneMock = await import('./src/test-utils/register-worldmap-scene-mock');
+
+await respiteSceneMock.registerRespiteSceneMock();
+await worldmapSceneMock.registerWorldmapSceneMock();
 
 // dynamic import: RTL reads `document` at import time, so it must load after registration
 const reactTestingLibrary = await import('@testing-library/react');

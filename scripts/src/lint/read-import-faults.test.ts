@@ -114,7 +114,7 @@ test('it refuses a planted mistake with each import rule', () => {
     },
     {
       path: 'services/game/src/planted-app.ts',
-      source: "import '@vers/web/screens';",
+      source: "import '@vers/web/forwarding';",
       rules: ['A service never imports another service or an app'],
     },
     {

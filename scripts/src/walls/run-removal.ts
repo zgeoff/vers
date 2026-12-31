@@ -20,7 +20,7 @@ type Lists = Parameters<typeof buildLists>[0];
 
 const registrations = new Set([
   'services/features/package.json',
-  'apps/web/package.json',
+  'modules/game-client/package.json',
   'apps/offline/package.json',
 ]);
 
@@ -61,7 +61,7 @@ export async function runRemoval(
   const folders = removed.flatMap((feature) => [
     `modules/${feature.name}/`,
     `libs/${feature.name}-contract/`,
-    `apps/web/src/features/${feature.name}/`,
+    `modules/game-client/src/${feature.name}/`,
   ]);
 
   for (const path of paths) {
