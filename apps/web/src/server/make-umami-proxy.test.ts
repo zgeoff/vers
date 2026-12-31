@@ -1,4 +1,4 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, jest, mock, onTestFinished, test } from 'bun:test';
 import type { HttpResponseResolver } from 'msw';
 import { HttpResponse, http } from 'msw';
 import { network } from '../mocks/network';
@@ -79,6 +79,40 @@ test('it defers the tracker paths when no upstream is configured', async () => {
 
   expect(next).toHaveBeenCalledOnce();
   expect(body).toBe('next');
+});
+
+test('it answers 502 once the upstream has kept a beacon waiting for 10s', async () => {
+  const reached = Promise.withResolvers<undefined>();
+
+  network.use(
+    http.post('https://umami.test/api/send', () => {
+      reached.resolve(undefined);
+
+      return new Promise<never>(() => {});
+    }),
+  );
+
+  jest.useFakeTimers();
+
+  onTestFinished(() => {
+    jest.useRealTimers();
+  });
+
+  const proxy = makeUmamiProxy({ upstream: 'https://umami.test' });
+  const next = mock(() => Promise.resolve(new Response('next')));
+
+  const pending = proxy(
+    new Request('http://app.test/site/api/send', { body: '{}', method: 'POST' }),
+    next,
+  );
+
+  await reached.promise;
+
+  jest.advanceTimersByTime(10_000);
+
+  const response = await pending;
+
+  expect(response.status).toBe(502);
 });
 
 test('it answers 502 when the upstream is unreachable', async () => {

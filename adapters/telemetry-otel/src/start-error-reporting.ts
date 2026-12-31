@@ -36,8 +36,7 @@ export async function startErrorReporting(
     // its own, and this integration puts the active OpenTelemetry span's trace on each event
     integrations: [sentry.openTelemetryIntegration()],
 
-    // the error backend discards transaction envelopes and client reports, and the client-report
-    // flush every 60s keeps an otherwise idle machine awake
+    // the error backend discards client reports
     sendClientReports: false,
     ...(options.beforeSend !== undefined && { beforeSend: options.beforeSend }),
     ...(options.disableDefaultIntegrations === true && { defaultIntegrations: [] }),

@@ -2,10 +2,10 @@
 # FILE and COPIES_URL set, and the store's key pair in LITESTREAM_ACCESS_KEY_ID and
 # LITESTREAM_SECRET_ACCESS_KEY.
 
-# how far back a restore can go
+# a restore can go back 30 days: it starts from the full copy before its time, so keep one day more
 snapshot:
   interval: 24h
-  retention: 168h
+  retention: 744h
 
 # a service has 10 seconds to stop, and Fly kills the machine at its kill_timeout
 shutdown-sync-timeout: 5s

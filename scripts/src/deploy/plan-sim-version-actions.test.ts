@@ -22,6 +22,7 @@ test('it provisions everything for a fresh engine hash', () => {
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,
@@ -68,6 +69,7 @@ test('it carries the declared region on a fresh provision', () => {
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,
@@ -96,6 +98,7 @@ test('it takes no action when the registry row is current and the machine runs t
     providerMachineID: 'machine-1',
     providerMachineImageDigest: fleetImage.digest,
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -125,6 +128,7 @@ test('it recreates the provider app and refreshes the row when the app is missin
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -174,6 +178,7 @@ test('it only refreshes the registry row when the fleet digest has drifted from 
     providerMachineID: 'machine-1',
     providerMachineImageDigest: fleetImage.digest,
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@sha256:stale`,
@@ -215,6 +220,7 @@ test('it only refreshes the registry row when the bundled max content version ha
     providerMachineID: 'machine-1',
     providerMachineImageDigest: fleetImage.digest,
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -256,6 +262,7 @@ test('it writes the registry row again when a deploy brings back an unchanged ol
     providerMachineID: 'machine-1',
     providerMachineImageDigest: fleetImage.digest,
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -297,6 +304,7 @@ test('it relaunches only the machine when the app survives but its machine is go
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -344,6 +352,7 @@ test('it replaces a running machine whose image digest has drifted from the flee
     providerMachineID: 'machine-1',
     providerMachineImageDigest: 'sha256:stale',
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -392,6 +401,56 @@ test('it replaces a running machine sitting outside the declared region even whe
     providerMachineID: 'machine-1',
     providerMachineImageDigest: fleetImage.digest,
     providerMachineRegion: 'iad',
+    providerMachineState: 'started',
+    region: 'syd',
+    registryRow: createMockSimVersionRow({
+      imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
+      maxContentVersion: '2',
+    }),
+    retentionDays: 3,
+  });
+
+  expect(actions).toStrictEqual([
+    {
+      app: 'vers-replay-a1b2c3d4e5f6',
+      image: `${fleetImage.repository}@${fleetImage.digest}`,
+      kind: 'replace-provider-machine',
+      machineID: 'machine-1',
+      region: 'syd',
+    },
+    {
+      input: {
+        bunVersion: '1.4.3',
+        engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
+        imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
+        maxContentVersion: '2',
+        providerURL: 'http://vers-replay-a1b2c3d4e5f6.flycast',
+        retentionDays: 3,
+      },
+      kind: 'upsert-registry-row',
+    },
+  ]);
+});
+
+test('it replaces a suspended machine whose image and region are current', () => {
+  const fleetImage: FleetImage = {
+    digest: 'sha256:current',
+    repository: 'registry.fly.io/vers-service-replay',
+    tag: 'deployment-current',
+  };
+
+  const actions = planSimVersionActions({
+    bunVersion: '1.4.3',
+    currentEngineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
+    engineHash: 'a1b2c3d4e5f6'.padEnd(64, '0'),
+    fleetImage,
+    maxContentVersion: '2',
+    providerAppExists: true,
+    providerMachineExists: true,
+    providerMachineID: 'machine-1',
+    providerMachineImageDigest: fleetImage.digest,
+    providerMachineRegion: 'syd',
+    providerMachineState: 'suspended',
     region: 'syd',
     registryRow: createMockSimVersionRow({
       imageRef: `${fleetImage.repository}@${fleetImage.digest}`,
@@ -440,6 +499,7 @@ test('it refreshes only the row when the app and machine exist but the row is mi
     providerMachineID: 'machine-1',
     providerMachineImageDigest: fleetImage.digest,
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,
@@ -478,6 +538,7 @@ test('it launches the provider machine by the digest it records', () => {
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,
@@ -506,6 +567,7 @@ test('it replaces the provider machine by the digest it records', () => {
     providerMachineID: 'machine-1',
     providerMachineImageDigest: 'sha256:stale',
     providerMachineRegion: 'syd',
+    providerMachineState: 'started',
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,
@@ -534,6 +596,7 @@ test('it derives the provider app name and flycast URL from the first 12 hex cha
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,
@@ -562,6 +625,7 @@ test('it takes no action when the fleet has no single resolved image', () => {
     providerMachineID: null,
     providerMachineImageDigest: null,
     providerMachineRegion: null,
+    providerMachineState: null,
     region: 'syd',
     registryRow: undefined,
     retentionDays: 3,

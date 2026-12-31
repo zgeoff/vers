@@ -70,8 +70,8 @@ Procedures an operator or an agent runs by hand.
   checkpoint rows to R2, how to turn it on, and how to restore one activity's rows
 - [Load runs](./runbooks/load.md) — run the activity and replay pipeline under load on a local
   stack, and read its report
-- [Manual QA](./runbooks/qa.md) — QA accounts, the inbox, the browser tools, the debug hook, and the
-  cold-path script for a manual pass against production
+- [Manual QA](./runbooks/qa.md) — QA accounts, the inbox, the browser tools and the debug hook for a
+  manual pass against production
 
 ## Game design
 

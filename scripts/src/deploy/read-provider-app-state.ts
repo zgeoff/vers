@@ -12,6 +12,7 @@ const machineSchema = z
     id: z.string(),
     image_ref: z.object({ digest: z.string() }).readonly().optional(),
     region: z.string(),
+    state: z.string(),
   })
   .readonly();
 
@@ -30,6 +31,7 @@ export async function readProviderAppState(app: string): Promise<ProviderAppStat
       machineID: null,
       machineImageDigest: null,
       machineRegion: null,
+      machineState: null,
     };
   }
 
@@ -43,5 +45,6 @@ export async function readProviderAppState(app: string): Promise<ProviderAppStat
     machineID: machine?.id ?? null,
     machineImageDigest: machine?.image_ref?.digest ?? null,
     machineRegion: machine?.region ?? null,
+    machineState: machine?.state ?? null,
   };
 }

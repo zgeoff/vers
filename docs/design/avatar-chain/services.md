@@ -21,10 +21,11 @@ flowchart LR
 
 An arrow points from the caller to the service it calls. No other calls exist between them.
 
-The game, features and accounts services each run as one copy, because each has a file. The replay
-and keys services have none, so they can run as several. The web service has none either, and is the
-one public address. It serves the page, and passes a device's calls on to the game, features and
-accounts services. Devices can't reach the replay or keys service at all.
+[One machine of each service](#constraints) is always running. The game, features and accounts
+services can never run as several copies, because each has a file. The replay, keys and web services
+have none, so they could. The web service is the one public address. It serves the page, and passes
+a device's calls on to the game, features and accounts services. Devices can't reach the replay or
+keys service at all.
 
 ## Contracts
 
@@ -168,6 +169,16 @@ interface OwnerTransaction {
 ```
 
 ## Constraints
+
+**Machines:**
+
+- Keep one machine of each service always running: accounts, game, features, keys, replay and web.
+  In its `fly.toml`, set `auto_stop_machines = 'off'` and `auto_start_machines = false`. In
+  `deploy.config.ts`, set `alwaysOn: true`, so that a release starts a stopped machine, removes a
+  second one, and fails when one isn't running.
+- Build nothing for a machine that sleeps or wakes. Add no call that wakes a service, no extra wait
+  for a first request, and no test of sleeping or waking. Make each service start cleanly after a
+  restart, a crash or a release, and make its callers try again.
 
 **Starting:**
 

@@ -14,6 +14,9 @@ export interface DeployTarget {
   readonly trigger: DeployTrigger;
   readonly minStartedMachines?: number;
 
+  // the app runs exactly one machine, which Fly never stops
+  readonly alwaysOn?: true;
+
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
   readonly probes?: ReadonlyArray<Probe>;
@@ -92,6 +95,11 @@ export interface MachineSweepTarget {
   readonly image: string | null;
 }
 
+export type AlwaysOnAction =
+  | { readonly kind: 'start'; readonly machineID: string }
+  | { readonly kind: 'stop'; readonly machineID: string }
+  | { readonly kind: 'destroy'; readonly machineID: string };
+
 export type ScheduledMachineAction =
   | { readonly kind: 'create'; readonly machine: ScheduledMachine; readonly image: string }
   | {
@@ -136,6 +144,7 @@ export interface SimVersionActionInput {
   readonly providerMachineID: string | null;
   readonly providerMachineImageDigest: string | null;
   readonly providerMachineRegion: string | null;
+  readonly providerMachineState: string | null;
   readonly region: string;
   readonly registryRow: SimVersionRow | undefined;
   readonly retentionDays: number;
@@ -147,6 +156,7 @@ export interface ProviderAppState {
   readonly machineID: string | null;
   readonly machineImageDigest: string | null;
   readonly machineRegion: string | null;
+  readonly machineState: string | null;
 }
 
 interface CreateProviderAppAction {

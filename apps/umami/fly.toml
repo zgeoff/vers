@@ -13,9 +13,8 @@ image = 'ghcr.io/umami-software/umami:3.2.0@sha256:8edfe4beaef13f9d1300619fa264e
 [http_service]
 internal_port = 3000
 force_https = true
-auto_stop_machines = 'suspend'
-auto_start_machines = true
-min_machines_running = 0
+auto_stop_machines = 'off'
+auto_start_machines = false
 processes = ['app']
 
 [env]
@@ -23,6 +22,10 @@ processes = ['app']
 # address into this header — without it every event would geolocate to the proxy
 CLIENT_IP_HEADER = 'x-vers-client-ip'
 DISABLE_TELEMETRY = '1'
+
+# Fly's own default gives up after ten failed starts, and its proxy starts no stopped machine here
+[[restart]]
+policy = 'always'
 
 [[vm]]
 memory = '1gb'

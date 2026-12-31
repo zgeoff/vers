@@ -74,7 +74,6 @@
     "scripts/src/postgres",
     "scripts/src/qa",
     "scripts/src/qa-chrome",
-    "scripts/src/qa-cold",
     "scripts/src/qa-inbox",
     "scripts/src/restore-drill",
     "scripts/src/secrets",

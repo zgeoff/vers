@@ -26,10 +26,11 @@ test('it deploys the given image with a bounded wait', () => {
   ]);
 });
 
-test('it leaves the image to fly.toml when none is given', () => {
+test('it creates one machine for an always-on app, and leaves the image to fly.toml when none is given', () => {
   expect(
     buildDeployArgs(
       {
+        alwaysOn: true,
         app: 'vers-umami',
         configDir: 'apps/umami',
         exposure: 'public',
@@ -46,5 +47,6 @@ test('it leaves the image to fly.toml when none is given', () => {
     'GIT_SHA=beadfee',
     '--wait-timeout',
     '3m',
+    '--ha=false',
   ]);
 });
