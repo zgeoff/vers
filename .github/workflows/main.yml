@@ -1283,7 +1283,8 @@ jobs:
             needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
             needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
             needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, rules=${{
-            needs.rules.result }}, verify=${{ needs.verify.result }}, infra=${{ needs.infra.result }}
+            needs.rules.result }}, verify=${{ needs.verify.result }}, infra=${{ needs.infra.result
+            }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert
