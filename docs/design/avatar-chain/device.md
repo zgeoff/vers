@@ -140,6 +140,8 @@ await device.setVisible({ visible: true }); // the page came to the front or lef
   `server` part of the contract. The device's side adds the player's token and sends them on, or
   hands them to [the local game](./offline-game.md). Each answers a [`GameAnswer`](#the-ports), and
   its 15 seconds include getting a token. A screen holds no token, and can't tell which it reached.
+  It names the account that it shows, and the call answers `session-expired` when the session has
+  become another account's.
 
 ### The ports
 
@@ -151,7 +153,7 @@ interface PlayPorts {
   readonly app: AppUpdater;
   readonly clock: Clock; // from @zgeoff/std. now() is wall time
   readonly faults: FaultReporter;
-  // each call goes out as this account, or answers session-expired once another one is signed in
+  // each call goes out with this account's token, or not at all: another tab can change the session
   readonly openGame: (accountID: string) => GameClient;
   readonly rulesFiles: RulesFiles; // in Versions and the rules file
   readonly screens: ScreenFeed;

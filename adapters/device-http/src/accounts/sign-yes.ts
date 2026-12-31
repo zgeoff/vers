@@ -12,7 +12,7 @@ const answerSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('signed-out') }),
 ]);
 
-type YesInput = Parameters<ServerCalls['signYes']>[0];
+type YesInput = Parameters<ServerCalls['signYes']>[0]['input'];
 
 // Asks for the player's signature. It names the account of the session, so one for another account's
 // avatar pays for nothing.

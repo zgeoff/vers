@@ -1,6 +1,6 @@
 import type { ServerCalls } from '@vers/device-contract';
 
-export function buildMockServerCalls(overrides: Partial<ServerCalls> = {}): ServerCalls {
+export function buildMockServerCalls(overrides: Partial<ServerCalls>): ServerCalls {
   return {
     listAvatars: refuse,
     createAvatar: refuse,

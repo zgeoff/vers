@@ -1,20 +1,11 @@
 import { oc } from '@orpc/contract';
 import { featureAnswerSchema, featureCallSchema } from '@vers/feature-contract';
-import {
-  avatarsSchema,
-  createdSchema,
-  deletedSchema,
-  goodsPlaceSchema,
-  goodsSchema,
-  newAvatarSchema,
-  newNameSchema,
-  renamedSchema,
-  rewardsPageSchema,
-  rewardsPlaceSchema,
-  typedNameSchema,
-} from '@vers/game-contract/players';
+import { screenCalls } from '@vers/game-contract/screen-calls';
 import { consentSchema, movesSchema, nameSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
+
+// the account that the screen showed when it asked, because another tab can change who is signed in
+const accountID = z.string().min(1);
 
 const yesSchema = z.strictObject({
   by: nameSchema,
@@ -25,14 +16,16 @@ const yesSchema = z.strictObject({
 
 // The screens' own calls to the game, the features and accounts. The device's side holds the token.
 export const serverContract = {
-  listAvatars: oc.output(buildAnswerSchema(avatarsSchema)),
-  createAvatar: oc.input(newAvatarSchema).output(buildAnswerSchema(createdSchema)),
-  renameAvatar: oc.input(newNameSchema).output(buildAnswerSchema(renamedSchema)),
-  deleteAvatar: oc.input(typedNameSchema).output(buildAnswerSchema(deletedSchema)),
-  readRewards: oc.input(rewardsPlaceSchema).output(buildAnswerSchema(rewardsPageSchema)),
-  readGoods: oc.input(goodsPlaceSchema).output(buildAnswerSchema(goodsSchema)),
-  callFeature: oc.input(featureCallSchema).output(buildAnswerSchema(featureAnswerSchema)),
-  signYes: oc.input(yesSchema).output(buildAnswerSchema(consentSchema)),
+  listAvatars: oc
+    .input(z.strictObject({ accountID }))
+    .output(buildAnswerSchema(screenCalls.listAvatars.output)),
+  createAvatar: buildCall(screenCalls.createAvatar.input, screenCalls.createAvatar.output),
+  renameAvatar: buildCall(screenCalls.renameAvatar.input, screenCalls.renameAvatar.output),
+  deleteAvatar: buildCall(screenCalls.deleteAvatar.input, screenCalls.deleteAvatar.output),
+  readRewards: buildCall(screenCalls.readRewards.input, screenCalls.readRewards.output),
+  readGoods: buildCall(screenCalls.readGoods.input, screenCalls.readGoods.output),
+  callFeature: buildCall(featureCallSchema, featureAnswerSchema),
+  signYes: buildCall(yesSchema, consentSchema),
 };
 
 function buildAnswerSchema<Value extends z.ZodType>(value: Value) {
@@ -40,4 +33,11 @@ function buildAnswerSchema<Value extends z.ZodType>(value: Value) {
     z.strictObject({ kind: z.literal('answered'), value }),
     z.strictObject({ kind: z.enum(['no-answer', 'app-outdated', 'not-found', 'session-expired']) }),
   ]);
+}
+
+function buildCall<Input extends z.ZodType, Output extends z.ZodType>(
+  input: Input,
+  output: Output,
+) {
+  return oc.input(z.strictObject({ accountID, input })).output(buildAnswerSchema(output));
 }

@@ -23,11 +23,9 @@ export type DeviceOutputs = InferContractRouterOutputs<typeof contract>;
 
 // what a screen may ask of a server, or of the local game in its place
 export type ServerCalls = {
-  readonly [Name in keyof DeviceInputs['server']]: [DeviceInputs['server'][Name]] extends [
-    undefined | void,
-  ]
-    ? () => Promise<DeviceOutputs['server'][Name]>
-    : (input: DeviceInputs['server'][Name]) => Promise<DeviceOutputs['server'][Name]>;
+  readonly [Name in keyof DeviceInputs['server']]: (
+    call: DeviceInputs['server'][Name],
+  ) => Promise<DeviceOutputs['server'][Name]>;
 };
 
 export type ShownItem =

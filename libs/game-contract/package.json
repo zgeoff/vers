@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./constants": "./src/constants.ts",
-    "./players": "./src/players/players-contract.ts"
+    "./players": "./src/players/players-contract.ts",
+    "./screen-calls": "./src/players/screen-calls.ts"
   },
   "scripts": {
     "snapshot": "bun ../../testing/contract-snapshot/src/bin/write-snapshot.ts && oxfmt contract.json",

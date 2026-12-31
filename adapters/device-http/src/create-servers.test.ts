@@ -193,15 +193,24 @@ test('it gets a new token and sends the whole call again when the game refuses t
   ]);
 });
 
-test('it answers session-expired when the game refuses a new token too', async () => {
+test('it answers session-expired when the game refuses a new token too, and drops that token', async () => {
   const ctx = setupTest();
+  const game = ctx.openGame('ada');
 
-  ctx.reply('/api/game/listAvatars', new Response(null, { status: 401 }));
+  ctx.reply(
+    '/api/game/listAvatars',
+    new Response(null, { status: 401 }),
+    Response.json({ json: [] }),
+  );
 
-  const answer = await ctx.openGame('ada').listAvatars();
+  const refused = await game.listAvatars();
+  const next = await game.listAvatars();
 
-  expect(answer).toStrictEqual({ kind: 'session-expired' });
-  expect(ctx.readTokens()).toHaveLength(1);
+  expect({ refused, next, tokens: ctx.readTokens() }).toStrictEqual({
+    refused: { kind: 'session-expired' },
+    next: { kind: 'answered', value: [] },
+    tokens: ['Bearer ada-play-1', 'Bearer ada-play-2'],
+  });
 });
 
 test('it gets a token of its own for each call that could throw play away', async () => {
@@ -292,13 +301,14 @@ test("it sends a screen's calls to the game and the features as the player who i
   ctx.reply('/api/game/createAvatar', Response.json({ json: { kind: 'name-taken' } }));
   ctx.reply('/api/features/callFeature', Response.json({ json: { kind: 'no-such-call' } }));
 
-  const made = await ctx.server.createAvatar({ requestID: 'one', name: 'Sage', way: 'trade' });
+  const made = await ctx.server.createAvatar({
+    accountID: 'bea',
+    input: { requestID: 'one', name: 'Sage', way: 'trade' },
+  });
 
   const called = await ctx.server.callFeature({
-    feature: 'shop',
-    name: 'buy',
-    avatarID: 'a',
-    input: null,
+    accountID: 'bea',
+    input: { feature: 'shop', name: 'buy', avatarID: 'a', input: null },
   });
 
   expect({ made, called, tokens: ctx.readTokens() }).toStrictEqual({
@@ -313,7 +323,23 @@ test('it sends no call of a screen while nobody is signed in', async () => {
 
   ctx.signInAs(null);
 
-  const answer = await ctx.server.listAvatars();
+  const answer = await ctx.server.listAvatars({ accountID: 'ada' });
+
+  expect({ answer, requests: ctx.requests }).toStrictEqual({
+    answer: { kind: 'session-expired' },
+    requests: [],
+  });
+});
+
+test('it makes no avatar for the next player from a form that the last one filled in', async () => {
+  const ctx = setupTest();
+
+  ctx.signInAs('bea');
+
+  const answer = await ctx.server.createAvatar({
+    accountID: 'ada',
+    input: { requestID: 'one', name: 'Sage', way: 'trade' },
+  });
 
   expect({ answer, requests: ctx.requests }).toStrictEqual({
     answer: { kind: 'session-expired' },
@@ -334,7 +360,7 @@ test("it gets the player's signature for a screen", async () => {
 
   ctx.reply('/api/accounts/signYes', Response.json({ kind: 'signed', consent }));
 
-  const answer = await ctx.server.signYes(yes);
+  const answer = await ctx.server.signYes({ accountID: 'ada', input: yes });
 
   expect({ answer, requests: ctx.requests }).toStrictEqual({
     answer: { kind: 'answered', value: consent },
@@ -350,10 +376,13 @@ test('it answers session-expired to a yes once the session is over', async () =>
   ctx.reply('/api/accounts/signYes', Response.json({ kind: 'signed-out' }));
 
   const answer = await ctx.server.signYes({
-    by: 'a',
-    feature: 'shop',
-    key: 'shop-12',
-    moves: [{ kind: 'release', holdID: 'one' }],
+    accountID: 'ada',
+    input: {
+      by: 'a',
+      feature: 'shop',
+      key: 'shop-12',
+      moves: [{ kind: 'release', holdID: 'one' }],
+    },
   });
 
   expect(answer).toStrictEqual({ kind: 'session-expired' });

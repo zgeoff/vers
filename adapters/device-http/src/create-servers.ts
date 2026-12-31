@@ -41,25 +41,27 @@ export function createServers(options: ServersOptions): Servers {
       send: sendAs(accountID),
     });
 
-  const callAsPlayer = async <Value>(
-    call: (accountID: string) => Promise<GameAnswer<Value>>,
+  // a screen can still show an account that another tab has signed out of
+  const callAs = async <Value>(
+    accountID: string,
+    call: (id: string) => Promise<GameAnswer<Value>>,
   ): Promise<GameAnswer<Value>> => {
     const session = await options.session.readSession();
 
-    return session ? call(session.accountID) : { kind: 'session-expired' };
+    return session?.accountID === accountID ? call(accountID) : { kind: 'session-expired' };
   };
 
   return {
     openGame,
     server: {
-      listAvatars: () => callAsPlayer((id) => openGame(id).listAvatars()),
-      createAvatar: (input) => callAsPlayer((id) => openGame(id).createAvatar(input)),
-      renameAvatar: (input) => callAsPlayer((id) => openGame(id).renameAvatar(input)),
-      deleteAvatar: (input) => callAsPlayer((id) => openGame(id).deleteAvatar(input)),
-      readRewards: (input) => callAsPlayer((id) => openGame(id).readRewards(input)),
-      readGoods: (input) => callAsPlayer((id) => openGame(id).readGoods(input)),
-      callFeature: (input) => callAsPlayer((id) => openFeatures(id).call(input)),
-      signYes: (input) => callAsPlayer(() => signYes(accounts, input)),
+      listAvatars: (sent) => callAs(sent.accountID, (id) => openGame(id).listAvatars()),
+      createAvatar: (sent) => callAs(sent.accountID, (id) => openGame(id).createAvatar(sent.input)),
+      renameAvatar: (sent) => callAs(sent.accountID, (id) => openGame(id).renameAvatar(sent.input)),
+      deleteAvatar: (sent) => callAs(sent.accountID, (id) => openGame(id).deleteAvatar(sent.input)),
+      readRewards: (sent) => callAs(sent.accountID, (id) => openGame(id).readRewards(sent.input)),
+      readGoods: (sent) => callAs(sent.accountID, (id) => openGame(id).readGoods(sent.input)),
+      callFeature: (sent) => callAs(sent.accountID, (id) => openFeatures(id).call(sent.input)),
+      signYes: (sent) => callAs(sent.accountID, () => signYes(accounts, sent.input)),
     },
   };
 }

@@ -39,7 +39,7 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
     acknowledgeCloses: os.acknowledgeCloses.handler((call) => calls.acknowledgeCloses(call.input)),
     dismissNotice: os.dismissNotice.handler((call) => calls.dismissNotice(call.input)),
     server: {
-      listAvatars: os.server.listAvatars.handler(() => server.listAvatars()),
+      listAvatars: os.server.listAvatars.handler((call) => server.listAvatars(call.input)),
       createAvatar: os.server.createAvatar.handler((call) => server.createAvatar(call.input)),
       renameAvatar: os.server.renameAvatar.handler((call) => server.renameAvatar(call.input)),
       deleteAvatar: os.server.deleteAvatar.handler((call) => server.deleteAvatar(call.input)),

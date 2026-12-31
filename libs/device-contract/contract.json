@@ -1327,6 +1327,19 @@
     "/server/listAvatars": {
       "post": {
         "operationId": "server.listAvatars",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "accountID": { "type": "string", "minLength": 1 } },
+                "required": ["accountID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -1399,11 +1412,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "requestID": { "type": "string", "minLength": 1 },
-                  "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" },
-                  "way": { "type": "string", "enum": ["self-found", "trade"] }
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "requestID": { "type": "string", "minLength": 1 },
+                      "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" },
+                      "way": { "type": "string", "enum": ["self-found", "trade"] }
+                    },
+                    "required": ["requestID", "name", "way"],
+                    "additionalProperties": false
+                  }
                 },
-                "required": ["requestID", "name", "way"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }
@@ -1512,10 +1533,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "avatarID": { "type": "string", "minLength": 1 },
-                  "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" }
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "avatarID": { "type": "string", "minLength": 1 },
+                      "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" }
+                    },
+                    "required": ["avatarID", "name"],
+                    "additionalProperties": false
+                  }
                 },
-                "required": ["avatarID", "name"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }
@@ -1573,10 +1602,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "avatarID": { "type": "string", "minLength": 1 },
-                  "name": { "type": "string", "minLength": 1 }
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "avatarID": { "type": "string", "minLength": 1 },
+                      "name": { "type": "string", "minLength": 1 }
+                    },
+                    "required": ["avatarID", "name"],
+                    "additionalProperties": false
+                  }
                 },
-                "required": ["avatarID", "name"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }
@@ -1634,10 +1671,18 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "avatarID": { "type": "string", "minLength": 1 },
-                  "cursor": { "type": ["string", "null"] }
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "avatarID": { "type": "string", "minLength": 1 },
+                      "cursor": { "type": ["string", "null"] }
+                    },
+                    "required": ["avatarID", "cursor"],
+                    "additionalProperties": false
+                  }
                 },
-                "required": ["avatarID", "cursor"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }
@@ -1851,10 +1896,20 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "avatarID": { "type": "string", "minLength": 1 },
-                  "afterID": { "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "avatarID": { "type": "string", "minLength": 1 },
+                      "afterID": {
+                        "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+                      }
+                    },
+                    "required": ["avatarID", "afterID"],
+                    "additionalProperties": false
+                  }
                 },
-                "required": ["avatarID", "afterID"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }
@@ -2188,12 +2243,20 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "feature": { "type": "string", "minLength": 1 },
-                  "name": { "type": "string", "minLength": 1 },
-                  "avatarID": { "type": "string", "minLength": 1 },
-                  "input": { "$ref": "#/components/schemas/__schema0" }
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "feature": { "type": "string", "minLength": 1 },
+                      "name": { "type": "string", "minLength": 1 },
+                      "avatarID": { "type": "string", "minLength": 1 },
+                      "input": { "$ref": "#/components/schemas/__schema0" }
+                    },
+                    "required": ["feature", "name", "avatarID", "input"],
+                    "additionalProperties": false
+                  }
                 },
-                "required": ["feature", "name", "avatarID", "input"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }
@@ -2267,82 +2330,36 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "by": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
-                  "feature": {
-                    "type": "string",
-                    "minLength": 1,
-                    "pattern": "^[^\\uD800-\\uDFFF]+$"
-                  },
-                  "key": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
-                  "moves": {
-                    "minItems": 1,
-                    "maxItems": 100,
-                    "type": "array",
-                    "items": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": { "type": "string", "const": "burn" },
-                            "from": {
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "input": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                      },
+                      "feature": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                      },
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                      },
+                      "moves": {
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
                               "type": "object",
                               "properties": {
-                                "kind": { "type": "string", "const": "avatar" },
-                                "avatarID": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                }
-                              },
-                              "required": ["kind", "avatarID"],
-                              "additionalProperties": false
-                            },
-                            "goods": {
-                              "type": "object",
-                              "properties": {
-                                "items": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                  }
-                                },
-                                "counts": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "name": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                      },
-                                      "amount": {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 1000000000000
-                                      }
-                                    },
-                                    "required": ["name", "amount"],
-                                    "additionalProperties": false
-                                  }
-                                }
-                              },
-                              "required": ["items", "counts"],
-                              "additionalProperties": false
-                            }
-                          },
-                          "required": ["kind", "from", "goods"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": { "type": "string", "const": "give" },
-                            "from": {
-                              "anyOf": [
-                                {
+                                "kind": { "type": "string", "const": "burn" },
+                                "from": {
                                   "type": "object",
                                   "properties": {
                                     "kind": { "type": "string", "const": "avatar" },
@@ -2355,235 +2372,297 @@
                                   "required": ["kind", "avatarID"],
                                   "additionalProperties": false
                                 },
-                                {
+                                "goods": {
                                   "type": "object",
                                   "properties": {
-                                    "kind": { "type": "string", "const": "faucet" },
-                                    "reason": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 200,
-                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                    }
-                                  },
-                                  "required": ["kind", "reason"],
-                                  "additionalProperties": false
-                                }
-                              ]
-                            },
-                            "to": {
-                              "type": "object",
-                              "properties": {
-                                "kind": { "type": "string", "const": "avatar" },
-                                "avatarID": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                }
-                              },
-                              "required": ["kind", "avatarID"],
-                              "additionalProperties": false
-                            },
-                            "goods": {
-                              "type": "object",
-                              "properties": {
-                                "items": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                  }
-                                },
-                                "counts": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "object",
-                                    "properties": {
-                                      "name": {
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
                                         "type": "string",
                                         "minLength": 1,
                                         "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                      },
-                                      "amount": {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 1000000000000
                                       }
                                     },
-                                    "required": ["name", "amount"],
-                                    "additionalProperties": false
-                                  }
+                                    "counts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                          },
+                                          "amount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000000000000
+                                          }
+                                        },
+                                        "required": ["name", "amount"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["items", "counts"],
+                                  "additionalProperties": false
                                 }
                               },
-                              "required": ["items", "counts"],
+                              "required": ["kind", "from", "goods"],
                               "additionalProperties": false
-                            }
-                          },
-                          "required": ["kind", "from", "to", "goods"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": { "type": "string", "const": "craft" },
-                            "by": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
                             },
-                            "itemID": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            },
-                            "craft": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            },
-                            "revision": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            }
-                          },
-                          "required": ["kind", "by", "itemID", "craft", "revision"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": { "type": "string", "const": "hold" },
-                            "holdID": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            },
-                            "owner": {
+                            {
                               "type": "object",
                               "properties": {
-                                "kind": { "type": "string", "const": "avatar" },
-                                "avatarID": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                }
-                              },
-                              "required": ["kind", "avatarID"],
-                              "additionalProperties": false
-                            },
-                            "itemID": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            },
-                            "terms": {
-                              "maxItems": 10,
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "kind": { "type": "string", "const": "sell" },
-                                  "to": {
-                                    "anyOf": [
-                                      { "type": "string", "const": "anyone" },
-                                      {
-                                        "minItems": 1,
-                                        "maxItems": 100,
-                                        "type": "array",
-                                        "items": {
+                                "kind": { "type": "string", "const": "give" },
+                                "from": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": { "type": "string", "const": "avatar" },
+                                        "avatarID": {
                                           "type": "string",
                                           "minLength": 1,
                                           "pattern": "^[^\\uD800-\\uDFFF]+$"
                                         }
-                                      }
-                                    ]
+                                      },
+                                      "required": ["kind", "avatarID"],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": { "type": "string", "const": "faucet" },
+                                        "reason": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200,
+                                          "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                        }
+                                      },
+                                      "required": ["kind", "reason"],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "to": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": { "type": "string", "const": "avatar" },
+                                    "avatarID": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    }
                                   },
-                                  "for": {
-                                    "type": "object",
-                                    "properties": {
-                                      "name": {
+                                  "required": ["kind", "avatarID"],
+                                  "additionalProperties": false
+                                },
+                                "goods": {
+                                  "type": "object",
+                                  "properties": {
+                                    "items": {
+                                      "type": "array",
+                                      "items": {
                                         "type": "string",
                                         "minLength": 1,
                                         "pattern": "^[^\\uD800-\\uDFFF]+$"
-                                      },
-                                      "amount": {
-                                        "type": "integer",
-                                        "minimum": 1,
-                                        "maximum": 1000000000000
                                       }
                                     },
-                                    "required": ["name", "amount"],
-                                    "additionalProperties": false
-                                  }
-                                },
-                                "required": ["kind", "to", "for"],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": ["kind", "holdID", "owner", "itemID", "terms"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": { "type": "string", "const": "sell" },
-                            "holdID": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    "counts": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                          },
+                                          "amount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000000000000
+                                          }
+                                        },
+                                        "required": ["name", "amount"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": ["items", "counts"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["kind", "from", "to", "goods"],
+                              "additionalProperties": false
                             },
-                            "itemID": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            },
-                            "to": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            },
-                            "price": {
+                            {
                               "type": "object",
                               "properties": {
-                                "name": {
+                                "kind": { "type": "string", "const": "craft" },
+                                "by": {
                                   "type": "string",
                                   "minLength": 1,
                                   "pattern": "^[^\\uD800-\\uDFFF]+$"
                                 },
-                                "amount": {
-                                  "type": "integer",
-                                  "minimum": 1,
-                                  "maximum": 1000000000000
+                                "itemID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "craft": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "revision": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
                                 }
                               },
-                              "required": ["name", "amount"],
+                              "required": ["kind", "by", "itemID", "craft", "revision"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "hold" },
+                                "holdID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "owner": {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": { "type": "string", "const": "avatar" },
+                                    "avatarID": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    }
+                                  },
+                                  "required": ["kind", "avatarID"],
+                                  "additionalProperties": false
+                                },
+                                "itemID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "terms": {
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": { "type": "string", "const": "sell" },
+                                      "to": {
+                                        "anyOf": [
+                                          { "type": "string", "const": "anyone" },
+                                          {
+                                            "minItems": 1,
+                                            "maxItems": 100,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "for": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                          },
+                                          "amount": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 1000000000000
+                                          }
+                                        },
+                                        "required": ["name", "amount"],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": ["kind", "to", "for"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["kind", "holdID", "owner", "itemID", "terms"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "sell" },
+                                "holdID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "itemID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                },
+                                "price": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    },
+                                    "amount": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 1000000000000
+                                    }
+                                  },
+                                  "required": ["name", "amount"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["kind", "holdID", "itemID", "to", "price"],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": { "type": "string", "const": "release" },
+                                "holdID": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                }
+                              },
+                              "required": ["kind", "holdID"],
                               "additionalProperties": false
                             }
-                          },
-                          "required": ["kind", "holdID", "itemID", "to", "price"],
-                          "additionalProperties": false
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "kind": { "type": "string", "const": "release" },
-                            "holdID": {
-                              "type": "string",
-                              "minLength": 1,
-                              "pattern": "^[^\\uD800-\\uDFFF]+$"
-                            }
-                          },
-                          "required": ["kind", "holdID"],
-                          "additionalProperties": false
+                          ]
                         }
-                      ]
-                    }
+                      }
+                    },
+                    "required": ["by", "feature", "key", "moves"],
+                    "additionalProperties": false
                   }
                 },
-                "required": ["by", "feature", "key", "moves"],
+                "required": ["accountID", "input"],
                 "additionalProperties": false
               }
             }

@@ -114,7 +114,7 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
     acknowledgeCloses: (input) => call((client) => client.acknowledgeCloses(input)),
     dismissNotice: (input) => call((client) => client.dismissNotice(input)),
     server: {
-      listAvatars: () => call((client) => client.server.listAvatars()),
+      listAvatars: (input) => call((client) => client.server.listAvatars(input)),
       createAvatar: (input) => call((client) => client.server.createAvatar(input)),
       renameAvatar: (input) => call((client) => client.server.renameAvatar(input)),
       deleteAvatar: (input) => call((client) => client.server.deleteAvatar(input)),

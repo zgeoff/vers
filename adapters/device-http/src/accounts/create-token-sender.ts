@@ -92,28 +92,33 @@ export function createTokenSender(options: TokenSenderOptions) {
   const sendPlay = async (accountID: string, request: Request) => {
     const known = pickHeld(accountID);
 
-    if (!known) {
-      const token = await renewPlayToken(accountID);
+    if (known) {
+      const reply = await sendWith(request.clone(), known);
 
-      return sendWith(request, token);
+      if (reply.status !== 401) {
+        return reply;
+      }
+
+      // another call may have renewed it meanwhile
+      if (held === known) {
+        held = null;
+      }
     }
 
-    const reply = await sendWith(request.clone(), known);
-
-    if (reply.status !== 401) {
-      return reply;
-    }
-
-    // another call may have renewed it meanwhile
-    const renewed = held === known ? null : pickHeld(accountID);
+    const renewed = pickHeld(accountID);
 
     if (renewed) {
       return sendWith(request, renewed);
     }
 
     const token = await renewPlayToken(accountID);
+    const reply = await sendWith(request, token);
 
-    return sendWith(request, token);
+    if (reply.status === 401 && held === token) {
+      held = null;
+    }
+
+    return reply;
   };
 
   return (accountID: string) =>

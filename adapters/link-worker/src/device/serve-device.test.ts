@@ -87,7 +87,10 @@ test.each([
     },
   );
 
-  const call = { feature: 'shop', name: 'listOffers', avatarID: 'a', input: { afterID: null } };
+  const call = {
+    accountID: 'ada',
+    input: { feature: 'shop', name: 'listOffers', avatarID: 'a', input: { afterID: null } },
+  };
 
   const answer = await device.server.callFeature(call);
 
@@ -103,7 +106,10 @@ test("it answers no-answer to a screen's call when the device died before it", a
 
   ctx.opened[0]?.killDevice();
 
-  const answer = await device.server.renameAvatar({ avatarID: 'a', name: 'Sage' });
+  const answer = await device.server.renameAvatar({
+    accountID: 'ada',
+    input: { avatarID: 'a', name: 'Sage' },
+  });
 
   expect(answer).toStrictEqual({ kind: 'no-answer' });
 });
