@@ -1,6 +1,8 @@
 import type { ItemID, Name } from '@vers/ledger-contract';
 import type { RollStream } from '@vers/rolls';
-import type { Affix, Item, ItemContent } from './types';
+import { pickWeighted } from '@vers/rolls';
+import { rollAffixes } from './roll-affixes';
+import type { Item, ItemContent } from './types';
 
 interface RollItemInput {
   readonly id: ItemID;
@@ -10,39 +12,25 @@ interface RollItemInput {
 }
 
 export function rollItem(input: RollItemInput): Item {
-  const definition = input.content.bases.find((candidate) => candidate.name === input.base);
+  const content = input.content;
+  const base = content.bases.find((candidate) => candidate.name === input.base);
 
-  if (!definition) {
+  if (!base) {
     throw new TypeError('Missing item base');
   }
 
-  const choices = input.content.affixes.filter((affix) => affix.fits.includes(definition.class));
-
-  choices.sort((left, right) => (left.name < right.name ? -1 : 1));
-
-  const slots = input.rolls.rollRange(0, definition.slots);
-  const affixes: Array<Affix> = [];
-
-  while (affixes.length < slots && choices.length > 0) {
-    const [choice] = choices.splice(input.rolls.rollRange(0, choices.length - 1), 1);
-
-    if (!choice) {
-      throw new RangeError('Invalid affix roll');
-    }
-
-    const roll = input.rolls.rollRange(0, 999);
-    const least = choice.line.least;
-    const amount = least + Math.floor((2 * roll * (choice.line.most - least) + 999) / 1998);
-
-    affixes.push({ affix: choice.name, roll, line: { stat: choice.line.stat, amount } });
-  }
+  const rarity = pickWeighted(
+    input.rolls,
+    content.rarities.map((candidate) => ({ value: candidate, weight: candidate.weight })),
+  );
 
   return {
     id: input.id,
     base: input.base,
-    class: definition.class,
-    baseLines: definition.lines.map((line) => ({ stat: line.stat, amount: line.amount })),
-    affixes,
+    baseLines: base.lines.map((line) => ({ stat: line.stat, amount: line.amount })),
+    class: base.class,
+    rarity: rarity.name,
+    affixes: rollAffixes(content, base, rarity, input.rolls),
     madeFrom: [],
   };
 }

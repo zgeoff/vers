@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { buildRollStream } from '@vers/rolls';
 import { readItemLines } from './read-item-lines';
 import { rollItem } from './roll-item';
 import type { ItemContent } from './types';
@@ -16,8 +17,9 @@ test('it keeps resolved lines when the source changes or disappears', () => {
   };
 
   const content = {
+    rarities: [{ name: 'magic', title: 'Magic', weight: 1, least: 1, most: 1 }],
     bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 1, lines: [base] }],
-    affixes: [{ name: 'sturdy', fits: ['sword'], line: range }],
+    affixes: [{ name: 'sturdy', group: 'life', weight: 1, fits: ['sword'], line: range }],
     crafts: [],
   };
 
@@ -39,18 +41,20 @@ test('it keeps resolved lines when the source changes or disappears', () => {
     {
       id: 'first',
       base: 'blade',
-      class: 'sword',
-      madeFrom: [],
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
+      class: 'sword',
+      rarity: 'magic',
       affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+      madeFrom: [],
     },
     {
       id: 'second',
       base: 'blade',
-      class: 'sword',
-      madeFrom: [],
       baseLines: [{ stat: 'fight/life', amount: 4000 }],
+      class: 'sword',
+      rarity: 'magic',
       affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/damage', amount: 873 } }],
+      madeFrom: [],
     },
   ]);
 });
@@ -64,10 +68,13 @@ test.each([
     id: 'item',
     base: 'blade',
     content: {
+      rarities: [{ name: 'magic', title: 'Magic', weight: 1, least: 1, most: 1 }],
       bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 1, lines: [] }],
       affixes: [
         {
           name: 'sturdy',
+          group: 'life',
+          weight: 1,
           fits: ['sword'],
           line: { stat: 'fight/life', least: 1000, most: 10_000 },
         },
@@ -80,74 +87,99 @@ test.each([
   expect(readItemLines(item)).toStrictEqual([{ stat: 'fight/life', amount }]);
 });
 
-test('it rolls sorted fitting affixes only once, stopping when none remain', () => {
+test('it draws the rarity, the count, then each fitting affix by name, weight and unused group', () => {
   const line = { stat: 'fight/life', least: -500_000_000_000, most: 500_000_000_000 } as const;
-
-  const content: ItemContent = {
-    bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 10, lines: [] }],
-    affixes: [
-      { name: 'third', fits: ['sword'], line },
-      { name: 'first', fits: ['vest'], line },
-      { name: 'second', fits: ['sword'], line },
-    ],
-    crafts: [],
-  };
-
-  const draws = [10, 0, 999, 0, 0];
+  const spans: Array<[number, number]> = [];
+  const draws = [70, 4, 3, 999, 0, 0];
 
   const item = rollItem({
     id: 'item',
     base: 'blade',
-    content,
-    rolls: { rollRange: () => draws.shift() ?? -1 },
+    content: {
+      rarities: [
+        { name: 'common', title: 'Common', weight: 70, least: 0, most: 0 },
+        { name: 'magic', title: 'Magic', weight: 25, least: 1, most: 4 },
+      ],
+      bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 10, lines: [] }],
+      affixes: [
+        { name: 'd', group: 'guard', weight: 5, fits: ['sword'], line },
+        { name: 'c', group: 'power', weight: 1, fits: ['sword'], line },
+        { name: 'b', group: 'power', weight: 3, fits: ['sword'], line },
+        { name: 'a', group: 'armour', weight: 9, fits: ['vest'], line },
+      ],
+      crafts: [],
+    },
+    rolls: {
+      rollRange: (least, most) => {
+        spans.push([least, most]);
+
+        return draws.shift() ?? -1;
+      },
+    },
   });
 
-  expect({ item, draws }).toStrictEqual({
-    draws: [],
+  expect({ item, spans }).toStrictEqual({
+    spans: [
+      [0, 94],
+      [1, 4],
+      [0, 8],
+      [0, 999],
+      [0, 4],
+      [0, 999],
+    ],
     item: {
       id: 'item',
       base: 'blade',
-      class: 'sword',
       baseLines: [],
-      madeFrom: [],
+      class: 'sword',
+      rarity: 'magic',
       affixes: [
-        { affix: 'second', roll: 999, line: { stat: 'fight/life', amount: 500_000_000_000 } },
-        { affix: 'third', roll: 0, line: { stat: 'fight/life', amount: -500_000_000_000 } },
+        { affix: 'c', roll: 999, line: { stat: 'fight/life', amount: 500_000_000_000 } },
+        { affix: 'd', roll: 0, line: { stat: 'fight/life', amount: -500_000_000_000 } },
       ],
+      madeFrom: [],
     },
   });
 });
 
-test('it keeps every roll within range and never exceeds slots or repeats an affix over 10000 items', () => {
+test('it never gives an item two affixes of one group, or more affixes than slots', () => {
   const line = { stat: 'fight/life', least: 1000, most: 10_000 } as const;
 
-  const affixes = ['first', 'second', 'third'].map((affix) => ({
-    name: affix,
-    fits: ['sword'],
-    line,
-  }));
+  const content: ItemContent = {
+    rarities: [
+      { name: 'common', title: 'Common', weight: 1, least: 0, most: 0 },
+      { name: 'rare', title: 'Rare', weight: 9, least: 1, most: 4 },
+    ],
+    bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 2, lines: [] }],
+    affixes: [
+      { name: 'flat-power', group: 'power', weight: 3, fits: ['sword'], line },
+      { name: 'share-power', group: 'power', weight: 1, fits: ['sword'], line },
+      { name: 'flat-guard', group: 'guard', weight: 3, fits: ['sword'], line },
+      { name: 'share-guard', group: 'guard', weight: 1, fits: ['sword'], line },
+    ],
+    crafts: [],
+  };
+
+  const rolls = buildRollStream(new Uint8Array(32).fill(7));
 
   const items = Array.from({ length: 10_000 }, (_, index) =>
-    rollItem({
-      id: String(index),
-      base: 'blade',
-      content: {
-        bases: [{ name: 'blade', title: 'Blade', class: 'sword', slots: 2, lines: [] }],
-        affixes,
-        crafts: [],
-      },
-      rolls: {
-        rollRange: (_minimum, maximum) => (maximum === 999 ? index % 1000 : index % (maximum + 1)),
-      },
-    }),
+    rollItem({ id: String(index), base: 'blade', content, rolls }),
   );
 
-  expect(items).toSatisfyAll(
-    (item: ReturnType<typeof rollItem>) =>
-      item.affixes.length <= 2 &&
-      new Set(item.affixes.map((entry) => entry.affix)).size === item.affixes.length &&
+  expect(items).toSatisfyAll((item: ReturnType<typeof rollItem>) => {
+    const groups = item.affixes.map(
+      (entry) => content.affixes.find((affix) => affix.name === entry.affix)?.group,
+    );
+
+    return (
+      groups.length <= 2 &&
+      new Set(groups).size === groups.length &&
+      (item.rarity === 'common') === (groups.length === 0) &&
       item.affixes.every(
         (entry) => entry.line.amount === Math.round(1000 + (9000 * entry.roll) / 999),
-      ),
-  );
+      )
+    );
+  });
+
+  expect(new Set(items.map((item) => item.affixes.length))).toStrictEqual(new Set([0, 1, 2]));
 });

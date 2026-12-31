@@ -215,11 +215,12 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
     },
     figures: pay?.figures ?? [],
     drops:
-      pay && stageKey
+      pay && active && stageKey
         ? rules.rollDrops({
             content,
             stageKey,
             entryID: rebuilt.id,
+            place: active.place,
             drops: pay.drops,
             marks: pay.marks,
           })

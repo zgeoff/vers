@@ -104,6 +104,7 @@ function runSequence(
       id: action === 1 && draw.duplicate ? itemID : key,
       base: 'steel',
       class: 'weapon',
+      rarity: 'common',
       baseLines: [],
       affixes: [],
       madeFrom: [],

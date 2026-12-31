@@ -6,9 +6,18 @@ export type Item = ItemOf<StatName>;
 export type Affix = Item['affixes'][number];
 
 export interface ItemContent {
+  readonly rarities: ReadonlyArray<RarityContent>;
   readonly bases: ReadonlyArray<BaseContent>;
   readonly affixes: ReadonlyArray<AffixContent>;
   readonly crafts: ReadonlyArray<CraftContent>;
+}
+
+export interface RarityContent {
+  readonly name: Name;
+  readonly title: string;
+  readonly weight: number;
+  readonly least: number;
+  readonly most: number;
 }
 
 export interface BaseContent {
@@ -21,6 +30,8 @@ export interface BaseContent {
 
 export interface AffixContent {
   readonly name: Name;
+  readonly group: Name;
+  readonly weight: number;
   readonly fits: ReadonlyArray<ItemClass>;
   readonly line: { readonly stat: StatName; readonly least: number; readonly most: number };
 }

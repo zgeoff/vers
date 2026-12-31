@@ -146,6 +146,7 @@ test('it returns an item whose stats it knows', async () => {
     base: 'axe',
     baseLines: [{ stat: 'bleeding/chance', amount: 10 }],
     class: 'weapon',
+    rarity: 'common',
     affixes: [],
     madeFrom: [],
   };
@@ -165,6 +166,7 @@ test('it throws that no reply came for an item with a stat it does not know', as
     base: 'axe',
     baseLines: [{ stat: 'haste/speed', amount: 10 }],
     class: 'weapon',
+    rarity: 'common',
     affixes: [],
     madeFrom: [],
   };

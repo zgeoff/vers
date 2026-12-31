@@ -322,6 +322,11 @@
                                         "minLength": 1,
                                         "pattern": "^[^\\uD800-\\uDFFF]+$"
                                       },
+                                      "rarity": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                      },
                                       "affixes": {
                                         "type": "array",
                                         "items": {
@@ -373,6 +378,7 @@
                                       "base",
                                       "baseLines",
                                       "class",
+                                      "rarity",
                                       "affixes",
                                       "madeFrom"
                                     ],

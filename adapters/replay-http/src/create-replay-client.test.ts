@@ -84,7 +84,7 @@ async function setupTest() {
           },
         },
         activities: [],
-        items: { bases: [], affixes: [], crafts: [] },
+        items: { rarities: [], bases: [], affixes: [], crafts: [] },
         counted: [],
         drops: [],
       },
@@ -115,6 +115,7 @@ test('it returns a proof whose item has a stat of the game', async () => {
     base: 'blade',
     baseLines: [{ stat: 'bleeding/chance' as const, amount: 200 }],
     class: 'weapon',
+    rarity: 'common',
     affixes: [],
     madeFrom: [],
   };
@@ -140,6 +141,7 @@ test('it answers unknown when an item has a stat that the game does not know', a
     base: 'blade',
     baseLines: [{ stat: 'unknown/stat', amount: 200 }],
     class: 'weapon',
+    rarity: 'common',
     affixes: [],
     madeFrom: [],
   };

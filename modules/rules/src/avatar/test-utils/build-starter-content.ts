@@ -26,7 +26,7 @@ export function buildStarterContent(): ContentDocument {
       },
     },
     activities: [],
-    items: { bases: [], affixes: [], crafts: [] },
+    items: { rarities: [], bases: [], affixes: [], crafts: [] },
     counted: [],
     drops: [],
   };

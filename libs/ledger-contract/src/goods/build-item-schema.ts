@@ -11,6 +11,7 @@ export function buildItemSchema<Stat extends string>(stat: z.ZodType<Stat, Stat>
     base: nameSchema,
     baseLines: toListSchema(z.array(line)),
     class: nameSchema,
+    rarity: nameSchema,
     affixes: toListSchema(z.array(affix)),
     madeFrom: toListSchema(z.array(nameSchema)),
   });

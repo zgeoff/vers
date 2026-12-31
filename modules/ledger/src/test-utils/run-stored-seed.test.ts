@@ -74,6 +74,7 @@ function setupTest() {
               {
                 id: 'sword',
                 class: 'weapon',
+                rarity: 'magic',
                 base: 'old',
                 baseLines: [],
                 affixes: [],
@@ -121,6 +122,7 @@ test('it reopens the original equipment lines and mint receipt after crafting', 
   const sword: Mint['items'][number] = {
     id: 'sword',
     class: 'weapon',
+    rarity: 'magic',
     base: 'old',
     baseLines: [{ stat: 'fight/damage', amount: 8 }],
     affixes: [{ affix: 'lost', roll: 123, line: { stat: 'fight/life', amount: 4 } }],

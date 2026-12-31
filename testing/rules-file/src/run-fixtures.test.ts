@@ -27,14 +27,15 @@ test('it stores the worked wolf zero sword with its original lines', async () =>
       id: `${'a'.repeat(64)}:0:rusty-sword`,
       base: 'rusty-sword',
       class: 'sword',
+      rarity: 'common',
       madeFrom: [],
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
-      affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+      affixes: [],
     },
   });
 });
 
-test('it derives the starter key from the actual closing entry and stores both affix lines', async () => {
+test('it derives the starter key from the actual closing entry', async () => {
   const file = await runRulesBuild();
   const rules = await readRules(file.source);
 
@@ -55,10 +56,8 @@ test('it derives the starter key from the actual closing entry and stores both a
       base: 'rusty-sword',
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
       class: 'sword',
-      affixes: [
-        { affix: 'jagged', roll: 558, line: { stat: 'bleeding/chance', amount: 77_928 } },
-        { affix: 'sturdy', roll: 559, line: { stat: 'fight/life', amount: 6036 } },
-      ],
+      rarity: 'common',
+      affixes: [],
       madeFrom: [],
     },
   });

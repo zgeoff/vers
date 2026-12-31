@@ -157,7 +157,15 @@ async function checkRestore(file: SQLiteFile, engine: Engine) {
           kind: 'mint',
           to: 'ada',
           items: [
-            { id: 'sword', base: 'old', class: 'weapon', baseLines: [], affixes: [], madeFrom: [] },
+            {
+              id: 'sword',
+              base: 'old',
+              class: 'weapon',
+              rarity: 'common',
+              baseLines: [],
+              affixes: [],
+              madeFrom: [],
+            },
           ],
           counts: [],
         },

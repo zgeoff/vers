@@ -46,6 +46,11 @@
     }
   },
   "items": {
+    "rarities": [
+      { "name": "common", "title": "Common", "weight": 70, "least": 0, "most": 0 },
+      { "name": "magic", "title": "Magic", "weight": 25, "least": 1, "most": 2 },
+      { "name": "rare", "title": "Rare", "weight": 5, "least": 2, "most": 2 }
+    ],
     "bases": [
       {
         "name": "rusty-sword",
@@ -75,6 +80,8 @@
     "affixes": [
       {
         "name": "jagged",
+        "group": "bleeding",
+        "weight": 1,
         "fits": ["sword"],
         "line": {
           "stat": "bleeding/chance",
@@ -84,6 +91,8 @@
       },
       {
         "name": "keen",
+        "group": "damage",
+        "weight": 1,
         "fits": ["sword"],
         "line": {
           "stat": "fight/damage",
@@ -93,6 +102,8 @@
       },
       {
         "name": "sturdy",
+        "group": "life",
+        "weight": 1,
         "fits": ["sword", "body-armour"],
         "line": {
           "stat": "fight/life",

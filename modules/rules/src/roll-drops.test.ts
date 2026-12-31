@@ -35,7 +35,8 @@ function setupTest() {
       },
       entryID,
       marks: [mark],
-      drops: [{ enemy: 'wolf', count: 6 }],
+      drops: [{ enemy: 'wolf', count: 8 }],
+      place: { avatarID: 'avatar1', nodeID: '0_0', startNumber: 0, stageNumber: 0 },
       stageKey: new Uint8Array(
         Buffer.from('971bc4cfd811f0f2ffa41c3297743cd98e5c8e9ce1fae8405bf257f298a82d43', 'hex'),
       ),
@@ -51,23 +52,36 @@ function setupTest() {
     item: {
       id: `${entryID}:0:rusty-sword`,
       base: 'rusty-sword',
-      class: 'sword',
-      madeFrom: [],
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
-      affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+      class: 'sword',
+      rarity: 'common',
+      affixes: [],
+      madeFrom: [],
     },
   };
 
-  const buildVest = (number: number, roll: number, amount: number): Drop => ({
+  const magicSword: Drop = {
+    kind: 'item',
+    needs: null,
+    item: {
+      ...sword.item,
+      id: `${entryID}:7:rusty-sword`,
+      rarity: 'magic',
+      affixes: [{ affix: 'keen', roll: 477, line: { stat: 'fight/damage', amount: 739 } }],
+    },
+  };
+
+  const buildVest = (number: number): Drop => ({
     kind: 'item',
     needs: null,
     item: {
       id: `${entryID}:${number}:leather-vest`,
       base: 'leather-vest',
-      class: 'body-armour',
-      madeFrom: [],
       baseLines: [{ stat: 'fight/life', amount: 5000 }],
-      affixes: [{ affix: 'sturdy', roll, line: { stat: 'fight/life', amount } }],
+      class: 'body-armour',
+      rarity: 'common',
+      affixes: [],
+      madeFrom: [],
     },
   });
 
@@ -77,13 +91,14 @@ function setupTest() {
     { ...claws, count: { name: 'wolf-claw', amount: 1 } },
     head,
     claws,
-    buildVest(4, 112, 2009),
+    buildVest(4),
     head,
     claws,
-    buildVest(5, 126, 2135),
+    buildVest(5),
+    magicSword,
   ];
 
-  return { input: buildInput(), expected, sword, entryID };
+  return { input: buildInput(), expected, magicSword };
 }
 
 test('it rolls the worked example', () => {
@@ -132,10 +147,5 @@ test('it counts seven enemies without lists before rolling wolf seven', () => {
         { enemy: 'wolf', count: 1 },
       ],
     }),
-  ).toStrictEqual([
-    {
-      ...setupTest().sword,
-      item: { ...setupTest().sword.item, id: `${setupTest().entryID}:7:rusty-sword`, affixes: [] },
-    },
-  ]);
+  ).toStrictEqual([setupTest().magicSword]);
 });

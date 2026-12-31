@@ -1211,6 +1211,11 @@
                                       "minLength": 1,
                                       "pattern": "^[^\\uD800-\\uDFFF]+$"
                                     },
+                                    "rarity": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                    },
                                     "affixes": {
                                       "type": "array",
                                       "items": {
@@ -1262,6 +1267,7 @@
                                     "base",
                                     "baseLines",
                                     "class",
+                                    "rarity",
                                     "affixes",
                                     "madeFrom"
                                   ],
@@ -1469,6 +1475,11 @@
                                     "minLength": 1,
                                     "pattern": "^[^\\uD800-\\uDFFF]+$"
                                   },
+                                  "rarity": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                  },
                                   "affixes": {
                                     "type": "array",
                                     "items": {
@@ -1516,6 +1527,7 @@
                                   "base",
                                   "baseLines",
                                   "class",
+                                  "rarity",
                                   "affixes",
                                   "madeFrom"
                                 ],
@@ -1567,6 +1579,11 @@
                                     "minLength": 1,
                                     "pattern": "^[^\\uD800-\\uDFFF]+$"
                                   },
+                                  "rarity": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                  },
                                   "affixes": {
                                     "type": "array",
                                     "items": {
@@ -1614,6 +1631,7 @@
                                   "base",
                                   "baseLines",
                                   "class",
+                                  "rarity",
                                   "affixes",
                                   "madeFrom"
                                 ],
@@ -3286,6 +3304,11 @@
                         "minLength": 1,
                         "pattern": "^[^\\uD800-\\uDFFF]+$"
                       },
+                      "rarity": {
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                      },
                       "affixes": {
                         "type": "array",
                         "items": {
@@ -3328,7 +3351,15 @@
                         }
                       }
                     },
-                    "required": ["id", "base", "baseLines", "class", "affixes", "madeFrom"],
+                    "required": [
+                      "id",
+                      "base",
+                      "baseLines",
+                      "class",
+                      "rarity",
+                      "affixes",
+                      "madeFrom"
+                    ],
                     "additionalProperties": false
                   }
                 }
@@ -3485,6 +3516,11 @@
                                 "minLength": 1,
                                 "pattern": "^[^\\uD800-\\uDFFF]+$"
                               },
+                              "rarity": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
                               "affixes": {
                                 "type": "array",
                                 "items": {
@@ -3527,7 +3563,15 @@
                                 }
                               }
                             },
-                            "required": ["id", "base", "baseLines", "class", "affixes", "madeFrom"],
+                            "required": [
+                              "id",
+                              "base",
+                              "baseLines",
+                              "class",
+                              "rarity",
+                              "affixes",
+                              "madeFrom"
+                            ],
                             "additionalProperties": false
                           }
                         },
@@ -3576,6 +3620,11 @@
                                 "minLength": 1,
                                 "pattern": "^[^\\uD800-\\uDFFF]+$"
                               },
+                              "rarity": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
                               "affixes": {
                                 "type": "array",
                                 "items": {
@@ -3618,7 +3667,15 @@
                                 }
                               }
                             },
-                            "required": ["id", "base", "baseLines", "class", "affixes", "madeFrom"],
+                            "required": [
+                              "id",
+                              "base",
+                              "baseLines",
+                              "class",
+                              "rarity",
+                              "affixes",
+                              "madeFrom"
+                            ],
                             "additionalProperties": false
                           },
                           "feature": {

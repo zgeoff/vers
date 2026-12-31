@@ -108,6 +108,7 @@ export function runReplay(rules: Rules, input: SharedChain) {
     content: input.content,
     stageKey,
     entryID: closing.id,
+    place: start.core.openStage.place,
     drops: answer.pay.drops,
     marks: answer.pay.marks,
   });
