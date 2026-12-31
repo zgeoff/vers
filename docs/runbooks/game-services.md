@@ -126,11 +126,7 @@ folder that step 2 makes. No step prints a secret.
 7. Give the release its key:
    `gh secret set RELEASE_SIGNING_KEY --env release --repo zgeoff/vers < release.pem`.
 
-8. Ask the owner to make each app's image public, because Fly can't pull a private one. Each of the
-   four packages is at `https://github.com/users/zgeoff/packages/container/<app>/settings`, once
-   `Main` has built it.
-
-9. Check that every app has its secrets, then delete the keys:
+8. Check that every app has its secrets, then delete the keys:
 
    ```bash
    for app in game features game-keys game-replay accounts; do
