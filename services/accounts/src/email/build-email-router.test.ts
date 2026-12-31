@@ -63,6 +63,8 @@ test('#sendExistingAccount it delivers with the tried-to-signup address as a pro
 
   expect(sentEmails.get('existing@example.com')).toMatchObject({
     idempotencyKey: result.jobID,
+    plainText: expect.stringContaining('sign up with existing@example.com'),
+    subject: 'You already have a vers account',
     to: 'existing@example.com',
   });
 });
@@ -82,6 +84,8 @@ test('#sendChangeEmailVerification it delivers to the account s current address'
 
   expect(sentEmails.get('old@example.com')).toMatchObject({
     idempotencyKey: result.jobID,
+    plainText: expect.stringContaining('change your email address to new@example.com'),
+    subject: 'Verify your new vers email address',
     to: 'old@example.com',
   });
 });
@@ -95,6 +99,8 @@ test('#sendChangeEmailNotification it delivers with no props beyond the recipien
 
   expect(sentEmails.get('player@example.com')).toMatchObject({
     idempotencyKey: result.jobID,
+    plainText: expect.stringContaining('email address has been changed'),
+    subject: 'Your vers email address was changed',
     to: 'player@example.com',
   });
 });
@@ -111,6 +117,8 @@ test('#sendResetPassword it delivers', async () => {
 
   expect(sentEmails.get('player@example.com')).toMatchObject({
     idempotencyKey: result.jobID,
+    plainText: expect.stringContaining('https://versidle.com/reset-password'),
+    subject: 'Reset your vers password',
     to: 'player@example.com',
   });
 });
@@ -127,6 +135,8 @@ test('#sendPasswordChanged it delivers', async () => {
 
   expect(sentEmails.get('player@example.com')).toMatchObject({
     idempotencyKey: result.jobID,
+    plainText: expect.stringContaining('your account (player@example.com)'),
+    subject: 'Your vers password was changed',
     to: 'player@example.com',
   });
 });

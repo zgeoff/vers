@@ -1,6 +1,4 @@
 import '@zgeoff/bun-test-extended';
-import { afterEach } from 'bun:test';
-import { sentEmails } from '@vers/email/mocks';
 import { resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
 import { resolveTestJWTKeyPair } from '@vers/test-utils';
 import { registerBunTestCleanup } from '@vers/test-utils/bun';
@@ -16,7 +14,3 @@ process.env['JWT_SIGNING_PRIVKEY'] = jwtKeyPair.privateKeyPEM;
 process.env['FILE'] = ':memory:';
 
 registerBunTestCleanup();
-
-afterEach(() => {
-  sentEmails.clear();
-});

@@ -1,4 +1,3 @@
-import { createEmailClient } from '@vers/email';
 import { createService, reportUnexpectedError } from '@vers/service-runtime';
 import type { Service } from '@vers/service-runtime';
 import { openFile } from '@vers/sqlite';
@@ -9,6 +8,7 @@ import * as jose from 'jose';
 import { createAccountsRouter } from './create-accounts-router';
 import { createEmailJobQueue } from './email/create-email-job-queue';
 import type { EmailJobPayloads } from './email/create-email-job-queue';
+import type { Mail } from './email/types';
 import { envShape } from './env-shape';
 import type { JobQueue } from './jobs/create-job-queue';
 import { exportSigningKeySet } from './session/export-signing-key-set';
@@ -19,6 +19,7 @@ const EMAIL_STOP_LIMIT_MS = 8000;
 
 interface CreateAccountsServiceConfig {
   readonly clock?: Clock;
+  readonly mail: Mail;
   readonly openEngine: (path: string) => Engine;
 }
 
@@ -75,7 +76,7 @@ export function createAccountsService(
 
       const queue = createEmailJobQueue({
         clock: config.clock ?? systemClock,
-        emailClient: createEmailClient({
+        emailClient: config.mail.createEmailClient({
           apiKey: runtime.env.RESEND_API_KEY,
           from: runtime.env.EMAIL_FROM,
         }),
@@ -93,6 +94,7 @@ export function createAccountsService(
             reportUnexpectedError(error);
           }
         },
+        templates: config.mail,
       });
 
       scope.adopt(queue, async (adopted) => {

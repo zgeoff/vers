@@ -1,6 +1,5 @@
 import { afterEach, expect } from 'bun:test';
 import { registerHappyDOM } from '@vers/test-utils/bun';
-import { sentEmails } from './src/mocks/network';
 
 registerHappyDOM();
 
@@ -15,5 +14,4 @@ const reactTestingLibrary = await import('@testing-library/react');
 
 afterEach(() => {
   reactTestingLibrary.cleanup();
-  sentEmails.clear();
 });

@@ -1,6 +1,6 @@
 import { expect, mock, onTestFinished, test } from 'bun:test';
 import { getLogger } from '@logtape/logtape';
-import { createEmailClient } from '@vers/email';
+import * as mail from '@vers/email';
 import { RESEND_ENDPOINT_URL, network, sentEmails } from '@vers/email/mocks';
 import { createInMemoryLogs, createInMemoryMetrics } from '@vers/test-utils/bun';
 import { waitFor } from '@zgeoff/testing';
@@ -21,11 +21,12 @@ function setupTest() {
 
   const queue = createEmailJobQueue({
     clock,
-    emailClient: createEmailClient({ apiKey: 'test-api-key', from: 'test@example.com' }),
+    emailClient: mail.createEmailClient({ apiKey: 'test-api-key', from: 'test@example.com' }),
     file,
     logger: getLogger(['test-email-job-queue']),
     onError: mock<() => void>(),
     onJobFailed,
+    templates: mail,
   });
 
   queue.start();
