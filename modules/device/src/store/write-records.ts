@@ -1,20 +1,15 @@
+import { parseRecordKey } from '@vers/rules/contract';
 import type { Draft, LinksWrite } from '../types';
+import { formatRowKey } from './format-row-key';
 
 export function writeRecords(draft: Draft, avatarID: string, puts: LinksWrite['puts']) {
   const records = new Map<string, LinksWrite['puts'][number]['value']>();
 
   for (const put of puts) {
-    const key = put.key;
+    const key = parseRecordKey(put.key);
 
-    if (
-      key !== null &&
-      typeof key === 'object' &&
-      'kind' in key &&
-      key['kind'] === 'node' &&
-      'id' in key &&
-      typeof key['id'] === 'string'
-    ) {
-      records.set(key['id'], put.value);
+    if (key) {
+      records.set(formatRowKey(key), put.value);
     }
   }
 

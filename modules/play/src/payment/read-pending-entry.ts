@@ -1,6 +1,7 @@
 import type { Entry } from '@vers/chain';
 import { buildStep, isEntryIntact } from '@vers/chain';
 import type { Tx } from '@vers/sqlite';
+import { readGearFacts } from '../gear/read-gear-facts';
 import { isJson } from '../open-avatar';
 import { play } from '../storage/play';
 import type { createVersionStore } from '../versions/create-version-store';
@@ -78,21 +79,22 @@ export function readPendingEntry(
       kind: 'revealed-node' as const,
     }));
 
-  let previousID = entry.previousID;
+  const openEntryID = avatar.settled_open_entry_id;
+  let previousID = openEntryID ?? '';
 
   const steps =
-    entry.role === 'closes'
+    entry.role === 'closes' && openEntryID !== null
       ? tx
           .all(
             play
               .selectFrom('play_steps')
               .selectAll()
-              .where('open_entry_id', '=', entry.previousID)
+              .where('open_entry_id', '=', openEntryID)
               .orderBy('position'),
           )
           .map((row) => {
             const step = buildStep({
-              openEntryID: entry.previousID,
+              openEntryID,
               previousID,
               atMs: row.at_ms,
               result: row.result,
@@ -118,11 +120,13 @@ export function readPendingEntry(
       nodes: nodes.filter((node) =>
         entry.facts.some((fact) => fact.id === `revealed-node:${node.id}`),
       ),
+      gear: readGearFacts(tx, id, entry),
       content: image.content,
     },
     settled: {
       avatarID: id,
       entryID: avatar.settled_entry_id,
+      openEntryID,
       mapSeed: avatar.map_seed,
       core: parseValue(avatar.settled_core_json ?? 'null'),
       records,

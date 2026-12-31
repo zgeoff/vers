@@ -1,13 +1,11 @@
 --- a/modules/play/src/payment/create-settlement.ts
 +++ b/modules/play/src/payment/create-settlement.ts
-@@ -95,9 +95,7 @@
+@@ -95,7 +95,7 @@
                bytes += step.bytes;
              }
-
--            tx.all(
--              play.deleteFrom('play_steps').where('open_entry_id', '=', avatar.settled_entry_id),
--            );
+ 
+-            tx.all(play.deleteFrom('play_steps').where('open_entry_id', '=', endedID));
 +            tx.all(play.deleteFrom('play_steps').where('history_id', '=', next.history_id));
            }
-
+ 
            tx.all(

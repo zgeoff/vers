@@ -338,7 +338,16 @@ test('it includes the delivery envelope in the byte limit and keeps the ordered 
     },
   }));
 
-  const input = { links, avatarID: 'a', deviceID: 'd', historyID: 'h', afterID: null, plan: null };
+  const input = {
+    links,
+    avatarID: 'a',
+    deviceID: 'd',
+    historyID: 'h',
+    afterID: null,
+    plan: null,
+    rights: [],
+  };
+
   const request = buildDelivery(input);
 
   const bytes = new TextEncoder().encode(JSON.stringify(request)).length;

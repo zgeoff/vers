@@ -1,8 +1,9 @@
 import { pickBuild } from '../pick-build';
-import type { ContentDocument } from '../types';
+import type { BuildChoices, ContentDocument } from '../types';
 
-export function buildStartingAvatar(content: ContentDocument, xp: number) {
-  const build = pickBuild(content, xp);
+export function buildStartingAvatar(content: ContentDocument, xp: number, choices?: BuildChoices) {
+  const bare = { lines: { weapon: null, 'body-armour': null }, skillID: null };
+  const build = pickBuild(content, xp, choices ?? bare);
 
   const life = build.lines.reduce(
     (total, line) => (line.stat === 'fight/life' ? total + line.amount : total),

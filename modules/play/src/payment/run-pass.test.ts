@@ -7,6 +7,7 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
     settled: {
       avatarID: 'a',
       entryID: 'open',
+      openEntryID: 'open',
       mapSeed: 1,
       core: null,
       records: [],
@@ -30,8 +31,14 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
       stated: { core: null, puts: [], pay: null },
       steps: [],
       nodes: [],
+      gear: [],
       content: {
         contentVersion: 'v',
+        gear: {
+          slots: [],
+          startingWeapon: [],
+          skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
+        },
         activities: [],
         items: { rarities: [], bases: [], affixes: [], crafts: [] },
         counted: [],
@@ -54,9 +61,10 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
 
   const proof = {
     kind: 'proved',
-    state: { ...fight.settled, entryID: 'close', xp: 0 },
+    state: { ...fight.settled, entryID: 'close', openEntryID: null, xp: 0 },
     figures: [],
     drops: [],
+    worn: [{ itemID: 'sword', class: 'weapon' }],
   } as const;
 
   const saved: Array<unknown> = [];
@@ -146,7 +154,7 @@ test('it writes a loss to zero, one empty mint and report in order, then ignores
     {
       entry: expect.objectContaining({ id: 'close' }),
       figures: [],
-      worn: [],
+      worn: [{ itemID: 'sword', class: 'weapon', lentBy: null }],
       xp: 0,
       economy: 'trade',
     },
@@ -261,9 +269,12 @@ test('it mints stored gear and grouped counts in the same close batch', async ()
     base: 'old',
     class: 'weapon',
     rarity: 'common',
+    slots: 2,
     madeFrom: [],
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
-    affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+    affixes: [
+      { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/life', amount: 8730 } },
+    ],
   } as const;
 
   const count = { kind: 'count', count: { name: 'claw', amount: 2 }, needs: null } as const;
@@ -282,7 +293,7 @@ test('it mints stored gear and grouped counts in the same close batch', async ()
     {
       entry: expect.objectContaining({ id: 'close' }),
       figures: [],
-      worn: [],
+      worn: [{ itemID: 'sword', class: 'weapon', lentBy: null }],
       xp: 0,
       economy: 'trade',
     },

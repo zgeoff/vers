@@ -1,9 +1,15 @@
 import { oc } from '@orpc/contract';
-import { contentSchema, jsonSchema, revealedNodeSchema } from '@vers/chain-contract';
+import {
+  contentSchema,
+  jsonSchema,
+  revealedNodeSchema,
+  wearFactSchema,
+} from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { deliveryReplySchema } from './delivery-reply-schema';
 import { deliverySchema } from './delivery-schema';
+import { gearRightSchema } from './gear-right-schema';
 import { openedAvatarSchema } from './opened-avatar-schema';
 import { screenCalls } from './screen-calls';
 
@@ -15,9 +21,11 @@ const historyID = id;
 const afterID = id.nullable();
 const lastStoredID = id.nullable();
 const signInNumber = z.int().positive();
+const nodeKeySchema = z.strictObject({ kind: z.literal('node'), id });
+const buildKeySchema = z.strictObject({ kind: z.literal('build'), id: z.literal('build') });
 
 const recordSchema = z.strictObject({
-  key: z.strictObject({ kind: z.literal('node'), id }),
+  key: z.discriminatedUnion('kind', [nodeKeySchema, buildKeySchema]),
   value: jsonSchema,
 });
 
@@ -28,6 +36,14 @@ const recordsPageSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('moved') }),
 ]);
 
+const gearInputSchema = gearRightSchema.extend({ avatarID, deviceID, historyID });
+
+const preparedSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('ready'), fact: wearFactSchema }),
+  z.strictObject({ kind: z.literal('refused') }),
+]);
+
+const returnedSchema = z.strictObject({ kind: z.enum(['refused', 'returned']) });
 const startSchema = z.strictObject({ avatarID, historyID, afterID });
 const histories = toListSchema(z.array(startSchema));
 const timeLeftMs = z.int().nonnegative().nullable();
@@ -76,6 +92,8 @@ export const playersContract = {
   listAvatars: call.output(screenCalls.listAvatars.output),
   renameAvatar: call.input(screenCalls.renameAvatar.input).output(screenCalls.renameAvatar.output),
   deleteAvatar: call.input(screenCalls.deleteAvatar.input).output(screenCalls.deleteAvatar.output),
+  prepareGear: call.input(gearInputSchema).output(preparedSchema),
+  returnGear: call.input(gearInputSchema).output(returnedSchema),
   createSignInNumber: call.output(z.strictObject({ signInNumber })),
   takeDevice: call.input(z.strictObject({ deviceID, signInNumber, histories })).output(takenSchema),
   leaveDevice: call.input(z.strictObject({ deviceID, signInNumber, keep })).output(leftSchema),

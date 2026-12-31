@@ -14,6 +14,7 @@ test('it keeps 199 figures in order and appends the settled zero in the ledger e
     previous: { number: 7, playedAtMs: 10 },
     landedAtMs: 20,
     figures,
+    worn: [{ itemID: 'sword', class: 'weapon', lentBy: null }],
     account: { economy: 'self-ada' },
     core: { xp: 0 },
   });
@@ -24,7 +25,7 @@ test('it keeps 199 figures in order and appends the settled zero in the ledger e
     number: 8,
     playedAtMs: 20,
     figures: [...figures, { name: 'play/xp', subject: 'self-ada', amount: 0 }],
-    worn: [],
+    worn: [{ itemID: 'sword', class: 'weapon', lentBy: null }],
   });
 });
 
@@ -34,6 +35,7 @@ test('it keeps a lower total after defeat even with no kills and a slow device c
     previous: { number: 1, playedAtMs: 10 },
     landedAtMs: 20,
     figures: [],
+    worn: [],
     account: { economy: 'trade' },
     core: { xp: 5 },
   });

@@ -55,6 +55,8 @@ export function createGameClient(options: GameClientOptions): GameClient {
     readRulesFile: (input) => readGameAnswer(client.readRulesFile(input)),
     readRewards: (input) => readGameAnswer(readRewards(input)),
     readGoods: (input) => readGameAnswer(readGoods(input)),
+    prepareGear: (input) => readGameAnswer(client.prepareGear(input)),
+    returnGear: (input) => readGameAnswer(client.returnGear(input)),
     createAvatar: (input) => readGameAnswer(client.createAvatar(input)),
     listAvatars: () => readGameAnswer(client.listAvatars()),
     renameAvatar: (input) => readGameAnswer(client.renameAvatar(input)),

@@ -1,11 +1,11 @@
 --- a/modules/play/src/versions/pick-version-refusal.ts
 +++ b/modules/play/src/versions/pick-version-refusal.ts
-@@ -22,7 +22,7 @@
-   const isClosing =
-     entry.role === 'closes' && state.isStageOpen && entry.version === state.tipVersion;
+@@ -27,7 +27,7 @@
+   const isInStage =
+     entry.role !== 'opens' && state.isStageOpen && entry.version === state.tipVersion;
  
--  if (!state.isOwnFormat || (state.goodForMs === 0 && !isClosing)) {
-+  if (!state.isOwnFormat || (state.goodForMs === 0 || isClosing === null)) {
+-  if (!state.isOwnFormat || (state.goodForMs === 0 && !isInStage)) {
++  if (!state.isOwnFormat || (state.goodForMs === 0 || isInStage === null)) {
      return { kind: 'never', fromID: entry.id, reason: 'version-expired' };
    }
  

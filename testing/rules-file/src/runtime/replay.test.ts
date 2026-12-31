@@ -179,7 +179,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
   const closing = replay.closing;
   const steps = replay.steps;
   const [first] = steps;
-  const [node] = input.facts;
+  const node = input.facts.find((fact) => fact.kind === 'revealed-node');
 
   if (!first || !node) {
     throw new Error('Missing step or node');
@@ -192,8 +192,9 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     mapSeed: input.mapSeed,
     core: null,
     entryID: null,
+    openEntryID: null,
     records: [
-      { key: { kind: 'node', id: '1_0' }, value: { shape: 2, starts: 1, isCleared: true } },
+      { key: { kind: 'node', id: '1_0' }, value: { shape: 3, starts: 1, isCleared: true } },
     ],
     xp: 0,
     level: 1,
@@ -205,7 +206,8 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     stageKey: null,
     entry: {
       ...opening,
-      nodes: input.facts.slice(0, 1),
+      nodes: input.facts.filter((fact) => fact.kind === 'revealed-node').slice(0, 1),
+      gear: [],
       content: input.content,
       steps: [],
     },
@@ -221,7 +223,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
   expect(opened.figures).toStrictEqual([]);
   expect(opened.drops).toStrictEqual([]);
 
-  const entry = { ...closing, nodes: [], content: input.content, steps };
+  const entry = { ...closing, nodes: [], gear: [], content: input.content, steps };
   const close = { rulesFile, settled: opened.state, stageKey: new Uint8Array(32), entry };
 
   const proof = await play(close);
@@ -333,6 +335,7 @@ test('it answers differs once two threads have played the fight and exited', asy
       mapSeed: input.mapSeed,
       core: null,
       entryID: null,
+      openEntryID: null,
       records: [],
       xp: 0,
       level: 1,
@@ -340,7 +343,8 @@ test('it answers differs once two threads have played the fight and exited', asy
     entry: {
       ...replay.opening,
       result: '0'.repeat(64),
-      nodes: input.facts.slice(0, 1),
+      nodes: input.facts.filter((fact) => fact.kind === 'revealed-node').slice(0, 1),
+      gear: [],
       content: input.content,
       steps: [],
     },

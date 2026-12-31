@@ -1,5 +1,5 @@
 import { collectRows } from '../collect-rows';
-import type { Commit, PlayStore, StoreWriter } from '../types';
+import type { PlayStore } from '../types';
 import { buildNumber } from './build-number';
 import { buildPlaceSelection } from './build-place-selection';
 import { ACCOUNTS, AVATARS } from './constants';
@@ -12,6 +12,7 @@ import { pickRows } from './pick-rows';
 import { removeAvatar } from './remove-avatar';
 import { removeSent } from './remove-sent';
 import { shiftClock } from './shift-clock';
+import type { Commit, StoreWriter } from './types';
 import { writeAccount } from './write-account';
 import { writeAvatar } from './write-avatar';
 import { writeBase } from './write-base';

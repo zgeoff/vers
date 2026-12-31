@@ -15,6 +15,11 @@ function setupTest() {
 
   const content: ContentDocument = {
     contentVersion: '1',
+    gear: {
+      slots: [],
+      startingWeapon: [],
+      skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
+    },
     activities: [],
     encounter: {
       contentVersion: '1',

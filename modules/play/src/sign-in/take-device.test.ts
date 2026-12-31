@@ -37,6 +37,7 @@ function setupTest() {
       goodForMs: 1,
     }),
     admit: () => null,
+    ledger: { readRight: () => null },
   };
 
   const withGame = <Answer>(name: string, work: (tx: Tx) => Answer) => {
@@ -78,8 +79,8 @@ function setupTest() {
       { ...ports, observed: readWriter(tx, player)?.sign_in_number ?? 0 },
     );
 
-  const send = (tx: Tx, input: Omit<DeliverInput, 'plan'>) =>
-    deliver(tx, player, { ...input, plan: null }, ports);
+  const send = (tx: Tx, input: Omit<DeliverInput, 'plan' | 'rights'>) =>
+    deliver(tx, player, { ...input, plan: null, rights: [] }, ports);
 
   const open = (tx: Tx, deviceID: string, avatarID: string) => {
     const opened = openAvatar(tx, player, { avatarID, deviceID, unsentIDs: [] }, ports);
@@ -143,6 +144,7 @@ function setupTest() {
         afterID: opened.lastStoredID,
         links: played.map((entry) => ({ kind: 'entry', entry })),
         plan: null,
+        rights: [],
       },
       ports,
     );
@@ -400,6 +402,7 @@ test('it hands an open fight with its steps to a second device, and ends the fir
       version: ctx.ports.readVersion(1),
     },
     storedIDs: [],
+    gear: [],
     plan: null,
     sinceLastLinkMs: 0,
     news,

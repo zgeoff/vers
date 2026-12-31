@@ -12,6 +12,7 @@ function setupTest() {
   const content = buildContent();
   const activities = content.activities;
   const items = content.items;
+  const gear = content.gear;
   const counted = content.counted;
   const drops = content.drops;
   const encounter = content.encounter;
@@ -73,6 +74,13 @@ function setupTest() {
     { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0 }] } },
     { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0.5 }] } },
     { items: { ...items, rarities: [{ ...items.rarities[0], least: 2, most: 1 }] } },
+    { gear: { ...gear, slots: gear.slots.slice(1) } },
+    { gear: { ...gear, slots: [...gear.slots, { class: 'sword', slot: 'body-armour' }] } },
+    { gear: { ...gear, slots: [...gear.slots, { class: 'ring', slot: 'ring' }] } },
+    { gear: { ...gear, skills: [] } },
+    { gear: { ...gear, skills: [...gear.skills, ...gear.skills] } },
+    { gear: { ...gear, skills: [{ ...gear.skills[0], attackMs: 0 }] } },
+    { gear: { ...gear, startingWeapon: [{ stat: 'missing', amount: 1 }] } },
     { counted: [...counted, ...counted] },
     { counted: [...counted, { ...counted[0], name: 'rusty-sword' }] },
     { drops: [...drops, ...drops] },
@@ -90,6 +98,14 @@ test.each(setupTest())('it refuses invalid content %j', (change) => {
   expect(buildContentSchema([], []).safeParse({ ...buildContent(), ...change }).success).toBe(
     false,
   );
+});
+
+test('it keeps the slot of a class whose last base is gone', () => {
+  const content = buildContent();
+  const slots = [...content.gear.slots, { class: 'axe', slot: 'weapon' }];
+  const changed = { ...content, gear: { ...content.gear, slots } };
+
+  expect(buildContentSchema([], []).safeParse(changed).success).toBe(true);
 });
 
 test('it rejects an item behind a mark even when the mark does not trade', () => {
@@ -114,6 +130,39 @@ test('it refuses a craft whose feature is absent', () => {
   };
 
   const items = { ...content.items, crafts: [craft] };
+
+  expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
+});
+
+test('it keeps the affixes and crafts of a class whose last base is retired', () => {
+  const content = buildContent();
+
+  const craft = {
+    name: 'smith/sharpen',
+    title: 'Sharpen',
+    fits: ['sword'],
+    change: { kind: 'add', affixes: ['sturdy'] },
+  };
+
+  const bases = content.items.bases.filter((base) => base.class !== 'sword');
+  const items = { ...content.items, bases, crafts: [craft] };
+
+  expect(buildContentSchema([], ['smith']).safeParse({ ...content, items }).success).toBe(true);
+});
+
+test('it refuses a title that canonical JSON cannot hold', () => {
+  const content = buildContent();
+  const bases = content.items.bases.map((base) => ({ ...base, title: 'Sword \uD800' }));
+  const items = { ...content.items, bases };
+
+  expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
+});
+
+test('it refuses more lines on a base than an opening entry has room for', () => {
+  const content = buildContent();
+  const lines = Array.from({ length: 11 }, () => ({ stat: 'fight/damage', amount: 1 }));
+  const bases = content.items.bases.map((base) => ({ ...base, lines }));
+  const items = { ...content.items, bases };
 
   expect(buildContentSchema([], []).safeParse({ ...content, items }).success).toBe(false);
 });

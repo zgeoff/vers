@@ -48,7 +48,9 @@ export function settleProof(payment: Payment, pending: Pending, proof: Verdict):
     throw new Error(`Mint failed: ${answer.kind}`);
   }
 
-  payment.addReport({ entry, figures, worn: [], xp: state.xp, economy: account.economy });
+  const worn = proof.worn.map((item) => ({ ...item, lentBy: null }));
+
+  payment.addReport({ entry, figures, worn, xp: state.xp, economy: account.economy });
 
   return 'settled';
 }

@@ -33,7 +33,15 @@ flowchart LR
 ```ts
 // libs/game-contract
 
-await game.deliver({ avatarID, deviceID, historyID, afterID: '77ab…', links, plan: null });
+await game.deliver({
+  avatarID,
+  deviceID,
+  historyID,
+  afterID: '77ab…',
+  links,
+  plan: null,
+  rights: [],
+});
 // → { lastStoredID: '9f2c…', planNumber: 3, news, outcome: { kind: 'landed' } }
 
 type ChainLink =
@@ -47,6 +55,9 @@ interface DeliverInput {
   readonly afterID: string | null; // the last link this device knows is stored; null before the first
   readonly links: ReadonlyArray<ChainLink>; // in the order they were made
   readonly plan: Plan | null; // when it changed since the server last had it
+
+  // the right behind each item that the entries name, which a restored server can lack
+  readonly rights: ReadonlyArray<{ readonly itemID: ItemID; readonly rightID: string }>;
 }
 
 interface DeliverReply {
@@ -135,7 +146,7 @@ interface OpenedAvatar {
   readonly storedIDs: ReadonlyArray<string>; // those of unsentIDs that were stored
   readonly gear: ReadonlyArray<WearFact>; // the live rights, in the gear design. readRecords gives the build
   readonly plan: Plan | null;
-  readonly sinceLastLinkMs: number | null; // how long ago the last link landed
+  readonly sinceLastLinkMs: number | null; // how long ago the last link landed, choices left out
   readonly news: News;
 }
 ```
@@ -273,7 +284,7 @@ one it stored, one by one. It stops at the first that can't land, and keeps thos
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | It isn't intact, or is over 32 KiB. A `playedMs` or an `atMs` isn't a whole number from 0 up                                                                         | `never`, `malformed`            |
 | An entry names another avatar or history than the request does, or its `previousID` isn't `tip_entry_id`. For an avatar's first entry, that must be the history's ID | `never`, `malformed`            |
-| A close with no open entry. A step whose `openEntryID` isn't `open_entry_id`, that doesn't follow `tip_id`, or whose `atMs` is lower than the last step's            | `never`, `malformed`            |
+| A close with no open entry. A step whose `openEntryID` isn't `open_entry_id`, that doesn't follow that entry's last step, or whose `atMs` is lower than that step's  | `never`, `malformed`            |
 | It would take the account over `MAX_UNPAID_BYTES`                                                                                                                    | `wait`, `too-much-unpaid`       |
 | Its version has no row, as after a restore                                                                                                                           | `wait`, `version-not-known-yet` |
 | Its version is below the last entry's                                                                                                                                | `never`, `version-went-back`    |

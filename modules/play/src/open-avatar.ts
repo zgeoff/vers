@@ -2,6 +2,7 @@ import type { Json } from '@vers/canonical-json';
 import type { Tx } from '@vers/sqlite';
 import { createID, readAvatar } from './create-avatar';
 import { measureTimeLeft } from './delivery/measure-time-left';
+import { readLiveGear } from './gear/read-live-gear';
 import { createHistory } from './sign-in/create-history';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
@@ -210,6 +211,7 @@ export function openAvatar(
     core,
     openStage,
     storedIDs,
+    gear: readLiveGear(tx, avatarID),
     plan: readPlan(avatar.plan_json),
     sinceLastLinkMs:
       avatar.last_link_at_ms === null ? null : Math.max(0, now - avatar.last_link_at_ms),

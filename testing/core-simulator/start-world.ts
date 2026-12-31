@@ -227,6 +227,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       readRulesFile: (input) => request(() => post((client) => client.readRulesFile(input))),
       readRewards: (input) => request(() => post((client) => client.readRewards(input))),
       readGoods: (input) => request(() => post((client) => client.readGoods(input))),
+      prepareGear: (input) => request(() => post((client) => client.prepareGear(input))),
+      returnGear: (input) => request(() => post((client) => client.returnGear(input))),
       createAvatar: (input) => request(() => post((client) => client.createAvatar(input))),
       listAvatars: () => request(() => post((client) => client.listAvatars())),
       renameAvatar: (input) => request(() => post((client) => client.renameAvatar(input))),

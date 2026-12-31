@@ -1,4 +1,10 @@
-import { jsonSchema, planSchema, stepSchema, versionSchema } from '@vers/chain-contract';
+import {
+  jsonSchema,
+  planSchema,
+  stepSchema,
+  versionSchema,
+  wearFactSchema,
+} from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 import { newsSchema } from './news-schema';
@@ -24,6 +30,7 @@ const openedSchema = z.strictObject({
   core: jsonSchema,
   openStage: openStageSchema.nullable(),
   storedIDs,
+  gear: toListSchema(z.array(wearFactSchema)),
   plan: planSchema.nullable(),
   sinceLastLinkMs: z.int().nullable(),
   news: newsSchema,

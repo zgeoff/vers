@@ -162,6 +162,7 @@ async function checkRestore(file: SQLiteFile, engine: Engine) {
               base: 'old',
               class: 'weapon',
               rarity: 'common',
+              slots: 2,
               baseLines: [],
               affixes: [],
               madeFrom: [],

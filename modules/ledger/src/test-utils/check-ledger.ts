@@ -105,6 +105,7 @@ function runSequence(
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],

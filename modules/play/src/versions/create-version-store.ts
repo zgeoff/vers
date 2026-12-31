@@ -87,9 +87,16 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
     goodForMs: row.play_format === playFormat ? measureGoodFor(row.replaced_at_ms, hold, nowMs) : 0,
   });
 
+  const readNewestContent = () => {
+    const newest = readNewest();
+
+    return newest && readContent(newest.content_version);
+  };
+
   return {
     playFormat,
     readContent,
+    readNewestContent,
     readLive,
 
     // What the game's image adds at a start. A release adds each later file, so a restart never
@@ -228,12 +235,8 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       });
     },
 
-    readCounted: (name: string) => {
-      const newest = readNewest();
-      const content = newest && readContent(newest.content_version);
-
-      return content?.counted.find((row) => row.name === name) ?? null;
-    },
+    readCounted: (name: string) =>
+      readNewestContent()?.counted.find((row) => row.name === name) ?? null,
   };
 }
 

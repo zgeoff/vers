@@ -7,12 +7,16 @@
           {
             "stat": "fight/life",
             "amount": 200000
+          },
+          {
+            "stat": "fight/damage",
+            "amount": 1000
           }
         ],
         "skills": [
           {
             "id": "weapon",
-            "damageMilli": 15000,
+            "damageMilli": 14000,
             "attackMs": 1250
           }
         ]

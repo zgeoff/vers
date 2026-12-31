@@ -39,9 +39,14 @@ export function checkPrevious(rules: Rules, previous: Pick<FileResults, 'shape' 
         : draft,
     );
 
-    const played = runChain(rules, { ...start, drafts, from });
+    const bare = ['weapon', 'body-armour'].map((slot) => ({
+      kind: 'wear',
+      body: { slot, itemID: null },
+    }));
 
-    if (played.result.length !== 2 || played.result.some((entry) => 'refused' in entry)) {
+    const played = runChain(rules, { ...start, drafts: [...bare, ...drafts], from });
+
+    if (played.result.length !== 4 || played.result.some((entry) => 'refused' in entry)) {
       throw new Error(`Unreadable last state for ${name}`);
     }
   }

@@ -30,17 +30,17 @@ export function applyEntry(input: ApplyInput, core: AvatarCore, draft: EntryDraf
   );
 }
 
-function findRule(kind: string) {
-  if (kind !== 'open-stage' && kind !== 'close-stage') {
-    return null;
-  }
+type BoundRule = ReturnType<typeof bindRule>;
 
+function findRule(kind: string) {
   const entries = buildEntries();
 
   const table = {
-    'open-stage': bindRule(entries['open-stage']),
-    'close-stage': bindRule(entries['close-stage']),
-  } satisfies Record<keyof Entries, ReturnType<typeof bindRule>>;
+    'open-stage': () => bindRule(entries['open-stage']()),
+    'close-stage': () => bindRule(entries['close-stage']()),
+    wear: () => bindRule(entries.wear()),
+    'choose-skill': () => bindRule(entries['choose-skill']()),
+  } satisfies Record<keyof Entries, () => BoundRule>;
 
-  return table[kind];
+  return new Map<string, () => BoundRule>(Object.entries(table)).get(kind)?.();
 }

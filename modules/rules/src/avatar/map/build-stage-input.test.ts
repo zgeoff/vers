@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { pickBuild } from '../pick-build';
 import { buildStarterContent } from '../test-utils/build-starter-content';
 import type { ContentDocument, OpenStageBody, Sources } from '../types';
 import { buildStageInput } from './build-stage-input';
@@ -30,7 +29,13 @@ function setupTest() {
   const body: OpenStageBody = {
     run: { kind: 'start', nodeID: place.nodeID, activityID: 'map-fight' },
     marks: [],
-    build: pickBuild(content, 0),
+    weapon: null,
+    'body-armour': null,
+    build: {
+      level: 1,
+      lines: [{ stat: 'fight/life', amount: 200_000 }],
+      skills: [{ id: 'weapon', damageMilli: 15_000, attackMs: 1250 }],
+    },
     condition: { lifeMilli: 200_000 },
   };
 
@@ -38,7 +43,12 @@ function setupTest() {
     content,
     mapSeed: 0,
     facts: {
-      read: (key) => ({ ...key, contentsRoll: 7, seed: '000102030405060708090a0b0c0d0e0f' }),
+      read: (key) => ({
+        kind: 'revealed-node',
+        id: key.id,
+        contentsRoll: 7,
+        seed: '000102030405060708090a0b0c0d0e0f',
+      }),
     },
   };
 

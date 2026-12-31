@@ -10,6 +10,7 @@ import type {
 } from '@vers/play/contract';
 import type {
   ContentDocument,
+  Fact,
   FactKey,
   FactReader,
   RecordKey,
@@ -17,6 +18,7 @@ import type {
   RefusalReason,
   RevealedNode,
   Rules,
+  WearFact,
 } from '@vers/rules';
 import type { createDeviceWriter } from './create-device-writer';
 import type { FrameFeed } from './play/create-frame-feed';
@@ -263,10 +265,7 @@ export interface PlayStore {
   ) => Promise<StoreAnswer>;
   readonly writePlaying: (accountID: string, avatarID: string) => Promise<StoreAnswer>;
   readonly writeLeaving: (accountID: string) => Promise<StoreAnswer>;
-  readonly writeFacts: (
-    avatarID: string,
-    facts: ReadonlyArray<RevealedNode>,
-  ) => Promise<StoreAnswer>;
+  readonly writeFacts: (avatarID: string, facts: ReadonlyArray<Fact>) => Promise<StoreAnswer>;
   readonly writeContent: (contentVersion: string, content: ContentDocument) => Promise<StoreAnswer>;
 
   readonly removeHistory: (historyID: string, notice: PlayNotice | null) => Promise<StoreAnswer>;
@@ -323,6 +322,9 @@ export interface BaseWrite {
   readonly steps: ReadonlyArray<Step>;
   readonly records: Stated['puts'];
   readonly notices: ReadonlyArray<PlayNotice>;
+
+  // what the game prepared for this history
+  readonly gear?: ReadonlyArray<WearFact>;
 
   // the unsent entries that the game had stored after all
   readonly storedIDs?: ReadonlyArray<string>;
@@ -477,7 +479,7 @@ export type PlayRow =
   | { readonly table: 'account'; readonly id: readonly [string]; readonly value: SavedAccount }
   | { readonly table: 'avatar'; readonly id: readonly [string]; readonly value: AvatarRow }
   | { readonly table: 'content'; readonly id: readonly [string]; readonly value: ContentDocument }
-  | { readonly table: 'fact'; readonly id: readonly [string, string]; readonly value: RevealedNode }
+  | { readonly table: 'fact'; readonly id: readonly [string, string]; readonly value: Fact }
   | {
       readonly table: 'link';
       readonly id: readonly [string, number];
@@ -542,22 +544,6 @@ export type Answer = StoreAnswer['kind'];
 
 // a newer app saved play that this one can't read
 export type Claimed = Answer | 'newer';
-
-export interface StoreWriter {
-  readonly isBound: boolean;
-  readonly playFormat: number;
-  readonly claim: () => Promise<Claimed>;
-  readonly waitForClaim: () => Promise<void>;
-  readonly isCurrent: () => boolean;
-  readonly isNamed: (meta: Meta) => boolean;
-  readonly owns: (accountID: string) => boolean;
-}
-
-export type Commit = <Input>(
-  input: Input,
-  pickScope: (copy: Input) => PlayScope,
-  decide: (draft: Draft, rows: PlayRows, copy: Input) => Answer,
-) => Promise<StoreAnswer>;
 
 export interface Run {
   network: Promise<void>;

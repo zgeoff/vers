@@ -8,13 +8,14 @@ test('it keeps the base and affix lines in order without their definitions', () 
       base: 'blade',
       class: 'sword',
       rarity: 'magic',
+      slots: 2,
       baseLines: [
         { stat: 'fight/damage', amount: 2000 },
         { stat: 'fight/life', amount: -100 },
       ],
       affixes: [
-        { affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } },
-        { affix: 'keen', roll: 0, line: { stat: 'fight/damage', amount: 500 } },
+        { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/life', amount: 8730 } },
+        { affix: 'keen', group: 'damage', roll: 0, line: { stat: 'fight/damage', amount: 500 } },
       ],
       madeFrom: ['0'],
     }),
@@ -32,8 +33,11 @@ test('it reads different amounts and stats for the same names and roll across a 
     base: 'blade',
     class: 'sword',
     rarity: 'magic',
+    slots: 2,
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
-    affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+    affixes: [
+      { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/life', amount: 8730 } },
+    ],
     madeFrom: [],
   } as const;
 
@@ -41,7 +45,9 @@ test('it reads different amounts and stats for the same names and roll across a 
     ...original,
     id: '2',
     baseLines: [{ stat: 'fight/life', amount: 4000 }],
-    affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/damage', amount: 873 } }],
+    affixes: [
+      { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/damage', amount: 873 } },
+    ],
   } as const;
 
   expect([later, original].map((item) => readItemLines(item))).toStrictEqual([
@@ -65,8 +71,9 @@ test('it returns a snapshot even when the source lines change', () => {
     base: 'blade',
     class: 'sword',
     rarity: 'magic',
+    slots: 2,
     baseLines: [base],
-    affixes: [{ affix: 'sturdy', roll: 999, line }],
+    affixes: [{ affix: 'sturdy', group: 'life', roll: 999, line }],
     madeFrom: [],
   });
 
@@ -86,6 +93,7 @@ test('it returns no lines for an item with no base stats or affixes', () => {
       base: 'blade',
       class: 'sword',
       rarity: 'magic',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],

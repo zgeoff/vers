@@ -1,24 +1,23 @@
 import type {
   Answer,
   AvatarRow,
-  Commit,
   Draft,
   PlayPoint,
   PlayRows,
   PlayStore,
   SavedAccount,
   SavedClose,
-  StoreWriter,
 } from '../types';
 import { buildPlaceSelection } from './build-place-selection';
 import { ACCOUNTS } from './constants';
 import { countUndelivered } from './count-undelivered';
 import { findAccount } from './find-account';
 import { findAvatar } from './find-avatar';
+import { formatRowKey } from './format-row-key';
 import { keepClose } from './keep-close';
 import { matches } from './matches';
 import { pickPlace } from './pick-place';
-import type { Mark } from './types';
+import type { Commit, Mark, StoreWriter } from './types';
 import { updateClose } from './update-close';
 import { updateSummary } from './update-summary';
 import { writeAccount } from './write-account';
@@ -283,7 +282,7 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
         () => ({ avatarID: id }),
         (draft, _saved, copies) => {
           for (const fact of copies) {
-            draft.puts.push({ table: 'fact', id: [id, fact.id], value: fact });
+            draft.puts.push({ table: 'fact', id: [id, formatRowKey(fact)], value: fact });
           }
 
           return {};

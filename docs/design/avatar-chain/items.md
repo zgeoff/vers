@@ -58,11 +58,13 @@ interface Item {
   baseLines: ReadonlyArray<StatLine>;
   class: ItemClass; // copied from the base, so a report can carry it with no content
   rarity: Name; // as it dropped. A craft never changes it
+  slots: number; // copied from the base, so an item still crafts after its base is retired
   affixes: ReadonlyArray<Affix>; // one for each filled slot, in the order that they were rolled or added
   madeFrom: ReadonlyArray<ItemID>;
 }
 interface Affix {
   affix: Name;
+  group: Name; // copied from the content, so a retired affix still blocks its group
   roll: number; // 0 to 999 in the range at the time of the roll
   line: StatLine;
 }
@@ -251,9 +253,9 @@ revision to check which recipe produced the result.
 
 - It doesn't fit when the item's class isn't in `fits`, every slot is full, or the item has an affix
   from the group of each affix that the craft lists.
-- For `add`, copy the base, class, rarity and base lines. Copy all existing affixes in order,
-  including their names, rolls and lines. Choose from the listed affixes using the drop's selection
-  rules. Use live content to resolve only the new affix, then append it.
+- For `add`, copy the base, class, rarity, slots and base lines. Copy all existing affixes in order,
+  including their names, groups, rolls and lines. Choose from the listed affixes using the drop's
+  selection rules. Use live content to resolve only the new affix, then append it.
 - Derive the craft key, roll and new item ID from [the burnt item](./formats.md#the-keys). Retrying
   with the same item, craft and revision gives the same result under any batch key.
 - The page can show the recipe, the chances and the range before the player says yes. The result

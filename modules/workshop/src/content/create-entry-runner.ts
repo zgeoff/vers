@@ -41,7 +41,12 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
 
   const opening = {
     kind: 'open-stage',
-    body: { run: { kind: 'start', nodeID, activityID: run.activity }, marks },
+    body: {
+      run: { kind: 'start', nodeID, activityID: run.activity },
+      marks,
+      weapon: null,
+      'body-armour': null,
+    },
   };
 
   const maximumMs = content.activities.find((entry) => entry.id === run.activity)?.maximumMs ?? 0;
@@ -67,7 +72,10 @@ export function createEntryRunner(rules: Rules, content: ContentDocument, run: R
       stage: null,
 
       // a cleared node is within reach, however far out it is
-      records: { read: () => ({ shape: core.shape, starts: 0, isCleared: true }) },
+      records: {
+        read: (key) =>
+          key.kind === 'node' ? { shape: core.shape, starts: 0, isCleared: true } : undefined,
+      },
       facts: { read: () => fact },
     };
 

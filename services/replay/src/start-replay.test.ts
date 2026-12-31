@@ -46,6 +46,7 @@ async function setupTest() {
   const fight: Fight = {
     settled: {
       entryID: null,
+      openEntryID: null,
       avatarID: 'ada',
       mapSeed: 1,
       core: null,
@@ -69,13 +70,20 @@ async function setupTest() {
       deviceAtMs: 1,
       steps: [],
       nodes: [],
+      gear: [],
       content: {},
     },
     stageKey: null,
     rulesFile: { hash, source: '' },
   };
 
-  const proved: SentProof = { kind: 'proved', state: fight.settled, figures: [], drops: [] };
+  const proved: SentProof = {
+    kind: 'proved',
+    state: fight.settled,
+    figures: [],
+    drops: [],
+    worn: [],
+  };
 
   const differs: SentProof = {
     kind: 'differs',

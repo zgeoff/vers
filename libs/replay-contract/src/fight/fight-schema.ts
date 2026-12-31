@@ -4,6 +4,7 @@ import {
   hashSchema,
   revealedNodeSchema,
   stepSchema,
+  wearFactSchema,
 } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ const playedEntrySchema = entrySchema.extend({
   playedMs: stageTimeSchema,
   steps: toListSchema(z.array(playedStepSchema).max(1000)),
   nodes: toListSchema(z.array(revealedNodeSchema)),
+  gear: toListSchema(z.array(wearFactSchema)),
   content: contentSchema,
 });
 

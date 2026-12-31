@@ -6,11 +6,11 @@ import type { Count, Mark } from '@vers/ledger-contract';
 import type {
   AvatarCore,
   ContentDocument,
+  Fact,
   FactKey,
   OpenStageBody,
   RecordKey,
   RefusalReason,
-  RevealedNode,
   RuleAnswer,
   RuleContext,
   Sources,
@@ -91,7 +91,7 @@ export interface SharedChain {
   readonly name: string;
   readonly version: number;
   readonly content: ContentDocument;
-  readonly facts: ReadonlyArray<RevealedNode>;
+  readonly facts: ReadonlyArray<Fact>;
   readonly mapSeed: number;
   readonly avatarID: string;
   readonly from: Stated;

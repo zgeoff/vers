@@ -7,5 +7,6 @@ export { pickWeighted } from './pick-weighted';
 export { buildFightRoll } from './rolls/build-fight-roll';
 export { createRNG } from './create-rng';
 export { buildEncounterStream } from './build-encounter-stream';
+export { buildCraftRoll } from './rolls/build-craft-roll';
 export { buildDropRoll } from './rolls/build-drop-roll';
 export { buildFightSeed } from './rolls/build-fight-seed';

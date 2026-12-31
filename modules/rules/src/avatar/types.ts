@@ -2,8 +2,9 @@ import type { Json } from '@vers/canonical-json';
 import type { Entry } from '@vers/chain';
 import type { Build, StageCondition, StageInput, StageOutcome, StageTally } from '@vers/fight';
 import type { ItemContent } from '@vers/item';
-import type { CountedContent, Mark, Name } from '@vers/ledger-contract';
+import type { CountedContent, ItemClass, ItemID, Mark, Name } from '@vers/ledger-contract';
 import type { Figure } from '@vers/report';
+import type { StatLine, StatName } from '@vers/stats';
 
 export interface AvatarCore {
   readonly shape: number;
@@ -19,6 +20,14 @@ export interface OpenStage {
   readonly place: StagePlace;
   readonly input: StageInput;
   readonly marks: ReadonlyArray<Mark>;
+
+  // what the avatar wore at the start, in slot order, for the report of this stage
+  readonly worn: ReadonlyArray<WornItem>;
+}
+
+export interface WornItem {
+  readonly itemID: ItemID;
+  readonly class: ItemClass;
 }
 
 export interface StagePlace {
@@ -28,9 +37,31 @@ export interface StagePlace {
   readonly stageNumber: number;
 }
 
-export interface RecordKey {
+export type RecordKey = BuildKey | NodeKey;
+
+export interface NodeKey {
   readonly kind: 'node';
   readonly id: string;
+}
+
+export interface BuildKey {
+  readonly kind: 'build';
+  readonly id: 'build';
+}
+
+export type Slot = 'body-armour' | 'weapon';
+
+export interface BuildRecord extends Readonly<Record<Slot, ItemID | null>> {
+  readonly shape: number;
+
+  // null until the first choice
+  readonly skillID: string | null;
+}
+
+// what a build adds to the avatar's level, with a slot at null while it is empty
+export interface BuildChoices {
+  readonly lines: Readonly<Record<Slot, ReadonlyArray<StatLine> | null>>;
+  readonly skillID: string | null;
 }
 
 export interface NodeRecord {
@@ -52,20 +83,46 @@ export interface EntryRule<Tap, Body extends Tap> {
 export interface Entries {
   readonly 'open-stage': EntryRule<OpenStageTap, OpenStageBody>;
   readonly 'close-stage': EntryRule<CloseStageBody, CloseStageBody>;
+  readonly wear: EntryRule<WearBody, WearBody>;
+  readonly 'choose-skill': EntryRule<ChooseSkillBody, ChooseSkillBody>;
 }
 
-export interface FactKey {
+export type FactKey = RevealedNodeKey | WearKey;
+
+export type Fact = RevealedNode | WearFact;
+
+export interface RevealedNodeKey {
   readonly kind: 'revealed-node';
   readonly id: string;
 }
 
-export interface RevealedNode extends FactKey {
+export interface RevealedNode extends RevealedNodeKey {
   readonly seed: string;
   readonly contentsRoll: number;
 }
 
+export interface WearKey {
+  readonly kind: 'wear';
+  readonly id: ItemID;
+}
+
+export interface WearFact extends WearKey {
+  readonly class: ItemClass;
+
+  // the item's own lines, so a content change never alters a fight that waits for its proof
+  readonly lines: ReadonlyArray<Readonly<{ stat: StatName; amount: number }>>;
+  readonly rightID: string;
+}
+
+// a fact from outside, where a stat can be any version's
+export type SentFact = RevealedNode | SentWearFact;
+
+export interface SentWearFact extends Omit<WearFact, 'lines'> {
+  readonly lines: ReadonlyArray<Readonly<{ stat: string; amount: number }>>;
+}
+
 export interface FactReader {
-  readonly read: (key: FactKey) => RevealedNode | undefined;
+  readonly read: (key: FactKey) => Fact | undefined;
 }
 
 export interface RecordReader {
@@ -111,7 +168,16 @@ export type RefusalReason =
   | 'stage-version-differs'
   | 'stage-not-over';
 
-export interface OpenStageTap {
+export interface WearBody {
+  readonly slot: Slot;
+  readonly itemID: ItemID | null;
+}
+
+export interface ChooseSkillBody {
+  readonly skillID: string;
+}
+
+export interface OpenStageTap extends Readonly<Record<Slot, ItemID | null>> {
   readonly run: { readonly kind: 'start'; readonly activityID: string; readonly nodeID: string };
   readonly marks: ReadonlyArray<Mark>;
 }
@@ -191,8 +257,27 @@ export interface ContentDocument {
   };
   readonly activities: ReadonlyArray<ActivityPolicy>;
   readonly items: ItemContent;
+  readonly gear: GearContent;
   readonly counted: ReadonlyArray<CountedContent>;
   readonly drops: ReadonlyArray<EnemyDrops>;
+}
+
+export interface GearContent {
+  // where each class of item goes
+  readonly slots: ReadonlyArray<{ readonly class: ItemClass; readonly slot: Slot }>;
+
+  // what an avatar hits with while its weapon slot is empty
+  readonly startingWeapon: ReadonlyArray<StatLine>;
+
+  // the first is the skill of an avatar that never chose
+  readonly skills: readonly [SkillContent, ...Array<SkillContent>];
+}
+
+export interface SkillContent {
+  readonly id: string;
+  readonly title: string;
+  readonly damageMilli: number;
+  readonly attackMs: number;
 }
 
 export interface EncounterPool {

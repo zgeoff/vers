@@ -106,7 +106,8 @@ function isPlayReport(value: unknown): value is PlayReport {
     Number.isSafeInteger(value.playedAtMs) &&
     'worn' in value &&
     Array.isArray(value.worn) &&
-    value.worn.length === 0 &&
+    value.worn.length <= 2 &&
+    value.worn.every(isWorn) &&
     'figures' in value &&
     Array.isArray(value.figures) &&
     value.figures.length > 0 &&
@@ -115,6 +116,19 @@ function isPlayReport(value: unknown): value is PlayReport {
     value.figures.every(
       (figure, index, figures) => (figure.name === 'play/xp') === (index === figures.length - 1),
     )
+  );
+}
+
+function isWorn(value: unknown) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'itemID' in value &&
+    typeof value.itemID === 'string' &&
+    'class' in value &&
+    typeof value.class === 'string' &&
+    'lentBy' in value &&
+    value.lentBy === null
   );
 }
 

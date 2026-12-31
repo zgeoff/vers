@@ -93,6 +93,7 @@ async function checkTakeover(running: Running) {
     afterID: null,
     links: [],
     plan: null,
+    rights: [],
   };
 
   const stranger = await accounts.createAccount('sage');

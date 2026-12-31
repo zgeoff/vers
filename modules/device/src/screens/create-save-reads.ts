@@ -3,6 +3,7 @@ import { buildShownAvatar } from './build-shown-avatar';
 import { buildShownContent } from './build-shown-content';
 import { buildShownNodes } from './build-shown-nodes';
 import { readOwned } from './read-owned';
+import { readSavedGear } from './read-saved-gear';
 import { readSavedRules } from './read-saved-rules';
 import type { ListedAvatar, PageCalls } from './types';
 
@@ -36,8 +37,9 @@ export function createSaveReads(ports: SavePorts): SaveReads {
       }
 
       const saved = await readSavedRules(ports, avatar);
+      const gear = await readSavedGear(ports.store, input.avatarID);
 
-      return buildShownAvatar(avatar, saved);
+      return buildShownAvatar(avatar, gear, saved);
     },
     readContent: async (input) => {
       const avatar = await readOwned(ports, input.avatarID);

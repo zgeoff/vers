@@ -1,7 +1,8 @@
 import { stringifyCanonical } from '@vers/canonical-json';
 import type { createLedger } from '@vers/ledger';
+import { parseRecordKey } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
-import { readNodeID } from '../delivery/read-records';
+import invariant from 'tiny-invariant';
 import { checkReportFigures } from '../reports/check-report-figures';
 import type { createPlayReports } from '../reports/create-play-reports';
 import { play } from '../storage/play';
@@ -83,21 +84,18 @@ export function createSettlement(parts: Parts) {
           );
         },
         settle(state, paidXP) {
+          const endedID = avatar.settled_open_entry_id;
           let bytes = next.bytes;
 
-          if (avatar.settled_entry_id !== null) {
+          // a choice during a stage leaves the steps for the close that they prove
+          if (endedID !== null && endedID !== state.openEntryID) {
             for (const step of tx.all(
-              play
-                .selectFrom('play_steps')
-                .select('bytes')
-                .where('open_entry_id', '=', avatar.settled_entry_id),
+              play.selectFrom('play_steps').select('bytes').where('open_entry_id', '=', endedID),
             )) {
               bytes += step.bytes;
             }
 
-            tx.all(
-              play.deleteFrom('play_steps').where('open_entry_id', '=', avatar.settled_entry_id),
-            );
+            tx.all(play.deleteFrom('play_steps').where('open_entry_id', '=', endedID));
           }
 
           tx.all(
@@ -117,6 +115,7 @@ export function createSettlement(parts: Parts) {
           tx.all(
             update.set({
               settled_entry_id: next.id,
+              settled_open_entry_id: state.openEntryID,
               settled_core_json: stringifyCanonical(state.core),
               xp: state.xp,
               level: state.level,
@@ -130,11 +129,15 @@ export function createSettlement(parts: Parts) {
               continue;
             }
 
+            const key = parseRecordKey(record.key);
+
+            invariant(key, 'Invalid record key');
+
             tx.all(
               play.insertInto('play_records').values({
                 avatar_id: id,
-                kind: 'node',
-                id: readNodeID(record.key),
+                kind: key.kind,
+                id: key.id,
                 value_json: stringifyCanonical(record.value),
               }),
             );
@@ -153,6 +156,7 @@ export function createSettlement(parts: Parts) {
             {
               entry: input.entry,
               figures: input.figures,
+              worn: input.worn,
               account: { economy: input.economy },
               core: { xp: input.xp },
               landedAtMs: next.landed_at_ms,

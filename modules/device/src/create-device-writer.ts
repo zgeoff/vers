@@ -200,6 +200,7 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
         afterID: avatar.sent.lastStoredID,
         links,
         plan: plan && plan.number > avatar.sent.planNumber ? plan : null,
+        rights: [],
       });
 
       const reply = await deliver(request);

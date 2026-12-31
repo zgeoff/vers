@@ -17,6 +17,8 @@ const differenceSchema = z.strictObject({
   sent: jsonSchema,
 });
 
+const wornSchema = z.strictObject({ itemID: nameSchema, class: nameSchema });
+
 const provedSchema = z.strictObject({
   kind: z.literal('proved'),
   state: stateSchema,
@@ -24,6 +26,9 @@ const provedSchema = z.strictObject({
 
   // the caller checks each stat, because a lib can't read the game's list of them
   drops: buildDropsSchema(nameSchema),
+
+  // what the avatar wore when it opened the stage that this entry closes
+  worn: toListSchema(z.array(wornSchema).max(2)),
 });
 
 const differsSchema = z.strictObject({

@@ -158,7 +158,12 @@ export async function runJourney(journey: Journey) {
 
     const draft = rules.completeDraft(context, core, {
       kind: 'open-stage',
-      body: { run: { kind: 'start', activityID, nodeID }, marks: [] },
+      body: {
+        run: { kind: 'start', activityID, nodeID },
+        marks: [],
+        weapon: null,
+        'body-armour': null,
+      },
     });
 
     const start: RuleAnswer = rules.applyEntry(context, core, draft);
@@ -222,7 +227,7 @@ export async function runJourney(journey: Journey) {
       { kind: 'entry', entry: close },
     ];
 
-    const delivery = { avatarID, historyID, deviceID, afterID, links, plan: null };
+    const delivery = { avatarID, historyID, deviceID, afterID, links, plan: null, rights: [] };
     const interrupt = mode === 'restart' && attempt === 0;
 
     if (journey.duringFight && attempt === 0) {

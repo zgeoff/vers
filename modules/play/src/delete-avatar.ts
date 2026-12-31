@@ -50,6 +50,7 @@ export function deleteAvatar(tx: Tx, player: Player, input: Input, ports: Ports)
       .where('id', '=', avatarID),
   );
 
+  tx.all(play.deleteFrom('play_rights').where('avatar_id', '=', avatarID));
   ports.endAvatar(avatarID);
 
   return { kind: 'deleted' };

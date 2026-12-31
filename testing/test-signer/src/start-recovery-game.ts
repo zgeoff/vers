@@ -81,6 +81,7 @@ export async function startRecoveryGame(
     id: 'drop',
     class: 'weapon',
     rarity: 'common',
+    slots: 2,
     base: 'old',
     baseLines: [{ stat: 'bleeding/chance' as const, amount: 10 }],
     affixes: [],

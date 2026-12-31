@@ -1839,12 +1839,22 @@
                                               "minLength": 1,
                                               "pattern": "^[^\\uD800-\\uDFFF]+$"
                                             },
+                                            "slots": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 10
+                                            },
                                             "affixes": {
                                               "type": "array",
                                               "items": {
                                                 "type": "object",
                                                 "properties": {
                                                   "affix": {
+                                                    "type": "string",
+                                                    "minLength": 1,
+                                                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                                  },
+                                                  "group": {
                                                     "type": "string",
                                                     "minLength": 1,
                                                     "pattern": "^[^\\uD800-\\uDFFF]+$"
@@ -1872,7 +1882,7 @@
                                                     "additionalProperties": false
                                                   }
                                                 },
-                                                "required": ["affix", "roll", "line"],
+                                                "required": ["affix", "group", "roll", "line"],
                                                 "additionalProperties": false
                                               }
                                             },
@@ -1891,6 +1901,7 @@
                                             "baseLines",
                                             "class",
                                             "rarity",
+                                            "slots",
                                             "affixes",
                                             "madeFrom"
                                           ],
@@ -2100,12 +2111,22 @@
                                             "minLength": 1,
                                             "pattern": "^[^\\uD800-\\uDFFF]+$"
                                           },
+                                          "slots": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 10
+                                          },
                                           "affixes": {
                                             "type": "array",
                                             "items": {
                                               "type": "object",
                                               "properties": {
                                                 "affix": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                                },
+                                                "group": {
                                                   "type": "string",
                                                   "minLength": 1,
                                                   "pattern": "^[^\\uD800-\\uDFFF]+$"
@@ -2133,7 +2154,7 @@
                                                   "additionalProperties": false
                                                 }
                                               },
-                                              "required": ["affix", "roll", "line"],
+                                              "required": ["affix", "group", "roll", "line"],
                                               "additionalProperties": false
                                             }
                                           },
@@ -2152,6 +2173,7 @@
                                           "baseLines",
                                           "class",
                                           "rarity",
+                                          "slots",
                                           "affixes",
                                           "madeFrom"
                                         ],
@@ -2208,12 +2230,22 @@
                                             "minLength": 1,
                                             "pattern": "^[^\\uD800-\\uDFFF]+$"
                                           },
+                                          "slots": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 10
+                                          },
                                           "affixes": {
                                             "type": "array",
                                             "items": {
                                               "type": "object",
                                               "properties": {
                                                 "affix": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                                },
+                                                "group": {
                                                   "type": "string",
                                                   "minLength": 1,
                                                   "pattern": "^[^\\uD800-\\uDFFF]+$"
@@ -2241,7 +2273,7 @@
                                                   "additionalProperties": false
                                                 }
                                               },
-                                              "required": ["affix", "roll", "line"],
+                                              "required": ["affix", "group", "roll", "line"],
                                               "additionalProperties": false
                                             }
                                           },
@@ -2260,6 +2292,7 @@
                                           "baseLines",
                                           "class",
                                           "rarity",
+                                          "slots",
                                           "affixes",
                                           "madeFrom"
                                         ],

@@ -57,9 +57,10 @@ export type MintBatch = ReadonlyDeep<z.output<ReturnType<typeof buildMintBatchSc
 export type Mint = MintBatch['moves'][number];
 
 export interface LedgerPorts {
+  // untilMs is null for an item that stays in use until its owner takes it off
   readonly readInUse: (
     itemIDs: ReadonlyArray<ItemID>,
-  ) => ReadonlyArray<{ readonly itemID: ItemID; readonly untilMs: number }>;
+  ) => ReadonlyArray<{ readonly itemID: ItemID; readonly untilMs: number | null }>;
   readonly readCraftKey: (avatarID: AvatarID, itemID: ItemID) => Promise<KeyAnswer>;
   readonly createGrantID: () => string;
   readonly readCounted: (name: Name) => CountedContent | null;

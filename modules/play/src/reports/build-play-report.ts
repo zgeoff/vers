@@ -8,6 +8,7 @@ interface Settlement {
   readonly previous: Pick<Report, 'number' | 'playedAtMs'> | null;
   readonly landedAtMs: number;
   readonly figures: Report['figures'];
+  readonly worn: Report['worn'];
   readonly account: Pick<Account, 'economy'>;
   readonly core: Pick<SettledState, 'xp'>;
 }
@@ -42,6 +43,6 @@ export function buildPlayReport(input: Settlement): Report {
       ...input.figures,
       { name: 'play/xp', subject: input.account.economy, amount: input.core.xp },
     ],
-    worn: [],
+    worn: input.worn,
   };
 }

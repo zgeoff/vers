@@ -19,6 +19,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -64,6 +65,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -101,6 +103,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -134,6 +137,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -163,6 +167,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -182,6 +187,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -198,6 +204,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -224,6 +231,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -273,6 +281,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -293,6 +302,33 @@ export function registerGear(suite: Checks) {
     ).toStrictEqual({ kind: 'in-use', untilMs: 150 });
   });
 
+  test('#decideBatch returns no deadline for an item in use until its owner takes it off', () => {
+    const sword = {
+      id: 'sword',
+      base: 'steel',
+      class: 'weapon',
+      rarity: 'common',
+      slots: 2,
+      baseLines: [],
+      affixes: [],
+      madeFrom: [],
+    };
+
+    const initial = buildMockState({ items: [{ item: sword, owner: 'ada' }] });
+    const goods = { items: ['sword'], counts: [] };
+    const burn = { kind: 'burn', from: { kind: 'avatar', avatarID: 'ada' }, goods };
+    const submit = setupTest();
+
+    const result = submit({ nowMs: 100, expiresAtMs: 101, start: initial }, [burn], {
+      inUse: [
+        { itemID: 'sword', untilMs: null },
+        { itemID: 'sword', untilMs: 150 },
+      ],
+    });
+
+    expect(result).toStrictEqual({ state: initial, answer: { kind: 'in-use', untilMs: null } });
+  });
+
   test('#collectGear keeps SQLite text order across Unicode page boundaries', () => {
     const ids = [
       ...Array.from({ length: 499 }, (_, index) => String(index)),
@@ -306,6 +342,7 @@ export function registerGear(suite: Checks) {
         base: 'steel',
         class: 'weapon',
         rarity: 'common',
+        slots: 2,
         baseLines: [],
         affixes: [],
         madeFrom: [],
@@ -334,6 +371,7 @@ export function registerGear(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],

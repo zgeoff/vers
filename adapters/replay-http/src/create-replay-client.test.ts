@@ -46,6 +46,7 @@ async function setupTest() {
   const fight: FightToReplay = {
     settled: {
       entryID: null,
+      openEntryID: null,
       avatarID: 'ada',
       mapSeed: 1,
       core: null,
@@ -69,8 +70,22 @@ async function setupTest() {
       deviceAtMs: 1,
       steps: [],
       nodes: [],
+      gear: [
+        {
+          kind: 'wear',
+          id: 'sword',
+          class: 'weapon',
+          lines: [{ stat: 'fight/damage', amount: 2000 }],
+          rightID: 'right',
+        },
+      ],
       content: {
         contentVersion: 'one',
+        gear: {
+          slots: [{ class: 'weapon', slot: 'weapon' }],
+          startingWeapon: [],
+          skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
+        },
         encounter: {
           contentVersion: 'one',
           archetypes: [],
@@ -93,7 +108,13 @@ async function setupTest() {
     rulesFile: { hash, source: 'export {}' },
   };
 
-  const proved = { kind: 'proved' as const, state: fight.settled, figures: [], drops: [] };
+  const proved = {
+    kind: 'proved' as const,
+    state: fight.settled,
+    figures: [],
+    drops: [],
+    worn: [{ itemID: 'sword', class: 'weapon' }],
+  };
 
   return { bodies, client, fight, proved, replies, server, timeouts };
 }
@@ -116,6 +137,7 @@ test('it returns a proof whose item has a stat of the game', async () => {
     baseLines: [{ stat: 'bleeding/chance' as const, amount: 200 }],
     class: 'weapon',
     rarity: 'common',
+    slots: 2,
     affixes: [],
     madeFrom: [],
   };
@@ -142,6 +164,7 @@ test('it answers unknown when an item has a stat that the game does not know', a
     baseLines: [{ stat: 'unknown/stat', amount: 200 }],
     class: 'weapon',
     rarity: 'common',
+    slots: 2,
     affixes: [],
     madeFrom: [],
   };

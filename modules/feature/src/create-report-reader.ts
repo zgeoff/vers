@@ -43,13 +43,19 @@ const figureSchema = z.strictObject({
   amount: z.int().nonnegative(),
 });
 
+const wornSchema = z.strictObject({
+  itemID: z.string().min(1),
+  class: z.string().min(1),
+  lentBy: z.null(),
+});
+
 const reportSchema = z
   .strictObject({
     stream: z.literal('play'),
     avatarID: z.string().min(1),
     number: z.int().positive(),
     playedAtMs: z.int().nonnegative(),
-    worn: z.tuple([]),
+    worn: z.array(wornSchema).max(2),
     figures: z.array(figureSchema).min(1).max(200),
   })
   .refine(

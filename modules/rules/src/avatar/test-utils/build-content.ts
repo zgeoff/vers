@@ -56,6 +56,14 @@ export function buildContent(): ContentDocument {
       ],
       crafts: [],
     },
+    gear: {
+      slots: [
+        { class: 'sword', slot: 'weapon' },
+        { class: 'vest', slot: 'body-armour' },
+      ],
+      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
+      skills: [{ id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 }],
+    },
     counted: [{ name: 'wolf-claw', title: 'Claw', trades: true, most: 1_000_000 }],
     drops: [
       {

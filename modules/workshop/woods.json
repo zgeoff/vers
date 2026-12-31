@@ -5,13 +5,19 @@
       "id": "map-fight",
       "startCostMs": 5000,
       "maximumMs": 1800000,
-      "encounter": { "kind": "waves" }
+      "encounter": {
+        "kind": "waves"
+      }
     },
     {
       "id": "map-holdout",
       "startCostMs": 5000,
       "maximumMs": 60000,
-      "encounter": { "kind": "arrivals", "everyMs": 4000, "lastsMs": 60000 }
+      "encounter": {
+        "kind": "arrivals",
+        "everyMs": 4000,
+        "lastsMs": 60000
+      }
     }
   ],
   "encounter": {
@@ -54,9 +60,27 @@
   },
   "items": {
     "rarities": [
-      { "name": "common", "title": "Common", "weight": 70, "least": 0, "most": 0 },
-      { "name": "magic", "title": "Magic", "weight": 25, "least": 1, "most": 2 },
-      { "name": "rare", "title": "Rare", "weight": 5, "least": 2, "most": 2 }
+      {
+        "name": "common",
+        "title": "Common",
+        "weight": 70,
+        "least": 0,
+        "most": 0
+      },
+      {
+        "name": "magic",
+        "title": "Magic",
+        "weight": 25,
+        "least": 1,
+        "most": 2
+      },
+      {
+        "name": "rare",
+        "title": "Rare",
+        "weight": 5,
+        "least": 2,
+        "most": 2
+      }
     ],
     "bases": [
       {
@@ -120,6 +144,38 @@
       }
     ],
     "crafts": []
+  },
+  "gear": {
+    "slots": [
+      {
+        "class": "sword",
+        "slot": "weapon"
+      },
+      {
+        "class": "body-armour",
+        "slot": "body-armour"
+      }
+    ],
+    "startingWeapon": [
+      {
+        "stat": "fight/damage",
+        "amount": 1000
+      }
+    ],
+    "skills": [
+      {
+        "id": "weapon",
+        "title": "Swing",
+        "damageMilli": 14000,
+        "attackMs": 1250
+      },
+      {
+        "id": "heavy-swing",
+        "title": "Heavy swing",
+        "damageMilli": 30000,
+        "attackMs": 2500
+      }
+    ]
   },
   "counted": [
     {

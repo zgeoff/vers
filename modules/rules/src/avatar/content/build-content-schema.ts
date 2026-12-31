@@ -1,7 +1,7 @@
 import { MAX_ENTRY_BYTES } from '@vers/chain';
 import type { StatName } from '@vers/stats';
 import { z } from 'zod/mini';
-import { MAX_XP } from '../constants';
+import { MAX_XP, SLOTS } from '../constants';
 import { buildEnemy } from '../map/build-enemy';
 import { countArrivals } from '../map/count-arrivals';
 import type { ContentDocument } from '../types';
@@ -20,9 +20,12 @@ export function buildContentSchema(
     readonly faucets?: ReadonlyArray<string>;
   } = {},
 ) {
-  const name = z.string().check(z.regex(/^[A-Za-z0-9_/-]+$/u));
+  // the ID of an item holds the name of its base, and the game takes IDs of 512 characters at most
+  const name = z.string().check(z.regex(/^[A-Za-z0-9_/-]{1,100}$/u));
   const id = z.string().check(z.regex(/^[A-Za-z0-9_-]+$/u));
-  const title = z.string().check(z.minLength(1));
+
+  // canonical JSON has no form for half of a character
+  const title = z.string().check(z.regex(/^[^\uD800-\uDFFF]+$/u));
   const count = buildRange(1, amount);
   const line = { name, chance: buildRange(1, 1_000_000), needs: z.nullable(name) };
 
@@ -39,12 +42,14 @@ export function buildContentSchema(
   const poolEntry = z.strictObject({ archetypeID: id, weight: buildRange(1, MAX_WEIGHT) });
   const pool = z.strictObject({ id, entries: z.tuple([poolEntry], poolEntry) });
 
-  const skill = z.strictObject({
+  const skillShape = {
     id: id.check(z.refine((value) => value !== 'none')),
     damageMilli: buildRange(0, amount),
     attackMs: buildRange(25, 7_200_000),
-  });
+  };
 
+  const skill = z.strictObject(skillShape);
+  const titledSkill = z.strictObject({ ...skillShape, title });
   const fits = z.array(name).check(z.minLength(1), z.refine(isUnique));
 
   const stat = z.custom<StatName>(
@@ -81,7 +86,17 @@ export function buildContentSchema(
     }),
   });
 
-  const base = z.strictObject({ name, title, class: name, slots: buildRange(0, 10), lines });
+  // the opening entry holds the lines of the weapon and the armour twice, in 8 KiB with its marks
+  const gearLines = lines.check(z.maxLength(10));
+
+  const base = z.strictObject({
+    name,
+    title,
+    class: name,
+    slots: buildRange(0, 10),
+    lines: gearLines,
+  });
+
   const weight = buildRange(1, MAX_WEIGHT);
   const affixCount = buildRange(0, 10);
   const rarity = z.strictObject({ name, title, weight, least: affixCount, most: affixCount });
@@ -126,6 +141,7 @@ export function buildContentSchema(
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
   const drop = z.strictObject({ enemy: id, gives: z.array(gives) });
+  const slotRule = z.strictObject({ class: name, slot: z.enum(SLOTS) });
 
   return z
     .strictObject({
@@ -138,6 +154,11 @@ export function buildContentSchema(
         affixes: z.array(affix),
         crafts: z.array(craft),
       }),
+      gear: z.strictObject({
+        slots: z.array(slotRule),
+        startingWeapon: gearLines,
+        skills: z.tuple([titledSkill], titledSkill),
+      }),
       counted: z.array(thing),
       drops: z.array(drop),
     })
@@ -146,6 +167,7 @@ export function buildContentSchema(
         (content: ContentDocument) =>
           isEncounterValid(content) &&
           areItemsValid(content, solo) &&
+          isGearValid(content) &&
           areDropsValid(content) &&
           matchesHistory(
             content,
@@ -258,7 +280,8 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
   const rarities = items.rarities;
   const crafts = items.crafts;
 
-  const classes = new Set(bases.map((base) => base.class));
+  // a class may outlive its last base, because players keep the items
+  const classes = new Set(content.gear.slots.map((rule) => rule.class));
 
   const known = (value: string) => classes.has(value);
 
@@ -284,6 +307,18 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
         craft.fits.every((value) => known(value)) &&
         craft.change.affixes.every((name) => affixes.some((affix) => affix.name === name)),
     )
+  );
+}
+
+function isGearValid(content: ContentDocument) {
+  const gear = content.gear;
+  const classes = gear.slots.map((rule) => rule.class);
+
+  return (
+    isUnique(classes) &&
+    isUnique(gear.skills.map((skill) => skill.id)) &&
+    content.items.bases.every((base) => classes.includes(base.class)) &&
+    areTotalsValid(gear.startingWeapon, 0)
   );
 }
 

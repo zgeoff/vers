@@ -42,7 +42,10 @@ function setupTest() {
     stream: 'play',
     number,
     playedAtMs: 10,
-    worn: [],
+    worn: [
+      { itemID: 'sword', class: 'sword', lentBy: null },
+      { itemID: 'vest', class: 'body-armour', lentBy: null },
+    ],
     figures: [
       { name: 'fight/kills', subject: 'wolf', amount: 2 },
       { name: 'play/xp', subject: 'trade', amount: 0 },

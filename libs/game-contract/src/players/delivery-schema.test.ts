@@ -16,6 +16,7 @@ function setupTest() {
     links: [link],
     afterID: null,
     plan: null,
+    rights: [{ itemID: 'sword', rightID: 'right' }],
   };
 
   return { input, link };
@@ -36,6 +37,17 @@ test('it refuses more than 500 links', () => {
   });
 
   expect(result.error?.issues).toMatchObject([{ code: 'too_big', path: ['links'] }]);
+});
+
+test('it refuses the ID of a right over 64 characters', () => {
+  const ctx = setupTest();
+
+  const result = deliverySchema.safeParse({
+    ...ctx.input,
+    rights: [{ itemID: 'sword', rightID: 'r'.repeat(65) }],
+  });
+
+  expect(result.error?.issues).toMatchObject([{ code: 'too_big', path: ['rights', 0, 'rightID'] }]);
 });
 
 test('it refuses a request over 256 KiB, counted in bytes', () => {

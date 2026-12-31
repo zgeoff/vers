@@ -18,9 +18,16 @@ test.each([
     tipVersion: 2,
     goodForMs: 0,
   },
+  {
+    name: 'a choice during a stage after its days',
+    role: 'other',
+    version: 2,
+    tipVersion: 2,
+    goodForMs: 0,
+  },
 ] as const)('it takes $name', (row) => {
   const entry = { id: 'entry', role: row.role, version: row.version };
-  const isStageOpen = row.role === 'closes';
+  const isStageOpen = row.role !== 'opens';
 
   expect(pickVersionRefusal(entry, { ...row, isOwnFormat: true, isStageOpen })).toBeNull();
 });
@@ -45,6 +52,7 @@ test.each([
   { name: 'a start after its days', role: 'opens', version: 2, isStageOpen: false },
   { name: 'a start over a stage after its days', role: 'opens', version: 2, isStageOpen: true },
   { name: 'a close under another ended version', role: 'closes', version: 3, isStageOpen: true },
+  { name: 'a choice between stages after its days', role: 'other', version: 2, isStageOpen: false },
 ] as const)('it refuses $name as expired', (row) => {
   const entry = { id: 'entry', role: row.role, version: row.version };
 
@@ -56,6 +64,19 @@ test.each([
   });
 
   expect(refusal).toStrictEqual({ kind: 'never', fromID: 'entry', reason: 'version-expired' });
+});
+
+test('it refuses a choice during a stage under a newer version, which the stage could not close behind', () => {
+  const entry = { id: 'entry', role: 'other', version: 3 } as const;
+
+  const refusal = pickVersionRefusal(entry, {
+    isOwnFormat: true,
+    isStageOpen: true,
+    goodForMs: 1,
+    tipVersion: 2,
+  });
+
+  expect(refusal).toStrictEqual({ kind: 'never', fromID: 'entry', reason: 'malformed' });
 });
 
 test('it refuses the end of a stage of another play format', () => {

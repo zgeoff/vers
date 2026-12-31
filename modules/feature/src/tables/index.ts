@@ -1,6 +1,7 @@
 import type { FileShape } from '@vers/sqlite';
 import { createFeatureReports } from './create-feature-reports';
 import { wipeAvatars } from './wipe-avatars';
+import { wipeForGear } from './wipe-for-gear';
 
 export const featuresShape = {
   name: 'features.db',
@@ -19,6 +20,7 @@ export const featuresShape = {
     },
     createFeatureReports,
     wipeAvatars,
+    wipeForGear,
   ],
   onRestore: null,
 } as const satisfies FileShape;

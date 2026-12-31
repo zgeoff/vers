@@ -1,12 +1,13 @@
 import type { Json } from '@vers/canonical-json';
-import { hashFact } from '@vers/chain';
 import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft } from '@vers/rules';
+import { hashReadFact, parseRecordKey } from '@vers/rules/contract';
 import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
 import { stopRepeat } from './play/plan/stop-repeat';
+import { readWorn } from './play/read-worn';
 import type {
   DeviceRefusal,
   LeaveTap,
@@ -164,7 +165,8 @@ export async function playStage(
       }
     } else {
       const frames = fight.advance(elapsed);
-      const stepped = buildSteps(avatar, frames, nowMs);
+      const savedStepID = steps.at(-1)?.id ?? null;
+      const stepped = buildSteps(avatar, savedStepID, frames, nowMs);
 
       if (stepped) {
         current = { ...avatar, play: stepped.play };
@@ -186,7 +188,7 @@ export async function playStage(
         return { kind: 'idle' };
       }
 
-      const lastStepID = current.play.lastLinkID === open.entryID ? null : current.play.lastLinkID;
+      const lastStepID = stepped ? stepped.play.lastLinkID : savedStepID;
 
       const close = await apply(turn, current, {
         version: open.version,
@@ -230,11 +232,14 @@ export async function playStage(
       return refused('update-needed');
     }
 
+    const worn = await readWorn(ports.store, id);
+
     for (const version of versions) {
       const draft = {
         kind: 'open-stage',
         body: {
           run: { ...run },
+          ...worn,
           marks: (avatar.sent.news?.marks ?? []).map((mark) => ({
             name: mark.name,
             grantID: mark.grantID,
@@ -445,14 +450,9 @@ async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promis
     records: {
       read: (key) => {
         const put = puts.find((candidate) => {
-          const stored = candidate.key;
+          const stored = parseRecordKey(candidate.key);
 
-          return (
-            stored !== null &&
-            typeof stored === 'object' &&
-            'id' in stored &&
-            stored['id'] === key.id
-          );
+          return stored?.kind === key.kind && stored.id === key.id;
         });
 
         return put ? (put.value ?? undefined) : records.read(key);
@@ -469,7 +469,7 @@ async function apply(turn: Turn, avatar: SavedAvatar, entry: EntryInput): Promis
       return refused('needs-connection');
     }
 
-    refs.push({ id: `${key.kind}:${key.id}`, hash: hashFact({ ...fact }) });
+    refs.push({ id: `${key.kind}:${key.id}`, hash: hashReadFact(fact) });
   }
 
   const completed = rules.completeDraft(input, core, draft);

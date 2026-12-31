@@ -1,4 +1,4 @@
-import { contentSchema, jsonSchema, revealedNodeSchema, statedSchema } from '@vers/chain-contract';
+import { contentSchema, factSchema, jsonSchema, statedSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 
@@ -9,7 +9,7 @@ const chainInputSchema = z.strictObject({
   name: z.string().min(1),
   version: z.int(),
   content: contentSchema,
-  facts: toListSchema(z.array(revealedNodeSchema)),
+  facts: toListSchema(z.array(factSchema)),
   mapSeed: z.int(),
   avatarID: z.string(),
   from: statedSchema,

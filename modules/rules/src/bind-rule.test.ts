@@ -12,18 +12,30 @@ function setupTest() {
     mapSeed: 0,
     content: buildContent(),
     stage: null,
-    facts: { read: (key) => ({ ...key, seed: '0'.repeat(32), contentsRoll: 0 }) },
-    records: { read: () => ({ shape: 2, isCleared: false, starts: 0 }) },
+    facts: {
+      read: (key) => ({
+        kind: 'revealed-node',
+        id: key.id,
+        seed: '0'.repeat(32),
+        contentsRoll: 0,
+      }),
+    },
+    records: { read: () => {} },
   };
 
   const core = createCore();
 
   const draft = completeDraft(input, core, {
     kind: 'open-stage',
-    body: { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' }, marks: [] },
+    body: {
+      run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
+      marks: [],
+      weapon: null,
+      'body-armour': null,
+    },
   });
 
-  return { input, core, draft, rule: buildEntries()['open-stage'] };
+  return { input, core, draft, rule: buildEntries()['open-stage']() };
 }
 
 test('it stops a rule reading an undeclared fact', () => {

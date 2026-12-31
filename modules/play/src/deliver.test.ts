@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { buildEntry, buildStep } from '@vers/chain';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import invariant from 'tiny-invariant';
 import { createAvatar, listAvatars } from './create-avatar';
 import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
@@ -13,6 +14,7 @@ import { readGoods, readRewards } from './read-rewards';
 import { takeDevice } from './sign-in/take-device';
 import { play } from './storage/play';
 import { gameShape } from './tables';
+import { createGearScenario } from './test-utils/create-gear-scenario';
 
 function setupTest() {
   const shape = gameShape;
@@ -78,6 +80,7 @@ function setupTest() {
         historyID: opened.historyID,
         afterID: null,
         plan: null,
+        rights: [],
       };
     });
 
@@ -96,6 +99,7 @@ function setupTest() {
       goodForMs: 1,
     }),
     admit: () => null,
+    ledger: { readRight: () => null },
   };
 
   const avatarDelivery = (game: ReturnType<typeof openGame>, avatarID: string) => {
@@ -179,6 +183,100 @@ function setupTest() {
     source,
   };
 }
+
+test('it takes a choice between two steps, and the later step follows the earlier one', () => {
+  const ctx = createGearScenario();
+  const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
+  const openEntryID = start.entry.id;
+  const first = ctx.writeStep(openEntryID, openEntryID, 1);
+  const second = ctx.writeStep(openEntryID, first.step.id, 2);
+  const choice = ctx.writeEntry({ kind: 'choose-skill', role: 'other', facts: [] });
+  const outcomes = [ctx.send([start, first, choice]), ctx.send([second])];
+  const stage = ctx.open().openStage;
+
+  expect({ outcomes, entryID: stage?.entryID, steps: stage?.steps }).toStrictEqual({
+    outcomes: [{ kind: 'landed' }, { kind: 'landed' }],
+    entryID: openEntryID,
+    steps: [first.step, second.step],
+  });
+});
+
+test('it refuses a step that follows a choice', () => {
+  const ctx = createGearScenario();
+  const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
+  const choice = ctx.writeEntry({ kind: 'choose-skill', role: 'other', facts: [] });
+  const step = ctx.writeStep(start.entry.id, choice.entry.id, 1);
+
+  expect(ctx.send([start, choice, step])).toStrictEqual({
+    kind: 'never',
+    fromID: step.step.id,
+    reason: 'malformed',
+  });
+});
+
+test('it counts the time since the last play, and not since a choice', () => {
+  const ctx = createGearScenario();
+  const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
+
+  ctx.send([start, ctx.writeStep(start.entry.id, start.entry.id, 1000)]);
+
+  ctx.clock.nowMs += 500;
+
+  ctx.send([ctx.writeEntry({ kind: 'choose-skill', role: 'other', facts: [] })]);
+
+  expect(ctx.open().sinceLastLinkMs).toBe(500);
+});
+
+test('it hands on a stage with a choice as its last link, and the gear for the new history', () => {
+  const ctx = createGearScenario();
+  const right = { itemID: 'sword', rightID: 'right-1' };
+  const prepared = ctx.prepare(right);
+
+  invariant(prepared.kind === 'ready');
+
+  const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
+  const step = ctx.writeStep(start.entry.id, start.entry.id, 1);
+  const wear = ctx.writeWear(prepared.fact);
+
+  ctx.send([start, step, wear]);
+  ctx.signIn('laptop');
+
+  const opened = ctx.open('laptop');
+
+  expect({
+    returned: ctx.giveBack(right, 'laptop', opened.historyID),
+    lastStoredID: opened.lastStoredID,
+    openEntryID: opened.openStage?.entryID,
+    steps: opened.openStage?.steps,
+    gear: opened.gear,
+  }).toStrictEqual({
+    returned: { kind: 'returned' },
+    lastStoredID: wear.entry.id,
+    openEntryID: start.entry.id,
+    steps: [step.step],
+    gear: [prepared.fact],
+  });
+});
+
+test('it reads back the build that an unpaid choice made', () => {
+  const ctx = createGearScenario();
+  const value = { shape: 3, weapon: null, 'body-armour': null, skillID: 'heavy-swing' };
+
+  const choice = ctx.writeEntry({
+    kind: 'choose-skill',
+    role: 'other',
+    facts: [],
+    stated: { core: null, pay: null, puts: [{ key: { kind: 'build', id: 'build' }, value }] },
+  });
+
+  ctx.send([choice]);
+
+  expect(ctx.readRecords(choice.entry.id)).toStrictEqual({
+    kind: 'page',
+    records: [{ key: { kind: 'build', id: 'build' }, value }],
+    nextID: null,
+  });
+});
 
 test('it rolls creation back when registration fails', () => {
   const fixture = setupTest();

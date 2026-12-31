@@ -21,6 +21,8 @@ function setupTest() {
     readRulesFile: unbuilt,
     readRewards: unbuilt,
     readGoods: unbuilt,
+    prepareGear: unbuilt,
+    returnGear: unbuilt,
     createAvatar: unbuilt,
     listAvatars: unbuilt,
     renameAvatar: () => Promise.reject(new Error(failures.shift())),

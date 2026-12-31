@@ -4,6 +4,8 @@ import { isNodeID } from '../map/is-node-id';
 
 export function buildSchemas() {
   const IDSchema = z.string().check(z.regex(/^[a-zA-Z0-9_-]+$/u));
+  const ItemIDSchema = z.string().check(z.regex(/^[a-zA-Z0-9_/:-]+$/u));
+  const ItemClassSchema = z.string().check(z.regex(/^[a-zA-Z0-9_/-]+$/u));
   const NodeSchema = z.string().check(z.refine(isNodeID));
   const TimeSchema = z.int().check(z.minimum(0));
   const StageIDSchema = z.string().check(z.refine(isStageID));
@@ -44,7 +46,17 @@ export function buildSchemas() {
     condition: z.strictObject({ lifeMilli: TimeSchema }),
   };
 
-  return { IDSchema, NodeSchema, TimeSchema, StageIDSchema, MarksSchema, SetupShape, AvatarShape };
+  return {
+    IDSchema,
+    ItemIDSchema,
+    ItemClassSchema,
+    NodeSchema,
+    TimeSchema,
+    StageIDSchema,
+    MarksSchema,
+    SetupShape,
+    AvatarShape,
+  };
 }
 
 function isStageID(id: string) {

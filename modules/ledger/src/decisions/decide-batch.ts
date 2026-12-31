@@ -460,15 +460,14 @@ export function decideBatch(
     }
   }
 
-  let untilMs = nowMs;
+  const ends = context.inUse.flatMap((use) => (checked.has(use.itemID) ? [use.untilMs] : []));
 
-  for (const use of context.inUse) {
-    if (checked.has(use.itemID)) {
-      untilMs = Math.max(untilMs, use.untilMs);
-    }
-  }
+  const untilMs = ends.reduce<number | null>(
+    (last, end) => (last === null || end === null ? null : Math.max(last, end)),
+    nowMs,
+  );
 
-  if (untilMs > nowMs) {
+  if (untilMs === null || untilMs > nowMs) {
     return { state, answer: { kind: 'in-use', untilMs } };
   }
 
