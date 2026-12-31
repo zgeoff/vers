@@ -545,6 +545,25 @@
       "rules": {
         "vers/deterministic-simulation": "error"
       }
+    },
+    {
+      // the map's code that a fight reads. The biomes, the fog and the Morton keys never reach a
+      // fight, and the constants hold tables and exact powers of two, which the runtime matrix
+      // checks in every engine
+      "files": ["modules/worldmap/src/**"],
+      "excludeFiles": [
+        "**/build-biome-field.ts",
+        "**/build-reveal-distance-field.ts",
+        "**/consts.ts",
+        "**/decode-morton-key.test.ts",
+        "**/decode-morton-key.ts",
+        "**/encode-morton-key.ts",
+        "**/get-biome.ts"
+      ],
+      "rules": {
+        "vers/deterministic-simulation": "error",
+        "vers/no-unportable-math": "error"
+      }
     }
   ],
   "ignorePatterns": [

@@ -1,3 +1,4 @@
+// oxlint-disable-next-line vers/deterministic-simulation -- a table of constants, readonly by type, that nothing writes
 export const HASH_CHANNEL = {
   jitterX: 0,
   jitterY: 1,

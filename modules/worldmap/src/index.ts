@@ -25,6 +25,7 @@ export {
 export { decodeMortonKey } from './decode-morton-key';
 export { encodeMortonKey } from './encode-morton-key';
 export { findCellCoord } from './find-cell-coord';
+export { findEdgeNeighbourID } from './find-edge-neighbour-id';
 export { getBiome } from './get-biome';
 export { getDifficulty } from './get-difficulty';
 export { getHexDistance } from './get-hex-distance';

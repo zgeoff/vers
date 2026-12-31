@@ -45,7 +45,16 @@ export async function runJourney(journey: Journey) {
 
   const deviceID = 'one';
   const request = { avatarID, deviceID, unsentIDs: [] };
-  const fileHash = 'c908a8bd2de3282c4d7ffd367cdc535bc76e05b9b2c1b5bfb4850fbf5b3f4205';
+
+  const offered = await call('openAvatar', request);
+
+  assert.ok(isRow(offered) && isRow(offered['news']));
+
+  const [version] = readRows(offered['news']['versions']);
+
+  assert.ok(version && typeof version['fileHash'] === 'string');
+
+  const fileHash = version['fileHash'];
 
   const file = await call('readRulesFile', { fileHash });
 

@@ -14,9 +14,9 @@
   "dependencies": {
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
-    "@vers/node-grid": "workspace:*",
     "@vers/play": "workspace:*",
-    "@vers/rules": "workspace:*"
+    "@vers/rules": "workspace:*",
+    "@vers/worldmap": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

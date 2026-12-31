@@ -10,6 +10,6 @@ test.each([
     neighbours: ['-51_-20', '-51_-19', '-50_-21', '-50_-19', '-49_-21', '-49_-20'],
   },
   { seed: 2_147_483_647, node: '1_0', neighbours: ['0_0', '0_1', '1_-1', '2_0'] },
-])('it finds the same reachable neighbours as the world map for $node', (example) => {
+])('it names the nodes that an edge of the world map joins to $node', (example) => {
   expect(collectNeighbours(example.seed, example.node)).toStrictEqual([...example.neighbours]);
 });

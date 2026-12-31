@@ -9,7 +9,10 @@ import { sendPlayerCall } from './calls/send-player-call';
 import { runJourney } from './play-for-item';
 import type { startProcesses } from './start-processes';
 
-export async function checkGame(services: Awaited<ReturnType<typeof startProcesses>>) {
+export async function checkGame(
+  services: Awaited<ReturnType<typeof startProcesses>>,
+  fileHash: string,
+) {
   const session = services.signer.startSession();
 
   const token = await services.signer.createToken(session);
@@ -71,7 +74,10 @@ export async function checkGame(services: Awaited<ReturnType<typeof startProcess
 
   assert.equal(news.versions.length, 1);
 
-  const fileHash = 'c908a8bd2de3282c4d7ffd367cdc535bc76e05b9b2c1b5bfb4850fbf5b3f4205';
+  const version: unknown = news.versions[0];
+
+  assert.ok(version !== null && typeof version === 'object' && 'fileHash' in version);
+  assert.equal(version.fileHash, fileHash);
 
   const checkImage = async () => {
     const content = buildContent();

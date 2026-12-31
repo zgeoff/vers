@@ -2,7 +2,7 @@ import type { StageInput } from '@vers/fight';
 import { buildFightSeed } from '@vers/rolls';
 import type { OpenStageBody, Sources, StagePlace } from '../types';
 import { buildEncounter } from './build-encounter';
-import { getDifficulty } from './get-difficulty';
+import { getNodeDifficulty } from './get-node-difficulty';
 
 export function buildStageInput(
   sources: Sources,
@@ -28,7 +28,7 @@ export function buildStageInput(
 
   return {
     avatars: [{ build: body.build, condition: body.condition }],
-    encounter: buildEncounter(content, pool, getDifficulty(place.nodeID), seed),
+    encounter: buildEncounter(content, pool, getNodeDifficulty(place.nodeID), seed),
     seed,
     maximumMs: activity.maximumMs,
   };

@@ -27,5 +27,9 @@ export function collectRevealedCells(
     }
   }
 
-  return [...keys].toSorted((left, right) => left - right);
+  const cells = [...keys];
+
+  cells.sort((left, right) => left - right);
+
+  return cells;
 }

@@ -1,6 +1,15 @@
-import { readRevealableNode } from '@vers/node-grid';
 import { buildNodeRoll } from '@vers/rolls/node';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
+import {
+  REVEAL_RADIUS,
+  buildRevealSources,
+  canEncodeMortonKey,
+  collectRevealedCells,
+  decodeMortonKey,
+  findCellCoord,
+  isNodeRevealed,
+  toNodeID,
+} from '@vers/worldmap';
 import { readAvatar } from '../create-avatar';
 import { play } from '../storage/play';
 import type { LootKeys, Player, PlayerCalls } from '../types';
@@ -110,29 +119,47 @@ function findNode(tx: Tx, avatarID: string, id: string) {
 }
 
 function readRevealPosition(tx: Tx, avatarID: string, id: string) {
-  return readRevealableNode(id, (nearby) => {
-    const rows = tx.all(
-      play
-        .selectFrom('play_records')
-        .select('value_json')
-        .where('avatar_id', '=', avatarID)
-        .where('kind', '=', 'node')
-        .where('id', 'in', nearby),
-    );
+  const coord = findCellCoord(id);
 
-    for (const row of rows) {
-      const value: unknown = JSON.parse(row.value_json);
+  if (!coord || !canEncodeMortonKey(coord)) {
+    return null;
+  }
 
-      if (
-        value !== null &&
-        typeof value === 'object' &&
-        'isCleared' in value &&
-        value.isCleared === true
-      ) {
-        return true;
-      }
-    }
+  const sources = buildRevealSources(readClearsAround(tx, avatarID, coord));
 
-    return false;
-  });
+  return isNodeRevealed(sources, id) ? { x: coord[0], y: coord[1] } : null;
+}
+
+function readClearsAround(tx: Tx, avatarID: string, coord: readonly [number, number]) {
+  const [cx, cy] = coord;
+
+  const box = {
+    minCX: cx - REVEAL_RADIUS,
+    maxCX: cx + REVEAL_RADIUS,
+    minCY: cy - REVEAL_RADIUS,
+    maxCY: cy + REVEAL_RADIUS,
+  };
+
+  const nearby = collectRevealedCells([{ coord, radius: REVEAL_RADIUS }], box).map((key) =>
+    toNodeID(...decodeMortonKey(key)),
+  );
+
+  const rows = tx.all(
+    play
+      .selectFrom('play_records')
+      .select(['id', 'value_json'])
+      .where('avatar_id', '=', avatarID)
+      .where('kind', '=', 'node')
+      .where('id', 'in', nearby),
+  );
+
+  return new Set(rows.filter((row) => isCleared(row.value_json)).map((row) => row.id));
+}
+
+function isCleared(stored: string) {
+  const value: unknown = JSON.parse(stored);
+
+  return (
+    value !== null && typeof value === 'object' && 'isCleared' in value && value.isCleared === true
+  );
 }
