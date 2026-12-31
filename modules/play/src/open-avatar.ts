@@ -2,6 +2,7 @@ import type { Clock } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
 import type { Tx } from '@vers/sqlite';
 import { createID, readAvatar } from './create-avatar';
+import { measureTimeLeft } from './delivery/measure-time-left';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
 
@@ -11,7 +12,7 @@ export function readWriter(tx: Tx, player: Player) {
   )[0];
 }
 
-export function createSignInNumber(tx: Tx, player: Player, observed: number) {
+export function createSignInNumber(tx: Tx, player: Player, observed: number, nowMs: number) {
   const writer = readWriter(tx, player);
 
   if ((writer?.sign_in_number ?? 0) !== observed) {
@@ -29,7 +30,7 @@ export function createSignInNumber(tx: Tx, player: Player, observed: number) {
         issued_number: signInNumber,
         sign_in_number: 0,
         time_left_ms: null,
-        time_left_at_ms: 0,
+        time_left_at_ms: nowMs,
         time_rate: 1,
         restored_to_ms: null,
         unpaid_bytes: 0,
@@ -46,7 +47,7 @@ export function takeDevice(
   tx: Tx,
   player: Player,
   input: Parameters<PlayerCalls['takeDevice']>[1],
-  ports: Clock & Pick<GameParts, 'random'> & { readonly observed: number },
+  ports: Clock & Pick<GameParts, 'dayLimitMs' | 'random'> & { readonly observed: number },
 ): Awaited<ReturnType<PlayerCalls['takeDevice']>> {
   const writer = readWriter(tx, player);
   const deviceID = input.deviceID;
@@ -85,11 +86,16 @@ export function takeDevice(
     );
   }
 
-  return { kind: 'taken', timeLeftMs: null, restoredToMs: writer.restored_to_ms };
+  return {
+    kind: 'taken',
+    timeLeftMs: measureTimeLeft(writer, ports.dayLimitMs, ports.now()),
+    restoredToMs: writer.restored_to_ms,
+  };
 }
 
 export function readNews(
   avatar: ReturnType<typeof readAvatar>,
+  timeLeftMs: number | null,
   read: (avatarID: string) => Pick<News, 'marks' | 'versions' | 'askAgainMs'>,
 ): News {
   return {
@@ -97,7 +103,7 @@ export function readNews(
     ...(avatar.tip_entry_id !== avatar.settled_entry_id && avatar.held_at_ms === null
       ? { askAgainMs: 1000 }
       : {}),
-    timeLeftMs: null,
+    timeLeftMs,
     settledID: avatar.settled_entry_id,
     isHeld: avatar.held_at_ms !== null,
   };
@@ -150,9 +156,9 @@ export function openAvatar(
   tx: Tx,
   player: Player,
   input: Parameters<PlayerCalls['openAvatar']>[1],
-  ports: Pick<GameParts, 'random'> & {
+  ports: Pick<GameParts, 'dayLimitMs' | 'random'> & {
     now: () => number;
-    readNews: Parameters<typeof readNews>[1];
+    readNews: Parameters<typeof readNews>[2];
     readVersion: (version: number) => RulesVersion;
   },
 ): Awaited<ReturnType<PlayerCalls['openAvatar']>> {
@@ -173,7 +179,9 @@ export function openAvatar(
           .map((row) => row.id)
       : [];
 
-  if (readWriter(tx, player)?.device_id !== deviceID) {
+  const writer = readWriter(tx, player);
+
+  if (writer?.device_id !== deviceID) {
     return { kind: 'not-your-device', storedIDs };
   }
 
@@ -251,7 +259,7 @@ export function openAvatar(
     plan: readPlan(avatar.plan_json),
     sinceLastLinkMs:
       avatar.last_link_at_ms === null ? null : Math.max(0, now - avatar.last_link_at_ms),
-    news: readNews(avatar, ports.readNews),
+    news: readNews(avatar, measureTimeLeft(writer, ports.dayLimitMs, now), ports.readNews),
   };
 }
 

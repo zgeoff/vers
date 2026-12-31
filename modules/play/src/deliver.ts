@@ -3,6 +3,7 @@ import { buildStep, hashFact, isEntryIntact } from '@vers/chain';
 import type { Entry } from '@vers/chain';
 import type { Tx } from '@vers/sqlite';
 import { readDeliveryAvatar } from './create-avatar';
+import { measureTimeLeft } from './delivery/measure-time-left';
 import { readNode } from './delivery/reveal-nodes';
 import { readNews, readPlan, readWriter } from './open-avatar';
 import { play } from './storage/play';
@@ -26,8 +27,9 @@ const stageBytes = 2 * 32_768 + 1000 * stepBytes;
 interface Admission {
   readonly needKey?: (id: string) => void;
   readonly nodeKeys?: ReadonlyMap<string, Uint8Array>;
+  readonly dayLimitMs: number | null;
   now: () => number;
-  readNews: Parameters<typeof readNews>[1];
+  readNews: Parameters<typeof readNews>[2];
   admit: (entry: Entry) => Extract<DeliverReply['outcome'], { kind: 'wait' | 'never' }> | null;
 }
 
@@ -44,13 +46,15 @@ export function deliver(
   const afterID = input.afterID;
   const avatar = readDeliveryAvatar(tx, player, avatarID);
   const writer = readWriter(tx, player);
+  const nowMs = ports.now();
   let plan = readPlan(avatar.plan_json);
+  let timeLeftMs = measureTimeLeft(writer, ports.dayLimitMs, nowMs);
 
   const reply = (outcome: DeliverReply['outcome']): DeliverReply => ({
     outcome,
     lastStoredID: avatar.tip_id,
     planNumber: plan?.number ?? 0,
-    news: readNews(avatar, ports.readNews),
+    news: readNews(avatar, timeLeftMs, ports.readNews),
   });
 
   if (avatar.deleted_at_ms !== null) {
@@ -109,7 +113,7 @@ export function deliver(
     return reply({ kind: 'resend' });
   }
 
-  const now = Math.max(ports.now(), avatar.last_link_at_ms ?? 0);
+  const now = Math.max(nowMs, avatar.last_link_at_ms ?? 0);
   let reserved = 0;
   const capacity = { current: 0 };
 
@@ -231,6 +235,20 @@ export function deliver(
         return reply(issue);
       }
 
+      if (timeLeftMs !== null) {
+        const missingMs = entry.playedMs - timeLeftMs;
+
+        if (missingMs > 0) {
+          const retryAfterMs = Math.max(1000, Math.ceil(missingMs / writer.time_rate));
+
+          return reply({ kind: 'wait', reason: 'not-enough-time', retryAfterMs });
+        }
+
+        timeLeftMs -= entry.playedMs;
+        writer.time_left_ms = timeLeftMs;
+        writer.time_left_at_ms = Math.max(nowMs, writer.time_left_at_ms);
+      }
+
       tx.all(
         play.insertInto('play_entries').values({
           id,
@@ -336,7 +354,11 @@ export function deliver(
     tx.all(
       play
         .updateTable('play_writers')
-        .set({ unpaid_bytes: writer.unpaid_bytes })
+        .set({
+          unpaid_bytes: writer.unpaid_bytes,
+          time_left_ms: writer.time_left_ms,
+          time_left_at_ms: writer.time_left_at_ms,
+        })
         .where('account_id', '=', player.accountID),
     );
   }

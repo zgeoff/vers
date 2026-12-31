@@ -108,6 +108,7 @@ interface LinksWrite {
   readonly nowMs: number;
   readonly play: SavedPlay; // as it is after the last link
   readonly puts: Stated['puts']; // node records and the build record are kept
+  readonly skippedMs?: number; // time before the first link that the account doesn't cover
 }
 
 interface ReplyWrite {

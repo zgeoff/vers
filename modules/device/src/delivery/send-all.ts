@@ -31,7 +31,10 @@ export async function sendAll(
 
       if (
         result.kind !== 'idle' &&
-        !(result.kind === 'refused' && result.reason === 'no-avatar-chosen')
+        !(
+          result.kind === 'refused' &&
+          (result.reason === 'no-avatar-chosen' || result.reason === 'no-time-left')
+        )
       ) {
         return false;
       }

@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import type { DeliverInput } from '@vers/play/contract';
-import { readSaved, required, start, until, withDevice } from '../with-device';
+import { loadEncounter, readSaved, required, start, until, withDevice } from '../with-device';
 import { collectEntryIDs } from './links/collect-entry-ids';
 import { deliverLinks } from './links/deliver-links';
 import { pickEntry } from './links/pick-entry';
+import { rebuildLinks } from './links/rebuild-links';
 import { playOffline } from './play-offline';
 import { waitForPay } from './wait-for-pay';
 
@@ -115,6 +116,74 @@ test('it drops the steps of a paid fight, and keeps its entries and the steps of
       );
     },
   );
+});
+
+test("it takes play from two avatars only up to their account's time, and the rest once it passes", async () => {
+  await withDevice({}, async (world, device) => {
+    const secondID = await world.createSecondAvatar();
+
+    await device.chooseAvatar(secondID);
+
+    const second = await playOffline(world, device, ['fight', 'leave'], secondID);
+
+    await device.chooseAvatar(world.id);
+
+    const links = await playOffline(world, device, ['fight']);
+
+    // each opening claims 50 seconds, and the account has a minute and the 16 seconds played
+    const long = rebuildLinks(links, (entry) =>
+      entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
+    );
+
+    const claimed = rebuildLinks(second.slice(0, 5), (entry) =>
+      entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
+    );
+
+    const first = await deliverLinks(world, long);
+    const early = await deliverLinks(world, claimed, null, secondID);
+
+    world.advance(30_000);
+
+    const late = await deliverLinks(world, claimed, null, secondID);
+
+    expect(first.outcome).toStrictEqual({ kind: 'landed' });
+
+    expect(early).toMatchObject({
+      lastStoredID: null,
+      outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: expect.any(Number) },
+    });
+
+    expect(late.outcome).toStrictEqual({ kind: 'landed' });
+  });
+});
+
+test('it plays one day of two days away, and the game takes all of it', async () => {
+  await withDevice({ load: (load) => loadEncounter(load, true) }, async (world, device) => {
+    world.connect(false);
+
+    await device.setAfterDefeat('retry');
+    await device.startStage({ ...start, avatarID: world.id });
+
+    world.advance(2 * 86_400_000);
+
+    await device.sendAll();
+
+    const saved = await readSaved(world);
+    const away = await world.store.readAccount(saved.identity.accountID);
+
+    world.connect(true);
+
+    const sent = await device.sendAll();
+    const landed = await world.read();
+
+    // the last fight could run for 30 minutes after its cost of five seconds
+    expect(away?.undeliveredMs).toBeWithin(84_595_000, 86_400_001);
+    expect(saved.play.openStage).toBeNull();
+    expect(saved.play.plan?.repeats).toStrictEqual(start.run);
+    expect(sent).toStrictEqual({ kind: 'sent' });
+    expect(world.replies.map((reply) => reply.outcome.kind)).not.toContain('wait');
+    expect(landed.news.timeLeftMs).toBe(86_400_000 - required(away).undeliveredMs);
+  });
 });
 
 test('it keeps what a player saw of a node after the key root is replaced', async () => {

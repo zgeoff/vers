@@ -247,6 +247,9 @@ export interface LinksWrite {
   readonly nowMs: number;
   readonly play: SavedPlay;
   readonly puts: Stated['puts'];
+
+  // time before the first link that the account doesn't cover, so no play fills it
+  readonly skippedMs?: number;
 }
 
 export interface ReplyWrite {

@@ -4,6 +4,7 @@ import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft } from '@vers/rules';
 import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
+import { findStartTime } from './play/find-start-time';
 import type {
   DeviceRefusal,
   LeaveTap,
@@ -221,11 +222,7 @@ export async function playStage(
       }
 
       const cost = opened.write.play.playedUntilMs - current.play.playedUntilMs;
-      const from = start && !pending ? nowMs : current.play.playedUntilMs;
-
-      if (!start && from + cost > nowMs) {
-        return { kind: 'idle' };
-      }
+      let from = start && !pending ? nowMs : current.play.playedUntilMs;
 
       const account = await ports.store.readAccount(avatar.identity.accountID);
 
@@ -243,19 +240,32 @@ export async function playStage(
         const maximum =
           candidate.rules.readCore(opened.write.play.core).openStage?.input.maximumMs ?? 0;
 
-        const used =
+        const usedMs =
           account.undeliveredMs +
           (pending?.links ?? []).reduce(
             (sum, link) => sum + (link.kind === 'entry' ? link.entry.playedMs : 0),
             0,
           );
 
-        if (
-          used + cost + maximum >
-          Math.min(86_400_000, account.timeLeftMs + from + cost + maximum - account.repliedAtMs)
-        ) {
+        const covered = { timeLeftMs: account.timeLeftMs, repliedAtMs: account.repliedAtMs };
+
+        const startTime = findStartTime(covered, {
+          nowMs,
+          fromMs: from,
+          usedMs,
+          lengthMs: cost + maximum,
+          isRepeat: !start,
+        });
+
+        if (startTime === null) {
           return refused('no-time-left');
         }
+
+        from = startTime;
+      }
+
+      if (!start && from + cost > nowMs) {
+        return { kind: 'idle' };
       }
 
       const links: Array<ChainLink> = [...(pending?.links ?? []), ...opened.write.links];
@@ -265,6 +275,7 @@ export async function playStage(
         links,
         puts: [...(pending?.puts ?? []), ...opened.write.puts],
         play: { ...opened.write.play, playedUntilMs: from + cost },
+        ...(start ? {} : { skippedMs: from - current.play.playedUntilMs }),
       };
 
       repeats = run;
