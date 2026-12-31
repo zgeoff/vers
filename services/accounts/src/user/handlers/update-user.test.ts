@@ -56,7 +56,7 @@ test('it leaves the record unchanged when no fields are provided', async () => {
   const before = readStoredUser(ctx.file, viewer.user.id);
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
-  await clock.advance(60_000);
+  clock.advance(60_000);
 
   const result = await client.updateUser({});
 

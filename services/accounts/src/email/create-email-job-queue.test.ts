@@ -17,14 +17,14 @@ function setupTest() {
   });
 
   const clock = createFakeClock();
-  const onJobFailed = mock();
+  const onJobFailed = mock<(error: unknown, context: unknown) => void>();
 
   const queue = createEmailJobQueue({
     clock,
     emailClient: createEmailClient({ apiKey: 'test-api-key', from: 'test@example.com' }),
     file,
     logger: getLogger(['test-email-job-queue']),
-    onError: mock(),
+    onError: mock<() => void>(),
     onJobFailed,
   });
 

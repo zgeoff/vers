@@ -293,7 +293,10 @@ test('it answers a concurrent rotation race with the winning token and records o
 
   const row = readStoredSession(ctx.file, session.id);
 
-  invariant(row?.refreshToken, 'a session just rotated by refreshTokens carries a token');
+  invariant(
+    typeof row?.refreshToken === 'string',
+    'a session just rotated by refreshTokens carries a token',
+  );
 
   expect(first.refreshToken).toBe(row.refreshToken);
   expect(second.refreshToken).toBe(row.refreshToken);

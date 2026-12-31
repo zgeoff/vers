@@ -31,7 +31,12 @@ test('it hands a sent job and its id to the handler without waiting for the next
     defineJobs({
       email: { retryDelayMs: 1000, retryLimit: 0, schema: ctx.schema },
     }),
-    { ...ctx, handlers: { email: received }, onError: mock(), onJobFailed: mock() },
+    {
+      ...ctx,
+      handlers: { email: received },
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
+    },
   );
 
   queue.start();
@@ -51,7 +56,12 @@ test('it never sends a delivered job again', async () => {
     defineJobs({
       email: { retryDelayMs: 1000, retryLimit: 5, schema: ctx.schema },
     }),
-    { ...ctx, handlers: { email: received }, onError: mock(), onJobFailed: mock() },
+    {
+      ...ctx,
+      handlers: { email: received },
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
+    },
   );
 
   queue.start();
@@ -76,7 +86,12 @@ test('it starts one attempt for a job that is still running at the next checks',
     defineJobs({
       email: { retryDelayMs: 1000, retryLimit: 5, schema: ctx.schema },
     }),
-    { ...ctx, handlers: { email: received }, onError: mock(), onJobFailed: mock() },
+    {
+      ...ctx,
+      handlers: { email: received },
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
+    },
   );
 
   queue.start();
@@ -100,8 +115,8 @@ test('it sends a job that was stored before the queue started', async () => {
   const stopped = createJobQueue(defs, {
     ...ctx,
     handlers: { email: () => Promise.reject(new Error('the stopped queue sends nothing')) },
-    onError: mock(),
-    onJobFailed: mock(),
+    onError: mock<() => void>(),
+    onJobFailed: mock<() => void>(),
   });
 
   stopped.send('email', { to: 'a@example.com' });
@@ -109,8 +124,8 @@ test('it sends a job that was stored before the queue started', async () => {
   const queue = createJobQueue(defs, {
     ...ctx,
     handlers: { email: received },
-    onError: mock(),
-    onJobFailed: mock(),
+    onError: mock<() => void>(),
+    onJobFailed: mock<() => void>(),
   });
 
   queue.start();
@@ -130,8 +145,8 @@ test('it throws on a payload that fails its schema', () => {
     {
       ...ctx,
       handlers: { email: () => Promise.resolve() },
-      onError: mock(),
-      onJobFailed: mock(),
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
     },
   );
 
@@ -165,7 +180,7 @@ test('it doubles the wait before each retry of a failed job, then gives up', asy
           return Promise.reject(new Error('always fails'));
         },
       },
-      onError: mock(),
+      onError: mock<() => void>(),
       onJobFailed: (_error, context) => {
         failures.push(context);
       },
@@ -207,7 +222,7 @@ test('it doubles the wait before each retry of a failed job, then gives up', asy
 
 test('it fails an attempt that has no answer after a minute', async () => {
   const ctx = setupTest();
-  const onJobFailed = mock();
+  const onJobFailed = mock<(error: unknown, context: unknown) => void>();
 
   const queue = createJobQueue(
     defineJobs({
@@ -216,7 +231,7 @@ test('it fails an attempt that has no answer after a minute', async () => {
     {
       ...ctx,
       handlers: { email: () => new Promise(() => {}) },
-      onError: mock(),
+      onError: mock<() => void>(),
       onJobFailed,
     },
   );
@@ -239,7 +254,7 @@ test('it fails an attempt that has no answer after a minute', async () => {
 test('it fails a job whose stored payload no longer parses, and never calls its handler', async () => {
   const ctx = setupTest();
   const received = mock(() => Promise.resolve());
-  const onJobFailed = mock();
+  const onJobFailed = mock<(error: unknown, context: unknown) => void>();
 
   const writer = createJobQueue(
     defineJobs({
@@ -248,8 +263,8 @@ test('it fails a job whose stored payload no longer parses, and never calls its 
     {
       ...ctx,
       handlers: { email: () => Promise.resolve() },
-      onError: mock(),
-      onJobFailed: mock(),
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
     },
   );
 
@@ -258,7 +273,7 @@ test('it fails a job whose stored payload no longer parses, and never calls its 
 
   const reader = createJobQueue(
     defineJobs({ email: { retryDelayMs: 1000, retryLimit: 0, schema: laterSchema } }),
-    { ...ctx, handlers: { email: received }, onError: mock(), onJobFailed },
+    { ...ctx, handlers: { email: received }, onError: mock<() => void>(), onJobFailed },
   );
 
   reader.start();
@@ -283,8 +298,8 @@ test('it names the job that is still running when a stop times out', async () =>
     {
       ...ctx,
       handlers: { email: () => new Promise(() => {}) },
-      onError: mock(),
-      onJobFailed: mock(),
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
     },
   );
 
@@ -315,8 +330,8 @@ test('it runs each job inside its own trace context', async () => {
           return Promise.resolve();
         },
       },
-      onError: mock(),
-      onJobFailed: mock(),
+      onError: mock<() => void>(),
+      onJobFailed: mock<() => void>(),
     },
   );
 
