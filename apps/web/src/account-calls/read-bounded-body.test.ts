@@ -24,13 +24,26 @@ test('it reads a request with no body as empty', async () => {
 });
 
 test('it refuses a longer declared length before it reads anything', async () => {
-  const request = new Request('https://vers.test/', {
-    method: 'POST',
-    headers: { 'content-length': '3' },
-    body: 'ab',
-  });
+  let pulls = 0;
 
-  await expect(readBoundedBody(request, 2)).resolves.toBeNull();
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull: (controller) => {
+        pulls += 1;
+
+        controller.close();
+      },
+    },
+    { highWaterMark: 0 },
+  );
+
+  const headers = { 'content-length': '3' };
+
+  const request = new Request('https://vers.test/', { method: 'POST', headers, body });
+
+  const text = await readBoundedBody(request, 2);
+
+  expect([text, pulls]).toStrictEqual([null, 0]);
 });
 
 test('it stops an endless body with no declared length once it passes the limit', async () => {

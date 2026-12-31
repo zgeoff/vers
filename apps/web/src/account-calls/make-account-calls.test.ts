@@ -234,7 +234,7 @@ test('it answers 503 when the accounts service sends no reply', async () => {
 
   const response = await ctx.send('/api/accounts/readToken?use=play', { headers: ctx.page });
 
-  expect(response.status).toBe(503);
+  expect([response.status, response.headers.get('cache-control')]).toStrictEqual([503, 'no-store']);
 });
 
 test.each([

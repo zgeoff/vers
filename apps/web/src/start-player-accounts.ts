@@ -10,7 +10,6 @@ interface PlayerAccountsSettings {
   readonly SIGNING_KEY?: string | undefined;
 }
 
-// null until the web server has a key of its own for the new game's calls
 export function startPlayerAccounts(settings: PlayerAccountsSettings): PlayerAccounts | null {
   if (settings.SIGNING_KEY === undefined) {
     return null;

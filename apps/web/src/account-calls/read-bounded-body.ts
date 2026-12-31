@@ -1,5 +1,4 @@
-// null when the body is longer than the limit. A client can leave its length out or lie about it, so
-// the count of the bytes that arrive decides, and the rest is never read
+// a client can leave its length out or lie about it, so the count of the bytes that arrive decides
 export async function readBoundedBody(request: Request, maxBytes: number): Promise<string | null> {
   if (Number(request.headers.get('content-length') ?? 0) > maxBytes) {
     return null;

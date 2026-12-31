@@ -79,11 +79,24 @@ test('it asks a browser whose session ended to log in, and keeps the link', asyn
 test('it asks a browser with no session to log in, and calls nothing', async () => {
   const ctx = await setupTest();
 
+  const sent: Array<string> = [];
+
+  network.use(
+    http.post(`${SERVICE_URLS.accounts}/services/createAppCode`, (info) => {
+      sent.push(info.request.url);
+
+      return HttpResponse.json({ json: { kind: 'signed-out' } });
+    }),
+  );
+
   const promise = withRequestContext({}, () => runAppSignIn(buildFormData(ctx.link), ctx.accounts));
+  const page = `/app-sign-in?${new URLSearchParams(ctx.link).toString()}`;
 
   await expect(promise).rejects.toMatchObject({
-    options: { href: expect.toStartWith('/login?redirect=%2Fapp-sign-in') },
+    options: { href: `/login?${new URLSearchParams({ redirect: page }).toString()}` },
   });
+
+  expect(sent).toStrictEqual([]);
 });
 
 test('it says that something went wrong when the accounts service sends no reply', async () => {
