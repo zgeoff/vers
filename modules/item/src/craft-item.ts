@@ -11,7 +11,6 @@ interface CraftItemInput {
   readonly craftKey: Uint8Array;
 }
 
-// null when the craft doesn't exist or doesn't fit
 export function craftItem(input: CraftItemInput): Item | null {
   const item = input.item;
   const content = input.content;

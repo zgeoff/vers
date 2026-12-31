@@ -97,19 +97,26 @@ test('it takes the new line from today’s content, and the old lines from the i
     },
   ];
 
+  const crafts = ctx.content.crafts.map((craft) => ({
+    ...craft,
+    change: { kind: 'add', affixes: ['jagged'] } as const,
+  }));
+
   const made = craftItem({
     ...ctx,
     item: ctx.sword,
-    content: { ...ctx.content, bases, affixes },
+    content: { ...ctx.content, bases, affixes, crafts },
   });
 
-  expect([made?.baseLines, made?.affixes.map((entry) => entry.line)]).toStrictEqual([
-    [{ stat: 'fight/damage', amount: 2000 }],
-    [
-      { stat: 'fight/damage', amount: 739 },
-      { stat: 'bleeding/chance', amount: 100_400 },
+  expect(made).toStrictEqual({
+    ...ctx.sword,
+    id: 'f1e1b7e575e360e5c86a86ff9975968d7f98190d61410a6d9cb419944a96d34c',
+    affixes: [
+      ...ctx.sword.affixes,
+      { affix: 'jagged', roll: 8, line: { stat: 'bleeding/chance', amount: 100_400 } },
     ],
-  ]);
+    madeFrom: [ctx.sword.id],
+  });
 });
 
 test('it refuses a craft that the content does not have', () => {
