@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { createRouterClient } from '@orpc/server';
 import { rulesFileSchema } from '@vers/game-contract';
 import { createToolsClient } from '@vers/game-http';
+import { buildUpgradedContent } from '@vers/play/tables';
 import { isContentDocument } from '@vers/rules/contract';
 import { readCommitRelation } from '@vers/scripts/read-commit-relation';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
@@ -111,7 +112,8 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
     checkLiveContent: async () => {
       const live = await content.pull({});
 
-      return content.check({ content: live });
+      // the game migrates its content when the new image starts, after this check
+      return content.check({ content: buildUpgradedContent(live) });
     },
     addVersion: tools.addVersion,
     waitForRetry: () => Bun.sleep(RETRY_WAIT_MS),

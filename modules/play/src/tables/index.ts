@@ -35,3 +35,5 @@ export const gameShape = {
     removeHoldTerms(all);
   },
 } as const satisfies FileShape;
+
+export { buildUpgradedContent } from './build-upgraded-content';
