@@ -43,6 +43,7 @@ function setupTest() {
     id: 'sword',
     base: 'blade',
     class: 'weapon',
+    rarity: 'common',
     madeFrom: [],
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
     affixes: [],

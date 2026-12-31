@@ -33,7 +33,7 @@ function setupTest(role: 'opens' | 'closes' = 'closes', keyAvailable = true) {
       content: {
         contentVersion: 'v',
         activities: [],
-        items: { bases: [], affixes: [], crafts: [] },
+        items: { rarities: [], bases: [], affixes: [], crafts: [] },
         counted: [],
         drops: [],
         encounter: {
@@ -260,6 +260,7 @@ test('it mints stored gear and grouped counts in the same close batch', async ()
     id: 'blade',
     base: 'old',
     class: 'weapon',
+    rarity: 'common',
     madeFrom: [],
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
     affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],

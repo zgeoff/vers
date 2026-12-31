@@ -28,6 +28,7 @@ function setupTest() {
     id: 'blade',
     base: 'iron',
     class: 'sword',
+    rarity: 'common',
     affixes: [],
     baseLines: [],
     madeFrom: [],

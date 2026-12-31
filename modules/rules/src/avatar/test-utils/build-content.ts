@@ -27,6 +27,7 @@ export function buildContent(): ContentDocument {
       },
     },
     items: {
+      rarities: [{ name: 'common', title: 'Common', weight: 70, least: 0, most: 0 }],
       bases: [
         {
           name: 'rusty-sword',
@@ -38,7 +39,13 @@ export function buildContent(): ContentDocument {
         { name: 'vest', title: 'Vest', class: 'vest', slots: 1, lines: [] },
       ],
       affixes: [
-        { name: 'sturdy', fits: ['sword'], line: { stat: 'fight/life', least: 0, most: 1 } },
+        {
+          name: 'sturdy',
+          group: 'life',
+          weight: 1,
+          fits: ['sword'],
+          line: { stat: 'fight/life', least: 0, most: 1 },
+        },
       ],
       crafts: [],
     },

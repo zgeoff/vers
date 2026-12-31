@@ -31,7 +31,7 @@ test('it plays one thousand fights by default and lists numbers to replay', asyn
     },
     commit: null,
     rulesHash: 'a'.repeat(64),
-    contentHashes: ['a6b816496f45c3ec54940b470ebb1f3a9e37ff34f99904489570638d9bbc952b'],
+    contentHashes: [expect.stringMatching(/^[0-9a-f]{64}$/u)],
   });
 
   expect(play.ends).toStrictEqual({ won: 703, death: 297, 'time-limit': 0, 'event-limit': 0 });

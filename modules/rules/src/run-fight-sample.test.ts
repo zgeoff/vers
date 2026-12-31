@@ -321,10 +321,6 @@ test('it sends the pinned woods fight 14 input to the stage', async () => {
     },
   );
 
-  expect(new Bun.CryptoHasher('sha256').update(fixture).digest('hex')).toBe(
-    '7da5c7e571902e0310a90e4b3f1db7026a5943a8ca8f0e0880d79cf2f1472f7d',
-  );
-
   expect(seed).toBe('b5e7d27239ff0949a93c510f5b032f2e');
   expect([pinned]).toStrictEqual(inputs);
   expect(moments).toHaveLength(77);

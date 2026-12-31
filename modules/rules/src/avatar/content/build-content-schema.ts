@@ -7,6 +7,9 @@ import type { ContentDocument } from '../types';
 
 const amount = 1_000_000_000_000;
 
+// the widest range that one roll can cover
+const MAX_WEIGHT = 2 ** 32;
+
 export function buildContentSchema(
   effectStats: ReadonlyArray<string>,
   solo: ReadonlyArray<string>,
@@ -32,7 +35,7 @@ export function buildContentSchema(
     }),
   ]);
 
-  const poolEntry = z.strictObject({ archetypeID: id, weight: buildRange(1, 2 ** 32) });
+  const poolEntry = z.strictObject({ archetypeID: id, weight: buildRange(1, MAX_WEIGHT) });
   const pool = z.strictObject({ id, entries: z.tuple([poolEntry], poolEntry) });
 
   const skill = z.strictObject({
@@ -78,9 +81,15 @@ export function buildContentSchema(
   });
 
   const base = z.strictObject({ name, title, class: name, slots: buildRange(0, 10), lines });
+  const weight = buildRange(1, MAX_WEIGHT);
+  const affixCount = buildRange(0, 10);
+  const rarity = z.strictObject({ name, title, weight, least: affixCount, most: affixCount });
+  const rarities = z.array(rarity).check(z.minLength(1));
 
   const affix = z.strictObject({
     name,
+    group: name,
+    weight,
     fits,
     line: z.strictObject({
       stat,
@@ -113,6 +122,7 @@ export function buildContentSchema(
       encounter,
       activities: z.array(activity),
       items: z.strictObject({
+        rarities,
         bases: z.array(base),
         affixes: z.array(affix),
         crafts: z.array(craft),
@@ -169,7 +179,7 @@ function isEncounterValid(content: ContentDocument) {
     ) &&
     pools.every(
       (pool) =>
-        pool.entries.reduce((sum, entry) => sum + entry.weight, 0) <= 2 ** 32 &&
+        isWeightValid(pool.entries) &&
         pool.entries.every((entry) => {
           const enemy = archetypes.find((candidate) => candidate.id === entry.archetypeID);
 
@@ -208,11 +218,16 @@ function areTotalsValid(
   return [...sums.values()].every((value) => Math.abs(value) <= amount);
 }
 
+function isWeightValid(entries: ReadonlyArray<{ readonly weight: number }>) {
+  return entries.reduce((sum, entry) => sum + entry.weight, 0) <= MAX_WEIGHT;
+}
+
 function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
   const items = content.items;
   const counted = content.counted;
   const bases = items.bases;
   const affixes = items.affixes;
+  const rarities = items.rarities;
   const crafts = items.crafts;
 
   const classes = new Set(bases.map((base) => base.class));
@@ -223,6 +238,10 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
     isUnique([...bases, ...counted].map((item) => item.name)) &&
     isUnique(affixes.map((item) => item.name)) &&
     isUnique(crafts.map((item) => item.name)) &&
+    isUnique(rarities.map((item) => item.name)) &&
+    isWeightValid(rarities) &&
+    rarities.every((rarity) => rarity.least <= rarity.most) &&
+    isWeightValid(affixes) &&
     affixes.every(
       (affix) =>
         affix.fits.every((value) => known(value)) &&

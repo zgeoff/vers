@@ -81,6 +81,7 @@ export interface ApplyInput extends Omit<RuleContext, 'playStage'> {
 export interface RollDropsInput extends Pick<StagePay, 'drops' | 'marks'> {
   readonly content: ContentDocument;
   readonly entryID: string;
+  readonly place: StagePlace;
   readonly stageKey: Uint8Array;
 }
 

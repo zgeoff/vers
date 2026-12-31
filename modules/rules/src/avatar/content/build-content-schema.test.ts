@@ -45,6 +45,22 @@ function setupTest() {
         ],
       },
     },
+    { items: { ...items, affixes: [{ ...items.affixes[0], weight: 0 }] } },
+    { items: { ...items, affixes: [{ ...items.affixes[0], weight: 1.5 }] } },
+    {
+      items: {
+        ...items,
+        affixes: [
+          { ...items.affixes[0], weight: 2 ** 32 },
+          { ...items.affixes[0], name: 'keen' },
+        ],
+      },
+    },
+    { items: { ...items, rarities: [] } },
+    { items: { ...items, rarities: [...items.rarities, ...items.rarities] } },
+    { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0 }] } },
+    { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0.5 }] } },
+    { items: { ...items, rarities: [{ ...items.rarities[0], least: 2, most: 1 }] } },
     { counted: [...counted, ...counted] },
     { counted: [...counted, { ...counted[0], name: 'rusty-sword' }] },
     { drops: [...drops, ...drops] },

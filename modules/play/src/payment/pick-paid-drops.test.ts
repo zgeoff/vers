@@ -8,6 +8,7 @@ test('it keeps stored lines and adds only counts with a current grant or no mark
     id: 'old',
     base: 'retired',
     class: 'weapon',
+    rarity: 'retired',
     madeFrom: [],
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
     affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
