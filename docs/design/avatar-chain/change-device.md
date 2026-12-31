@@ -122,9 +122,10 @@ The device calls these from `signIn` and `signOut`, which are in
   session. The game sets the column back to null at the account's first `deliver` after that.
 - An open fight whose start isn't delivered counts as unsent play in every warning and notice.
 - Signing out waits its turn on every avatar. When more fights are unsent than the player was shown,
-  it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark and calls
-  `leaveDevice`. The web session ends after that. When only ending the web session fails, the form
-  says so, and the next page load signs the device in again.
+  it answers `more-unsent`, and the screen asks again. Otherwise it sets the mark, which stops play,
+  waits for a request on its way, and calls `leaveDevice`. The web session ends after that. When
+  only ending the web session fails, the form says so, and the next page load signs the device in
+  again.
 - After `left`, the device removes the account. The player agreed to lose what was unsent, so that
   needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
   When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers

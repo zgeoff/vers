@@ -55,3 +55,26 @@ test('it plays on while the server is gone, and sends the play later', async () 
     { timeoutMs: 20_000 },
   );
 });
+
+// 75
+test('it asks before a sign-out loses play, and signs out once the server answers', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+
+  ctx.world.setConnected(false);
+
+  await ctx.page.getByText('waits to be sent').waitFor();
+  await ctx.page.getByRole('link', { name: 'Settings' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out anyway' }).click();
+  await ctx.page.getByText('Log out didn’t finish').waitFor();
+
+  ctx.world.setConnected(true);
+
+  await ctx.page.getByRole('button', { name: 'Log out' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out anyway' }).click();
+  await ctx.page.waitForURL(new URL('/', ctx.world.url).href);
+  await ctx.page.goto(new URL('/play', ctx.world.url).href);
+  await ctx.page.getByText('Sign in to play').waitFor();
+});

@@ -22,15 +22,11 @@ type Input = Parameters<Device['signOut']>[0];
 type SignOut = Awaited<ReturnType<Device['signOut']>>;
 
 export function createSignOut(ports: PlayPorts, host: Host) {
+  // Play stops here, before the sign-out waits for a request that is on its way. Otherwise the next
+  // fight of a repeat ends during that wait, and the player is asked again without end.
   const markLeaving = (run: Run, input: Input) =>
     host.holdPlay(async () => {
       const store = run.writer.store;
-
-      const account = await store.readAccount(run.accountID);
-
-      if (!account) {
-        return { kind: 'signed-out' } as const;
-      }
 
       const unsent = await store.readUnsentSummary(run.accountID);
 
@@ -38,25 +34,29 @@ export function createSignOut(ports: PlayPorts, host: Host) {
         return { kind: 'more-unsent', unsent } as const;
       }
 
-      const saved = await store.writeLeaving(run.accountID);
+      return writeMark(run);
+    });
 
-      if (saved.kind !== 'saved') {
-        return { kind: 'no-answer' } as const;
+  // a sign-in that was on its way takes the mark off again
+  const readMarked = (run: Run) =>
+    host.holdPlay(async () => {
+      const marked = await writeMark(run);
+
+      if (marked.kind !== 'marked') {
+        return marked;
       }
 
       const avatars = await readLeaving(run);
 
-      return { kind: 'marked', account, avatars } as const;
+      return { ...marked, avatars };
     });
 
-  const leave = async (run: Run, input: Input) => {
-    const marked = await markLeaving(run, input);
+  const leave = async (run: Run) => {
+    const marked = await readMarked(run);
 
     if (marked.kind !== 'marked') {
       return marked;
     }
-
-    host.publish(run, { kind: 'stopped', reason: 'waiting-for-server' });
 
     const answer = await callLeaveDevice(run, marked.account, marked.avatars);
 
@@ -115,7 +115,15 @@ export function createSignOut(ports: PlayPorts, host: Host) {
       return { kind: 'signed-in-since' };
     }
 
-    const answer = await queueRequest(run, () => leave(run, input));
+    const marked = await markLeaving(run, input);
+
+    if (marked.kind !== 'marked') {
+      return marked;
+    }
+
+    host.publish(run, { kind: 'stopped', reason: 'waiting-for-server' });
+
+    const answer = await queueRequest(run, () => leave(run));
 
     if (answer.kind !== 'refused') {
       return answer;
@@ -143,6 +151,22 @@ export function createSignOut(ports: PlayPorts, host: Host) {
   };
 
   return (run: Run | undefined, input: Input) => signOut(run, input);
+}
+
+async function writeMark(run: Run) {
+  const store = run.writer.store;
+
+  const account = await store.readAccount(run.accountID);
+
+  if (!account) {
+    return { kind: 'signed-out' } as const;
+  }
+
+  const saved = await store.writeLeaving(run.accountID);
+
+  return saved.kind === 'saved'
+    ? ({ kind: 'marked', account } as const)
+    : ({ kind: 'no-answer' } as const);
 }
 
 interface Leaving {
