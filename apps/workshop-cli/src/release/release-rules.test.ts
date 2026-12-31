@@ -29,6 +29,11 @@ function setupTest() {
 
         return Promise.resolve(waiting.shift() ?? { kind: 'not-checked' });
       },
+      waitForRetry: () => {
+        calls.push('wait');
+
+        return Promise.resolve();
+      },
     };
   };
 
@@ -82,6 +87,24 @@ test('it gives up while the replay service never answers', async () => {
 
   const answer = await releaseRules(ctx.buildParts([]));
 
-  expect(answer).toStrictEqual({ kind: 'not-checked' });
-  expect(ctx.calls.filter((call) => call.startsWith('add'))).toHaveLength(5);
+  expect({ answer, calls: ctx.calls }).toStrictEqual({
+    answer: { kind: 'not-checked' },
+    calls: [3, 4, 5, 6, 7].flatMap((number) => ['check', `add over ${number}`, 'wait']),
+  });
+});
+
+test('it finds the rules live when the game added them on its own retry', async () => {
+  const ctx = setupTest();
+  const live = { number: 4, fileHash: 'new', contentVersion: '4' };
+  const parts = ctx.buildParts([{ kind: 'not-checked' }]);
+
+  const answer = await releaseRules({
+    ...parts,
+    readLive: () => (ctx.calls.includes('wait') ? Promise.resolve(live) : parts.readLive()),
+  });
+
+  expect({ answer, calls: ctx.calls }).toStrictEqual({
+    answer: { kind: 'is-live', live },
+    calls: ['check', 'add over 3', 'wait'],
+  });
 });

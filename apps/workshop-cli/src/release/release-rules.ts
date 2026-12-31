@@ -6,10 +6,11 @@ type AddAnswer = Awaited<ReturnType<ToolCalls['addVersion']>>;
 export interface ReleaseParts {
   readonly rulesFile: BuiltRulesFile;
   readonly readLive: () => Promise<LiveVersion>;
-
-  // plays the content that is live with the rules of this release
   readonly checkLiveContent: () => Promise<Pick<CheckAnswer, 'failures'>>;
   readonly addVersion: (checkedAgainst: number, rulesFile: BuiltRulesFile) => Promise<AddAnswer>;
+
+  // the game tries a file again by itself, 1 to 10 seconds after the replay service gave no answer
+  readonly waitForRetry: () => Promise<void>;
 }
 
 type Checked =
@@ -28,6 +29,10 @@ export async function releaseRules(parts: ReleaseParts): Promise<AddAnswer | Che
     // someone published content after the check, or the replay service gave the game no answer
     if (answer.kind !== 'stale' && answer.kind !== 'not-checked') {
       return answer;
+    }
+
+    if (answer.kind === 'not-checked') {
+      await parts.waitForRetry();
     }
 
     last = attempt + 1 < MOST_TRIES ? await checkRelease(parts) : answer;

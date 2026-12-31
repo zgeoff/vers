@@ -30,11 +30,11 @@ metadata:
 - Keep `size` in `pr.yml` with a read-only token, because it builds the pull request's own code. It
   posts no comment, and fails the pull request when the bundle passes a budget in
   `apps/web/package.json`. Only the `pr` job holds a write token.
-- Run the `images` job in the `release` environment, though it is a slow test. It reads
-  `SENTRY_AUTH_TOKEN`, the source-map upload token, which is a production credential, and the
-  environment admits `main` alone, so a dispatch on a branch fails there instead of reporting a
-  green run that built nothing. The job holds no Fly credential: it builds on the runner and pushes
-  to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
+- Run the `images` and `images-check` jobs in the `release` environment, though they are slow tests.
+  They read `SENTRY_AUTH_TOKEN`, the source-map upload token, which is a production credential, and
+  the environment admits `main` alone, so `images-check` fails on a branch instead of reporting a
+  green run that built nothing. The `images` job holds no Fly credential: it builds on the runner
+  and pushes to `ghcr.io/zgeoff/<app>` with its own `GITHUB_TOKEN`.
 - `packages: write` is a job-level grant, so run `images` on a push only, the one event that stores
   images. On the daily and dispatched runs, `images-check` builds the same matrix with the same
   steps, which it takes from `images` through YAML aliases, and holds no write access.
@@ -73,8 +73,9 @@ metadata:
 - Add any other check of the pull request as a step of `checks-web.yml`, which both workflows run.
 - Add a job to `pr.yml` only for work that needs another runner or other permissions, and list the
   job in the `needs` of the `pr` job. A check of the deploy, such as an end-to-end suite or an image
-  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Give a new
-  app with a Dockerfile a leg in the matrix of the `images` job.
+  build, goes in `main.yml` as a slow test, with an entry under `slow-tests` in `ci.yml`. Only the
+  `full-stack-e2e` gate has no entry, because it needs the images of a push. Give a new app with a
+  Dockerfile a leg in the matrix of the `images` job.
 - Give each release job of `main.yml` `environment: release`, the push-only `if:` and every test job
   in its `needs`. Give each job that changes production, which is `migrate`, `deploy`, `rules` and
   `infra`, `full-stack-e2e` in its `needs` as well. `bun test` in `scripts` fails a release job that

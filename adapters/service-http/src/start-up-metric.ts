@@ -1,5 +1,6 @@
 import { metrics } from '@opentelemetry/api';
 import type { ObservableResult } from '@opentelemetry/api';
+import { isRecord } from '@zgeoff/std';
 import type { Settings } from './types';
 
 export function startUpMetric(settings: Pick<Settings, 'service' | 'urls'>): () => void {
@@ -14,7 +15,7 @@ export function startUpMetric(settings: Pick<Settings, 'service' | 'urls'>): () 
 
     // the replay service sends nothing out, so the one service that calls it speaks for it
     if (replayURL !== undefined) {
-      const isUp = await probeHealth(replayURL);
+      const isUp = await probeReplay(replayURL);
 
       result.observe(Number(isUp), { service: 'replay' });
     }
@@ -27,11 +28,12 @@ export function startUpMetric(settings: Pick<Settings, 'service' | 'urls'>): () 
   };
 }
 
-async function probeHealth(url: string): Promise<boolean> {
+async function probeReplay(url: string): Promise<boolean> {
   try {
     const reply = await fetch(new URL('/health', url), { signal: AbortSignal.timeout(2000) });
+    const health: unknown = await reply.json();
 
-    return reply.ok;
+    return reply.ok && isRecord(health) && health['service'] === 'replay';
   } catch {
     return false;
   }

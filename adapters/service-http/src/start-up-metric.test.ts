@@ -50,15 +50,16 @@ test('it says that the keys service itself is up', async () => {
 });
 
 test.each([
-  { title: 'up', status: 200, value: 1 },
-  { title: 'failing', status: 500, value: 0 },
-])('it says for the game that a replay service is $title', async (row) => {
+  { title: 'is up', service: 'replay', status: 200, value: 1 },
+  { title: 'fails', service: 'replay', status: 500, value: 0 },
+  { title: 'is another service', service: 'keys', status: 200, value: 0 },
+])('it says for the game that a replay service $title', async (row) => {
   const ctx = setupTest();
 
   const replay = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
-    fetch: () => new Response(null, { status: row.status }),
+    fetch: () => Response.json({ service: row.service }, { status: row.status }),
   });
 
   onTestFinished(() => replay.stop(true));

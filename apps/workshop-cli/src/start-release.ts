@@ -15,15 +15,25 @@ import type { ReleaseParts } from './release/release-rules';
 import { startGameProxy } from './start-game-proxy';
 import { startWorkshop } from './start-workshop';
 
-async function runRelease(step: 'add' | 'check') {
+// the game tries again within 10 seconds, and then plays every recorded chain
+const RETRY_WAIT_MS = 15_000;
+
+async function runRelease(step: string | undefined) {
   const signingKey = process.env['RELEASE_SIGNING_KEY'] ?? '';
 
-  if (signingKey === '') {
-    throw new Error('Set RELEASE_SIGNING_KEY');
+  if ((step !== 'add' && step !== 'check') || signingKey === '') {
+    console.error('Set RELEASE_SIGNING_KEY, and run it with check or add');
+
+    return 1;
   }
 
+  // the programs that this one starts, such as git and flyctl, have no use for the key
+  delete process.env['RELEASE_SIGNING_KEY'];
   const givenURL = process.env['RELEASE_GAME_URL'] ?? '';
   const game = givenURL === '' ? await startGameProxy() : { url: givenURL, stop: () => {} };
+
+  // only the proxy signs in to Fly, and it has started
+  delete process.env['FLY_API_TOKEN'];
 
   if (!game) {
     console.error('The game answers no health call');
@@ -34,8 +44,8 @@ async function runRelease(step: 'add' | 'check') {
   }
 
   try {
-    // a rerun of an older run would otherwise put its older rules back
-    const isNewer = step === 'add' ? await probeNewer(game.url) : false;
+    // a rerun of an older run would otherwise put its older rules back, or fail on newer content
+    const isNewer = await probeNewer(game.url);
 
     if (isNewer) {
       console.log(JSON.stringify({ kind: 'newer-release' }));
@@ -104,6 +114,7 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
       return content.check({ content: live });
     },
     addVersion: tools.addVersion,
+    waitForRetry: () => Bun.sleep(RETRY_WAIT_MS),
   };
 }
 
@@ -122,11 +133,5 @@ async function runRulesFileBuild() {
 }
 
 if (import.meta.main) {
-  const step = process.argv.at(2);
-
-  if (step !== 'check' && step !== 'add') {
-    throw new Error('Run it with check or add');
-  }
-
-  process.exitCode = await runRelease(step);
+  process.exitCode = await runRelease(process.argv.at(2));
 }

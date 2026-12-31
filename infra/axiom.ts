@@ -227,12 +227,13 @@ const downMonitors = gameApps.map(
         description: `${entry.app} has not said that it is up for 10 minutes. Run \`fly status --app ${entry.app}\`, then \`fly logs --app ${entry.app}\`, and read why it stopped. The game answers for the replay service, so when both alerts fire, start with the game.`,
         mplQuery: `\`vers-metrics\`:\`vers.service.up\` | where service == "${entry.service}" | align to 5m using max | group using max`,
         intervalMinutes: 5,
-        rangeMinutes: 10,
+        rangeMinutes: 5,
         operator: 'Below',
         threshold: 1,
 
         // two runs in a row, so that a slow start after a release fires nothing
         triggerFromNRuns: 2,
+        triggerAfterNPositiveResults: 2,
         alertOnNoData: true,
         notifierIds: [alarmsNotifier.id],
       },

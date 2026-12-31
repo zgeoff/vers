@@ -16,7 +16,7 @@ export interface DeployTarget {
   // the app runs exactly one machine, which Fly never stops
   readonly alwaysOn?: true;
 
-  // when one run ships both, this app's leg waits until the named app runs the run's commit
+  // the app that must be healthy on a run's commit before this one ships
   readonly deployAfter?: string;
 
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
