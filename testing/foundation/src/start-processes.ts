@@ -23,7 +23,7 @@ const hostname = '127.0.0.1';
 interface ProcessOptions {
   readonly routeReplay?: (url: string) => string;
   readonly generation?: number;
-  readonly content?: 'released' | 'recorded';
+  readonly content?: 'recorded';
 }
 
 export async function startProcesses(
@@ -176,7 +176,7 @@ export async function startProcesses(
         '--no-env-file',
         join(import.meta.dir, 'run-service-child.ts'),
         service,
-        ...(service === 'game' ? [String(++generation), setup.content ?? 'released'] : []),
+        ...(service === 'game' ? [String(++generation), setup.content ?? ''] : []),
       ],
       {
         env,

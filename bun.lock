@@ -1734,6 +1734,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/rules": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "typescript": "catalog:",
       },
