@@ -215,9 +215,7 @@ Show the progress, the drops and the kills of the time away, once.
 
 - **Nobody has tried a real iPhone or Android phone.** One may freeze a tab, or clear a site's data.
   Never say that the game works on a device until somebody has tried it.
-- **A tab that stays open keeps the old build.** It works, and shows the button. While two tabs are
-  open, the button opens the new build only with a connection, and the game isn't ready offline
-  until one tab closes.
+- **A tab that stays open keeps the old build.** It works, and shows the button.
 - **A script that runs on another page of the site can change the saved files.** It could already
   read and change the save, because the game shares the site's address.
 

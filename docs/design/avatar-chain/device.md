@@ -73,7 +73,7 @@ type DeviceRefusal =
 // what a screen shows that the store can't tell it
 interface DeviceStatus {
   readonly mustSignIn: boolean; // the session is gone. Play goes on until its time runs out
-  readonly mustUpdate: boolean; // the server takes no play from an app this old
+  readonly mustUpdate: boolean; // the server or the save needs a newer app than this one
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
     | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
