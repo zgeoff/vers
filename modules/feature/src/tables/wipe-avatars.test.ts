@@ -7,7 +7,7 @@ function setupTest() {
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...featuresShape, migrations: featuresShape.migrations.slice(0, 3) });
+  openFile(engine, { ...featuresShape, migrations: featuresShape.migrations.slice(0, -1) });
 
   return { all: engine.all, wipe: () => openFile(engine, featuresShape) };
 }

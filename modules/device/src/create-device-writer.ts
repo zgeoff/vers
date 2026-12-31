@@ -1,6 +1,7 @@
 import type { DeliverInput, DeliverReply, PlayerCalls } from '@vers/play/contract';
 import { createWriter } from './create-memory-play-store';
 import { buildDelivery } from './delivery/build-delivery';
+import { pickBatch } from './delivery/pick-batch';
 import { readPayments } from './delivery/read-payments';
 import { buildSignIn } from './sign-in/build-sign-in';
 import type { ServerAvatar } from './sign-in/types';
@@ -184,6 +185,7 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
       }
 
       const links = await store.readUnsent(avatarID);
+      const rights = await store.readRights(avatarID);
       const account = await store.readAccount(accountID);
 
       if (!current() || !account || account.isLeaving) {
@@ -198,9 +200,8 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
         avatarID,
         historyID,
         afterID: avatar.sent.lastStoredID,
-        links,
+        ...pickBatch(links, rights),
         plan: plan && plan.number > avatar.sent.planNumber ? plan : null,
-        rights: [],
       });
 
       const reply = await deliver(request);

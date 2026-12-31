@@ -1,5 +1,6 @@
 import type { Clock } from '@vers/caller';
 import type { Tx } from '@vers/sqlite';
+import { returnUnworn } from '../gear/return-unworn';
 import { readWriter } from '../open-avatar';
 import { play } from '../storage/play';
 import type { Player, PlayerCalls } from '../types';
@@ -81,6 +82,9 @@ function endHistories(tx: Tx, player: Player, input: Input, nowMs: number): Answ
     );
 
     tx.all(play.updateTable('play_avatars').set({ history_id: null }).where('id', '=', avatar.id));
+
+    // the device forgets its rights as it leaves, so it can't give them back later
+    returnUnworn(tx, avatar.id, nowMs);
   }
 
   tx.all(

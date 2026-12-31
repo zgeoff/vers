@@ -21,6 +21,7 @@ import type {
   WearFact,
 } from '@vers/rules';
 import type { createDeviceWriter } from './create-device-writer';
+import type { GearCalls, RightChange, RightUses, SavedRight } from './gear/types';
 import type { FrameFeed } from './play/create-frame-feed';
 
 type Stage = ReturnType<Rules['createStage']>;
@@ -166,7 +167,7 @@ interface SignOutWarning {
   readonly unsentFights: number;
 }
 
-export interface Device {
+export interface Device extends GearCalls {
   readonly writeAbsence: PlayStore['writeAbsence'];
   readonly writeReturn: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
   readonly acknowledgeCloses: PlayStore['acknowledgeCloses'];
@@ -235,6 +236,10 @@ export interface PlayStore {
   readonly readFacts: (avatarID: string, keys: ReadonlyArray<FactKey>) => Promise<FactReader>;
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
   readonly readNodes: (avatarID: string) => Promise<ReadonlyArray<SavedNode>>;
+  readonly readRights: (avatarID: string) => Promise<ReadonlyArray<SavedRight>>;
+
+  // the rights that can go back to the game now
+  readonly readDueRights: (avatarID: string) => Promise<ReadonlyArray<SavedRight>>;
 
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
@@ -254,6 +259,11 @@ export interface PlayStore {
   readonly writePlan: (avatarID: string, historyID: string, plan: Plan) => Promise<StoreAnswer>;
 
   readonly writeReply: (write: ReplyWrite) => Promise<StoreAnswer>;
+
+  readonly writeRight: (
+    from: Pick<PlayPoint, 'avatarID' | 'historyID'>,
+    change: RightChange,
+  ) => Promise<StoreAnswer>;
 
   readonly writeBase: (from: PlayPoint | null, write: BaseWrite) => Promise<StoreAnswer>;
 
@@ -301,6 +311,7 @@ export interface LinksWrite {
   readonly nowMs: number;
   readonly play: SavedPlay;
   readonly puts: Stated['puts'];
+  readonly rights?: RightUses;
 
   // time before the first link that the account doesn't cover, so no play fills it
   readonly skippedMs?: number;
@@ -466,6 +477,7 @@ export interface AvatarRow {
   readonly shiftMs: number;
   readonly steps: number;
   readonly lastStepMs: number;
+  readonly rights: ReadonlyArray<SavedRight>;
 }
 
 export interface Meta {
@@ -548,6 +560,7 @@ export type Claimed = Answer | 'newer';
 
 export interface Run {
   network: Promise<void>;
+  gearNetwork: Promise<void>;
   catchUpFrom: number | null;
 
   // the last time that a turn left nothing to play. An open fight's saved time is where it began

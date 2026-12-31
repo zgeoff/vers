@@ -25,6 +25,7 @@ import { writeAvatar } from './write-avatar';
 import { writeLinks } from './write-links';
 import { writeMark } from './write-mark';
 import { writePrefix } from './write-prefix';
+import { writeRight } from './write-right';
 
 type AvatarWrites = Pick<
   PlayStore,
@@ -37,6 +38,7 @@ type AvatarWrites = Pick<
   | 'writePlaying'
   | 'writeReply'
   | 'writeReturn'
+  | 'writeRight'
 >;
 
 interface Saved {
@@ -301,6 +303,20 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
           }
 
           return {};
+        },
+      ),
+    writeRight: (from, rightChange) =>
+      mutate(
+        rightChange,
+        () => ({ avatarID: from.avatarID }),
+        (draft, saved, change) => {
+          if (saved.row.avatar.identity.historyID !== from.historyID) {
+            return 'moved';
+          }
+
+          const row = writeRight(draft, saved.row, change);
+
+          return row ? { row } : 'moved';
         },
       ),
     writePlaying: (accountID, id) =>

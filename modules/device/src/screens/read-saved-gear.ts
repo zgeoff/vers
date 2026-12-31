@@ -1,18 +1,28 @@
-import { readWorn } from '../play/read-worn';
+import { parseBuildRecord } from '@vers/rules/contract';
+import { collectWornIDs } from '../gear/collect-worn-ids';
+import { isUsableRight } from '../gear/is-usable-right';
 import type { PlayStore } from '../types';
 import type { SavedGear } from './types';
 
 export async function readSavedGear(store: PlayStore, avatarID: string): Promise<SavedGear> {
-  const worn = await readWorn(store, avatarID);
+  const key = { kind: 'build', id: 'build' } as const;
 
-  const itemIDs = [worn.weapon, worn['body-armour']].filter((itemID) => itemID !== null);
+  const records = await store.readRecords(avatarID, [key]);
+
+  const build = parseBuildRecord(records.read(key));
 
   const facts = await store.readFacts(
     avatarID,
-    itemIDs.map((id) => ({ kind: 'wear', id })),
+    collectWornIDs(build).map((id) => ({ kind: 'wear', id })),
   );
 
-  const records = await store.readRecords(avatarID, [{ kind: 'build', id: 'build' }]);
+  const rights = await store.readRights(avatarID);
 
-  return { worn, facts, records };
+  const shown = {
+    worn: { weapon: build.weapon, 'body-armour': build['body-armour'] },
+    skillID: build.skillID,
+    readyItemIDs: rights.filter((right) => isUsableRight(right)).map((right) => right.itemID),
+  };
+
+  return { shown, facts, records };
 }

@@ -10,7 +10,7 @@ export function buildShownAvatar(
 ): ShownAvatar {
   const { news: _, ...sent } = avatar.sent;
 
-  return { ...avatar, sent, build: saved && pickBuild(avatar, gear, saved) };
+  return { ...avatar, sent, gear: gear.shown, build: saved && pickBuild(avatar, gear, saved) };
 }
 
 // Only the rules know how a build comes from the core and the gear, and they say so by filling in a
@@ -33,7 +33,7 @@ function pickBuild(avatar: SavedAvatar, gear: SavedGear, saved: SavedRules): Jso
     core,
     {
       kind: 'open-stage',
-      body: { run: { kind: 'start', activityID, nodeID: '0_0' }, marks: [], ...gear.worn },
+      body: { run: { kind: 'start', activityID, nodeID: '0_0' }, marks: [], ...gear.shown.worn },
     },
   );
 

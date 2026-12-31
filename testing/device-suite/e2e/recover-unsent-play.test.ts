@@ -331,11 +331,11 @@ test('it is paid nothing for a history whose middle was changed in the save', as
 
   const rows = await ctx.home.readRows();
 
-  const link = rows.find((row) => JSON.stringify(row).includes('"close-stage"'));
+  const link = rows.find((row) => JSON.stringify(row).includes('"kind":"step"'));
 
   invariant(link);
 
-  const changed = JSON.stringify(link).replace('"xp":45', '"xp":4500');
+  const changed = JSON.stringify(link).replace('"atMs":1251', '"atMs":1250');
 
   await ctx.home.writeRow(savedRowSchema.parse(JSON.parse(changed)));
 
@@ -344,9 +344,19 @@ test('it is paid nothing for a history whose middle was changed in the save', as
   const page = await ctx.home.openPage();
 
   await page.sendAll();
+
+  const notices = await waitFor(async () => {
+    const found = await page.readNotices();
+
+    invariant(!('kind' in found) && found.length > 0);
+
+    return found;
+  });
+
   await ctx.world.skip(20_000);
 
   const paid = await ctx.waitForPaid(0);
 
+  expect(notices.map((notice) => notice.reason)).toStrictEqual(['malformed']);
   expect(paid).not.toContain(played[0]);
 });

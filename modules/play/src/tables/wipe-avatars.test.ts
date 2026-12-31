@@ -6,11 +6,11 @@ import { createPlayReports } from '../reports/create-play-reports';
 import { createVersionStore } from '../versions/create-version-store';
 import { gameShape } from './index';
 
-function setupTest() {
+function setupTest(migrated = 9) {
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 9) });
+  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, migrated) });
 
   const tables = engine
     .all(
@@ -62,29 +62,35 @@ function setupTest() {
   };
 }
 
-test('it empties every table of play, and keeps the versions, the avatars and the sign-ins', () => {
-  const ctx = setupTest();
+test.each([
+  ['before gear', 9],
+  ['before a device kept rights', 10],
+])(
+  'it empties a save from %s, and keeps the versions, the avatars and the sign-ins',
+  (_, migrated) => {
+    const ctx = setupTest(migrated);
 
-  ctx.seed();
+    ctx.seed();
 
-  const filled = ctx.tables.filter((table) => ctx.countRows(table) > 0);
+    const filled = ctx.tables.filter((table) => ctx.countRows(table) > 0);
 
-  ctx.wipe();
+    ctx.wipe();
 
-  const kept = ctx.tables.filter((table) => ctx.countRows(table) > 0);
+    const kept = ctx.tables.filter((table) => ctx.countRows(table) > 0);
 
-  expect(filled).toStrictEqual(ctx.tables);
+    expect(filled).toStrictEqual(ctx.tables);
 
-  expect(kept).toStrictEqual([
-    'ledger_avatars',
-    'play_avatars',
-    'play_contents',
-    'play_reward_generation',
-    'play_rules_files',
-    'play_rules_versions',
-    'play_writers',
-  ]);
-});
+    expect(kept).toStrictEqual([
+      'ledger_avatars',
+      'play_avatars',
+      'play_contents',
+      'play_reward_generation',
+      'play_rules_files',
+      'play_rules_versions',
+      'play_writers',
+    ]);
+  },
+);
 
 test('it keeps who each avatar is, at level 1 with no XP and no history', () => {
   const ctx = setupTest();

@@ -84,13 +84,20 @@ await game.returnGear({ avatarID, deviceID, historyID, itemID, rightID });
 ```
 
 - Wear prepares the item on the same tap when there is a connection. The item list can prepare one
-  too, for later. With no connection and no fact, say that the item needs one.
+  too, for later, with `device.prepareGear({ avatarID, itemID })`, and give it back unworn with
+  `device.releaseGear({ avatarID, itemID })`. With no connection and no fact, say that the item
+  needs one.
 - The device saves a new `rightID` before it asks, and repeats a lost call with the same one. A late
-  `prepareGear` never reopens a right that was returned.
+  `prepareGear` never reopens a right that was returned. When no answer came and the player doesn't
+  ask again, the device returns the right with its next news.
 - Taking gear off, or replacing it, retires its right in the same save. The device returns the right
-  once it has sent the last use of it.
+  once it has sent the last use of it. Until then, the item can go back on with no connection.
+- The device keeps a returned right as long as the play that used it. After the game goes back to a
+  backup, the device returns it again.
 - `OpenedAvatar` lists the live history's rights and facts. After a takeover, the new device goes on
   with those that the build record names, and returns the others.
+- When a player signs out, the game takes back each right to an item that the avatar isn't wearing,
+  so the player can sell it from any device.
 - Taking gear off and choosing a skill need no preparation.
 
 ### The skills
@@ -181,8 +188,11 @@ Play the valid cases online and completely offline.
 
 ## Accepted risks
 
-- **An item that was prepared on a lost device stays in use** until the player signs in on another
-  one, which goes on with what is worn and returns the rest.
+- **An item that was prepared on a lost device stays in use** until the player opens the avatar on
+  another one, which goes on with what is worn and returns the rest.
+- **An item can stay in use after a restore** when the device returned its right after the copy was
+  made, and the avatar took no other step since. The player can't sell the item until they sign in
+  again, which returns it.
 
 ## Builder decides
 
