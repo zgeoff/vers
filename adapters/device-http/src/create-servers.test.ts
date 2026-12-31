@@ -11,7 +11,7 @@ interface Seen {
 function setupTest() {
   const requests: Array<Seen> = [];
 
-  const replies = new Map<string, Array<Response>>();
+  const replies = new Map<string, Array<Response | Promise<Response>>>();
 
   let nowMs = 1_000_000;
   let signedIn: string | null = 'ada';
@@ -88,7 +88,7 @@ function setupTest() {
   return {
     ...servers,
     requests,
-    reply: (path: string, ...given: ReadonlyArray<Response>) => {
+    reply: (path: string, ...given: ReadonlyArray<Response | Promise<Response>>) => {
       replies.set(path, [...(replies.get(path) ?? []), ...given]);
     },
     skip: (durationMs: number) => {
@@ -211,6 +211,36 @@ test('it answers session-expired when the game refuses a new token too, and drop
     next: { kind: 'answered', value: [] },
     tokens: ['Bearer ada-play-1', 'Bearer ada-play-2'],
   });
+});
+
+test('it drops a token that another call renewed, once the game refuses that one too', async () => {
+  const ctx = setupTest();
+  const game = ctx.openGame('ada');
+  const late = Promise.withResolvers<Response>();
+
+  await game.listAvatars();
+
+  ctx.reply('/api/game/renameAvatar', late.promise, new Response(null, { status: 401 }));
+  ctx.reply('/api/game/readGoods', new Response(null, { status: 401 }));
+
+  const renaming = game.renameAvatar({ avatarID: 'a', name: 'Sage' });
+
+  await game.readGoods({ avatarID: 'a', afterID: null });
+
+  late.resolve(new Response(null, { status: 401 }));
+
+  await renaming;
+
+  await game.listAvatars();
+
+  expect(ctx.readTokens()).toStrictEqual([
+    'Bearer ada-play-1',
+    'Bearer ada-play-1',
+    'Bearer ada-play-1',
+    'Bearer ada-play-2',
+    'Bearer ada-play-2',
+    'Bearer ada-play-3',
+  ]);
 });
 
 test('it gets a token of its own for each call that could throw play away', async () => {

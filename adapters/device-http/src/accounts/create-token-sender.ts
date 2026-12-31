@@ -77,16 +77,23 @@ export function createTokenSender(options: TokenSenderOptions) {
       ? held
       : null;
 
-  const sendWith = (request: Request, token: PlayToken | null) => {
+  const sendWith = async (request: Request, token: PlayToken | null) => {
     if (!token) {
-      return Promise.resolve(new Response(null, { status: 401 }));
+      return new Response(null, { status: 401 });
     }
 
     const headers = new Headers(request.headers);
 
     headers.set('authorization', `Bearer ${token.token}`);
 
-    return options.send(new Request(request, { headers }));
+    const reply = await options.send(new Request(request, { headers }));
+
+    // another call may have renewed it meanwhile
+    if (reply.status === 401 && held === token) {
+      held = null;
+    }
+
+    return reply;
   };
 
   const sendPlay = async (accountID: string, request: Request) => {
@@ -98,11 +105,6 @@ export function createTokenSender(options: TokenSenderOptions) {
       if (reply.status !== 401) {
         return reply;
       }
-
-      // another call may have renewed it meanwhile
-      if (held === known) {
-        held = null;
-      }
     }
 
     const renewed = pickHeld(accountID);
@@ -112,13 +114,8 @@ export function createTokenSender(options: TokenSenderOptions) {
     }
 
     const token = await renewPlayToken(accountID);
-    const reply = await sendWith(request, token);
 
-    if (reply.status === 401 && held === token) {
-      held = null;
-    }
-
-    return reply;
+    return sendWith(request, token);
   };
 
   return (accountID: string) =>
