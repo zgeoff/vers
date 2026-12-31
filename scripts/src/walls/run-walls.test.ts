@@ -89,6 +89,27 @@ test('it ignores the installed packages that a moved module leaves in its old fo
   expect(result).toStrictEqual({ code: 0, errors: '' });
 });
 
+test('it refuses a screen whose feature is gone, and leaves other screen folders alone', async () => {
+  const ctx = setupTest();
+
+  await ctx.run();
+
+  ctx.write('modules/game-client/src/fight/index.ts', 'export const plate = {};');
+
+  const plain = await ctx.run([]);
+
+  ctx.write('modules/game-client/src/old-shop/index.ts', 'export const screen = {};');
+
+  const leftover = await ctx.run([]);
+
+  expect(plain).toStrictEqual({ code: 0, errors: '' });
+
+  expect(leftover).toStrictEqual({
+    code: 1,
+    errors: expect.stringContaining('modules/game-client/src/screens.generated.ts'),
+  });
+});
+
 test('it refuses a core name that walls.json does not list, and a call that takes anything', async () => {
   const ctx = setupTest();
 

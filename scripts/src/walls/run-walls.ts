@@ -39,9 +39,11 @@ export async function runWalls(
 
   const metadata = await readFeatures(folders);
 
-  // a feature's screen is the game client's folder of the same name
+  // a folder that exports a screen counts without its feature too, so a leftover one is refused
   const screens = readFolders('modules/game-client/src').filter((name) =>
-    metadata.features.some((feature) => feature.name === name),
+    /^export const screen\b/mu.test(
+      readRegularFile(`modules/game-client/src/${name}/index.ts`) ?? '',
+    ),
   );
 
   const previous = await readPreviousFaucets();
@@ -180,6 +182,18 @@ function readFolders(path: string) {
     .toSorted();
 }
 
+function readRegularFile(path: string) {
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+
+  const regular =
+    stat !== undefined &&
+    stat.isFile() &&
+    (stat.mode & 0o111) === 0 &&
+    !lstatSync(dirname(path)).isSymbolicLink();
+
+  return regular ? readFileSync(path, 'utf8') : undefined;
+}
+
 async function readPreviousEffects() {
   if (!existsSync('.git') || !readGit(['ls-tree', '--name-only', 'HEAD', 'walls.json'])) {
     return [];
@@ -229,18 +243,6 @@ function readEffectTree(base: string) {
     folders: [...folders].toSorted(),
     read: (path: string) => (files.has(path) ? readGit(['show', `${base}:${path}`]) : undefined),
   };
-}
-
-function readRegularFile(path: string) {
-  const stat = lstatSync(path, { throwIfNoEntry: false });
-
-  const regular =
-    stat !== undefined &&
-    stat.isFile() &&
-    (stat.mode & 0o111) === 0 &&
-    !lstatSync(dirname(path)).isSymbolicLink();
-
-  return regular ? readFileSync(path, 'utf8') : undefined;
 }
 
 function readText(path: string) {
