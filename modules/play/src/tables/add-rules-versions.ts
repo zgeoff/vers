@@ -5,6 +5,7 @@ export const addRulesVersions: Migration = {
   name: 'rules-versions-add',
   up(all) {
     all('DROP TABLE play_versions', []);
+    all('ALTER TABLE play_avatars ADD COLUMN hold_started_at_ms INTEGER', []);
     all('CREATE TABLE play_rules_files (hash TEXT PRIMARY KEY, source TEXT NOT NULL) STRICT', []);
     all('CREATE TABLE play_contents (version TEXT PRIMARY KEY, document TEXT NOT NULL) STRICT', []);
 

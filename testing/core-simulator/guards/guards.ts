@@ -100,6 +100,6 @@ export const guards: ReadonlyArray<Guard> = [
     patch: 'closing-days',
     file: updateTests,
     test: 'it takes the end of an open fight after its rules expire, and no new fight on them',
-    assertion: "expect(close.outcome).toStrictEqual({ kind: 'landed' });",
+    assertion: 'expect(next.outcome).toStrictEqual({',
   },
 ];

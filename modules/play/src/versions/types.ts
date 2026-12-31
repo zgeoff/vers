@@ -1,7 +1,12 @@
 import type { ContentDocument } from '@vers/rules';
 import type { PlayTables } from '../tables/play.generated';
 
-export type VersionHold = Pick<PlayTables['play_avatars'], 'held_at_ms' | 'hold_ended_at_ms'>;
+export type VersionHold = Pick<
+  PlayTables['play_avatars'],
+  'held_at_ms' | 'hold_ended_at_ms' | 'hold_started_at_ms'
+>;
+
+export type NewsAvatar = VersionHold & Pick<PlayTables['play_avatars'], 'tip_entry_id'>;
 
 export interface NextVersion {
   readonly kind: 'next';

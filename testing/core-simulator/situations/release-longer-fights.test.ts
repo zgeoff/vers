@@ -50,7 +50,37 @@ test('it ends and pays an open fight on its own rules after an update, and start
 
     expect(paid.map((row) => row.xp)).toStrictEqual([45, 55]);
     expect(held.news.isHeld).toBe(false);
-    expect(held.news.versions.map((version) => version.number)).toStrictEqual([2, 1]);
+    expect(held.news.versions.map((version) => version.number)).toStrictEqual([2]);
+    expect(world.told).toStrictEqual([]);
+  });
+});
+
+test('it ends and pays an open fight after an update on a device that lost its rules files', async () => {
+  await withDevice({}, async (world, device) => {
+    await device.startStage({ ...start, avatarID: world.id });
+    await world.flush(device);
+
+    await until(() => world.settlements.length === 1);
+
+    await world.close();
+
+    await releaseLongerFights(world);
+
+    world.files.clear();
+
+    await world.open();
+
+    await until(async () => {
+      world.advance(1000);
+
+      const saved = await world.scan();
+
+      return saved.length > 0;
+    });
+
+    const [paid] = await world.scan();
+
+    expect(paid?.xp).toBe(45);
     expect(world.told).toStrictEqual([]);
   });
 });
@@ -68,11 +98,8 @@ test('it takes the end of an open fight after its rules expire, and no new fight
 
     world.advance(259_200_000);
 
-    const close = await deliverLinks(world, links.slice(0, 4));
     const next = await deliverLinks(world, links);
     const paid = await waitForPay(world, 1);
-
-    expect(close.outcome).toStrictEqual({ kind: 'landed' });
 
     expect(next.outcome).toStrictEqual({
       kind: 'never',

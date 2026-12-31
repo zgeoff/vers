@@ -100,14 +100,16 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       return row && buildVersion(row, hold, nowMs);
     },
 
-    // the versions that still take play, newest first
-    readVersions(hold: VersionHold, nowMs: number) {
+    // The versions that a chain still takes play under, newest first. A chain never goes back to an
+    // older version than its last entry's.
+    readVersions(hold: VersionHold, tipVersion: number | null, nowMs: number) {
       return file
         .read(
           play
             .selectFrom('play_rules_versions')
             .selectAll()
             .where('play_format', '=', playFormat)
+            .where('number', '>=', tipVersion ?? 0)
             .orderBy('number', 'desc'),
         )
         .map((row) => buildVersion(row, hold, nowMs))
@@ -132,11 +134,11 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
         return newest ? { kind: 'stale', live: newest.number } : { kind: 'not-checked' };
       }
 
-      const content = input.content ?? (newest && readContent(newest.content_version));
-      const fileHash = input.rulesFile?.hash ?? newest?.file_hash;
+      const content = input.content ?? (live && readContent(live.content_version));
+      const fileHash = input.rulesFile?.hash ?? live?.file_hash;
       const saved = fileHash === undefined ? null : readRulesFile(fileHash);
       const source = input.rulesFile?.source ?? saved?.source;
-      const lowestAppNumber = input.rulesFile?.results.lowestAppNumber ?? newest?.lowest_app_number;
+      const lowestAppNumber = input.rulesFile?.results.lowestAppNumber ?? live?.lowest_app_number;
 
       if (
         !content ||

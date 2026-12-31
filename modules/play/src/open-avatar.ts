@@ -5,7 +5,7 @@ import { measureTimeLeft } from './delivery/measure-time-left';
 import { createHistory } from './sign-in/create-history';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
-import type { VersionHold } from './versions/types';
+import type { NewsAvatar, VersionHold } from './versions/types';
 
 export function readWriter(tx: Tx, player: Player) {
   return tx.all(
@@ -47,7 +47,7 @@ export function createSignInNumber(tx: Tx, player: Player, observed: number, now
 export function readNews(
   avatar: ReturnType<typeof readAvatar>,
   timeLeftMs: number | null,
-  read: (hold: VersionHold) => Pick<News, 'marks' | 'versions' | 'askAgainMs'>,
+  read: (avatar: NewsAvatar) => Pick<News, 'marks' | 'versions' | 'askAgainMs'>,
 ): News {
   return {
     ...read(avatar),

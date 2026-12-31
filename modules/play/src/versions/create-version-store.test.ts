@@ -39,7 +39,7 @@ function setupTest() {
   return {
     file,
     content,
-    notHeld: { held_at_ms: null, hold_ended_at_ms: null },
+    notHeld: { held_at_ms: null, hold_started_at_ms: null, hold_ended_at_ms: null },
     buildInput,
     store: createVersionStore(file, 3),
     add(store: ReturnType<typeof createVersionStore>, hash: string, nowMs: number) {
@@ -61,7 +61,7 @@ test('it keeps a replaced version beside the live one for three days', () => {
 
   const read = (nowMs: number) =>
     ctx.store
-      .readVersions(ctx.notHeld, nowMs)
+      .readVersions(ctx.notHeld, null, nowMs)
       .map((version) => [version.number, version.goodForMs]);
 
   expect([read(5000), read(4999 + windowMs), read(5000 + windowMs)]).toStrictEqual([
@@ -89,7 +89,7 @@ test('it still reads the rules of a version whose days are over', () => {
   });
 });
 
-test('it numbers changed content itself and keeps the number of equal content', () => {
+test('it numbers changed content itself', () => {
   const ctx = setupTest();
 
   ctx.add(ctx.store, 'first', 1000);
@@ -100,13 +100,44 @@ test('it numbers changed content itself and keeps the number of equal content', 
   invariant(next.kind === 'next');
 
   const added = ctx.store.writeVersion(next, 2000);
-  const again = ctx.store.readNext(ctx.buildInput(null, { ...changed, contentVersion: 'new' }, 2));
 
-  expect([added, again, ctx.store.readContent('2')]).toStrictEqual([
+  expect([added, ctx.store.readContent('2')]).toStrictEqual([
     { kind: 'added', number: 2, contentVersion: '2' },
-    { kind: 'unchanged', number: 2 },
     { ...ctx.content, contentVersion: '2', counted: [] },
   ]);
+});
+
+test('it adds nothing for content that differs only in its number', () => {
+  const ctx = setupTest();
+
+  ctx.add(ctx.store, 'first', 1000);
+
+  expect(ctx.store.readNext(ctx.buildInput(null, { contentVersion: 'new' }, 1))).toStrictEqual({
+    kind: 'unchanged',
+    number: 1,
+  });
+});
+
+test('it offers a chain no version older than its last entry', () => {
+  const ctx = setupTest();
+
+  ctx.add(ctx.store, 'first', 1000);
+  ctx.add(ctx.store, 'second', 2000);
+  ctx.add(ctx.store, 'third', 3000);
+
+  const versions = ctx.store.readVersions(ctx.notHeld, 2, 3000);
+
+  expect(versions.map((version) => version.number)).toStrictEqual([3, 2]);
+});
+
+test('it keeps nothing of a version from an older play format', () => {
+  const ctx = setupTest();
+
+  ctx.add(ctx.store, 'first', 1000);
+
+  const store = createVersionStore(ctx.file, 4);
+
+  expect(store.readNext(ctx.buildInput(null, null))).toStrictEqual({ kind: 'not-checked' });
 });
 
 test('it refuses a change that was checked against an older version', () => {
@@ -135,7 +166,7 @@ test('it ends every version of an older play format, and adds the same file agai
   ctx.add(ctx.store, 'first', 1000);
 
   const store = createVersionStore(ctx.file, 4);
-  const before = [store.readLive(), store.readVersions(ctx.notHeld, 1000)];
+  const before = [store.readLive(), store.readVersions(ctx.notHeld, null, 1000)];
   const added = ctx.add(store, 'first', 2000);
   const live = store.readLive();
 

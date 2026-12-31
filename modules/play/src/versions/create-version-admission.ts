@@ -41,13 +41,6 @@ export function createVersionAdmission(parts: AdmissionParts) {
       return pending.answer;
     }
 
-    if (waiting) {
-      waiting.cancel();
-
-      waiting = null;
-      retry = null;
-    }
-
     const answer = runCheck(input, key);
 
     pending = { key, answer };
@@ -64,6 +57,13 @@ export function createVersionAdmission(parts: AdmissionParts) {
 
     if (next.kind !== 'next') {
       return next;
+    }
+
+    if (waiting) {
+      waiting.cancel();
+
+      waiting = null;
+      retry = null;
     }
 
     // a saved file played its chains when it was saved

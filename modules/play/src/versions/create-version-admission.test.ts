@@ -59,9 +59,9 @@ function setupTest() {
       content: buildContent(),
     }),
     readNumbers() {
-      const notHeld = { held_at_ms: null, hold_ended_at_ms: null };
+      const notHeld = { held_at_ms: null, hold_started_at_ms: null, hold_ended_at_ms: null };
 
-      return store.readVersions(notHeld, 42).map((version) => version.number);
+      return store.readVersions(notHeld, null, 42).map((version) => version.number);
     },
     runNext() {
       const [retry] = pending;
@@ -75,18 +75,26 @@ function setupTest() {
   };
 }
 
-test('it adds an image once, after its chains match', async () => {
+test('it adds an image after its chains match', async () => {
   const ctx = setupTest();
   const image = ctx.buildImage('first');
 
-  const first = await ctx.admission.run(image);
-  const repeat = await ctx.admission.run(image);
+  const answer = await ctx.admission.run(image);
 
-  expect({ first, repeat, calls: ctx.calls }).toStrictEqual({
-    first: { kind: 'added', number: 1, contentVersion: '1' },
-    repeat: { kind: 'unchanged', number: 1 },
+  expect({ answer, calls: ctx.calls }).toStrictEqual({
+    answer: { kind: 'added', number: 1, contentVersion: '1' },
     calls: [[{ hash: 'first', source: 'source of first' }, image.rulesFile?.results.chains ?? []]],
   });
+});
+
+test('it adds the same image only once', async () => {
+  const ctx = setupTest();
+
+  await ctx.admission.run(ctx.buildImage('first'));
+
+  const repeat = await ctx.admission.run(ctx.buildImage('first'));
+
+  expect([repeat, ctx.calls.length]).toStrictEqual([{ kind: 'unchanged', number: 1 }, 1]);
 });
 
 test('it plays no chains again for a file that the game already holds', async () => {
@@ -234,6 +242,22 @@ test('it drops a waiting check when another version arrives', async () => {
     { kind: 'added', number: 1, contentVersion: '1' },
     0,
   ]);
+});
+
+test('it keeps a waiting check when a later one is out of date', async () => {
+  const ctx = setupTest();
+
+  await ctx.admission.run(ctx.buildImage('first'));
+
+  ctx.replies.push({ kind: 'busy' });
+
+  await ctx.admission.run(ctx.buildImage('second'));
+
+  const late = await ctx.admission.run({ checkedAgainst: 7, rulesFile: null, content: null });
+
+  await ctx.runNext();
+
+  expect([late, ctx.readNumbers()]).toStrictEqual([{ kind: 'stale', live: 1 }, [2, 1]]);
 });
 
 test('it keeps one timer and reports a chain that differs on a later attempt', async () => {

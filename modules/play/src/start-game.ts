@@ -23,7 +23,8 @@ import type { AddVersion, GameParts, HostedPlayerCalls, Player, RunningGame } fr
 import { checkVersion } from './versions/check-version';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
-import type { VersionHold } from './versions/types';
+import { readTipVersion } from './versions/read-tip-version';
+import type { NewsAvatar } from './versions/types';
 
 export async function startGame(parts: GameParts): Promise<RunningGame> {
   const schedule =
@@ -146,8 +147,8 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     return answer;
   };
 
-  const readNews = (hold: VersionHold) => {
-    const versions = store.readVersions(hold, parts.clock.now());
+  const readNews = (tx: Tx, avatar: NewsAvatar) => {
+    const versions = store.readVersions(avatar, readTipVersion(tx, avatar), parts.clock.now());
 
     return { versions, marks: [], askAgainMs: versions.length === 0 ? 1000 : null };
   };
@@ -223,7 +224,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
             nodeKeys,
             dayLimitMs: parts.dayLimitMs,
             now: parts.clock.now,
-            readNews,
+            readNews: (avatar) => readNews(tx, avatar),
             admit: (entry, avatar) =>
               checkVersion(tx, avatar, entry, {
                 store,
@@ -266,7 +267,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
           dayLimitMs: parts.dayLimitMs,
           now: parts.clock.now,
           random: parts.random,
-          readNews,
+          readNews: (avatar) => readNews(owner.tx, avatar),
           readVersion(number, hold) {
             const version = store.readVersion(number, hold, parts.clock.now());
 
