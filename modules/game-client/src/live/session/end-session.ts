@@ -1,3 +1,4 @@
+import { toSettledResult } from '@zgeoff/std';
 import { setSignOut } from '../../device/state/set-sign-out';
 import type { GameParts } from '../../device/types';
 
@@ -6,11 +7,11 @@ export async function endSession(
   parts: Pick<GameParts, 'endSession'>,
   accountID: string,
 ): Promise<void> {
-  setSignOut({ accountID, hasFailed: false });
+  setSignOut({ accountID, step: 'ending' });
 
-  const hasEnded = await parts.endSession(accountID);
+  const ended = await toSettledResult(parts.endSession(accountID));
 
-  if (!hasEnded) {
-    setSignOut({ accountID, hasFailed: true });
+  if (ended.status === 'rejected' || !ended.value) {
+    setSignOut({ accountID, step: 'failed' });
   }
 }

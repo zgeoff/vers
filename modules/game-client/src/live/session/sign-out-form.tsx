@@ -4,7 +4,7 @@ import type { DeviceInputs, DeviceLink } from '@vers/device-contract';
 import { match } from 'ts-pattern';
 import { useDeviceRead } from '../../device/reads/use-device-read';
 import { useGameParts } from '../../device/use-game-parts';
-import { formatLostPlay } from '../notices/format-notice';
+import { formatLostPlay } from '../notices/format-lost-play';
 import { runSignOut } from './run-sign-out';
 
 interface Agreed {

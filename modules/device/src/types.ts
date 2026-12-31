@@ -86,13 +86,14 @@ export type GameAnswer<Value> =
   | { readonly kind: 'not-found' }
   | { readonly kind: 'session-expired' };
 
+type Task = () => Promise<void>;
+
 interface WriterLock {
   // onWait runs once, when another holder has the lock, so this one has to wait
-  readonly runAsWriter: (
-    signal: AbortSignal,
-    run: () => Promise<void>,
-    onWait: () => void,
-  ) => Promise<void>;
+  readonly runAsWriter: (signal: AbortSignal, run: Task, onWait: () => void) => Promise<void>;
+
+  // runs it only when nobody holds the lock, and tells whether it did
+  readonly runIfFree: (run: Task) => Promise<boolean>;
 }
 
 interface SessionSource {

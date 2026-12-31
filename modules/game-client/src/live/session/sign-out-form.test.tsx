@@ -154,10 +154,17 @@ test('it says that a sign-out with no connection did not finish, and stays signe
   expect(endSession).not.toHaveBeenCalled();
 });
 
-test('it offers the end of the session again when the site did not answer', async () => {
-  const ctx = setupTest();
-  const endSession = mock((_: string) => Promise.resolve(true)).mockResolvedValueOnce(false);
-  const game = openGame({ device: ctx.device, path: '/settings', endSession });
+test.each([
+  { failure: 'did not answer', fail: () => Promise.resolve(false) },
+  { failure: 'broke', fail: () => Promise.reject(new Error('no storage')) },
+])('it offers the end of the session again when the site $failure', async (row) => {
+  // the app still holds its session until the site has ended it
+  const stub = createStubDevice(buildMockAvatar(), {
+    signOut: () => Promise.resolve({ kind: 'signed-out' }),
+  });
+
+  const endSession = mock((_: string) => Promise.resolve(true)).mockImplementationOnce(row.fail);
+  const game = openGame({ device: stub.device, path: '/settings', endSession });
 
   const button = await game.findByRole('button', { name: 'Log out' });
 

@@ -37,9 +37,15 @@ export function createSignOut(ports: PlayPorts, host: Host) {
       return writeMark(run);
     });
 
-  // a sign-in that was on its way takes the mark off again
-  const readMarked = (run: Run) =>
+  // a sign-in that was on its way takes the mark off again, and more can be played before this turn
+  const readMarked = (run: Run, input: Input) =>
     host.holdPlay(async () => {
+      const unsent = await run.writer.store.readUnsentSummary(run.accountID);
+
+      if (unsent.fights > input.unsentFights) {
+        return { kind: 'more-unsent', unsent } as const;
+      }
+
       const marked = await writeMark(run);
 
       if (marked.kind !== 'marked') {
@@ -51,8 +57,8 @@ export function createSignOut(ports: PlayPorts, host: Host) {
       return { ...marked, avatars };
     });
 
-  const leave = async (run: Run) => {
-    const marked = await readMarked(run);
+  const leave = async (run: Run, input: Input) => {
+    const marked = await readMarked(run, input);
 
     if (marked.kind !== 'marked') {
       return marked;
@@ -123,7 +129,7 @@ export function createSignOut(ports: PlayPorts, host: Host) {
 
     host.publish(run, { kind: 'stopped', reason: 'waiting-for-server' });
 
-    const answer = await queueRequest(run, () => leave(run));
+    const answer = await queueRequest(run, () => leave(run, input));
 
     if (answer.kind !== 'refused') {
       return answer;
@@ -147,7 +153,9 @@ export function createSignOut(ports: PlayPorts, host: Host) {
 
     const unsent = await run.writer.store.readUnsentSummary(run.accountID);
 
-    return { kind: 'more-unsent', unsent };
+    return unsent.fights > input.unsentFights
+      ? { kind: 'more-unsent', unsent }
+      : { kind: 'no-answer' };
   };
 
   return (run: Run | undefined, input: Input) => signOut(run, input);

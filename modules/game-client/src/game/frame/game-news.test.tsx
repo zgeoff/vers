@@ -46,6 +46,51 @@ test('it tells the player why play was lost, until they close it', async () => {
   expect(dismissNotice.mock.calls).toStrictEqual([[{ noticeID: 'notice' }]]);
 });
 
+// a tab can hold what it read for the account before
+test('it shows no news of another account', async () => {
+  const readNotices = mock(() =>
+    Promise.resolve([
+      { id: 'notice', accountID: 'bea', avatarID: null, reason: 'restored', lost: null },
+    ]),
+  );
+
+  const stub = createStubDevice(
+    buildMockAvatar({
+      identity: { accountID: 'bea' },
+      summary: { closes: [buildMockClose()] },
+    }),
+    {
+      readNotices,
+      readUnsent: () => Promise.resolve({ accountID: 'ada', fights: 0, playedMs: 0 }),
+    },
+  );
+
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  await waitFor(() => {
+    expect(readNotices).toHaveBeenCalled();
+  });
+
+  await game.findByRole('link', { name: 'Settings' });
+
+  expect(game.queryByRole('dialog')).toBeNull();
+});
+
+test('it tells nothing over the settings, where a sign-out asks its question', async () => {
+  const readNotices = mock(() =>
+    Promise.resolve([
+      { id: 'notice', accountID: 'ada', avatarID: null, reason: 'restored', lost: null },
+    ]),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { readNotices });
+  const game = openGame({ device: stub.device, path: '/settings' });
+
+  await game.findByRole('button', { name: 'Log out' });
+
+  expect(readNotices).not.toHaveBeenCalled();
+});
+
 // 52
 test('it tells of a refused play before the time away that lost it', async () => {
   const away = buildMockAvatar({ summary: { closes: [buildMockClose({ state: 'lost' })] } });
@@ -91,6 +136,21 @@ test('it shows how far a catch-up has come, with no way to close it', async () =
   expect(game.queryByRole('button', { name: 'Close' })).toBeNull();
 });
 
+test('it tells of no time away once the avatar has left this device', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  await game.findByRole('link', { name: 'Settings' });
+
+  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'idle' } } });
+  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'signed-out' } } });
+  stub.writeSave(buildMockAvatar({ summary: { closes: [buildMockClose()] } }));
+
+  await game.findByRole('button', { name: 'Play here' });
+
+  expect(game.queryByRole('heading', { name: 'Welcome back' })).toBeNull();
+});
+
 test('it shows what a time away gave, once', async () => {
   let saved = buildMockAvatar({
     summary: {
@@ -130,7 +190,7 @@ test('it shows what a time away gave, once', async () => {
 
   const drop = await game.findByText('3 × gold');
 
-  const total = game.getByText('While you were away: 2 fights, 2 kills, +10 XP.');
+  const total = game.getByText('While you were away: 2 fights, 2 kills, +5 XP.');
 
   await userEvent.click(game.getByRole('button', { name: 'Close' }));
 
@@ -140,7 +200,8 @@ test('it shows what a time away gave, once', async () => {
     ]);
   });
 
-  expect([drop, total]).toBeArrayOfSize(2);
+  expect(drop).not.toBeInTheDocument();
+  expect(total).not.toBeInTheDocument();
   expect(game.queryByText('9 × dust')).toBeNull();
   expect(game.queryByRole('dialog')).toBeNull();
 });

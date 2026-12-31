@@ -45,6 +45,22 @@ test('it tells an old device what it lost to a takeover, and sends none of its l
   });
 });
 
+test('it puts the notice of a takeover away while nothing plays on this device', async () => {
+  await withDevice({}, async (world, device) => {
+    await playOffline(world, device, ['fight']);
+    await signInAs(world, 'phone');
+    await goOnline(world, device);
+
+    const notices = await world.store.readNotices('simulator');
+    const answer = await device.dismissNotice(notices[0]?.id ?? '');
+    const left = await world.store.readNotices('simulator');
+
+    expect(notices).toBeArrayOfSize(1);
+    expect(answer).toStrictEqual({ kind: 'saved' });
+    expect(left).toStrictEqual([]);
+  });
+});
+
 test('it counts no fight as lost when another device ended the one that landed unheard', async () => {
   await withDevice({}, async (world, device) => {
     world.connect(false);

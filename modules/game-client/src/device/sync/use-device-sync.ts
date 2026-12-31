@@ -25,6 +25,7 @@ export function useDeviceSync() {
   const device = parts.device;
   const queryClient = useQueryClient();
   const avatarID = usePlayStore((state) => state.activeAvatarID);
+  const hasLeft = usePlayStore((state) => state.hasLeft);
   const [fault, setFault] = useState<{ readonly cause: unknown } | null>(null);
 
   useEffect(() => {
@@ -87,7 +88,8 @@ export function useDeviceSync() {
       },
     });
 
-    if (avatarID !== null) {
+    // a device that comes back has nothing saved, and opens the avatar again
+    if (avatarID !== null && !hasLeft) {
       background.run('choose the avatar', () =>
         runChoice({
           device,
@@ -113,7 +115,7 @@ export function useDeviceSync() {
     return () => {
       aborter.abort();
     };
-  }, [avatarID, device, parts]);
+  }, [avatarID, device, hasLeft, parts]);
 
   useEffect(() => {
     const background = createBackgroundWork({

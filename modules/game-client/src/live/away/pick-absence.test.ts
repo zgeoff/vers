@@ -16,7 +16,7 @@ test('it gives the first time away that the player has not been told of', () => 
     ],
   });
 
-  expect(absence).toStrictEqual({ closes: [first], skippedMs: 0 });
+  expect(absence).toStrictEqual({ absenceID: 'first', closes: [first], skippedMs: 0 });
 });
 
 test('it gives the time that did not play of the last time away', () => {
@@ -28,7 +28,7 @@ test('it gives the time that did not play of the last time away', () => {
     closes: [close],
   });
 
-  expect(absence).toStrictEqual({ closes: [close], skippedMs: 60_000 });
+  expect(absence).toStrictEqual({ absenceID: 'last', closes: [close], skippedMs: 60_000 });
 });
 
 test('it gives nothing while the player is still away', () => {
@@ -39,4 +39,14 @@ test('it gives nothing while the player is still away', () => {
   });
 
   expect(absence).toBeNull();
+});
+
+test('it tells of a time away that skipped all of its play', () => {
+  const absence = pickAbsence({
+    generation: 0,
+    absence: { id: 'last', fromMs: 0, cutoffMs: 9, skippedMs: 60_000 },
+    closes: [],
+  });
+
+  expect(absence).toStrictEqual({ absenceID: 'last', closes: [], skippedMs: 60_000 });
 });

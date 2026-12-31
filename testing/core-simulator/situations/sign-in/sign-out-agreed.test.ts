@@ -468,8 +468,8 @@ test.each([
   {
     refusal: 'links-missing' as const,
 
-    // the sign-in lets the fight land before the second try
-    answer: { kind: 'more-unsent', unsent: { fights: 0, playedMs: 0 } },
+    // the sign-in lets the fight land before the second try, so there is nothing to ask again
+    answer: { kind: 'no-answer' },
   },
   { refusal: 'later-sign-in-won' as const, answer: { kind: 'signed-in-since' } },
 ])('it signs in again and keeps its play after $refusal', async (row) => {

@@ -105,7 +105,7 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
     schedule: systemClock.schedule,
     sleep: systemClock.sleep,
   },
-  writer: { runAsWriter: (_signal, run) => run() },
+  writer: { runAsWriter: (_signal, run) => run(), runIfFree: () => Promise.resolve(false) },
   wakes: {
     subscribe: (wake) => {
       wakeDevice = wake;

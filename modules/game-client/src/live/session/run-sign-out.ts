@@ -13,7 +13,7 @@ export async function runSignOut(
   parts: Pick<GameParts, 'device' | 'endSession'>,
   input: SignOutInput,
 ): Promise<SignOutAnswer> {
-  setSignOut({ accountID: input.accountID, hasFailed: false });
+  setSignOut({ accountID: input.accountID, step: 'leaving' });
 
   const answer = await parts.device.signOut(input);
 

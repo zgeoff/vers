@@ -108,8 +108,8 @@ portraits, attack bars and result panel.
 | Navigation, the scene and notices                          | Server functions and router hooks                         |
 | Game settings                                              | The page that they shared with account settings           |
 
-- The fight view draws the frames that the device sends, and floats a number for each hit in them.
-  It never works out a result.
+- The fight view draws the frames that the device sends, and floats a number for each hit that takes
+  life. It never works out a result.
 - One line on the fight panel shows the content version, such as "Content 8".
 - When the app is too old for the newest rules, a screen says to update.
 - The map and the attack bars keep their own frame timers, because they only draw.

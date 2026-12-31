@@ -551,6 +551,7 @@ test('it starts the absence of a page that hid while another tab played', async 
   const freed = Promise.withResolvers<void>();
 
   const writer = {
+    runIfFree: () => Promise.resolve(false),
     runAsWriter: async (_signal: AbortSignal, run: () => Promise<void>, onWait: () => void) => {
       onWait();
 
@@ -617,6 +618,7 @@ test('it reads the save and refuses each tap while another tab plays', async () 
   const freed = Promise.withResolvers<void>();
 
   const writer = {
+    runIfFree: () => Promise.resolve(false),
     runAsWriter: async (_signal: AbortSignal, run: () => Promise<void>, onWait: () => void) => {
       onWait();
 

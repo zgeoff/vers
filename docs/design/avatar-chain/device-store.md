@@ -293,8 +293,10 @@ seen and resolved → discard membership
 
 In `writeAbsence` and `writeReturn`, check the saved play point. On a cold start, open a new absence
 only after play reaches the previous cutoff. In `acknowledgeCloses`, check the writer's account,
-avatar and history. Ignore `lastLinkID` here so a later fight or a second absence can't prevent
-acknowledgement of displayed closes. Keep acknowledgement separate from `dismissNotice`.
+avatar and history, and mark a displayed fight of an older history too. Once every fight of the last
+time away is seen, forget how much it skipped. Ignore `lastLinkID` here so a later fight or a second
+absence can't prevent acknowledgement of displayed closes. Keep acknowledgement separate from
+`dismissNotice`.
 
 Bind the writer to the account and a fresh token. Check both again just before committing each
 write. Replace the scan generation on sign-in, resend, a new base or a change of writer. Never reuse

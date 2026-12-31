@@ -10,7 +10,7 @@ export function SignOutEnding(props: Readonly<{ signOut: SignOutEnd }>) {
   const parts = useGameParts();
   const signOut = props.signOut;
 
-  if (!signOut.hasFailed) {
+  if (signOut.step !== 'failed') {
     return <Spinner />;
   }
 

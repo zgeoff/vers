@@ -1,4 +1,5 @@
 import { Dialog, Text } from '@vers/design-system';
+import { useAccountID } from '../../device/reads/use-account-id';
 import { useDeviceRead } from '../../device/reads/use-device-read';
 import { useSavedAvatar } from '../../device/reads/use-saved-avatar';
 import { usePlayStore } from '../../device/state/use-play-store';
@@ -11,14 +12,25 @@ export function GameNews() {
   const avatar = useSavedAvatar().data;
   const isCatchingUp = usePlayStore((state) => state.status?.doing.kind === 'catching-up');
   const notices = useDeviceRead({ key: ['readNotices'], read: (device) => device.readNotices() });
-  const notice = notices.data?.[0];
+  const accountID = useAccountID();
+  const hasLeft = usePlayStore((state) => state.hasLeft);
+
+  // what was read for the account before stays until the next read
+  const isOwn = avatar?.identity.accountID === accountID;
+  const notice = notices.data?.find((told) => told.accountID === accountID);
 
   if (notice) {
     return <NoticeDialog key={notice.id} notice={notice} />;
   }
 
+  // the avatar goes on elsewhere, or belongs to an account that has signed out
+  if (hasLeft) {
+    return null;
+  }
+
   if (isCatchingUp) {
-    const fights = avatar?.summary.closes.filter((close) => !close.seen).length ?? 0;
+    const fights =
+      (isOwn ? avatar : null)?.summary.closes.filter((close) => !close.seen).length ?? 0;
 
     return (
       <Dialog dismissible={false} open title="Welcome back">
@@ -29,10 +41,9 @@ export function GameNews() {
     );
   }
 
-  const absence = avatar ? pickAbsence(avatar.summary) : null;
-  const first = absence?.closes[0];
+  const absence = avatar && isOwn ? pickAbsence(avatar.summary) : null;
 
-  return avatar && absence && first ? (
-    <WelcomeBack key={first.absenceID} avatar={avatar} absence={absence} />
+  return avatar && absence ? (
+    <WelcomeBack key={absence.absenceID} avatar={avatar} absence={absence} />
   ) : null;
 }

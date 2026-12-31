@@ -8,7 +8,7 @@ export function createBrowserLock(
   name: string,
   locks: Pick<LockManager, 'request'>,
 ): PlayPorts['writer'] {
-  const runWithoutWait = (run: () => Promise<void>) =>
+  const runIfFree: PlayPorts['writer']['runIfFree'] = (run) =>
     locks.request(name, { ifAvailable: true }, async (lock) => {
       if (lock) {
         await run();
@@ -35,7 +35,7 @@ export function createBrowserLock(
   };
 
   const runAsWriter: RunAsWriter = async (signal, run, onWait) => {
-    const hasRun = await runWithoutWait(run);
+    const hasRun = await runIfFree(run);
 
     if (hasRun) {
       return;
@@ -46,5 +46,5 @@ export function createBrowserLock(
     await runInTurn(signal, run);
   };
 
-  return { runAsWriter };
+  return { runAsWriter, runIfFree };
 }

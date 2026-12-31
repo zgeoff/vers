@@ -4,22 +4,27 @@ import type { Absence } from './pick-absence';
 // what the time away came to, a sentence for each thing that there is to say
 export function formatAbsence(absence: Absence): ReadonlyArray<string> {
   const closes = absence.closes;
-  const kills = closes.reduce((sum, close) => sum + close.kills, 0);
-  const paid = closes.filter((close) => close.state !== 'lost');
-  const xp = paid.reduce((sum, close) => sum + close.xp, 0);
-  const fights = formatCount(closes.length, 'fight');
-  const total = `${xp < 0 ? '' : '+'}${xp}`;
-  const lines = [`While you were away: ${fights}, ${formatCount(kills, 'kill')}, ${total} XP.`];
-  const unsent = closes.filter((close) => close.state === 'unsent').length;
-  const stored = closes.filter((close) => close.state === 'stored').length;
-  const lost = closes.length - paid.length;
+  const kept = closes.filter((close) => close.state !== 'lost');
+  const paid = closes.filter((close) => close.state === 'paid');
+  const unsent = closes.filter((close) => close.state === 'unsent');
+  const stored = closes.filter((close) => close.state === 'stored');
+  const kills = kept.reduce((sum, close) => sum + close.kills, 0);
+  const lost = closes.length - kept.length;
 
-  if (unsent > 0) {
-    lines.push(`${formatWaiting(unsent)} to be sent. The XP and rewards come after that.`);
+  const lines = [
+    `While you were away: ${formatCount(kept.length, 'fight')}, ${formatCount(kills, 'kill')}, ${formatXP(paid)}.`,
+  ];
+
+  if (unsent.length > 0) {
+    lines.push(
+      `${formatWaiting(unsent.length)} to be sent. ${formatXP(unsent)} and the rewards come after that.`,
+    );
   }
 
-  if (stored > 0) {
-    lines.push(`${formatWaiting(stored)} to be checked. The XP and rewards come after that.`);
+  if (stored.length > 0) {
+    lines.push(
+      `${formatWaiting(stored.length)} to be checked. ${formatXP(stored)} and the rewards come after that.`,
+    );
   }
 
   if (lost > 0) {
@@ -37,6 +42,12 @@ export function formatAbsence(absence: Absence): ReadonlyArray<string> {
 
 function formatCount(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
+function formatXP(closes: Absence['closes']): string {
+  const xp = closes.reduce((sum, close) => sum + close.xp, 0);
+
+  return `${xp < 0 ? '' : '+'}${xp} XP`;
 }
 
 function formatWaiting(count: number): string {

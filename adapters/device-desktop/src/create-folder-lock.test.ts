@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -128,4 +128,31 @@ test('it frees the lock when its run fails', async () => {
   );
 
   expect(events).toStrictEqual(['second plays']);
+});
+
+test('it runs a task only while nobody plays from the folder, and never waits', async () => {
+  const ctx = setupTest();
+  const stopFirst = Promise.withResolvers<void>();
+  const run = mock(() => Promise.resolve());
+
+  const first = ctx.first.runAsWriter(
+    ctx.signal,
+    () => stopFirst.promise,
+    () => {},
+  );
+
+  const whilePlaying = [await ctx.first.runIfFree(run), await ctx.second.runIfFree(run)];
+
+  stopFirst.resolve();
+
+  await first;
+
+  const afterwards = await ctx.second.runIfFree(run);
+
+  expect({ whilePlaying, afterwards }).toStrictEqual({
+    whilePlaying: [false, false],
+    afterwards: true,
+  });
+
+  expect(run).toHaveBeenCalledTimes(1);
 });

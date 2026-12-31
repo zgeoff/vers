@@ -34,10 +34,11 @@ export interface GameParts {
   readonly recordFault: (cause: unknown) => void;
 }
 
-// a sign-out that the device has done, while the app ends its own session
+// how far the player's own sign-out has come. The device leaves the account, and the app then ends its
+// own session.
 export interface SignOutEnd {
   readonly accountID: string;
-  readonly hasFailed: boolean;
+  readonly step: 'ending' | 'failed' | 'leaving';
 }
 
 // where the avatar is on the map, from its save alone

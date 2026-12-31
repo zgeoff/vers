@@ -1,6 +1,6 @@
 import type { DeviceOutputs } from '@vers/device-contract';
 import { match } from 'ts-pattern';
-import { formatDuration } from '../away/format-duration';
+import { formatLostPlay } from './format-lost-play';
 
 export type Notice = Extract<DeviceOutputs['readNotices'], ReadonlyArray<unknown>>[number];
 
@@ -41,11 +41,6 @@ export function formatNotice(notice: Notice, name: string): NoticeText {
     }));
 
   return { ...told, loss: notice.lost ? formatLoss(notice.lost) : null };
-}
-
-// as "2 fights (5 min of play)"
-export function formatLostPlay(lost: NonNullable<Notice['lost']>): string {
-  return `${lost.fights} ${lost.fights === 1 ? 'fight' : 'fights'} (${formatDuration(lost.playedMs)} of play)`;
 }
 
 function formatLoss(lost: NonNullable<Notice['lost']>): string {

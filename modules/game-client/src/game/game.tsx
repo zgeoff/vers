@@ -7,6 +7,7 @@ import { usePlayStore } from '../device/state/use-play-store';
 import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
 import { GameSheet } from '../layout';
+import { PlayHere } from '../live/session/play-here';
 import { SignInLine } from '../live/session/sign-in-line';
 import { SignOutEnding } from '../live/session/sign-out-ending';
 import { setSceneState } from '../rendering';
@@ -35,6 +36,7 @@ export function Game() {
   const list = useAvatarList();
   const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
   const signOut = usePlayStore((state) => state.signOut);
+  const hasLeft = usePlayStore((state) => state.hasLeft);
   const route = pickRoute(address.current);
   const avatars = list.avatars;
   const redirect = pickRedirect({ route, activeAvatarID, avatarCount: avatars?.length ?? null });
@@ -68,7 +70,7 @@ export function Game() {
     }
   }, [route]);
 
-  if (accountID === null && signOut !== null) {
+  if (signOut !== null && (accountID === null || signOut.step !== 'leaving')) {
     return <SignOutEnding signOut={signOut} />;
   }
 
@@ -85,12 +87,22 @@ export function Game() {
     );
   }
 
+  if (hasLeft && signOut === null) {
+    return (
+      <>
+        <GameNews />
+        <PlayHere />
+      </>
+    );
+  }
+
   return (
     <AddressContext value={address}>
       <SceneBackdrop world={<GameWorld />} />
       <SatelliteStack />
       <SaveStatusLine />
-      <GameNews />
+      {/* a sign-out asks its own question there, and one dialog opens at a time */}
+      {route?.screen !== 'settings' && <GameNews />}
       <LiveNavRail />
       {route?.presentation === 'ambient' ? (
         <GameSheet

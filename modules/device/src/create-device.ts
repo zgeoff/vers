@@ -12,6 +12,7 @@ import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
 import { writeAfterDefeat } from './play/plan/write-after-defeat';
 import { createSignIn } from './sign-in/create-sign-in';
+import { removeStoppedNotice } from './sign-in/remove-stopped-notice';
 import type {
   Device,
   DeviceStatus,
@@ -601,8 +602,10 @@ export function createDevice(ports: PlayPorts): Device {
         }),
       );
     },
+
+    // a takeover stops the device, and leaves the notice that tells of it
     dismissNotice: (id) =>
-      active?.writer.store.removeNotice(id) ?? Promise.resolve({ kind: 'moved' }),
+      active ? active.writer.store.removeNotice(id) : removeStoppedNotice(ports, id),
     askForNews: async () => {
       if (active) {
         await sendDue(active);
