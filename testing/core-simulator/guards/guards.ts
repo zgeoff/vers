@@ -83,7 +83,7 @@ export const guards: ReadonlyArray<Guard> = [
     patch: 'deleted-avatar',
     file: 'situations/sign-in/delete-avatar.test.ts',
     test: 'it takes no play for a deleted avatar from a device that still held it',
-    assertion: 'expect(late.outcome).toStrictEqual({',
+    assertion: 'expect(late).toStrictEqual({',
   },
   {
     patch: 'restart-scan',

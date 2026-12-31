@@ -3,7 +3,7 @@ import type { LedgerTransaction } from '@vers/ledger';
 import type { Tx } from '@vers/sqlite';
 import { readDeliveryAvatar } from './create-avatar';
 import { readWriter } from './open-avatar';
-import { readCut } from './sign-in/read-cut';
+import { readPaidPosition } from './sign-in/read-paid-position';
 import { trimHistory } from './sign-in/trim-history';
 import { play } from './storage/play';
 import type { Player, PlayerCalls } from './types';
@@ -56,16 +56,13 @@ export function deleteAvatar(tx: Tx, player: Player, input: Input, ports: Ports)
 }
 
 function removeUnpaidPlay(tx: Tx, player: Player, avatarID: string, nowMs: number) {
+  const cut = readPaidPosition(tx, avatarID);
+
   const histories = tx.all(
     play.selectFrom('play_histories').select('id').where('avatar_id', '=', avatarID),
   );
 
   for (const history of histories) {
-    const named = { avatarID, historyID: history.id };
-    const cut = readCut(tx, { ...named, lastStoredID: null });
-
-    if (cut !== null) {
-      trimHistory(tx, player, { ...named, cut }, nowMs);
-    }
+    trimHistory(tx, player, { avatarID, historyID: history.id, cut }, nowMs);
   }
 }

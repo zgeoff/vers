@@ -259,6 +259,23 @@ test('it takes the state of the game in one sign-in when it no longer has the li
   ]);
 });
 
+test('it keeps the reason that the game gives for an end, though it no longer has the last link', async () => {
+  const ctx = setupTest();
+
+  const id = await ctx.seed();
+
+  await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, lastStoredID: id }));
+  await ctx.writer.store.removeSent(6);
+
+  const outcome = { kind: 'history-ended', historyID: 'h', reason: 'avatar-deleted' } as const;
+
+  await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, outcome }));
+
+  const saved = await ctx.readSaved();
+
+  expect(saved.sent.endedBy).toBe('avatar-deleted');
+});
+
 test.each(['restart', 'interrupted'])('it discards every partial reward on $0', async (mode) => {
   const rewards = [{ entryID: 'first', items: [], counts: [], xp: 5 }];
 

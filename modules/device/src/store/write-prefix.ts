@@ -33,7 +33,7 @@ export function writePrefix(draft: Draft, row: AvatarRow, input: Prefix): Avatar
       sent: {
         ...avatar.sent,
         lastStoredID,
-        endedBy: prefix.kind === 'missing' ? 'missing-link' : avatar.sent.endedBy,
+        endedBy: avatar.sent.endedBy ?? (prefix.kind === 'missing' ? 'missing-link' : null),
       },
       summary: {
         ...summary,

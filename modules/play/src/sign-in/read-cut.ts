@@ -1,6 +1,7 @@
 import type { Tx } from '@vers/sqlite';
 import { play } from '../storage/play';
 import type { PlayerCalls } from '../types';
+import { readPaidPosition } from './read-paid-position';
 
 type Named = Parameters<PlayerCalls['leaveDevice']>[1]['keep'][number];
 
@@ -14,15 +15,11 @@ export function readCut(tx: Tx, named: Named) {
     .select('position')
     .where('avatar_id', '=', avatarID);
 
-  const [settled] = tx.all(
-    entries.where('settled_at_ms', 'is not', null).orderBy('position', 'desc').limit(1),
-  );
-
   const [history] = tx.all(
     play.selectFrom('play_histories').select('after_id').where('id', '=', named.historyID),
   );
 
-  const least = settled?.position ?? 0;
+  const least = readPaidPosition(tx, avatarID);
 
   // settling deletes a stage's steps, so the link that a history began from can be gone
   if (linkID === null || linkID === history?.after_id) {

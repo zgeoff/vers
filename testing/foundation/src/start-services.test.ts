@@ -82,6 +82,8 @@ test.each([
     waitMs: 5001,
     status: 503,
   },
+  { call: 'deleteAvatar', input: { avatarID: 'a', name: 'Ada' }, waitMs: 5000, status: 404 },
+  { call: 'deleteAvatar', input: { avatarID: 'a', name: 'Ada' }, waitMs: 5001, status: 503 },
 ] as const)('it answers $call with $status when accounts took $waitMs ms', async (row) => {
   let nowMs = 100_000;
 

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildEntry } from '@vers/chain';
+import { createLedger } from '@vers/ledger';
 import { openFile } from '@vers/sqlite';
 import type { Tx } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
@@ -97,9 +98,9 @@ function setupTest() {
   };
 
   const readUnpaid = (tx: Tx) => ({
-    entries: tx
-      .all(play.selectFrom('play_entries').select('id').where('void_at_ms', 'is', null))
-      .map((row) => row.id),
+    voidAtMs: tx
+      .all(play.selectFrom('play_entries').select('void_at_ms').orderBy('position'))
+      .map((row) => row.void_at_ms),
     bytes: readWriter(tx, player)?.unpaid_bytes,
   });
 
@@ -139,12 +140,69 @@ test('it ends the history and the goods of the avatar, and makes its unpaid play
     historyID: expect.any(String),
     answer: { kind: 'deleted' },
     late: { kind: 'history-ended', historyID: found.historyID, reason: 'avatar-deleted' },
-    unpaid: { entries: [], bytes: 0 },
+    unpaid: { voidAtMs: [42], bytes: 0 },
     listed: [],
     deletedAtMs: 42,
   });
 
   expect(ctx.ended).toStrictEqual([found.avatarID]);
+});
+
+test('it closes the account of the avatar in the ledger, which then takes no goods for it', () => {
+  const ctx = setupTest();
+
+  const ledger = createLedger(
+    ctx.file,
+    {
+      createGrantID: () => 'grant',
+      readInUse: () => [],
+      readCounted: () => null,
+      readCraftKey: () => Promise.resolve({ kind: 'unknown' }),
+      findAccountID: () => null,
+      isSigned: () => Promise.resolve(false),
+      makeCrafted: () => ({ kind: 'does-not-fit' }),
+    },
+    { limits: {}, retired: [], clock: { now: () => 42 }, statNames: [] },
+  );
+
+  const item = {
+    base: 'blade',
+    class: 'weapon',
+    rarity: 'common',
+    baseLines: [],
+    affixes: [],
+    madeFrom: [],
+  } as const;
+
+  const answers = ctx.file.run((tx) => {
+    const owner = ledger.transaction(tx);
+    const avatarID = ctx.create(tx, 'Ada');
+
+    owner.addAvatar(avatarID, 'trade');
+
+    const mint = { kind: 'mint', to: avatarID, counts: [] } as const;
+
+    const before = owner.submit({
+      key: 'first',
+      moves: [{ ...mint, items: [{ ...item, id: 'one' }] }],
+    });
+
+    const ports = { ...ctx.ports, observed: 0, endAvatar: owner.endAvatar };
+
+    deleteAvatar(tx, ctx.player, { avatarID, name: 'Ada' }, ports);
+
+    const after = owner.submit({
+      key: 'second',
+      moves: [{ ...mint, items: [{ ...item, id: 'two' }] }],
+    });
+
+    return { before: before.kind, after };
+  });
+
+  expect(answers).toStrictEqual({
+    before: 'done',
+    after: { kind: 'refused', why: 'no-such-party' },
+  });
 });
 
 test('it makes void what an earlier device landed and the game never paid', () => {
@@ -163,7 +221,7 @@ test('it makes void what an earlier device landed and the game never paid', () =
     return ctx.readUnpaid(tx);
   });
 
-  expect(unpaid).toStrictEqual({ entries: [], bytes: 0 });
+  expect(unpaid).toStrictEqual({ voidAtMs: [42], bytes: 0 });
 });
 
 test('it keeps an avatar whose name the player typed wrong', () => {
