@@ -268,6 +268,7 @@ export function deliver(
           stated_json: stringifyCanonical({ ...stated }),
           role: entry.role,
           version: entry.version,
+          settled_at_ms: null,
           paid_xp: null,
           landed_at_ms: now,
           void_at_ms: null,

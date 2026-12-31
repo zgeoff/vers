@@ -1,0 +1,21 @@
+--- a/modules/play/src/payment/create-settlement.ts
++++ b/modules/play/src/payment/create-settlement.ts
+@@ -110,7 +110,7 @@
+           tx.all(
+             play
+               .updateTable('play_entries')
+-              .set({ settled_at_ms: now, paid_xp: paidXP, stated_json: null })
++              .set(next.role === 'closes' && paidXP === 0 ? { paid_xp: paidXP } : { settled_at_ms: now, paid_xp: paidXP, stated_json: null })
+               .where('id', '=', next.id),
+           );
+ 
+--- a/modules/play/src/payment/read-pending-entry.ts
++++ b/modules/play/src/payment/read-pending-entry.ts
+@@ -52,7 +52,6 @@
+     !isStoredEntry(entry) ||
+     entry.id !== next.id ||
+     entry.avatarID !== id ||
+-    entry.previousID !== (avatar.settled_entry_id ?? next.history_id) ||
+     entry.version !== next.version ||
+     entry.role !== next.role
+   ) {

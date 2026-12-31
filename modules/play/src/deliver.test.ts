@@ -151,6 +151,7 @@ function setupTest() {
             session_id: null,
             entry_json: '{"role":"closes"}',
             stated_json: null,
+            settled_at_ms: 42,
             paid_xp: position,
             landed_at_ms: 42,
             void_at_ms: null,

@@ -2,7 +2,7 @@
 +++ b/modules/play/src/payment/create-settlement.ts
 @@ -60,5 +60,5 @@
            .where('avatar_id', '=', id)
-           .where('paid_xp', 'is', null)
+           .where('settled_at_ms', 'is', null)
            .where('void_at_ms', 'is', null)
 -          .orderBy('position')
 +          .orderBy('position', 'desc')
@@ -11,7 +11,7 @@
 +++ b/modules/play/src/payment/read-pending-entry.ts
 @@ -31,5 +31,5 @@
        .where('avatar_id', '=', id)
-       .where('paid_xp', 'is', null)
+       .where('settled_at_ms', 'is', null)
        .where('void_at_ms', 'is', null)
 -      .orderBy('position')
 +      .orderBy('position', 'desc')

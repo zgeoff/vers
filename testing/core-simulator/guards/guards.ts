@@ -14,6 +14,13 @@ export const guards: ReadonlyArray<Guard> = [
     assertion: 'expect(early).toStrictEqual(entries.slice(0, 2));',
   },
   {
+    // the check of the entry before hides a second check, so the patch takes out both
+    patch: 'settled-mark',
+    file: payTests,
+    test: 'it checks a fight that paid nothing once, even after the game restarts',
+    assertion: 'expect(checked).toStrictEqual(entries);',
+  },
+  {
     // one check at a time hides a late proof, so the patch takes out both
     patch: 'late-proof',
     file: payTests,

@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { createStage } from '@vers/fight';
 import type { StageInput } from '@vers/fight';
 import { buildContentSchema } from './avatar/content/build-content-schema';
 import { buildHalfwayXP, buildStartingAvatar } from './avatar/index';
@@ -353,10 +352,10 @@ test('it sends the pinned woods fight 14 input to the stage', async () => {
       onMoment(moment) {
         moments.push(JSON.stringify(moment));
       },
-      start(effects, input, options) {
+      start(input, options) {
         inputs.push(structuredClone(input));
 
-        return createStage(effects, input, options);
+        return rules.createStage(input, options);
       },
     },
   );

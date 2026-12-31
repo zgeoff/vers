@@ -1,6 +1,6 @@
 import type { Json } from '@vers/canonical-json';
 import type { Entry, Stated } from '@vers/chain';
-import type { Stage, StageInput, StageOutcome } from '@vers/fight';
+import type { Stage, StageInput, StageOptions, StageOutcome } from '@vers/fight';
 import type { Item } from '@vers/item';
 import type { Count, Mark } from '@vers/ledger-contract';
 import type {
@@ -65,7 +65,7 @@ export interface Rules {
   ) => ReadonlyArray<RecordKey>;
   readonly completeDraft: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => EntryDraft;
   readonly applyEntry: (input: ApplyInput, core: AvatarCore, draft: EntryDraft) => RuleAnswer;
-  readonly createStage: (input: StageInput) => Stage;
+  readonly createStage: (input: StageInput, options?: StageOptions) => Stage;
   readonly rollDrops: (input: RollDropsInput) => ReadonlyArray<Drop>;
   readonly buildStageInput: (
     sources: Sources,

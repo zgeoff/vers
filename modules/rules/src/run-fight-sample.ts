@@ -1,4 +1,3 @@
-import { createStage } from '@vers/fight';
 import type { FightMoment, Stage, StageInput } from '@vers/fight';
 import {
   buildEncounter,
@@ -7,6 +6,7 @@ import {
   buildStartingAvatar,
   pickStageXP,
 } from './avatar/index';
+import { createStage } from './create-stage';
 import { createEffects } from './effects.generated';
 import type { ContentDocument, FightSample, FightSampleInput } from './types';
 
@@ -73,16 +73,13 @@ export function runSample(input: SampleInput, xp: number, workshop?: WorkshopOpt
     seed: input.fightSeed,
   });
 
-  const effects = createEffects();
-
-  const effectIDs = new Set<string>(effects.map((effect) => effect.id));
+  const effectIDs = new Set<string>(createEffects().map((effect) => effect.id));
   const actors = new Map<string, string>();
   const damage = new Map<string, { by: string; from: string; lostMilli: number }>();
 
   const start = workshop?.start ?? createStage;
 
   const stage = start(
-    effects,
     {
       avatars: [workshop?.avatar ?? buildStartingAvatar(content, xp)],
       encounter,

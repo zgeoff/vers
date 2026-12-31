@@ -43,6 +43,7 @@ export interface PlayTables {
     void_at_ms: number | null;
     role: string;
     version: number;
+    settled_at_ms: number | null;
   };
   play_histories: {
     id: string;
