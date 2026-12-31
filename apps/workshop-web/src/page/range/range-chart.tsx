@@ -1,8 +1,7 @@
 import { css } from '@vers/styled-system/css';
-import type { SweepAnswer } from '@vers/workshop-contract';
 import { useState } from 'react';
+import type { Series } from '../figures/collect-series';
 import { formatAmount } from '../figures/format-amount';
-import type { Figure } from '../figures/types';
 import { buildChart } from './build-chart';
 import type { PlacedPoint } from './build-chart';
 
@@ -20,8 +19,8 @@ const line = css({ fill: '[none]', stroke: 'accent.damage.cold' });
 const dot = css({ fill: 'accent.damage.cold', stroke: 'bg.panel' });
 
 interface Props {
-  readonly figure: Figure;
-  readonly points: SweepAnswer['points'];
+  readonly series: Series;
+  readonly values: ReadonlyArray<number>;
 
   // the number's value in the draft, marked when it is inside the range
   readonly current: number | null;
@@ -29,21 +28,14 @@ interface Props {
 
 export function RangeChart(props: Props) {
   const [shownValue, setShownValue] = useState<number | null>(null);
-  const figure = props.figure;
-
-  const chart = buildChart(
-    props.points.map((point) => ({ value: point.value, estimate: point.figures[figure.key] })),
-    SIZE,
-  );
-
+  const figure = props.series;
+  const values = props.values;
+  const chart = buildChart(values, figure.estimates, SIZE);
   const shown = chart.points.find((point) => point.value === shownValue);
   const readPoint = shown ?? chart.points.find((point) => point.value === props.current);
-  const ends = [props.points[0]?.value, props.points.at(-1)?.value];
-
-  const isCurrentInside =
-    props.current !== null &&
-    props.current >= Math.min(...props.points.map((point) => point.value)) &&
-    props.current <= Math.max(...props.points.map((point) => point.value));
+  const ends = [Math.min(...values), Math.max(...values)] as const;
+  const current = props.current;
+  const isCurrentInside = current !== null && current >= ends[0] && current <= ends[1];
 
   return (
     <figure className={card}>
@@ -88,7 +80,7 @@ export function RangeChart(props: Props) {
             x={index === 0 ? 0 : SIZE.width}
             y={SIZE.height + 15}
           >
-            {value?.toLocaleString('en')}
+            {value.toLocaleString('en')}
           </text>
         ))}
         {isCurrentInside && (
@@ -96,8 +88,8 @@ export function RangeChart(props: Props) {
             className={now}
             strokeDasharray="6 4"
             strokeWidth={1.5}
-            x1={chart.toX(props.current)}
-            x2={chart.toX(props.current)}
+            x1={chart.toX(current)}
+            x2={chart.toX(current)}
             y1={0}
             y2={SIZE.height}
           />

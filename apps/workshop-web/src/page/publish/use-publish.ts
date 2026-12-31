@@ -10,10 +10,11 @@ export function usePublish() {
 
   const publish = useMutation(
     api.content.publish.mutationOptions({
-      onSuccess: (published, input) => {
-        const name = useWorkshopStore.getState().draftName;
+      onMutate: () => ({ draftName: useWorkshopStore.getState().draftName }),
+      onSuccess: (published, input, started) => {
+        const name = started.draftName;
 
-        setPublished(input.content, published.version);
+        setPublished(name, input.content, published.version);
 
         if (name !== null) {
           save.mutate({ name, content: { ...input.content, contentVersion: published.version } });

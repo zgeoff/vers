@@ -57,7 +57,7 @@ test('it finds a release job that does not need every test job', async () => {
 
   const faults = ctx.find({
     mainWorkflow: ctx.mainWorkflow.replace(
-      /(?<job> {2}preflight:[\s\S]*?\n {4}needs: \[pick-tests, checks, checks-web, python, )e2e, /u,
+      /(?<job> {2}preflight:\n[\s\S]*?\n {4}needs:[^\]]*?)\be2e,/u,
       '$<job>',
     ),
   });

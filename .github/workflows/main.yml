@@ -496,7 +496,19 @@ jobs:
 
   manifest:
     name: Read deploy manifest
-    needs: [pick-tests, checks, checks-web, python, e2e, offline, simulator, images, images-check]
+    needs:
+      [
+        pick-tests,
+        checks,
+        checks-web,
+        python,
+        e2e,
+        offline,
+        simulator,
+        workshop-page,
+        images,
+        images-check,
+      ]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -567,7 +579,19 @@ jobs:
 
   preflight:
     name: Check deploy env
-    needs: [pick-tests, checks, checks-web, python, e2e, offline, simulator, images, images-check]
+    needs:
+      [
+        pick-tests,
+        checks,
+        checks-web,
+        python,
+        e2e,
+        offline,
+        simulator,
+        workshop-page,
+        images,
+        images-check,
+      ]
     # on a push only, after every test job passed or skipped for its files: a skipped job counts as
     # passed, and a failed or cancelled one stops the release
     if: >-
@@ -1104,11 +1128,12 @@ jobs:
             pick-tests=${{ needs.pick-tests.result }}, checks=${{ needs.checks.result }},
             checks-web=${{ needs.checks-web.result }}, python=${{ needs.python.result }}, e2e=${{
             needs.e2e.result }}, offline=${{ needs.offline.result }}, simulator=${{
-            needs.simulator.result }}, images=${{ needs.images.result }}, images-check=${{
-            needs.images-check.result }}, migrate=${{ needs.migrate.result }}, manifest=${{
-            needs.manifest.result }}, preflight=${{ needs.preflight.result }}, full-stack-e2e=${{
-            needs.full-stack-e2e.result }}, deploy=${{ needs.deploy.result }}, verify=${{
-            needs.verify.result }}, infra=${{ needs.infra.result }}
+            needs.simulator.result }}, workshop-page=${{ needs.workshop-page.result }}, images=${{
+            needs.images.result }}, images-check=${{ needs.images-check.result }}, migrate=${{
+            needs.migrate.result }}, manifest=${{ needs.manifest.result }}, preflight=${{
+            needs.preflight.result }}, full-stack-e2e=${{ needs.full-stack-e2e.result }}, deploy=${{
+            needs.deploy.result }}, verify=${{ needs.verify.result }}, infra=${{ needs.infra.result
+            }}
           CANCELLED_NEED: ${{ contains(needs.*.result, 'cancelled') }}
           GITHUB_TOKEN: ${{ github.token }}
         run: bun run ci:discord-alert

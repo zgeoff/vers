@@ -24,6 +24,8 @@ export type CompareAnswer = Outputs['fight']['compare'];
 
 export type ExplainAnswer = Outputs['fight']['explain'];
 
+export type SweepInput = Inputs['fight']['sweep'];
+
 export type SweepAnswer = Outputs['fight']['sweep'];
 
 export type ShowAnswer = Outputs['content']['show'];

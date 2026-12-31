@@ -5,7 +5,7 @@ import { Select } from '../common/select';
 import { FighterBar } from './fighter-bar';
 import { formatEnd } from './format-end';
 import { MomentsList } from './moments-list';
-import { pickStepTime } from './pick-step-time';
+import { pickStep } from './pick-step';
 import { readFightAt } from './read-fight-at';
 import { usePlayback } from './use-playback';
 
@@ -40,11 +40,12 @@ interface Props {
 
 export function FightStage(props: Props) {
   const answer = props.answer;
-  const playback = usePlayback(answer.seconds);
-  const at = readFightAt(answer, playback.atSeconds);
-  const times = [0, ...answer.moments.map((moment) => moment.atSeconds), answer.seconds];
-  const back = pickStepTime(times, playback.atSeconds, 'back');
-  const forward = pickStepTime(times, playback.atSeconds, 'forward');
+  const playback = usePlayback(answer);
+  const spot = playback.spot;
+  const at = readFightAt(answer, spot.count);
+  const back = pickStep(answer, spot, 'back');
+  const forward = pickStep(answer, spot, 'forward');
+  const isOver = spot.atSeconds >= answer.seconds && spot.count === answer.moments.length;
 
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
@@ -62,7 +63,9 @@ export function FightStage(props: Props) {
           aria-label="Step back a moment"
           disabled={back === null}
           onClick={() => {
-            playback.jump(back ?? 0);
+            if (back) {
+              playback.step(back);
+            }
           }}
           size="sm"
           type="button"
@@ -73,7 +76,9 @@ export function FightStage(props: Props) {
           aria-label="Step to the next moment"
           disabled={forward === null}
           onClick={() => {
-            playback.jump(forward ?? answer.seconds);
+            if (forward) {
+              playback.step(forward);
+            }
           }}
           size="sm"
           type="button"
@@ -86,14 +91,14 @@ export function FightStage(props: Props) {
           max={answer.seconds}
           min={0}
           onChange={(event) => {
-            playback.jump(Number(event.currentTarget.value));
+            playback.seek(Number(event.currentTarget.value));
           }}
           step="any"
           type="range"
-          value={playback.atSeconds}
+          value={spot.atSeconds}
         />
         <span className={clock}>
-          {playback.atSeconds.toFixed(2)} / {answer.seconds.toFixed(2)} s
+          {spot.atSeconds.toFixed(2)} / {answer.seconds.toFixed(2)} s
         </span>
         <Select
           label="Speed"
@@ -106,16 +111,16 @@ export function FightStage(props: Props) {
       </div>
       <div className={stage}>
         <FighterBar fighter={at.avatar} tint="self" />
-        <section aria-label={`Group ${at.group + 1}`} className={enemies}>
+        <section aria-label="Enemies in the fight" className={enemies}>
           {at.enemies.map((enemy) => (
             <FighterBar key={enemy.id} fighter={enemy} tint="unique" />
           ))}
         </section>
       </div>
       <output className={css({ color: 'text.heading', fontSize: 'sm', minHeight: '5' })}>
-        {playback.atSeconds >= answer.seconds && formatEnd(answer)}
+        {isOver && formatEnd(answer)}
       </output>
-      <MomentsList count={at.count} moments={answer.moments} />
+      <MomentsList count={spot.count} moments={answer.moments} />
     </div>
   );
 }

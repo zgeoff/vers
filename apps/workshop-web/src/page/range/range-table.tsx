@@ -1,6 +1,5 @@
 import { css } from '@vers/styled-system/css';
-import type { SweepAnswer } from '@vers/workshop-contract';
-import { figures } from '../figures/constants';
+import type { Series } from '../figures/collect-series';
 import { EstimateText } from '../figures/estimate-text';
 
 const table = css({
@@ -8,13 +7,15 @@ const table = css({
   fontSize: 'sm',
   width: 'full',
   '& th, & td': { paddingX: '2', paddingY: '1', textAlign: 'right' },
+  '& td': { whiteSpace: 'nowrap' },
   '& th': { color: 'text.muted', fontSize: 'xs', fontWeight: 'medium' },
 });
 
 const use = css({ cursor: '[pointer]', textDecoration: 'underline' });
 
 interface Props {
-  readonly points: SweepAnswer['points'];
+  readonly values: ReadonlyArray<number>;
+  readonly series: ReadonlyArray<Series>;
   readonly current: number | null;
   readonly onUse: (value: number) => void;
 }
@@ -26,32 +27,36 @@ export function RangeTable(props: Props) {
         <thead>
           <tr>
             <th scope="col">Value</th>
-            {figures.map((figure) => (
-              <th key={figure.key} scope="col">
-                {figure.label}
+            {props.series.map((series) => (
+              <th key={series.key} scope="col">
+                {series.label}
               </th>
             ))}
             <th aria-label="Use a value" scope="col" />
           </tr>
         </thead>
         <tbody>
-          {props.points.map((point) => (
-            <tr key={point.value}>
-              <th scope="row">{point.value.toLocaleString('en')}</th>
-              {figures.map((figure) => (
-                <td key={figure.key}>
-                  <EstimateText estimate={point.figures[figure.key]} figure={figure} />
-                </td>
-              ))}
+          {props.values.map((value, place) => (
+            <tr key={value}>
+              <th scope="row">{value.toLocaleString('en')}</th>
+              {props.series.map((series) => {
+                const estimate = series.estimates[place];
+
+                return (
+                  <td key={series.key}>
+                    {estimate && <EstimateText estimate={estimate} figure={series} />}
+                  </td>
+                );
+              })}
               <td>
-                {point.value === props.current ? (
+                {value === props.current ? (
                   <span className={css({ color: 'text.muted' })}>In use</span>
                 ) : (
                   <button
-                    aria-label={`Use ${point.value}`}
+                    aria-label={`Use ${value}`}
                     className={use}
                     onClick={() => {
-                      props.onUse(point.value);
+                      props.onUse(value);
                     }}
                     type="button"
                   >

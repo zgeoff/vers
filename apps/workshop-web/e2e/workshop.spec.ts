@@ -5,7 +5,13 @@ import type { Page } from '@playwright/test';
 import { z } from 'zod';
 
 const WOLF = 'Encounter › Archetypes › Wolf';
-const EntrySchema = z.object({ role: z.string(), version: z.number() });
+
+const EntrySchema = z.object({
+  role: z.string(),
+  version: z.number(),
+  wolfLives: z.number().array(),
+});
+
 const GoodsSchema = z.object({ gear: z.unknown().array() });
 const PlayerSchema = z.object({ entries: EntrySchema.array(), goods: GoodsSchema });
 
@@ -27,6 +33,7 @@ function setupTest(page: Page) {
       JSON.parse(
         execFileSync('bun', [resolve('../workshop-cli/src/main.ts'), ...args], {
           encoding: 'utf8',
+          env: { ...process.env, WORKSHOP_FOLDER: process.env['WORKSHOP_TEST_FOLDER'] },
         }),
       ),
   };
@@ -82,6 +89,7 @@ test('it tries a number over a range, and plays one fight to its end', async ({ 
   const range = page.getByRole('table', { name: 'Figures at each value' });
 
   await expect(range.locator('tbody tr')).toHaveCount(4);
+  await expect(range).toContainText('Damage a fight: wolf, weapon');
 
   await range.getByRole('button', { name: /^Use /u }).last().click();
 
@@ -96,6 +104,24 @@ test('it tries a number over a range, and plays one fight to its end', async ({ 
   await fight.getByLabel('Speed').selectOption('4');
 
   await expect(fight).toContainText(/The avatar (?:wins|dies) at/u);
+});
+
+test('it drops a long range as soon as a shorter one takes its place', async ({ page }) => {
+  const ctx = setupTest(page);
+
+  await page.goto('/');
+  await page.getByLabel('Fights', { exact: true }).selectOption('10000');
+  await page.getByRole('button', { name: `Try a range of ${WOLF} Base life` }).click();
+  await page.getByLabel('Values in the range').fill('20');
+
+  const range = ctx.panel('Try a range');
+
+  await expect(range).toContainText('Playing the fights…');
+
+  await page.getByLabel('Fights', { exact: true }).selectOption('100');
+  await page.getByLabel('Values in the range').fill('2');
+
+  await expect(range.locator('tbody tr')).toHaveCount(2, { timeout: 3000 });
 });
 
 test('it publishes to a running game, where an open fight keeps its content and earned items stay', async ({
@@ -123,12 +149,12 @@ test('it publishes to a running game, where an open fight keeps its content and 
   const after = await ctx.readPlayer();
 
   expect(after.entries).toStrictEqual([
-    { role: 'opens', version: 1 },
-    { role: 'closes', version: 1 },
-    { role: 'opens', version: 1 },
-    { role: 'closes', version: 1 },
-    { role: 'opens', version: 2 },
-    { role: 'closes', version: 2 },
+    { role: 'opens', version: 1, wolfLives: [15] },
+    { role: 'closes', version: 1, wolfLives: [] },
+    { role: 'opens', version: 1, wolfLives: [15] },
+    { role: 'closes', version: 1, wolfLives: [] },
+    { role: 'opens', version: 2, wolfLives: [16] },
+    { role: 'closes', version: 2, wolfLives: [] },
   ]);
 
   expect(before.goods.gear).not.toHaveLength(0);

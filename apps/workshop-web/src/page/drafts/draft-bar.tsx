@@ -156,7 +156,10 @@ export function DraftBar(props: Props) {
                   { name: asked.name },
                   {
                     onSuccess: () => {
-                      setOpenDraft(null, props.live);
+                      // another draft may have opened while this one went
+                      if (useWorkshopStore.getState().draftName === asked.name) {
+                        setOpenDraft(null, props.live);
+                      }
                     },
                   },
                 );

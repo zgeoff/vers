@@ -3,19 +3,19 @@ import { Button } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import type { Content } from '@vers/workshop-contract';
 import { collectNumbers } from '@vers/workshop/numbers';
-import { api } from '../api';
 import { Labelled } from '../common/labelled';
 import { Note } from '../common/note';
 import { NumberInput } from '../common/number-input';
 import { Panel } from '../common/panel';
 import { Problems } from '../common/problems';
 import { useSettledValue } from '../common/use-settled-value';
-import { figures } from '../figures/constants';
+import { collectSeries } from '../figures/collect-series';
 import { formatName } from '../numbers/format-name';
 import type { FightSetup } from '../setup/use-fight-setup';
 import { setNumber, setRange, setSetup, useWorkshopStore } from '../state';
 import { RangeChart } from './range-chart';
 import { RangeTable } from './range-table';
+import { runSweep } from './run-sweep';
 
 const row = css({ alignItems: 'end', display: 'flex', flexWrap: 'wrap', gap: '4' });
 
@@ -38,15 +38,16 @@ export function RangePanel(props: Props) {
   const settled = useSettledValue(range);
   const input = props.fight.input;
 
-  const swept = useQuery(
-    api.fight.sweep.queryOptions({
-      input:
-        settled && input
-          ? { ...input, content: props.content, fights: props.fight.fights, change: settled }
-          : skipToken,
-      placeholderData: keepPreviousData,
-    }),
-  );
+  const sweep =
+    settled && input
+      ? { ...input, content: props.content, fights: props.fight.fights, change: settled }
+      : null;
+
+  const swept = useQuery({
+    queryKey: ['sweep', sweep],
+    queryFn: sweep ? (query) => runSweep(sweep, query.signal) : skipToken,
+    placeholderData: keepPreviousData,
+  });
 
   if (!range) {
     return (
@@ -71,6 +72,10 @@ export function RangePanel(props: Props) {
   const isOwn =
     swept.data !== undefined &&
     JSON.stringify(swept.data.ran.input).includes(JSON.stringify(range.path));
+
+  const points = swept.data?.points ?? [];
+  const values = points.map((point) => point.value);
+  const series = collectSeries(points.map((point) => point.figures));
 
   return (
     <Panel
@@ -123,17 +128,12 @@ export function RangePanel(props: Props) {
         </Labelled>
       </div>
       <Problems error={swept.error} />
-      {!swept.error && !(swept.data && isOwn) && <Note>Playing the fights…</Note>}
-      {!swept.error && swept.data && isOwn && (
+      {!swept.error && !isOwn && <Note>Playing the fights…</Note>}
+      {!swept.error && isOwn && (
         <>
           <div aria-busy={swept.isFetching} className={charts}>
-            {figures.map((figure) => (
-              <RangeChart
-                key={figure.key}
-                current={current}
-                figure={figure}
-                points={swept.data.points}
-              />
+            {series.map((entry) => (
+              <RangeChart key={entry.key} current={current} series={entry} values={values} />
             ))}
           </div>
           <RangeTable
@@ -145,7 +145,8 @@ export function RangePanel(props: Props) {
                 setNumber(range.path, value);
               }
             }}
-            points={swept.data.points}
+            series={series}
+            values={values}
           />
         </>
       )}

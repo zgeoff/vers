@@ -1,10 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import type { CompareAnswer, Estimate } from '@vers/workshop-contract';
+import type { CompareAnswer } from '@vers/workshop-contract';
 import { Note } from '../common/note';
 import { Panel } from '../common/panel';
 import { Problems } from '../common/problems';
 import { table } from '../common/table';
-import { figures } from './constants';
+import { collectSeries } from './collect-series';
 import { FiguresRow } from './figures-row';
 
 interface Props {
@@ -32,22 +32,11 @@ export function FiguresPanel(props: Props) {
               </tr>
             </thead>
             <tbody>
-              {figures.map((figure) => (
+              {collectSeries([answer.first, answer.second]).map((series) => (
                 <FiguresRow
-                  key={figure.key}
-                  change={answer.changes.find((entry) => entry.figure === figure.key)}
-                  draft={answer.second[figure.key]}
-                  figure={figure}
-                  live={answer.first[figure.key]}
-                />
-              ))}
-              {collectDamage(answer).map((line) => (
-                <FiguresRow
-                  key={line.label}
-                  change={line.change}
-                  draft={line.draft}
-                  figure={{ label: line.label, unit: '', digits: 1 }}
-                  live={line.live}
+                  key={series.key}
+                  change={answer.changes.find((entry) => entry.figure === series.key)}
+                  series={series}
                 />
               ))}
             </tbody>
@@ -61,26 +50,4 @@ export function FiguresPanel(props: Props) {
       )}
     </Panel>
   );
-}
-
-const missing: Estimate = { value: null, reason: 'No such damage' };
-
-function collectDamage(answer: CompareAnswer) {
-  return answer.second.damagePerFight.map((line) => {
-    const by = line.by;
-    const from = line.from;
-
-    const live = answer.first.damagePerFight.find(
-      (entry) => entry.by === by && entry.from === from,
-    );
-
-    return {
-      label: `Damage a fight: ${by}, ${from}`,
-      live: live?.points ?? missing,
-      draft: line.points,
-      change: answer.changes.find(
-        (change) => change.figure === `damagePerFight${JSON.stringify([by, from])}`,
-      ),
-    };
-  });
 }

@@ -10,29 +10,24 @@ export interface FighterAt {
   readonly maxLife: number | null;
 }
 
-export interface FightAt {
+interface FightAt {
   readonly avatar: FighterAt;
-  readonly enemies: ReadonlyArray<FighterAt>;
-  readonly group: number;
 
-  // how many moments have happened
-  readonly count: number;
+  // the last group to arrive, and every enemy still alive from the ones before it
+  readonly enemies: ReadonlyArray<FighterAt>;
 }
 
 const AVATAR = 'avatar-0';
 
-// The fighters as they stand once every moment up to the given second has happened.
+// The fighters as they stand once the given number of moments has happened.
 export function readFightAt(
   answer: Pick<ExplainAnswer, 'arrivals' | 'moments'>,
-  atSeconds: number,
+  count: number,
 ): FightAt {
-  const later = answer.moments.findIndex((moment) => moment.atSeconds > atSeconds);
-  const count = later === -1 ? answer.moments.length : later;
   const past = answer.moments.slice(0, count);
 
-  const group = past.reduce(
-    (latest, moment) => (moment.kind === 'enemies-arrived' ? moment.group : latest),
-    0,
+  const groups = past.flatMap((moment) =>
+    moment.kind === 'enemies-arrived' ? [moment.group] : [],
   );
 
   const lives = new Map(past.flatMap((moment) => collectLife(moment)));
@@ -45,21 +40,22 @@ export function readFightAt(
     return { id, name: formatFighter(id), life: lives.get(id) ?? maxLife, maxLife };
   };
 
-  const arrived = new Set(
-    answer.moments
-      .flatMap((moment) => collectFighters(moment))
-      .filter((id) => id.startsWith(`group-${group}-`)),
-  );
+  const everyone = new Set(answer.moments.flatMap((moment) => collectFighters(moment)));
+
+  const isShown = (id: string) =>
+    groups.some(
+      (group) =>
+        id.startsWith(`group-${group}-`) && (group === groups.at(-1) || lives.get(id) !== 0),
+    );
 
   const maxLife = answer.arrivals[0]?.lifeLeft ?? null;
 
   return {
     avatar: { id: AVATAR, name: 'Avatar', life: lives.get(AVATAR) ?? maxLife, maxLife },
-    enemies: [...arrived]
+    enemies: [...everyone]
+      .filter((id) => isShown(id))
       .toSorted((left, right) => left.localeCompare(right, 'en', { numeric: true }))
       .map((id) => readFighter(id)),
-    group,
-    count,
   };
 }
 

@@ -37,7 +37,10 @@ export async function startPage(parts: PageParts) {
 
       const file = files.get(url.pathname);
 
-      return file ? new Response(file) : new Response('Not found', { status: 404 });
+      // no other site can show the page in a frame, and trick a click on Delete or Publish
+      return file
+        ? new Response(file, { headers: { 'content-security-policy': "frame-ancestors 'none'" } })
+        : new Response('Not found', { status: 404 });
     },
   });
 

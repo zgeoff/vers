@@ -45,8 +45,13 @@ test('it keeps the numbers that hold every word of the search', () => {
     { text: 'LIFE wolf', isChangedOnly: false },
   );
 
-  expect(groups.flatMap((group) => group.rows.map((row) => row.path))).toStrictEqual([
-    'encounter.archetypes.wolf.baseLife',
+  expect(groups).toStrictEqual([
+    {
+      name: 'Encounter › Archetypes › Wolf',
+      rows: [
+        { path: 'encounter.archetypes.wolf.baseLife', value: 20, label: 'Base life', live: null },
+      ],
+    },
   ]);
 });
 
@@ -63,7 +68,12 @@ test('it keeps only the numbers that differ from the live ones when asked', () =
     { text: '', isChangedOnly: true },
   );
 
-  expect(groups.flatMap((group) => group.rows.map((row) => row.path))).toStrictEqual([
-    'encounter.archetypes.wolf.baseLife',
+  expect(groups).toStrictEqual([
+    {
+      name: 'Encounter › Archetypes › Wolf',
+      rows: [
+        { path: 'encounter.archetypes.wolf.baseLife', value: 20, label: 'Base life', live: 16 },
+      ],
+    },
   ]);
 });

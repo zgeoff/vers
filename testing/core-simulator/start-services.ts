@@ -81,11 +81,11 @@ export async function startServices(
   const remaining = new Map<Service, number>();
   const restart = new Map<Service, () => Promise<void>>();
   const engines = new Map<Service, Engine>();
-  const listening = new Map<Service, Listening>();
 
   const restarts: Array<Service> = [];
   let content = buildGoldContent();
   let interrupted: Service | undefined;
+  let game: Listening | undefined;
 
   const recover = async () => {
     if (!interrupted) {
@@ -241,9 +241,8 @@ export async function startServices(
       try {
         current = await (service === 'game' ? entry.main(boot, random, content) : entry.main(boot));
 
-        listening.set(service, current);
-
         if (service === 'game') {
+          game = current;
           advanceRetry = timers.advanceRetry;
         }
 
@@ -313,8 +312,6 @@ export async function startServices(
 
     // the running game's own content calls, which no player and no service reaches
     readContentStore: () => {
-      const game = listening.get('game');
-
       assert.ok(game && hasContent(game));
 
       return game.content;

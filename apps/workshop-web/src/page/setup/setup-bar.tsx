@@ -61,7 +61,6 @@ export function SetupBar(props: Props) {
           <div className={css({ display: 'flex', gap: '2' })}>
             <NumberInput
               label="Avatar level"
-              max={100}
               min={1}
               onChange={(level) => {
                 setSetup({ level });

@@ -1,8 +1,14 @@
+import type { ExplainAnswer } from '@vers/workshop-contract';
 import { useEffect, useState } from 'react';
+import type { Spot } from './types';
 
 // Moves a fight's clock with the screen's frames, and holds it at the fight's end.
-export function usePlayback(seconds: number) {
+export function usePlayback(fight: Pick<ExplainAnswer, 'moments' | 'seconds'>) {
+  const seconds = fight.seconds;
   const [atSeconds, setAtSeconds] = useState(0);
+
+  // set while a step holds the fight between two moments that share a time
+  const [stepCount, setStepCount] = useState<number | null>(null);
   const [isStarted, setIsStarted] = useState(true);
   const [speed, setSpeed] = useState(1);
   const isPlaying = isStarted && atSeconds < seconds;
@@ -30,20 +36,30 @@ export function usePlayback(seconds: number) {
     };
   }, [isPlaying, seconds, speed]);
 
+  const passed = fight.moments.filter((moment) => moment.atSeconds <= atSeconds).length;
+  const spot: Spot = { atSeconds, count: stepCount ?? passed };
+
   return {
-    atSeconds,
+    spot,
     isPlaying,
     speed,
     setSpeed,
-    jump: (toSeconds: number) => {
+    seek: (toSeconds: number) => {
       setIsStarted(false);
       setAtSeconds(toSeconds);
+      setStepCount(null);
+    },
+    step: (to: Spot) => {
+      setIsStarted(false);
+      setAtSeconds(to.atSeconds);
+      setStepCount(to.count);
     },
     toggle: () => {
       if (atSeconds >= seconds) {
         setAtSeconds(0);
       }
 
+      setStepCount(null);
       setIsStarted(!isPlaying);
     },
   };

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
-import { setOpenDraft, setSavedDraft } from '../state';
+import { setOpenDraft, setSavedDraft, useWorkshopStore } from '../state';
 
 // The saved drafts, and what the draft bar does with them.
 export function useDrafts() {
@@ -18,8 +18,9 @@ export function useDrafts() {
 
   const save = useMutation(
     api.draft.save.mutationOptions({
-      onSuccess: (_, input) => {
-        setSavedDraft(input.name, input.content);
+      onMutate: () => ({ openName: useWorkshopStore.getState().draftName }),
+      onSuccess: (_, input, started) => {
+        setSavedDraft({ openName: started.openName, name: input.name, content: input.content });
 
         return refresh();
       },

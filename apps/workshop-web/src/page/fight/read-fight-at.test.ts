@@ -18,7 +18,7 @@ function setupTest() {
       },
       {
         kind: 'hit-finished',
-        atSeconds: 2,
+        atSeconds: 1,
         hit: { by: 'group-0-enemy-1', to: 'avatar-0', id: 1, skill: 'bite', damage: 10 },
         lost: { points: 10, left: 90 },
       },
@@ -34,38 +34,47 @@ function setupTest() {
 test('it shows everyone at full life before the first hit', () => {
   const ctx = setupTest();
 
-  expect(readFightAt(ctx.answer, 0)).toStrictEqual({
+  expect(readFightAt(ctx.answer, 1)).toStrictEqual({
     avatar: { id: 'avatar-0', name: 'Avatar', life: 100, maxLife: 100 },
     enemies: [
-      { id: 'group-0-enemy-0', name: 'Enemy 1', life: 30, maxLife: 30 },
-      { id: 'group-0-enemy-1', name: 'Enemy 2', life: null, maxLife: null },
+      { id: 'group-0-enemy-0', name: 'Enemy 1.1', life: 30, maxLife: 30 },
+      { id: 'group-0-enemy-1', name: 'Enemy 1.2', life: null, maxLife: null },
     ],
-    group: 0,
-    count: 1,
   });
 });
 
-test('it counts every hit and death up to the second asked for', () => {
+test('it stops between two hits that share a time', () => {
   const ctx = setupTest();
 
-  expect(readFightAt(ctx.answer, 3)).toStrictEqual({
+  expect(readFightAt(ctx.answer, 2)).toStrictEqual({
+    avatar: { id: 'avatar-0', name: 'Avatar', life: 100, maxLife: 100 },
+    enemies: [
+      { id: 'group-0-enemy-0', name: 'Enemy 1.1', life: 18, maxLife: 30 },
+      { id: 'group-0-enemy-1', name: 'Enemy 1.2', life: null, maxLife: null },
+    ],
+  });
+});
+
+test('it keeps a dead enemy on the screen until the next group arrives', () => {
+  const ctx = setupTest();
+
+  expect(readFightAt(ctx.answer, 4)).toStrictEqual({
     avatar: { id: 'avatar-0', name: 'Avatar', life: 90, maxLife: 100 },
     enemies: [
-      { id: 'group-0-enemy-0', name: 'Enemy 1', life: 0, maxLife: 30 },
-      { id: 'group-0-enemy-1', name: 'Enemy 2', life: null, maxLife: null },
+      { id: 'group-0-enemy-0', name: 'Enemy 1.1', life: 0, maxLife: 30 },
+      { id: 'group-0-enemy-1', name: 'Enemy 1.2', life: null, maxLife: null },
     ],
-    group: 0,
-    count: 4,
   });
 });
 
-test('it shows only the group that has arrived last', () => {
+test('it shows the living of an earlier group beside the group that arrived last', () => {
   const ctx = setupTest();
 
-  expect(readFightAt(ctx.answer, 9)).toStrictEqual({
+  expect(readFightAt(ctx.answer, 6)).toStrictEqual({
     avatar: { id: 'avatar-0', name: 'Avatar', life: 90, maxLife: 100 },
-    enemies: [{ id: 'group-1-enemy-0', name: 'Enemy 1', life: null, maxLife: null }],
-    group: 1,
-    count: 6,
+    enemies: [
+      { id: 'group-0-enemy-1', name: 'Enemy 1.2', life: null, maxLife: null },
+      { id: 'group-1-enemy-0', name: 'Enemy 2.1', life: null, maxLife: null },
+    ],
   });
 });
