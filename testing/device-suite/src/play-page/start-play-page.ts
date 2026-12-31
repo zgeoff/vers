@@ -2,6 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
 import { makePlayPage } from '@vers/web/play-page';
 import { startSuiteWorld } from '../start-suite-world';
 import { writePlayPage } from './write-play-page';
@@ -36,13 +37,18 @@ const servePage = makePlayPage({
 // The page that players get, on the real services, in a browser that is signed in to the site.
 export async function startPlayPage() {
   const world = await startSuiteWorld('', (request) => servePage(request, readMissing));
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 
-  await context.addCookies([{ name: 'account', value: 'simulator', url: world.url.href }]);
-
+  const contexts: Array<BrowserContext> = [];
   const faults: Array<string> = [];
 
-  const openPage = async () => {
+  // each context has a save of its own, as another device has
+  const openDevice = async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+
+    contexts.push(context);
+
+    await context.addCookies([{ name: 'account', value: 'simulator', url: world.url.href }]);
+
     const page = await context.newPage();
 
     page.on('pageerror', (error) => {
@@ -64,9 +70,12 @@ export async function startPlayPage() {
   return {
     world,
     faults,
-    openPage,
+    openDevice,
     stop: async () => {
-      await context.close();
+      for (const context of contexts) {
+        await context.close();
+      }
+
       await world.stop();
     },
   };

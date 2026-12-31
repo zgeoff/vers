@@ -165,6 +165,14 @@ export async function startSuiteWorld(
         return answerToken(request, url);
       }
 
+      // the site ends its session, whose cookie the browser then lacks
+      if (url.pathname === '/api/sign-out') {
+        return new Response(null, {
+          status: 204,
+          headers: { 'set-cookie': 'account=; Max-Age=0; Path=/' },
+        });
+      }
+
       if (url.pathname.startsWith('/api/game/')) {
         return sendToGame(request, url.pathname.slice('/api/game/'.length));
       }

@@ -11,6 +11,7 @@ export function setActiveAvatar(avatarID: string | null) {
           choice: 'waiting',
           watched: null,
           swings: new Map(),
+          hits: [],
           engagedNodeID: null,
         },
   );

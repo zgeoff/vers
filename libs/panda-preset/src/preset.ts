@@ -58,6 +58,15 @@ export const preset = definePreset({
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
+        fadeOut: {
+          from: { opacity: '1' },
+          to: { opacity: '0' },
+        },
+        floatUp: {
+          from: { opacity: '1', transform: 'translateY(0)' },
+          '60%': { opacity: '1' },
+          to: { opacity: '0', transform: 'translateY(-250%)' },
+        },
         slideInFromBottom: {
           from: { transform: 'translateY(100%)' },
           to: { transform: 'translateY(0)' },

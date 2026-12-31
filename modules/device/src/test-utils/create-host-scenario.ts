@@ -54,7 +54,7 @@ export function createHostScenario() {
       sleep: () => Promise.resolve(),
     },
     wakes: { subscribe: () => () => {} },
-    writer: { runAsWriter: (_signal, run) => run() },
+    writer: { runAsWriter: (_signal, run) => run(), runIfFree: () => Promise.resolve(false) },
     game: {
       ...buildOfflineGame(),
       createSignInNumber: () => Promise.resolve({ kind: 'answered', value: { signInNumber: 1 } }),

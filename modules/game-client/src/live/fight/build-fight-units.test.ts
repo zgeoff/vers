@@ -8,6 +8,16 @@ test('it names the avatar by its own name and each enemy by its title, with the 
     avatarName: 'Sage',
     titles: [{ kind: 'enemy', name: 'wolf', title: 'Wolf' }],
     swings: new Map([['avatar-0', { readyAtMs: 1500, intervalMs: 1250 }]]),
+    hits: [
+      {
+        id: 'hit',
+        stageID: '0_0:0:0',
+        atMs: 1000,
+        to: 'group-0-enemy-0',
+        lostMilli: 10_000,
+        lane: 3,
+      },
+    ],
   });
 
   expect(units).toStrictEqual({
@@ -20,6 +30,7 @@ test('it names the avatar by its own name and each enemy by its title, with the 
       isAlive: true,
       attackSpeed: 0.8,
       lastAttackTime: 250,
+      hits: [],
     },
     enemies: [
       {
@@ -31,6 +42,7 @@ test('it names the avatar by its own name and each enemy by its title, with the 
         isAlive: true,
         attackSpeed: 0,
         lastAttackTime: 0,
+        hits: [{ id: 'hit', amount: 10, lane: 3 }],
       },
     ],
   });
@@ -42,6 +54,7 @@ test('it falls back to the name in the rules for an enemy with no title here', (
     avatarName: 'Sage',
     titles: [],
     swings: new Map(),
+    hits: [],
   });
 
   expect(units.enemies.map((enemy) => enemy.name)).toStrictEqual(['wolf']);

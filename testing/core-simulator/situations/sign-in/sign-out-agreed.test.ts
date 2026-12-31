@@ -358,6 +358,49 @@ test('it signs out without asking again when the last fight settled and the devi
   );
 });
 
+test('it plays no more fights while a sign-out waits for a delivery on its way', async () => {
+  const gate = Promise.withResolvers<void>();
+  const asked = Promise.withResolvers<void>();
+
+  await withDevice(
+    {
+      async deliver() {
+        asked.resolve();
+
+        await gate.promise;
+
+        return { kind: 'no-answer' };
+      },
+    },
+    async (world, device) => {
+      await playOffline(world, device, ['fight']);
+
+      world.connect(true);
+
+      const news = device.askForNews();
+
+      await asked.promise;
+
+      const signingOut = signOutAgreed(world, device);
+
+      await waitTurns();
+
+      // long enough for the run to repeat
+      world.advance(10_000);
+
+      await waitTurns();
+
+      gate.resolve();
+
+      await news;
+
+      const signedOut = await signingOut;
+
+      expect(signedOut).toStrictEqual({ kind: 'signed-out' });
+    },
+  );
+});
+
 test('it stays signed out when a delivery before the sign-out asked for a new sign-in', async () => {
   const gate = Promise.withResolvers<void>();
   const asked = Promise.withResolvers<void>();
@@ -424,7 +467,9 @@ test('it stays signed out when a delivery before the sign-out asked for a new si
 test.each([
   {
     refusal: 'links-missing' as const,
-    answer: { kind: 'more-unsent', unsent: { fights: 1, playedMs: 2501 } },
+
+    // the sign-in lets the fight land before the second try, so there is nothing to ask again
+    answer: { kind: 'no-answer' },
   },
   { refusal: 'later-sign-in-won' as const, answer: { kind: 'signed-in-since' } },
 ])('it signs in again and keeps its play after $refusal', async (row) => {

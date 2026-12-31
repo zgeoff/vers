@@ -7,7 +7,7 @@ async function setupTest() {
 
   onTestFinished(ctx.stop);
 
-  const page = await ctx.openPage();
+  const page = await ctx.openDevice();
 
   const startFight = async () => {
     await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
@@ -54,4 +54,45 @@ test('it plays on while the server is gone, and sends the play later', async () 
     },
     { timeoutMs: 20_000 },
   );
+});
+
+// 75
+test('it asks before a sign-out loses play, and signs out once the server answers', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+
+  ctx.world.setConnected(false);
+
+  await ctx.page.getByText('waits to be sent').waitFor();
+  await ctx.page.getByRole('link', { name: 'Settings' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out anyway' }).click();
+  await ctx.page.getByText('Log out didn’t finish').waitFor();
+
+  ctx.world.setConnected(true);
+
+  await ctx.page.getByRole('button', { name: 'Log out' }).click();
+  await ctx.page.getByRole('button', { name: 'Log out anyway' }).click();
+  await ctx.page.waitForURL(new URL('/', ctx.world.url).href);
+  await ctx.page.goto(new URL('/play', ctx.world.url).href);
+  await ctx.page.getByText('Sign in to play').waitFor();
+});
+
+// 51
+test('it says that another device took the game, and plays on here once the player asks', async () => {
+  const ctx = await setupTest();
+
+  await ctx.startFight();
+  await ctx.page.getByText('server has every finished fight').waitFor();
+  await ctx.openDevice();
+
+  // a browser draws the window behind another one too rarely to click in it
+  await ctx.page.bringToFront();
+  await ctx.page.getByText('Sage went on from there').waitFor();
+  await ctx.page.getByRole('button', { name: 'Close' }).click();
+  await ctx.page.getByRole('button', { name: 'Play here' }).click();
+  await ctx.page.getByRole('button', { name: 'END RUN' }).waitFor();
+
+  expect(ctx.faults).toStrictEqual([]);
 });

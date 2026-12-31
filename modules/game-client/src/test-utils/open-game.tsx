@@ -12,6 +12,7 @@ interface OpenGameOptions {
   readonly path: string;
   readonly avatarID?: string | null;
   readonly openSignIn?: () => void;
+  readonly endSession?: GameParts['endSession'];
 }
 
 // the whole game over a stub device, at a path, with no app around it
@@ -55,6 +56,7 @@ export function openGame(options: OpenGameOptions) {
     },
     openSignIn: options.openSignIn ?? (() => {}),
     openAccount: () => {},
+    endSession: options.endSession ?? (() => Promise.resolve(true)),
     recordFault: () => {},
   };
 

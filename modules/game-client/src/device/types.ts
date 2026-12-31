@@ -26,8 +26,19 @@ export interface GameParts {
   // takes the player to where they manage their account
   readonly openAccount: () => void;
 
+  // Ends the app's own session of this account, once the device has left it, and takes the player out
+  // of the game. False when the session goes on.
+  readonly endSession: (accountID: string) => Promise<boolean>;
+
   // tells whoever runs the app about a bug
   readonly recordFault: (cause: unknown) => void;
+}
+
+// how far the player's own sign-out has come. The device leaves the account, and the app then ends its
+// own session.
+export interface SignOutEnd {
+  readonly accountID: string;
+  readonly step: 'ending' | 'failed' | 'leaving';
 }
 
 // where the avatar is on the map, from its save alone
@@ -36,6 +47,18 @@ export interface CurrentRun {
 
   // null between two fights of a repeat
   readonly stageID: string | null;
+}
+
+// a hit that took life, while its number floats over the fight
+export interface ShownHit {
+  readonly id: string;
+  readonly stageID: string;
+  readonly atMs: number;
+  readonly to: string;
+  readonly lostMilli: number;
+
+  // its place beside the other hits on the same fighter
+  readonly lane: number;
 }
 
 // one swing of a fighter, from when it began until it lands

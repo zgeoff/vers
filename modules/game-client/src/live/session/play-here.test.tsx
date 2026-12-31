@@ -1,0 +1,41 @@
+import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DeviceInputs } from '@vers/device-contract';
+import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+// 51
+test('it says that the game has left this device, and opens the avatar here again', async () => {
+  const signIn = mock(() => {
+    stub.send({
+      kind: 'status',
+      status: { mustSignIn: false, doing: { kind: 'idle' } },
+    });
+
+    return Promise.resolve({ kind: 'signed-in' } as const);
+  });
+
+  const chooseAvatar = mock((_: DeviceInputs['chooseAvatar']) =>
+    Promise.resolve({ kind: 'chosen' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { signIn, chooseAvatar });
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'signed-out' } } });
+
+  const button = await game.findByRole('button', { name: 'Play here' });
+
+  await userEvent.click(button);
+
+  await waitFor(() => {
+    expect(game.queryByText('Your game has left this device')).toBeNull();
+  });
+
+  expect(signIn).toHaveBeenCalledTimes(1);
+  expect(chooseAvatar).toHaveBeenCalledTimes(2);
+});

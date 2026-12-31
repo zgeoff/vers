@@ -49,7 +49,7 @@ function setupTest() {
         };
       },
     },
-    writer: { runAsWriter: (_signal, run) => run() },
+    writer: { runAsWriter: (_signal, run) => run(), runIfFree: () => Promise.resolve(false) },
     game: {
       createSignInNumber: () => Promise.resolve({ kind: 'answered', value: { signInNumber: 1 } }),
       takeDevice: () =>
@@ -1321,6 +1321,7 @@ test('it waits for each previous run to stop when two restarts are requested tog
   const device = createOneGameDevice({
     ...ctx.ports,
     writer: {
+      runIfFree: () => Promise.resolve(false),
       runAsWriter: async (_signal, run) => {
         writers++;
         peak = Math.max(peak, writers);

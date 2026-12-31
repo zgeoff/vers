@@ -1,5 +1,6 @@
 import { Sigil } from '@vers/design-system';
 import { css, cx } from '@vers/styled-system/css';
+import { HitNumbers } from './hit-numbers';
 import { LifeReadout } from './life-readout';
 import { SwingBar } from './swing-bar';
 import type { FightUnit } from './types';
@@ -91,6 +92,7 @@ export function EnemyUnitPlate(props: Readonly<EnemyUnitPlateProps>) {
         tint={STUB_RARITY}
       />
       {props.enemy.isAlive ? null : <span className={defeatedOverlay}>DEFEATED</span>}
+      <HitNumbers hits={props.enemy.hits} tint="dealt" />
     </div>
   );
 }

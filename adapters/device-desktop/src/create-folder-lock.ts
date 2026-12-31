@@ -12,18 +12,36 @@ export function createFolderLock(
   // the wait for the lock is this loop, so that a stop can end it
   engine.all('PRAGMA busy_timeout=0', []);
 
+  let isHeld = false;
+
+  const runIfFree = async (run: () => Promise<void>) => {
+    // this program's own transaction is open already
+    if (isHeld || !takeLock(engine)) {
+      return false;
+    }
+
+    isHeld = true;
+
+    try {
+      await run();
+    } finally {
+      isHeld = false;
+
+      engine.all('ROLLBACK', []);
+    }
+
+    return true;
+  };
+
   return {
+    runIfFree,
     runAsWriter: async (signal, run, onWait) => {
       let isWaiting = false;
 
       while (!signal.aborted) {
-        if (takeLock(engine)) {
-          try {
-            await run();
-          } finally {
-            engine.all('ROLLBACK', []);
-          }
+        const hasRun = await runIfFree(run);
 
+        if (hasRun) {
           return;
         }
 

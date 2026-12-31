@@ -187,6 +187,8 @@ interface WriterLock {
     run: () => Promise<void>,
     onWait: () => void,
   ) => Promise<void>;
+  // runs it only when nobody holds the lock, and tells whether it did
+  readonly runIfFree: (run: () => Promise<void>) => Promise<boolean>;
 }
 
 interface SessionSource {

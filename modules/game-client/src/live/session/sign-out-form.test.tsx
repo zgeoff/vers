@@ -1,0 +1,180 @@
+import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
+import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+// a device with so many fights unsent, that signs out for whoever agrees to lose them
+function setupTest() {
+  let fights = 0;
+  let accountID: string | null = 'ada';
+
+  const signOut = mock((input: DeviceInputs['signOut']): Promise<DeviceOutputs['signOut']> => {
+    if (fights > input.unsentFights) {
+      return Promise.resolve({ kind: 'more-unsent', unsent: { fights, playedMs: 60_000 } });
+    }
+
+    accountID = null;
+
+    stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'signed-out' } } });
+
+    return Promise.resolve({ kind: 'signed-out' });
+  });
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    signOut,
+    readUnsent: () => Promise.resolve({ accountID, fights, playedMs: fights * 60_000 }),
+  });
+
+  const setFights = (count: number) => {
+    fights = count;
+  };
+
+  // as the device does when a fight ends
+  const endFight = () => {
+    fights += 1;
+
+    stub.send({ kind: 'changed' });
+  };
+
+  return { device: stub.device, signOut, setFights, endFight };
+}
+
+test('it ends the session of the app after the device has left', async () => {
+  const ctx = setupTest();
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const game = openGame({ device: ctx.device, path: '/settings', endSession });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+
+  await waitFor(() => {
+    expect(endSession.mock.calls).toStrictEqual([['ada']]);
+  });
+
+  expect(ctx.signOut.mock.calls).toStrictEqual([[{ accountID: 'ada', unsentFights: 0 }]]);
+  expect(game.queryByText('Sign in to play')).toBeNull();
+});
+
+test('it asks before it loses play, and asks again when more was saved since', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(1);
+
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const game = openGame({ device: ctx.device, path: '/settings', endSession });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+  await game.findByText(/holding 1 fight \(1 min of play\)/u);
+
+  ctx.setFights(2);
+
+  await userEvent.click(game.getByRole('button', { name: 'Log out anyway' }));
+  await game.findByText(/holding 2 fights/u);
+  await userEvent.click(game.getByRole('button', { name: 'Log out anyway' }));
+
+  await waitFor(() => {
+    expect(endSession).toHaveBeenCalledTimes(1);
+  });
+
+  expect(ctx.signOut.mock.calls).toStrictEqual([
+    [{ accountID: 'ada', unsentFights: 1 }],
+    [{ accountID: 'ada', unsentFights: 2 }],
+  ]);
+});
+
+test('it counts the fights that end while the player reads the question', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(1);
+
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const game = openGame({ device: ctx.device, path: '/settings', endSession });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+  await game.findByText(/holding 1 fight/u);
+
+  ctx.endFight();
+
+  await game.findByText(/holding 2 fights/u);
+  await userEvent.click(game.getByRole('button', { name: 'Log out anyway' }));
+
+  await waitFor(() => {
+    expect(endSession).toHaveBeenCalledTimes(1);
+  });
+
+  expect(ctx.signOut.mock.calls).toStrictEqual([[{ accountID: 'ada', unsentFights: 2 }]]);
+});
+
+test('it keeps the player signed in when they cancel', async () => {
+  const ctx = setupTest();
+
+  ctx.setFights(1);
+
+  const game = openGame({ device: ctx.device, path: '/settings' });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+
+  const cancel = await game.findByRole('button', { name: 'Cancel' });
+
+  await userEvent.click(cancel);
+
+  await waitFor(() => {
+    expect(game.queryByRole('dialog', { name: /lose this progress/u })).toBeNull();
+  });
+
+  expect(ctx.signOut).not.toHaveBeenCalled();
+});
+
+// 75
+test('it says that a sign-out with no connection did not finish, and stays signed in', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    signOut: () => Promise.resolve({ kind: 'no-answer' }),
+  });
+
+  const endSession = mock((_: string) => Promise.resolve(true));
+  const game = openGame({ device: stub.device, path: '/settings', endSession });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+
+  const alert = await game.findByRole('alert');
+
+  expect(alert).toHaveTextContent('Log out didn’t finish. Check your connection and try again.');
+  expect(endSession).not.toHaveBeenCalled();
+});
+
+test.each([
+  { failure: 'did not answer', fail: () => Promise.resolve(false) },
+  { failure: 'broke', fail: () => Promise.reject(new Error('no storage')) },
+])('it offers the end of the session again when the site $failure', async (row) => {
+  // the app still holds its session until the site has ended it
+  const stub = createStubDevice(buildMockAvatar(), {
+    signOut: () => Promise.resolve({ kind: 'signed-out' }),
+  });
+
+  const endSession = mock((_: string) => Promise.resolve(true)).mockImplementationOnce(row.fail);
+  const game = openGame({ device: stub.device, path: '/settings', endSession });
+
+  const button = await game.findByRole('button', { name: 'Log out' });
+
+  await userEvent.click(button);
+
+  const again = await game.findByRole('button', { name: 'Try again' });
+
+  await userEvent.click(again);
+
+  await waitFor(() => {
+    expect(endSession.mock.calls).toStrictEqual([['ada'], ['ada']]);
+  });
+});

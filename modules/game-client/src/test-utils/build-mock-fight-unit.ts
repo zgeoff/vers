@@ -3,6 +3,7 @@ import type { FightUnit } from '../fight/types';
 export function buildMockFightUnit(overrides: Partial<FightUnit> = {}): FightUnit {
   return {
     attackSpeed: 1,
+    hits: [],
     id: 'unit',
     isAlive: true,
     lastAttackTime: 0,

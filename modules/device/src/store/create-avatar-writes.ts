@@ -140,13 +140,28 @@ export function createAvatarWrites(commit: Commit, writer: StoreWriter): AvatarW
 
           const ids = new Set(input.displayedIDs);
 
-          return {
-            row: updateCloses(saved.row, (close) =>
-              close.historyID === historyID && ids.has(close.entryID)
-                ? updateClose(close, { seen: true })
-                : close,
-            ),
-          };
+          // a fight of an older history was lost, and the player is told of it once too
+          const row = updateCloses(saved.row, (close) =>
+            ids.has(close.entryID) ? updateClose(close, { seen: true }) : close,
+          );
+
+          const absence = saved.row.avatar.summary.absence;
+
+          const closes = saved.row.avatar.summary.closes.filter(
+            (close) => close.absenceID === absence?.id,
+          );
+
+          // the player is told of an earlier time away first, and this one still waits its turn
+          const isItsTurn = ids.size === 0 || closes.some((close) => ids.has(close.entryID));
+          const isToldOf = closes.every((close) => close.seen || ids.has(close.entryID));
+
+          if (!absence || absence.cutoffMs === null || !isItsTurn || !isToldOf) {
+            return { row };
+          }
+
+          const summary = { ...row.avatar.summary, absence: { ...absence, skippedMs: 0 } };
+
+          return { row: { ...row, avatar: { ...row.avatar, summary } } };
         },
       ),
     writePaid: (paidWrite) =>

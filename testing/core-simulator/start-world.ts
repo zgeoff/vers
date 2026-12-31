@@ -372,7 +372,14 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
             }
           },
         }),
-        writer: { runAsWriter: (_, run) => run() },
+        writer: {
+          runAsWriter: (_, run) => run(),
+          runIfFree: async (run) => {
+            await run();
+
+            return true;
+          },
+        },
         session: {
           readSession: () =>
             Promise.resolve({

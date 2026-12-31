@@ -19,9 +19,11 @@ import { createBackgroundWork } from '@zgeoff/std';
 import invariant from 'tiny-invariant';
 import { SAVE } from './play/constants';
 import { createAvatarChoice } from './play/create-avatar-choice';
+import { endSiteSession } from './play/end-site-session';
 import { openSignIn } from './play/open-sign-in';
 import { prepareSignIn } from './play/prepare-sign-in';
 import { readSignedInAccount } from './play/read-signed-in-account';
+import { sendSignOut } from './play/send-sign-out';
 import { startSentryReact } from './start-sentry-react';
 
 // how long a press of the sign-in button waits before the login page opens anyway
@@ -34,12 +36,14 @@ invariant(container, 'The page has no element for the game');
 const background = createBackgroundWork({ onError: recordFault });
 const device = connectDevice(openPort);
 
+const session = {
+  read: createBrowserSession(SAVE).readSession,
+  write: (accountID: string | null) => writeBrowserSession(SAVE, accountID),
+};
+
 await prepareSignIn({
   device,
-  session: {
-    read: createBrowserSession(SAVE).readSession,
-    write: (accountID) => writeBrowserSession(SAVE, accountID),
-  },
+  session,
   readAccount,
   runLater: (task) => {
     background.run('sign in', task);
@@ -68,6 +72,17 @@ mountGame(container, {
   openAccount: () => {
     location.assign('/account');
   },
+  endSession: (accountID) =>
+    endSiteSession(
+      {
+        session,
+        sendSignOut: (signedOutID) => sendSignOut((path, init) => fetch(path, init), signedOutID),
+        openHome: () => {
+          location.assign('/');
+        },
+      },
+      accountID,
+    ),
   recordFault,
 });
 
