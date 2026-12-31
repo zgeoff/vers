@@ -21,14 +21,34 @@ function setupTest() {
   const walls = {
     core: ['modules/play', 'modules/feature', 'modules/rules', 'modules/stats'],
     old: [],
+    names: {},
   };
 
   write('walls.json', JSON.stringify(walls));
 
   for (const folder of walls.core) {
-    write(`${folder}/package.json`, JSON.stringify({ name: `@vers/${folder.split('/').at(-1)}` }));
+    write(
+      `${folder}/package.json`,
+      JSON.stringify({
+        name: `@vers/${folder.split('/').at(-1)}`,
+        exports: { '.': './src/index.ts' },
+      }),
+    );
+
     write(`${folder}/src/index.ts`, 'export {}');
   }
+
+  for (const name of ['accounts', 'game', 'feature']) {
+    write(`libs/${name}-contract/src/contract.ts`, 'export const contract = {};');
+  }
+
+  write(
+    'tsconfig.foundation.json',
+    JSON.stringify({
+      compilerOptions: { strict: true, types: [], module: 'preserve', target: 'esnext' },
+      include: ['modules', 'libs'],
+    }),
+  );
 
   for (const folder of [
     'modules/feature/src/registration',
@@ -68,6 +88,26 @@ test('it ignores the installed packages that a moved module leaves in its old fo
   const result = await ctx.run();
 
   expect(result).toStrictEqual({ code: 0, errors: '' });
+});
+
+test('it refuses a core name that walls.json does not list, and a call that takes anything', async () => {
+  const ctx = setupTest();
+
+  await ctx.run();
+
+  ctx.write(
+    'modules/play/src/index.ts',
+    'export interface PlayerCalls { send: (input: { stuff: unknown }) => void }',
+  );
+
+  const result = await ctx.run([]);
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors: `check 2 — @vers/play exports PlayerCalls, which walls.json doesn't list. Keep it inside the package, or list it with bun run walls --write.
+check 3 — play/PlayerCalls.send.input.stuff takes state. Send choices and IDs only.
+`,
+  });
 });
 
 test('it plays a planted effect example and refuses an effect and stat that change nothing', async () => {
@@ -113,6 +153,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
 
   expect(JSON.parse(manifest)).toStrictEqual({
     name: '@vers/rules',
+    exports: { '.': './src/index.ts' },
     dependencies: { '@vers/effect-flame': 'workspace:*' },
   });
 
@@ -123,8 +164,8 @@ test('it plays a planted effect example and refuses an effect and stat that chan
   );
 
   const unused = [
-    'check 10 — flame needs an example whose end or length changes without it.',
-    'check 10 — flame needs an example whose end or length changes with flame/power at zero.',
+    'check 5 — flame needs an example whose end or length changes without it.',
+    'check 5 — flame needs an example whose end or length changes with flame/power at zero.',
   ];
 
   expect(result).toStrictEqual({ code: 1, errors: `${unused.join('\n')}\n` });

@@ -21,11 +21,331 @@
     }
   },
   "rules": {
-    // Off while folders move. It comes back with the rule that only the ledger names its tables.
-    "vers/ledger-tables": "off",
-    "vers/test-only-imports": "error",
-    // zgeoff/import-zones is off while folders move. Turn it on again here, with entries written for
-    // the new folders and a test that plants the mistake each one refuses.
+    "vers/ledger-tables": "error",
+    // Where code may live and what it may import. docs/design/avatar-chain/walls.md explains each
+    // entry, and scripts/src/lint/read-import-faults.test.ts plants the mistake that each one refuses.
+    "zgeoff/import-zones": [
+      "error",
+      {
+        "workspaces": [
+          "apps/*",
+          "services/*",
+          "contracts/*",
+          "libs/*",
+          "libs/{core,data,game,service,testing}/*",
+          "modules/*",
+          "adapters/*",
+          "testing/*",
+          "infra",
+          "scripts"
+        ],
+        "zones": {
+          "package": ["{apps,services,contracts,libs,modules,adapters,testing}/**"],
+          "app": ["apps/**"],
+          "service": [
+            "services/{accounts,features,game,keys,replay}",
+            "services/{accounts,features,game,keys,replay}/**"
+          ],
+          "module": ["modules/**"],
+          "ledger": ["modules/ledger", "modules/ledger/**"],
+          "play": ["modules/play", "modules/play/**"],
+          "local-game": ["modules/local-game", "modules/local-game/**"],
+          "game-client": ["modules/game-client", "modules/game-client/**"],
+          "device": ["modules/device", "modules/device/**"],
+          "sqlite": ["modules/sqlite", "modules/sqlite/**"],
+          "rules": [
+            "modules/{chain,effect-*,fight,item,rules,stats,worldmap}",
+            "modules/{chain,effect-*,fight,item,rules,stats,worldmap}/**"
+          ],
+          "adapter": ["adapters/**"],
+          "adapter-for-play": [
+            "adapters/{accounts,game,keys,replay}-http",
+            "adapters/{accounts,game,keys,replay}-http/**"
+          ],
+          "adapter-for-device": ["adapters/device-*", "adapters/device-*/**"],
+          "adapter-for-sqlite": [
+            "adapters/{sqlite-*,file-copies-*,service-http}",
+            "adapters/{sqlite-*,file-copies-*,service-http}/**"
+          ],
+          "adapter-for-libs": [
+            "adapters/{link-worker,telemetry-otel}",
+            "adapters/{link-worker,telemetry-otel}/**"
+          ],
+          "sqlite-engine": ["adapters/sqlite-*", "adapters/sqlite-*/**"],
+          "sqlite-bun": ["adapters/sqlite-bun/**"],
+          "sqlite-browser": ["adapters/sqlite-browser/**"],
+          "device-browser": ["adapters/device-browser/**"],
+          "telemetry": ["adapters/telemetry-otel/**"],
+          "lib": [
+            "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,report,styled-system,trace}",
+            "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,report,styled-system,trace}/**"
+          ],
+          "look": [
+            "libs/{design-system,panda-preset,styled-system}",
+            "libs/{design-system,panda-preset,styled-system}/**"
+          ],
+          "testing": ["testing/**"],
+          "tooling": ["scripts/**", "infra/**", "*.ts"],
+          // The original game, which step 16 of #1921 deletes. Delete this zone then.
+          "old": [
+            "contracts/**",
+            "libs/{core,data,game,service,testing}/**",
+            "services/{activity,avatar,keys-old,replay-old}",
+            "services/{activity,avatar,keys-old,replay-old}/**",
+            "apps/web/src/{components,lib,routes,server}/**",
+            "apps/web/src/start-sentry-react.ts"
+          ],
+          "old-service": [
+            "services/{activity,avatar,keys-old,replay-old}",
+            "services/{activity,avatar,keys-old,replay-old}/**"
+          ],
+          "old-lib": ["contracts/**", "libs/{core,data,game,service,testing}/**"],
+          "old-server-only": [
+            "libs/{game/worldmap-content,testing/qa-account}",
+            "libs/{game/worldmap-content,testing/qa-account}/**"
+          ],
+          "test": [
+            "**/*.{test,spec,bench}.{ts,tsx,js}",
+            "**/test-utils",
+            "**/test-utils/**",
+            "**/mocks",
+            "**/mocks/**",
+            "**/e2e/**",
+            "**/test-setup.ts",
+            "modules/*/{examples,fixtures,src/examples}",
+            "modules/*/{examples,fixtures,src/examples}/**",
+            "libs/game/idle-client/memory-outbox",
+            "modules/*/src/examples.ts"
+          ]
+        },
+        "edges": [
+          {
+            "name": "A module imports only modules and libs",
+            "from": ["module"],
+            "allow": ["module", "lib", "sqlite-engine", "testing"],
+            "reason": "take what it needs through a port that the module declares, and let an adapter fill it"
+          },
+          {
+            "name": "A lib imports only libs",
+            "from": ["lib"],
+            "allow": ["lib", "testing"],
+            "reason": "move the code to the module or the adapter that it needs"
+          },
+          {
+            "name": "An adapter for play imports only play and libs",
+            "from": ["adapter-for-play"],
+            "allow": ["play", "lib", "sqlite-engine", "testing"],
+            "allowWithin": "adapters/*",
+            "reason": "let the start file pass in anything else"
+          },
+          {
+            "name": "An adapter for the device imports only the device and libs",
+            "from": ["adapter-for-device"],
+            "allow": ["device", "lib", "sqlite-engine", "testing"],
+            "allowWithin": "adapters/*",
+            "reason": "let the start file pass in anything else"
+          },
+          {
+            "name": "An adapter for files imports only modules/sqlite and libs",
+            "from": ["adapter-for-sqlite"],
+            "allow": ["sqlite", "lib", "sqlite-engine", "testing"],
+            "allowWithin": "adapters/*",
+            "reason": "let the start file pass in anything else"
+          },
+          {
+            "name": "This adapter imports only libs",
+            "from": ["adapter-for-libs"],
+            "allow": ["lib", "testing"],
+            "allowWithin": "adapters/*",
+            "reason": "let the start file pass in anything else"
+          },
+          {
+            "name": "Only tests open a SQLite file in a module or another adapter",
+            "from": ["module", "adapter"],
+            "to": ["sqlite-engine"],
+            "allowWithin": "adapters/*",
+            "ignore": ["**/*.{test,spec,bench}.{ts,tsx}", "**/test-utils/**"],
+            "reason": "take the open file or its engine from the start file"
+          },
+          {
+            "name": "Only modules/play imports the ledger",
+            "from": ["package", "tooling"],
+            "to": ["ledger"],
+            "ignore": ["modules/{ledger,play}/**", "testing/**"],
+            "reason": "ask play for the move, or take the type from play or the feature kit"
+          },
+          {
+            "name": "A service never imports another service or an app",
+            "from": ["service"],
+            "to": ["service", "old-service", "app"],
+            "allowWithin": "services/*",
+            "reason": "call the other service through its contract"
+          },
+          {
+            "name": "An app never imports a service",
+            "from": ["app"],
+            "to": ["service", "old-service"],
+            "reason": "call the service through its contract"
+          },
+          {
+            "name": "An original lib or a script never imports a service or an app",
+            "from": ["old-lib", "tooling"],
+            "to": ["service", "old-service", "app"],
+            "reason": "move the code that both need into a lib or a module"
+          },
+          {
+            "name": "An original service never imports a new service or an app",
+            "from": ["old-service"],
+            "to": ["service", "app"],
+            "reason": "call the other service through its contract"
+          },
+          {
+            "name": "Only a server imports the original server-only code",
+            "from": ["package", "tooling"],
+            "to": ["old-server-only"],
+            "ignore": [
+              "services/{activity,avatar,keys-old,replay-old}/**",
+              "libs/{game/worldmap-content,testing/qa-account}/**",
+              "testing/**"
+            ],
+            "reason": "a page would ship the secrets it reads"
+          },
+          {
+            "name": "Only a start file imports an adapter",
+            "from": ["app", "service"],
+            "to": ["adapter"],
+            "ignore": [
+              "{apps,services}/*/src/{main,serve,server-file,start-*,*-worker}.ts",
+              "**/*.{test,spec}.{ts,tsx}",
+              "**/{test-utils,e2e}/**"
+            ],
+            "reason": "build the adapter in the start file and pass it in"
+          },
+          {
+            "name": "Only an app's start file imports the local game",
+            "from": ["package", "tooling"],
+            "to": ["local-game"],
+            "ignore": ["modules/local-game/**", "testing/**", "apps/*/src/start-*.ts"],
+            "reason": "a server never plays the local parts, and a screen never asks which app it is in"
+          },
+          {
+            "name": "Only an app's start file runs the device",
+            "from": ["app"],
+            "to": ["device"],
+            "ignore": [
+              "apps/*/src/{start-*,*-worker}.ts",
+              // step 14 of #1921 moves the fight's screen to the device's contract
+              "apps/web/src/fight/types.ts",
+              "**/*.{test,spec}.{ts,tsx}",
+              "**/{test-utils,e2e}/**"
+            ],
+            "reason": "a screen talks to the device through its contract"
+          },
+          {
+            "name": "The device and the rules import no screen",
+            "from": ["device", "rules"],
+            "to": ["game-client", "look"],
+            "reason": "they run in a worker, a server and a test, so send the screen what it shows"
+          },
+          {
+            "name": "Only tests import test code",
+            "from": ["package", "tooling"],
+            "to": ["testing", "test"],
+            "ignore": [
+              "testing/**",
+              "**/*.{test,spec,bench}.{ts,tsx}",
+              "**/{test-utils,mocks,e2e}/**",
+              "**/test-setup.ts",
+              "modules/*/src/examples/**",
+              "modules/*/src/examples.ts"
+            ],
+            "reason": "move what the game needs out of the test code"
+          }
+        ],
+        "modules": [
+          {
+            "name": "Only sqlite-bun opens a file with Bun's or Node's SQLite",
+            "modules": ["bun:sqlite", "node:sqlite"],
+            "allow": ["sqlite-bun", "test"],
+            "reason": "open the file with openBunEngine"
+          },
+          {
+            "name": "Only sqlite-browser opens a file with SQLite's WebAssembly build",
+            "modules": ["@sqlite.org/sqlite-wasm"],
+            "allow": ["sqlite-browser"],
+            "reason": "take the engine that the start file opened"
+          },
+          {
+            "name": "Only modules/sqlite builds queries with Kysely",
+            "modules": ["kysely", "kysely-postgres-js", "postgres"],
+            "allow": ["sqlite", "old", "tooling", "testing"],
+            "reason": "build the query with createQueries"
+          },
+          {
+            "name": "Only device-browser talks to IndexedDB",
+            "modules": ["idb"],
+            "allow": ["device-browser", "old", "test"],
+            "reason": "store it through the device's own store"
+          },
+          {
+            "name": "Only telemetry-otel sends telemetry",
+            "modules": [
+              "@sentry/bun",
+              "@sentry/browser",
+              "@sentry/node",
+              "@sentry/react",
+              "@logtape/otel",
+              "@opentelemetry/sdk-*",
+              "@opentelemetry/exporter-*",
+              "@opentelemetry/resources"
+            ],
+            "allow": ["telemetry", "old", "test", "testing"],
+            "reason": "record through @opentelemetry/api, and start the export in the start file"
+          },
+          {
+            "name": "Only the game client draws",
+            "from": ["module"],
+            "modules": [
+              "react",
+              "react-dom",
+              "react-icons",
+              "@react-three/*",
+              "three",
+              "zustand",
+              "@tanstack/*"
+            ],
+            "allow": ["game-client"],
+            "reason": "send the screen what it shows, and draw it in modules/game-client"
+          }
+        ],
+        "unzoned": [
+          {
+            "name": "Each package has a place",
+            "from": ["package"],
+            "zones": [
+              "app",
+              "service",
+              "module",
+              "adapter-for-play",
+              "adapter-for-device",
+              "adapter-for-sqlite",
+              "adapter-for-libs",
+              "lib",
+              "testing",
+              "old"
+            ],
+            "reason": "add the package to its zone in .oxlintrc.json, which decides what it may import"
+          }
+        ],
+        "unresolved": [
+          {
+            "name": "Each import can be checked",
+            "from": ["module", "lib", "adapter", "service"],
+            "reason": "name the module in a plain string"
+          }
+        ]
+      }
+    ],
     // See the port-rule allowances note in "overrides".
     "zgeoff/no-unported-call": [
       "error",

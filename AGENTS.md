@@ -84,11 +84,12 @@ testing/    the simulator and other tools that only tests import
   side.
 - Keep a move and a change of behaviour in separate pull requests.
 
-The import rules are off while the folders move, and the plan names the step that brings each one
-back. Follow the table of where code lives meanwhile, because a rule that comes back lists each
-crossing. The rules that keep a fight the same on every machine stay on. When you add a feature or
-an effect, run `bun run walls --write` to regenerate the lists. Run `bun run walls` before you push.
-[Hold the boundaries](docs/design/avatar-chain/walls.md) has the final set.
+`bun run lint` refuses an import that crosses a folder boundary, in original code too. Move the code
+to where the table puts it, and never add an exception. When you add an adapter or a lib, add it to
+its zone under `zgeoff/import-zones` in `.oxlintrc.json`. When you add a feature or an effect, or
+change a name that the core exports, run `bun run walls --write` to regenerate the lists. Run
+`bun run walls` before you push. Read [Hold the boundaries](docs/design/avatar-chain/walls.md) for
+each rule and check, and the build plan for the step that turns on each one that is still off.
 
 The technical lead decides each new fight event, ledger move and item field, inside the plan. Ask
 the lead when the core lacks something that your feature needs. Never fake it.
@@ -141,14 +142,8 @@ Dependencies:
 
 Follow these import rules for legacy packages.
 
-- `bun run boundaries` checks each import against the tags in each project's `turbo.json` and the
-  rules in the root `turbo.json`. It also flags an import of a package missing from the importer's
-  `package.json`.
-- Never import a `service` or an `app` from a `lib`, or an `app` from a `service`, even
-  transitively.
-- Import a project tagged `server-only` only from a `service` or another `server-only` project. The
-  check follows dependents transitively, so no package that the root manifest or an app depends on
-  may import one.
+- Declare each package that you import in the importer's `package.json`. `bun run boundaries` flags
+  one that is missing.
 - `bun run boundaries` reads the filesystem and ignores `.gitignore`, so run it on a clean tree:
   stale `dist/` or `styled-system/` output reads as source.
 
@@ -158,9 +153,8 @@ Repo scripts:
   `package.json` scripts run them with plain `bun`.
 - Put the logic in `scripts/src/<domain>/`, and only domain-free pieces in `scripts/src/utils/`.
   Keep decision logic pure, data in and findings out, with tests beside it.
-- When a legacy tool imports a `server-only` package, give the tool its own `server-only` package
-  with a `src/bin/` directory, as in `libs/testing/qa-account`. The boundaries check follows imports
-  through `@vers/scripts` because the root manifest and `apps/web` depend on it.
+- Never import `@vers/worldmap-content` or `@vers/qa-account` from `scripts/`. They read server
+  secrets, and `apps/web` depends on `@vers/scripts`.
 
 ## Commands
 

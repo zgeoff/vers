@@ -40,12 +40,12 @@ export async function runFeatureExamples(
 
   if (!parsed.success) {
     return [
-      { check: 10, message: `${feature} must export an examples array from src/examples.ts.` },
+      { check: 5, message: `${feature} must export an examples array from src/examples.ts.` },
     ];
   }
 
   if (!start) {
-    throw new Error(`check 10 — Connect the online example host before registering ${feature}`);
+    throw new Error(`check 5 — Connect the online example host before registering ${feature}`);
   }
 
   let wrote = false;
@@ -55,7 +55,7 @@ export async function runFeatureExamples(
 
     try {
       if (run.readRows(feature, run.avatarID) !== 0) {
-        throw new Error(`check 10 — Start ${example.name} with a fresh avatar.`);
+        throw new Error(`check 5 — Start ${example.name} with a fresh avatar.`);
       }
 
       for (const input of example.steps) {
@@ -72,5 +72,5 @@ export async function runFeatureExamples(
 
   return wrote
     ? []
-    : [{ check: 10, message: `${feature} needs an example that writes its own row.` }];
+    : [{ check: 5, message: `${feature} needs an example that writes its own row.` }];
 }

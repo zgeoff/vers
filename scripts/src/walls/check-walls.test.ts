@@ -7,11 +7,41 @@ test('it refuses planted violations of each inventory check', () => {
       { name: 'guild-and-market', exports: 2, figures: ['quest/kills'], stats: [], kind: 'solo' },
     ],
     retired: [],
+    listedNames: { '@vers/play': ['PlayStore', 'Player'] },
+    names: { '@vers/play': ['Player', 'readGuild'] },
     inputs: ['deliver.bad'],
     tables: ['x'],
   });
 
-  expect(
-    [...new Set(faults.map((fault) => fault.check))].toSorted((left, right) => left - right),
-  ).toStrictEqual([2, 6, 7]);
+  expect(faults).toStrictEqual([
+    { check: 1, message: 'guild-and-market needs one export and a name that was never retired.' },
+    { check: 1, message: 'quest/kills must start with guild-and-market/.' },
+    {
+      check: 2,
+      message:
+        "@vers/play exports readGuild, which walls.json doesn't list. Keep it inside the package, or list it with bun run walls --write.",
+    },
+    {
+      check: 2,
+      message:
+        "walls.json lists PlayStore, which @vers/play doesn't export. Keep it inside the package, or list it with bun run walls --write.",
+    },
+    { check: 3, message: 'deliver.bad takes state. Send choices and IDs only.' },
+    { check: 4, message: 'Prefix x with its owner.' },
+  ]);
+});
+
+test('it refuses a feature with the name of a removed one', () => {
+  const faults = checkWalls({
+    features: [{ name: 'guild', exports: 1, figures: [], stats: [], kind: 'online' }],
+    retired: ['guild'],
+    listedNames: {},
+    names: {},
+    inputs: [],
+    tables: [],
+  });
+
+  expect(faults).toStrictEqual([
+    { check: 1, message: 'guild needs one export and a name that was never retired.' },
+  ]);
 });

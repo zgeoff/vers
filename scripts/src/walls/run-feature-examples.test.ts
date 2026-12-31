@@ -7,8 +7,8 @@ import { runFeatureExamples } from './run-feature-examples';
 
 test.each([
   { owner: 'counter', avatar: 'ada', faults: [] },
-  { owner: 'other', avatar: 'ada', faults: [10] },
-  { owner: 'counter', avatar: 'bo', faults: [10] },
+  { owner: 'other', avatar: 'ada', faults: [5] },
+  { owner: 'counter', avatar: 'bo', faults: [5] },
 ])('it checks the row written for $owner and $avatar', async (scenario) => {
   const rows = new Map<string, number>();
 

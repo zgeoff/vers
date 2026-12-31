@@ -58,7 +58,7 @@ export function checkEffectExamples(
 
       if (orders.some((order) => !isDeepStrictEqual(original, play(order, example.input)))) {
         faults.push({
-          check: 11,
+          check: 6,
           message: `${effect.id} example "${example.name}" changed when the effects were shuffled. Sort by effect ID.`,
         });
       }
@@ -66,14 +66,14 @@ export function checkEffectExamples(
 
     if (!needed) {
       faults.push({
-        check: 10,
+        check: 5,
         message: `${effect.id} needs an example whose end or length changes without it.`,
       });
     }
 
     for (const stat of unused) {
       faults.push({
-        check: 10,
+        check: 5,
         message: `${effect.id} needs an example whose end or length changes with ${stat} at zero.`,
       });
     }

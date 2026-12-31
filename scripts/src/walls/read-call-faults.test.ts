@@ -30,6 +30,20 @@ function setupTest() {
     write(`modules/${folder}/src/index.ts`, 'export {}');
   }
 
+  for (const name of ['accounts', 'game', 'feature']) {
+    write(`libs/${name}-contract/src/contract.ts`, 'export const contract = {};');
+  }
+
+  const repo = join(import.meta.dir, '../../..');
+
+  mkdirSync(join(root, 'node_modules/@orpc'), { recursive: true });
+  symlinkSync(join(repo, 'libs/game-contract/node_modules/zod'), join(root, 'node_modules/zod'));
+
+  symlinkSync(
+    join(repo, 'libs/game-contract/node_modules/@orpc/contract'),
+    join(root, 'node_modules/@orpc/contract'),
+  );
+
   return { root, write };
 }
 
@@ -45,7 +59,7 @@ test('it refuses structural copies of stored state in a call', async () => {
     ctx.write(`modules/${folder}/src/index.ts`, source);
   }
 
-  const faults = await readCallFaults(['modules/play'], [], ctx.root);
+  const faults = await readCallFaults(['modules/play', 'modules/device'], [], ctx.root);
 
   expect(faults).toStrictEqual([
     'play/PlayerCalls.send.input.items[]',
@@ -61,16 +75,72 @@ test("it refuses an input that could hide state in a feature's contract", async 
 
   ctx.write(
     'libs/counter-contract/src/contract.ts',
-    `export declare const contract: {
-      count: { '~orpc': { __TInputSchema: { type: { _input: { stuff: unknown } } } } };
+    `import { oc } from '@orpc/contract';
+    import { z } from 'zod';
+    export const contract = {
+      count: oc.input(z.strictObject({ stuff: z.unknown() })),
+      readCount: oc.output(z.number()),
     };`,
   );
-
-  ctx.write('libs/counter-contract/src/index.ts', "export { contract } from './contract';");
 
   const faults = await readCallFaults(['modules/play'], ['modules/counter'], ctx.root);
 
   expect(faults).toStrictEqual(['counter/contract.count.stuff']);
+});
+
+test('it refuses an item in a call that a page makes, and skips the calls between services', async () => {
+  const ctx = setupTest();
+
+  ctx.write(
+    'modules/item/src/index.ts',
+    'export interface Item { base: string; affixes: readonly { roll: number }[] }',
+  );
+
+  ctx.write(
+    'libs/game-contract/src/contract.ts',
+    `import { oc } from '@orpc/contract';
+    import { z } from 'zod';
+    const item = z.strictObject({ base: z.string(), affixes: z.array(z.strictObject({ roll: z.number() })) });
+    export const contract = {
+      players: { sell: oc.input(z.strictObject({ sold: item })) },
+      services: { give: oc.input(z.strictObject({ sold: item })) },
+    };`,
+  );
+
+  const faults = await readCallFaults(['modules/item'], [], ctx.root);
+
+  expect(faults).toStrictEqual(['game/contract.players.sell.sold']);
+});
+
+test.each([
+  { name: 'anything', input: 'z.unknown()', path: '' },
+  { name: 'any JSON', input: 'z.custom<Json>()', path: '' },
+  { name: 'a saved play', input: 'z.custom<SavedPlay>()', path: '' },
+  { name: 'a type with no schema', input: 'type<{ bag: unknown }>()', path: '.bag' },
+  { name: 'anything with no schema', input: 'type<unknown>()', path: '' },
+])('it refuses a call that takes $name, in a group named services too', async (row) => {
+  const ctx = setupTest();
+
+  ctx.write('modules/device/src/index.ts', 'export interface SavedPlay { rows: string[] }');
+
+  ctx.write(
+    'libs/canonical-json/src/index.ts',
+    'export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };',
+  );
+
+  ctx.write(
+    'libs/accounts-contract/src/contract.ts',
+    `import { oc, type } from '@orpc/contract';
+    import { z } from 'zod';
+    import type { Json } from '../../canonical-json/src/index';
+    import type { SavedPlay } from '../../../modules/device/src/index';
+    export type Used = [Json, SavedPlay, typeof type, typeof z];
+    export const contract = { user: { services: { send: oc.input(${row.input}) } } };`,
+  );
+
+  const faults = await readCallFaults(['modules/device'], [], ctx.root);
+
+  expect(faults).toStrictEqual([`accounts/contract.user.services.send${row.path}`]);
 });
 
 test('it skips an effect, which has no contract', async () => {
@@ -97,7 +167,7 @@ test('it refuses a nested pick of the real Item and accepts the real deliver inp
         target: 'esnext',
         skipLibCheck: true,
       },
-      include: ['modules'],
+      include: ['modules', 'libs'],
     }),
   );
 

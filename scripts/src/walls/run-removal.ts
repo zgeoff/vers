@@ -44,7 +44,7 @@ export async function runRemoval(
   const [target] = matches;
 
   if (!target || matches.length !== 1 || target.name === 'feature') {
-    return [{ check: 9, message: 'Choose one registered feature folder.' }];
+    return [{ check: 8, message: 'Choose one registered feature folder.' }];
   }
 
   const removed = data.features.filter(
@@ -123,7 +123,7 @@ export async function runRemoval(
           entries?.[key] !== undefined &&
           !(section === 'dependencies' && registrations.has(path) && entries[key] === 'workspace:*')
         ) {
-          return [{ check: 9, message: `Unrelated dependency on ${key} in ${path}` }];
+          return [{ check: 8, message: `Unrelated dependency on ${key} in ${path}` }];
         }
       }
     }
@@ -186,7 +186,7 @@ export async function runRemoval(
         const link = readlinkSync(source);
 
         if (!resolve(dirname(file), link).startsWith(`${copy}${sep}`)) {
-          return [{ check: 9, message: `Cannot verify a link outside the copy at ${path}.` }];
+          return [{ check: 8, message: `Cannot verify a link outside the copy at ${path}.` }];
         }
 
         symlinkSync(link, file);
@@ -227,7 +227,7 @@ export async function runRemoval(
 
     if (expected.has('bun.lock')) {
       if ((await run(['install'])) !== 0) {
-        return [{ check: 9, message: 'Fix workspace dependencies after removal.' }];
+        return [{ check: 8, message: 'Fix workspace dependencies after removal.' }];
       }
 
       expected.set('bun.lock', Bun.SHA256.hash(readFileSync(lock), 'hex'));
@@ -243,7 +243,7 @@ export async function runRemoval(
       const actual = readFingerprint(file);
 
       if ((expected.get(path) ?? null) !== actual) {
-        faults.push({ check: 9, message: `Unexpected change to ${path}` });
+        faults.push({ check: 8, message: `Unexpected change to ${path}` });
       }
     }
 

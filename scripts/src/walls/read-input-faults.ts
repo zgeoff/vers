@@ -4,7 +4,7 @@ import type { PublicType } from './types';
 
 export async function readInputFaults(checker: Checker, all: Array<PublicType>) {
   const forbidden = all.filter((entry) =>
-    /\/(?:Item|Affix|AvatarCore|SettledState|OpenedAvatar|SavedAvatar|SavedFile)$/u.test(
+    /\/(?:Item|Affix|AvatarCore|SettledState|OpenedAvatar|SavedAvatar|SavedFile|SavedPlay)$/u.test(
       entry.path,
     ),
   );
@@ -17,17 +17,17 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
   const seen = new Set<number>();
 
   const visit = async (type: Type, path: string): Promise<void> => {
-    if (seen.has(type.id)) {
-      return;
-    }
-
-    seen.add(type.id);
-
     if (type.id === json?.id || type.flags & (TypeFlags.Any | TypeFlags.Unknown)) {
       faults.push(path);
 
       return;
     }
+
+    if (seen.has(type.id)) {
+      return;
+    }
+
+    seen.add(type.id);
 
     if (type.isUnionType()) {
       for (const arm of await type.getTypes()) {
@@ -64,12 +64,15 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
       }
     }
 
+    const signed = entry ? await checker.isTypeAssignableTo(type, entry) : false;
+    const called = feature ? await checker.isTypeAssignableTo(type, feature) : false;
+
     const values = await checker.getTypeOfSymbol(fields);
 
     for (const [index, field] of fields.entries()) {
       if (
-        (type === entry && ['stated', 'body'].includes(field.name)) ||
-        (type === feature && field.name === 'input')
+        (signed && ['stated', 'body'].includes(field.name)) ||
+        (called && field.name === 'input')
       ) {
         continue;
       }
@@ -110,6 +113,46 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
     }
   };
 
+  const readInputType = async (procedure: Type) => {
+    const schema = await readField(checker, procedure, ['__TInputSchema', 'type']);
+
+    const own = schema ? await checker.getPropertyOfType(schema, '_input') : undefined;
+    const types = schema ? await readField(checker, schema, ['~standard', 'types']) : undefined;
+    const input = types ? await checker.getPropertyOfType(types, 'input') : undefined;
+    const found = own ?? input;
+
+    return found ? checker.getTypeOfSymbol(found) : undefined;
+  };
+
+  const readRouter = async (router: Type, routerPath: string, top = true): Promise<void> => {
+    for (const call of await checker.getPropertiesOfType(router)) {
+      const value = await checker.getTypeOfSymbol(call);
+
+      if (!value) {
+        continue;
+      }
+
+      const path = `${routerPath}.${call.name}`;
+
+      const procedure = await readField(checker, value, ['~orpc']);
+
+      if (!procedure) {
+        // no page can call the group of calls that services make to each other
+        if (!top || call.name !== 'services') {
+          await readRouter(value, path, false);
+        }
+
+        continue;
+      }
+
+      const input = await readInputType(procedure);
+
+      if (input) {
+        await visit(input, path);
+      }
+    }
+  };
+
   for (const root of all) {
     if (root.path === buildPath('rules', 'Entries')) {
       for (const rule of await checker.getPropertiesOfType(root.type)) {
@@ -136,30 +179,17 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
       continue;
     }
 
+    if (root.path.endsWith('/contract')) {
+      await readRouter(root.type, root.path);
+
+      continue;
+    }
+
     for (const call of await checker.getPropertiesOfType(root.type)) {
       const value = await checker.getTypeOfSymbol(call);
 
-      if (!value) {
-        continue;
-      }
-
-      const path = `${root.path}.${call.name}`;
-
-      if (root.path.endsWith('/contract')) {
-        const schema = await readField(checker, value, [
-          '~orpc',
-          '__TInputSchema',
-          'type',
-          '_input',
-        ]);
-
-        if (schema) {
-          await visit(schema, path);
-        } else {
-          faults.push(path);
-        }
-      } else {
-        await readParameters(value, path);
+      if (value) {
+        await readParameters(value, `${root.path}.${call.name}`);
       }
     }
   }

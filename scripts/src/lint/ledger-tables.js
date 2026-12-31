@@ -2,12 +2,15 @@ const ledgerTables = {
   meta: { type: 'problem', schema: [] },
   create(context) {
     const path = context.physicalFilename;
-    if (/\.(?:test|spec)\.[jt]sx?$/u.test(path) || /\/modules\/ledger\//u.test(path)) {
+    if (
+      /\.(?:test|spec)\.[jt]sx?$/u.test(path) ||
+      /\/(?:modules\/ledger|(?<!libs\/)testing)\//u.test(path)
+    ) {
       return {};
     }
 
     const checkText = (node, value) => {
-      if (typeof value === 'string' && value.startsWith('ledger_')) {
+      if (typeof value === 'string' && /\bledger_/iu.test(value)) {
         context.report({ node, message: 'Write ownership through the ledger.' });
       }
     };
@@ -17,7 +20,9 @@ const ledgerTables = {
         checkText(node, node.value);
       },
       TemplateLiteral(node) {
-        checkText(node, node.quasis[0]?.value.cooked);
+        for (const quasi of node.quasis) {
+          checkText(quasi, quasi.value.cooked);
+        }
       },
     };
   },

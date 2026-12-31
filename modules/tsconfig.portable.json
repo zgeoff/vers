@@ -1,6 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "types": [], "lib": ["ES2022"], "target": "ES2022", "skipLibCheck": true },
+  "compilerOptions": {
+    "types": [],
+    "lib": ["ES2022"],
+    "target": "ES2022",
+    "skipLibCheck": true,
+    "checkJs": true
+  },
   "include": [
     "chain/src/**/*.ts",
     "effect-*/src/**/*.ts",

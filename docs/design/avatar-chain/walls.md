@@ -59,9 +59,13 @@ These entries refine them:
 - `chex name-leaks` keeps feature names out of the core, and a lint rule refuses another package's
   name in a string. They stop a guild tied into the shop with no import to show it.
 
-`zgeoff/no-unported-call` stays on for apps and services. A `turbo.json` tag only labels a package.
-Turbo counts test dependencies and follows every chain, so it would refuse a module whose tests use
-a real database.
+`zgeoff/no-unported-call` stays on for apps and services. Give no package a `turbo.json` tag. Turbo
+counts test dependencies and follows every chain, so it would refuse a module whose tests use a real
+database.
+
+Each rule is an entry of `zgeoff/import-zones` in [`.oxlintrc.json`](../../../.oxlintrc.json). An
+adapter or a lib that is in no zone fails lint, so add each new one to the zone that says what it
+may import.
 
 ## The fight's code
 
@@ -86,9 +90,10 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 3. **The server takes choices, never state.** In each contract that a page can call, no part of an
    input, however deep, has a type that fits an item, an affix, an avatar or a save. No part is
    `any`, `unknown` or `Json`, which could hide one, except in four places: an entry's `stated` and
-   its `body`, the `moves` that a player asks to have signed, and a feature call's `input`.
-4. **Only the ledger names its tables.** A string that starts with `ledger_` appears only in
-   `modules/ledger`.
+   its `body`, the `moves` that a player asks to have signed, and a feature call's `input`. The
+   workshop's own calls are left out, because they carry the content that a designer wrote.
+4. **Only the ledger names its tables.** A string with a `ledger_` name in it appears only in
+   `modules/ledger`, in a test and in `testing/`.
 5. **An example needs its feature.** Each effect has an example fight whose end or length differs
    without that effect, and one that differs when each of its stats reads 0. Each feature has an
    example that writes a row of its own.
@@ -161,7 +166,9 @@ removal.
 ## Prove each rule
 
 Keep one small planted fault for each rule and each check. A test applies it to a copy of the repo
-and expects that rule's message, and a rule with no planted fault fails the same test.
+and expects that rule's message.
+[The import-fault test](../../../scripts/src/lint/read-import-faults.test.ts) fails when an import
+rule has no planted fault.
 
 | Planted fault                                         | Refused by              |
 | ----------------------------------------------------- | ----------------------- |

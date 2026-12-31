@@ -48,7 +48,7 @@ export function readTableFaults(shape: FileShape) {
   });
 
   if (opened.kind !== 'opened') {
-    throw new Error(`check 6: cannot open ${shape.name}`);
+    throw new Error(`check 4: cannot open ${shape.name}`);
   }
 
   try {

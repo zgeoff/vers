@@ -235,7 +235,7 @@ test.each([
     writeFileSync(join(copy, path), 'unexpected');
   });
 
-  expect(result).toStrictEqual([{ check: 9, message: `Unexpected change to ${path}` }]);
+  expect(result).toStrictEqual([{ check: 8, message: `Unexpected change to ${path}` }]);
 });
 
 test.each(['feature', '../counter', 'missing'])(
@@ -247,7 +247,7 @@ test.each(['feature', '../counter', 'missing'])(
       throw new Error('unexpected copy');
     });
 
-    expect(result).toStrictEqual([{ check: 9, message: 'Choose one registered feature folder.' }]);
+    expect(result).toStrictEqual([{ check: 8, message: 'Choose one registered feature folder.' }]);
   },
 );
 
@@ -265,7 +265,7 @@ test('it refuses to unlink a dependency from another feature', async () => {
 
   expect(result).toStrictEqual([
     {
-      check: 9,
+      check: 8,
       message: 'Unrelated dependency on @vers/counter in modules/badge/package.json',
     },
   ]);

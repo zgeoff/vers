@@ -1,22 +1,33 @@
 import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { createStage } from '@vers/fight';
+import type { FileShape } from '@vers/sqlite';
 import { z } from 'zod';
 import { buildEffectManifest, rulesManifest } from './build-effect-manifest';
 import { buildLists, readFormattedList } from './build-lists';
 import { checkEffectExamples } from './check-effect-examples';
+import { checkWalls } from './check-walls';
 import { pickEffectName } from './pick-effect-name';
+import { readCallFaults } from './read-call-faults';
 import { readEffectRegistration } from './read-effect-registration';
 import { readFeatureExamples, readFeatures, readPreviousFaucets } from './read-features';
+import { readPublicNames } from './read-public-names';
+import { readTableFaults } from './read-table-faults';
 import { runFeatureExamples } from './run-feature-examples';
 import { runRemoval } from './run-removal';
 import type { Fault } from './types';
 
 const strings = z.array(z.string());
-const schema = z.object({ core: strings, old: strings });
+
+const schema = z.strictObject({
+  core: strings,
+  old: strings,
+  names: z.record(z.string(), strings),
+});
 
 export async function runWalls(
   args: Array<string>,
+  shapes: ReadonlyArray<FileShape>,
   startOnline?: Parameters<typeof runFeatureExamples>[2],
 ) {
   const walls = schema.parse(JSON.parse(readFileSync('walls.json', 'utf8')));
@@ -46,16 +57,16 @@ export async function runWalls(
   }
 
   const writing = args[0] === '--write';
-  const names = metadata.effects.map((group) => group.effect.id);
+  const effects = metadata.effects.map((group) => group.effect.id);
 
   const former = await readPreviousEffects();
 
   const removed = former.filter((name) => !folders.includes(`modules/effect-${name}`));
-  const generating = names.length > 0 || removed.length > 0;
+  const generating = effects.length > 0 || removed.length > 0;
 
   if (generating) {
     const source = readRegularFile(rulesManifest);
-    const generated = source === undefined ? null : buildEffectManifest(source, names, removed);
+    const generated = source === undefined ? null : buildEffectManifest(source, effects, removed);
 
     if (generated !== null) {
       expected[rulesManifest] = generated;
@@ -66,6 +77,24 @@ export async function runWalls(
     for (const [path, source] of Object.entries(expected)) {
       writeFileSync(path, source);
     }
+  }
+
+  // the workshop's own calls carry the content that a designer wrote, and no game page makes them
+  const typed = walls.core.filter(
+    (path) => path !== 'modules/workshop' && existsSync(`${path}/src/index.ts`),
+  );
+
+  const [names, inputs] = await Promise.all([
+    readPublicNames(process.cwd()),
+    readCallFaults(typed, folders, process.cwd()),
+  ]);
+
+  if (writing) {
+    const source = JSON.stringify({ ...walls, names });
+
+    const formatted = await readFormattedList('walls.json', source);
+
+    writeFileSync('walls.json', formatted);
   }
 
   const faults: Array<Fault> = Object.entries(expected)
@@ -79,7 +108,17 @@ export async function runWalls(
     });
   }
 
-  faults.push(...checkEffectExamples(metadata.effects, createStage));
+  faults.push(
+    ...checkWalls({
+      features: metadata.features,
+      retired,
+      listedNames: writing ? names : walls.names,
+      names,
+      inputs,
+      tables: shapes.flatMap((shape) => readTableFaults(shape)),
+    }),
+    ...checkEffectExamples(metadata.effects, createStage),
+  );
 
   if (args[0] === '--delete' && faults.length === 0) {
     const target = args.length === 2 ? args[1] : undefined;
@@ -102,7 +141,7 @@ export async function runWalls(
             ['x', 'turbo', 'run', 'test', '--concurrency=1', ...filters],
           ]) {
             if ((await run(command)) !== 0) {
-              throw new Error(`check 9 — Fix failure after removal: bun ${command.join(' ')}`);
+              throw new Error(`check 8 — Fix failure after removal: bun ${command.join(' ')}`);
             }
           }
         },
