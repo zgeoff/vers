@@ -1,5 +1,6 @@
 import { defineConfig } from '@pandacss/dev';
 import { preset } from '@vers/panda-preset';
+import { styledSources } from './src/styled-sources';
 
 export default defineConfig({
   exclude: [],
@@ -51,11 +52,7 @@ export default defineConfig({
       },
     },
   },
-  include: [
-    '../../libs/design-system/src/**/*.{ts,tsx}',
-    '../../libs/game/idle-client/src/**/*.{ts,tsx}',
-    './src/**/*.{ts,tsx}',
-  ],
+  include: styledSources,
   jsxFramework: 'react',
   outdir: 'src/styled-system',
   preflight: true,
