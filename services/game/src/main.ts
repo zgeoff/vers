@@ -1,6 +1,7 @@
 import { createAccountsClient } from '@vers/accounts-http';
 import { createKeysClient } from '@vers/keys-http';
 import { startGame } from '@vers/play';
+import type { AddVersion } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { createReplayClient } from '@vers/replay-http';
 import {
@@ -23,7 +24,9 @@ import { faucets } from './faucets.generated';
 
 const DAY_LIMIT_MS = 86_400_000;
 
-export function main(boot: Boot, random = secureRandom) {
+type Content = NonNullable<Parameters<AddVersion>[0]['content']>;
+
+export function main(boot: Boot, random = secureRandom, content: Content = image.content) {
   const settings = boot.settings;
   const signer = createConsentVerifier(settings.publicKeys.yeses);
 
@@ -65,7 +68,7 @@ export function main(boot: Boot, random = secureRandom) {
       });
 
       try {
-        const result = await game.addVersion(image);
+        const result = await game.addVersion({ ...image, content });
 
         if (result.kind === 'chain-differs') {
           throw new Error(`Rules differ on ${result.chain}`);

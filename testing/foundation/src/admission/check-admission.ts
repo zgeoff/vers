@@ -73,14 +73,13 @@ export async function checkAdmission(deadlines: boolean) {
   });
 
   try {
-    const services = await startProcesses(
-      () => {},
-      (url) => {
+    const services = await startProcesses(() => {}, {
+      routeReplay: (url) => {
         replay = url;
 
         return proxy.url.origin;
       },
-    );
+    });
 
     try {
       const player = services.signer.startSession();

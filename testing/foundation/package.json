@@ -15,6 +15,7 @@
     "@vers/game": "workspace:*",
     "@vers/keys": "workspace:*",
     "@vers/replay": "workspace:*",
+    "@vers/rules": "workspace:*",
     "@vers/service-http": "workspace:*",
     "@vers/web": "workspace:*",
     "jose": "catalog:"
@@ -30,13 +31,13 @@
     "@vers/play": "workspace:*",
     "@vers/replay-http": "workspace:*",
     "@vers/rolls": "workspace:*",
-    "@vers/rules": "workspace:*",
     "@vers/rules-file": "workspace:*",
     "@vers/scripts": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
     "@vers/test-signer": "workspace:*",
+    "@vers/workshop": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"

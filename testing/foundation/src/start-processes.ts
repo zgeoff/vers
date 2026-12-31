@@ -20,12 +20,17 @@ interface Started {
 
 const hostname = '127.0.0.1';
 
+interface ProcessOptions {
+  readonly routeReplay?: (url: string) => string;
+  readonly generation?: number;
+  readonly content?: 'released' | 'recorded';
+}
+
 export async function startProcesses(
   onStarted: (child: Started) => void,
-  routeReplay: (url: string) => string = (url) => url,
-  initialGeneration = 0,
+  setup: ProcessOptions = {},
 ) {
-  let generation = initialGeneration;
+  let generation = setup.generation ?? 0;
 
   const game = await createKeys();
   const accounts = await createKeys();
@@ -171,7 +176,7 @@ export async function startProcesses(
         '--no-env-file',
         join(import.meta.dir, 'run-service-child.ts'),
         service,
-        ...(service === 'game' ? [String(++generation)] : []),
+        ...(service === 'game' ? [String(++generation), setup.content ?? 'released'] : []),
       ],
       {
         env,
@@ -227,7 +232,7 @@ export async function startProcesses(
         SIGNING_KEY: game.privateKey,
         ACCOUNTS_URL: signer.url,
         KEYS_URL: readURL('keys'),
-        REPLAY_URL: routeReplay(readURL('replay')),
+        REPLAY_URL: setup.routeReplay?.(readURL('replay')) ?? readURL('replay'),
         FIGHTS_AT_ONCE: '1',
       },
       features: { SIGNING_KEY: features.privateKey, GAME_URL: readURL('game') },

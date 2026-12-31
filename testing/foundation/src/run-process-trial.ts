@@ -15,8 +15,7 @@ export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
     (child) => {
       started.push(child);
     },
-    (url) => url,
-    1,
+    { generation: 2 },
   );
 
   try {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createGameClient } from '@vers/game-http';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { createClientOptions } from '@vers/service-http';
 import type { Boot, Listening, Settings } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
@@ -18,7 +19,11 @@ import type { Controls } from './start-world';
 
 type Service = Exclude<Settings['service'], 'accounts'>;
 
-type Main = (boot: Boot, random?: (size: number) => Uint8Array) => Listening | Promise<Listening>;
+type Main = (
+  boot: Boot,
+  random?: (size: number) => Uint8Array,
+  content?: ReturnType<typeof buildGoldContent>,
+) => Listening | Promise<Listening>;
 
 export async function startServices(
   clock: ReturnType<typeof createClock>,
@@ -217,9 +222,9 @@ export async function startServices(
       };
 
       try {
-        const sourceRandom = service === 'game' ? random : undefined;
-
-        current = await entry.main(boot, sourceRandom);
+        current = await (service === 'game'
+          ? entry.main(boot, random, buildGoldContent())
+          : entry.main(boot));
 
         if (service === 'game') {
           advanceRetry = timers.advanceRetry;
