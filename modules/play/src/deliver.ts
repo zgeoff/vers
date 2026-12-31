@@ -72,11 +72,11 @@ export function deliver(
     return reply({ kind: 'history-ended', historyID, reason }, ended?.lastStoredID ?? null);
   }
 
-  if (writer.restored_to_ms !== null) {
+  if (writer.restore_answered === 1) {
     tx.all(
       play
         .updateTable('play_writers')
-        .set({ restored_to_ms: null })
+        .set({ restored_to_ms: null, restore_answered: 0 })
         .where('account_id', '=', player.accountID),
     );
   }

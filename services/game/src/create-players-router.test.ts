@@ -118,6 +118,7 @@ test('it deletes an avatar for the caller of a live session', async () => {
 });
 
 test.each([
+  { thrown: 'BAD_REQUEST', status: 400 },
   { thrown: 'UNAUTHORIZED', status: 401 },
   { thrown: 'NOT_FOUND', status: 404 },
   { thrown: 'disk full', status: 500 },

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import type { World } from '../../start-world';
 
-// Signs the player in on another device, straight to the game, and opens the avatar there.
 export async function signInAs(world: World, deviceID: string) {
   const ticket = await world.callGame((client) => client.createSignInNumber());
 

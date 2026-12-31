@@ -28,7 +28,7 @@ export function takeDevice(
     signInNumber < 1 ||
     signInNumber > writer.issued_number
   ) {
-    throw new TypeError('Expected a sign-in number that the game gave out');
+    throw new Error('BAD_REQUEST');
   }
 
   const repeat = writer.device_id === deviceID && writer.sign_in_number === signInNumber;
@@ -47,7 +47,11 @@ export function takeDevice(
     tx.all(
       play
         .updateTable('play_writers')
-        .set({ device_id: deviceID, sign_in_number: signInNumber })
+        .set({
+          device_id: deviceID,
+          sign_in_number: signInNumber,
+          restore_answered: writer.restored_to_ms === null ? 0 : 1,
+        })
         .where('account_id', '=', player.accountID),
     );
   }

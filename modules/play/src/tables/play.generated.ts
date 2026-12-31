@@ -50,6 +50,7 @@ export interface PlayTables {
     started_at_ms: number;
     end_reason: string | null;
     ended_at_ms: number | null;
+    after_id: string | null;
   };
   play_records: {
     avatar_id: string;
@@ -95,5 +96,6 @@ export interface PlayTables {
     time_rate: number;
     restored_to_ms: number | null;
     unpaid_bytes: number;
+    restore_answered: Generated<number>;
   };
 }

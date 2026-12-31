@@ -138,6 +138,10 @@ export function openAvatar(
   const now = ports.now();
   const historyID = avatar.history_id ?? createHistory(tx, avatarID, createID(ports.random), now);
 
+  const [history] = tx.all(
+    play.selectFrom('play_histories').select('after_id').where('id', '=', historyID),
+  );
+
   const tip =
     avatar.tip_entry_id === null
       ? null
@@ -199,7 +203,7 @@ export function openAvatar(
     way: avatar.way,
     mapSeed: avatar.map_seed,
     historyID,
-    historyAfterID: readHistoryAfterID(tx, avatarID, historyID),
+    historyAfterID: history?.after_id ?? null,
     lastStoredID: avatar.tip_id,
     tipEntryID: avatar.tip_entry_id,
     core,
@@ -210,36 +214,6 @@ export function openAvatar(
       avatar.last_link_at_ms === null ? null : Math.max(0, now - avatar.last_link_at_ms),
     news: readNews(avatar, measureTimeLeft(writer, ports.dayLimitMs, now), ports.readNews),
   };
-}
-
-function readHistoryAfterID(tx: Tx, avatarID: string, historyID: string) {
-  const [entry] = tx.all(
-    play
-      .selectFrom('play_entries')
-      .select('id')
-      .where('avatar_id', '=', avatarID)
-      .where('history_id', '!=', historyID)
-      .where('void_at_ms', 'is', null)
-      .orderBy('position', 'desc')
-      .limit(1),
-  );
-
-  if (!entry) {
-    return null;
-  }
-
-  // a history may begin in the middle of a fight, after its last stored step
-  const [step] = tx.all(
-    play
-      .selectFrom('play_steps')
-      .select('id')
-      .where('open_entry_id', '=', entry.id)
-      .where('history_id', '!=', historyID)
-      .orderBy('position', 'desc')
-      .limit(1),
-  );
-
-  return step?.id ?? entry.id;
 }
 
 export function isJson(value: unknown): value is Json {

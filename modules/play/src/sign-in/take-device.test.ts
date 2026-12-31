@@ -374,24 +374,52 @@ test('it hands an open fight with its steps to a second device, and ends the fir
   expect(result.answer).toStrictEqual({ kind: 'taken', timeLeftMs: null, restoredToMs: null });
   expect(result.opened.historyID).not.toBe(result.started.historyID);
 
-  expect(result.opened).toMatchObject({
+  const news = {
+    versions: [],
+    marks: [],
+    askAgainMs: 1000,
+    timeLeftMs: null,
+    settledID: null,
+    isHeld: false,
+  };
+
+  expect(result.opened).toStrictEqual({
+    kind: 'opened',
+    name: 'Ada',
+    way: 'self-found',
+    mapSeed: expect.any(Number),
+    historyID: expect.stringMatching(/^[0-9a-f]{32}$/u),
     historyAfterID: result.first.id,
     lastStoredID: result.first.id,
-    openStage: { entryID: result.openEntryID, steps: [result.first] },
+    tipEntryID: result.openEntryID,
+    core: 42,
+    openStage: {
+      entryID: result.openEntryID,
+      steps: [result.first],
+      version: ctx.ports.readVersion(1),
+    },
+    storedIDs: [],
+    plan: null,
+    sinceLastLinkMs: 0,
+    news,
   });
 
-  expect(result.late).toMatchObject({
-    lastStoredID: result.first.id,
+  expect(result.late).toStrictEqual({
     outcome: {
       kind: 'history-ended',
       historyID: result.started.historyID,
       reason: 'taken-over',
     },
+    lastStoredID: result.openEntryID,
+    planNumber: 0,
+    news,
   });
 
-  expect(result.landed).toMatchObject({
-    lastStoredID: result.closeID,
+  expect(result.landed).toStrictEqual({
     outcome: { kind: 'landed' },
+    lastStoredID: result.closeID,
+    planNumber: 0,
+    news,
   });
 
   expect(result.laptopView).toStrictEqual({
@@ -400,7 +428,7 @@ test('it hands an open fight with its steps to a second device, and ends the fir
   });
 });
 
-test('it names the last entry of a request that landed before its history ended', () => {
+test('it names the last entry of an ended history, or where the history began when it has none', () => {
   const ctx = setupTest();
 
   const result = ctx.withGame('game.db', (tx) => {
@@ -437,22 +465,36 @@ test('it names the last entry of a request that landed before its history ended'
     ctx.send(tx, request);
     ctx.signIn(tx, 'phone');
 
+    const idleID = ctx.open(tx, 'phone', avatarID).historyID;
+
+    ctx.signIn(tx, 'laptop');
+
+    const both = ctx.send(tx, {
+      ...request,
+      links: [...request.links, { kind: 'entry', entry: unsent }],
+    });
+
+    const idle = ctx.send(tx, {
+      ...request,
+      deviceID: 'phone',
+      historyID: idleID,
+      afterID: start.id,
+      links: [],
+    });
+
+    const unknown = ctx.send(tx, { ...request, historyID: 'never' });
+
     return {
       startID: start.id,
-      both: ctx.send(tx, {
-        ...request,
-        links: [...request.links, { kind: 'entry', entry: unsent }],
-      }),
-      neither: ctx.send(tx, { ...request, links: [{ kind: 'entry', entry: unsent }] }),
-      unknown: ctx.send(tx, { ...request, historyID: 'never' }),
+      both: [both.outcome.kind, both.lastStoredID],
+      idle: [idle.outcome.kind, idle.lastStoredID],
+      unknown: unknown.outcome,
     };
   });
 
-  expect(result).toMatchObject({
-    both: { lastStoredID: result.startID, outcome: { kind: 'history-ended' } },
-    neither: { lastStoredID: null, outcome: { kind: 'history-ended' } },
-    unknown: { outcome: { kind: 'history-unknown' } },
-  });
+  expect(result.both).toStrictEqual(['history-ended', result.startID]);
+  expect(result.idle).toStrictEqual(['history-ended', result.startID]);
+  expect(result.unknown).toStrictEqual({ kind: 'history-unknown' });
 });
 
 test('it keeps the live history that a device names as it signs in again', () => {
@@ -567,7 +609,7 @@ test('it refuses a sign-in number that was never given out', () => {
 
       return ctx.take(tx, 'laptop', 2);
     }),
-  ).toThrow(TypeError);
+  ).toThrow('BAD_REQUEST');
 });
 
 test('it leaves the source attached and unchanged when its copy is taken', () => {

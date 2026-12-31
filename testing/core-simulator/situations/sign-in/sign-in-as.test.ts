@@ -45,6 +45,34 @@ test('it gives the account to the last of three sign-ins when the second claims 
   });
 });
 
+test('it lets one of two claims through at once, and the later sign-in holds the account once both retry', async () => {
+  await withDevice({}, async (world) => {
+    const phone = await world.callGame((client) => client.createSignInNumber());
+    const tablet = await world.callGame((client) => client.createSignInNumber());
+
+    const claim = (deviceID: string, signInNumber: number) =>
+      world.callGame((client) => client.takeDevice({ deviceID, signInNumber, histories: [] }));
+
+    const raced = await Promise.allSettled([
+      claim('phone', phone.signInNumber),
+      claim('tablet', tablet.signInNumber),
+    ]);
+
+    const kept = await claim('tablet', tablet.signInNumber);
+    const late = await claim('phone', phone.signInNumber);
+
+    const taken = { kind: 'taken' as const, timeLeftMs: 60_000, restoredToMs: null };
+
+    expect(raced).toStrictEqual([
+      { status: 'fulfilled', value: taken },
+      { status: 'rejected', reason: new Error('the call got session-expired') },
+    ]);
+
+    expect(kept).toStrictEqual(taken);
+    expect(late).toStrictEqual({ kind: 'later-sign-in-won' });
+  });
+});
+
 test('it stores a delivery whole or not at all when another device signs in meanwhile', async () => {
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
@@ -58,9 +86,7 @@ test('it stores a delivery whole or not at all when another device signs in mean
       signInAs(world, 'phone'),
     ]);
 
-    const count = phone.lastStoredID === firstID ? 1 : 2;
-
-    const paid = await waitForPay(world, count);
+    const paid = await waitForPay(world, 2);
 
     await waitTurns();
 
@@ -99,10 +125,35 @@ test('it lets another device end the fight that the first one left open, and pay
     const late = await deliverLinks(world, links.slice(2), phone.lastStoredID);
     const paid = await waitForPay(world, 1);
 
+    const reopened = await world.callGame((client) =>
+      client.openAvatar({ avatarID: world.id, deviceID: 'phone', unsentIDs: [] }),
+    );
+
     expect(phone.openStage?.steps).toHaveLength(1);
     expect(landed.outcome).toStrictEqual({ kind: 'landed' });
-    expect(late.outcome.kind).toBe('history-ended');
-    expect(late.lastStoredID).toBe(phone.lastStoredID);
+
+    expect(late.outcome).toStrictEqual({
+      kind: 'history-ended',
+      historyID: pickEntry(links, 0).historyID,
+      reason: 'taken-over',
+    });
+
+    expect(late.lastStoredID).toBe(pickEntry(links, 0).id);
+
+    expect(reopened).toStrictEqual({
+      ...phone,
+      lastStoredID: pickEntry(own, 4).id,
+      tipEntryID: pickEntry(own, 4).id,
+      core: pickEntry(own, 4).stated.core,
+      openStage: null,
+      news: {
+        ...phone.news,
+        settledID: pickEntry(own, 4).id,
+        timeLeftMs: 60_499,
+        askAgainMs: null,
+      },
+    });
+
     expect(paid.map((row) => [row.entryID, row.xp])).toStrictEqual([[pickEntry(own, 4).id, 45]]);
   });
 });
