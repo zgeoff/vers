@@ -1,3 +1,4 @@
+import { hashReadFact } from '@vers/rules/contract';
 import { match } from 'ts-pattern';
 import { findUsableRight } from '../gear/find-usable-right';
 import type { RightChange, SavedRight } from '../gear/types';
@@ -50,7 +51,7 @@ function writeAsked(draft: Draft, row: AvatarRow, itemID: string): AvatarRow {
   }
 
   const rightID = `${row.avatar.identity.historyID}/${buildNumber(draft)}`;
-  const asked: SavedRight = { rightID, itemID, state: 'asked', lastPosition: null };
+  const asked: SavedRight = { rightID, itemID, state: 'asked', hash: null, lastPosition: null };
 
   return { ...row, rights: [...row.rights, asked] };
 }
@@ -66,7 +67,7 @@ function resolveRight(
   return match(change)
     .with({ kind: 'answer' }, (answer) =>
       state === 'asked' && answer.fact.id === right.itemID
-        ? [{ ...right, state: 'ready' as const }]
+        ? [{ ...right, state: 'ready' as const, hash: hashReadFact(answer.fact) }]
         : null,
     )
     .with({ kind: 'retire' }, () =>

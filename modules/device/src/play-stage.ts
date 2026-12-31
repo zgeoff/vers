@@ -3,6 +3,7 @@ import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft } from '@vers/rules';
 import { hashReadFact, parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
 import { collectWornIDs } from './gear/collect-worn-ids';
+import { findUsableRight } from './gear/find-usable-right';
 import { pickRightUses } from './gear/pick-right-uses';
 import type { ChoiceTap } from './gear/types';
 import { collectVersions } from './open-avatar';
@@ -20,7 +21,7 @@ interface Turn {
   readonly frames: FrameFeed;
   readonly stopped: Promise<void>;
   readonly clockSeenMs: number;
-  readonly ports: PlayPorts;
+  readonly ports: Pick<PlayPorts, 'faults' | 'rulesFiles' | 'screens' | 'store'>;
   readonly avatar: SavedAvatar;
   readonly deviceID: string;
   readonly signInNumber: number;
@@ -367,13 +368,20 @@ async function playChoice(turn: Turn, choice: ChoiceTap): Promise<TapAnswer | { 
   }
 
   const draft = { kind: choice.kind, body: { ...choice.body } };
+  const newID = choice.kind === 'wear' ? choice.body.itemID : null;
+
+  // read before the item's fact, so the save refuses a right that goes back in between
+  const rights = await store.readRights(avatarID);
+
+  if (newID !== null && !findUsableRight(rights, newID)) {
+    return refused('needs-connection');
+  }
 
   for (const version of versions) {
     const applied = await apply(turn, avatar, { version, draft, stage: null, puts: [] });
 
     if (applied.kind === 'built') {
       const worn = await readWorn(store, avatarID);
-      const rights = await store.readRights(avatarID);
 
       const put = applied.write.puts.find((one) => parseRecordKey(one.key)?.kind === 'build');
       const next = parseBuildRecord(put?.value ?? undefined);

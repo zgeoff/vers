@@ -1,4 +1,5 @@
 import type { WearFact } from '@vers/rules';
+import { hashReadFact } from '@vers/rules/contract';
 import type { RightUses, SavedRight } from '../gear/types';
 import type { PlayStore } from '../types';
 import { createStoreScenario } from './create-store-scenario';
@@ -28,14 +29,22 @@ export function collectGearCases(): ReadonlyArray<PlayStoreCase> {
         const ready = await reopened.readRights('a');
         const facts = await reopened.readFacts('a', [{ kind: 'wear', id: 'sword' }]);
 
-        host
-          .expect(asked)
-          .toStrictEqual([
-            { rightID: pickRightID(asked), itemID: 'sword', state: 'asked', lastPosition: null },
-          ]);
+        host.expect(asked).toStrictEqual([
+          {
+            rightID: pickRightID(asked),
+            itemID: 'sword',
+            state: 'asked',
+            hash: null,
+            lastPosition: null,
+          },
+        ]);
 
         host.expect(again).toStrictEqual(asked);
-        host.expect(ready).toStrictEqual([{ ...asked[0], state: 'ready' }]);
+
+        host
+          .expect(ready)
+          .toStrictEqual([{ ...asked[0], state: 'ready', hash: hashReadFact(fact) }]);
+
         host.expect(facts.read({ kind: 'wear', id: 'sword' })).toStrictEqual(fact);
       },
     },
@@ -73,7 +82,7 @@ export function collectGearCases(): ReadonlyArray<PlayStoreCase> {
 
         host
           .expect(returned)
-          .toStrictEqual([{ rightID, itemID: 'sword', state: 'returned', lastPosition: 2 }]);
+          .toStrictEqual([buildRight(rightID, { state: 'returned', lastPosition: 2 })]);
 
         host.expect(later).toStrictEqual([]);
       },
@@ -102,7 +111,7 @@ export function collectGearCases(): ReadonlyArray<PlayStoreCase> {
 
         host
           .expect(worn)
-          .toStrictEqual([{ rightID, itemID: 'sword', state: 'ready', lastPosition: null }]);
+          .toStrictEqual([buildRight(rightID, { state: 'ready', lastPosition: null })]);
 
         host.expect(late).toStrictEqual({ kind: 'moved' });
         host.expect(saved.play.lastLinkID).toBe('four');
@@ -132,7 +141,7 @@ export function collectGearCases(): ReadonlyArray<PlayStoreCase> {
 
         host
           .expect(due)
-          .toStrictEqual([{ rightID, itemID: 'sword', state: 'returning', lastPosition: 2 }]);
+          .toStrictEqual([buildRight(rightID, { state: 'returning', lastPosition: 2 })]);
       },
     },
     {
@@ -202,10 +211,12 @@ export function collectGearCases(): ReadonlyArray<PlayStoreCase> {
           { kind: 'wear', id: 'old' },
         ]);
 
-        host.expect(rights).toStrictEqual([
-          { rightID: 'worn', itemID: 'sword', state: 'ready', lastPosition: null },
-          { rightID: 'spare', itemID: 'vest', state: 'returning', lastPosition: 0 },
-        ]);
+        host
+          .expect(rights)
+          .toStrictEqual([
+            buildRight('worn', { state: 'ready', lastPosition: null }),
+            buildRight('spare', { itemID: 'vest', state: 'returning', lastPosition: 0 }),
+          ]);
 
         host.expect(due.map((right) => right.rightID)).toStrictEqual(['spare']);
         host.expect(facts.read({ kind: 'wear', id: 'sword' })?.kind).toBe('wear');
@@ -283,4 +294,14 @@ function buildFact(itemID: string, rightID: string): WearFact {
     lines: [{ stat: 'fight/damage', amount: 1 }],
     rightID,
   };
+}
+
+// a right that the game answered, to the sword unless a test names another item
+function buildRight(
+  rightID: string,
+  fields: Pick<SavedRight, 'lastPosition' | 'state'> & { readonly itemID?: string },
+): SavedRight {
+  const itemID = fields.itemID ?? 'sword';
+
+  return { ...fields, rightID, itemID, hash: hashReadFact(buildFact(itemID, rightID)) };
 }

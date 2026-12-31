@@ -1,5 +1,5 @@
 import type { WearFact } from '@vers/rules';
-import { parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
+import { hashReadFact, parseBuildRecord, parseRecordKey } from '@vers/rules/contract';
 import { collectWornIDs } from '../gear/collect-worn-ids';
 import type { SavedRight } from '../gear/types';
 import type { BaseWrite } from '../types';
@@ -28,9 +28,8 @@ export function collectOpenedRights(
 
   const old = saved.filter((right) => right.state !== 'returned' && !known.has(right.rightID));
 
-  const giveBack = (rightID: string, itemID: string): SavedRight => ({
-    rightID,
-    itemID,
+  const giveBack = (right: Pick<SavedRight, 'hash' | 'itemID' | 'rightID'>): SavedRight => ({
+    ...right,
     state: 'returning',
     lastPosition,
   });
@@ -41,12 +40,13 @@ export function collectOpenedRights(
       ...gear.map((fact): SavedRight => {
         const rightID = fact.rightID;
         const itemID = fact.id;
+        const hash = hashReadFact(fact);
 
         return facts.includes(fact)
-          ? { rightID, itemID, state: 'ready', lastPosition: null }
-          : giveBack(rightID, itemID);
+          ? { rightID, itemID, hash, state: 'ready', lastPosition: null }
+          : giveBack({ rightID, itemID, hash });
       }),
-      ...old.map((right) => giveBack(right.rightID, right.itemID)),
+      ...old.map((right) => giveBack(right)),
     ],
   };
 }

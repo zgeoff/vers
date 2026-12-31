@@ -8,6 +8,9 @@ export interface SavedRight {
   readonly itemID: string;
   readonly state: 'asked' | 'ready' | 'retired' | 'returned' | 'returning';
 
+  // the hash of its fact, by which an entry names it. Null until the game answers
+  readonly hash: string | null;
+
   // no link after this one uses the right. Null until the item comes off
   readonly lastPosition: number | null;
 }

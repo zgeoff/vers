@@ -1,3 +1,4 @@
+import { match } from 'ts-pattern';
 import { queueRequest } from '../delivery/queue-request';
 import { readAnswer } from '../delivery/read-answer';
 import { readWorn } from '../play/read-worn';
@@ -60,9 +61,11 @@ async function returnDueRights(run: Run, point: HistoryPoint) {
     }
 
     // the game refuses one that this history never had
-    await store.writeRight(point, {
-      kind: answer.kind === 'returned' ? 'finish' : 'drop',
-      rightID,
-    });
+    const kind = match(answer.kind)
+      .with('returned', () => 'finish' as const)
+      .with('refused', () => 'drop' as const)
+      .exhaustive();
+
+    await store.writeRight(point, { kind, rightID });
   }
 }
