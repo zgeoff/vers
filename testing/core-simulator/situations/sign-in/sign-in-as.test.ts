@@ -45,7 +45,7 @@ test('it gives the account to the last of three sign-ins when the second claims 
   });
 });
 
-test('it lets one of two claims through at once, and the later sign-in holds the account once both retry', async () => {
+test('it gives the account to the later of two sign-ins that claim at once, when both try again', async () => {
   await withDevice({}, async (world) => {
     const phone = await world.callGame((client) => client.createSignInNumber());
     const tablet = await world.callGame((client) => client.createSignInNumber());
@@ -69,9 +69,17 @@ test('it lets one of two claims through at once, and the later sign-in holds the
       reason: new Error('the call got session-expired'),
     };
 
+    const overtaken = {
+      status: 'fulfilled' as const,
+      value: { kind: 'later-sign-in-won' as const },
+    };
+
+    // each claim runs whole before the other, or one of them lands while the other asks accounts
     expect(raced).toBeOneOf([
       [through, refused],
       [refused, through],
+      [through, through],
+      [overtaken, through],
     ]);
 
     expect(kept).toStrictEqual(taken);

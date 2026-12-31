@@ -112,8 +112,8 @@ The device calls these from `signIn` and `signOut`, which are in
 **Signing in and out on the device:**
 
 - Signing in gets a number, takes the device with every saved history, opens each avatar saved here,
-  and saves it all in one write. A device with a session and no saved account signs in before it
-  plays.
+  and saves it all in one write. A device with a session signs in before it plays when it has no
+  saved account, or when the saved one still has the mark of a sign-out.
 - An avatar that keeps its history keeps its play, and sends again from the server's last link. When
   it's marked, or lacks the links after that one, the sign-in saves the server's state and a notice,
   as for a new history. When an avatar is `not-found`, all its play counts as unsent.
@@ -129,8 +129,10 @@ The device calls these from `signIn` and `signOut`, which are in
   needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
   When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers
   `signed-in-since` and the web session stays.
-- After `links-missing`, it signs in again and answers `more-unsent`. When no answer comes, the
-  player tries again, or signs in to stay.
+- After `links-missing`, it signs in again. When no more fights are unsent than the player was
+  shown, it calls `leaveDevice` once more. Otherwise it answers `more-unsent`. When no answer comes,
+  the player tries again, or signs in to stay. Until then, the device signs in by itself only when
+  it starts again.
 - Each account's play is separate, and another account's sign-in or sign-out never touches it.
 
 ## Tests

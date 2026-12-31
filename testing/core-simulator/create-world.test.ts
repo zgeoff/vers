@@ -754,6 +754,8 @@ test.skipIf(slow)(
 
       await source.flush(device);
 
+      await waitForCondition(() => source.settlements.length === 1);
+
       source.advance(60_000);
 
       await new Promise((resolve) => {
@@ -1273,12 +1275,15 @@ test.skipIf(slow)(
     });
 
     try {
-      await expect(world.open()).rejects.toThrow('device ended before ready');
-
-      await world.close();
-
       const device = await world.open();
 
+      const waiting = device.readStatus();
+
+      world.advance(1000);
+
+      await waitForCondition(() => device.readStatus().doing.kind === 'idle');
+
+      expect(waiting.doing).toStrictEqual({ kind: 'stopped', reason: 'needs-connection' });
       expect(attempts).toHaveLength(2);
       expect(required(attempts[0]).histories).toStrictEqual([]);
       expect(attempts[1]).toStrictEqual(attempts[0]);
@@ -1610,6 +1615,8 @@ test.skipIf(slow)('it waits for the close save before sendAll can confirm delive
       await device.startStage({ ...startTap, avatarID: world.id });
       await world.flush(device);
 
+      await waitForCondition(() => world.settlements.length === 1);
+
       delay = true;
 
       world.advance(60_000);
@@ -1660,6 +1667,8 @@ test.skipIf(slow)(
     await withDevice({}, async (world, device) => {
       await device.startStage({ ...startTap, avatarID: world.id });
       await world.flush(device);
+
+      await waitForCondition(() => world.settlements.length === 1);
 
       world.loseNextReply();
       world.advance(60_000);

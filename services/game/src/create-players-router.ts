@@ -87,10 +87,11 @@ export function createPlayersRouter(
     }),
     leaveDevice: os.leaveDevice.handler(async (options) => {
       const player = options.context.player;
+      const observed = game.readSignInNumber(player);
 
       await requireLiveSession(player.sessionID);
 
-      return game.leaveDevice(player, options.input);
+      return game.leaveDevice(player, options.input, observed);
     }),
   };
 }

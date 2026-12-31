@@ -1,5 +1,6 @@
 import { openLink, unbuilt } from '@vers/caller';
 import { createQueries } from '@vers/sqlite';
+import type { NotAPromise, Tx } from '@vers/sqlite';
 import { statNames } from '@vers/stats/names';
 import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
@@ -13,6 +14,7 @@ import { startPaymentMetrics } from './payment/record-payment';
 import { startSettler } from './payment/start-settler';
 import { readGoods, readRewards } from './read-rewards';
 import { createPlayReports } from './reports/create-play-reports';
+import { leaveDevice } from './sign-in/leave-device';
 import { takeDevice } from './sign-in/take-device';
 import type { PlayTables } from './tables/play.generated';
 import type { AddVersion, GameParts, HostedPlayerCalls, Player, RunningGame } from './types';
@@ -160,6 +162,20 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     return { versions, marks: [], askAgainMs: versions.length === 0 ? 1000 : null };
   };
 
+  const runAccount = <Answer>(player: Player, work: (tx: Tx) => NotAPromise<Answer>) => {
+    const ids = file.run((tx) => listAvatars(tx, player)).map((avatar) => avatar.avatarID);
+
+    return ids.length === 0
+      ? Promise.resolve(file.run<Answer>(work))
+      : owners.runAll<Answer>(ids, ([owner]) => {
+          if (!owner) {
+            throw new Error('Missing owner');
+          }
+
+          return work(owner.tx);
+        });
+  };
+
   const players: HostedPlayerCalls = {
     readSignInNumber,
     createSignInNumber: (player, observed = readSignInNumber(player)) =>
@@ -167,20 +183,15 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         file.run((tx) => createSignInNumber(tx, player, observed, parts.clock.now())),
       ),
     takeDevice(player, input, observed = readSignInNumber(player)) {
-      const ids = file.run((tx) => listAvatars(tx, player)).map((avatar) => avatar.avatarID);
       const now = parts.clock.now;
       const ports = { observed, now, random: parts.random, dayLimitMs: parts.dayLimitMs };
 
-      return ids.length === 0
-        ? Promise.resolve(file.run((tx) => takeDevice(tx, player, input, ports)))
-        : owners.runAll(ids, ([owner]) => {
-            if (!owner) {
-              throw new Error('Missing owner');
-            }
-
-            return takeDevice(owner.tx, player, input, ports);
-          });
+      return runAccount(player, (tx) => takeDevice(tx, player, input, ports));
     },
+    leaveDevice: (player, input, observed = readSignInNumber(player)) =>
+      runAccount(player, (tx) =>
+        leaveDevice(tx, player, input, { observed, now: parts.clock.now }),
+      ),
     createAvatar: (player, input) =>
       Promise.resolve(
         file.run((tx) =>
@@ -295,7 +306,6 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     },
     renameAvatar: unbuilt,
     deleteAvatar: unbuilt,
-    leaveDevice: unbuilt,
   };
 
   const running = await openLink(

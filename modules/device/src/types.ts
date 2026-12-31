@@ -133,6 +133,11 @@ export type TapAnswer =
   | { readonly kind: 'refused'; readonly reason: DeviceRefusal }
   | { readonly kind: 'stopped'; readonly reason: 'cannot-save' };
 
+interface SignOutWarning {
+  // how many fights the player was told they would lose
+  readonly unsentFights: number;
+}
+
 export interface Device {
   readonly writeAbsence: PlayStore['writeAbsence'];
   readonly writeReturn: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
@@ -141,6 +146,12 @@ export interface Device {
   readonly signIn: () => Promise<
     | { readonly kind: 'signed-in' | 'later-sign-in-won' }
     | { readonly kind: 'stopped'; readonly reason: DeviceRefusal | 'cannot-save' }
+  >;
+  readonly signOut: (
+    warned: SignOutWarning,
+  ) => Promise<
+    | { readonly kind: 'signed-out' | 'signed-in-since' | 'no-answer' }
+    | { readonly kind: 'more-unsent'; readonly unsent: LostPlay }
   >;
   readonly chooseAvatar: (
     avatarID: string,

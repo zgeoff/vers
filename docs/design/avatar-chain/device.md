@@ -394,7 +394,8 @@ Three things can still differ, and each is settled:
 - Remove unsent play only for [a wipe due for this store](./device-store.md#opening-saved-play),
   completed sign-out, or a server reply that refuses the play or ends its history. Follow
   [Change device](./change-device.md#constraints) for each reply, `signIn` and `signOut`.
-- A device with a session and no saved account signs in before it plays.
+- A device with a session and no saved account signs in before it plays. It tries again while no
+  answer comes.
 - The device takes a player token only for the account that it plays. When another account has
   signed in through another tab, it drops that token, and acts as it does with no session.
 
