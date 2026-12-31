@@ -1,0 +1,235 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import type { ShownItem } from '@vers/device-contract';
+import { waitFor } from '@zgeoff/testing';
+import { connectDevice } from './connect-device';
+import { serveDevice } from './serve-device';
+import { buildMockDeviceCalls } from './test-utils/build-mock-device-calls';
+import { openChannelLink } from './test-utils/open-channel-link';
+import { openLineLink } from './test-utils/open-line-link';
+import type { TestLink } from './test-utils/types';
+
+type Overrides = Parameters<typeof buildMockDeviceCalls>[0];
+
+function setupTest(openLink: () => TestLink) {
+  const opened: Array<TestLink> = [];
+  const closed = Promise.withResolvers<void>();
+
+  onTestFinished(() => {
+    for (const link of opened) {
+      link.stop();
+    }
+  });
+
+  return {
+    opened,
+    closed: closed.promise,
+    idle: {
+      kind: 'status',
+      status: { mustSignIn: false, doing: { kind: 'idle' } },
+    } satisfies ShownItem,
+    connect: (overrides: Overrides) =>
+      connectDevice(() => {
+        const link = openLink();
+        const calls = buildMockDeviceCalls(overrides);
+
+        opened.push(link);
+
+        serveDevice(link.deviceEnd, { calls, close: closed.resolve });
+
+        return link.pageEnd;
+      }),
+  };
+}
+
+test.each([
+  ['a worker port', openChannelLink],
+  ['lines of text', openLineLink],
+])('it carries a call and its answer over %s', async (_name, openLink) => {
+  const ctx = setupTest(openLink);
+  const taken: Array<unknown> = [];
+
+  const device = ctx.connect({
+    chooseAvatar: (input) => {
+      taken.push(input);
+
+      return Promise.resolve({ kind: 'refused', reason: 'no-avatar-chosen' });
+    },
+  });
+
+  const answer = await device.chooseAvatar({ avatarID: 'a "\n é' });
+
+  expect({ taken, answer }).toStrictEqual({
+    taken: [{ avatarID: 'a "\n é' }],
+    answer: { kind: 'refused', reason: 'no-avatar-chosen' },
+  });
+});
+
+test.each([
+  ['a worker port', openChannelLink],
+  ['lines of text', openLineLink],
+])('it carries each item of a watch over %s, in order', async (_name, openLink) => {
+  const ctx = setupTest(openLink);
+
+  const device = ctx.connect({
+    watch: async function* watch() {
+      yield await Promise.resolve(ctx.idle);
+      yield { kind: 'changed' };
+    },
+  });
+
+  const items = await Array.fromAsync(device.watch({ avatarID: 'a' }));
+
+  expect(items).toStrictEqual([ctx.idle, { kind: 'changed' }]);
+});
+
+test.each([
+  ['a worker port', openChannelLink],
+  ['lines of text', openLineLink],
+])(
+  'it answers no-answer to an open call, and ends the watch, when the device dies behind %s',
+  async (_name, openLink) => {
+    const ctx = setupTest(openLink);
+    const started = Promise.withResolvers<void>();
+
+    const device = ctx.connect({
+      watch: async function* watch() {
+        yield ctx.idle;
+
+        await new Promise(() => {});
+      },
+      sendAll: () => {
+        started.resolve();
+
+        return new Promise(() => {});
+      },
+    });
+
+    const items = device.watch({ avatarID: 'a' });
+
+    await items.next();
+
+    const open = device.sendAll();
+
+    await started.promise;
+
+    const waiting = items.next();
+
+    ctx.opened[0]?.killDevice();
+
+    const answer = await open;
+    const last = await waiting;
+    const later = await device.listAvatars();
+
+    expect({ answer, isDone: last.done, later }).toStrictEqual({
+      answer: { kind: 'no-answer' },
+      isDone: true,
+      later: { kind: 'no-answer' },
+    });
+  },
+);
+
+test.each([
+  ['a worker port', openChannelLink],
+  ['lines of text', openLineLink],
+])(
+  'it closes the page and its watch when the page dies in front of %s',
+  async (_name, openLink) => {
+    const ctx = setupTest(openLink);
+    const signals: Array<AbortSignal | undefined> = [];
+
+    const device = ctx.connect({
+      watch: async function* watch(_input, signal) {
+        signals.push(signal);
+        yield ctx.idle;
+
+        await new Promise(() => {});
+      },
+    });
+
+    await device.watch({ avatarID: 'a' }).next();
+
+    ctx.opened[0]?.killPage();
+
+    await ctx.closed;
+
+    await waitFor(() => {
+      expect(signals.map((signal) => signal?.aborted)).toStrictEqual([true]);
+    });
+  },
+);
+
+test('it reaches the next device by itself, and sends no old call to it', async () => {
+  const ctx = setupTest(openLineLink);
+  const taps: Array<number> = [];
+
+  const device = ctx.connect({
+    watch: async function* watch() {
+      yield await Promise.resolve(ctx.idle);
+    },
+    sendAll: () => {
+      const number = ctx.opened.length;
+
+      taps.push(number);
+
+      return number === 1 ? new Promise(() => {}) : Promise.resolve({ kind: 'sent' });
+    },
+  });
+
+  const lost = device.sendAll();
+
+  await waitFor(() => {
+    expect(taps).toStrictEqual([1]);
+  });
+
+  ctx.opened[0]?.killDevice();
+
+  const first = await lost;
+
+  // a watch waits for the next device, so a page has nothing to time
+  const items = await Array.fromAsync(device.watch({ avatarID: 'a' }));
+  const second = await device.sendAll();
+
+  expect({ first, items, second, taps }).toStrictEqual({
+    first: { kind: 'no-answer' },
+    items: [ctx.idle],
+    second: { kind: 'sent' },
+    taps: [1, 2],
+  });
+});
+
+test('it drops what a slow page has not read yet when the device dies', async () => {
+  const ctx = setupTest(openLineLink);
+  const sent = Promise.withResolvers<void>();
+
+  const device = ctx.connect({
+    watch: async function* watch() {
+      yield ctx.idle;
+      yield { kind: 'changed' };
+      sent.resolve();
+
+      await new Promise(() => {});
+    },
+  });
+
+  const items = device.watch({ avatarID: 'a' });
+
+  const first = await items.next();
+
+  await sent.promise;
+
+  ctx.opened[0]?.killDevice();
+
+  const second = await items.next();
+
+  expect([first, second]).toStrictEqual([
+    { done: false, value: ctx.idle },
+    { done: true, value: undefined },
+  ]);
+});
+
+test('it throws for a call that the device refuses to read', async () => {
+  const ctx = setupTest(openLineLink);
+  const device = ctx.connect({});
+
+  await expect(device.readAvatar({ avatarID: '' })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+});

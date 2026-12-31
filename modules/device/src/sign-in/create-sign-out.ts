@@ -102,9 +102,17 @@ export function createSignOut(ports: PlayPorts, host: Host) {
         return { kind: 'signed-out' };
       }
 
+      if (session.accountID !== input.accountID) {
+        return { kind: 'signed-in-since' };
+      }
+
       const account = await ports.store.readAccount(session.accountID);
 
       return { kind: account ? 'no-answer' : 'signed-out' };
+    }
+
+    if (run.accountID !== input.accountID) {
+      return { kind: 'signed-in-since' };
     }
 
     const answer = await queueRequest(run, () => leave(run, input));

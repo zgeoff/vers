@@ -4,6 +4,7 @@ import type { ChainLink, Plan, RulesVersion } from '@vers/play/contract';
 import type { ApplyInput, EntryDraft } from '@vers/rules';
 import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
+import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
 import type {
   DeviceRefusal,
@@ -18,7 +19,10 @@ import type {
 
 type Action = StartTap | LeaveTap | null;
 
+const LAST_FRAME_AGE_MS = 1000;
+
 interface Turn {
+  readonly frames: FrameFeed;
   readonly stopped: Promise<void>;
   readonly clockSeenMs: number;
   readonly ports: PlayPorts;
@@ -84,6 +88,7 @@ export async function playStage(
 
   let current = avatar;
   let pending: LinksWrite | null = null;
+  let finished: PlayedStage | null = null;
   let repeats = saved.plan?.repeats ?? null;
 
   const loaded = open
@@ -114,7 +119,15 @@ export async function playStage(
 
     const steps = await ports.store.readSteps(id, open.entryID);
 
-    const fight = rules.createStage(stage.input);
+    const moments: Array<StageMoment> = [];
+
+    const fight = rules.createStage(stage.input, {
+      onMoment: (moment) => {
+        moments.push(moment);
+      },
+    });
+
+    const played = { avatarID: id, openEntryID: open.entryID, stageID: stage.id, fight, moments };
     const replay = fight.advance(steps.at(-1)?.atMs ?? 0);
     const differs = !hasMatchingSteps(steps, replay);
 
@@ -148,7 +161,7 @@ export async function playStage(
         }
 
         if (turn.current()) {
-          ports.screens.publishFrame(id, fight.readSnapshot());
+          turn.frames.publish(played);
         }
 
         return { kind: 'idle' };
@@ -177,6 +190,11 @@ export async function playStage(
 
       if (leave || (outcome.end === 'defeated' && saved.plan?.afterDefeat !== 'retry')) {
         repeats = null;
+      }
+
+      // time away ends many fights at once, and nobody watched those
+      if (elapsed - outcome.atMs <= LAST_FRAME_AGE_MS) {
+        finished = played;
       }
 
       pending = { ...close.write, links: [...(stepped?.links ?? []), ...close.write.links] };
@@ -296,7 +314,7 @@ export async function playStage(
     repeats,
   };
 
-  return writeTurn(turn, { ...pending, play: { ...pending.play, plan } });
+  return writeTurn(turn, { ...pending, play: { ...pending.play, plan } }, finished);
 }
 
 function refused(reason: DeviceRefusal) {
@@ -313,7 +331,11 @@ function pickStageID(core: Json) {
   return stage !== null && typeof stage === 'object' && 'id' in stage ? stage['id'] : undefined;
 }
 
-async function writeTurn(turn: Turn, write: LinksWrite): Promise<TapAnswer | { kind: 'moved' }> {
+async function writeTurn(
+  turn: Turn,
+  write: LinksWrite,
+  finished: PlayedStage | null = null,
+): Promise<TapAnswer | { kind: 'moved' }> {
   if (!turn.current()) {
     return refused('signed-out');
   }
@@ -339,6 +361,11 @@ async function writeTurn(turn: Turn, write: LinksWrite): Promise<TapAnswer | { k
   }
 
   if (turn.current()) {
+    // the killing blow, while the screen still shows this stage
+    if (finished) {
+      turn.frames.publish(finished);
+    }
+
     turn.ports.screens.publishChange(avatar.identity.avatarID);
   }
 
@@ -490,15 +517,11 @@ export type BoundTap = (StartTap | LeaveTap) & {
 };
 
 export async function submitTap(
-  run: Run | undefined,
+  run: Run,
   action: StartTap | LeaveTap,
   enqueue: <T>(task: () => Promise<T>) => Promise<T>,
   play: (run: Run, action: BoundTap) => Promise<TapAnswer | { kind: 'idle' | 'step-differs' }>,
 ): Promise<TapAnswer> {
-  if (!run) {
-    return { kind: 'refused', reason: 'signed-out' };
-  }
-
   const tap = { ...action };
   const store = run.writer.store;
   const origin = Promise.all([store.readAccount(run.accountID), store.readAvatar(tap.avatarID)]);

@@ -31,7 +31,9 @@ const listedAvatarSchema = z.strictObject({
   avatarID,
   name: id,
   way: z.enum(['self-found', 'trade']),
-  level: z.int().positive(),
+
+  // null until the device has a rules file that can read the avatar
+  level: z.int().positive().nullable(),
 });
 
 const nodeSchema = z.strictObject({
@@ -96,7 +98,7 @@ export const contract = {
   readAvatar: oc.input(avatarSchema).output(savedAvatarSchema.nullable()),
   readMap: oc.input(avatarSchema).output(toListSchema(z.array(nodeSchema))),
   readNotices: oc.output(toListSchema(z.array(noticeSchema))),
-  readUnsent: oc.output(lostPlaySchema),
+  readUnsent: oc.output(lostPlaySchema.extend({ accountID: id.nullable() })),
   setVisible: oc.input(z.strictObject({ visible: z.boolean() })).output(z.void()),
   chooseAvatar: oc.input(avatarSchema).output(chosenSchema),
   startStage: oc
@@ -105,10 +107,10 @@ export const contract = {
   leaveStage: oc.input(z.strictObject({ avatarID, stageID })).output(tapSchema),
   setAfterDefeat: oc
     .input(z.strictObject({ afterDefeat: z.enum(['retry', 'stop']) }))
-    .output(z.void()),
+    .output(savedSchema),
   signIn: oc.output(signedInSchema),
   signOut: oc
-    .input(z.strictObject({ unsentFights: z.int().nonnegative() }))
+    .input(z.strictObject({ accountID: id, unsentFights: z.int().nonnegative() }))
     .output(signedOutSchema),
   sendAll: oc.output(z.strictObject({ kind: z.enum(['sent', 'no-answer']) })),
   askForNews: oc.output(z.void()),

@@ -66,6 +66,7 @@ interface PlayStore {
   ) => Promise<ReadonlyArray<{ entryID: string; playedMs: number }>>;
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>; // for the sign-out warning, an open fight included
   readonly readNotices: (accountID: string) => Promise<ReadonlyArray<PlayNotice>>;
+  readonly readNodes: (avatarID: string) => Promise<ReadonlyArray<SavedNode>>; // each revealed node with its record, for the map
 
   // one link or more, with the state after the last
   readonly writeLinks: (from: PlayPoint, write: LinksWrite) => Promise<StoreAnswer>;

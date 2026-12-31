@@ -55,7 +55,7 @@ await device.askForNews(); // a screen calls it when a feature's call was done. 
 await device.sendAll(); // → { kind: 'sent' } once the game has all play through the tap, or { kind: 'no-answer' }
 
 await device.signIn(); // the screens' side calls it after every login. → { kind: 'signed-in' | 'later-sign-in-won' } | { kind: 'stopped', reason }
-await device.signOut({ unsentFights: 2 }); // the number that the player was shown and agreed to lose
+await device.signOut({ accountID, unsentFights: 2 }); // what the player was shown and agreed to lose, from readUnsent
 // → { kind: 'signed-out' | 'signed-in-since' | 'no-answer' } | { kind: 'more-unsent', unsent: LostPlay }
 
 type DeviceRefusal =
@@ -98,15 +98,16 @@ message, so the two sides can be a page and a worker, or a web view and another 
 for await (const item of await device.watch({ avatarID })) show(item);
 // { kind: 'status', status }    the current one comes first
 // { kind: 'changed' }           read the saved rows again
-// { kind: 'frame', frame, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
+// { kind: 'frame', stageID, frame, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
 //                               hits has each one since the last frame, for the numbers on screen
 
-await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next four
+await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next four.
+//                               level is null, readMap is empty and build is null until a rules file is saved
 await device.readAvatar({ avatarID }); // → SavedAvatar without news and records, and its build, or null
 await device.readMap({ avatarID });
 // → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
 await device.readNotices(); // → ReadonlyArray<PlayNotice>
-await device.readUnsent(); // → LostPlay, for the sign-out warning
+await device.readUnsent(); // → { accountID, ...LostPlay }, for the sign-out warning. accountID is null when signed out
 
 await device.setVisible({ visible: true }); // the page came to the front or left it, or it is closing
 ```
@@ -118,9 +119,15 @@ await device.setVisible({ visible: true }); // the page came to the front or lef
 | `acknowledgeCloses`, `dismissNotice`                                                 | Saved, or why not         |
 
 - A frame may be dropped, and its hit numbers go with it. The next one still has the right life. An
-  answer is never dropped.
-- A watch ends when the page stops reading it. A frame names its stage, so a page drops a frame of
-  any other stage. A new stage in the same history needs no new watch.
+  answer is never dropped. The device keeps only the newest frame of a stage that a watch hasn't
+  taken yet.
+- A hidden page gets no frames. A frame's hits are at most a second older than the frame, so a
+  catch-up shows no storm of numbers.
+- The last frame of a fight that has just ended, with the killing blow, comes once its close is
+  saved.
+- A page ends a watch with the signal that it passed. A frame names its stage, so a page drops a
+  frame of any other stage. A new stage in the same history needs no new watch.
+- `signOut` answers `signed-in-since` when another account is signed in by then, and drops nothing.
 - Every page on one worker may read, watch and send taps, and [the queue](#constraints) puts the
   taps in order. A page of another build has a worker of its own. That worker reads the save, and
   answers `other-tab-plays` to each tap until the first one's pages close.
@@ -163,8 +170,13 @@ type GameAnswer<Value> =
 
 interface WriterLock {
   // the system frees the lock when its holder dies. A timeout never does, because a suspended holder
-  // may wake again
-  readonly runAsWriter: (signal: AbortSignal, run: () => Promise<void>) => Promise<void>;
+  // may wake again. onWait runs once when another holder has it. The device then shows
+  // 'other-tab-plays' until its turn comes
+  readonly runAsWriter: (
+    signal: AbortSignal,
+    run: () => Promise<void>,
+    onWait: () => void,
+  ) => Promise<void>;
 }
 
 interface SessionSource {
@@ -185,11 +197,7 @@ interface WakeSource {
 
 interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void; // a hint to read the store again
-  readonly publishFrame: (
-    avatarID: string,
-    frame: StageSnapshot,
-    hits: ReadonlyArray<FrameHit>,
-  ) => void;
+  readonly publishFrame: (avatarID: string, shown: ShownStage) => void; // { stageID, frame, hits }
   readonly publishStatus: (status: DeviceStatus) => void;
 }
 

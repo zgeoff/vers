@@ -7,6 +7,8 @@ import { sendAvatars } from './delivery/send-avatars';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
+import { createFrameFeed } from './play/create-frame-feed';
+import { openStore } from './play/open-store';
 import { createSignIn } from './sign-in/create-sign-in';
 import type {
   Device,
@@ -157,6 +159,7 @@ export function createDevice(ports: PlayPorts): Device {
     }
 
     const result = await playStage({
+      frames: run.frames,
       stopped: run.stopped,
       clockSeenMs: account.clockSeenMs,
       deviceID: run.deviceID,
@@ -271,11 +274,24 @@ export function createDevice(ports: PlayPorts): Device {
       : sendAvatars(run, send, retryMs);
   };
 
-  const tap = (action: StartTap | LeaveTap) =>
-    submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()));
+  const tap = (action: StartTap | LeaveTap): Promise<TapAnswer> =>
+    active
+      ? submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()))
+      : Promise.resolve({ kind: 'refused', reason: pickNotRunning() });
+
+  const pickNotRunning = () =>
+    status.doing.kind === 'other-tab-plays' ? status.doing.kind : 'signed-out';
+
+  const showWait = () => {
+    status = { doing: { kind: 'other-tab-plays' }, mustSignIn: false };
+
+    ports.screens.publishStatus(status);
+  };
 
   const runLoop = async (signal: AbortSignal) => {
-    await ports.writer.runAsWriter(signal, async () => {
+    const runAsOwner = async () => {
+      status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+
       const session = await ports.session.readSession();
 
       if (signal.aborted || !session || !session.isCurrent()) {
@@ -292,6 +308,7 @@ export function createDevice(ports: PlayPorts): Device {
 
       const run: Run = {
         ...session,
+        frames: createFrameFeed(ports.screens),
         writer,
         signal,
         stopped: stop.promise,
@@ -349,41 +366,38 @@ export function createDevice(ports: PlayPorts): Device {
       };
 
       try {
-        const opened = await writer.store.open();
+        const waitToRetry = (delayMs: number) => {
+          subscribe();
 
-        if (!current(run) || opened.kind === 'moved') {
+          return wait(delayMs, true);
+        };
+
+        const parts = { faults: ports.faults, current, publish, wait: waitToRetry };
+
+        const opened = await openStore(run, parts);
+
+        if (!current(run) || opened === 'moved') {
           return;
         }
 
-        if (opened.kind === 'newer') {
+        if (opened === 'newer') {
           ports.app.requestUpdate();
 
           publish(run, { kind: 'stopped', reason: 'update-needed' });
 
-          return;
-        }
-
-        if (opened.kind !== 'saved') {
-          ports.faults.recordFault({ kind: 'cannot-save', cause: opened });
-
-          publish(run, { kind: 'stopped', reason: 'cannot-save' });
+          // only a newer app reads this save, and until it comes the player is still signed in
+          while (current(run)) {
+            await wait(1000, true);
+          }
 
           return;
         }
 
-        const joined = await signIn.start(run, (delayMs) => {
-          subscribe();
-
-          return wait(delayMs, true);
-        });
+        const joined = await signIn.start(run, waitToRetry);
 
         if (!current(run) || joined !== 'signed-in') {
           return;
         }
-
-        status = { doing: { kind: 'idle' }, mustSignIn: false };
-
-        ports.screens.publishStatus(status);
 
         const account = await writer.store.readAccount(run.accountID);
 
@@ -402,6 +416,10 @@ export function createDevice(ports: PlayPorts): Device {
         if (!current(run)) {
           return;
         }
+
+        status = { doing: { kind: 'idle' }, mustSignIn: run.isSessionOver };
+
+        ports.screens.publishStatus(status);
 
         const playLoop = async () => {
           while (current(run)) {
@@ -462,14 +480,16 @@ export function createDevice(ports: PlayPorts): Device {
 
         status = { doing: { kind: 'signed-out' }, mustSignIn: false };
       }
-    });
+    };
+
+    await ports.writer.runAsWriter(signal, runAsOwner, showWait);
   };
 
   const chooseAvatar: Device['chooseAvatar'] = async (avatarID) => {
     const run = active;
 
     if (!run || !current(run)) {
-      return { kind: 'refused', reason: 'signed-out' };
+      return { kind: 'refused', reason: pickNotRunning() };
     }
 
     const store = run.writer.store;
@@ -555,45 +575,44 @@ export function createDevice(ports: PlayPorts): Device {
     signIn: () =>
       active
         ? signIn.answerSignIn(active)
-        : Promise.resolve({ kind: 'stopped', reason: 'signed-out' }),
+        : Promise.resolve({ kind: 'stopped', reason: pickNotRunning() }),
     signOut: (input) => signIn.signOut(active, input),
     chooseAvatar,
     startStage: tap,
     leaveStage: tap,
-    setAfterDefeat: async (afterDefeat) => {
+    setAfterDefeat: (afterDefeat) => {
       const run = active;
 
       if (!run) {
-        return;
+        return Promise.resolve({ kind: 'moved' });
       }
 
-      await enqueue(async () => {
+      return enqueue(async () => {
         const store = run.writer.store;
 
         const account = await store.readAccount(run.accountID);
 
         if (!account || account.playingAvatarID === null) {
-          return;
+          return { kind: 'moved' };
         }
 
         const avatar = await store.readAvatar(account.playingAvatarID);
 
         if (!avatar || !current(run)) {
-          return;
+          return { kind: 'moved' };
         }
 
         const plan = avatar.play.plan;
 
-        await store.writePlan(account.playingAvatarID, avatar.identity.historyID, {
+        return store.writePlan(account.playingAvatarID, avatar.identity.historyID, {
           afterDefeat,
           number: Math.max(plan?.number ?? 0, avatar.sent.planNumber) + 1,
           repeats: plan?.repeats ?? null,
         });
       });
     },
-    dismissNotice: async (id) => {
-      await active?.writer.store.removeNotice(id);
-    },
+    dismissNotice: (id) =>
+      active?.writer.store.removeNotice(id) ?? Promise.resolve({ kind: 'moved' }),
     askForNews: async () => {
       if (active) {
         await sendDue(active);

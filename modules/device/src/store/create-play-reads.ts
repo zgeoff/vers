@@ -21,6 +21,7 @@ type PlayReads = Pick<
   | 'readAvatars'
   | 'readContent'
   | 'readFacts'
+  | 'readNodes'
   | 'readNotices'
   | 'readRecords'
   | 'readSteps'
@@ -135,6 +136,21 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
 
       return { read: (key) => structuredClone(findValue(rows, key.id)) };
     },
+    readNodes: (id) =>
+      read(
+        [
+          { table: 'fact', under: [id] },
+          { table: 'record', under: [id] },
+        ],
+        (rows) => {
+          const records = new Map(pickRows(rows, 'record').map((row) => [row.id[1], row.value]));
+
+          return pickRows(rows, 'fact').map((row) => ({
+            node: row.value,
+            record: records.get(row.id[1]),
+          }));
+        },
+      ),
     readRecords: async (id, keys) => {
       const ids = keys.map((key) => [id, key.id] as const);
 
