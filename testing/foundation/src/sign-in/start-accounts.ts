@@ -78,6 +78,9 @@ export async function startAccounts(gameKey: string) {
 
       assert.ok(response.ok);
     });
+
+    // another program that took the port first would answer in its place
+    assert.equal(child.exitCode, null);
   } catch (error) {
     await stop();
 

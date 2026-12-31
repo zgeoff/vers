@@ -1,11 +1,12 @@
-// Stands between the game and the replay service. After `hold`, it keeps back the proof of each
-// fight's end until `release`, and lets everything else through.
+import { isRecord } from '@zgeoff/std';
+
 export function holdCloses() {
   let replay = '';
 
   let held: {
-    readonly arrived: PromiseWithResolvers<void>;
+    readonly arrived: PromiseWithResolvers<unknown>;
     readonly released: PromiseWithResolvers<void>;
+    readonly timer: ReturnType<typeof setTimeout>;
   } | null = null;
 
   const proxy = Bun.serve({
@@ -24,10 +25,14 @@ export function holdCloses() {
         redirect: 'error',
       });
 
-      const answer = await response.arrayBuffer();
+      const answer = await response.text();
 
-      if (held !== null && path === '/services/play' && body.includes('"kind":"close-stage"')) {
-        held.arrived.resolve();
+      if (held !== null && path === '/services/play' && isClose(JSON.parse(body))) {
+        const proof: unknown = JSON.parse(answer);
+
+        clearTimeout(held.timer);
+
+        held.arrived.resolve(proof);
 
         await held.released.promise;
       }
@@ -43,10 +48,13 @@ export function holdCloses() {
       return proxy.url.origin;
     },
     hold: () => {
-      const current = {
-        arrived: Promise.withResolvers<void>(),
-        released: Promise.withResolvers<void>(),
-      };
+      const arrived = Promise.withResolvers<unknown>();
+
+      const timer = setTimeout(() => {
+        arrived.reject(new Error("The replay service got no fight's end in 20 seconds"));
+      }, 20_000);
+
+      const current = { arrived, released: Promise.withResolvers<void>(), timer };
 
       held = current;
 
@@ -60,9 +68,18 @@ export function holdCloses() {
       };
     },
     stop: async () => {
+      clearTimeout(held?.timer);
       held?.released.resolve();
 
       await proxy.stop(true);
     },
   };
+}
+
+function isClose(request: unknown) {
+  if (!isRecord(request) || !isRecord(request['json']) || !isRecord(request['json']['entry'])) {
+    return false;
+  }
+
+  return request['json']['entry']['kind'] === 'close-stage';
 }
