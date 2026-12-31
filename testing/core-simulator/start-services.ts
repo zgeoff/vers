@@ -278,6 +278,7 @@ export async function startServices(
   assert.ok(ledger);
 
   return {
+    clock,
     kill,
     recover,
     restarts,

@@ -4,7 +4,7 @@ import type { Stated, Step } from '@vers/chain';
 import type { ApplyInput, RevealedNode, RuleAnswer } from '@vers/rules';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
 import { buildContent, isJson } from '@vers/rules/fixtures';
-import { sendGameCall } from './calls/send-game-call';
+import { sendPlayerCall } from './calls/send-player-call';
 import type { startProcesses } from './start-processes';
 
 type Services = Awaited<ReturnType<typeof startProcesses>>;
@@ -41,7 +41,7 @@ export async function runJourney(journey: Journey) {
   const token = await services.signer.createToken(player);
 
   const call = (name: string, input: unknown, status?: number) =>
-    sendGameCall({ url: services.current('game').url, token }, name, input, status);
+    sendPlayerCall({ url: services.current('game').url, token }, name, input, status);
 
   const deviceID = 'one';
   const request = { avatarID, deviceID, unsentIDs: [] };

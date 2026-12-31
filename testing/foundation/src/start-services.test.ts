@@ -9,7 +9,7 @@ import { createKeysClient } from '@vers/keys-http';
 import { deriveCraftKey, deriveNodeKey, deriveStageKey } from '@vers/rolls';
 import { createClientOptions, startListener } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
-import { sendGameCall } from './calls/send-game-call';
+import { sendPlayerCall } from './calls/send-player-call';
 import { playExampleFight } from './start-online-example';
 import { startServices } from './start-services';
 
@@ -50,15 +50,15 @@ test('it asks accounts whether the session is live before it takes a sign-in num
 
   const target = { url: game.url.origin, token };
 
-  const live = await sendGameCall(target, 'createSignInNumber');
+  const live = await sendPlayerCall(target, 'createSignInNumber');
 
   signer.startSession('ada');
 
-  const ended = await sendGameCall(target, 'createSignInNumber', undefined, 401);
+  const ended = await sendPlayerCall(target, 'createSignInNumber', undefined, 401);
 
   await signer.stop();
 
-  const missing = await sendGameCall(target, 'createSignInNumber', undefined, 503);
+  const missing = await sendPlayerCall(target, 'createSignInNumber', undefined, 503);
 
   expect([live, ended, missing]).toMatchObject([
     { signInNumber: expect.toBeNumber() },

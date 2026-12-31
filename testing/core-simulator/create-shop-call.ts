@@ -1,46 +1,64 @@
 import assert from 'node:assert/strict';
-import { APP_NUMBER } from '@vers/device';
+import type { FeatureCall } from '@vers/feature-contract';
 import { contract } from '@vers/shop-contract';
 import { z } from 'zod';
-import { sendFeatureCall } from './src/calls/send-feature-call.ts';
+import { readFeatureCall } from './src/calls/read-feature-call.ts';
 import type { startServices } from './start-services';
+
+type Json = FeatureCall['input'];
 
 interface ShopOptions {
   loseReply?: boolean;
 }
+
+const doneAnswer = z.object({ kind: z.literal('done') });
+const doneReply = z.object({ json: z.object({ answer: doneAnswer }) });
 
 export function createShopCall(
   services: Awaited<ReturnType<typeof startServices>>,
   id: string,
   connected: () => boolean,
 ) {
+  const peer = {
+    clock: services.clock,
+    origin: services.origin,
+    send: services.send,
+    createToken: () => services.signer.createToken(services.session),
+  };
+
+  const dropReply = async (request: Request) => {
+    const reply = await services.send(request);
+    const answered: unknown = await reply.clone().json();
+
+    if (!doneReply.safeParse(answered).success) {
+      return reply;
+    }
+
+    throw new Error('The reply was lost');
+  };
+
   return async (
     name: 'listOffers' | 'sell',
     sent: { itemID: string } | { afterID: string | null },
     options: ShopOptions = {},
   ) => {
-    const dropAnswer = options.loseReply;
-
     if (!connected()) {
       return { kind: 'no-answer' as const };
     }
 
-    const call = async (input: unknown) => {
-      const token = await services.signer.createToken(services.session);
+    const call = async (input: Json) => {
+      const result = await readFeatureCall(peer, { avatarID: id, feature: 'shop', name, input });
 
-      const result = await sendFeatureCall(
-        { send: services.send, origin: services.origin, appNumber: APP_NUMBER, token },
-        { avatarID: id, feature: 'shop', name, input },
-      );
+      assert.ok(result.kind === 'answered');
 
-      return z.object({ kind: z.literal('answered'), answer: z.unknown() }).parse(result).answer;
+      return result.answer;
     };
 
     const schema = contract[name]['~orpc'].outputSchemas?.[0];
 
     assert.ok(schema);
 
-    const validated = async (input: unknown) => {
+    const validated = async (input: Json) => {
       const response = await call(input);
       const result = await schema['~standard'].validate(response);
 
@@ -64,7 +82,7 @@ export function createShopCall(
     const itemID = sent.itemID;
     const askSchema = z.object({ key: z.string(), moves: z.array(z.json()) });
 
-    const sell = async (input: unknown) => {
+    const sell = async (input: Json) => {
       const value = await validated(input);
 
       const result = z.looseObject({ kind: z.string() }).parse(value);
@@ -98,8 +116,19 @@ export function createShopCall(
       structuredClone({ ...ask, yes: signed.consent }),
     );
 
-    const result = await sell({ itemID, yes: signed.consent });
+    const signedSale = { itemID, yes: signed.consent };
 
-    return dropAnswer === true && result.kind === 'done' ? { kind: 'no-answer' as const } : result;
+    if (options.loseReply !== true) {
+      return sell(signedSale);
+    }
+
+    const lost = readFeatureCall(
+      { ...peer, send: dropReply },
+      { avatarID: id, feature: 'shop', name, input: signedSale },
+    );
+
+    await assert.rejects(lost, { message: 'the call got no-answer' });
+
+    return { kind: 'no-answer' as const };
   };
 }

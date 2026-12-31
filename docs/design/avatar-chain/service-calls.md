@@ -11,7 +11,8 @@ port, and one small typed client fills it.
 | ------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `device-contract`                    | The game client. The device's side answers it                              | A message port, or lines of JSON                                                          |
 | `game-contract`                      | The device, the features service and the operators' tools                  | `device-http`, `game-http`                                                                |
-| `shop-contract`, and one per feature | That feature's screen                                                      | `device-http`                                                                             |
+| `feature-contract`                   | The device. The contract's one call carries a call to any feature          | `device-http`                                                                             |
+| `shop-contract`, and one per feature | That feature's screen                                                      | None. `feature-contract` carries the call, and the kit checks what it holds               |
 | `replay-contract`, `keys-contract`   | The game                                                                   | `replay-http`, `keys-http`                                                                |
 | `accounts-contract`                  | The web service, and the game for `readSession`                            | `accounts-http`                                                                           |
 | `workshop-contract`                  | [The workshop's](./workshop.md) CLI and page                               | None. Each app runs the router, and the page asks its local server for drafts and content |

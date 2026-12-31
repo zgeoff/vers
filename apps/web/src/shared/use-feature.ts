@@ -3,17 +3,12 @@ import type {
   InferContractRouterInputs,
   InferContractRouterOutputs,
 } from '@orpc/contract';
+import { featureAnswerSchema } from '@vers/feature-contract';
+import type { FeatureCall } from '@vers/feature-contract';
 import type { Consent } from '@vers/ledger-contract';
 import type { ReactNode } from 'react';
 import { createContext, createElement, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { z } from 'zod';
-
-interface RequestInput {
-  avatarID: string;
-  feature: string;
-  name: string;
-  input: unknown;
-}
 
 export function createFeatureMemory() {
   const slots = new Map<string, ReturnType<typeof createSlot>>();
@@ -39,7 +34,7 @@ interface Host {
   readonly hostID: string;
   readonly avatarID: string;
   readonly connected: boolean;
-  readonly call: (request: RequestInput) => Promise<unknown>;
+  readonly call: (request: FeatureCall) => Promise<unknown>;
   readonly askForNews: () => void;
   readonly payWithYes: <Answer extends { readonly kind: string }>(
     feature: string,
@@ -96,12 +91,6 @@ type FeatureClient<C extends Contract> = {
   ) => Promise<InferContractRouterOutputs<C[K]> | { kind: 'unknown' }>;
 };
 
-const reply = z.discriminatedUnion('kind', [
-  z.object({ kind: z.enum(['bad-input', 'no-such-call', 'no-such-avatar']) }),
-  z.strictObject({ kind: z.literal('answered'), answer: z.json() }),
-  z.strictObject({ kind: z.literal('unknown') }),
-]);
-
 export function useFeature<C extends Contract>(feature: string, contract: C): FeatureClient<C>;
 
 export function useFeature(feature: string, contract: Contract) {
@@ -126,7 +115,8 @@ export function useFeature(feature: string, contract: Contract) {
             throw new TypeError('Expected a feature output schema');
           }
 
-          const call = async (input: unknown) => {
+          const call = async (sent: unknown) => {
+            const input = z.json().parse(sent);
             const run = mounted.current;
 
             if (!run || !host.connected) {
@@ -139,7 +129,7 @@ export function useFeature(feature: string, contract: Contract) {
               return { kind: 'unknown' };
             }
 
-            const result = reply.parse(response);
+            const result = featureAnswerSchema.parse(response);
 
             if (result.kind === 'unknown') {
               return result;

@@ -94,7 +94,8 @@ adapters/   sqlite-bun  sqlite-browser  device-browser  device-desktop
             accounts-http  drafts-disk  mail-resend  telemetry-otel
             file-copies-litestream
 libs/       device-contract  game-contract  ledger-contract  replay-contract
-            keys-contract  accounts-contract  shop-contract  workshop-contract  contract-base
+            keys-contract  accounts-contract  feature-contract  shop-contract
+            workshop-contract  contract-base
             design-system  panda-preset  styled-system
             caller  canonical-json  report  trace
 testing/    core-simulator  service-harness  ledger-checks  rules-file  sqlite-test

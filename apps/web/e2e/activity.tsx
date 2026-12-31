@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Button } from '@vers/design-system';
 import { createDevice, createMemoryPlayStore } from '@vers/device';
-import { createGameClient } from '@vers/device-http';
+import { createFeatureClient, createGameClient } from '@vers/device-http';
 import { statNames } from '@vers/stats/names';
 import { ignoreRejection, systemClock } from '@zgeoff/std';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -77,6 +77,12 @@ const game = createGameClient({
   ...gameOptions,
   send: (request) =>
     connected ? requestVisit(request) : Promise.reject(new Error('Disconnected')),
+});
+
+const features = createFeatureClient({
+  url: `${location.origin}/api/features`,
+  clock: systemClock,
+  send: requestVisit,
 });
 
 const rulesFiles = createActivityRules(game, (frame) => {
@@ -240,22 +246,21 @@ const host: ComponentProps<typeof ScreenProvider>['value'] = {
   get connected() {
     return connected;
   },
-  async call(input) {
-    try {
-      const response = post('/api/features/call', [input]);
+  async call(sent) {
+    const response = features.call(sent);
+    const isSale = sent.feature === 'shop' && sent.name === 'sell';
 
-      if (input.feature === 'shop' && input.name === 'sell') {
-        salePending = response;
-      }
-
-      return await response;
-    } catch {
-      return { kind: 'unknown' };
-    } finally {
-      if (input.feature === 'shop' && input.name === 'sell') {
-        salePending = undefined;
-      }
+    if (isSale) {
+      salePending = response;
     }
+
+    const answer = await response;
+
+    if (isSale) {
+      salePending = undefined;
+    }
+
+    return answer.kind === 'answered' ? answer.value : { kind: 'unknown' };
   },
   askForNews: () => {
     ignoreRejection(device.askForNews(), 'The next device wake checks again');

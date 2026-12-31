@@ -5,8 +5,13 @@
   "exports": {
     ".": "./src/main.ts"
   },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
   "dependencies": {
+    "@orpc/server": "catalog:",
     "@vers/feature": "workspace:*",
+    "@vers/feature-contract": "workspace:*",
     "@vers/file-copies-litestream": "workspace:*",
     "@vers/game-http": "workspace:*",
     "@vers/service-http": "workspace:*",

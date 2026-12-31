@@ -3,7 +3,6 @@ import type { Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { z } from 'zod';
-import { handleFeatureCall } from './calls/handle-feature-call';
 import { requestTrace } from './calls/request-trace';
 import { isPlayerRoutes } from './routes/is-player-routes';
 import { isServiceRoutes } from './routes/is-service-routes';
@@ -48,15 +47,14 @@ export function createHTTPLink(boot: Boot) {
               return new Response(null, { status: 401 });
             }
 
-            const player = { accountID: caller.accountID, sessionID: caller.sessionID };
-
-            if (isPlayerRoutes(calls)) {
-              return calls.handlePlayerCall(request, player);
+            if (!isPlayerRoutes(calls)) {
+              return new Response(null, { status: 404 });
             }
 
-            return service === 'features' && path === '/players/call'
-              ? handleFeatureCall(calls, player, request)
-              : new Response(null, { status: 404 });
+            return calls.handlePlayerCall(request, {
+              accountID: caller.accountID,
+              sessionID: caller.sessionID,
+            });
           }
 
           if (caller.kind !== 'service') {

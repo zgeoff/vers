@@ -275,7 +275,7 @@ async function startJourney() {
         }
 
         if (
-          !/^\/api\/(?:features\/call|game\/(?:createSignInNumber|takeDevice|openAvatar|readRecords|revealNodes|readContent|readRulesFile|readRewards|readGoods|createAvatar|listAvatars|deliver))$/u.test(
+          !/^\/api\/(?:features\/callFeature|game\/(?:createSignInNumber|takeDevice|openAvatar|readRecords|revealNodes|readContent|readRulesFile|readRewards|readGoods|createAvatar|listAvatars|deliver))$/u.test(
             url.pathname,
           ) ||
           url.search
@@ -301,8 +301,10 @@ async function startJourney() {
 
         const result = await forward(new Request(request, { headers }), '127.0.0.1');
 
-        if (url.pathname === '/api/features/call' && result.ok) {
-          const reply = await result.clone().json();
+        if (url.pathname === '/api/features/callFeature' && result.ok) {
+          const body: unknown = await result.clone().json();
+
+          const reply = isRow(body) ? body['json'] : undefined;
 
           if (
             isRow(reply) &&

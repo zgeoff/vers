@@ -12,6 +12,7 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@vers/device": "workspace:*",
+    "@vers/feature-contract": "workspace:*",
     "@vers/game-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@zgeoff/std": "catalog:",
