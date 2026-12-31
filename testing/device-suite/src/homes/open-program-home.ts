@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connectDevice, openProgramPort } from '@vers/link-worker';
@@ -17,7 +17,6 @@ const background = createBackgroundWork({ onError: () => {} });
 // page, so a second page is the window of a second program on the same folder.
 export function openProgramHome(program: string, url: URL): DeviceHome {
   const folder = mkdtempSync(join(tmpdir(), 'vers-device-'));
-  const session = join(folder, 'session.json');
 
   const running = new Set<Program>();
 
@@ -41,7 +40,7 @@ export function openProgramHome(program: string, url: URL): DeviceHome {
     }
   };
 
-  writeFileSync(session, 'null');
+  writeSession(folder, null);
 
   return {
     folder,
@@ -78,7 +77,7 @@ export function openProgramHome(program: string, url: URL): DeviceHome {
     signInAs: (accountID) => {
       const signedIn = accountID === null ? null : { accountID, signInID: crypto.randomUUID() };
 
-      writeFileSync(session, JSON.stringify(signedIn));
+      writeSession(folder, signedIn);
 
       return Promise.resolve();
     },
@@ -106,7 +105,7 @@ export function openProgramHome(program: string, url: URL): DeviceHome {
     eraseStorage: () => {
       rmSync(folder, { recursive: true });
       mkdirSync(folder);
-      writeFileSync(session, 'null');
+      writeSession(folder, null);
 
       return Promise.resolve();
     },
@@ -116,6 +115,14 @@ export function openProgramHome(program: string, url: URL): DeviceHome {
       rmSync(folder, { recursive: true, force: true });
     },
   };
+}
+
+// a running program reads the file at any moment, and a rename never shows it half written
+function writeSession(folder: string, signedIn: { accountID: string; signInID: string } | null) {
+  const draft = join(folder, 'session.json.draft');
+
+  writeFileSync(draft, JSON.stringify(signedIn));
+  renameSync(draft, join(folder, 'session.json'));
 }
 
 function connectProgram(child: Program) {
