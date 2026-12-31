@@ -6,15 +6,6 @@ import {
   SendResetPasswordInputSchema,
   SendWelcomeInputSchema,
 } from '@vers/accounts-contract';
-import type { EmailClient } from '@vers/email';
-import {
-  renderChangeEmailNotificationEmail,
-  renderChangeEmailVerificationEmail,
-  renderExistingAccountEmail,
-  renderPasswordChangedEmail,
-  renderResetPasswordEmail,
-  renderWelcomeEmail,
-} from '@vers/email';
 import type { ServiceContext } from '@vers/service-runtime';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
@@ -25,6 +16,7 @@ import type { JobPayloadsOf } from '../jobs/types';
 import { isPastDeadline } from './is-past-deadline';
 import { recordDeliveryFailure } from './metrics/record-delivery-failure';
 import { recordExpiredSend } from './metrics/record-expired-send';
+import type { EmailClient, EmailTemplates } from './types';
 
 const RETRY_POLICY = { retryDelayMs: 30_000, retryLimit: 5 } as const;
 const DEADLINE_RETRY_POLICY = { retryDelayMs: 15_000, retryLimit: 4 } as const;
@@ -53,6 +45,7 @@ export interface CreateEmailJobQueueConfig {
   readonly logger: ServiceContext['logger'];
   readonly onError: (error: unknown) => void;
   readonly onJobFailed: (error: unknown, context: Readonly<JobFailureContext>) => void;
+  readonly templates: EmailTemplates;
 }
 
 export function createEmailJobQueue(
@@ -60,6 +53,7 @@ export function createEmailJobQueue(
 ): JobQueue<EmailJobPayloads> {
   const emailClient = config.emailClient;
   const logger = config.logger;
+  const templates = config.templates;
 
   // Passed as an object literal, not a separately-typed variable: `createJobQueue`'s handler map
   // is a type inferred jointly with the queue defs argument, and TypeScript only carries that
@@ -69,7 +63,7 @@ export function createEmailJobQueue(
     file: config.file,
     handlers: {
       'send-change-email-notification': async (payload, context) => {
-        const email = renderChangeEmailNotificationEmail();
+        const email = templates.renderChangeEmailNotificationEmail();
 
         await emailClient.sendEmail({
           ...email,
@@ -83,7 +77,7 @@ export function createEmailJobQueue(
           return;
         }
 
-        const email = renderChangeEmailVerificationEmail({
+        const email = templates.renderChangeEmailVerificationEmail({
           newEmail: payload.newEmail,
           verificationCode: payload.verificationCode,
           verificationURL: payload.verificationURL,
@@ -97,7 +91,7 @@ export function createEmailJobQueue(
         });
       },
       'send-existing-account': async (payload, context) => {
-        const email = renderExistingAccountEmail({ email: payload.email });
+        const email = templates.renderExistingAccountEmail({ email: payload.email });
 
         await emailClient.sendEmail({
           ...email,
@@ -107,7 +101,7 @@ export function createEmailJobQueue(
         });
       },
       'send-password-changed': async (payload, context) => {
-        const email = renderPasswordChangedEmail({ email: payload.email });
+        const email = templates.renderPasswordChangedEmail({ email: payload.email });
 
         await emailClient.sendEmail({
           ...email,
@@ -117,7 +111,7 @@ export function createEmailJobQueue(
         });
       },
       'send-reset-password': async (payload, context) => {
-        const email = renderResetPasswordEmail({ resetURL: payload.resetURL });
+        const email = templates.renderResetPasswordEmail({ resetURL: payload.resetURL });
 
         await emailClient.sendEmail({
           ...email,
@@ -131,7 +125,7 @@ export function createEmailJobQueue(
           return;
         }
 
-        const email = renderWelcomeEmail({
+        const email = templates.renderWelcomeEmail({
           verificationCode: payload.verificationCode,
           verificationURL: payload.verificationURL,
         });

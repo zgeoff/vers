@@ -1,3 +1,4 @@
+import * as mail from '@vers/email';
 import { openBunEngine } from '@vers/sqlite-bun';
 import type { Clock } from '@zgeoff/std';
 import { createAccountsService } from '../create-accounts-service';
@@ -11,6 +12,7 @@ export async function createTestAccounts(config: CreateTestAccountsConfig = {}) 
   const engine = openBunEngine(config.path ?? ':memory:');
 
   const service = await createAccountsService({
+    mail,
     openEngine: () => engine,
     ...(config.clock !== undefined && { clock: config.clock }),
   });

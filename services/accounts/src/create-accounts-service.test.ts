@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { toJSONWebKeySet } from '@vers/accounts-contract';
+import * as mail from '@vers/email';
 import { sentEmails } from '@vers/email/mocks';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { openBunEngine } from '@vers/sqlite-bun';
@@ -112,7 +113,7 @@ test('it keeps its accounts in the file that env.FILE names', async () => {
 
   updateEnv('FILE', ctx.path);
 
-  const service = await createAccountsService({ openEngine: openBunEngine });
+  const service = await createAccountsService({ mail, openEngine: openBunEngine });
   const seeded = await seedUser(service.resources);
 
   await service.stop();
@@ -129,7 +130,7 @@ test('it keeps its accounts in the file that env.FILE names', async () => {
 test('it stops serving, closes its file and exits 0 on SIGTERM', async () => {
   const exit = mock((_code: number) => {});
 
-  const accounts = await createAccountsService({ openEngine: openBunEngine });
+  const accounts = await createAccountsService({ mail, openEngine: openBunEngine });
 
   onTestFinished(() => accounts.stop());
 
@@ -158,7 +159,7 @@ test('it delivers an email that was stored while the service was down', async ()
 
   updateEnv('FILE', ctx.path);
 
-  const service = await createAccountsService({ openEngine: openBunEngine });
+  const service = await createAccountsService({ mail, openEngine: openBunEngine });
 
   onTestFinished(() => service.stop());
 
