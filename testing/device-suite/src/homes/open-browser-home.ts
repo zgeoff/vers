@@ -1,4 +1,6 @@
+import { expect } from 'bun:test';
 import type { Browser, Page } from '@playwright/test';
+import { waitFor } from '@zgeoff/testing';
 import type { DeviceHome, PageDevice, SaveCalls, TestPage } from '../types';
 
 interface BrowserHomeParts {
@@ -51,6 +53,21 @@ export async function openBrowserHome(parts: BrowserHomeParts): Promise<DeviceHo
     await Promise.all([...pages].map((page) => page.close()));
 
     pages.clear();
+
+    // a worker still runs for a moment after its pages close, and the browser frees its locks only
+    // once it is gone, so the next step meets no device that is still dying
+    await waitFor(
+      async () => {
+        const held = await save.evaluate(async () => {
+          const state = await navigator.locks.query();
+
+          return state.held?.map((lock) => lock.name);
+        });
+
+        expect(held).toStrictEqual([]);
+      },
+      { label: 'the device to die' },
+    );
   };
 
   return {
