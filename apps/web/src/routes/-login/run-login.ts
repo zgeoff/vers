@@ -1,5 +1,6 @@
 import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
+import { isDefinedError, safe } from '@orpc/client';
 import { redirect } from '@tanstack/react-router';
 import { getRequestIP } from '@tanstack/react-start/server';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
@@ -30,12 +31,6 @@ export async function runLogin(formData: FormData): Promise<Response | Submissio
     return submission.reply();
   }
 
-  const user = await accountsClient.user.getUser({ email: submission.value.email });
-
-  if (user === null) {
-    return submission.reply({ formErrors: ['Invalid email or password'] });
-  }
-
   const verified = await accountsClient.user.verifyPassword({
     email: submission.value.email,
     password: submission.value.password,
@@ -45,24 +40,35 @@ export async function runLogin(formData: FormData): Promise<Response | Submissio
     return submission.reply({ formErrors: ['Invalid email or password'] });
   }
 
-  const session = await accountsClient.session.createSession({
-    ipAddress: getRequestIP() ?? '0.0.0.0',
-    rememberMe: submission.value.rememberMe,
-    userID: user.id,
-  });
+  const [error, session] = await safe(
+    accountsClient.session.createSession({
+      ipAddress: getRequestIP() ?? '0.0.0.0',
+      passwordVersion: verified.passwordVersion,
+      rememberMe: submission.value.rememberMe,
+      userID: verified.userID,
+    }),
+  );
+
+  if (error) {
+    if (isDefinedError(error) && error.code === 'PASSWORD_CHANGED') {
+      return submission.reply({ formErrors: ['Invalid email or password'] });
+    }
+
+    throw error;
+  }
 
   const twoFactorVerification = await accountsClient.verification.getVerification({
-    target: user.id,
+    target: verified.userID,
     type: '2fa',
   });
 
   if (twoFactorVerification !== null) {
     await updateVerifySession({
       [VERIFY_SESSION_KEYS.login2FA.sessionID]: session.id,
-      [VERIFY_SESSION_KEYS.login2FA.target]: user.id,
+      [VERIFY_SESSION_KEYS.login2FA.target]: verified.userID,
     });
 
-    const searchParams = new URLSearchParams({ target: user.id, type: '2fa' });
+    const searchParams = new URLSearchParams({ target: verified.userID, type: '2fa' });
 
     if (submission.value.redirectTo !== undefined) {
       searchParams.set('redirect', submission.value.redirectTo);

@@ -9,8 +9,10 @@ test('it declares TRANSACTION_MISMATCH on stepUp.consumePendingTransaction', () 
   );
 });
 
-test('it declares no errors on createSession', () => {
-  expect(Object.keys(sessionContract.createSession['~orpc'].errorMap)).toBeEmpty();
+test('it declares only PASSWORD_CHANGED on createSession', () => {
+  expect(Object.keys(sessionContract.createSession['~orpc'].errorMap)).toStrictEqual([
+    'PASSWORD_CHANGED',
+  ]);
 });
 
 test('it declares no errors on getSigningKeys', () => {

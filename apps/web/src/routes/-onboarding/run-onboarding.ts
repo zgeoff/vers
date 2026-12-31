@@ -2,8 +2,6 @@ import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { isDefinedError, safe } from '@orpc/client';
 import { getRequestIP } from '@tanstack/react-start/server';
-import type { UserData } from '@vers/accounts-contract';
-import invariant from 'tiny-invariant';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { runSessionSignIn } from '../../lib/auth/run-session-sign-in';
 import { SpamError } from '../../lib/auth/spam-error';
@@ -13,6 +11,9 @@ import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { logger } from '../../server/logger';
 import { OnboardingFormSchema } from './onboarding-form-schema';
 import { requireOnboardingSession } from './require-onboarding-session';
+
+const ACCOUNT_EXISTS_ERROR =
+  'An account with this email already exists. Enter its password to sign in, or log in instead.';
 
 export async function runOnboarding(formData: FormData): Promise<Response | SubmissionResult> {
   const onboardingSession = await requireOnboardingSession({
@@ -56,40 +57,51 @@ export async function runOnboarding(formData: FormData): Promise<Response | Subm
     return submission.reply({ formErrors: ['Something went wrong. Please try again.'] });
   }
 
-  const user =
+  const account =
     error === null
-      ? createdUser
-      : await readOnboardedUser(onboardingSession.email, submission.value.password);
+      ? { passwordVersion: createdUser.passwordVersion, userID: createdUser.id }
+      : await readOnboardedAccount(onboardingSession.email, submission.value.password);
 
-  if (user === null) {
-    return submission.reply({
-      formErrors: [
-        'An account with this email already exists. Enter its password to sign in, or log in instead.',
-      ],
-    });
+  if (account === null) {
+    return submission.reply({ formErrors: [ACCOUNT_EXISTS_ERROR] });
   }
 
-  const session = await accountsClient.session.createSession({
-    ipAddress: getRequestIP() ?? '0.0.0.0',
-    rememberMe: submission.value.rememberMe,
-    userID: user.id,
-  });
+  const [sessionError, session] = await safe(
+    accountsClient.session.createSession({
+      ipAddress: getRequestIP() ?? '0.0.0.0',
+      passwordVersion: account.passwordVersion,
+      rememberMe: submission.value.rememberMe,
+      userID: account.userID,
+    }),
+  );
+
+  if (sessionError) {
+    if (isDefinedError(sessionError) && sessionError.code === 'PASSWORD_CHANGED') {
+      return submission.reply({ formErrors: [ACCOUNT_EXISTS_ERROR] });
+    }
+
+    throw sessionError;
+  }
 
   await updateVerifySession({ [VERIFY_SESSION_KEYS.onboarding.email]: undefined });
 
-  return runSessionSignIn({ email: user.email, session });
+  return runSessionSignIn({ email: onboardingSession.email, session });
 }
 
-async function readOnboardedUser(email: string, password: string): Promise<UserData | null> {
+interface OnboardedAccount {
+  readonly passwordVersion: number;
+  readonly userID: string;
+}
+
+async function readOnboardedAccount(
+  email: string,
+  password: string,
+): Promise<null | OnboardedAccount> {
   const verified = await accountsClient.user.verifyPassword({ email, password });
 
   if (!verified.success) {
     return null;
   }
 
-  const user = await accountsClient.user.getUser({ email });
-
-  invariant(user !== null, 'a user whose password verified must exist');
-
-  return user;
+  return { passwordVersion: verified.passwordVersion, userID: verified.userID };
 }

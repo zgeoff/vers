@@ -1,5 +1,4 @@
 import { redirect } from '@tanstack/react-router';
-import { logger } from '../../server/logger';
 import { accountsClient } from '../rpc/clients/accounts-client';
 import { isSupersededAuthSession } from './is-superseded-auth-session';
 import { readAuthSession } from './read-auth-session';
@@ -19,11 +18,7 @@ export async function runLogout(options: LogoutOptions = {}): Promise<never> {
     const sessionID = session.sessionID;
     const actingUserID = session.userID ?? null;
 
-    await accountsClient.session
-      .deleteSession({ id: sessionID }, { context: { actingUserID } })
-      .catch((error: unknown) => {
-        logger.warn('session delete during logout failed', { error });
-      });
+    await accountsClient.session.deleteSession({ id: sessionID }, { context: { actingUserID } });
 
     // a call another tab sent before this sign-out can find the row gone and answer with a
     // takeover marker after this response lands; the record lets later calls tell the two apart

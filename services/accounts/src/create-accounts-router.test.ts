@@ -27,7 +27,7 @@ test('it passes every conformance case collected from its contract', async () =>
       'session.deleteSession': { id: 'x' },
       'session.getSession': { id: 'x' },
       'session.getSessions': {},
-      'user.changePassword': { password: 'ConformancePassw0rd' },
+      'user.changePassword': { password: 'ConformancePassw0rd', passwordVersion: 0 },
       'user.getCurrentUser': {},
       'user.updateEmail': { email: 'conformance@example.com' },
       'user.updateUser': { name: 'ConformanceName' },

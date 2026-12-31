@@ -23,7 +23,7 @@ import { readUser } from './user/handlers/read-user';
 import { readVerification } from './verification/handlers/read-verification';
 
 async function setupTest() {
-  const db = await createTestDB();
+  const db = await createTestDB({ isolation: 'schema' });
 
   onTestFinished(() => db[Symbol.asyncDispose]());
 
@@ -67,7 +67,11 @@ test('it writes a session to an injected db instead of one built from env', asyn
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
 
-  await client.session.createSession({ ipAddress: '127.0.0.1', userID: created.user.id });
+  await client.session.createSession({
+    ipAddress: '127.0.0.1',
+    passwordVersion: 0,
+    userID: created.user.id,
+  });
 
   const sessions = await readSessions(ctx.db, {
     context: { actingUserID: created.user.id },

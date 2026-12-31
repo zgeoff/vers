@@ -28,6 +28,7 @@ export const resetPassword = os.resetPassword.handler(async (opts) => {
       record.password = opts.input.password;
       record.passwordResetToken = null;
       record.passwordResetTokenExpiresAt = null;
+      record.passwordVersion += 1;
     },
   });
 

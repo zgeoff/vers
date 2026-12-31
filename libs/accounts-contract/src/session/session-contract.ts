@@ -18,11 +18,20 @@ export const sessionContract = {
       z.object({
         expiresAt: z.coerce.date().optional(),
         ipAddress: z.string(),
+        passwordVersion: z.int(),
         rememberMe: z.boolean().optional(),
         userID: z.string(),
       }),
     )
-    .output(SessionDataSchema),
+    .output(SessionDataSchema)
+    .errors(
+      defineErrors({
+        PASSWORD_CHANGED: {
+          data: z.object({}),
+          message: 'The password changed after it was checked',
+        },
+      }),
+    ),
 
   deleteSession: authedRoute
     .meta(

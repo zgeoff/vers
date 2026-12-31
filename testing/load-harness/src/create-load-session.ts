@@ -40,7 +40,12 @@ export async function createLoadSession(
 
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
 
-  const session = await client.session.createSession({ expiresAt, ipAddress: '127.0.0.1', userID });
+  const session = await client.session.createSession({
+    expiresAt,
+    ipAddress: '127.0.0.1',
+    passwordVersion: 0,
+    userID,
+  });
 
   const tokens = await client.session.verifySession(
     { id: session.id },

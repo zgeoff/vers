@@ -18,7 +18,10 @@ interface CreateUserOpts {
   };
 }
 
-export async function createUser(db: Kysely<DB>, opts: CreateUserOpts): Promise<UserData> {
+export async function createUser(
+  db: Kysely<DB>,
+  opts: CreateUserOpts,
+): Promise<UserData & { passwordVersion: number }> {
   const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
 
   try {
@@ -35,7 +38,7 @@ export async function createUser(db: Kysely<DB>, opts: CreateUserOpts): Promise<
       .returningAll()
       .executeTakeFirstOrThrow();
 
-    return toUserData(row);
+    return { ...toUserData(row), passwordVersion: row.passwordVersion };
   } catch (error: unknown) {
     const field = findViolatedField(error);
 

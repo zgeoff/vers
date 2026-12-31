@@ -37,7 +37,7 @@ export { PasswordSchema } from './user/password-schema';
 export type { UserData } from './user/user-data-schema';
 export { UserDataSchema } from './user/user-data-schema';
 export { UserEmailSchema } from './user/user-email-schema';
-export type { UserContract } from './user/user-contract';
+export type { UserContract, VerifyPasswordOutput } from './user/user-contract';
 export { userContract } from './user/user-contract';
 export { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, UsernameSchema } from './user/username-schema';
 export type { VerificationData } from './verification/verification-data-schema';

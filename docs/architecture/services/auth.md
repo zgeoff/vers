@@ -16,9 +16,9 @@ stateDiagram-v2
   [*] --> unverified: login or onboarding writes the session row
   unverified --> unverified: 2FA on the account, the code prompt holds the pending session id
   unverified --> verified: sign-in verifies the session, which mints the token pair and evicts the user's other sessions
-  unverified --> [*]: expiry, or eviction by a newer verify
+  unverified --> [*]: expiry, eviction by a newer verify, a password reset, or a password change on another session
   verified --> verified: a refresh re-mints the access token, and rotates the refresh token once the session outlives its short lifetime
-  verified --> [*]: logout, eviction by a newer verify, or revocation
+  verified --> [*]: logout, eviction by a newer verify, a password reset, a password change on another session, or revocation
 ```
 
 A login validates the honeypot and the fields, then checks the email and password against the
@@ -33,8 +33,10 @@ reports that the account exists.
 Sign-in redirects to a force-logout prompt when the account already has another session row;
 otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
 and refresh token pair, marks the row verified, and evicts every other session of the same user in
-one statement, so at most one verified session per user survives. Each token is a JWT subject-bound
-to the user and signed with the accounts service's private key. The edge verifies the access token's
+one statement, so at most one verified session per user survives. Creating a session, verifying one,
+and resetting or changing a password each lock the account's row before they touch its sessions, so
+none of them misses a session that another is still writing. Each token is a JWT subject-bound to
+the user and signed with the accounts service's private key. The edge verifies the access token's
 signature against the accounts service's published key set, selected by the token's key id, and
 requires the token's subject to match the cookie's user before it trusts any claim; a token no
 published key signed, or whose subject is not the cookie's user, reads as signed out.
@@ -62,6 +64,9 @@ is the only sign of a tampered cookie or a changed secret. A partial session, on
 session id, access token, or refresh token, reads the same way. The edge runs the logout path before
 it redirects to login. A service's defined `UNAUTHORIZED` caught by `withRequiredSession` takes the
 same logout path and redirect.
+
+When a player logs out, the edge clears the cookie only after the accounts service has deleted the
+session, so a logout never reports success while the session still exists.
 
 ## Step-up authorization
 
@@ -118,10 +123,15 @@ rows. The service also returns the authenticator-app URI for a pending 2FA setup
 
 ## Credentials and password reset
 
-The accounts service verifies a password at login. A password change rewrites the hash and leaves
-the sessions in place, and a password reset rewrites the hash and deletes every session of that
-user. The service stores a reset token as its hash, the token reaches the user only through the URL
-in the reset email, and the reset matches it in constant time.
+The accounts service verifies a password at login. A password reset rewrites the hash and deletes
+every session of that user in one transaction. A password change does the same, but keeps the
+session that the caller's service token names, and changes nothing when that session is gone. Each
+one raises the account's password version. The password check returns the account's ID and the
+version it checked against. The edge signs the player in to that account without looking the email
+up again. The service refuses to create a session or change the password with an older version, so
+nothing that began with the old password takes effect after a reset or a change. The service stores
+a reset token as its hash, the token reaches the user only through the URL in the reset email, and
+the reset matches it in constant time. A reset or a change clears the stored token.
 
 ## Service-to-service tokens
 

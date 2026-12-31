@@ -47,31 +47,30 @@ export async function resetPassword(
 
   const passwordHash = await Bun.password.hash(opts.input.password, 'argon2id');
 
-  // the users update only applies while the row still holds the token hash validated above, so
-  // a concurrent reset that consumed the token first leaves this one matching zero rows; the
-  // session purge is keyed off that same CTE, so it only fires when this call's reset won the race
-  const result = await db
-    .with('updated', (qb) =>
-      qb
-        .updateTable('users')
-        .set({ passwordHash, passwordResetToken: null, passwordResetTokenExpiresAt: null })
-        .where('id', '=', opts.input.id)
-        .where('passwordResetToken', '=', user.passwordResetToken)
-        .returning('id'),
-    )
-    .with('purged', (qb) =>
-      qb
-        .deleteFrom('sessions')
-        .where('userId', 'in', (eb) => eb.selectFrom('updated').select('id'))
-        .returning('id'),
-    )
-    .selectFrom('updated')
-    .select('id')
-    .execute();
+  return db.transaction().execute(async (trx) => {
+    // the update locks the account's row, and matches only while the row still holds the token
+    // hash validated above, so a concurrent reset that consumed the token first leaves no match
+    const updated = await trx
+      .updateTable('users')
+      .set((eb) => ({
+        passwordHash,
+        passwordResetToken: null,
+        passwordResetTokenExpiresAt: null,
+        passwordVersion: eb('passwordVersion', '+', 1),
+      }))
+      .where('id', '=', opts.input.id)
+      .where('passwordResetToken', '=', user.passwordResetToken)
+      .returning('id')
+      .executeTakeFirst();
 
-  if (result.length === 0) {
-    throw opts.errors.INVALID_RESET_TOKEN({ data: {} });
-  }
+    if (updated === undefined) {
+      throw opts.errors.INVALID_RESET_TOKEN({ data: {} });
+    }
 
-  return {};
+    // a statement sees only the rows committed before it starts, so one statement that waited for
+    // the row's lock would miss the session whose insert held it; this one starts after the wait
+    await trx.deleteFrom('sessions').where('userId', '=', opts.input.id).execute();
+
+    return {};
+  });
 }

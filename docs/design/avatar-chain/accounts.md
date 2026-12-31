@@ -208,8 +208,8 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 - With no connection, play and saving go on, and sending waits.
 - To sign out, [the device leaves first](./change-device.md#constraints). The original sign-out then
   runs.
-- After a takeover, a password reset or an expiry, the device gets no new token. The old one works
-  for up to 5 minutes.
+- After a takeover, a password reset, a password change on another device or an expiry, the device
+  gets no new token. The old one works for up to 5 minutes.
 - When another account signs in, the device drops a token whose `accountID` isn't its own.
 - The game asks `readSession` before each of the four calls, and answers `SERVICE_UNAVAILABLE` when
   it can't. The call's own transaction refuses an answer that is more than 5 seconds old.
@@ -218,8 +218,11 @@ signer.endSession(ada.sessionID); // readSession now answers ended
 
 - Raise the account's password version on every reset or change. Return the account and its password
   version from the password check. Sign in only to the account the check returned.
+- In the transaction that writes the new password, a reset deletes every session of the account. A
+  change deletes every session but the one that made it. When that session is already gone, refuse
+  the change. Both cancel a reset link that was sent earlier.
 - `createSession` reads the version in its own transaction and refuses an old one. A sign-in that
-  checked the old password just before a reset can therefore never outlive the reset.
+  checked the old password just before a reset or a change can therefore never outlive it.
 - Upgrading an old bcrypt hash writes only over the hash that it checked.
 - When sign-out can't delete the session, keep the cookie, say that sign-out didn't finish, and
   offer it again. A session that is already gone counts as deleted.
@@ -263,6 +266,7 @@ Move every test of the original four services with its code. Add these:
 | A form on another site posts to `signYes`                                 | 403                                                  |
 | Two tabs ask for tokens while a page renews the session                   | Both get one, and the session stays                  |
 | The password is reset while a sign-in with the old one is under way       | No session from the old password is left             |
+| The password is changed while another device is signed in, or signing in  | Only the device that changed it stays signed in      |
 | An email moves to another account during a sign-in                        | The account whose password was checked is signed in  |
 | Deleting the session fails during a sign-out                              | The player is told, and is still signed in           |
 | The desktop's code is used twice by the app, late, or with another secret | The same session within a minute, and then refused   |

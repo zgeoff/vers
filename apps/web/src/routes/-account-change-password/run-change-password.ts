@@ -1,3 +1,4 @@
+import { isDefinedError, safe } from '@orpc/client';
 import { redirect } from '@tanstack/react-router';
 import { checkStepUp } from '../../lib/auth/check-step-up';
 import { findStepUpToken } from '../../lib/auth/find-step-up-token';
@@ -5,6 +6,11 @@ import { requireAuth } from '../../lib/auth/require-auth';
 import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { ChangePasswordFormSchema } from './change-password-form-schema';
 import type { ChangePasswordResult } from './types';
+
+const WRONG_PASSWORD: ChangePasswordResult = {
+  formError: 'Current password is incorrect',
+  status: 'invalid-credentials',
+};
 
 export async function runChangePassword(formData: FormData): Promise<ChangePasswordResult> {
   await requireAuth();
@@ -36,8 +42,8 @@ export async function runChangePassword(formData: FormData): Promise<ChangePassw
     password: submission.data.currentPassword,
   });
 
-  if (!verified.success) {
-    return { formError: 'Current password is incorrect', status: 'invalid-credentials' };
+  if (!verified.success || verified.userID !== user.id) {
+    return WRONG_PASSWORD;
   }
 
   const stepUp = await checkStepUp({
@@ -50,7 +56,20 @@ export async function runChangePassword(formData: FormData): Promise<ChangePassw
     return { status: 'step-up-required', target: user.id, transactionID: stepUp.transactionID };
   }
 
-  await accountsClient.user.changePassword({ password: submission.data.password });
+  const [error] = await safe(
+    accountsClient.user.changePassword({
+      password: submission.data.password,
+      passwordVersion: verified.passwordVersion,
+    }),
+  );
+
+  if (error) {
+    if (isDefinedError(error) && error.code === 'PASSWORD_CHANGED') {
+      return WRONG_PASSWORD;
+    }
+
+    throw error;
+  }
 
   throw redirect({ to: '/settings' });
 }
