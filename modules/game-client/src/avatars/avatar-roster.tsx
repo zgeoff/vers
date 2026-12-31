@@ -72,7 +72,9 @@ interface AvatarRosterProps {
   readonly avatars: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
-    readonly level: number;
+
+    // null until this device can work it out
+    readonly level: number | null;
     readonly way: 'self-found' | 'trade';
   }>;
   readonly isAtCap: boolean;
@@ -106,7 +108,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
             >
               <span className={cardName}>{avatar.name}</span>
               <span className={cardMeta}>
-                Level {avatar.level} · {avatar.way === 'self-found' ? 'Self-Found' : 'Trade'}
+                Level {avatar.level ?? '?'} · {avatar.way === 'self-found' ? 'Self-Found' : 'Trade'}
               </span>
               {isActive && <span className={cardActiveMark}>Active</span>}
             </button>

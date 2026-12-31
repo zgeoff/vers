@@ -1,5 +1,4 @@
-import type { ShownItem } from '@vers/device-contract';
-import type { DeviceLink } from '@vers/link-worker';
+import type { DeviceLink, ShownItem } from '@vers/device-contract';
 import { createBackgroundWork } from '@zgeoff/std';
 import type { PageDevice } from '../types';
 

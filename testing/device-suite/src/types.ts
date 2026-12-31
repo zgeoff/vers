@@ -1,5 +1,4 @@
-import type { ShownItem } from '@vers/device-contract';
-import type { DeviceLink } from '@vers/link-worker';
+import type { DeviceLink, ShownItem } from '@vers/device-contract';
 import type { z } from 'zod';
 import type { controlSchema } from './device-side/control-schema';
 

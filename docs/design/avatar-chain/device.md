@@ -98,9 +98,10 @@ message, so the two sides can be a page and a worker, or a web view and another 
 for await (const item of await device.watch({ avatarID })) show(item);
 // { kind: 'status', status }    the current one comes first
 // { kind: 'changed' }           read the saved rows again
-// { kind: 'frame', stageID, frame, end, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
+// { kind: 'frame', stageID, frame, end, closeID, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
 //                               end is 'won' or 'defeated' in the last frame of a fight that was played out,
 //                               and 'running' in every other, such as the last of a fight that the player left.
+//                               closeID is the entry that closed the fight, and null while it goes on.
 //                               hits has each one since the last frame, for the numbers on screen
 
 await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next five.
@@ -314,8 +315,10 @@ Three things can still differ, and each is settled:
   selection, writer, sign-in and history again at the save. If the save returns `moved`, retry only
   with the original writer, sign-in and history.
 - A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
-  the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
-  player's choice. A defeat that stops the plan sets it to repeat nothing.
+  the link are one write. Between two fights no stage is open, so a leave writes the plan alone.
+  When the leave names a stage on another node, return `another-fight-is-open`. An avatar's first
+  plan stops after a defeat, and each later one keeps the player's choice. A defeat that stops the
+  plan sets it to repeat nothing.
 - When the player starts a fight over an open one, the device closes the open one first, as a leave.
   The player is then paid for every kill so far. The new fight begins from the time of that close,
   its build includes the XP that the close pays, and the close's time counts as used. Both entries

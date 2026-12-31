@@ -30,3 +30,27 @@ export type ServerCalls = {
 
 export type ShownItem =
   DeviceOutputs['watch'] extends AsyncIterable<infer Item, unknown, unknown> ? Item : never;
+
+export type CallName = Exclude<keyof DeviceInputs, 'server' | 'watch'>;
+
+export type CallArgs<Name extends CallName> = [DeviceInputs[Name]] extends [undefined | void]
+  ? []
+  : [input: DeviceInputs[Name]];
+
+export type WatchCall = (
+  input: DeviceInputs['watch'],
+  signal?: AbortSignal,
+) => AsyncGenerator<ShownItem>;
+
+export interface NoAnswer {
+  readonly kind: 'no-answer';
+}
+
+// What the screens hold. A call whose device went away answers no-answer, and nothing sends it again.
+export type DeviceLink = {
+  readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name] | NoAnswer>;
+} & {
+  // it ends with the device, and a new one waits for the next device
+  readonly watch: WatchCall;
+  readonly server: ServerCalls;
+};

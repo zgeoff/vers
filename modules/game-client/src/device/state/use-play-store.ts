@@ -1,0 +1,36 @@
+import type { ShownStatus } from '@vers/device-contract';
+import { create } from 'zustand';
+import type { AvatarChoice, FrameItem } from '../types';
+import type { Swings } from './update-swings';
+
+interface PlayState {
+  readonly activeAvatarID: string | null;
+
+  // what the device last said about playing the active avatar
+  readonly choice: AvatarChoice;
+
+  // null until the device has said it
+  readonly status: ShownStatus | null;
+
+  // the last frame that the device sent for the active avatar
+  readonly watched: FrameItem | null;
+
+  // the swing that each fighter of that frame is in
+  readonly swings: Swings;
+
+  // the node of each fight that ended in front of the player, by the entry that closed it
+  readonly closedAt: ReadonlyMap<string, string>;
+
+  // the node whose fight the player has already been taken to
+  readonly engagedNodeID: string | null;
+}
+
+export const usePlayStore = create<PlayState>()(() => ({
+  activeAvatarID: null,
+  choice: 'waiting',
+  status: null,
+  watched: null,
+  swings: new Map(),
+  closedAt: new Map(),
+  engagedNodeID: null,
+}));

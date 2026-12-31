@@ -1,0 +1,81 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { DeviceOutputs } from '@vers/device-contract';
+import type { ComponentProps } from 'react';
+import { useState } from 'react';
+import { match } from 'ts-pattern';
+import { AvatarCreateForm } from '../../avatars';
+import { SERVER_KEY } from '../../device/constants';
+import { useAccountID } from '../../device/reads/use-account-id';
+import { useGameParts } from '../../device/use-game-parts';
+import { useChooseAvatar } from './use-choose-avatar';
+
+type FormProps = ComponentProps<typeof AvatarCreateForm>;
+
+type NewAvatar = Parameters<FormProps['onCreate']>[0];
+
+export function AvatarCreatePage() {
+  const device = useGameParts().device;
+  const accountID = useAccountID() ?? '';
+  const queryClient = useQueryClient();
+  const choice = useChooseAvatar();
+  const message = choice.message;
+
+  // a send whose answer got lost makes no second avatar when the player sends it again
+  const [requestID, setRequestID] = useState(() => crypto.randomUUID());
+
+  const creation = useMutation({
+    networkMode: 'always',
+    mutationFn: async (avatar: NewAvatar): Promise<FormProps['errors']> => {
+      if (!/^[A-Za-z]{3,16}$/u.test(avatar.name)) {
+        return { name: 'A name has 3 to 16 letters, and nothing else' };
+      }
+
+      const answer = await device.server.createAvatar({
+        accountID,
+        input: { requestID, name: avatar.name, way: avatar.way },
+      });
+
+      if (answer.kind === 'answered' && answer.value.kind === 'created') {
+        await queryClient.invalidateQueries({ queryKey: [SERVER_KEY, 'listAvatars'] });
+
+        setRequestID(crypto.randomUUID());
+
+        choice.choose(answer.value.avatar.avatarID);
+      }
+
+      return buildErrors(answer, avatar.way);
+    },
+  });
+
+  const errors = creation.isError ? { form: 'Something went wrong' } : creation.data;
+
+  return (
+    <AvatarCreateForm
+      errors={{ ...errors, ...(message !== null && { form: message }) }}
+      isPending={creation.isPending || choice.isPending}
+      onCreate={(avatar) => {
+        creation.mutate(avatar);
+      }}
+    />
+  );
+}
+
+type Answer = DeviceOutputs['server']['createAvatar'];
+
+function buildErrors(answer: Answer, way: NewAvatar['way']): FormProps['errors'] {
+  return match(answer)
+    .with({ kind: 'answered', value: { kind: 'created' } }, () => ({}))
+    .with({ kind: 'answered', value: { kind: 'name-taken' } }, () => ({
+      name: 'An avatar with that name already exists',
+    }))
+    .with({ kind: 'answered', value: { kind: 'too-many' } }, (full) => ({
+      way: `You already hold ${full.value.most} ${way === 'self-found' ? 'Self-Found' : 'Trade'} avatars`,
+    }))
+    .with({ kind: 'no-answer' }, () => ({
+      form: 'Making an avatar needs a connection. Try again once you are online.',
+    }))
+    .with({ kind: 'session-expired' }, () => ({ form: 'Sign in again to make an avatar.' }))
+    .with({ kind: 'app-outdated' }, () => ({ form: 'This game is too old. Reload to update it.' }))
+    .with({ kind: 'not-found' }, () => ({ form: 'Something went wrong' }))
+    .exhaustive();
+}

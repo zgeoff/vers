@@ -1368,6 +1368,7 @@
         "@vers/play": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/worldmap": "workspace:*",
+        "ts-pattern": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1449,6 +1450,7 @@
         "@tanstack/react-query": "catalog:",
         "@vers/client-test-utils": "workspace:*",
         "@vers/design-system": "workspace:*",
+        "@vers/device-contract": "workspace:*",
         "@vers/feature-contract": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/shop-contract": "workspace:*",

@@ -1,0 +1,99 @@
+import { lazy, memo, useEffect } from 'react';
+import { AddressContext } from '../address';
+import { useAccountID } from '../device/reads/use-account-id';
+import { useAvatarList } from '../device/reads/use-avatar-list';
+import { setActiveAvatar } from '../device/state/set-active-avatar';
+import { usePlayStore } from '../device/state/use-play-store';
+import { useDeviceSync } from '../device/sync/use-device-sync';
+import { useGameParts } from '../device/use-game-parts';
+import { GameSheet } from '../layout';
+import { setSceneState } from '../rendering';
+import { SatelliteStack, SceneBackdrop } from '../scene';
+import { CentredMessage } from './frame/centred-message';
+import { LiveNavRail } from './frame/live-nav-rail';
+import { SaveStatusLine } from './frame/save-status-line';
+import { RouteScreen } from './route-screen';
+import { pickRedirect } from './routes/pick-redirect';
+import { pickRoute } from './routes/pick-route';
+import { useLiveAddress } from './routes/use-live-address';
+
+const GameWorld = memo(
+  lazy(async () => {
+    const world = await import('./frame/game-world');
+
+    return { default: world.GameWorld };
+  }),
+);
+
+export function Game() {
+  const parts = useGameParts();
+  const address = useLiveAddress(parts.address);
+  const accountID = useAccountID();
+  const list = useAvatarList();
+  const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
+  const route = pickRoute(address.current);
+  const avatars = list.avatars;
+  const redirect = pickRedirect({ route, activeAvatarID, avatarCount: avatars?.length ?? null });
+
+  const isGone =
+    list.isComplete && avatars?.every((avatar) => avatar.avatarID !== activeAvatarID) === true;
+
+  useDeviceSync();
+
+  useEffect(() => {
+    parts.choice.write(activeAvatarID);
+  }, [activeAvatarID, parts]);
+
+  useEffect(() => {
+    if (isGone) {
+      setActiveAvatar(null);
+    }
+  }, [isGone]);
+
+  useEffect(() => {
+    if (typeof accountID === 'string' && redirect !== null) {
+      parts.address.replace(redirect);
+    }
+  }, [accountID, parts, redirect]);
+
+  useEffect(() => {
+    if (route) {
+      document.title = route.title;
+
+      setSceneState([route]);
+    }
+  }, [route]);
+
+  if (accountID === null) {
+    return (
+      <CentredMessage
+        action="Sign in"
+        onAct={() => {
+          parts.openSignIn();
+        }}
+        text="Signing in brings your game here. Play that another device hasn’t sent yet is lost."
+        title="Sign in to play"
+      />
+    );
+  }
+
+  return (
+    <AddressContext value={address}>
+      <SceneBackdrop world={<GameWorld />} />
+      <SatelliteStack />
+      <SaveStatusLine />
+      <LiveNavRail />
+      {route?.presentation === 'ambient' ? (
+        <GameSheet
+          onClose={() => {
+            address.open('/explore');
+          }}
+        >
+          <RouteScreen route={route} />
+        </GameSheet>
+      ) : (
+        route && <RouteScreen route={route} />
+      )}
+    </AddressContext>
+  );
+}

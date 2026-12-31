@@ -166,24 +166,25 @@ interface Reward {
 }
 ```
 
-Start with a null cursor. Read up to 100 rewards per page in payment order. Pass each `nextCursor`
-back unchanged until it is null. If the avatar has no paid closes, the first page is empty.
+Start with a null cursor. Read up to 100 rewards per page, the last fight played first, so the first
+page holds the reward that a player waits for. Pass each `nextCursor` back unchanged until it is
+null. If the avatar has no paid closes, the first page is empty.
 
-When the game reads the first page, it sets the last paid close as the end of the scan. The next
-scan includes later payments. The cursor identifies the avatar, its history and the restore
-generation. It binds the position and ID of the last close in the scan and the last close returned.
-The game reads the restore generation and the page in one transaction. The game replaces the
-generation on every restore, in the restore transaction alone.
+Each page continues with the closes played before the last one returned, so a payment that lands
+during a scan shows in the next scan. The cursor identifies the avatar, its history, the restore
+generation, and the position and ID of the last close returned. The game reads the restore
+generation and the page in one transaction. The game replaces the generation on every restore, in
+the restore transaction alone.
 
 The game returns `restart` if the cursor is invalid or its avatar, history or restore generation
-differs from the current one. It also returns `restart` if either close in the cursor no longer
-matches a paid close, a continuation has no rows or a reward lacks its ledger batch. On `restart` or
-an interrupted read, discard all pages from this scan and start again with a null cursor.
+differs from the current one. It also returns `restart` if the close in the cursor no longer matches
+a paid close, a continuation has no rows or a reward lacks its ledger batch. On `restart` or an
+interrupted read, discard all pages from this scan and start again with a null cursor.
 
 ```text
-101 settled closes → read rows 1–100 → append close 102 → read row 101 → end
+101 settled closes → read rows 101–2 → append close 102 → read row 1 → end
 next scan → include close 102
-restore or invalid cursor between pages → discard the partial result → restart at the beginning
+restore or invalid cursor between pages → discard the partial result → restart at the newest
 ```
 
 ```ts

@@ -1,0 +1,74 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import type { DeviceLink } from '@vers/device-contract';
+import type { GamePath } from '../address';
+import { GamePartsContext } from '../device/game-parts-context';
+import { setActiveAvatar } from '../device/state/set-active-avatar';
+import type { GameParts } from '../device/types';
+import { Game } from '../game/game';
+
+interface OpenGameOptions {
+  readonly device: DeviceLink;
+  readonly path: string;
+  readonly avatarID?: string | null;
+  readonly openSignIn?: () => void;
+}
+
+// the whole game over a stub device, at a path, with no app around it
+export function openGame(options: OpenGameOptions) {
+  const listeners = new Set<() => void>();
+
+  const opened: Array<GamePath> = [];
+  const chosen: Array<string | null> = [];
+  let current = options.path;
+
+  const moveTo = (path: GamePath) => {
+    opened.push(path);
+
+    current = path;
+
+    for (const tell of listeners) {
+      tell();
+    }
+  };
+
+  const parts: GameParts = {
+    device: options.device,
+    address: {
+      read: () => current,
+      buildHref: (path) => `/game${path}`,
+      open: moveTo,
+      replace: moveTo,
+      subscribe: (onChange) => {
+        listeners.add(onChange);
+
+        return () => {
+          listeners.delete(onChange);
+        };
+      },
+    },
+    choice: {
+      read: () => null,
+      write: (avatarID) => {
+        chosen.push(avatarID);
+      },
+    },
+    openSignIn: options.openSignIn ?? (() => {}),
+    openAccount: () => {},
+    recordFault: () => {},
+  };
+
+  const avatarID = options.avatarID === undefined ? 'sage' : options.avatarID;
+
+  setActiveAvatar(avatarID);
+
+  const rendered = render(
+    <GamePartsContext value={parts}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Game />
+      </QueryClientProvider>
+    </GamePartsContext>,
+  );
+
+  return { ...rendered, chosen, opened, readPath: () => current };
+}

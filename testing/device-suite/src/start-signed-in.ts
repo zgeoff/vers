@@ -125,7 +125,7 @@ export async function startSignedIn(options: SignedInOptions = {}) {
         invariant(answer.kind !== 'restart');
         invariant(answer.rewards.length >= count, `paid ${answer.rewards.length} of ${count}`);
 
-        return answer.rewards.map((reward) => reward.entryID);
+        return answer.rewards.map((reward) => reward.entryID).toReversed();
       }),
   };
 }

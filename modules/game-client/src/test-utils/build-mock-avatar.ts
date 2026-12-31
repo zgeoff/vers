@@ -1,0 +1,36 @@
+import type { ShownAvatar } from '@vers/device-contract';
+
+interface AvatarOverrides {
+  readonly identity?: Partial<ShownAvatar['identity']>;
+  readonly play?: Partial<ShownAvatar['play']>;
+  readonly summary?: Partial<ShownAvatar['summary']>;
+  readonly build?: ShownAvatar['build'];
+}
+
+// an avatar that stands still on this device
+export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
+  return {
+    identity: {
+      avatarID: 'sage',
+      accountID: 'ada',
+      name: 'Sage',
+      way: 'trade',
+      mapSeed: 7,
+      historyID: 'history',
+      historyAfterID: null,
+      ...overrides.identity,
+    },
+    play: {
+      lastLinkID: null,
+      tipEntryID: null,
+      openStage: null,
+      core: { shape: 2, xp: 0, playedMs: 0, openStage: null },
+      plan: null,
+      playedUntilMs: 0,
+      ...overrides.play,
+    },
+    summary: { absence: null, generation: 0, closes: [], ...overrides.summary },
+    sent: { lastStoredID: null, planNumber: 0, newsAtMs: 0, endedBy: null },
+    build: overrides.build === undefined ? { level: 1, lines: [], skills: [] } : overrides.build,
+  };
+}

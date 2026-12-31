@@ -1,8 +1,14 @@
 import { implement } from '@orpc/server';
 import { RPCHandler } from '@orpc/server/message-port';
 import { contract } from '@vers/device-contract';
-import type { DeviceOutputs, ServerCalls } from '@vers/device-contract';
-import type { CallArgs, CallName, LinkPort, WatchCall } from './types';
+import type {
+  CallArgs,
+  CallName,
+  DeviceOutputs,
+  ServerCalls,
+  WatchCall,
+} from '@vers/device-contract';
+import type { LinkPort } from './types';
 
 type DeviceCalls = {
   readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name]>;

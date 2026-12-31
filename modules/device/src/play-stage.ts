@@ -6,6 +6,7 @@ import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
+import { stopRepeat } from './play/plan/stop-repeat';
 import type {
   DeviceRefusal,
   LeaveTap,
@@ -57,6 +58,16 @@ export async function playStage(
     (start ? start.leavesStageID : leave?.stageID) !== (open.stageID ?? pickStageID(saved.core))
   ) {
     return refused('another-fight-is-open');
+  }
+
+  if (!open && leave && saved.plan?.repeats) {
+    return stopRepeat({
+      store: ports.store,
+      publishChange: ports.screens.publishChange,
+      avatar,
+      plan: saved.plan,
+      stageID: leave.stageID,
+    });
   }
 
   if (!open && ((start && start.leavesStageID !== null) || leave)) {
@@ -127,7 +138,15 @@ export async function playStage(
       },
     });
 
-    const played = { avatarID: id, openEntryID: open.entryID, stageID: stage.id, fight, moments };
+    const played = {
+      avatarID: id,
+      openEntryID: open.entryID,
+      stageID: stage.id,
+      closeID: null,
+      fight,
+      moments,
+    };
+
     const replay = fight.advance(steps.at(-1)?.atMs ?? 0);
     const differs = !hasMatchingSteps(steps, replay);
 
@@ -194,7 +213,7 @@ export async function playStage(
 
       // time away ends many fights at once, and nobody watched those
       if (elapsed - outcome.atMs <= LAST_FRAME_AGE_MS) {
-        finished = played;
+        finished = { ...played, closeID: close.write.play.tipEntryID };
       }
 
       pending = { ...close.write, links: [...(stepped?.links ?? []), ...close.write.links] };

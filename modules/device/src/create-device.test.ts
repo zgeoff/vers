@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { APP_NUMBER } from '@vers/game-contract/constants';
 import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
@@ -641,7 +641,7 @@ test('it keeps a stored close through a restart until the complete reward scan m
   }
 });
 
-test('it refuses a stale leave after the fight has already finished', async () => {
+test('it closes a finished fight once and ends its repeat when the player leaves after it', async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -673,17 +673,66 @@ test('it refuses a stale leave after the fight has already finished', async () =
 
     const leave = await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
 
-    expect(leave).toStrictEqual({ kind: 'refused', reason: 'another-fight-is-open' });
+    expect(leave).toStrictEqual({ kind: 'written' });
 
     const saved = await ctx.store.readAvatar('a');
 
     expect(saved?.summary.closes.map((close) => close.state)).toStrictEqual(['unsent']);
-    expect(saved?.play.plan?.repeats?.nodeID).toBe('0_0');
+    expect(saved?.play.plan?.repeats).toBeNull();
   } finally {
     ctx.controller.abort();
 
     await running.done;
   }
+});
+
+// 63
+test('it goes on with its repeat when a page leaves a run on another node', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await running.done;
+  });
+
+  await ctx.device.startStage(ctx.tap);
+
+  ctx.advance(8000);
+
+  await ctx.device.sendAll();
+
+  const leave = await ctx.device.leaveStage({ avatarID: 'a', stageID: '1_0:0:0' });
+  const saved = await ctx.store.readAvatar('a');
+
+  expect({ leave, repeats: saved?.play.plan?.repeats?.nodeID }).toStrictEqual({
+    leave: { kind: 'refused', reason: 'another-fight-is-open' },
+    repeats: '0_0',
+  });
+});
+
+test('it tells the pages when the player changes what a defeat does', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const running = await ctx.start();
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await running.done;
+  });
+
+  const change = spyOn(ctx.ports.screens, 'publishChange');
+
+  await ctx.device.setAfterDefeat('retry');
+
+  expect(change.mock.calls).toStrictEqual([['a']]);
 });
 
 test('it asks around clears and caches only facts game returns', async () => {
