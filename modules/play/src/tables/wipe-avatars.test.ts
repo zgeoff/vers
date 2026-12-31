@@ -134,8 +134,9 @@ test('it adds gear to the published content, as the content that the next versio
   invariant(opened.kind === 'opened');
 
   const store = createVersionStore(opened.file, 3);
+  const content: unknown = store.readNewestContent();
 
-  expect<unknown>(store.readNewestContent()).toStrictEqual({
+  expect(content).toStrictEqual({
     contentVersion: '12',
     items: 'kept',
     gear: {

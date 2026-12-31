@@ -16,7 +16,7 @@ export function craftItem(input: CraftItemInput): Item | null {
   const content = input.content;
   const craft = content.crafts.find((candidate) => candidate.name === input.craft);
 
-  if (!craft?.fits.includes(item.class) || item.affixes.length >= item.slots) {
+  if (!craft || !craft.fits.includes(item.class) || item.affixes.length >= item.slots) {
     return null;
   }
 

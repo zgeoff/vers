@@ -62,9 +62,14 @@ function setupTest() {
       }
     }
 
+    const lastStep = { lastStepID: steps.at(-1)?.id ?? null };
+
     const sent =
-      role === 'closes' && body !== null && typeof body === 'object' && !Array.isArray(body)
-        ? { ...draft, body: { ...body, lastStepID: steps.at(-1)?.id ?? null } }
+      role === 'closes' && body !== null && typeof body === 'object'
+        ? {
+            ...draft,
+            body: Object.fromEntries([...Object.entries(body), ...Object.entries(lastStep)]),
+          }
         : draft;
 
     const context = {
