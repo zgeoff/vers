@@ -440,6 +440,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       return device;
     };
 
+    // every reward in the order of play, though the game gives the newest first
     const scan = async () => {
       const rows: Array<Reward> = [];
       let cursor: string | null = null;
@@ -460,7 +461,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         cursor = page.nextCursor;
       } while (cursor !== null);
 
-      return rows;
+      return rows.toReversed();
     };
 
     return {
