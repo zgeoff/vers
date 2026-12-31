@@ -19,12 +19,18 @@ test('it empties what each feature keeps about an avatar, and reads the reports 
   ctx.all("INSERT INTO feature_reports VALUES (1, 'play', 'sage', 2, '{}', 10)", []);
   ctx.all("INSERT INTO feature_numbers VALUES ('play', 'sage', 2)", []);
   ctx.all("UPDATE feature_cursors SET position = 9 WHERE reader = 'play'", []);
+  ctx.all("INSERT INTO feature_cursors VALUES ('shop', 4)", []);
   ctx.wipe();
 
   expect({
     rows: ctx.all('SELECT * FROM feature_rows', []),
     reports: ctx.all('SELECT * FROM feature_reports', []),
     numbers: ctx.all('SELECT * FROM feature_numbers', []),
-    cursors: ctx.all('SELECT DISTINCT position FROM feature_cursors', []),
-  }).toStrictEqual({ rows: [], reports: [], numbers: [], cursors: [{ position: 0 }] });
+    cursors: ctx.all('SELECT * FROM feature_cursors', []),
+  }).toStrictEqual({
+    rows: [],
+    reports: [],
+    numbers: [],
+    cursors: [{ reader: 'play', position: 0 }],
+  });
 });

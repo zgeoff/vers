@@ -4,7 +4,7 @@ export function collectSignatures(source: string): ReadonlyArray<string> {
   const declarations = new Map<string, string>();
 
   for (const match of source.matchAll(
-    /^export (?:interface|type) (?<name>\w+)[\s\S]*?(?=^(?:export|interface|type) |(?![\s\S]))/gmu,
+    /^(?:export )?(?:interface|type) (?<name>\w+)[\s\S]*?(?=^(?:export|interface|type) |(?![\s\S]))/gmu,
   )) {
     const name = match.groups?.['name'];
 
@@ -15,13 +15,20 @@ export function collectSignatures(source: string): ReadonlyArray<string> {
     }
   }
 
-  const rules = declarations.get('Rules');
-
-  if (rules === undefined) {
+  if (!declarations.has('Rules')) {
     throw new TypeError('Missing Rules');
   }
 
-  const named = [...new Set(rules.match(/\w+/gu))].filter((name) => name !== 'Rules').toSorted();
+  // a set visits what the loop adds to it, so this reaches the types that a named type names
+  const named = new Set(['Rules']);
 
-  return [rules, ...named.flatMap((name) => declarations.get(name) ?? [])];
+  for (const name of named) {
+    for (const word of declarations.get(name)?.match(/\w+/gu) ?? []) {
+      if (declarations.has(word)) {
+        named.add(word);
+      }
+    }
+  }
+
+  return [...named].flatMap((name) => declarations.get(name) ?? []);
 }

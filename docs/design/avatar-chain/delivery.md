@@ -264,9 +264,9 @@ play_revealed_nodes (avatar_id, node_id, PRIMARY KEY (avatar_id, node_id), seed,
 | The server already stored the request's last link                                                      | `landed`                          |
 | Anything else that doesn't go on from the server's last link, such as an empty request after a restore | `resend`                          |
 
-Every other player call makes the first two checks too, so an old app hears that it needs an update
-from its first call. `deliver` then lands the links after the last one it stored, one by one. It
-stops at the first that can't land, and keeps those before it:
+Every other call that a player makes to the game service makes the first two checks too, so an old
+app hears that it needs an update from its first call. `deliver` then lands the links after the last
+one it stored, one by one. It stops at the first that can't land, and keeps those before it:
 
 | Check on one link                                                                                                                                                    | Answer                          |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |

@@ -10,8 +10,10 @@ export interface Rules {
 }
 
 export type PlayInput = {
-  readonly id: string;
+  readonly id: EntryID;
 };
+
+type EntryID = string;
 
 export interface Unnamed {
   readonly id: string;
@@ -20,7 +22,8 @@ export interface Unnamed {
 
   expect(collectSignatures(source)).toStrictEqual([
     'export interface Rules { readonly play: (input: PlayInput) => Json; }',
-    'export type PlayInput = { readonly id: string; };',
+    'export type PlayInput = { readonly id: EntryID; };',
+    'type EntryID = string;',
   ]);
 });
 

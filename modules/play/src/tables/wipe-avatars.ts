@@ -1,4 +1,5 @@
 import type { Migration } from '@vers/sqlite';
+import { replaceRewardGeneration } from './create-play';
 
 // the rules versions, their files and the content stay, because the next version is made from them
 const emptied = [
@@ -37,7 +38,10 @@ export const wipeAvatars: Migration = {
       [],
     );
 
+    // the reader starts again at 0, and refuses a stream whose first report isn't number 1
+    all("DELETE FROM sqlite_sequence WHERE name = 'reports_play'", []);
+
     // a page of rewards that a device was reading starts again
-    all('UPDATE play_reward_generation SET generation = hex(randomblob(16))', []);
+    replaceRewardGeneration(all);
   },
 };

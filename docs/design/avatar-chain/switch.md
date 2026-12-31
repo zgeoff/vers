@@ -45,7 +45,8 @@ The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up
   version is made from them. `play_avatars` keeps who each avatar is, at level 1 with no XP and no
   history. `ledger_avatars` keeps its economy, and `play_writers` its sign-in numbers.
 - Add one to `features.db` that empties every table, because its rows name reports, items and holds
-  that are gone.
+  that are gone. The release starts the game before the features service, so that no feature copies
+  an old report after its own wipe.
 - Raise [`APP_NUMBER` and `LOWEST_SENDING_APP`](./delivery.md#delivering), so that an old app can't
   send old play.
 - Start the description with "Wipes every avatar".

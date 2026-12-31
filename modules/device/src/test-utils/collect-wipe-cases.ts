@@ -57,7 +57,7 @@ export function collectWipeCases(): ReadonlyArray<PlayStoreCase> {
 
         host.expect(saved.notices).toStrictEqual([
           {
-            id: 'game-changed-8-owner',
+            id: 'game-changed-owner',
             accountID: 'owner',
             avatarID: null,
             reason: 'game-changed',
@@ -77,7 +77,7 @@ export function collectWipeCases(): ReadonlyArray<PlayStoreCase> {
 
         const writer = createWriter(wiped, 'owner');
 
-        await writer.removeNotice('game-changed-8-owner');
+        await writer.removeNotice('game-changed-owner');
 
         const reopened = await host.reopen(8);
 
@@ -86,6 +86,28 @@ export function collectWipeCases(): ReadonlyArray<PlayStoreCase> {
         const notices = await second.readNotices('owner');
 
         host.expect(notices).toStrictEqual([]);
+      },
+    },
+    {
+      name: 'it leaves one notice after two wipes that the player saw nothing of',
+      run: async (host) => {
+        const first = await host.open(7);
+
+        await setupTest(first);
+
+        const second = await host.reopen(8);
+
+        await createWriter(second, 'owner').open();
+
+        const third = await host.reopen(9);
+
+        const writer = createWriter(third, 'owner');
+
+        await writer.open();
+
+        const notices = await writer.readNotices('owner');
+
+        host.expect(notices.map((notice) => notice.id)).toStrictEqual(['game-changed-owner']);
       },
     },
     ...[0, 1, 2].map((index): PlayStoreCase => ({

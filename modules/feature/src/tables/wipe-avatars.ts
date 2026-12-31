@@ -7,6 +7,7 @@ export const wipeAvatars: Migration = {
     all('DELETE FROM feature_rows', []);
     all('DELETE FROM feature_reports', []);
     all('DELETE FROM feature_numbers', []);
-    all('UPDATE feature_cursors SET position = 0', []);
+    all('DELETE FROM feature_cursors', []);
+    all("INSERT INTO feature_cursors VALUES ('play', 0)", []);
   },
 };

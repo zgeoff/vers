@@ -5,7 +5,7 @@ import { writeAccount } from './write-account';
 import { writeNotices } from './write-notices';
 
 // Drops the play of every account that an older format saved. Each account stays signed in, and the
-// player gets one notice.
+// player gets one notice, however many wipes they missed.
 export function removePlay(draft: Draft, rows: PlayRows, playFormat: number) {
   for (const row of pickRows(rows, 'avatar')) {
     removeAvatar(draft, row.id[0]);
@@ -19,7 +19,7 @@ export function removePlay(draft: Draft, rows: PlayRows, playFormat: number) {
 
     writeNotices(draft, [
       {
-        id: `game-changed-${playFormat}-${accountID}`,
+        id: `game-changed-${accountID}`,
         accountID,
         avatarID: null,
         reason: 'game-changed',

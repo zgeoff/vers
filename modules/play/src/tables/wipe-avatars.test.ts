@@ -1,6 +1,8 @@
 import { expect, onTestFinished, test } from 'bun:test';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import invariant from 'tiny-invariant';
+import { createPlayReports } from '../reports/create-play-reports';
 import { gameShape } from './index';
 
 function setupTest() {
@@ -143,4 +145,34 @@ test('it leaves each account signed in on its device, and each economy as it was
   expect(economies).toStrictEqual([
     { avatar_id: 'sage', economy: 'trade', change_number: 3, ended_at_ms: null },
   ]);
+});
+
+test('it numbers the reports from 1 again, so that a reader can start at the first', async () => {
+  const ctx = setupTest();
+
+  ctx.seed();
+
+  const opened = ctx.wipe();
+
+  invariant(opened.kind === 'opened');
+
+  const reports = createPlayReports(opened.file);
+
+  opened.file.run<undefined>((tx) => {
+    reports.append(
+      tx,
+      {
+        entry: { role: 'closes', avatarID: 'sage', deviceAtMs: 1 },
+        landedAtMs: 20,
+        figures: [],
+        account: { economy: 'trade' },
+        core: { xp: 5 },
+      },
+      20,
+    );
+  });
+
+  const page = await reports.readReports(0, 500);
+
+  expect(page).toMatchObject({ reports: [{ avatarID: 'sage', number: 1 }], last: 1 });
 });

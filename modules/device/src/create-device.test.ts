@@ -300,6 +300,61 @@ test('it requests an update on an outdated delivery and retains the unsent start
   }
 });
 
+test.each(['revealNodes', 'readContent'] as const)(
+  'it requests an update when the game answers %s with an outdated app',
+  async (call) => {
+    const ctx = setupTest();
+
+    await ctx.seed();
+
+    const saved = await ctx.store.readAvatar('a');
+
+    const news = saved?.sent.news;
+    const version = news?.versions[0];
+
+    if (!news || !version) {
+      throw new Error('missing version');
+    }
+
+    const update = Promise.withResolvers<string>();
+
+    const device = createDevice({
+      ...ctx.ports,
+      app: {
+        requestUpdate: () => {
+          update.resolve('asked');
+        },
+      },
+      game: {
+        ...ctx.ports.game,
+        readRecords: () =>
+          Promise.resolve({ kind: 'answered', value: { kind: 'page', records: [], nextID: null } }),
+        deliver: () =>
+          Promise.resolve({
+            kind: 'answered',
+            value: {
+              lastStoredID: null,
+              planNumber: 0,
+              news: { ...news, versions: [{ ...version, number: 8, contentVersion: 'two' }] },
+              outcome: { kind: 'landed' },
+            },
+          }),
+        [call]: () => Promise.resolve({ kind: 'app-outdated' }),
+      },
+    });
+
+    const done = device.run(ctx.controller.signal);
+
+    const asked = await update.promise;
+
+    ctx.controller.abort();
+
+    await done;
+
+    expect(asked).toBe('asked');
+  },
+);
+
 test('it requests an update when all advertised versions have expired', async () => {
   const ctx = setupTest();
 
