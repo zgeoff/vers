@@ -254,7 +254,13 @@ test('it refuses the game every call that is for the web server', async () => {
 
   const answers = await Promise.allSettled([
     ctx.game.readToken({ refreshToken: 'current', use: 'play' }),
-    ctx.game.signYes({ refreshToken: 'current', by: 'a', feature: 'shop', key: '1', moves: [] }),
+    ctx.game.signYes({
+      refreshToken: 'current',
+      by: 'avatar',
+      feature: 'shop',
+      key: 'one',
+      moves: [{ kind: 'release', holdID: 'hold' }],
+    }),
     ctx.game.createAppCode({
       refreshToken: 'current',
       redirectAddress,

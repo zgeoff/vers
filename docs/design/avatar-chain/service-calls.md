@@ -163,7 +163,8 @@ interface PublicKeys {
 **Calls:**
 
 - Every call between services is safe to send again. A repeated write answers as the first did. The
-  ledger's batch key does that for a payment.
+  ledger's batch key does that for a payment. A repeated `createAppCode` gives another code instead,
+  because the file holds only a hash of the first, and the first swap ends both.
 - An adapter sends each call once and never retries. The loop that asked retries, and a player's
   call passes `unknown` back, so that the device sends the same key again.
 - An adapter gives up when it can't connect, and after 2 seconds with no reply from `keys`, 5 from

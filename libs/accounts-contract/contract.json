@@ -2409,9 +2409,13 @@
                 "type": "object",
                 "properties": {
                   "refreshToken": { "type": "string", "minLength": 1, "maxLength": 4096 },
-                  "by": { "type": "string", "minLength": 1 },
-                  "feature": { "type": "string", "minLength": 1 },
-                  "key": { "type": "string", "minLength": 1 },
+                  "by": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
+                  "feature": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  },
+                  "key": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
                   "moves": {
                     "minItems": 1,
                     "maxItems": 100,
