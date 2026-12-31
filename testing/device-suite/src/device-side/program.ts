@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { importRules } from '@vers/desktop/import-rules';
 import { startProgram } from '@vers/desktop/start-program';
@@ -14,6 +14,9 @@ import { startControl } from './start-control';
 // in, and in the faults that a test asks for. A window passes it the folder alone.
 const [folder = '', given] = process.argv.slice(2);
 const origin = given ?? process.env['SUITE_ORIGIN'] ?? '';
+
+// a window reaches the same folder through a link, and is the same device
+const deviceID = realpathSync(folder);
 const signInSchema = z.strictObject({ accountID: z.string(), signInID: z.string() }).nullable();
 
 const session: PlayPorts['session'] = {
@@ -21,9 +24,7 @@ const session: PlayPorts['session'] = {
     const own = readSignIn();
     const probeCurrent = () => readSignIn()?.signInID === own?.signInID;
 
-    return Promise.resolve(
-      own && { accountID: own.accountID, deviceID: folder, isCurrent: probeCurrent },
-    );
+    return Promise.resolve(own && { accountID: own.accountID, deviceID, isCurrent: probeCurrent });
   },
 };
 
