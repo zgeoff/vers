@@ -74,7 +74,13 @@ const leftSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.enum(['later-sign-in-won', 'links-missing']) }),
 ]);
 
-const call = oc.errors({ UNAUTHORIZED: {}, NOT_FOUND: {}, SERVICE_UNAVAILABLE: {} });
+const call = oc.errors({
+  APP_OUTDATED: {},
+  UNAUTHORIZED: {},
+  NOT_FOUND: {},
+  SERVICE_UNAVAILABLE: {},
+});
+
 const nodesSchema = toListSchema(z.array(revealedNodeSchema));
 const avatarsSchema = toListSchema(z.array(listedAvatarSchema));
 

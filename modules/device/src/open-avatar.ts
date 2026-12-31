@@ -1,10 +1,9 @@
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import type { RulesVersion } from '@vers/play/contract';
 import { collectRevealCandidates } from './collect-reveal-candidates';
 import { readMap } from './sign-in/read-map';
 import { readServerAvatar } from './sign-in/read-server-avatar';
 import type { PlayPorts, Run, SavedAvatar } from './types';
-
-export const APP_NUMBER = 1;
 
 export function collectVersions(avatar: SavedAvatar, nowMs: number) {
   const versions = avatar.sent.news?.versions ?? [];

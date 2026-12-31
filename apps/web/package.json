@@ -107,6 +107,7 @@
     "@types/three": "catalog:",
     "@vers/client-test-utils": "workspace:*",
     "@vers/db": "workspace:*",
+    "@vers/game-contract": "workspace:*",
     "@vers/mock-services": "workspace:*",
     "@vers/scripts": "workspace:*",
     "@vers/sim-registry": "workspace:*",

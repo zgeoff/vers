@@ -6,7 +6,9 @@ import { createFaultyStorage } from './create-faulty-storage';
 
 test.each([...collectStoreCases()])('#createPlayStore $name', async (storeCase) => {
   const faulty = createFaultyStorage(createMemoryStorage());
-  const open = () => Promise.resolve(createPlayStore(faulty.storage));
+
+  const open = (playFormat?: number) =>
+    Promise.resolve(createPlayStore(faulty.storage, playFormat));
 
   await storeCase.run({ expect, open, reopen: open, failPut: faulty.failPut });
 });

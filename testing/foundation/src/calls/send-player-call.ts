@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 
 interface Target {
   readonly url: string;
@@ -14,7 +15,11 @@ export async function sendPlayerCall(
 ): Promise<unknown> {
   const response = await fetch(new URL(`/players/${name}`, target.url), {
     method: 'POST',
-    headers: { authorization: `Bearer ${target.token}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${target.token}`,
+      'content-type': 'application/json',
+      'x-vers-app': String(APP_NUMBER),
+    },
     body: JSON.stringify({ json: input }),
     redirect: 'error',
     signal: AbortSignal.timeout(3000),

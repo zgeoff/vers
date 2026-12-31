@@ -1,3 +1,4 @@
+import { PLAY_FORMAT } from '@vers/rules/contract';
 import type { PlayStorage, PlayStore, StoreWriter } from '../types';
 import { createAccountWrites } from './create-account-writes';
 import { createAvatarWrites } from './create-avatar-writes';
@@ -7,11 +8,12 @@ import { createStoreWriter } from './create-store-writer';
 
 export const writerKey = Symbol('writer');
 
-export function createPlayStore(storage: PlayStorage) {
+export function createPlayStore(storage: PlayStorage, playFormat = PLAY_FORMAT) {
   let active: symbol | undefined;
 
   const root: StoreWriter = {
     isBound: false,
+    playFormat,
     claim: () => Promise.resolve('saved'),
     waitForClaim: () => Promise.resolve(),
     isCurrent: () => active === undefined,
@@ -25,6 +27,7 @@ export function createPlayStore(storage: PlayStorage) {
     active = key;
 
     const writer = createStoreWriter(storage, {
+      playFormat,
       accountID,
       isCurrent: () => current?.() !== false && active === key,
     });
@@ -39,6 +42,11 @@ function createPort(storage: PlayStorage, writer: StoreWriter): PlayStore {
   const commit = createCommit(storage, writer);
 
   return {
+    open: async () => {
+      const kind = await writer.claim();
+
+      return { kind };
+    },
     ...createPlayReads(storage, writer),
     ...createAvatarWrites(commit, writer),
     ...createAccountWrites(commit, writer),

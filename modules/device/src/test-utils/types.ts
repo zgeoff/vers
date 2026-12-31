@@ -10,8 +10,8 @@ interface Matchers {
 
 interface PlayStoreHost {
   readonly expect: (actual: unknown) => Matchers & { readonly not: Pick<Matchers, 'toBe'> };
-  readonly open: () => Promise<PlayStore>;
-  readonly reopen: () => Promise<PlayStore>;
+  readonly open: (playFormat?: number) => Promise<PlayStore>;
+  readonly reopen: (playFormat?: number) => Promise<PlayStore>;
   readonly failPut: (index: number) => void;
 }
 

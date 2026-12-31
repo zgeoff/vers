@@ -30,7 +30,7 @@ test('it refuses an app number lower than the recorded one', () => {
   expect(() => {
     checkBaseline(rules, {
       playFormat: PLAY_FORMAT,
-      results: { ...results, lowestAppNumber: 2 },
+      results: { ...results, lowestAppNumber: 99 },
     });
   }).toThrow('app number');
 });

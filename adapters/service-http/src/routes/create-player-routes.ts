@@ -7,7 +7,12 @@ export function createPlayerRoutes(router: AnyRouter): PlayerRoutes {
 
   return {
     handlePlayerCall: async (request, player) => {
-      const result = await handler.handle(request, { prefix: '/players', context: { player } });
+      const app = request.headers.get('x-vers-app');
+
+      const result = await handler.handle(request, {
+        prefix: '/players',
+        context: { player, app },
+      });
 
       return result.matched ? result.response : new Response(null, { status: 404 });
     },

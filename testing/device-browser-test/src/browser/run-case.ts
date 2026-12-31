@@ -13,8 +13,8 @@ export async function runCase(caseName: string, fault: PutFault): Promise<Readon
   const name = `case-${crypto.randomUUID()}`;
   const checks: Array<Check> = [];
 
-  const open = async () => {
-    const opened = await openBrowserPlayStore(name, () => {});
+  const open = async (playFormat?: number) => {
+    const opened = await openBrowserPlayStore(name, () => {}, playFormat);
 
     return opened.store;
   };

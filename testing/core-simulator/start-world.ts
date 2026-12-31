@@ -14,8 +14,10 @@ import type {
   RulesFiles,
 } from '@vers/device';
 import { createObservedPlayStore } from '@vers/device/examples';
+import { createMemoryStorage } from '@vers/device/storage';
 import type { DeliverInput, DeliverReply, PlayerCalls, Proof, Reward } from '@vers/play/contract';
 import { createFakeRulesFiles } from '@vers/rules-file/fake';
+import { PLAY_FORMAT } from '@vers/rules/contract';
 import { createShopCall } from './create-shop-call';
 import { readGameCall } from './src/calls/read-game-call.ts';
 import { createClock } from './src/create-clock';
@@ -170,15 +172,23 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
 
     const commits: Array<{ from: PlayPoint; write: LinksWrite }> = [];
     let remaining: number | undefined;
+    const storage = createMemoryStorage();
 
-    const store = createObservedPlayStore((from, write) => {
-      commits.push({ from, write });
+    const openStore = (playFormat: number) =>
+      createObservedPlayStore(
+        (from, write) => {
+          commits.push({ from, write });
 
-      if (remaining !== undefined && --remaining <= 0) {
-        remaining = undefined;
-        tab?.controller.abort();
-      }
-    });
+          if (remaining !== undefined && --remaining <= 0) {
+            remaining = undefined;
+            tab?.controller.abort();
+          }
+        },
+        storage,
+        playFormat,
+      );
+
+    let store = openStore(PLAY_FORMAT);
 
     const files = new Map<string, string>();
 
@@ -496,6 +506,13 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       killService: services.kill,
       replaceKeyRoot: services.replaceKeyRoot,
       releaseContent: services.releaseContent,
+      async wipeAvatars() {
+        await close();
+
+        await services.wipeAvatars();
+
+        store = openStore(PLAY_FORMAT + 1);
+      },
       reveal: (nodeIDs: ReadonlyArray<string>) =>
         post((client) => client.revealNodes({ avatarID: id, nodeIDs })),
       restarts: services.restarts,
@@ -537,7 +554,9 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       stop,
       flush,
       id,
-      store,
+      get store() {
+        return store;
+      },
       files,
       calls,
       replies,

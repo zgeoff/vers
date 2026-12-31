@@ -1,0 +1,30 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { openFile } from '@vers/sqlite';
+import { openBunEngine } from '@vers/sqlite-bun';
+import { featuresShape } from './index';
+
+function setupTest() {
+  const engine = openBunEngine(':memory:');
+
+  onTestFinished(engine.close);
+  openFile(engine, { ...featuresShape, migrations: featuresShape.migrations.slice(0, 2) });
+
+  return { all: engine.all, wipe: () => openFile(engine, featuresShape) };
+}
+
+test('it empties what each feature keeps about an avatar, and reads the reports from the start', () => {
+  const ctx = setupTest();
+
+  ctx.all("INSERT INTO feature_rows VALUES ('shop', 'sage', 'sale', '{}')", []);
+  ctx.all("INSERT INTO feature_reports VALUES (1, 'play', 'sage', 2, '{}', 10)", []);
+  ctx.all("INSERT INTO feature_numbers VALUES ('play', 'sage', 2)", []);
+  ctx.all("UPDATE feature_cursors SET position = 9 WHERE reader = 'play'", []);
+  ctx.wipe();
+
+  expect({
+    rows: ctx.all('SELECT * FROM feature_rows', []),
+    reports: ctx.all('SELECT * FROM feature_reports', []),
+    numbers: ctx.all('SELECT * FROM feature_numbers', []),
+    cursors: ctx.all('SELECT DISTINCT position FROM feature_cursors', []),
+  }).toStrictEqual({ rows: [], reports: [], numbers: [], cursors: [{ position: 0 }] });
+});

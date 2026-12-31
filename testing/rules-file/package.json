@@ -13,9 +13,13 @@
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/device": "workspace:*",
+    "@vers/feature": "workspace:*",
+    "@vers/game-contract": "workspace:*",
+    "@vers/play": "workspace:*",
     "@vers/replay": "workspace:*",
     "@vers/rules": "workspace:*",
-    "@vers/scripts": "workspace:*"
+    "@vers/scripts": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

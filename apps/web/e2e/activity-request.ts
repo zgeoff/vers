@@ -1,4 +1,5 @@
 import type { GameClient } from '@vers/device';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import { ignoreRejection } from '@zgeoff/std';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -71,7 +72,7 @@ export async function post(path: string, input: unknown) {
   const result = await requestVisit(
     new Request(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-vers-app': '1' },
+      headers: { 'content-type': 'application/json', 'x-vers-app': String(APP_NUMBER) },
       body: JSON.stringify(input),
       redirect: 'error',
     }),

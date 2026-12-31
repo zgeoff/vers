@@ -1,8 +1,9 @@
 import { expect, spyOn, test } from 'bun:test';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import * as rules from '@vers/rules';
 import { buildContent } from '@vers/rules/fixtures';
 import * as memory from './create-memory-play-store';
-import { APP_NUMBER, createDevice, createMemoryPlayStore } from './index';
+import { createDevice, createMemoryPlayStore } from './index';
 import type { PlayPoint, PlayPorts, PlayStore } from './types';
 
 function setupTest() {
@@ -249,10 +250,6 @@ function setupTest() {
   };
 }
 
-test('it exposes the current client build number', () => {
-  expect(APP_NUMBER).toBe(1);
-});
-
 test('it requests an update on an outdated delivery and retains the unsent start', async () => {
   const ctx = setupTest();
 
@@ -375,7 +372,7 @@ test('it prepares the newest compatible version received during delivery', async
             news: {
               ...news,
               versions: [
-                { ...version, number: 9, lowestAppNumber: 2 },
+                { ...version, number: 9, lowestAppNumber: APP_NUMBER + 1 },
                 { ...version, number: 8, contentVersion: 'two' },
                 version,
               ],

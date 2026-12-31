@@ -9,12 +9,12 @@ export function createCommit(storage: PlayStorage, writer: StoreWriter): Commit 
       const claimed = await writer.claim();
 
       if (claimed !== 'saved') {
-        return { kind: claimed };
+        return { kind: claimed === 'newer' ? 'cannot-save' : claimed };
       }
 
       const decided: { kind: Answer } = { kind: 'moved' };
 
-      const step = buildStep(pickScope(copy), (draft, rows) => {
+      const step = buildStep(writer.playFormat, pickScope(copy), (draft, rows) => {
         decided.kind = writer.isNamed(draft.meta) ? decide(draft, rows, copy) : 'moved';
 
         return decided.kind === 'saved';

@@ -186,6 +186,9 @@ interface ReturnOptions {
 }
 
 export interface PlayStore {
+  // readies the store for this writer: play of an older format goes, and a newer one is left alone
+  readonly open: () => Promise<{ readonly kind: Claimed }>;
+
   readonly writePaid: (input: PaidWrite) => Promise<StoreAnswer>;
   readonly writeAbsence: (from: PlayPoint, nowMs: number) => Promise<StoreAnswer>;
   readonly writeReturn: (
@@ -424,6 +427,9 @@ export interface AvatarRow {
 export interface Meta {
   readonly sequence: number;
   readonly writer: number | null;
+
+  // the format that the saved play means something in
+  readonly playFormat: number;
 }
 
 export type PlayRow =
@@ -499,9 +505,13 @@ export interface Mark {
 
 export type Answer = StoreAnswer['kind'];
 
+// a newer app saved play that this one can't read
+export type Claimed = Answer | 'newer';
+
 export interface StoreWriter {
   readonly isBound: boolean;
-  readonly claim: () => Promise<Answer>;
+  readonly playFormat: number;
+  readonly claim: () => Promise<Claimed>;
   readonly waitForClaim: () => Promise<void>;
   readonly isCurrent: () => boolean;
   readonly isNamed: (meta: Meta) => boolean;
@@ -529,6 +539,7 @@ export interface Run {
   // the game refused the session since the last sign-in began
   isSessionOver: boolean;
   readonly askToSignIn: () => void;
+  readonly askToUpdate: () => void;
   readonly stop: () => void;
   wake: () => void;
   notify: () => void;
