@@ -2,7 +2,11 @@
   "name": "@vers/core-simulator",
   "private": true,
   "type": "module",
-  "exports": {},
+  "exports": {
+    "./clock": "./src/create-clock.ts",
+    "./read-game-call": "./src/calls/read-game-call.ts",
+    "./services": "./start-services.ts"
+  },
   "scripts": {
     "guards": "bun guards/run-guards.ts",
     "replay": "bun replay.ts",

@@ -125,6 +125,40 @@ export function collectSavedPlayCases(): ReadonlyArray<PlayStoreCase> {
       },
     },
     {
+      name: 'it reads each revealed node of one avatar with the record saved for it',
+      run: async (host) => {
+        const opened = await host.open();
+        const ctx = await setupTest(opened);
+
+        const near = {
+          kind: 'revealed-node',
+          id: '0_0',
+          seed: '000102030405060708090a0b0c0d0e0f',
+          contentsRoll: 7,
+        } as const;
+
+        const far = { ...near, id: '1_0' };
+
+        await ctx.store.writeBase(ctx.point, {
+          ...ctx.base,
+          records: [{ key: { kind: 'node', id: '0_0' }, value: { starts: 1 } }],
+        });
+
+        await ctx.store.writeFacts('a', [near, far]);
+
+        const nodes = await ctx.store.readNodes('a');
+
+        host.expect(nodes).toStrictEqual([
+          { node: near, record: { starts: 1 } },
+          { node: far, record: undefined },
+        ]);
+
+        const others = await ctx.store.readNodes('b');
+
+        host.expect(others).toStrictEqual([]);
+      },
+    },
+    {
       name: 'it starts a different history with its own plan',
       run: async (host) => {
         const opened = await host.open();

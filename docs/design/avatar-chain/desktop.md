@@ -11,12 +11,14 @@ flowchart LR
   subgraph V["web view"]
     C["game client: screens, map, fight view"]
   end
+  R["window's Rust side"]
   subgraph B["Bun program"]
     D["main thread: device and rules"]
     G["worker: game"]
     F["worker: features"]
   end
-  C <-->|"lines of JSON"| D
+  C <-->|"Tauri channel"| R
+  R <-->|"lines of JSON"| D
   D --> G
   D --> F
   D -->|"signed in"| S["web service"]
@@ -35,9 +37,11 @@ serveDeviceContract(device, createLinePort(standardInput, standardOutput));
 mountGame({ device: connectOverLines(program), features, address });
 ```
 
-- The page starts the Bun program through Tauri's official
-  [shell plugin](https://v2.tauri.app/plugin/shell/), which allows that one program and nothing
-  else. The [single-instance plugin](https://v2.tauri.app/plugin/single-instance/) keeps one window.
+- The window's Rust side starts the Bun program and owns it, so a reload of the page never loses it.
+  The page has two commands: one connects a
+  [Tauri channel](https://v2.tauri.app/develop/calling-frontend/) that carries the program's lines,
+  and one sends a line. A new connection replaces the last one.
+- The [single-instance plugin](https://v2.tauri.app/plugin/single-instance/) keeps one window.
 - [`libs/device-contract`](./device.md#the-interface) crosses as one JSON message for each line. The
   program writes its log to standard error, never among the messages.
 - `adapters/device-desktop` holds the save folder's lock, the rules files on the disk and the
@@ -54,7 +58,7 @@ mountGame({ device: connectOverLines(program), features, address });
 
 **When one half dies:**
 
-- When the Bun program ends, the page starts it again on the same files.
+- When the Bun program ends, the Rust side starts it again on the same files.
 - When the window ends, the program's input closes, and it exits.
 - When the page reloads during a fight, it connects again, and the fight goes on.
 
@@ -84,9 +88,6 @@ browser.
 
 ## Tests
 
-- Before building the rest of the app, test the connection between the window and the Bun program.
-  Start the program from the window, reload the window mid-fight and check that it shows the saved
-  play.
 - Run the device's shared cases against the compiled program, over its input and output, in
   `bun test`. They need no window.
 - Run the browser's journey tests in the app, unchanged.
@@ -113,10 +114,13 @@ browser.
 - In a trial, a compiled Bun program with SQLite in a worker handled 300 saves over lines of JSON
   with a median save time of 3.8 ms. A 2 MB message arrived intact. All 301 rows survived a forced
   kill.
-- **Assumes that frames are smooth through the shell plugin.** Play a recorded fight through it
-  first, and reload the page in the middle. If frames stutter or lines arrive broken, send them
-  through a [Tauri channel](https://v2.tauri.app/develop/calling-frontend/). If a reload loses the
-  program, let the Rust side own it.
+- In a trial on Linux, a window drew a recorded fight at 30 frames a second. The longest gap was 35
+  ms, and no line was lost or broken. After a reload in the middle, the page connected to the same
+  program, and the fight ended when the recording says.
+- **Don't start the program from the page.** In the same trial, a program that the page started
+  through Tauri's shell plugin kept running after a reload, but the page could never read from it
+  again.
+- **Assumes that the channel works the same on Windows and macOS.** Nobody has tried it there.
 
 ## Accepted risks
 

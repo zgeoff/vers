@@ -1,0 +1,172 @@
+import { createDevice } from '../create-device';
+import type { DeviceStatus, PlayPorts } from '../types';
+import { createRunLoop } from './create-run-loop';
+import { createSaveReads, readOwned } from './create-save-reads';
+import { createVisibility } from './create-visibility';
+import { createWatch } from './create-watch';
+import type { Page } from './types';
+
+export interface DeviceHost {
+  // plays until the signal, and goes on after each sign-in
+  readonly run: (signal: AbortSignal) => Promise<void>;
+  readonly openPage: () => Page;
+}
+
+interface Watcher {
+  readonly avatarID: string;
+  readonly page: Page;
+  readonly watch: ReturnType<typeof createWatch>;
+}
+
+// The device with its pages. Each page gets calls of its own, which take and answer plain data.
+export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost {
+  const watchers = new Set<Watcher>();
+  const wakes = new Set<() => void>();
+
+  const wakeAll = () => {
+    for (const wake of wakes) {
+      wake();
+    }
+  };
+
+  const publishStatus = (status: DeviceStatus) => {
+    for (const watcher of watchers) {
+      watcher.watch.publishStatus(status);
+    }
+  };
+
+  const collectWatchers = (avatarID: string) =>
+    [...watchers].filter((watcher) => watcher.avatarID === avatarID);
+
+  const device = createDevice({
+    ...ports,
+    screens: {
+      publishStatus: (status) => {
+        loop.markStarted();
+
+        publishStatus(status);
+      },
+      publishFrame: (avatarID, shown) => {
+        for (const watcher of collectWatchers(avatarID)) {
+          // a browser may freeze a hidden page for hours, with every message still in its queue
+          if (!visibility.isHidden(watcher.page)) {
+            watcher.watch.publishFrame(shown);
+          }
+        }
+      },
+      publishChange: (avatarID) => {
+        for (const watcher of collectWatchers(avatarID)) {
+          watcher.watch.publishChange();
+        }
+      },
+    },
+    wakes: {
+      subscribe: (onWake) => {
+        const unsubscribe = ports.wakes.subscribe(onWake);
+
+        wakes.add(onWake);
+
+        return () => {
+          wakes.delete(onWake);
+
+          unsubscribe();
+        };
+      },
+    },
+  });
+
+  const visibility = createVisibility({ ports, device, wakeAll });
+
+  const loop = createRunLoop({
+    device,
+    session: ports.session,
+    wakeAll,
+    onStop: () => {
+      publishStatus(device.readStatus());
+    },
+  });
+
+  const reads = createSaveReads(ports);
+
+  const openPage = (): Page => {
+    const own = new Set<Watcher>();
+
+    let isOpen = true;
+
+    const page: Page = {
+      calls: {
+        ...reads,
+        watch: async function* watch(input, signal) {
+          if (!isOpen || signal?.aborted) {
+            return;
+          }
+
+          const items = createWatch(device.readStatus());
+          const watcher = { avatarID: input.avatarID, page, watch: items };
+
+          signal?.addEventListener('abort', items.end, { once: true });
+          own.add(watcher);
+          watchers.add(watcher);
+
+          try {
+            yield* items.read();
+          } finally {
+            signal?.removeEventListener('abort', items.end);
+            own.delete(watcher);
+            watchers.delete(watcher);
+          }
+        },
+        setVisible: async (input) => {
+          if (input.visible && isOpen) {
+            visibility.show(page);
+          } else {
+            visibility.hide(page);
+          }
+
+          await visibility.waitForMark();
+        },
+        chooseAvatar: (input) => device.chooseAvatar(input.avatarID),
+        startStage: device.startStage,
+        leaveStage: device.leaveStage,
+        setAfterDefeat: (input) => device.setAfterDefeat(input.afterDefeat),
+        signIn: loop.signIn,
+        signOut: device.signOut,
+        sendAll: device.sendAll,
+        askForNews: device.askForNews,
+        acknowledgeCloses: async (input) => {
+          const avatar = await readOwned(ports, input.avatarID);
+
+          if (!avatar) {
+            return { kind: 'moved' };
+          }
+
+          const point = {
+            avatarID: input.avatarID,
+            historyID: input.historyID,
+            lastLinkID: avatar.play.lastLinkID,
+          };
+
+          return device.acknowledgeCloses(point, input.displayedIDs);
+        },
+        dismissNotice: (input) => device.dismissNotice(input.noticeID),
+      },
+      close: () => {
+        if (!isOpen) {
+          return;
+        }
+
+        isOpen = false;
+
+        for (const watcher of own) {
+          watcher.watch.end();
+        }
+
+        visibility.hide(page);
+      },
+    };
+
+    return page;
+  };
+
+  return { run: loop.run, openPage };
+}

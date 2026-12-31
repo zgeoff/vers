@@ -149,7 +149,10 @@
     "adapters/link-worker": {
       "name": "@vers/link-worker",
       "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
+        "@vers/device-contract": "workspace:*",
         "@zgeoff/std": "catalog:",
         "zod": "catalog:",
       },

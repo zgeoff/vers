@@ -7,6 +7,7 @@ import { sendAvatars } from './delivery/send-avatars';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage, submitTap } from './play-stage';
 import type { BoundTap } from './play-stage';
+import { createFrameFeed } from './play/create-frame-feed';
 import { createSignIn } from './sign-in/create-sign-in';
 import type {
   Device,
@@ -157,6 +158,7 @@ export function createDevice(ports: PlayPorts): Device {
     }
 
     const result = await playStage({
+      frames: run.frames,
       stopped: run.stopped,
       clockSeenMs: account.clockSeenMs,
       deviceID: run.deviceID,
@@ -271,11 +273,24 @@ export function createDevice(ports: PlayPorts): Device {
       : sendAvatars(run, send, retryMs);
   };
 
-  const tap = (action: StartTap | LeaveTap) =>
-    submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()));
+  const tap = (action: StartTap | LeaveTap): Promise<TapAnswer> =>
+    active
+      ? submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()))
+      : Promise.resolve({ kind: 'refused', reason: pickNotRunning() });
+
+  const pickNotRunning = () =>
+    status.doing.kind === 'other-tab-plays' ? status.doing.kind : 'signed-out';
+
+  const showWait = () => {
+    status = { doing: { kind: 'other-tab-plays' }, mustSignIn: false };
+
+    ports.screens.publishStatus(status);
+  };
 
   const runLoop = async (signal: AbortSignal) => {
-    await ports.writer.runAsWriter(signal, async () => {
+    const runAsOwner = async () => {
+      status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+
       const session = await ports.session.readSession();
 
       if (signal.aborted || !session || !session.isCurrent()) {
@@ -292,6 +307,7 @@ export function createDevice(ports: PlayPorts): Device {
 
       const run: Run = {
         ...session,
+        frames: createFrameFeed(ports.screens),
         writer,
         signal,
         stopped: stop.promise,
@@ -462,14 +478,16 @@ export function createDevice(ports: PlayPorts): Device {
 
         status = { doing: { kind: 'signed-out' }, mustSignIn: false };
       }
-    });
+    };
+
+    await ports.writer.runAsWriter(signal, runAsOwner, showWait);
   };
 
   const chooseAvatar: Device['chooseAvatar'] = async (avatarID) => {
     const run = active;
 
     if (!run || !current(run)) {
-      return { kind: 'refused', reason: 'signed-out' };
+      return { kind: 'refused', reason: pickNotRunning() };
     }
 
     const store = run.writer.store;
@@ -555,7 +573,7 @@ export function createDevice(ports: PlayPorts): Device {
     signIn: () =>
       active
         ? signIn.answerSignIn(active)
-        : Promise.resolve({ kind: 'stopped', reason: 'signed-out' }),
+        : Promise.resolve({ kind: 'stopped', reason: pickNotRunning() }),
     signOut: (input) => signIn.signOut(active, input),
     chooseAvatar,
     startStage: tap,
@@ -591,9 +609,8 @@ export function createDevice(ports: PlayPorts): Device {
         });
       });
     },
-    dismissNotice: async (id) => {
-      await active?.writer.store.removeNotice(id);
-    },
+    dismissNotice: (id) =>
+      active?.writer.store.removeNotice(id) ?? Promise.resolve({ kind: 'moved' }),
     askForNews: async () => {
       if (active) {
         await sendDue(active);

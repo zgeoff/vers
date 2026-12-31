@@ -31,7 +31,9 @@ const listedAvatarSchema = z.strictObject({
   avatarID,
   name: id,
   way: z.enum(['self-found', 'trade']),
-  level: z.int().positive(),
+
+  // null until the device has a rules file that can read the avatar
+  level: z.int().positive().nullable(),
 });
 
 const nodeSchema = z.strictObject({

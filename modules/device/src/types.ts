@@ -19,6 +19,7 @@ import type {
   Rules,
 } from '@vers/rules';
 import type { createDeviceWriter } from './create-device-writer';
+import type { FrameFeed } from './play/create-frame-feed';
 
 type StageSnapshot = ReturnType<ReturnType<Rules['createStage']>['readSnapshot']>;
 
@@ -84,7 +85,12 @@ export type GameAnswer<Value> =
   | { readonly kind: 'session-expired' };
 
 interface WriterLock {
-  readonly runAsWriter: (signal: AbortSignal, run: () => Promise<void>) => Promise<void>;
+  // onWait runs once, when another holder has the lock, so this one has to wait
+  readonly runAsWriter: (
+    signal: AbortSignal,
+    run: () => Promise<void>,
+    onWait: () => void,
+  ) => Promise<void>;
 }
 
 interface SessionSource {
@@ -99,10 +105,24 @@ interface WakeSource {
   readonly subscribe: (onWake: () => void) => () => void;
 }
 
-interface ScreenFeed {
+export interface ScreenFeed {
   readonly publishChange: (avatarID: string) => void;
-  readonly publishFrame: (avatarID: string, frame: StageSnapshot) => void;
+  readonly publishFrame: (avatarID: string, shown: ShownStage) => void;
   readonly publishStatus: (status: DeviceStatus) => void;
+}
+
+export interface ShownStage {
+  readonly stageID: string;
+  readonly frame: StageSnapshot;
+
+  // each hit since the last frame of this stage, up to a second old
+  readonly hits: ReadonlyArray<ShownHit>;
+}
+
+interface ShownHit {
+  readonly by: string;
+  readonly to: string;
+  readonly lostMilli: number;
 }
 
 interface FaultReporter {
@@ -161,7 +181,7 @@ export interface Device {
   readonly startStage: (tap: StartTap) => Promise<TapAnswer>;
   readonly leaveStage: (tap: LeaveTap) => Promise<TapAnswer>;
   readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<void>;
-  readonly dismissNotice: (noticeID: string) => Promise<void>;
+  readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
   readonly askForNews: () => Promise<void>;
   readonly sendAll: () => Promise<{ readonly kind: 'sent' | 'no-answer' }>;
   readonly readStatus: () => DeviceStatus;
@@ -206,6 +226,7 @@ export interface PlayStore {
   readonly readRecords: (avatarID: string, keys: ReadonlyArray<RecordKey>) => Promise<RecordReader>;
   readonly readFacts: (avatarID: string, keys: ReadonlyArray<FactKey>) => Promise<FactReader>;
   readonly readContent: (contentVersion: string) => Promise<ContentDocument | undefined>;
+  readonly readNodes: (avatarID: string) => Promise<ReadonlyArray<SavedNode>>;
 
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
@@ -251,6 +272,12 @@ export interface PlayStore {
   ) => Promise<StoreAnswer>;
   readonly removeSent: (beforeMs: number) => Promise<StoreAnswer>;
   readonly removeNotice: (noticeID: string) => Promise<StoreAnswer>;
+}
+
+// a node that the avatar has revealed, with what its history says of it, if anything
+export interface SavedNode {
+  readonly node: RevealedNode;
+  readonly record: Json | undefined;
 }
 
 export interface StoreAnswer {
@@ -527,6 +554,7 @@ export type Commit = <Input>(
 export interface Run {
   network: Promise<void>;
   catchUpFrom: number | null;
+  readonly frames: FrameFeed;
   readonly writer: ReturnType<typeof createDeviceWriter>;
   readonly accountID: string;
   readonly deviceID: string;

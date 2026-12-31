@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./fake": "./src/create-fake-rules-files.ts"
+    "./fake": "./src/create-fake-rules-files.ts",
+    "./read-rules": "./src/read-rules.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

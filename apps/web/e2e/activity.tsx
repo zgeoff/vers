@@ -138,10 +138,10 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
     },
   },
   screens: {
-    publishFrame: (_, snapshot) =>
+    publishFrame: (_, shown) =>
       draw?.({
-        ...snapshot,
-        life: (snapshot.fighters[0]?.lifeMilli ?? 0) / 1000,
+        ...shown.frame,
+        life: (shown.frame.fighters[0]?.lifeMilli ?? 0) / 1000,
         end: 'running',
         cause: null,
       }),

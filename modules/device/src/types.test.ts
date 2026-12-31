@@ -1,8 +1,15 @@
 import { expectTypeOf, test } from 'bun:test';
-import type { ShownAvatar, ShownFrame, ShownStatus } from '@vers/device-contract';
+import type {
+  DeviceOutputs,
+  ShownAvatar,
+  ShownFrame,
+  ShownItem,
+  ShownStatus,
+} from '@vers/device-contract';
+import type { PageCalls, WatchedItem } from './screens/types';
 import type { DeviceStatus, PlayPorts, SavedAvatar } from './types';
 
-type Frame = Parameters<PlayPorts['screens']['publishFrame']>[1];
+type Published = Parameters<PlayPorts['screens']['publishFrame']>[1];
 
 test('it publishes a status that the contract carries', () => {
   expectTypeOf<DeviceStatus>().toExtend<ShownStatus>();
@@ -10,8 +17,14 @@ test('it publishes a status that the contract carries', () => {
 });
 
 test('it publishes a frame that the contract carries', () => {
-  expectTypeOf<Frame>().toExtend<ShownFrame>();
-  expectTypeOf<ShownFrame>().toExtend<Frame>();
+  expectTypeOf<Published['frame']>().toExtend<ShownFrame>();
+  expectTypeOf<ShownFrame>().toExtend<Published['frame']>();
+});
+
+test('it answers each call of the contract, and shows what a watch carries', () => {
+  expectTypeOf<keyof PageCalls>().toEqualTypeOf<keyof DeviceOutputs>();
+  expectTypeOf<WatchedItem>().toExtend<ShownItem>();
+  expectTypeOf<ShownItem>().toExtend<WatchedItem>();
 });
 
 test('it saves the fields of an avatar that the contract carries', () => {

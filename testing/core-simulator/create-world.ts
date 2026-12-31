@@ -122,7 +122,10 @@ export async function createWorld(options: Options) {
         laptop: {
           isSignedIn: true,
           status: world.status(),
-          fight: current && frame ? { stageID: current.id, atMs: frame.atMs } : null,
+          fight:
+            current && frame?.stageID === current.id
+              ? { stageID: current.id, atMs: frame.frame.atMs }
+              : null,
           xp:
             local.play.core === null
               ? null
