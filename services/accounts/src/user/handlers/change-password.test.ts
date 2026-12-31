@@ -115,6 +115,72 @@ test('it signs out a device whose sign-in was still being written when the chang
   expect(sessions.map((session) => session.id)).toStrictEqual(['this-device']);
 });
 
+test('it keeps the old password in place until the other devices are signed out', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
+
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+  await seedSession(ctx, { id: 'signed-in', userId: viewer.user.id, verified: true });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await using holder = await startHeldTransaction(ctx.db);
+
+  await holder.trx
+    .selectFrom('sessions')
+    .select('id')
+    .where('id', '=', 'signed-in')
+    .forUpdate()
+    .execute();
+
+  const change = client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
+
+  await waitForLockWaiter(ctx.db);
+
+  const row = await ctx.db
+    .selectFrom('users')
+    .select('passwordHash')
+    .where('id', '=', viewer.user.id)
+    .executeTakeFirstOrThrow();
+
+  await holder.trx.commit().execute();
+
+  await change;
+
+  expect(row.passwordHash).toBe(viewer.user.passwordHash);
+});
+
+test('it cancels a reset link that was sent before the change', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
+
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  const link = await client.createPasswordResetToken({ id: viewer.user.id });
+
+  await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
+
+  await expect(
+    client.resetPassword({
+      id: viewer.user.id,
+      password: 'from-the-old-link',
+      resetToken: link.resetToken,
+    }),
+  ).rejects.toMatchObject({ code: 'INVALID_RESET_TOKEN' });
+});
+
 test('it changes nothing for a device that a takeover signed out after its call began', async () => {
   await using ctx = await setupTest();
 

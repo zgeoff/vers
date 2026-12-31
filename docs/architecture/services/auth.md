@@ -131,7 +131,7 @@ version it checked against. The edge signs the player in to that account without
 up again. The service refuses to create a session or change the password with an older version, so
 nothing that began with the old password takes effect after a reset or a change. The service stores
 a reset token as its hash, the token reaches the user only through the URL in the reset email, and
-the reset matches it in constant time.
+the reset matches it in constant time. A reset or a change clears the stored token.
 
 ## Service-to-service tokens
 

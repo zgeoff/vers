@@ -220,7 +220,7 @@ signer.endSession(ada.sessionID); // readSession now answers ended
   version from the password check. Sign in only to the account the check returned.
 - In the transaction that writes the new password, a reset deletes every session of the account. A
   change deletes every session but the one that made it. When that session is already gone, refuse
-  the change.
+  the change. Both cancel a reset link that was sent earlier.
 - `createSession` reads the version in its own transaction and refuses an old one. A sign-in that
   checked the old password just before a reset or a change can therefore never outlive it.
 - Upgrading an old bcrypt hash writes only over the hash that it checked.

@@ -31,7 +31,12 @@ export async function changePassword(
   const row = await db.transaction().execute(async (trx) => {
     const updated = await trx
       .updateTable('users')
-      .set((eb) => ({ passwordHash, passwordVersion: eb('passwordVersion', '+', 1) }))
+      .set((eb) => ({
+        passwordHash,
+        passwordResetToken: null,
+        passwordResetTokenExpiresAt: null,
+        passwordVersion: eb('passwordVersion', '+', 1),
+      }))
       .where('id', '=', actingUserID)
       .where('passwordVersion', '=', opts.input.passwordVersion)
       .returning('id as updatedId')
