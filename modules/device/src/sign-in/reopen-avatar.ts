@@ -33,7 +33,8 @@ export async function reopenAvatar(ports: PlayPorts, run: Run, avatarID: string)
     const account = await store.readAccount(run.accountID);
     const avatars = await store.readAvatars(run.accountID);
 
-    const isLast = account !== undefined && avatars.length === 1;
+    // a deletion leaves the player signed in here, and a takeover doesn't
+    const isLast = account !== undefined && avatars.length === 1 && reason !== 'avatar-deleted';
 
     const removed = isLast
       ? await store.removeAccount(account, [notice])

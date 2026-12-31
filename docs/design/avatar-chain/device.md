@@ -342,6 +342,8 @@ Three things can still differ, and each is settled:
   play has come, how much is left and what the avatar earned since `fromMs`. Every other screen
   works.
 - Online, a catch-up covers 24 hours at most. Completely offline it has no limit, and may be months.
+- When the account's time runs out, `doing` is `stopped` with `no-time-left`. The next delivery that
+  makes room ends that stop, and the repeat goes on by itself.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
   opening resumes the stage and catches up. Finished fights are already saved.
 - A tap takes its turn between two slices of play. Another fight starts at the time that play has

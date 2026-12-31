@@ -18,6 +18,7 @@ timeout-minutes: 15
 slow-tests:
   e2e: always
   offline: always
+  desktop: always
   simulator: always
   workshop-page: always
   images: always

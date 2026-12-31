@@ -34,7 +34,7 @@ export interface Migration {
 }
 
 export interface FileShape {
-  readonly name: 'accounts.db' | 'features.db' | 'game.db' | 'save.db';
+  readonly name: 'accounts.db' | 'features.db' | 'game.db' | 'play.db' | 'save.db';
   readonly applicationID: number;
   readonly migrations: ReadonlyArray<Migration>;
   readonly onRestore: ((all: Engine['all'], copiedAtMs: number, lostMs: number) => void) | null;

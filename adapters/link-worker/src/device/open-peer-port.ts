@@ -1,9 +1,5 @@
 import { createBackgroundWork } from '@zgeoff/std';
-import type { LinkPort } from './types';
-
-interface Locks {
-  readonly request: (name: string, run: () => Promise<void>) => Promise<unknown>;
-}
+import type { LinkPort, Locks } from './types';
 
 interface PeerMessage {
   readonly kind: 'peer';
@@ -17,6 +13,9 @@ export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
 
   const closed = Promise.withResolvers<void>();
   let isOpen = true;
+
+  // a page calls while its worker is still starting, and nothing there listens yet
+  let early: Array<unknown> | null = [];
 
   const close = () => {
     if (isOpen) {
@@ -41,7 +40,11 @@ export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
 
   port.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (!isPeerMessage(event.data)) {
-      events.dispatchEvent(new MessageEvent('message', { data: event.data }));
+      if (early) {
+        early.push(event.data);
+      } else {
+        events.dispatchEvent(new MessageEvent('message', { data: event.data }));
+      }
 
       return;
     }
@@ -64,8 +67,22 @@ export function openPeerPort(port: MessagePort, locks: Locks): LinkPort {
   background.run('hold a lock', () => locks.request(lock, holdLock));
   port.start();
 
+  const addEventListener = (...listening: Parameters<EventTarget['addEventListener']>) => {
+    events.addEventListener(...listening);
+
+    if (listening[0] === 'message') {
+      const waiting = early ?? [];
+
+      early = null;
+
+      for (const data of waiting) {
+        events.dispatchEvent(new MessageEvent('message', { data }));
+      }
+    }
+  };
+
   return {
-    addEventListener: events.addEventListener.bind(events),
+    addEventListener,
     postMessage: (message: unknown) => {
       port.postMessage(message);
     },

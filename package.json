@@ -183,6 +183,7 @@
   "scripts": {
     "clean": "./scripts/clean.sh",
     "build": "turbo run build",
+    "build:desktop": "bun scripts/src/bin/build-desktop.ts",
     "audit": "bun audit --ignore=GHSA-42h4-gpjh-8xhf --ignore=GHSA-5pwf-qwq7-cwxj --ignore=GHSA-67qx-9g9r-35qr --ignore=GHSA-f3vc-4w2g-4762 --ignore=GHSA-hmmp-q352-cg4j --ignore=GHSA-pvqx-4ghw-x6gp --ignore=GHSA-qx47-vpjg-465w",
     "sqlite:rows": "bun testing/foundation/src/bin/sqlite-rows.ts",
     "rules:record": "bun testing/rules-file/src/run-matrix.ts --record && oxfmt modules/rules/chains/results.json",

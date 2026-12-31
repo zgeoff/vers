@@ -5,12 +5,18 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "test": "bun test --randomize"
+  },
   "dependencies": {
     "@vers/device": "workspace:*",
     "@zgeoff/std": "catalog:",
     "idb": "catalog:"
   },
   "devDependencies": {
+    "@types/bun": "catalog:",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "fake-indexeddb": "catalog:",
     "typescript": "catalog:"
   }
 }

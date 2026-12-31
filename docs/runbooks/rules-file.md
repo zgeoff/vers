@@ -31,11 +31,12 @@ the inputs, refusals, fingerprints and final states together.
 ## Load a version from disk
 
 Put the verified module at `<directory>/<hash>.js`. In a test or simulator, pass the directory and
-the host's ES module importer to `createDiskRulesFiles`. Call `prepare(version)` before
-`load(version.number)`. The disk adapter keeps each prepared version's hash in `<number>.sha256`
-across restarts and checks the module bytes again on load. For missing or damaged files, the adapter
-returns `not-available` on preparation and `not-here` on load. A second hash cannot replace a
-prepared version.
+the host's ES module importer to `createDiskRulesFiles` in `adapters/device-desktop`, with a third
+function that downloads a file that isn't there yet, or answers `null`. Call `prepare(version)`
+before `load(version.number)`. The disk adapter keeps each prepared version's hash in
+`<number>.sha256` across restarts and checks the module bytes again on load. For missing or damaged
+files, the adapter returns `not-available` on preparation and `not-here` on load. A second hash
+cannot replace a prepared version.
 
 If `<number>.sha256` is damaged, preparation fails. Stop the simulator and restore the verified
 version's original hash to `<number>.sha256`. Write exactly 64 lowercase hex characters with no

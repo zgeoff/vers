@@ -28,13 +28,15 @@ flowchart LR
 
 ```ts
 // apps/desktop, the Bun program's start file
-const folder = await openSaveFolder(settings.saveFolder); // adapters/device-desktop: locks it, or says who has it
-const ports = createDesktopPorts({ folder, keychain, clock: systemClock });
-const device = createDevice({ ...ports, game: choice.kind === 'local' ? local.game : deviceHTTP });
-serveDeviceContract(device, createLinePort(standardInput, standardOutput));
+const host = createDeviceHost({
+  ...ports,
+  game: choice.kind === 'local' ? local.game : deviceHTTP,
+});
+const pages = acceptProgramPages(writeLine, (port) => serveDevice(port, host.openPage()));
 
 // apps/desktop, the page: the same mountGame as the browser's
-mountGame({ device: connectOverLines(program), features, address });
+const device = connectDevice(() => openWindowPort({ connect, send })); // the window's two commands
+mountGame({ device, features, address });
 ```
 
 - The window's Rust side starts the Bun program and owns it, so a reload of the page never loses it.
@@ -44,6 +46,7 @@ mountGame({ device: connectOverLines(program), features, address });
 - The [single-instance plugin](https://v2.tauri.app/plugin/single-instance/) keeps one window.
 - [`libs/device-contract`](./device.md#the-interface) crosses as one JSON message for each line. The
   program writes its log to standard error, never among the messages.
+- A page sends a hello first, and reads nothing until the program has repeated it.
 - `adapters/device-desktop` holds the save folder's lock, the rules files on the disk and the
   session in the system's keychain.
 

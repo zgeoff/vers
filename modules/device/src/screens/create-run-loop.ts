@@ -109,6 +109,7 @@ export function createRunLoop(parts: RunLoopParts) {
     markStarted: () => {
       started.resolve();
     },
+    waitForStart: () => started.promise,
   };
 }
 

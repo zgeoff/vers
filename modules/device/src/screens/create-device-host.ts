@@ -1,4 +1,5 @@
 import { createDevice } from '../create-device';
+import { createLoadedRules } from '../play/create-loaded-rules';
 import type { DeviceStatus, PlayPorts } from '../types';
 import { createRunLoop } from './create-run-loop';
 import { createSaveReads } from './create-save-reads';
@@ -20,7 +21,9 @@ interface Watcher {
 }
 
 // The device with its pages. Each page gets calls of its own, which take and answer plain data.
-export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost {
+export function createDeviceHost(given: Omit<PlayPorts, 'screens'>): DeviceHost {
+  const ports = { ...given, rulesFiles: createLoadedRules(given.rulesFiles) };
+
   const watchers = new Set<Watcher>();
   const wakes = new Set<() => void>();
 
@@ -31,10 +34,12 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
   };
 
   let isWriting = false;
+  let hasStatus = false;
 
   const publishStatus = (status: DeviceStatus) => {
     const wasWriting = isWriting;
 
+    hasStatus = true;
     isWriting = !['other-tab-plays', 'signed-out', 'stopped'].includes(status.doing.kind);
 
     if (isWriting && !wasWriting) {
@@ -100,6 +105,15 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
 
   const reads = createSaveReads(ports);
 
+  // a page may call before the device has opened its save, and the answer then waits for that
+  const callAfterStart =
+    <Args extends ReadonlyArray<unknown>, Answer>(call: (...args: Args) => Promise<Answer>) =>
+    async (...args: Args) => {
+      await loop.waitForStart();
+
+      return call(...args);
+    };
+
   const openPage = (): Page => {
     const own = new Set<Watcher>();
 
@@ -113,7 +127,9 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
             return;
           }
 
-          const items = createWatch(device.readStatus());
+          // a device that is still starting can't say yet whether anyone is signed in
+          const status = hasStatus ? device.readStatus() : null;
+          const items = createWatch(status);
           const watcher = { avatarID: input.avatarID, page, watch: items };
 
           signal?.addEventListener('abort', items.end, { once: true });
@@ -137,15 +153,15 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
 
           await visibility.waitForMark();
         },
-        chooseAvatar: (input) => device.chooseAvatar(input.avatarID),
-        startStage: device.startStage,
-        leaveStage: device.leaveStage,
-        setAfterDefeat: (input) => device.setAfterDefeat(input.afterDefeat),
+        chooseAvatar: callAfterStart((input) => device.chooseAvatar(input.avatarID)),
+        startStage: callAfterStart(device.startStage),
+        leaveStage: callAfterStart(device.leaveStage),
+        setAfterDefeat: callAfterStart((input) => device.setAfterDefeat(input.afterDefeat)),
         signIn: loop.signIn,
-        signOut: device.signOut,
-        sendAll: device.sendAll,
-        askForNews: device.askForNews,
-        acknowledgeCloses: async (input) => {
+        signOut: callAfterStart(device.signOut),
+        sendAll: callAfterStart(device.sendAll),
+        askForNews: callAfterStart(device.askForNews),
+        acknowledgeCloses: callAfterStart(async (input) => {
           const avatar = await readOwned(ports, input.avatarID);
 
           if (!avatar) {
@@ -159,8 +175,8 @@ export function createDeviceHost(ports: Omit<PlayPorts, 'screens'>): DeviceHost 
           };
 
           return device.acknowledgeCloses(point, input.displayedIDs);
-        },
-        dismissNotice: (input) => device.dismissNotice(input.noticeID),
+        }),
+        dismissNotice: callAfterStart((input) => device.dismissNotice(input.noticeID)),
       },
       close: () => {
         if (!isOpen) {
