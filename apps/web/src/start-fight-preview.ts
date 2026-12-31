@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { checkRules } from './fight/check-rules';
 import { runFight } from './fight/run-fight';
-import type { ReleasedRules } from './fight/types';
+import type { FightStage } from './fight/types';
 
 declare const RULES_HASH: string;
 declare const INPUT_HASH: string;
@@ -37,7 +37,11 @@ const stageInput = z.strictObject({
   seed: z.string(),
 });
 
-function hasStageFactory(value: unknown): value is Pick<ReleasedRules, 'createStage'> {
+interface StageFactory {
+  readonly createStage: (input: z.output<typeof stageInput>) => FightStage;
+}
+
+function hasStageFactory(value: unknown): value is StageFactory {
   return (
     typeof value === 'object' &&
     value !== null &&

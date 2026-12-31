@@ -1,6 +1,6 @@
 import { redirect } from '@tanstack/react-router';
 import { accountsClient } from '../rpc/clients/accounts-client';
-import { toSafeRedirectPath } from './to-safe-redirect-path';
+import { buildReturnRedirect } from './build-return-redirect';
 import { updateAuthSession } from './update-auth-session';
 import { updateVerifySession } from './update-verify-session';
 import { VERIFY_SESSION_KEYS } from './verify-session-keys';
@@ -42,5 +42,5 @@ export async function runSessionSignIn(opts: Readonly<RunSessionSignInOptions>):
     { expiresAt: opts.session.expiresAt },
   );
 
-  throw redirect({ href: toSafeRedirectPath(opts.redirectTo, '/respite') });
+  throw buildReturnRedirect(opts.redirectTo, '/respite');
 }

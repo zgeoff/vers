@@ -9,7 +9,8 @@ test('it gives an event captured from a non-Error value no synthetic stack', asy
   const recorded: Array<Event> = [];
 
   updateEnv('VITE_SENTRY_DSN', 'https://testpublickey@o0.ingest.sentry.io/1');
-  startSentryReact({ disableDefaultIntegrations: true });
+
+  const recordFault = startSentryReact({ disableDefaultIntegrations: true });
 
   onTestFinished(async () => {
     await Sentry.close();
@@ -23,7 +24,7 @@ test('it gives an event captured from a non-Error value no synthetic stack', asy
       return null;
     });
 
-    Sentry.captureException('the avatar list is unreachable');
+    recordFault('the avatar list is unreachable');
   });
 
   await waitFor(() => {

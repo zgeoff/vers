@@ -22,26 +22,40 @@ flowchart LR
 ### Starting
 
 ```ts
-// apps/web, in the page's main.tsx: the only place that picks the parts
-const choice = await readChoice(); // the avatar that was chosen last, or null
-const parts = choice?.kind === 'local' ? await startLocalParts(choice) : startAccountParts(choice);
-mountGame({ device: parts.device, features: parts.features, address });
+// apps/web, in src/start-play.ts: the only place that picks the parts
+mountGame(container, {
+  device: connectDevice(openPort),
+  address: createPageAddress('/play', globalThis),
+  choice: createAvatarChoice(localStorage),
+  openSignIn,
+  openAccount,
+  recordFault,
+});
 
 // modules/game-client
-declare function mountGame(parts: {
-  readonly device: DeviceClient; // the device's contract, over the worker's port
-  readonly features: ReadonlyArray<FeatureScreen>; // what this avatar can use
-  readonly address: {
-    // the app owns it. The client asks it to go somewhere
-    readonly read: () => string;
-    readonly open: (path: string) => void;
-    readonly subscribe: (onChange: () => void) => () => void;
+declare function mountGame(container: Element, parts: GameParts): () => void;
+
+interface GameParts {
+  readonly device: DeviceLink; // the device's contract, over the worker's port
+  readonly address: GameAddressSource; // the app owns it. The client asks it to go somewhere
+  readonly choice: {
+    // the avatar that was chosen last, kept on this device
+    readonly read: () => string | null;
+    readonly write: (avatarID: string | null) => void;
   };
-}): void;
+  readonly openSignIn: () => void;
+  readonly openAccount: () => void;
+  readonly recordFault: (cause: unknown) => void;
+}
 ```
 
+Before it mounts the game, the page asks which account the site has signed in, and saves a new one
+as the device's session. With no answer, the game opens as the account that is saved here. When
+nobody is signed in to the site, the game asks for a sign-in, and the play stays saved for its
+account.
+
 Choosing an avatar of the other kind saves the choice and reloads the page, so the parts are picked
-once. Nothing past `main.tsx` asks how the avatar plays.
+once. Nothing past `start-play.ts` asks how the avatar plays.
 
 ### The avatar list
 
@@ -61,8 +75,8 @@ avatar.
 
 ## One static page
 
-- A second Vite config in `apps/web` builds the page from a plain HTML file, without TanStack Start.
-  TanStack Router runs in the browser alone, inside `apps/web`.
+- A second Vite config in `apps/web` builds the page from a plain HTML file, without TanStack Start
+  or its router. `modules/game-client` picks the screen for each path.
 - The page has no inline script, and its policy is `script-src 'self'`. Never loosen it.
 - A worker takes its policy from its own response. The device's worker may also run WebAssembly, and
   load from `blob:` a rules file whose hash it has checked.

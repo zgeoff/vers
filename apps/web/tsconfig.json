@@ -11,6 +11,7 @@
     "test-setup.ts",
     "panda.config.ts",
     "vite.config.ts",
+    "play.vite.config.ts",
     "bench/**/*.ts",
     "e2e/**/*.ts",
     "src/**/*.ts",

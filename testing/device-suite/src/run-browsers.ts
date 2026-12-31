@@ -1,9 +1,12 @@
-// Runs the suite in each browser, with one worker for all pages and with one for each page. The
-// browsers run side by side, and the two kinds of one browser in turn.
+// Runs the suite in each browser, with one worker for all pages and with one for each page, and then
+// the game's own page. The browsers run side by side, and the runs of one browser in turn.
 const LIMIT_MS = 30_000;
 
-async function runHost(host: string) {
-  const child = Bun.spawn(['bun', 'test', '--timeout', String(LIMIT_MS), './e2e'], {
+// a page draws its map in software on a host with no graphics card
+const PAGE_LIMIT_MS = 60_000;
+
+async function runHost(host: string, files: ReadonlyArray<string>, limitMs: number) {
+  const child = Bun.spawn(['bun', 'test', '--timeout', String(limitMs), ...files], {
     env: { ...process.env, DEVICE_HOST: host },
     stdout: 'ignore',
     stderr: 'pipe',
@@ -16,11 +19,16 @@ async function runHost(host: string) {
   return exitCode === 0 ? [] : [host];
 }
 
-async function runBrowser(name: string) {
-  const shared = await runHost(`${name}-shared`);
-  const tab = await runHost(`${name}-tab`);
+const PAGE_FILE = './e2e/journey-page.test.ts';
+const files = [...new Bun.Glob('./e2e/*.test.ts').scanSync()];
+const deviceFiles = files.filter((file) => file !== PAGE_FILE);
 
-  return [...shared, ...tab];
+async function runBrowser(name: string) {
+  const shared = await runHost(`${name}-shared`, deviceFiles, LIMIT_MS);
+  const tab = await runHost(`${name}-tab`, deviceFiles, LIMIT_MS);
+  const page = await runHost(name, [PAGE_FILE], PAGE_LIMIT_MS);
+
+  return [...shared, ...tab, ...page];
 }
 
 const names = process.argv.length > 2 ? process.argv.slice(2) : ['chromium', 'firefox', 'webkit'];

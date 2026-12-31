@@ -1,6 +1,6 @@
-import type { FightFrame, ReleasedRules } from './types';
+import type { FightFrame, FightStage } from './types';
 
-export function runFight(stage: ReturnType<ReleasedRules['createStage']>) {
+export function runFight(stage: FightStage) {
   const start = performance.now();
   let nextMs = 0;
   let previous: FightFrame | undefined;

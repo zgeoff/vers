@@ -1,18 +1,18 @@
-import type { LoadedRules } from '@vers/device';
+import type { ShownFrame } from '@vers/device-contract';
 
-export type ReleasedRules = Extract<LoadedRules, { kind: 'loaded' }>['rules'];
+type FightSnapshot = Pick<ShownFrame, 'atMs' | 'encounter' | 'fighters'>;
 
-type Stage = ReturnType<ReleasedRules['createStage']>;
+interface FightOutcome {
+  readonly end: string;
+  readonly cause: string | null;
+}
 
-type StageOutcome = ReturnType<Stage['readOutcome']>;
-
-type StageSnapshot = ReturnType<Stage['readSnapshot']>;
-
-export interface FightFrame {
-  readonly atMs: number;
-  readonly encounter: StageSnapshot['encounter'];
+export interface FightFrame extends Readonly<FightSnapshot>, FightOutcome {
   readonly life: number;
-  readonly fighters: StageSnapshot['fighters'];
-  readonly end: StageOutcome['end'];
-  readonly cause: StageOutcome['cause'];
+}
+
+export interface FightStage {
+  readonly advance: (untilMs: number) => void;
+  readonly readSnapshot: () => FightSnapshot;
+  readonly readOutcome: () => FightOutcome;
 }
