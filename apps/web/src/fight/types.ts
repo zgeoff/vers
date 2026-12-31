@@ -10,8 +10,7 @@ type StageSnapshot = ReturnType<Stage['readSnapshot']>;
 
 export interface FightFrame {
   readonly atMs: number;
-  readonly wave: number;
-  readonly waves: number;
+  readonly encounter: StageSnapshot['encounter'];
   readonly life: number;
   readonly fighters: StageSnapshot['fighters'];
   readonly end: StageOutcome['end'];

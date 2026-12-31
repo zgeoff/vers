@@ -9,13 +9,11 @@ export function pickStagePay(
   xp: number,
   outcome: StageOutcome,
 ) {
-  const tally = outcome.end === 'running' ? outcome.atLastWave : outcome.total;
-
   return {
     xp: pickStageXP(xp, getNodeDifficulty(stage.place.nodeID), outcome),
     chargedMs: outcome.atMs,
-    drops: tally.drops,
+    drops: outcome.total.drops,
     marks: stage.marks,
-    figures: tally.figures,
+    figures: outcome.total.figures,
   };
 }

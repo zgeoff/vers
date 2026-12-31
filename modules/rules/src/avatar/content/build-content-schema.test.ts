@@ -20,6 +20,18 @@ function setupTest() {
   return [
     { activities: [...activities, ...activities] },
     { activities: [{ ...activities[0], maximumMs: 7_200_001 }] },
+    { activities: [{ ...activities[0], encounter: { kind: 'other' } }] },
+    ...[
+      { everyMs: 0, lastsMs: 1000 },
+      { everyMs: 1000, lastsMs: 1_800_001 },
+      { everyMs: 1000, lastsMs: 1_000_000 },
+      { everyMs: 1000, lastsMs: 300_000 },
+
+      // the wolves alone fit in an entry, but not beside the rest of what it holds
+      { everyMs: 1000, lastsMs: 190_000 },
+    ].map((policy) => ({
+      activities: [{ ...activities[0], encounter: { kind: 'arrivals', ...policy } }],
+    })),
     { encounter: { ...encounter, pools: [] } },
     {
       encounter: {

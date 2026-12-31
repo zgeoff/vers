@@ -45,13 +45,13 @@ test('#buildFightSeed names the first start and stage from zero', () => {
 test('#buildFightRoll starts the first enemy’s bleeding sequence', () => {
   expect(
     buildFightRoll('6a4f12f57f350326fb569913988c2cfe', {
-      sourceID: 'wave-0-enemy-0',
+      sourceID: 'group-0-enemy-0',
       skillID: 'weapon',
       effectID: 'bleeding',
       targetID: 'avatar-0',
       rollName: 'open',
     }),
-  ).toBe('b3a22c56a17a3fbf624300da12d996d4');
+  ).toBe('9999348599abc9b2ef958abe0d5e8597');
 });
 
 test.each([
@@ -70,7 +70,7 @@ test.each([
 
 test('#buildFightRoll starts the recorded sequence through the public RNG', () => {
   const state = buildFightRoll('6a4f12f57f350326fb569913988c2cfe', {
-    sourceID: 'wave-0-enemy-0',
+    sourceID: 'group-0-enemy-0',
     skillID: 'weapon',
     effectID: 'bleeding',
     targetID: 'avatar-0',
@@ -81,8 +81,8 @@ test('#buildFightRoll starts the recorded sequence through the public RNG', () =
   const draws = Array.from({ length: 3 }, () => rng.getInt(0, 999_999));
 
   expect({ draws, state: rng.getState() }).toStrictEqual({
-    draws: [909_651, 915_869, 459_719],
-    state: '63e5e74fdc7d2d4d63ab6ce594ae0096',
+    draws: [987_081, 689_603, 204_823],
+    state: 'a37693742316cd3002013af540d57b19',
   });
 });
 

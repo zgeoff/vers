@@ -91,12 +91,12 @@ test('it stores a delivery whole or not at all when another device signs in mean
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
 
-    const firstID = pickEntry(links, 4).id;
+    const firstID = pickEntry(links, 3).id;
 
-    await deliverLinks(world, links.slice(0, 5));
+    await deliverLinks(world, links.slice(0, 4));
 
     const [raced, phone] = await Promise.all([
-      deliverLinks(world, links.slice(5), firstID),
+      deliverLinks(world, links.slice(4), firstID),
       signInAs(world, 'phone'),
     ]);
 
@@ -107,7 +107,7 @@ test('it stores a delivery whole or not at all when another device signs in mean
     const settled = await world.scan();
 
     expect([raced.outcome.kind, phone.lastStoredID, paid.length]).toBeOneOf([
-      ['landed', pickEntry(links, 9).id, 2],
+      ['landed', pickEntry(links, 7).id, 2],
       ['history-ended', firstID, 1],
     ]);
 
@@ -156,19 +156,19 @@ test('it lets another device end the fight that the first one left open, and pay
 
     expect(reopened).toStrictEqual({
       ...phone,
-      lastStoredID: pickEntry(own, 4).id,
-      tipEntryID: pickEntry(own, 4).id,
-      core: pickEntry(own, 4).stated.core,
+      lastStoredID: pickEntry(own, 3).id,
+      tipEntryID: pickEntry(own, 3).id,
+      core: pickEntry(own, 3).stated.core,
       openStage: null,
       news: {
         ...phone.news,
-        settledID: pickEntry(own, 4).id,
+        settledID: pickEntry(own, 3).id,
         timeLeftMs: 60_499,
         askAgainMs: null,
       },
     });
 
-    expect(paid.map((row) => [row.entryID, row.xp])).toStrictEqual([[pickEntry(own, 4).id, 45]]);
+    expect(paid.map((row) => [row.entryID, row.xp])).toStrictEqual([[pickEntry(own, 3).id, 45]]);
   });
 });
 
@@ -203,13 +203,13 @@ test('it pays a fight once when its proof comes back after another device signed
 
       const paid = await waitForPay(world, 1);
 
-      expect(phone.lastStoredID).toBe(pickEntry(links, 4).id);
+      expect(phone.lastStoredID).toBe(pickEntry(links, 3).id);
       expect(early).toStrictEqual([]);
       expect(paid.map((row) => row.xp)).toStrictEqual([45]);
 
       expect(world.settlements.map((row) => row.entryID)).toStrictEqual([
         pickEntry(links, 0).id,
-        pickEntry(links, 4).id,
+        pickEntry(links, 3).id,
       ]);
     },
   );

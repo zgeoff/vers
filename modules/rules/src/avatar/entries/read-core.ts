@@ -14,13 +14,25 @@ export function readCore(stored: Json): AvatarCore {
   });
 
   const wave = z.array(enemy).check(z.minLength(1));
-  const waves = z.array(wave).check(z.minLength(1), z.maxLength(999));
+  const waveList = z.array(wave).check(z.minLength(1), z.maxLength(999));
+  const enemyList = z.array(enemy).check(z.minLength(1), z.maxLength(999));
+  const duration = schema.TimeSchema.check(z.minimum(1), z.maximum(7_200_000));
+  const waves = z.strictObject({ kind: z.literal('waves'), waves: waveList });
+
+  const arrivals = z.strictObject({
+    kind: z.literal('arrivals'),
+    enemies: enemyList,
+    everyMs: duration,
+    lastsMs: duration,
+  });
+
+  const encounter = z.discriminatedUnion('kind', [waves, arrivals]);
 
   const input = z.strictObject({
     avatars: z.tuple([z.strictObject(schema.AvatarShape)]),
-    maximumMs: schema.TimeSchema.check(z.minimum(1), z.maximum(7_200_000)),
+    maximumMs: duration,
     seed: z.string().check(z.regex(/^[a-f0-9]{32}$/u)),
-    encounter: z.strictObject({ waves }),
+    encounter,
   });
 
   const stage = z.strictObject({

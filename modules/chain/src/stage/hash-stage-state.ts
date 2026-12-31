@@ -4,9 +4,9 @@ interface StageState {
   readonly atMs: number;
   readonly drops: ReadonlyArray<{ readonly enemy: string; readonly count: number }>;
   readonly end: 'running' | 'won' | 'defeated';
+  readonly groups: number;
   readonly life: ReadonlyArray<number>;
   readonly rng: string;
-  readonly waves: number;
   readonly xp: number;
 }
 
@@ -19,8 +19,8 @@ export function hashStageState(state: StageState): string {
     !['running', 'won', 'defeated'].includes(state.end) ||
     typeof state.rng !== 'string' ||
     !/^[0-9a-f]{32}$/u.test(state.rng) ||
-    !Number.isSafeInteger(state.waves) ||
-    state.waves < 0 ||
+    !Number.isSafeInteger(state.groups) ||
+    state.groups < 1 ||
     !Number.isSafeInteger(state.xp) ||
     !Array.isArray(state.life) ||
     state.life.length === 0 ||
@@ -50,9 +50,9 @@ export function hashStageState(state: StageState): string {
     atMs: state.atMs,
     drops,
     end: state.end,
+    groups: state.groups,
     life: state.life,
     rng: state.rng,
-    waves: state.waves,
     xp: state.xp,
   });
 }

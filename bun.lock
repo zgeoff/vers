@@ -1482,6 +1482,7 @@
         "@vers/rolls": "workspace:*",
         "@vers/stats": "workspace:*",
         "@vers/worldmap": "workspace:*",
+        "ts-pattern": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {

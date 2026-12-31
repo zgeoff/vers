@@ -7,7 +7,7 @@ export async function runPreviewBuild() {
 
   const data = JSON.stringify(pinned);
 
-  assert.equal(sha(data), '6ca5b69e1df5f0cb769bf53b1e3880b637d2eed0334cfad9f7925cea81e34136');
+  assert.equal(sha(data), 'c4556a47e9feba530a922579dc7d17f83ac8c21b2f6da274d248051bf1dd264a');
 
   const release = await runRulesBuild();
 

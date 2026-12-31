@@ -141,7 +141,6 @@ const deviceOptions: Parameters<typeof createDevice>[0] = {
     publishFrame: (_, snapshot) =>
       draw?.({
         ...snapshot,
-        wave: snapshot.wave + 1,
         life: (snapshot.fighters[0]?.lifeMilli ?? 0) / 1000,
         end: 'running',
         cause: null,

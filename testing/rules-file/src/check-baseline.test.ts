@@ -5,7 +5,11 @@ import { checkBaseline } from './check-baseline';
 
 test('it rejects incompatible saved states even after recording new results', () => {
   const results = playChains(rules, buildChains());
-  const previous = { playFormat: PLAY_FORMAT, results: { ...results, shape: 2 } };
+
+  const previous = {
+    playFormat: PLAY_FORMAT,
+    results: { ...results, shape: results.shape + 1 },
+  };
 
   expect(() => {
     checkBaseline(rules, previous);

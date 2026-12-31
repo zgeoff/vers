@@ -60,7 +60,7 @@ test('it sends a long time away in requests under the limits, and keeps what lan
       expect(whole).toStrictEqual({ kind: 'sent' });
       expect(landed.lastStoredID).toBe(played.play.lastLinkID);
       expect(unsent).toStrictEqual([]);
-      expect(required(first).links.length + required(second).links.length).toBe(400);
+      expect(required(first).links.length + required(second).links.length).toBe(320);
       expect(Math.max(...sizes)).toBeWithin(200_000, 262_145);
     },
   );
@@ -86,7 +86,7 @@ test('it drops the steps of a paid fight, and keeps its entries and the steps of
       const links = await playOffline(world, device, ['fight', 'fight']);
 
       // the second fight is open, with two of its steps
-      await deliverLinks(world, links.slice(0, 8));
+      await deliverLinks(world, links.slice(0, 7));
       await until(() => checked.length === 2);
 
       const before = await world.read();
@@ -96,13 +96,13 @@ test('it drops the steps of a paid fight, and keeps its entries and the steps of
       await until(async () => {
         const latest = await world.read();
 
-        return latest.news.settledID === pickEntry(links, 5).id;
+        return latest.news.settledID === pickEntry(links, 4).id;
       });
 
       const after = await world.read();
       const step = await deliverLinks(world, links.slice(0, 2));
-      const entry = await deliverLinks(world, links.slice(0, 5));
-      const rest = await deliverLinks(world, links.slice(8), after.lastStoredID);
+      const entry = await deliverLinks(world, links.slice(0, 4));
+      const rest = await deliverLinks(world, links.slice(7), after.lastStoredID);
       const paid = await waitForPay(world, 2);
 
       expect(required(before.openStage).steps).toHaveLength(2);
@@ -112,7 +112,7 @@ test('it drops the steps of a paid fight, and keeps its entries and the steps of
       expect(rest.outcome).toStrictEqual({ kind: 'landed' });
 
       expect(paid.map((row) => row.entryID)).toStrictEqual(
-        [4, 9].map((place) => pickEntry(links, place).id),
+        [3, 7].map((place) => pickEntry(links, place).id),
       );
     },
   );
@@ -135,7 +135,7 @@ test("it takes play from two avatars only up to their account's time, and the re
       entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
     );
 
-    const claimed = rebuildLinks(second.slice(0, 5), (entry) =>
+    const claimed = rebuildLinks(second.slice(0, 4), (entry) =>
       entry.role === 'opens' ? { ...entry, playedMs: 50_000 } : entry,
     );
 
@@ -156,8 +156,8 @@ test("it takes play from two avatars only up to their account's time, and the re
     expect(early.map((reply) => reply.lastStoredID)).toIncludeAllMembers([null]);
 
     expect(late.map((reply) => [reply.lastStoredID, reply.outcome])).toStrictEqual([
-      [pickEntry(long, 4).id, { kind: 'landed' }],
-      [pickEntry(claimed, 4).id, { kind: 'landed' }],
+      [pickEntry(long, 3).id, { kind: 'landed' }],
+      [pickEntry(claimed, 3).id, { kind: 'landed' }],
     ]);
   });
 });
@@ -313,7 +313,7 @@ test('it answers every call when two avatars deliver, settle and read at once', 
         deliverLinks(world, links),
         deliverLinks(world, second, null, secondID),
         deliverLinks(world, links),
-        deliverLinks(world, second.slice(0, 5), null, secondID),
+        deliverLinks(world, second.slice(0, 4), null, secondID),
         world.scan(),
         world.goods(),
         world.reveal(['0_0']),

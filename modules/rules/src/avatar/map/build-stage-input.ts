@@ -28,7 +28,13 @@ export function buildStageInput(
 
   return {
     avatars: [{ build: body.build, condition: body.condition }],
-    encounter: buildEncounter(content, pool, getNodeDifficulty(place.nodeID), seed),
+    encounter: buildEncounter({
+      content,
+      activity,
+      pool,
+      difficulty: getNodeDifficulty(place.nodeID),
+      seed,
+    }),
     seed,
     maximumMs: activity.maximumMs,
   };

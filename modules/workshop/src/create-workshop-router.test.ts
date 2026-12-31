@@ -78,7 +78,13 @@ test('it reports no change for equal copies of content with reordered keys', asy
 
 test('it bounds win share and drop rate when every fight times out', async () => {
   const ctx = setupTest();
-  const document = { ...content, activities: [{ id: 'short', startCostMs: 990, maximumMs: 10 }] };
+
+  const document = {
+    ...content,
+    activities: [
+      { id: 'short', startCostMs: 990, maximumMs: 10, encounter: { kind: 'waves' as const } },
+    ],
+  };
 
   const answer = await ctx.fight.play({ ...ctx.input, content: document, fights: 100 });
 
@@ -115,12 +121,33 @@ test('it accounts for the last point lost in a numbered defeat', async () => {
   expect({
     end: answer.end,
     omitted: answer.momentsLeftOut,
-    left: answer.waves.at(-1)?.lifeLeft,
+    left: answer.lifeLeft,
     total: taken.reduce((sum, points) => sum + points, 0),
   }).toStrictEqual({ end: 'death', omitted: 0, left: 0, total: 200 });
 });
 
-test('it keeps only the requested tail without losing wave and damage totals', async () => {
+test('it plays an activity where wolves keep arriving for one minute', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.fight.explain({
+    ...ctx.input,
+    activity: 'map-holdout',
+    build: { level: 1, lines: [{ stat: 'fight/life', amount: 1_000_000 }] },
+    fight: 0,
+  });
+
+  expect({
+    end: answer.end,
+    seconds: answer.seconds,
+    arrivals: answer.arrivals.map((arrival) => [arrival.group, arrival.atSeconds]),
+  }).toStrictEqual({
+    end: 'won',
+    seconds: 60,
+    arrivals: Array.from({ length: 15 }, (_, index) => [index, index * 4]),
+  });
+});
+
+test('it keeps only the requested tail without losing arrivals and damage totals', async () => {
   const ctx = setupTest();
 
   const input = {
@@ -147,7 +174,13 @@ test('it keeps only the requested tail without losing wave and damage totals', a
 
 test('it withholds comparisons of winning figures when neither build won', async () => {
   const ctx = setupTest();
-  const document = { ...content, activities: [{ id: 'short', startCostMs: 990, maximumMs: 10 }] };
+
+  const document = {
+    ...content,
+    activities: [
+      { id: 'short', startCostMs: 990, maximumMs: 10, encounter: { kind: 'waves' as const } },
+    ],
+  };
 
   const answer = await ctx.fight.compare({
     ...ctx.input,
@@ -205,10 +238,10 @@ test('it explains every moment of the original woods fight 14', async () => {
   });
 
   expect(answer.momentsLeftOut).toBe(0);
-  expect(answer.moments).toHaveLength(77);
+  expect(answer.moments).toHaveLength(73);
 
   expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(answer.moments)).digest('hex')).toBe(
-    '3fe8f52f17bf2ee1f159eee473b3088ce5b6b22dd19c1ff80725d67525eaf1c0',
+    'c5f5138abb179846fc3a911f882210a8ecbf4d5ed838f62695d80271026e985e',
   );
 });
 

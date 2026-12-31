@@ -8,13 +8,16 @@ function setupTest() {
   const input = buildExampleFight({
     name: 'one wolf',
     avatar: [],
-    waves: [[{ kind: 'wolf', lines: [] }]],
+    encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
   }).input;
 
   const [avatar] = input.avatars;
+
+  invariant(avatar && input.encounter.kind === 'waves');
+
   const wolf = input.encounter.waves[0]?.[0];
 
-  invariant(avatar && wolf);
+  invariant(wolf);
 
   const moments: Array<FightMoment> = [];
 
@@ -43,7 +46,7 @@ test('it shows both ready times before the first advance without notifying a lis
   });
 });
 
-test('it hashes the cleared wave before the win and cannot play the end twice', () => {
+test('it hashes the win in one step and cannot play the end twice', () => {
   const ctx = setupTest();
   const run = createFight([], ctx.input);
   const stage = run.stage;
@@ -61,14 +64,10 @@ test('it hashes the cleared wave before the win and cannot play the end twice', 
       steps: [
         {
           atMs: 10_001,
-          result: 'ed0228f1a7999d12967c9a42edc16a81a5acc733080a0781cfd14a6e9dde576b',
-        },
-        {
-          atMs: 10_001,
-          result: 'fefdbb9294f82cc631c46c2bce907eae9f2321d635b9082ce48d2bf570dbd95e',
+          result: '7235c38ea8756241895090a06f0eef7a4e549559fe668c21affee7ae54e8ea3f',
         },
       ],
-      outcome: { atMs: 10_001, end: 'won', cause: null, total, atLastWave: total },
+      outcome: { atMs: 10_001, end: 'won', cause: null, total },
       later: [],
       work: { entries: 60, calls: 0, sequences: 0 },
     },
@@ -108,9 +107,7 @@ test('it shows partial progress, starting life and additive damage without rewin
   }).toStrictEqual({
     snapshot: {
       atMs: 400,
-      wave: 0,
-      waves: 1,
-      enemiesLeft: 1,
+      encounter: { kind: 'waves', group: 0, groups: 1 },
       total: { xp: 0, drops: [], figures: [] },
       fighters: [
         {
@@ -123,7 +120,7 @@ test('it shows partial progress, starting life and additive damage without rewin
           next: { skillID: 'second', progressPerMille: 0, readyAtMs: 600 },
         },
         {
-          id: 'wave-0-enemy-0',
+          id: 'group-0-enemy-0',
           kind: 'wolf',
           level: 1,
           lifeMilli: 98_795,
@@ -146,7 +143,10 @@ test('it clamps negative life to one point and negative damage to zero', () => {
 
   const stage = createStage([], {
     ...ctx.input,
-    encounter: { waves: [[{ ...ctx.wolf, lines: [{ stat: 'fight/life', amount: -1 }] }]] },
+    encounter: {
+      kind: 'waves',
+      waves: [[{ ...ctx.wolf, lines: [{ stat: 'fight/life', amount: -1 }] }]],
+    },
     avatars: [
       {
         ...ctx.avatar,
@@ -186,6 +186,7 @@ test('it alternates 1700 ms and 900 ms skills exactly for two hours', () => {
         },
       ],
       encounter: {
+        kind: 'waves',
         waves: [[{ ...ctx.wolf, skills: [{ id: 'wait', damageMilli: 0, attackMs: 7_200_000 }] }]],
       },
     },
@@ -219,12 +220,12 @@ test('it retargets the second avatar and hashes both lives on defeat', () => {
     steps,
     targets: ctx.moments
       .filter((moment) => moment.kind === 'hit-finished')
-      .filter((moment) => moment.hit.by === 'wave-0-enemy-0')
+      .filter((moment) => moment.hit.by === 'group-0-enemy-0')
       .map((moment) => moment.hit.to),
     cause: stage.readOutcome().cause,
   }).toStrictEqual({
     steps: [
-      { atMs: 20_001, result: 'bd052b0771a39b1f2fc265a3a3355efc407103a86d5cb9bc37bdff4ebe2061a7' },
+      { atMs: 20_001, result: 'b146440d1ad7cd7370093833f018067c6f3645cf40364f1ff0402c7bfae9ecf8' },
     ],
     targets: [
       ...Array.from({ length: 10 }, () => 'avatar-0'),
@@ -243,6 +244,7 @@ test.each([1, 2])('it bounds the work of %i fighters attacking every 25 ms', (co
     maximumMs: 7_200_000,
     avatars: [{ ...ctx.avatar, build: { ...ctx.avatar.build, skills } }],
     encounter: {
+      kind: 'waves',
       waves: [
         [
           {
@@ -290,7 +292,7 @@ test.each([
     {
       ...ctx.input,
       maximumMs: 1000,
-      encounter: { waves: Array.from({ length: waves }, () => [wolf]) },
+      encounter: { kind: 'waves', waves: Array.from({ length: waves }, () => [wolf]) },
     },
     ctx.options,
   );
@@ -299,26 +301,20 @@ test.each([
 
   const total = {
     xp: 1,
-    drops: blast ? [] : [{ enemy: 'wolf', count: 1 }],
+    drops: [{ enemy: 'wolf', count: 1 }],
     figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
   } as const;
 
-  expect(stage.readOutcome()).toStrictEqual({
-    end,
-    cause,
-    atMs: 1000,
-    total,
-    atLastWave: blast ? { xp: 0, drops: [], figures: [] } : total,
-  });
+  expect(stage.readOutcome()).toStrictEqual({ end, cause, atMs: 1000, total });
 });
 
-test('it carries life but restarts skills at the microsecond of a clear', () => {
+test('it carries life but restarts skills at the microsecond the next wave arrives', () => {
   const ctx = setupTest();
   const wolf = { ...ctx.wolf, lines: [] };
 
   const stage = createStage(
     [],
-    { ...ctx.input, encounter: { waves: [[wolf], [wolf]] } },
+    { ...ctx.input, encounter: { kind: 'waves', waves: [[wolf], [wolf]] } },
     ctx.options,
   );
 
@@ -326,20 +322,13 @@ test('it carries life but restarts skills at the microsecond of a clear', () => 
 
   expect(
     ctx.moments
-      .filter(
-        (moment) =>
-          moment.kind === 'skill-used' ||
-          moment.kind === 'wave-began' ||
-          moment.kind === 'wave-cleared',
-      )
+      .filter((moment) => moment.kind === 'skill-used' || moment.kind === 'enemies-arrived')
       .map((moment) => [moment.atUs, moment.kind]),
   ).toStrictEqual([
-    [0, 'wave-began'],
+    [0, 'enemies-arrived'],
     [1_000_000, 'skill-used'],
-    [1_000_001, 'wave-cleared'],
-    [1_000_001, 'wave-began'],
+    [1_000_001, 'enemies-arrived'],
     [2_000_001, 'skill-used'],
-    [2_000_002, 'wave-cleared'],
   ]);
 });
 
@@ -355,7 +344,7 @@ test('it gives the listener detached hits', () => {
   });
 
   expect(stage.advance(11_000).at(-1)?.result).toBe(
-    'fefdbb9294f82cc631c46c2bce907eae9f2321d635b9082ce48d2bf570dbd95e',
+    '7235c38ea8756241895090a06f0eef7a4e549559fe668c21affee7ae54e8ea3f',
   );
 });
 
@@ -368,10 +357,10 @@ test('it stops at a deadline clear before the next wave can answer', () => {
     stats: ['fight/life'],
     start: 0,
     react: (state, event, view) =>
-      event.kind === 'wave-started' && event.wave === 1 && view.self === 'avatar-0'
+      event.kind === 'enemies-arrived' && event.group === 1 && view.self === 'avatar-0'
         ? {
             state,
-            moves: [{ kind: 'hurt', by: view.self, to: 'wave-1-enemy-0', amountMilli: 10_000 }],
+            moves: [{ kind: 'hurt', by: view.self, to: 'group-1-enemy-0', amountMilli: 10_000 }],
           }
         : null,
   });
@@ -381,7 +370,7 @@ test('it stops at a deadline clear before the next wave can answer', () => {
     {
       ...ctx.input,
       maximumMs: 1000,
-      encounter: { waves: [[wolf], [wolf]] },
+      encounter: { kind: 'waves', waves: [[wolf], [wolf]] },
     },
     ctx.options,
   );
@@ -391,16 +380,16 @@ test('it stops at a deadline clear before the next wave can answer', () => {
   expect({
     steps: steps.map((step) => step.atMs),
     cause: stage.readOutcome().cause,
-    waves: ctx.moments.filter((moment) => moment.kind === 'wave-began').length,
-  }).toStrictEqual({ steps: [1000, 1000], cause: 'time-limit', waves: 1 });
+    arrivals: ctx.moments.filter((moment) => moment.kind === 'enemies-arrived').length,
+  }).toStrictEqual({ steps: [1000], cause: 'time-limit', arrivals: 1 });
 });
 
 test('it ignores a nested advance while a listener observes a lethal swing', () => {
   const ctx = setupTest();
 
-  const input = {
+  const input: StageInput = {
     ...ctx.input,
-    encounter: { waves: [[{ ...ctx.wolf, lines: [] }]] },
+    encounter: { kind: 'waves', waves: [[{ ...ctx.wolf, lines: [] }]] },
   };
 
   const plain = createStage([], input);
@@ -426,9 +415,9 @@ test('it ignores a nested advance while a listener observes a lethal swing', () 
 test('it finishes a lethal hit before propagating the listener error', () => {
   const ctx = setupTest();
 
-  const input = {
+  const input: StageInput = {
     ...ctx.input,
-    encounter: { waves: [[{ ...ctx.wolf, lines: [] }]] },
+    encounter: { kind: 'waves', waves: [[{ ...ctx.wolf, lines: [] }]] },
   };
 
   const plain = createStage([], input);
@@ -465,8 +454,8 @@ test.each([
   { maximumMs: 2.5 },
   { seed: 'bad' },
   { avatars: [] },
-  { encounter: { waves: [] } },
-  { encounter: { waves: [[]] } },
+  { encounter: { kind: 'waves', waves: [] } },
+  { encounter: { kind: 'waves', waves: [[]] } },
 ] satisfies Array<Partial<StageInput>>)('it rejects an invalid stage %j', (override) => {
   const ctx = setupTest();
 
@@ -488,7 +477,7 @@ test.each([
   expect(() =>
     createStage([], {
       ...ctx.input,
-      encounter: { waves: [[ctx.wolf], [{ ...ctx.wolf, skills: [skill] }]] },
+      encounter: { kind: 'waves', waves: [[ctx.wolf], [{ ...ctx.wolf, skills: [skill] }]] },
     }),
   ).toThrow();
 });
@@ -513,17 +502,20 @@ test.each(
   const lines = row.amounts.map((amount) => ({ stat: 'fight/damage', amount }) as const);
 
   expect(() =>
-    createStage([], { ...ctx.input, encounter: { waves: [[{ ...ctx.wolf, lines }]] } }),
+    createStage([], {
+      ...ctx.input,
+      encounter: { kind: 'waves', waves: [[{ ...ctx.wolf, lines }]] },
+    }),
   ).toThrow();
 });
 
-test('it keeps the previous clear separate from kills and figures in an unfinished wave', () => {
+test('it counts the XP, the drop and the figure of each kill in an unfinished wave', () => {
   const ctx = setupTest();
   const wolf = { ...ctx.wolf, lines: [] };
 
   const stage = createStage([], {
     ...ctx.input,
-    encounter: { waves: [[wolf], [{ ...wolf, kind: 'alpha' }, wolf]] },
+    encounter: { kind: 'waves', waves: [[wolf], [{ ...wolf, kind: 'alpha' }, wolf]] },
   });
 
   stage.advance(2001);
@@ -532,14 +524,12 @@ test('it keeps the previous clear separate from kills and figures in an unfinish
     atMs: 2001,
     cause: null,
     end: 'running',
-    atLastWave: {
-      xp: 1,
-      drops: [{ enemy: 'wolf', count: 1 }],
-      figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
-    },
     total: {
       xp: 2,
-      drops: [{ enemy: 'wolf', count: 1 }],
+      drops: [
+        { enemy: 'alpha', count: 1 },
+        { enemy: 'wolf', count: 1 },
+      ],
       figures: [
         { name: 'fight/kills', subject: 'alpha', amount: 1 },
         { name: 'fight/kills', subject: 'wolf', amount: 1 },
@@ -548,7 +538,7 @@ test('it keeps the previous clear separate from kills and figures in an unfinish
   });
 });
 
-test('it keeps its last clear when a caller edits a returned tally', () => {
+test('it keeps its tally when a caller edits a returned one', () => {
   const ctx = setupTest();
   const stage = createStage([], ctx.input);
 
@@ -556,20 +546,30 @@ test('it keeps its last clear when a caller edits a returned tally', () => {
 
   const outcome = stage.readOutcome();
 
-  Object.assign(outcome.atLastWave, { xp: 0 });
+  Object.assign(outcome.total, { xp: 0 });
+  Object.assign(outcome.total.drops[0] ?? {}, { count: 0 });
 
-  expect(stage.readOutcome().atLastWave.xp).toBe(1);
+  expect(stage.readOutcome().total).toStrictEqual({
+    xp: 1,
+    drops: [{ enemy: 'wolf', count: 1 }],
+    figures: [{ name: 'fight/kills', subject: 'wolf', amount: 1 }],
+  });
 });
 
-test('it retains a clear after a listener error when an earlier advance does nothing', () => {
+test('it retains an arrival after a listener error when an earlier advance does nothing', () => {
   const ctx = setupTest();
   const wolf = { ...ctx.wolf, lines: [] };
-  const input = { ...ctx.input, encounter: { waves: [[wolf], [wolf]] } };
+
+  const input: StageInput = {
+    ...ctx.input,
+    encounter: { kind: 'waves', waves: [[wolf], [wolf]] },
+  };
+
   const plain = createStage([], input);
 
   const stage = createStage([], input, {
     onMoment: (moment) => {
-      if (moment.kind === 'wave-cleared' && moment.wave === 0) {
+      if (moment.kind === 'enemies-arrived' && moment.group === 1) {
         throw new Error('listener');
       }
     },

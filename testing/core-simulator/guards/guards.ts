@@ -74,7 +74,7 @@ export const guards: ReadonlyArray<Guard> = [
     patch: 'restart-scan',
     file: retryTests,
     test: 'it pays a stored fight after the game restarts, with no more play sent',
-    assertion: 'expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);',
+    assertion: 'expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);',
   },
   {
     patch: 'stored-node',

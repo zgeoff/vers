@@ -155,7 +155,9 @@ kinds. Each one is a folder in `modules/fight/src/encounters/` that fills one in
 ```ts
 // modules/fight
 interface EncounterKind<Definition, State extends Json> {
-  start: (definition: Definition) => State;
+  start: (definition: Definition, maximumMs: number) => State; // the stage's longest time
+  // every enemy that can come, so the stage checks their numbers before it starts
+  collectEnemies: (definition: Definition) => ReadonlyArray<EnemySetup>;
   // the loop asks at the start, after each death, and at the time that the last answer named
   pickNext: (
     definition: Definition,
@@ -214,7 +216,9 @@ content needs one, as [a core change](./architecture.md#when-something-is-missin
 1. effects' own timers wake first;
 2. then fight events reach the effects;
 3. then fighters use the skills that are due;
-4. the stage's longest time comes last, once the fight events set off at that moment are answered.
+4. then the time that the encounter asked for comes, so a kill at the moment when the encounter ends
+   still counts;
+5. the stage's longest time comes last, once the fight events set off at that moment are answered.
 
 Within the first and the third, the avatars' side goes before the enemies'. On each side, the one
 booked first runs first. Within the second, fight events go in the order that they happened, and the
@@ -222,8 +226,8 @@ moves of one answer happen in their order.
 
 - A wound that hurts at the moment of a swing hurts first, whichever was booked first.
 - A [fight event](./engine-effects.md#an-effect) reaches the effects 1 µs after it happened, and
-  never later than the stage's longest time. Two effects that set each other off therefore take
-  turns, and the event limit counts every turn.
+  never later than the time that the encounter asked for or the stage's longest time. Two effects
+  that set each other off therefore take turns, and the event limit counts every turn.
 - A last blow at the longest time therefore wins, unless what it sets off kills the last avatar. The
   clock never passes that time, and a timer booked for later never wakes.
 - When a use is due, the loop books the next one first, and then plays this one.

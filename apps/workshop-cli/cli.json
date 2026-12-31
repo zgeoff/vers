@@ -807,6 +807,27 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
         "properties": {
+          "arrivals": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "atSeconds": {
+                  "type": "number"
+                },
+                "group": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "lifeLeft": {
+                  "type": "number"
+                }
+              },
+              "required": ["group", "atSeconds", "lifeLeft"],
+              "type": "object"
+            },
+            "type": "array"
+          },
           "damage": {
             "items": {
               "additionalProperties": false,
@@ -830,6 +851,9 @@
             "enum": ["won", "death", "time-limit", "event-limit"],
             "type": "string"
           },
+          "lifeLeft": {
+            "type": "number"
+          },
           "moments": {
             "items": {
               "oneOf": [
@@ -839,17 +863,17 @@
                     "atSeconds": {
                       "type": "number"
                     },
-                    "kind": {
-                      "enum": ["wave-began", "wave-cleared"],
-                      "type": "string"
-                    },
-                    "wave": {
+                    "group": {
                       "maximum": 9007199254740991,
                       "minimum": -9007199254740991,
                       "type": "integer"
+                    },
+                    "kind": {
+                      "const": "enemies-arrived",
+                      "type": "string"
                     }
                   },
-                  "required": ["atSeconds", "kind", "wave"],
+                  "required": ["atSeconds", "kind", "group"],
                   "type": "object"
                 },
                 {
@@ -1021,25 +1045,18 @@
           },
           "seconds": {
             "type": "number"
-          },
-          "waves": {
-            "items": {
-              "additionalProperties": false,
-              "properties": {
-                "clearedAtSeconds": {
-                  "type": ["number", "null"]
-                },
-                "lifeLeft": {
-                  "type": "number"
-                }
-              },
-              "required": ["clearedAtSeconds", "lifeLeft"],
-              "type": "object"
-            },
-            "type": "array"
           }
         },
-        "required": ["ran", "end", "seconds", "waves", "damage", "moments", "momentsLeftOut"],
+        "required": [
+          "ran",
+          "end",
+          "seconds",
+          "lifeLeft",
+          "arrivals",
+          "damage",
+          "moments",
+          "momentsLeftOut"
+        ],
         "type": "object"
       },
       "path": "fight.explain",

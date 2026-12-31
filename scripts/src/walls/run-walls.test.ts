@@ -102,7 +102,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
     import { buildExampleFight } from '@vers/fight';
     export function examples() { return [buildExampleFight({
       name: 'cold', avatar: [{ stat: 'flame/power', amount: 1 }],
-      waves: [[{ kind: 'wolf', lines: [] }]],
+      encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] },
     })]; }
   `,
   );
@@ -185,12 +185,12 @@ test.each([
         return defineEffect({
           id: '${name}', stats: ['${name}/damage'], start: 0,
           react(state, event, view) {
-            if (view.self !== 'wave-0-enemy-0') return null;
-            if (event.kind === 'wave-started') return { state, wakeAfterUs: 100 };
+            if (view.self !== 'group-0-enemy-0') return null;
+            if (event.kind === 'enemies-arrived') return { state, wakeAfterUs: 100 };
             if (event.kind !== 'woke') return null;
             const amountMilli = view.readStat('avatar-0', '${name}/damage');
             if (!amountMilli) return null;
-            const to = amountMilli === 20000 ? 'wave-0-enemy-1' : view.self;
+            const to = amountMilli === 20000 ? 'group-0-enemy-1' : view.self;
             return { state, moves: [{ kind: 'hurt', by: view.self, to, amountMilli }] };
           },
         });
@@ -205,9 +205,9 @@ test.each([
       export function examples() {
         return [
           buildExampleFight({ name: 'alone', avatar: [{ stat: '${name}/damage', amount: 100000 }],
-            waves: [[{ kind: 'wolf', lines: [] }]] }),
+            encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] } }),
           buildExampleFight({ name: '${row.name}', avatar: ${JSON.stringify(lines)},
-            waves: [${JSON.stringify(wave)}] }),
+            encounter: { kind: 'waves', waves: [${JSON.stringify(wave)}] } }),
         ];
       }
     `,

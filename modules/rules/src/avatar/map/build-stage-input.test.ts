@@ -9,7 +9,20 @@ function setupTest() {
 
   const content: ContentDocument = {
     ...starter,
-    activities: [{ id: 'map-fight', startCostMs: 5000, maximumMs: 1_800_000 }],
+    activities: [
+      {
+        id: 'map-fight',
+        startCostMs: 5000,
+        maximumMs: 1_800_000,
+        encounter: { kind: 'waves' },
+      },
+      {
+        id: 'map-holdout',
+        startCostMs: 5000,
+        maximumMs: 60_000,
+        encounter: { kind: 'arrivals', everyMs: 4000, lastsMs: 9000 },
+      },
+    ],
   };
 
   const place = { avatarID: 'avatar1', nodeID: '0_0', startNumber: 0, stageNumber: 0 };
@@ -41,6 +54,7 @@ test('it opens the step four wolf at the seed of the committed fact', () => {
     maximumMs: 1_800_000,
     avatars: [{ build: example.body.build, condition: example.body.condition }],
     encounter: {
+      kind: 'waves',
       waves: [
         [
           {
@@ -79,15 +93,42 @@ test('it chooses pool seven modulo two and scales life, damage and XP at ring th
   const body = { ...example.body, run: { ...example.body.run, nodeID: place.nodeID } };
   const input = buildStageInput({ ...example.sources, content: varied }, place, body);
 
-  expect(input.encounter.waves).toStrictEqual([
-    [
-      {
-        kind: 'bear',
-        level: 1,
-        xp: 36,
-        lines: [{ stat: 'fight/life', amount: 90_000 }],
-        skills: [{ id: 'weapon', damageMilli: 30_000, attackMs: 1000 }],
-      },
+  expect(input.encounter).toStrictEqual({
+    kind: 'waves',
+    waves: [
+      [
+        {
+          kind: 'bear',
+          level: 1,
+          xp: 36,
+          lines: [{ stat: 'fight/life', amount: 90_000 }],
+          skills: [{ id: 'weapon', damageMilli: 30_000, attackMs: 1000 }],
+        },
+      ],
     ],
-  ]);
+  });
+});
+
+test('it sends a wolf at the start and at each interval before the time runs out', () => {
+  const example = setupTest();
+
+  const input = buildStageInput(example.sources, example.place, {
+    ...example.body,
+    run: { ...example.body.run, activityID: 'map-holdout' },
+  });
+
+  const wolf = {
+    kind: 'wolf',
+    level: 1,
+    xp: 10,
+    lines: [{ stat: 'fight/life', amount: 30_000 }],
+    skills: [{ id: 'weapon', damageMilli: 10_000, attackMs: 1000 }],
+  } as const;
+
+  expect(input.encounter).toStrictEqual({
+    kind: 'arrivals',
+    everyMs: 4000,
+    lastsMs: 9000,
+    enemies: [wolf, wolf, wolf],
+  });
 });

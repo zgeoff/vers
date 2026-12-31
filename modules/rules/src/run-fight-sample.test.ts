@@ -232,12 +232,52 @@ test('it omits drops that need a mark', () => {
   });
 });
 
+test('it plays arrivals with and without a listener, and names each wolf in the damage', () => {
+  const ctx = setupTest();
+
+  const content: FightSampleInput['content'] = {
+    ...ctx.content,
+    activities: [
+      {
+        id: 'holdout',
+        maximumMs: 6000,
+        startCostMs: 0,
+        encounter: { kind: 'arrivals', everyMs: 2000, lastsMs: 6000 },
+      },
+    ],
+  };
+
+  const input = { ...ctx.input, content, activity: 'holdout' };
+  const arrivals: Array<number> = [];
+
+  const answer = runWorkshopSample(input, { level: 1 }, (moment) => {
+    if (moment.kind === 'enemies-arrived') {
+      arrivals.push(moment.atUs);
+    }
+  });
+
+  expect(arrivals).toStrictEqual([0, 2_000_000, 4_000_000]);
+  expect(answer).toStrictEqual(buildFightSample(input));
+
+  expect(answer).toMatchObject({
+    kind: 'played',
+    outcome: { end: 'won', atMs: 6000, total: { xp: 30, drops: [{ enemy: 'wolf', count: 3 }] } },
+    damage: [
+      { by: 'wolf', from: 'weapon', lostMilli: 30_000 },
+      { by: 'avatar', from: 'weapon', lostMilli: 45_000 },
+    ],
+  });
+});
+
 test('it charges for the selected activity on timeout', () => {
   const ctx = setupTest();
 
-  const content = {
+  const content: FightSampleInput['content'] = {
     ...ctx.content,
-    activities: [...ctx.content.activities, { id: 'short', maximumMs: 100, startCostMs: 23 }],
+    activities: [
+      ...ctx.content.activities,
+      { id: 'short', maximumMs: 100, startCostMs: 23, encounter: { kind: 'waves' } },
+    ],
   };
 
   expect(rules.buildFightSample({ ...ctx.input, content, activity: 'short' })).toMatchObject({
@@ -323,10 +363,10 @@ test('it sends the pinned woods fight 14 input to the stage', async () => {
 
   expect(seed).toBe('b5e7d27239ff0949a93c510f5b032f2e');
   expect([pinned]).toStrictEqual(inputs);
-  expect(moments).toHaveLength(77);
+  expect(moments).toHaveLength(73);
 
   expect(new Bun.CryptoHasher('sha256').update(moments.join('\n')).digest('hex')).toBe(
-    'cedca054851a78caee00ff434c9398ac441b811f43d4148e6ef7adae42e5688d',
+    '08322c9f1568f08af35379f2939c66295b13c587bba8ae9d3c6d916203befcad',
   );
 
   expect(answer).toMatchObject({

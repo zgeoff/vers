@@ -3,7 +3,14 @@ import type { ContentDocument } from '../types';
 export function buildContent(): ContentDocument {
   return {
     contentVersion: '1',
-    activities: [{ id: 'map-fight', startCostMs: 5000, maximumMs: 1_800_000 }],
+    activities: [
+      {
+        id: 'map-fight',
+        startCostMs: 5000,
+        maximumMs: 1_800_000,
+        encounter: { kind: 'waves' },
+      },
+    ],
     encounter: {
       contentVersion: '1',
       archetypes: [

@@ -36,7 +36,7 @@ test('it asks again when a fight ended after the warning, and signs out once the
     const phone = await signInAs(world, 'phone');
     const settled = await world.scan();
 
-    const playedMs = pickEntry(links, 4).playedMs;
+    const playedMs = pickEntry(links, 3).playedMs;
 
     expect(asked).toStrictEqual({ kind: 'more-unsent', unsent: { fights: 1, playedMs } });
 
@@ -50,8 +50,8 @@ test('it asks again when a fight ended after the warning, and signs out once the
     expect(account).toBeUndefined();
     expect(device.readStatus()).toStrictEqual({ doing: { kind: 'signed-out' }, mustSignIn: false });
     expect(world.told).toStrictEqual([]);
-    expect(phone.lastStoredID).toBe(pickEntry(paid, 4).id);
-    expect(settled.map((row) => row.entryID)).toStrictEqual([pickEntry(paid, 4).id]);
+    expect(phone.lastStoredID).toBe(pickEntry(paid, 3).id);
+    expect(settled.map((row) => row.entryID)).toStrictEqual([pickEntry(paid, 3).id]);
   });
 });
 
@@ -102,7 +102,7 @@ test('it keeps a fight that was paid before the sign-out, though the device neve
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
 
-    await deliverLinks(world, links.slice(0, 5));
+    await deliverLinks(world, links.slice(0, 4));
 
     const paid = await waitForPay(world, 1);
 
@@ -113,8 +113,8 @@ test('it keeps a fight that was paid before the sign-out, though the device neve
     const later = await world.scan();
 
     expect(signedOut).toStrictEqual({ kind: 'signed-out' });
-    expect(phone.lastStoredID).toBe(pickEntry(links, 4).id);
-    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+    expect(phone.lastStoredID).toBe(pickEntry(links, 3).id);
+    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     expect(later).toStrictEqual(paid);
   });
 });
@@ -197,7 +197,7 @@ test('it plays on with the state of the game when the answer is lost and the pla
           accountID: 'simulator',
           avatarID: world.id,
           reason: 'signed-out',
-          lost: { fights: 1, playedMs: pickEntry(links, 4).playedMs },
+          lost: { fights: 1, playedMs: pickEntry(links, 3).playedMs },
         },
       ]);
     },
@@ -219,7 +219,7 @@ test('it keeps all its play when the sign-out never reached the game and the pla
 
     expect(signedOut).toStrictEqual({ kind: 'no-answer' });
     expect(signedIn).toStrictEqual({ kind: 'signed-in' });
-    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     expect(world.told).toStrictEqual([]);
   });
 });
@@ -280,7 +280,7 @@ test('it signs in by itself and sends its play when a restart after a sign-out h
     const paid = await waitForPay(world, 1);
 
     expect(offline.doing).toStrictEqual({ kind: 'stopped', reason: 'needs-connection' });
-    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     expect(world.told).toStrictEqual([]);
   });
 });
@@ -289,9 +289,9 @@ test('it signs out of an account that another device took, and tells what never 
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
 
-    const lost = pickEntry(links, 9);
+    const lost = pickEntry(links, 7);
 
-    await deliverLinks(world, links.slice(0, 5));
+    await deliverLinks(world, links.slice(0, 4));
     await signInAs(world, 'phone');
 
     world.connect(true);
@@ -300,7 +300,7 @@ test('it signs out of an account that another device took, and tells what never 
     const phone = await signInAs(world, 'phone');
 
     expect(signedOut).toStrictEqual({ kind: 'signed-out' });
-    expect(phone.lastStoredID).toBe(pickEntry(links, 4).id);
+    expect(phone.lastStoredID).toBe(pickEntry(links, 3).id);
 
     expect(world.visible()).toStrictEqual([
       {
@@ -325,7 +325,7 @@ test('it signs out without asking again when the last fight settled and the devi
         if (!isCut && game?.connected() === true) {
           isCut = true;
 
-          const reply = await game.deliver({ ...input, links: input.links.slice(0, 4) });
+          const reply = await game.deliver({ ...input, links: input.links.slice(0, 3) });
 
           return { kind: 'answered', value: reply };
         }
@@ -349,8 +349,8 @@ test('it signs out without asking again when the last fight settled and the devi
       const signedOut = await signOutAgreed(world, device);
       const account = await world.store.readAccount('simulator');
 
-      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
-      expect(saved.sent.lastStoredID).toBe(pickFirstID(links.slice(3)));
+      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 3).id]);
+      expect(saved.sent.lastStoredID).toBe(pickFirstID(links.slice(2)));
       expect(signedOut).toStrictEqual({ kind: 'signed-out' });
       expect(account).toBeUndefined();
       expect(world.told).toStrictEqual([]);
@@ -442,7 +442,7 @@ test.each([
       const paid = await waitForPay(world, 1);
 
       expect(signedOut).toStrictEqual(row.answer);
-      expect(paid.map((reward) => reward.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+      expect(paid.map((reward) => reward.entryID)).toStrictEqual([pickEntry(links, 3).id]);
     },
   );
 });

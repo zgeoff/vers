@@ -154,20 +154,45 @@
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
                                     },
-                                    "wave": {
-                                      "type": "integer",
-                                      "minimum": -9007199254740991,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "waves": {
-                                      "type": "integer",
-                                      "minimum": -9007199254740991,
-                                      "maximum": 9007199254740991
-                                    },
-                                    "enemiesLeft": {
-                                      "type": "integer",
-                                      "minimum": -9007199254740991,
-                                      "maximum": 9007199254740991
+                                    "encounter": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string", "const": "arrivals" },
+                                            "group": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "endsAtMs": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["kind", "group", "endsAtMs"],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": { "type": "string", "const": "waves" },
+                                            "group": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "groups": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["kind", "group", "groups"],
+                                          "additionalProperties": false
+                                        }
+                                      ]
                                     },
                                     "fighters": {
                                       "type": "array",
@@ -294,14 +319,7 @@
                                       "additionalProperties": false
                                     }
                                   },
-                                  "required": [
-                                    "atMs",
-                                    "wave",
-                                    "waves",
-                                    "enemiesLeft",
-                                    "fighters",
-                                    "total"
-                                  ],
+                                  "required": ["atMs", "encounter", "fighters", "total"],
                                   "additionalProperties": false
                                 },
                                 "hits": {

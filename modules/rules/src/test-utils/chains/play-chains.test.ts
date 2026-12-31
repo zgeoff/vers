@@ -16,7 +16,7 @@ test('it refuses a shape change in the same format', () => {
   const previous = playChains(rules, buildChains());
 
   expect(() => {
-    checkPrevious(rules, { ...previous, shape: 2 });
+    checkPrevious(rules, { ...previous, shape: previous.shape + 1 });
   }).toThrow();
 });
 
@@ -25,9 +25,9 @@ test('it rejects a changed node record from a previous file', () => {
 
   const lastStates = {
     broken: {
-      core: { shape: 1, xp: 0, playedMs: 0, openStage: null },
+      core: { shape: 2, xp: 0, playedMs: 0, openStage: null },
       pay: null,
-      puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 2, isCleared: true, starts: 1 } }],
+      puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, isCleared: true, starts: 1 } }],
     },
   };
 

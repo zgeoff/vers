@@ -13,7 +13,7 @@ function setupTest() {
     content: buildContent(),
     stage: null,
     facts: { read: (key) => ({ ...key, seed: '0'.repeat(32), contentsRoll: 0 }) },
-    records: { read: () => ({ shape: 1, isCleared: false, starts: 0 }) },
+    records: { read: () => ({ shape: 2, isCleared: false, starts: 0 }) },
   };
 
   const core = createCore();
@@ -49,7 +49,7 @@ test('it stops a rule reading a stored record of a different shape', () => {
 
   const input = {
     ...example.input,
-    records: { read: () => ({ shape: 2, isCleared: false, starts: 1 }) },
+    records: { read: () => ({ shape: 1, isCleared: false, starts: 1 }) },
   };
 
   expect(() => bindRule(example.rule).applyEntry(input, example.core, example.draft)).toThrow(

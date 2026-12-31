@@ -3,6 +3,7 @@ import type { StatName } from '@vers/stats';
 import { z } from 'zod/mini';
 import { MAX_XP } from '../constants';
 import { buildEnemy } from '../map/build-enemy';
+import { countArrivals } from '../map/count-arrivals';
 import type { ContentDocument } from '../types';
 
 const amount = 1_000_000_000_000;
@@ -107,10 +108,20 @@ export function buildContentSchema(
     change: z.strictObject({ kind: z.literal('add'), affixes: names }),
   });
 
+  const duration = buildRange(1, 7_200_000);
+  const waves = z.strictObject({ kind: z.literal('waves') });
+
+  const arrivals = z.strictObject({
+    kind: z.literal('arrivals'),
+    everyMs: duration,
+    lastsMs: duration,
+  });
+
   const activity = z.strictObject({
     id,
     startCostMs: buildRange(0),
-    maximumMs: buildRange(1, 7_200_000),
+    maximumMs: duration,
+    encounter: z.discriminatedUnion('kind', [waves, arrivals]),
   });
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
@@ -154,6 +165,9 @@ function isUnique(values: ReadonlyArray<string>) {
   return new Set(values).size === values.length;
 }
 
+// The opening entry of a stage also holds the avatar's build, its marks and its facts.
+const MAX_ENEMY_BYTES = MAX_ENTRY_BYTES - 8 * 1024;
+
 function isEncounterValid(content: ContentDocument) {
   const encounter = content.encounter;
   const activities = content.activities;
@@ -162,9 +176,21 @@ function isEncounterValid(content: ContentDocument) {
   const tuning = encounter.tuning;
   const max = 100 * tuning.difficultyScalingFactor;
 
+  const counts = activities.map((activity) =>
+    activity.encounter.kind === 'arrivals' ? countArrivals(activity.encounter) : 0,
+  );
+
+  const mostArrivals = Math.max(0, ...counts);
+  const mostEnemies = Math.max(mostArrivals, tuning.waveCountMax * tuning.waveSizeMax);
+
   return (
     tuning.waveCountMin <= tuning.waveCountMax &&
     tuning.waveSizeMin <= tuning.waveSizeMax &&
+    mostArrivals <= 999 &&
+    activities.every(
+      (activity) =>
+        activity.encounter.kind !== 'arrivals' || activity.encounter.lastsMs <= activity.maximumMs,
+    ) &&
     isUnique(activities.map((activity) => activity.id)) &&
     isUnique(archetypes.map((enemy) => enemy.id)) &&
     isUnique(pools.map((pool) => pool.id)) &&
@@ -173,8 +199,7 @@ function isEncounterValid(content: ContentDocument) {
         enemy.baseLife * max * 1000 <= amount &&
         areTotalsValid(enemy.lines, enemy.baseLife * tuning.difficultyScalingFactor * 1000) &&
         areTotalsValid(enemy.lines, enemy.baseLife * max * 1000) &&
-        enemy.baseXP * max * tuning.waveCountMax * tuning.waveSizeMax <=
-          Number.MAX_SAFE_INTEGER - MAX_XP &&
+        enemy.baseXP * max * mostEnemies <= Number.MAX_SAFE_INTEGER - MAX_XP &&
         enemy.skills.every((skill) => skill.damageMilli * max <= amount),
     ) &&
     pools.every(
@@ -188,12 +213,15 @@ function isEncounterValid(content: ContentDocument) {
           }
 
           // A pool can fill every slot with its largest enemy. Count brackets and commas
-          // without allocating the waves. buildEntry checks the complete envelope.
+          // without allocating the enemies. buildEntry checks the complete envelope.
           const bytes = new TextEncoder().encode(JSON.stringify(buildEnemy(enemy, max))).length;
 
           const wave = 1 + tuning.waveSizeMax * (bytes + 1);
 
-          return 1 + tuning.waveCountMax * (wave + 1) <= MAX_ENTRY_BYTES;
+          return (
+            1 + tuning.waveCountMax * (wave + 1) <= MAX_ENEMY_BYTES &&
+            1 + mostArrivals * (bytes + 1) <= MAX_ENEMY_BYTES
+          );
         }),
     )
   );

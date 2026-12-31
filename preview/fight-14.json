@@ -23,6 +23,7 @@
     }
   ],
   "encounter": {
+    "kind": "waves",
     "waves": [
       [
         {

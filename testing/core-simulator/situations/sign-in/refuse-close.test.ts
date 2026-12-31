@@ -39,13 +39,13 @@ test('it starts over a fight whose ending the game refused, tells what was lost,
 
       expect(world.told).toStrictEqual([
         {
-          id: pickEntry(links, 4).id,
+          id: pickEntry(links, 3).id,
           accountID: 'simulator',
           avatarID: world.id,
           reason: 'malformed',
           lost: {
             fights: 2,
-            playedMs: pickEntry(links, 4).playedMs + pickEntry(links, 9).playedMs,
+            playedMs: pickEntry(links, 3).playedMs + pickEntry(links, 7).playedMs,
           },
         },
       ]);

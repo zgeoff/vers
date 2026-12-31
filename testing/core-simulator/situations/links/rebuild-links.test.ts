@@ -76,17 +76,17 @@ test('it refuses an XP that is not a whole number, and still pays the honest clo
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight']);
 
-    const close = pickEntry(links, 4);
+    const close = pickEntry(links, 3);
     const entry = rebuildHashes(mergeDeep<Entry>(close, { stated: { core: { xp: 45.5 } } }));
 
     // the honest close keeps its ID, so only the fraction makes the other one malformed
     expect(rebuildHashes(close)).toStrictEqual(close);
 
-    const refused = await deliverLinks(world, [...links.slice(0, 4), { kind: 'entry', entry }]);
+    const refused = await deliverLinks(world, [...links.slice(0, 3), { kind: 'entry', entry }]);
 
     expect(refused.outcome).toStrictEqual({ kind: 'never', reason: 'malformed', fromID: entry.id });
 
-    const rest = await deliverLinks(world, links.slice(4), refused.lastStoredID);
+    const rest = await deliverLinks(world, links.slice(3), refused.lastStoredID);
     const paid = await waitForPay(world, 1);
 
     expect(rest.outcome).toStrictEqual({ kind: 'landed' });

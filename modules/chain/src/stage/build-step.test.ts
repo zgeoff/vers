@@ -40,7 +40,7 @@ test('#hashFact refuses inherited identity fields that would be missing from the
 
 test.each([
   { atMs: -1 },
-  { waves: -1 },
+  { groups: 0 },
   { xp: '10' },
   { life: [null] },
   { life: [] },

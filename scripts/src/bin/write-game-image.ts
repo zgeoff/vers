@@ -10,7 +10,7 @@ const file = await runRulesBuild();
 
 const input = z.looseObject({ name: z.string(), content: z.json() });
 const recordedChain = z.looseObject({ input });
-const recording = z.looseObject({ chains: z.array(recordedChain).length(19) });
+const recording = z.looseObject({ chains: z.array(recordedChain).length(23) });
 
 const rawResults: unknown = await Bun.file(resolve(chains, 'results.json')).json();
 

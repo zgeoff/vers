@@ -24,7 +24,7 @@ export function createRolls(seed: string, work: Work) {
         { kind: 'died' },
         (death) => ['none', death.who === sourceID ? death.by : death.who] as const,
       )
-      .with({ kind: 'woke' }, { kind: 'wave-started' }, () => ['none', sourceID] as const)
+      .with({ kind: 'woke' }, { kind: 'enemies-arrived' }, () => ['none', sourceID] as const)
       .exhaustive();
 
     const key = [sourceID, skillID, effectID, targetID, rollName].join('|');

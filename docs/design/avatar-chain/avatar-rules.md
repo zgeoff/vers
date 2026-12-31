@@ -40,7 +40,7 @@ interface AvatarCore {
 }
 
 // before an avatar's first entry
-createCore(); // → { shape: 1, xp: 0, playedMs: 0, openStage: null }
+createCore(); // → { shape: 2, xp: 0, playedMs: 0, openStage: null }
 
 interface OpenStage {
   readonly id: string; // written from the place; the entry's own ID hashes this core, so it can't be used
@@ -189,6 +189,10 @@ interface ActivityPolicy {
   readonly id: string;
   readonly startCostMs: number; // 5,000 to begin with
   readonly maximumMs: number; // 1,800,000 to begin with, and never over 7,200,000
+  readonly encounter:
+    | { readonly kind: 'waves' } // the encounter's tuning sets how many, and how big
+    // a wolf every so often until the time runs out. At most 999 come, and lastsMs is at most maximumMs
+    | { readonly kind: 'arrivals'; readonly everyMs: number; readonly lastsMs: number };
 }
 ```
 
@@ -231,7 +235,7 @@ const body = rule.completeBody(context, core, tap);
 rule.apply(context, core, body);
 // → { kind: 'applied', playedMs: 5_000, pay: null,
 //     core: { ...core, playedMs: core.playedMs + 5_000, openStage: { id: '0_0:0:0', … } },
-//     puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 1, starts: 1, isCleared: false } }] }
+//     puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 2, starts: 1, isCleared: false } }] }
 ```
 
 ### What several rules share

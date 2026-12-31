@@ -100,7 +100,8 @@ export function createWorkshopRouter(code: Code) {
           end: sample.end,
           seconds: sample.seconds,
           damage: [...sample.damage],
-          ...trace.buildTrace(result.maxLifeMilli / 1000, result.lifeMilli / 1000),
+          lifeLeft: result.lifeMilli / 1000,
+          ...trace.buildTrace(result.maxLifeMilli / 1000),
         };
       }),
     },

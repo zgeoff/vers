@@ -114,7 +114,7 @@ const actors = { by: z.string(), to: z.string() };
 const hit = z.object({ ...actors, id: z.int(), skill: z.string(), damage: z.number() });
 
 const moment = z.discriminatedUnion('kind', [
-  z.object({ atSeconds: z.number(), kind: z.enum(['wave-began', 'wave-cleared']), wave: z.int() }),
+  z.object({ atSeconds: z.number(), kind: z.literal('enemies-arrived'), group: z.int() }),
   z.object({
     atSeconds: z.number(),
     kind: z.literal('skill-used'),
@@ -162,7 +162,7 @@ const change = z.object({
   verdict: z.enum(['higher', 'lower', 'no-clear-change', 'too-little-to-say']),
 });
 
-const waves = z.array(z.object({ clearedAtSeconds: z.number().nullable(), lifeLeft: z.number() }));
+const arrivals = z.array(z.object({ group: z.int(), atSeconds: z.number(), lifeLeft: z.number() }));
 const damage = z.array(z.object({ ...source, points: z.number() }));
 
 export const contract = {
@@ -214,7 +214,7 @@ export const contract = {
       .meta(
         mcp.tool({
           description:
-            'Replay a zero-based fight from play or compare. See waves, damage in points and the last 50 moments (up to 10,000). Use play for rates across fights.',
+            'Replay a zero-based fight from play or compare. See when each group of enemies arrived and your life then, damage in points and the last 50 moments (up to 10,000). Use play for rates across fights.',
         }),
       )
       .input(
@@ -232,7 +232,8 @@ export const contract = {
           ran,
           end: ends,
           seconds: z.number(),
-          waves,
+          lifeLeft: z.number(),
+          arrivals,
           damage,
           moments: z.array(moment),
           momentsLeftOut: z.int(),

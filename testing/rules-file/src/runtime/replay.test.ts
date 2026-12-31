@@ -193,7 +193,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     core: null,
     entryID: null,
     records: [
-      { key: { kind: 'node', id: '1_0' }, value: { shape: 1, starts: 1, isCleared: true } },
+      { key: { kind: 'node', id: '1_0' }, value: { shape: 2, starts: 1, isCleared: true } },
     ],
     xp: 0,
     level: 1,
@@ -252,7 +252,7 @@ test('it proves a recorded stage from settled records and rejects changed eviden
     { playedMs: closing.playedMs + 1 },
     { role: 'opens' as const },
     { steps: steps.slice(1) },
-    { steps: steps.toReversed() },
+    { steps: [first, ...steps] },
     { steps: steps.with(0, { ...first, result: wrong }) },
     { body: { ...body, lastStepID: wrong } },
   ]) {

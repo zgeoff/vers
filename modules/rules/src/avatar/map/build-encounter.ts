@@ -1,20 +1,17 @@
-import type { EncounterDefinition, EnemySetup } from '@vers/fight';
+import type { EncounterDefinition } from '@vers/fight';
 import { buildEncounterStream, pickWeighted } from '@vers/rolls';
-import type { ContentDocument, EncounterPool } from '../types';
+import { match } from 'ts-pattern';
+import type { EncounterInput } from '../types';
 import { buildEnemy } from './build-enemy';
+import { countArrivals } from './count-arrivals';
 
-export function buildEncounter(
-  content: ContentDocument,
-  pool: EncounterPool,
-  difficulty: number,
-  seed: string,
-): EncounterDefinition {
-  const archetypes = content.encounter.archetypes;
-  const tuning = content.encounter.tuning;
-  const rolls = buildEncounterStream(seed);
-  const multiplier = difficulty * tuning.difficultyScalingFactor;
+export function buildEncounter(input: EncounterInput): EncounterDefinition {
+  const archetypes = input.content.encounter.archetypes;
+  const tuning = input.content.encounter.tuning;
+  const rolls = buildEncounterStream(input.seed);
+  const multiplier = input.difficulty * tuning.difficultyScalingFactor;
 
-  const choices = pool.entries.map((entry) => {
+  const choices = input.pool.entries.map((entry) => {
     const enemy = archetypes.find((candidate) => candidate.id === entry.archetypeID);
 
     if (!enemy) {
@@ -24,15 +21,22 @@ export function buildEncounter(
     return { value: enemy, weight: entry.weight };
   });
 
-  const count = rolls.rollRange(tuning.waveCountMin, tuning.waveCountMax);
+  const rollEnemies = (length: number) =>
+    Array.from({ length }, () => buildEnemy(pickWeighted(rolls, choices), multiplier));
 
-  const waves = Array.from({ length: count }, () => {
-    const size = rolls.rollRange(tuning.waveSizeMin, tuning.waveSizeMax);
+  return match(input.activity.encounter)
+    .with({ kind: 'waves' }, (policy) => {
+      const count = rolls.rollRange(tuning.waveCountMin, tuning.waveCountMax);
 
-    return Array.from({ length: size }, (): EnemySetup =>
-      buildEnemy(pickWeighted(rolls, choices), multiplier),
-    );
-  });
+      const waves = Array.from({ length: count }, () =>
+        rollEnemies(rolls.rollRange(tuning.waveSizeMin, tuning.waveSizeMax)),
+      );
 
-  return { waves };
+      return { kind: policy.kind, waves };
+    })
+    .with({ kind: 'arrivals' }, (policy) => ({
+      ...policy,
+      enemies: rollEnemies(countArrivals(policy)),
+    }))
+    .exhaustive();
 }

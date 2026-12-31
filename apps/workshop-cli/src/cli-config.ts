@@ -42,7 +42,8 @@ export const cliConfig = {
       human: (answer) =>
         formatTable([
           ['End', answer.end, `${answer.seconds} s`],
-          ['Waves', JSON.stringify(answer.waves)],
+          ['Life left', String(answer.lifeLeft)],
+          ['Arrivals', JSON.stringify(answer.arrivals)],
           ['Damage', JSON.stringify(answer.damage)],
           ['Seconds', 'Moment', `${answer.momentsLeftOut} earlier moments omitted`],
           ...answer.moments.map((moment) => {

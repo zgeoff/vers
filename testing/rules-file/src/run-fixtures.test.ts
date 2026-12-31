@@ -42,10 +42,10 @@ test('it derives the starter key from the actual closing entry', async () => {
   const starter = runFixtures(rules).starter;
 
   expect(starter.closing.id).toBe(
-    '7604c2fdf39ffe9721948a28eac8fdcbbe36335e2c41a9b32174b0ccd3cc9197',
+    'd9534845499031e73d874d16aed8f4995b9471b60a6138e7a38659121737f2bc',
   );
 
-  expect(starter.steps).toHaveLength(2);
+  expect(starter.steps).toHaveLength(1);
   expect(starter.drops).toHaveLength(1);
 
   expect(starter.drops[0]).toStrictEqual({
@@ -107,7 +107,7 @@ test('it records both publication difficulties and repeats the weighted encounte
         xp: 68,
         drops: [
           { enemy: 'bear', count: 4 },
-          { enemy: 'wolf', count: 1 },
+          { enemy: 'wolf', count: 2 },
         ],
       },
     },

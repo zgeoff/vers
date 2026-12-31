@@ -83,9 +83,8 @@ type ContentInput = { readonly content: ContentDocument };
 interface FightInput extends ContentInput {
   readonly build: WorkshopBuild;
   readonly pool: string; // the enemy pool's ID
-  readonly encounter?: 'arrivals' | 'waves'; // 'waves' by default
   readonly difficulty: number; // a whole number, 1 to 100
-  readonly activity?: string; // whose policy sets the pay and the longest time. The first one by default
+  readonly activity?: string; // whose policy sets the encounter and the longest time. The first one by default
   readonly seed?: string; // '1' by default. The same seed gives the same luck
 }
 
@@ -201,6 +200,7 @@ interface ExplainAnswer {
   readonly ran: Ran;
   readonly end: 'death' | 'event-limit' | 'time-limit' | 'won';
   readonly seconds: number;
+  readonly lifeLeft: number;
   readonly arrivals: ReadonlyArray<{ group: number; atSeconds: number; lifeLeft: number }>;
   readonly damage: ReadonlyArray<DamageDone<number>>;
   // the last of what the engine tells a listener, in points and seconds

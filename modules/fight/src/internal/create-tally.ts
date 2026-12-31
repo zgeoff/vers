@@ -28,13 +28,10 @@ export function createTally() {
     xp += enemy.xp;
 
     invariant(Number.isSafeInteger(xp), 'Inexact XP');
-    addFigure({ name: 'fight/kills', subject: enemy.kind, amount: 1 });
-  };
 
-  const clear = (enemies: ReadonlyArray<Fighter>) => {
-    for (const enemy of enemies) {
-      drops.set(enemy.kind, (drops.get(enemy.kind) ?? 0) + 1);
-    }
+    drops.set(enemy.kind, (drops.get(enemy.kind) ?? 0) + 1);
+
+    addFigure({ name: 'fight/kills', subject: enemy.kind, amount: 1 });
   };
 
   const read = (): StageTally => {
@@ -59,7 +56,7 @@ export function createTally() {
     };
   };
 
-  return { kill, clear, addFigure, read };
+  return { kill, addFigure, read };
 }
 
 function compare(left: string, right: string) {

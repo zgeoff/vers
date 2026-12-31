@@ -11,9 +11,13 @@ import { startProcesses } from './start-processes';
 export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
   const started: Array<{ pid: number; url: string }> = [];
 
-  const services = await startProcesses((child) => {
-    started.push(child);
-  });
+  const services = await startProcesses(
+    (child) => {
+      started.push(child);
+    },
+    (url) => url,
+    1,
+  );
 
   try {
     assert.equal(new Set(started.map((child) => child.pid)).size, 4);
