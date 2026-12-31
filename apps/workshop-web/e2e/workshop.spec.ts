@@ -22,9 +22,9 @@ function setupTest(page: Page) {
       page.getByRole('region', { name: 'What the numbers do' }).getByRole('row', { name }),
     panel: (name: string) => page.getByRole('region', { name }),
     move: (call: 'finish-fight' | 'start-fight') =>
-      page.request.get(`http://127.0.0.1:43172/${call}`),
+      page.request.get(`http://127.0.0.1:23172/${call}`),
     readPlayer: async () => {
-      const answer = await page.request.get('http://127.0.0.1:43172/state');
+      const answer = await page.request.get('http://127.0.0.1:23172/state');
       const state: unknown = await answer.json();
 
       return PlayerSchema.parse(state);

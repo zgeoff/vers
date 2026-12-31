@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:43167';
+// Linux hands out ports from 32768 up to outgoing connections, so a server's fixed port sits below
+const baseURL = 'http://127.0.0.1:23167';
 const executablePath = process.env['CHROMIUM_PATH'];
 
 export default defineConfig({
@@ -27,11 +28,11 @@ export default defineConfig({
     },
     {
       command: 'bun run --cwd ../../testing/sqlite-test trial',
-      url: 'http://127.0.0.1:43168/trial.html',
+      url: 'http://127.0.0.1:23168/trial.html',
     },
     {
       command: 'bun run --cwd ../../testing/device-browser-test trial',
-      url: 'http://127.0.0.1:43169/store-trial.html',
+      url: 'http://127.0.0.1:23169/store-trial.html',
     },
   ],
 });

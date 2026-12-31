@@ -7,10 +7,11 @@ import { defineConfig } from '@playwright/test';
 // Each worker process reads this file again, and takes the folder that the first read made.
 process.env['WORKSHOP_TEST_FOLDER'] ??= mkdtempSync(join(tmpdir(), 'vers-workshop-page-'));
 
+// Linux hands out ports from 32768 up to outgoing connections, so a server's fixed port sits below
 const env = {
   WORKSHOP_FOLDER: process.env['WORKSHOP_TEST_FOLDER'],
-  WORKSHOP_PORT: '43171',
-  PLAYER_PORT: '43172',
+  WORKSHOP_PORT: '23171',
+  PLAYER_PORT: '23172',
 };
 
 export default defineConfig({

@@ -5,7 +5,7 @@ const headers = {
 
 const server = Bun.serve({
   hostname: '127.0.0.1',
-  port: 43_168,
+  port: 23_168,
   routes: {
     '/trial.html': () => new Response(Bun.file('dist/trial.html'), { headers }),
     '/trial.js': () => new Response(Bun.file('dist/trial.js'), { headers }),
