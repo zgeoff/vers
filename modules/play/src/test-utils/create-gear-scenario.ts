@@ -22,7 +22,7 @@ import { seedLostRights } from './seed-lost-rights';
 import { seedSettledPlay } from './seed-settled-play';
 
 type Written = Pick<Entry, 'facts' | 'kind' | 'role'> &
-  Partial<Pick<Entry, 'body' | 'previousID' | 'stated'>>;
+  Partial<Pick<Entry, 'body' | 'playedMs' | 'previousID' | 'stated'>>;
 
 // One avatar on a phone, with a ledger that holds a sword and a vest.
 export function createGearScenario() {
@@ -49,6 +49,8 @@ export function createGearScenario() {
       return item ? { item, lentBy: null } : null;
     },
   };
+
+  const limit: { dayMs: number | null } = { dayMs: null };
 
   const ports = {
     ledger,
@@ -121,11 +123,11 @@ export function createGearScenario() {
       body: null,
       previousID: tipEntryID ?? first.historyID,
       stated: { core: null, puts: [], pay: null },
+      playedMs: 0,
       ...written,
       avatarID,
       historyID: first.historyID,
       version: 1,
-      playedMs: 0,
       deviceAtMs: 1,
     });
 
@@ -140,6 +142,7 @@ export function createGearScenario() {
     engine,
     file,
     items,
+    limit,
     open,
     signIn,
     writeEntry,
@@ -167,7 +170,7 @@ export function createGearScenario() {
             afterID: tipID,
             plan: null,
           },
-          ports,
+          { ...ports, dayLimitMs: limit.dayMs },
         ),
       );
 

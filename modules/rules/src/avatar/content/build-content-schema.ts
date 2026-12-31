@@ -20,7 +20,8 @@ export function buildContentSchema(
     readonly faucets?: ReadonlyArray<string>;
   } = {},
 ) {
-  const name = z.string().check(z.regex(/^[A-Za-z0-9_/-]+$/u));
+  // the ID of an item holds the name of its base, and the game takes IDs of 512 characters at most
+  const name = z.string().check(z.regex(/^[A-Za-z0-9_/-]{1,100}$/u));
   const id = z.string().check(z.regex(/^[A-Za-z0-9_-]+$/u));
 
   // canonical JSON has no form for half of a character

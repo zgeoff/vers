@@ -32,6 +32,22 @@ test('it frees an item that no play named once its right came back', () => {
   expect(ctx.readUse(['sword'])).toStrictEqual([]);
 });
 
+test.each([
+  ['an item it once wore', 'sword'],
+  ['an item it never had a right to', 'crown'],
+])('it lets no avatar lock %s by writing its ID into an entry', (_, itemID) => {
+  const ctx = setupTest();
+
+  ctx.giveBack(ctx.right);
+  ctx.giveBack({ itemID, rightID: 'made-up' });
+
+  const outcome = ctx.send([
+    ctx.writeEntry({ kind: 'note', role: 'other', facts: [], body: `wear:${itemID}` }),
+  ]);
+
+  expect([outcome, ctx.readUse([itemID])]).toStrictEqual([{ kind: 'landed' }, []]);
+});
+
 test('it keeps an item in use while an entry that names it waits for its proof', () => {
   const ctx = setupTest();
 

@@ -135,13 +135,12 @@ test.each([
   assert.ok(input);
 
   const last = runChain(rules, input).last;
-  const records = last.puts.map((put) => put.value);
 
-  expect({ core: last.core, records: new Set(records) }).toStrictEqual({
+  expect({ core: last.core, puts: new Set(last.puts) }).toStrictEqual({
     core: { shape: 3, ...totals, openStage: null },
-    records: new Set([
-      { shape: 3, ...choices },
-      { shape: 3, starts, isCleared: true },
+    puts: new Set([
+      { key: { kind: 'build', id: 'build' }, value: { shape: 3, ...choices } },
+      { key: { kind: 'node', id: '0_0' }, value: { shape: 3, starts, isCleared: true } },
     ]),
   });
 });

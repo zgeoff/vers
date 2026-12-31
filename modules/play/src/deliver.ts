@@ -251,23 +251,28 @@ export function deliver(
         return reply(refusal);
       }
 
-      const issue = checkFacts(tx, { avatar, input, entry }, ports);
+      const facts = checkFacts(tx, { avatar, input, entry }, ports);
 
-      if (issue) {
-        return reply(issue);
+      if (facts.issue) {
+        return reply(facts.issue);
+      }
+
+      const missingMs = timeLeftMs === null ? 0 : entry.playedMs - timeLeftMs;
+
+      if (missingMs > 0) {
+        const untilFillsMs = Math.max(0, writer.time_left_at_ms - nowMs);
+        const fillMs = Math.ceil(missingMs / writer.time_rate);
+        const retryAfterMs = Math.max(1000, untilFillsMs + fillMs);
+
+        return reply({ kind: 'wait', reason: 'not-enough-time', retryAfterMs });
+      }
+
+      // nothing after this refuses the entry, so a refused one never leaves an item in use
+      if (!writeRights(tx, avatarID, facts.lost)) {
+        return reply(pickMissing(avatar, id));
       }
 
       if (timeLeftMs !== null) {
-        const missingMs = entry.playedMs - timeLeftMs;
-
-        if (missingMs > 0) {
-          const untilFillsMs = Math.max(0, writer.time_left_at_ms - nowMs);
-          const fillMs = Math.ceil(missingMs / writer.time_rate);
-          const retryAfterMs = Math.max(1000, untilFillsMs + fillMs);
-
-          return reply({ kind: 'wait', reason: 'not-enough-time', retryAfterMs });
-        }
-
         timeLeftMs -= entry.playedMs;
         writer.time_left_ms = timeLeftMs;
         writer.time_left_at_ms = Math.max(nowMs, writer.time_left_at_ms);
@@ -420,23 +425,25 @@ interface Arrival {
   readonly entry: Entry;
 }
 
-function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): DeliverReply['outcome'] | null {
+interface CheckedFacts {
+  readonly issue: DeliverReply['outcome'] | null;
+
+  // the rights that the entry names and a restore lost
+  readonly lost: ReadonlyArray<Preparation>;
+}
+
+function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): CheckedFacts {
   const avatar = arrival.avatar;
   const input = arrival.input;
   const entry = arrival.entry;
   const id = entry.id;
 
   if (entry.playedMs > 7_200_000) {
-    return { kind: 'never', fromID: id, reason: 'stage-too-long' };
+    return { issue: { kind: 'never', fromID: id, reason: 'stage-too-long' }, lost: [] };
   }
 
   const keys = ports.nodeKeys ?? new Map<string, Uint8Array>();
   const lost: Array<Preparation> = [];
-
-  const missing = (isNodeLate = false): DeliverReply['outcome'] =>
-    isNodeLate || avatar.tip_entry_id !== avatar.settled_entry_id
-      ? { kind: 'wait', reason: 'server-catching-up', retryAfterMs: 1000 }
-      : { kind: 'never', reason: 'fact-lost', fromID: id };
 
   for (const fact of entry.facts) {
     if (fact.id.startsWith('wear:')) {
@@ -444,7 +451,7 @@ function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): DeliverReply['o
       const right = resolveLiveRight(tx, input, named, ports.ledger);
 
       if (right.kind === 'gone') {
-        return missing();
+        return { issue: pickMissing(avatar, id), lost: [] };
       }
 
       if (right.kind === 'lost') {
@@ -463,9 +470,20 @@ function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): DeliverReply['o
         ports.needKey?.(fact.id.slice('revealed-node:'.length));
       }
 
-      return missing(node === undefined);
+      return { issue: pickMissing(avatar, id, node === undefined), lost: [] };
     }
   }
 
-  return writeRights(tx, input.avatarID, lost) ? null : missing();
+  return { issue: null, lost };
+}
+
+// a fact that isn't here can still come, from a node key or from the proof of earlier play
+function pickMissing(
+  avatar: Arrival['avatar'],
+  id: string,
+  isKeyLate = false,
+): DeliverReply['outcome'] {
+  return isKeyLate || avatar.tip_entry_id !== avatar.settled_entry_id
+    ? { kind: 'wait', reason: 'server-catching-up', retryAfterMs: 1000 }
+    : { kind: 'never', reason: 'fact-lost', fromID: id };
 }

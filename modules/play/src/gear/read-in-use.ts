@@ -14,12 +14,14 @@ export function readInUse(
     return [];
   }
 
-  // only an avatar with a right to an item can have named it
+  // Only an avatar that the game prepared an item for can have named it. A returned right that was
+  // never prepared has no hash, and its item can be another player's.
   const rights = file.read(
     play
       .selectFrom('play_rights')
       .select(['avatar_id', 'item_id', 'returned_at_ms'])
-      .where('item_id', 'in', itemIDs),
+      .where('item_id', 'in', itemIDs)
+      .where('hash', 'is not', null),
   );
 
   return itemIDs

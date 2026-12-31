@@ -98,6 +98,30 @@ test('it makes no lost right again for an entry that names a lost item too', () 
   });
 });
 
+test('it makes no lost right again for an entry that the account has no time for', () => {
+  const ctx = setupTest();
+  const facts = ctx.writeWear(ctx.fact).entry.facts;
+
+  const start = ctx.writeEntry({
+    facts,
+    kind: 'open-stage',
+    role: 'opens',
+    previousID: ctx.historyID,
+    playedMs: 60_042,
+  });
+
+  ctx.loseRights();
+
+  ctx.limit.dayMs = 60_000;
+
+  const outcome = ctx.send([start], [ctx.right]);
+
+  expect({ outcome, gear: ctx.open().gear }).toStrictEqual({
+    outcome: { kind: 'wait', reason: 'not-enough-time', retryAfterMs: 1000 },
+    gear: [],
+  });
+});
+
 test('it waits for a lost item while earlier play is unpaid, because its proof can bring it', () => {
   const ctx = setupTest();
   const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });

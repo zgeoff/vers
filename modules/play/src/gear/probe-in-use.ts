@@ -25,12 +25,16 @@ function probeBuild(read: Tx['all'], avatarID: string, itemID: ItemID) {
   );
 }
 
+// Delivery takes a fact of an item only with a live right to it. A player can write anything in the
+// rest of an entry, the ID of another player's item included.
 function probePlay(read: Tx['all'], avatarID: string, itemID: ItemID) {
+  const factID = `wear:${itemID}`;
+
   const entries = read(
     play
       .selectFrom('play_entries as e')
       .innerJoin('play_avatars as a', 'a.id', 'e.avatar_id')
-      .select('e.id')
+      .select('e.entry_json')
       .where('e.avatar_id', '=', avatarID)
       .where('e.void_at_ms', 'is', null)
       .where((entry) =>
@@ -41,10 +45,25 @@ function probePlay(read: Tx['all'], avatarID: string, itemID: ItemID) {
         ]),
       )
       .where((entry) =>
-        entry(entry.fn<number>('instr', ['e.entry_json', entry.val(`"wear:${itemID}"`)]), '>', 0),
-      )
-      .limit(1),
+        entry(entry.fn<number>('instr', ['e.entry_json', entry.val(`"${factID}"`)]), '>', 0),
+      ),
   );
 
-  return entries.length > 0;
+  return entries.some((entry) => parseFactIDs(entry.entry_json).includes(factID));
+}
+
+function parseFactIDs(entryJSON: string | null): ReadonlyArray<string> {
+  const entry: unknown = JSON.parse(entryJSON ?? 'null');
+
+  if (typeof entry !== 'object' || entry === null || !('facts' in entry)) {
+    return [];
+  }
+
+  const facts: ReadonlyArray<unknown> = Array.isArray(entry.facts) ? entry.facts : [];
+
+  return facts.flatMap((fact) =>
+    typeof fact === 'object' && fact !== null && 'id' in fact && typeof fact.id === 'string'
+      ? fact.id
+      : [],
+  );
 }
