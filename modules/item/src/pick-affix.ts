@@ -3,8 +3,10 @@ import { pickWeighted } from '@vers/rolls';
 import type { Affix, AffixContent } from './types';
 
 export function pickAffix(pool: ReadonlyArray<AffixContent>, rolls: RollStream): Affix {
+  const entries = [...pool];
+
   // sorts by name for a canonical, order-independent pool
-  const entries = pool.toSorted((left, right) => (left.name < right.name ? -1 : 1));
+  entries.sort((left, right) => (left.name < right.name ? -1 : 1));
 
   const picked = pickWeighted(
     rolls,
