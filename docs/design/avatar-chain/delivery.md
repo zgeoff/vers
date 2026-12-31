@@ -326,7 +326,8 @@ at most 500 links and 256 KiB of canonical JSON.
   the `dayLimitMs` that [the game was started with](./services.md#starting-and-stopping), and starts
   at one minute. With no limit, no entry is refused for its time. An entry's `playedMs` is taken off
   as it lands, in the transaction that checks it, so no delivery ever adds time. Steps cost nothing.
-  `takeDevice` sets the rate to 20 for a QA account, which `readSession` tells it, and 1 otherwise.
+  `takeDevice` learns from `readSession` whether the account is a QA one. It sets the rate to 20 for
+  a QA account, and to 1 for any other.
 - Play that is voided gives no time back.
 
 **Room:**
