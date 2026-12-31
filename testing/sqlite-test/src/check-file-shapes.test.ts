@@ -31,7 +31,7 @@ function setupTest() {
   return { openEngine, openSave };
 }
 
-test.each([false, true])('it opens reader storage with existing feature rows %s', (upgrade) => {
+test.each([false, true])('it opens empty reader storage with older feature rows %s', (upgrade) => {
   const ctx = setupTest();
 
   if (upgrade) {
@@ -57,11 +57,8 @@ test.each([false, true])('it opens reader storage with existing feature rows %s'
   assert.ok(current.kind === 'opened');
 
   try {
-    expect(engine.all('PRAGMA user_version', [])).toStrictEqual([{ user_version: 2 }]);
-
-    const rows = upgrade ? [{ feature: 'wolves', avatar_id: 'ada', id: 'kills', row: '7' }] : [];
-
-    expect(engine.all('SELECT * FROM feature_rows', [])).toStrictEqual(rows);
+    expect(engine.all('PRAGMA user_version', [])).toStrictEqual([{ user_version: 3 }]);
+    expect(engine.all('SELECT * FROM feature_rows', [])).toStrictEqual([]);
 
     expect(engine.all('SELECT * FROM feature_cursors', [])).toStrictEqual([
       { reader: 'play', position: 0 },

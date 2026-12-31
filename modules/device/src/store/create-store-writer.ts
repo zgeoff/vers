@@ -1,26 +1,38 @@
 import { collectRows } from '../collect-rows';
-import type { Answer, PlayStorage, StoreWriter } from '../types';
+import type { Claimed, PlayStorage, StoreWriter } from '../types';
 import { buildNumber } from './build-number';
 import { buildStep } from './build-step';
-import { AVATARS } from './constants';
+import { ACCOUNTS, AVATARS } from './constants';
+import { removePlay } from './remove-play';
 import { updateGeneration } from './update-generation';
 import { writeAvatar } from './write-avatar';
 
 interface WriterOptions {
+  readonly playFormat: number;
   readonly accountID: string;
   readonly isCurrent: () => boolean;
 }
 
 export function createStoreWriter(storage: PlayStorage, options: WriterOptions): StoreWriter {
   let number: number | null = null;
-  let claiming: Promise<Answer> | undefined;
+  let claiming: Promise<Claimed> | undefined;
 
-  const runClaim = async (): Promise<Answer> => {
-    const claimed: { number: number | null } = { number: null };
+  const runClaim = async (): Promise<Claimed> => {
+    const claimed = { number: 0, isNewer: false };
 
-    const step = buildStep([AVATARS], (draft, rows) => {
-      for (const row of collectRows(rows, options.accountID)) {
-        writeAvatar(draft, updateGeneration(draft, row));
+    const step = buildStep(options.playFormat, [ACCOUNTS, AVATARS], (draft, rows) => {
+      if (draft.meta.playFormat > options.playFormat) {
+        claimed.isNewer = true;
+
+        return false;
+      }
+
+      if (draft.meta.playFormat === options.playFormat) {
+        for (const row of collectRows(rows, options.accountID)) {
+          writeAvatar(draft, updateGeneration(draft, row));
+        }
+      } else {
+        removePlay(draft, rows, options.playFormat);
       }
 
       claimed.number = buildNumber(draft);
@@ -33,7 +45,7 @@ export function createStoreWriter(storage: PlayStorage, options: WriterOptions):
       const isSaved = await storage.change(step, options.isCurrent);
 
       if (!isSaved) {
-        return 'moved';
+        return claimed.isNewer ? 'newer' : 'moved';
       }
 
       number = claimed.number;
@@ -50,6 +62,7 @@ export function createStoreWriter(storage: PlayStorage, options: WriterOptions):
 
   return {
     isBound: true,
+    playFormat: options.playFormat,
     claim: () => {
       claiming ??= runClaim();
 

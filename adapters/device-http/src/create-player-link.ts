@@ -1,7 +1,7 @@
 import { RPCLink } from '@orpc/client/fetch';
 import type { RouterContract } from '@orpc/contract';
 import { ResponseValidationLinkPlugin } from '@orpc/contract/plugins';
-import { APP_NUMBER } from '@vers/device';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import { CallStatusError } from './call-status-error';
 import type { LinkOptions } from './types';
 

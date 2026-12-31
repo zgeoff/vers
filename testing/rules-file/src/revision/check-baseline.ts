@@ -1,12 +1,6 @@
 import type { Stated } from '@vers/chain';
 import type { Rules } from '@vers/rules';
-import {
-  KEEPS_AVATARS,
-  LOWEST_APP_NUMBER,
-  PLAY_FORMAT,
-  checkPrevious,
-  isJson,
-} from '@vers/rules/fixtures';
+import { LOWEST_APP_NUMBER, PLAY_FORMAT, checkPrevious, isJson } from '@vers/rules/fixtures';
 
 export function checkBaseline(rules: Rules, stored: unknown) {
   if (
@@ -25,8 +19,8 @@ export function checkBaseline(rules: Rules, stored: unknown) {
   }
 
   if (stored['playFormat'] !== PLAY_FORMAT) {
-    if (KEEPS_AVATARS || stored['playFormat'] > PLAY_FORMAT) {
-      throw new Error('Cannot wipe saved play');
+    if (stored['playFormat'] > PLAY_FORMAT) {
+      throw new Error('Cannot lower the play format');
     }
 
     return;

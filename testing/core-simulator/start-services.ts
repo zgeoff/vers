@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { featuresShape } from '@vers/feature/tables';
 import { createGameClient } from '@vers/game-http';
+import { gameShape } from '@vers/play/tables';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import { createClientOptions } from '@vers/service-http';
 import type { Boot, Listening, Settings } from '@vers/service-http';
+import type { Engine, FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
@@ -81,6 +84,7 @@ export async function startServices(
 
   const remaining = new Map<Service, number>();
   const restart = new Map<Service, () => Promise<void>>();
+  const engines = new Map<Service, Engine>();
 
   const restarts: Array<Service> = [];
   let content = buildGoldContent();
@@ -117,6 +121,19 @@ export async function startServices(
     interrupted = service;
 
     await recover();
+  };
+
+  const wipe = async (service: Service, shape: FileShape) => {
+    const engine = engines.get(service);
+
+    const wipeMigration = shape.migrations.findLast((migration) =>
+      migration.name.startsWith('wipe-'),
+    );
+
+    assert.ok(engine && wipeMigration);
+    wipeMigration.up(engine.all);
+
+    await kill(service, 0);
   };
 
   const start = async (
@@ -184,6 +201,8 @@ export async function startServices(
           assert.equal(path, ':memory:');
 
           engine ??= openBunEngine(':memory:');
+
+          engines.set(service, engine);
 
           writer = observeTransactions(engine, interrupt, () => {
             if (service === 'game') {
@@ -298,6 +317,12 @@ export async function startServices(
       content = next;
 
       return kill('game', 0);
+    },
+
+    // runs each database's own wipe again, and starts its service on what's left
+    async wipeAvatars() {
+      await wipe('game', gameShape);
+      await wipe('features', featuresShape);
     },
     replaceKeyRoot: () => {
       base.root = new Uint8Array(32).fill(7);

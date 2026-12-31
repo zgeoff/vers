@@ -6,6 +6,7 @@ import { addTakeover } from './add-takeover';
 import { createAvatars } from './create-avatars';
 import { createPlay, replaceRewardGeneration } from './create-play';
 import { createReports } from './create-reports';
+import { wipeAvatars } from './wipe-avatars';
 
 export const gameShape = {
   name: 'game.db',
@@ -18,6 +19,7 @@ export const gameShape = {
     addTakeover,
     addSettledMark,
     addRulesVersions,
+    wipeAvatars,
   ],
   onRestore: (all, copiedAtMs?: number) => {
     replaceRewardGeneration(all);

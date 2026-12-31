@@ -1,11 +1,13 @@
-import { createMemoryPlayStore } from '../create-memory-play-store';
-import { writerKey } from '../store/create-play-store';
-import type { PlayStore } from '../types';
+import { createMemoryStorage } from '../store/create-memory-storage';
+import { createPlayStore, writerKey } from '../store/create-play-store';
+import type { PlayStorage, PlayStore } from '../types';
 
 export function createObservedPlayStore(
   onSaved: (...args: Parameters<PlayStore['writeLinks']>) => void,
+  storage: PlayStorage = createMemoryStorage(),
+  playFormat?: number,
 ): PlayStore {
-  const root = createMemoryPlayStore();
+  const root = createPlayStore(storage, playFormat);
 
   const observe = (store: PlayStore): PlayStore => ({
     ...store,

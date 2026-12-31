@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { featureCallSchema } from '@vers/feature-contract';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import { z } from 'zod';
 
 const batch = z.object({ links: z.array(z.unknown()), plan: z.unknown() });
@@ -46,7 +47,12 @@ export async function checkRelease(page: Page) {
 
   const visit = await other.locator('meta[name=activity-visit]').getAttribute('content');
 
-  const headers = { origin, 'x-vers-app': '1', 'x-activity-visit': z.string().parse(visit) };
+  const headers = {
+    origin,
+    'x-vers-app': String(APP_NUMBER),
+    'x-activity-visit': z.string().parse(visit),
+  };
+
   const list = () => page.request.post(`${origin}/api/game/listAvatars`, { headers, data: {} });
 
   const rejected = await page.request.post(`${origin}/release`, {

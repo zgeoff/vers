@@ -47,11 +47,13 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
       [META, { table: 'avatar', ids: [[avatarID]] }, buildPlaceSelection(avatarID, [linkID])],
       (rows) => {
         const row = findAvatar(rows, avatarID);
+        const meta = pickMeta(rows);
 
         return (
           row !== undefined &&
+          meta !== undefined &&
           writer.isCurrent() &&
-          writer.isNamed(pickMeta(rows)) &&
+          writer.isNamed(meta) &&
           writer.owns(target.identity.accountID) &&
           hasStored(row, target, pickPlace(rows, row, linkID))
         );

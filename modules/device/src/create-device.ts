@@ -306,6 +306,11 @@ export function createDevice(ports: PlayPorts): Device {
             ports.screens.publishStatus(status);
           }
         },
+        askToUpdate: () => {
+          if (current(run)) {
+            ports.app.requestUpdate();
+          }
+        },
         network: Promise.resolve(),
         catchUpFrom: null,
         wake: () => {},
@@ -344,6 +349,28 @@ export function createDevice(ports: PlayPorts): Device {
       };
 
       try {
+        const opened = await writer.store.open();
+
+        if (!current(run) || opened.kind === 'moved') {
+          return;
+        }
+
+        if (opened.kind === 'newer') {
+          ports.app.requestUpdate();
+
+          publish(run, { kind: 'stopped', reason: 'update-needed' });
+
+          return;
+        }
+
+        if (opened.kind !== 'saved') {
+          ports.faults.recordFault({ kind: 'cannot-save', cause: opened });
+
+          publish(run, { kind: 'stopped', reason: 'cannot-save' });
+
+          return;
+        }
+
         const joined = await signIn.start(run, (delayMs) => {
           subscribe();
 

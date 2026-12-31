@@ -1,8 +1,10 @@
 import { ORPCError, implement } from '@orpc/server';
 import { contract } from '@vers/game-contract';
 import type { GameCalls, Sessions } from '@vers/play';
+import { pickAppRefusal } from './pick-app-refusal';
 
 interface PlayerContext {
+  readonly app: string | null;
   readonly player: { readonly accountID: string; readonly sessionID: string };
 }
 
@@ -12,6 +14,15 @@ export function createPlayersRouter(
 ) {
   const os = implement(contract.players)
     .$context<PlayerContext>()
+    .use((options) => {
+      const refusal = pickAppRefusal(options.context.app);
+
+      if (refusal) {
+        throw new ORPCError(refusal);
+      }
+
+      return options.next();
+    })
     .use(async (options) => {
       try {
         return await options.next();

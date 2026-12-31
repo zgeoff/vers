@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 import { checkRelease, delivery, featureCall, saleInput, trackRequests } from './check-release';
 import { checkReturn, hidePage, watchSummary } from './check-visibility';
+import { appHeader } from './constants';
 import { holdDelivery } from './hold-delivery';
 import { rejectClose } from './reject-close';
 
@@ -87,7 +88,7 @@ for (const loss of [
         const visit = await target.locator('meta[name=activity-visit]').getAttribute('content');
 
         const response = await target.request.post(new URL(`/api/game/${method}`, origin).href, {
-          headers: { origin, 'x-vers-app': '1', 'x-activity-visit': z.string().parse(visit) },
+          headers: { origin, ...appHeader, 'x-activity-visit': z.string().parse(visit) },
           data: { json: input },
         });
 
@@ -322,7 +323,7 @@ for (const loss of [
         }
 
         if (req.url().includes('/api/game/')) {
-          expect(req.headers()['x-vers-app']).toBe('1');
+          expect(req.headers()['x-vers-app']).toBe(appHeader['x-vers-app']);
         }
 
         if (

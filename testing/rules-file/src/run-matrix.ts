@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { checkRevision } from './check-revision';
 import { readRules } from './read-rules';
+import { checkRevision } from './revision/check-revision';
 import { runFixtures } from './run-fixtures';
 import { runRulesBuild } from './run-rules-build';
 import { runBrowser } from './runtime/run-browser';

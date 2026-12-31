@@ -15,6 +15,7 @@ type ClosedReason = 'lost' | 'replaced';
 export async function openBrowserPlayStore(
   name: string,
   onClosed: (reason: ClosedReason) => void,
+  playFormat?: number,
 ): Promise<BrowserPlayStore> {
   let isClosed = false;
 
@@ -45,7 +46,7 @@ export async function openBrowserPlayStore(
   });
 
   return {
-    store: createPlayStore(createBrowserStorage(database)),
+    store: createPlayStore(createBrowserStorage(database), playFormat),
     close: () => {
       isClosed = true;
 

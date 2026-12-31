@@ -28,6 +28,17 @@
         },
         "required": ["defined", "code", "message"]
       },
+      "AppOutdated": {
+        "title": "APP_OUTDATED",
+        "type": "object",
+        "properties": {
+          "defined": { "const": true },
+          "code": { "const": "APP_OUTDATED" },
+          "message": { "type": "string" },
+          "data": {}
+        },
+        "required": ["defined", "code", "message"]
+      },
       "Unauthorized": {
         "title": "UNAUTHORIZED",
         "type": "object",
@@ -417,6 +428,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -744,6 +768,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -857,6 +894,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -944,6 +994,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -1011,6 +1074,19 @@
                   "type": "object",
                   "propertyNames": { "type": "string" },
                   "additionalProperties": { "$ref": "#/components/schemas/__schema0" }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
                 }
               }
             }
@@ -1083,6 +1159,19 @@
                   "properties": { "source": { "type": "string" } },
                   "required": ["source"],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
                 }
               }
             }
@@ -1312,6 +1401,19 @@
                       "required": ["kind"],
                       "additionalProperties": false
                     }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
                   ]
                 }
               }
@@ -1662,6 +1764,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -1780,6 +1895,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -1857,6 +1985,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -1928,6 +2069,19 @@
                   "properties": { "kind": { "type": "string", "enum": ["renamed", "name-taken"] } },
                   "required": ["kind"],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
                 }
               }
             }
@@ -2009,6 +2163,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -2070,6 +2237,19 @@
                   },
                   "required": ["signInNumber"],
                   "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
                 }
               }
             }
@@ -2196,6 +2376,19 @@
               }
             }
           },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "401",
             "content": {
@@ -2313,6 +2506,19 @@
                       "required": ["kind"],
                       "additionalProperties": false
                     }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "400",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/AppOutdated" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
                   ]
                 }
               }

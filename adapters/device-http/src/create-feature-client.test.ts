@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { APP_NUMBER } from '@vers/device';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import { createFeatureClient } from './create-feature-client';
 
 function setupTest() {

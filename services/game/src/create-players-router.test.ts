@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { unbuilt } from '@vers/caller';
+import { APP_NUMBER } from '@vers/game-contract/constants';
 import type { GameCalls, Sessions } from '@vers/play';
 import { createPlayerRoutes } from '@vers/service-http';
 import { createPlayersRouter } from './create-players-router';
@@ -58,10 +59,10 @@ function setupTest() {
 
   const routes = createPlayerRoutes(router);
 
-  const send = (name: string, input?: unknown) => {
+  const send = (name: string, input?: unknown, app = String(APP_NUMBER)) => {
     const request = new Request(`http://game/players/${name}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'x-vers-app': app },
       body: JSON.stringify({ json: input }),
     });
 
@@ -152,5 +153,17 @@ test('it refuses input that breaks the contract before it reads the session', as
   const reply = await ctx.send('takeDevice', { deviceID: 1 });
 
   expect(reply.status).toBe(400);
+  expect(ctx.events).toStrictEqual([]);
+});
+
+test.each([
+  { name: 'an outdated app', app: '1', status: 426 },
+  { name: 'an app that is newer than the server', app: '99', status: 503 },
+])('it refuses every call of $name before it reads the session', async (row) => {
+  const ctx = setupTest();
+
+  const reply = await ctx.send('createSignInNumber', undefined, row.app);
+
+  expect(reply.status).toBe(row.status);
   expect(ctx.events).toStrictEqual([]);
 });
