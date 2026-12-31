@@ -87,7 +87,10 @@ test.each([
   'it refuses %s in every package that the rules file is built from',
   async (_mistake, rule, source) => {
     const ctx = setupTest();
-    const paths = readRulesPackages().map((path) => `${path}/src/planted.ts`);
+
+    const packages = await readRulesPackages();
+
+    const paths = packages.map((path) => `${path}/src/planted.ts`);
 
     const files = await ctx.readFaults(
       rule,

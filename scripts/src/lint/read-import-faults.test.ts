@@ -214,12 +214,13 @@ test('it refuses a planted mistake with each import rule', () => {
   expect([...planted].toSorted()).toStrictEqual(readImportZones().names.toSorted());
 });
 
-test('it refuses a screen in every module that the rules file is built from', () => {
+test('it refuses a screen in every package that the rules file is built from', async () => {
   const ctx = setupTest();
-  const modules = readRulesPackages().filter((path) => path.startsWith('modules/'));
+
+  const packages = await readRulesPackages();
 
   const files = Object.fromEntries(
-    modules.map((path) => [`${path}/src/planted-screen.ts`, "import '@vers/game-client/map';"]),
+    packages.map((path) => [`${path}/src/planted-screen.ts`, "import '@vers/design-system';"]),
   );
 
   const refused = Object.fromEntries(

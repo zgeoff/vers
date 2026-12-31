@@ -1,15 +1,16 @@
 import { expect, test } from 'bun:test';
 import { readRulesPackages } from './read-rules-packages';
 
-test('it lists the rules, and each package whose code they reach', () => {
-  expect(readRulesPackages()).toIncludeAllMembers([
+test('it lists each package whose code is built into the rules file', async () => {
+  const packages = await readRulesPackages();
+
+  expect(packages.filter((path) => !path.startsWith('modules/effect-'))).toStrictEqual([
     'libs/canonical-json',
+    'modules/chain',
     'modules/fight',
+    'modules/item',
     'modules/rolls',
     'modules/rules',
+    'modules/worldmap',
   ]);
-});
-
-test('it leaves out a package that the rules only take types from', () => {
-  expect(readRulesPackages()).not.toIncludeAnyMembers(['libs/ledger-contract', 'libs/report']);
 });

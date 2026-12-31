@@ -54,6 +54,8 @@
           "device": ["modules/device", "modules/device/**"],
           "sqlite": ["modules/sqlite", "modules/sqlite/**"],
           "rules": [
+            "libs/canonical-json",
+            "libs/canonical-json/**",
             "modules/{chain,effect-*,fight,item,rolls,rules,stats,worldmap}",
             "modules/{chain,effect-*,fight,item,rolls,rules,stats,worldmap}/**"
           ],
