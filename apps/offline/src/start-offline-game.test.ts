@@ -365,7 +365,7 @@ test('it gives every avatar of a detached copy one new history, and leaves the s
   expect(gear).toMatchObject({ kind: 'answered', value: { kind: 'answered' } });
 });
 
-test('it refuses a second device while the first one holds the save', async () => {
+test('it lets a second device take the save over from the first', async () => {
   const ctx = setupTest();
 
   const save = await ctx.startSave('one');
@@ -394,5 +394,8 @@ test('it refuses a second device while the first one holds the save', async () =
     histories: [],
   });
 
-  expect(answer).toStrictEqual({ kind: 'answered', value: { kind: 'later-sign-in-won' } });
+  expect(answer).toStrictEqual({
+    kind: 'answered',
+    value: { kind: 'taken', timeLeftMs: null, restoredToMs: null },
+  });
 });

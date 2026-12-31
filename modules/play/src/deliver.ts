@@ -4,6 +4,7 @@ import type { Entry } from '@vers/chain';
 import type { Tx } from '@vers/sqlite';
 import { readDeliveryAvatar } from './create-avatar';
 import { measureTimeLeft } from './delivery/measure-time-left';
+import { readEndedHistory } from './delivery/read-ended-history';
 import { readNode } from './delivery/reveal-nodes';
 import { readNews, readPlan, readWriter } from './open-avatar';
 import { play } from './storage/play';
@@ -50,23 +51,34 @@ export function deliver(
   let plan = readPlan(avatar.plan_json);
   let timeLeftMs = measureTimeLeft(writer, ports.dayLimitMs, nowMs);
 
-  const reply = (outcome: DeliverReply['outcome']): DeliverReply => ({
+  const reply = (outcome: DeliverReply['outcome'], lastStoredID = avatar.tip_id): DeliverReply => ({
     outcome,
-    lastStoredID: avatar.tip_id,
+    lastStoredID,
     planNumber: plan?.number ?? 0,
     news: readNews(avatar, timeLeftMs, ports.readNews),
   });
 
-  if (avatar.deleted_at_ms !== null) {
-    return reply({ kind: 'history-ended', historyID, reason: 'avatar-deleted' });
+  const isDeleted = avatar.deleted_at_ms !== null;
+
+  if (isDeleted || avatar.history_id !== historyID || writer?.device_id !== deviceID) {
+    const ended = readEndedHistory(tx, input);
+
+    if (!isDeleted && (!writer || !ended)) {
+      return reply({ kind: 'history-unknown' });
+    }
+
+    const reason = isDeleted ? 'avatar-deleted' : (ended?.reason ?? 'taken-over');
+
+    return reply({ kind: 'history-ended', historyID, reason }, ended?.lastStoredID ?? null);
   }
 
-  if (!writer || avatar.history_id !== historyID) {
-    return reply({ kind: 'history-unknown' });
-  }
-
-  if (writer.device_id !== deviceID) {
-    return reply({ kind: 'history-ended', historyID, reason: 'taken-over' });
+  if (writer.restore_answered === 1) {
+    tx.all(
+      play
+        .updateTable('play_writers')
+        .set({ restored_to_ms: null, restore_answered: 0 })
+        .where('account_id', '=', player.accountID),
+    );
   }
 
   if (input.plan && input.plan.number > (plan?.number ?? 0)) {
@@ -121,18 +133,11 @@ export function deliver(
     play
       .selectFrom('play_avatars as a')
       .innerJoin('play_entries as e', 'e.id', 'a.open_entry_id')
-      .select([
-        'a.id',
-        'a.settled_entry_id',
-        'e.id as opening',
-        'e.history_id',
-        'e.bytes',
-        'e.position',
-      ])
+      .select(['a.id', 'a.settled_entry_id', 'e.id as opening', 'e.bytes', 'e.position'])
       .where('a.account_id', '=', player.accountID)
       .where('a.deleted_at_ms', 'is', null),
   )) {
-    const remaining = stageBytes - readStepBytes(tx, row.history_id, row.opening);
+    const remaining = stageBytes - readStepBytes(tx, row.opening);
 
     if (row.id === avatarID) {
       capacity.current = remaining;
@@ -153,7 +158,7 @@ export function deliver(
         );
 
         if (prior?.role === 'opens' && prior.id === row.settled_entry_id) {
-          credit = row.bytes + readStepBytes(tx, row.history_id, prior.id);
+          credit = row.bytes + readStepBytes(tx, prior.id);
         }
       }
 
@@ -290,7 +295,7 @@ export function deliver(
         play
           .selectFrom('play_steps')
           .select('at_ms')
-          .where('history_id', '=', historyID)
+          .where('open_entry_id', '=', step.openEntryID)
           .where('id', '=', step.previousID),
       );
 
@@ -372,15 +377,9 @@ function readID(link: ChainLink) {
   return link.kind === 'entry' ? link.entry.id : link.step.id;
 }
 
-function readStepBytes(tx: Tx, historyID: string, entryID: string) {
+function readStepBytes(tx: Tx, entryID: string) {
   return tx
-    .all(
-      play
-        .selectFrom('play_steps')
-        .select('bytes')
-        .where('history_id', '=', historyID)
-        .where('open_entry_id', '=', entryID),
-    )
+    .all(play.selectFrom('play_steps').select('bytes').where('open_entry_id', '=', entryID))
     .reduce((sum, row) => sum + row.bytes, 0);
 }
 

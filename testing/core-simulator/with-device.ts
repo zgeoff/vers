@@ -110,7 +110,7 @@ export async function loadEncounter(
           archetypes.push({
             ...enemy,
             baseLife: long ? 10_000 : 15,
-            skills: [{ id: 'weapon', attackMs: long ? 100_000 : 1000, damageMilli: 70_000 }],
+            skills: [{ id: 'weapon', attackMs: long ? 300_000 : 1000, damageMilli: 70_000 }],
           });
         }
 

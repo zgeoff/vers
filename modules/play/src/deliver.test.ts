@@ -8,8 +8,9 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { createAvatar, listAvatars } from './create-avatar';
 import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
-import { createSignInNumber, openAvatar, takeDevice } from './open-avatar';
+import { createSignInNumber, openAvatar } from './open-avatar';
 import { readGoods, readRewards } from './read-rewards';
+import { takeDevice } from './sign-in/take-device';
 import { play } from './storage/play';
 import { gameShape } from './tables';
 
@@ -129,8 +130,6 @@ function setupTest() {
       all('ROLLBACK', []);
       throw error;
     }
-
-    all('UPDATE play_writers SET restored_to_ms=NULL', []);
   };
 
   const addPaidCloses = (
@@ -728,6 +727,47 @@ test('it ends delivery for a deleted avatar only for its owner', () => {
     historyID: game.request.historyID,
     reason: 'avatar-deleted',
   });
+});
+
+test('it tells each sign-in of a restore until the device that heard of it delivers', () => {
+  const ctx = setupTest();
+
+  using game = ctx.createAvatarDelivery();
+
+  ctx.restoreGame(game);
+
+  const poll = () =>
+    game.file.run((tx) => deliver(tx, ctx.player, { ...game.request, links: [] }, ctx.ports));
+
+  const signIn = (observed: number) =>
+    game.file.run((tx) => {
+      const ticket = createSignInNumber(tx, ctx.player, observed, 43);
+
+      return takeDevice(
+        tx,
+        ctx.player,
+        {
+          ...ticket,
+          deviceID: 'phone',
+          histories: [
+            { avatarID: game.request.avatarID, historyID: game.request.historyID, afterID: null },
+          ],
+        },
+        { ...ctx.ports, observed },
+      );
+    });
+
+  const early = poll();
+  const first = signIn(1);
+  const second = signIn(2);
+  const late = poll();
+  const third = signIn(3);
+  const told = { kind: 'taken' as const, timeLeftMs: null, restoredToMs: 42 };
+
+  expect(early.outcome).toStrictEqual({ kind: 'landed' });
+  expect([first, second]).toStrictEqual([told, told]);
+  expect(late.outcome).toStrictEqual({ kind: 'landed' });
+  expect(third).toStrictEqual({ ...told, restoredToMs: null });
 });
 
 test('it reserves every remaining step and a maximum close across a restart', () => {

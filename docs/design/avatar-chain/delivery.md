@@ -51,7 +51,8 @@ interface DeliverInput {
 
 interface DeliverReply {
   // the last link of this avatar that the server holds. When a history has ended, it is the last entry
-  // of this request that was stored, so the device never calls stored play lost
+  // of that history that the server holds, or, with no such entry, the link the history began from. The
+  // device never calls stored play lost
   readonly lastStoredID: string | null;
   readonly planNumber: number; // of the plan that the server holds
   readonly news: News;
@@ -221,6 +222,7 @@ play_writers (account_id PRIMARY KEY, device_id, sign_in_number INTEGER, -- the 
   time_left_ms INTEGER, time_left_at_ms INTEGER, -- time_left_ms is null with no limit
   time_rate INTEGER,                          -- 1; 20 for a QA account
   restored_to_ms INTEGER,                     -- the player hasn't been told of this restore. Null: none
+  restore_answered INTEGER,                   -- 1 once a sign-in has answered restored_to_ms
   unpaid_bytes INTEGER)                       -- of its stored entries and steps, not settled and not void
 play_avatars (id PRIMARY KEY, account_id, name, way, request_id, map_seed INTEGER,
   created_at_ms INTEGER, deleted_at_ms INTEGER,
@@ -231,6 +233,7 @@ play_avatars (id PRIMARY KEY, account_id, name, way, request_id, map_seed INTEGE
   held_at_ms INTEGER, hold_ended_at_ms INTEGER, -- held_at_ms is null when not held. The end stays
   hold_json)                                  -- the entry that differed, and its differences
 play_histories (id PRIMARY KEY, avatar_id, started_at_ms INTEGER,
+  after_id,                                   -- the link that the history began from
   end_reason, ended_at_ms INTEGER)            -- a HistoryEnd
 play_entries (id PRIMARY KEY, avatar_id, history_id, position INTEGER, session_id,
   entry_json, stated_json,                    -- entry_json leaves stated out, and is null once void

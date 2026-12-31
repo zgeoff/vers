@@ -497,6 +497,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       waitForDelay: faults.waitForDelay,
       releaseReply: faults.releaseReply,
       deliver: deliverLinks,
+      callGame: post,
       loseNextReply: () => {
         loseReply = true;
       },

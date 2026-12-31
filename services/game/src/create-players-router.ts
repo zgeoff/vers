@@ -104,5 +104,9 @@ function toCallError(error: unknown) {
     return new ORPCError('NOT_FOUND', { cause: error });
   }
 
+  if (error instanceof Error && error.message === 'BAD_REQUEST') {
+    return new ORPCError('BAD_REQUEST', { cause: error });
+  }
+
   return error;
 }
