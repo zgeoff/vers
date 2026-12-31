@@ -4,6 +4,7 @@ export function holdCloses() {
   let replay = '';
 
   let held: {
+    readonly avatarID: string;
     readonly arrived: PromiseWithResolvers<unknown>;
     readonly released: PromiseWithResolvers<void>;
     readonly timer: ReturnType<typeof setTimeout>;
@@ -27,7 +28,11 @@ export function holdCloses() {
 
       const answer = await response.text();
 
-      if (held !== null && path === '/services/play' && isClose(JSON.parse(body))) {
+      if (
+        held !== null &&
+        path === '/services/play' &&
+        isCloseOf(JSON.parse(body), held.avatarID)
+      ) {
         const proof: unknown = JSON.parse(answer);
 
         clearTimeout(held.timer);
@@ -47,14 +52,14 @@ export function holdCloses() {
 
       return proxy.url.origin;
     },
-    hold: () => {
+    hold: (avatarID: string) => {
       const arrived = Promise.withResolvers<unknown>();
 
       const timer = setTimeout(() => {
-        arrived.reject(new Error("The replay service got no fight's end in 20 seconds"));
+        arrived.resolve("The replay service got no fight's end in 20 seconds");
       }, 20_000);
 
-      const current = { arrived, released: Promise.withResolvers<void>(), timer };
+      const current = { avatarID, arrived, released: Promise.withResolvers<void>(), timer };
 
       held = current;
 
@@ -76,10 +81,12 @@ export function holdCloses() {
   };
 }
 
-function isClose(request: unknown) {
+function isCloseOf(request: unknown, avatarID: string) {
   if (!isRecord(request) || !isRecord(request['json']) || !isRecord(request['json']['entry'])) {
     return false;
   }
 
-  return request['json']['entry']['kind'] === 'close-stage';
+  const entry = request['json']['entry'];
+
+  return entry['kind'] === 'close-stage' && entry['avatarID'] === avatarID;
 }

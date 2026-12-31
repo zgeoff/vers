@@ -164,7 +164,6 @@ async function createAvatar(call: ReturnType<typeof createCaller>, name: string)
   return { avatarID, name };
 }
 
-// the four calls that can throw play away, each with a token that the session got while it was live
 async function checkEnded(
   running: Running,
   session: Session,
@@ -263,7 +262,7 @@ async function checkTwoTakeovers(running: Running) {
   const second = await call('openAvatar', { ...asked, deviceID: 'two' });
 
   assert.ok(isRecord(first) && isRecord(second));
-  assert.notEqual(first['kind'], 'opened');
+  assert.equal(first['kind'], 'not-your-device');
   assert.equal(second['kind'], 'opened');
 }
 
@@ -271,10 +270,10 @@ function isNotFound(error: unknown) {
   return error instanceof Error && 'code' in error && error.code === 'NOT_FOUND';
 }
 
-// a claim that waited while the other one landed gets a 401
 function readClaim(claim: PromiseSettledResult<unknown>) {
   if (claim.status === 'fulfilled') {
     assert.ok(isRecord(claim.value));
+    assert.ok(claim.value['kind'] === 'taken' || claim.value['kind'] === 'later-sign-in-won');
 
     return claim.value['kind'];
   }
@@ -305,13 +304,13 @@ async function checkSignOut(running: Running) {
   assert.ok(isRecord(opened) && opened['kind'] === 'opened');
 
   const journey = { avatarID, activity: ['map-fight', '0_0'] satisfies [string, string] };
-  const held = running.closes.hold();
+  const held = running.closes.hold(avatarID);
 
   await runJourney({ ...journey, ...asPlayer(running, session), mode: 'landed' });
 
   const proof = await held.arrived;
 
-  assert.ok(isRecord(proof) && isRecord(proof['json']));
+  assert.ok(isRecord(proof) && isRecord(proof['json']), String(proof));
   assert.equal(proof['json']['kind'], 'proved');
 
   const before = await call('openAvatar', { avatarID, deviceID: 'one', unsentIDs: [] });
