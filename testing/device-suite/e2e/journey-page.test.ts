@@ -66,6 +66,9 @@ test('it asks before a sign-out loses play, and signs out once the server answer
 
   // a first fight may still land, when it was on its way as the connection went
   await ctx.page.getByText(/^This device: saved · [2-9] fights wait/u).waitFor();
+
+  // each fight that ends during the question adds to it, and the page then asks again
+  await ctx.page.getByRole('button', { name: 'END RUN' }).click();
   await ctx.page.getByRole('link', { name: 'Settings' }).click();
   await ctx.page.getByRole('button', { name: 'Log out' }).click();
   await ctx.page.getByRole('button', { name: 'Log out anyway' }).click();

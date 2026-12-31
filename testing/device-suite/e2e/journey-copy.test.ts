@@ -23,13 +23,16 @@ async function setupTest() {
     await page.getByText('Ready offline.').waitFor();
   };
 
-  // the browser looks for a newer build once an hour by itself
-  const waitForNewer = async () => {
-    await page.evaluate(async () => {
+  // the page looks once an hour, and the browser some time after a load
+  const checkForNewer = () =>
+    page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration('/play');
 
       await registration?.update();
     });
+
+  const waitForNewer = async () => {
+    await checkForNewer();
 
     await page.getByText('A new version of the game is ready.').waitFor();
   };
@@ -38,7 +41,24 @@ async function setupTest() {
   const readBuild = (from: typeof page) =>
     from.locator('script[src^="/play/assets/"]').first().getAttribute('src');
 
-  return { ...ctx, page, startFight, waitUntilSaved, waitForNewer, readBuild };
+  // it covers the page when a fight ended while no page was open, which a slow host decides
+  const closeSummary = (from: typeof page) =>
+    from.addLocatorHandler(from.getByRole('dialog', { name: 'Welcome back' }), async (dialog) => {
+      await dialog.getByRole('button', { name: 'Close' }).click();
+    });
+
+  await closeSummary(page);
+
+  return {
+    ...ctx,
+    page,
+    startFight,
+    waitUntilSaved,
+    checkForNewer,
+    waitForNewer,
+    readBuild,
+    closeSummary,
+  };
 }
 
 test('it opens and plays with no connection, and sends the play later', async () => {
@@ -114,6 +134,7 @@ test('it plays on in a newer version that opens for the first time with no conne
   // a page of the site that the game's saved copy leaves alone
   const other = await ctx.page.context().newPage();
 
+  await ctx.closeSummary(other);
   await other.goto(new URL('/robots.txt', ctx.world.url).href);
   await ctx.page.close();
 
@@ -154,7 +175,7 @@ test('it takes the saved copy off the browser once the setting is off', async ()
 
   ctx.removeCopies();
 
-  await ctx.page.reload();
+  await ctx.checkForNewer();
 
   await waitFor(
     async () => {
@@ -165,6 +186,7 @@ test('it takes the saved copy off the browser once the setting is off', async ()
     { timeoutMs: 20_000 },
   );
 
+  await ctx.page.reload();
   await ctx.page.getByText('server has every finished fight').waitFor();
 
   expect(ctx.faults).toStrictEqual([]);
