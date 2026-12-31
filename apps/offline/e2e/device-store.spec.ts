@@ -12,7 +12,7 @@ import type {
 import { readCaseNames } from './read-case-names';
 import { test } from './test';
 
-test.use({ baseURL: 'http://127.0.0.1:43169' });
+test.use({ baseURL: 'http://127.0.0.1:23169' });
 
 const faults = ['request', 'value'] as const;
 const caseNames = readCaseNames();

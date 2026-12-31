@@ -7,10 +7,12 @@ import { defineConfig } from '@playwright/test';
 // Each worker process reads this file again, and takes the folder that the first read made.
 process.env['WORKSHOP_TEST_FOLDER'] ??= mkdtempSync(join(tmpdir(), 'vers-workshop-page-'));
 
+// Below 32768: Linux picks no source port there, so a poll of a port that nothing listens on yet
+// can't connect to itself and hold the port that its server then fails to bind.
 const env = {
   WORKSHOP_FOLDER: process.env['WORKSHOP_TEST_FOLDER'],
-  WORKSHOP_PORT: '43171',
-  PLAYER_PORT: '43172',
+  WORKSHOP_PORT: '23171',
+  PLAYER_PORT: '23172',
 };
 
 export default defineConfig({

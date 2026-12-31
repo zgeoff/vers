@@ -3,7 +3,7 @@ const page =
 
 const server = Bun.serve({
   hostname: '127.0.0.1',
-  port: 43_169,
+  port: 23_169,
   routes: {
     '/store-trial.html': () => new Response(page, { headers: { 'content-type': 'text/html' } }),
     '/store-trial.js': () => new Response(Bun.file('dist/store-trial.js')),

@@ -24,7 +24,7 @@ test("it refuses to stop a browser when the launcher's PID is a script's", async
   const owned = createOwnedBrowser(playwright.firefox, {
     ...launchOptions,
     executablePath: script,
-    baseURL: 'http://127.0.0.1:43169',
+    baseURL: 'http://127.0.0.1:23169',
   });
 
   try {

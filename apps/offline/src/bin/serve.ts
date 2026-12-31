@@ -1,6 +1,6 @@
 Bun.serve({
   hostname: '127.0.0.1',
-  port: 43_167,
+  port: 23_167,
   fetch: (request) => {
     const path = new URL(request.url).pathname;
 
