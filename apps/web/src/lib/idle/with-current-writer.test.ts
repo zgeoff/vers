@@ -5,10 +5,10 @@ import { withCurrentWriter } from './with-current-writer';
 test('it sends the call again to the new writer when a writer change aborts it', async () => {
   const send = mock((signal: AbortSignal) => Promise.resolve(signal.aborted));
 
-  send.mockImplementationOnce((signal) => {
+  send.mockImplementationOnce(() => {
     advanceWriterGeneration();
 
-    return Promise.reject(signal.reason);
+    return Promise.reject(new DOMException('The operation was aborted.', 'AbortError'));
   });
 
   await expect(withCurrentWriter(send)).resolves.toBeFalse();

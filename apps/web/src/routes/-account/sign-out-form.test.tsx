@@ -2,7 +2,7 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { WorkerClient } from '@vers/idle-client';
+import type { UndeliveredWork, WorkerClient } from '@vers/idle-client';
 import { advanceWriterGeneration } from '@vers/idle-client';
 import { ActivityFailureAction } from '@vers/idle-core';
 import { mockAvatarService } from '@vers/mock-services/avatar';
@@ -62,11 +62,20 @@ test('it signs out when the worker becomes ready while the click waits on it', a
     Promise.resolve({ activityCount: 0, playMs: 0 }),
   );
 
-  // a new writer aborts every call in flight, as it does just after a page load
-  readUndeliveredWork.mockImplementationOnce(() => {
+  // the page starts under a live writer
+  advanceWriterGeneration();
+
+  // stays pending until the new writer aborts the signal that the form passed
+  readUndeliveredWork.mockImplementationOnce((_input, options) => {
+    const pending = Promise.withResolvers<UndeliveredWork>();
+
+    options?.signal?.addEventListener('abort', () => {
+      pending.reject(new DOMException('The operation was aborted.', 'AbortError'));
+    });
+
     advanceWriterGeneration();
 
-    return Promise.reject(new DOMException('The operation was aborted.', 'AbortError'));
+    return pending.promise;
   });
 
   const signedIn = await createSignedInUser();
@@ -94,56 +103,6 @@ test('it signs out when the worker becomes ready while the click waits on it', a
 
     expect(action).toHaveBeenCalledOnce();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-});
-
-test('it discards the work and signs out when another writer takes over during the discard', async () => {
-  const user = userEvent.setup();
-  const action = mock(() => Promise.resolve(undefined));
-
-  const removeUndeliveredWork = mock<WorkerClient['removeUndeliveredWork']>(() =>
-    Promise.resolve({ ok: true as const }),
-  );
-
-  removeUndeliveredWork.mockImplementationOnce(() => {
-    advanceWriterGeneration();
-
-    return Promise.reject(new DOMException('The operation was aborted.', 'AbortError'));
-  });
-
-  const signedIn = await createSignedInUser();
-
-  await db.avatarCollection.create({ userID: signedIn.userID });
-
-  const client = createStubWorkerClient({
-    readUndeliveredWork: () => Promise.resolve({ activityCount: 1, playMs: 5000 }),
-    removeUndeliveredWork,
-  });
-
-  setIdleWorkerHandle({
-    activity: undefined,
-    client,
-    failureAction: ActivityFailureAction.Abort,
-    initialized: true,
-    writerAbortSignal: new AbortController().signal,
-  });
-
-  await withRequestContext({ cookies: signedIn.cookies }, async () => {
-    renderWithRouter(<SignOutForm action={action} />);
-
-    const logoutButton = await screen.findByRole('button', { name: 'Log out' });
-
-    await user.click(logoutButton);
-
-    const confirmButton = await screen.findByRole('button', { name: 'Log out anyway' });
-
-    await user.click(confirmButton);
-
-    await waitFor(() => {
-      expect(action).toHaveBeenCalledOnce();
-    });
-
-    expect(removeUndeliveredWork).toHaveBeenCalledTimes(2);
   });
 });
 

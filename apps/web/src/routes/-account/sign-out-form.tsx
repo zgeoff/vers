@@ -79,8 +79,10 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
     try {
       if (client !== undefined) {
         try {
-          await withCurrentWriter((signal) =>
-            sendIdleRemoveUndeliveredWork(client, avatarIDs, signal),
+          await sendIdleRemoveUndeliveredWork(
+            client,
+            avatarIDs,
+            idleWorkerHandle.writerAbortSignal,
           );
         } catch {
           setDiscardFailed(true);
