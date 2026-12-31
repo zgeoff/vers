@@ -4,7 +4,7 @@ import type { DeviceLink } from '@vers/device-contract';
 import type { GamePath } from '../address';
 import { GamePartsContext } from '../device/game-parts-context';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
-import type { GameParts } from '../device/types';
+import type { CopyState, GameParts } from '../device/types';
 import { Game } from '../game/game';
 
 interface OpenGameOptions {
@@ -13,6 +13,8 @@ interface OpenGameOptions {
   readonly avatarID?: string | null;
   readonly openSignIn?: () => void;
   readonly endSession?: GameParts['endSession'];
+  readonly copy?: CopyState;
+  readonly update?: () => void;
 }
 
 // the whole game over a stub device, at a path, with no app around it
@@ -32,6 +34,8 @@ export function openGame(options: OpenGameOptions) {
       tell();
     }
   };
+
+  const copy = options.copy ?? { isSaved: true, hasUpdate: false };
 
   const parts: GameParts = {
     device: options.device,
@@ -57,6 +61,7 @@ export function openGame(options: OpenGameOptions) {
     openSignIn: options.openSignIn ?? (() => {}),
     openAccount: () => {},
     endSession: options.endSession ?? (() => Promise.resolve(true)),
+    copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
     recordFault: () => {},
   };
 

@@ -1,18 +1,27 @@
 import { join } from 'node:path';
 
-const WEB = join(import.meta.dir, '../../../../apps/web');
+type Settings = Readonly<Record<string, string>>;
 
 // Builds the game's page as the web image does, into the folder. It needs the generated styles.
-export async function writePlayPage(folder: string): Promise<void> {
+export async function writePlayPage(folder: string, settings: Settings = {}): Promise<void> {
   const outDir = join(folder, 'play');
 
+  await runBuild('play.vite.config.ts', outDir, settings);
+
+  // it lists the files that the first one wrote
+  await runBuild('play-copy.vite.config.ts', outDir, settings);
+}
+
+const WEB = join(import.meta.dir, '../../../../apps/web');
+
+async function runBuild(config: string, outDir: string, settings: Settings) {
   const build = Bun.spawn(
-    [process.execPath, 'x', 'vite', 'build', '-c', 'play.vite.config.ts', '--outDir', outDir],
+    [process.execPath, 'x', 'vite', 'build', '-c', config, '--outDir', outDir],
     {
       cwd: WEB,
 
       // vite builds a developer's page under the test runner's own NODE_ENV
-      env: { ...process.env, NODE_ENV: 'production' },
+      env: { ...process.env, ...settings, NODE_ENV: 'production' },
       stdout: 'ignore',
       stderr: 'pipe',
     },

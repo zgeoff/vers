@@ -30,6 +30,7 @@ mountGame(container, {
   openSignIn,
   openAccount,
   endSession,
+  copy: createSavedCopy(…), // the page's side of the service worker
   recordFault,
 });
 
@@ -47,7 +48,18 @@ interface GameParts {
   readonly openSignIn: () => void;
   readonly openAccount: () => void;
   readonly endSession: (accountID: string) => Promise<boolean>; // the site's own, after a sign-out
+  readonly copy: {
+    // the game's own files on this device
+    readonly read: () => CopyState;
+    readonly subscribe: (onChange: () => void) => () => void;
+    readonly update: () => void; // opens the newest version that this device can get
+  };
   readonly recordFault: (cause: unknown) => void;
+}
+
+interface CopyState {
+  readonly isSaved: boolean; // all of this version is on the device
+  readonly hasUpdate: boolean; // a newer version waits for the player to open it
 }
 ```
 

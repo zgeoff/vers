@@ -73,7 +73,11 @@ const serverEntry = {
       redirectToHTTPS,
 
       // ahead of the secure headers, because the game's page has a policy of its own
-      makePlayPage({ serveFile: servePageFiles, sentryOrigin: SENTRY_ORIGIN }),
+      makePlayPage({
+        serveFile: servePageFiles,
+        sentryOrigin: SENTRY_ORIGIN,
+        savedCopy: env.PLAY_SAVED_COPY,
+      }),
       makeSecureHeaders({ sentryOrigin: SENTRY_ORIGIN }),
       makeRateLimiter({ maxMultiple: RATE_LIMIT_MAX_MULTIPLE }),
       ...accountCalls,

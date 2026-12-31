@@ -8,6 +8,15 @@ export type DeviceRefusal = Extract<DeviceOutputs['startStage'], { kind: 'refuse
 // waiting until the device has answered for the avatar that the page shows
 export type AvatarChoice = DeviceRefusal | 'chosen' | 'waiting';
 
+// one object until it changes
+export interface CopyState {
+  // whether all of this version is on the device
+  readonly isSaved: boolean;
+
+  // whether a newer version waits for the player to open it
+  readonly hasUpdate: boolean;
+}
+
 // What an app hands to the game when it mounts it. Nothing past the app's start file asks which app
 // or which kind of avatar filled these in.
 export interface GameParts {
@@ -29,6 +38,15 @@ export interface GameParts {
   // Ends the app's own session of this account, once the device has left it, and takes the player out
   // of the game. False when the session goes on.
   readonly endSession: (accountID: string) => Promise<boolean>;
+
+  // the game itself, as this device keeps it to open with no connection
+  readonly copy: {
+    readonly read: () => CopyState;
+    readonly subscribe: (onChange: () => void) => () => void;
+
+    // opens the newest version that this device can get, in place of this one
+    readonly update: () => void;
+  };
 
   // tells whoever runs the app about a bug
   readonly recordFault: (cause: unknown) => void;

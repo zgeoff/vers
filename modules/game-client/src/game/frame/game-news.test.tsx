@@ -143,8 +143,16 @@ test('it tells of no time away once the avatar has left this device', async () =
 
   await game.findByRole('link', { name: 'Settings' });
 
-  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'idle' } } });
-  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'signed-out' } } });
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+  });
+
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'signed-out' } },
+  });
+
   stub.writeSave(buildMockAvatar({ summary: { closes: [buildMockClose()] } }));
 
   await game.findByRole('button', { name: 'Play here' });

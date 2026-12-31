@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
     "types": ["node", "bun", "vite/client", "@zgeoff/bun-test-extended"]
   },
   "files": [],
@@ -12,6 +12,7 @@
     "panda.config.ts",
     "vite.config.ts",
     "play.vite.config.ts",
+    "play-copy.vite.config.ts",
     "bench/**/*.ts",
     "e2e/**/*.ts",
     "src/**/*.ts",

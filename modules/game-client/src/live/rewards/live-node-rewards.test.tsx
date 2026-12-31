@@ -44,6 +44,11 @@ test('it leaves out what a fight on another node gave', async () => {
         openSignIn: () => {},
         openAccount: () => {},
         endSession: () => Promise.resolve(true),
+        copy: {
+          read: () => ({ isSaved: true, hasUpdate: false }),
+          subscribe: () => () => {},
+          update: () => {},
+        },
         recordFault: () => {},
       }}
     >

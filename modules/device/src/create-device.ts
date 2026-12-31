@@ -32,11 +32,13 @@ export function createDevice(ports: PlayPorts): Device {
   let running: Promise<void> | undefined;
   let startup: PromiseWithResolvers<Run | null> | undefined;
   let active: Run | undefined;
+
   let status: DeviceStatus = {
     doing: { kind: 'signed-out' },
     mustSignIn: false,
     mustUpdate: false,
   };
+
   let tail = Promise.resolve();
 
   const enqueue = async <T>(task: () => Promise<T>) => {
@@ -56,18 +58,20 @@ export function createDevice(ports: PlayPorts): Device {
 
   const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
 
-  // it stays true for as long as this app runs, because only a newer app can change the answer
-  const askToUpdate = () => {
-    status = { ...status, mustUpdate: true };
+  const tell = (change: Partial<DeviceStatus>) => {
+    status = { ...status, ...change };
 
     ports.screens.publishStatus(status);
   };
 
+  // it stays true for as long as this app runs, because only a newer app can change the answer
+  const askToUpdate = () => {
+    tell({ mustUpdate: true });
+  };
+
   const publish = (run: Run, doing: DeviceStatus['doing']) => {
     if (current(run)) {
-      status = { ...status, doing };
-
-      ports.screens.publishStatus(status);
+      tell({ doing });
     }
   };
 
@@ -297,9 +301,7 @@ export function createDevice(ports: PlayPorts): Device {
     status.doing.kind === 'other-tab-plays' ? status.doing.kind : 'signed-out';
 
   const showWait = () => {
-    status = { ...status, doing: { kind: 'other-tab-plays' }, mustSignIn: false };
-
-    ports.screens.publishStatus(status);
+    tell({ doing: { kind: 'other-tab-plays' }, mustSignIn: false });
   };
 
   const runLoop = async (signal: AbortSignal) => {
@@ -333,9 +335,8 @@ export function createDevice(ports: PlayPorts): Device {
         askToSignIn: () => {
           if (current(run)) {
             run.isSessionOver = true;
-            status = { ...status, mustSignIn: true };
 
-            ports.screens.publishStatus(status);
+            tell({ mustSignIn: true });
           }
         },
         askToUpdate: () => {
@@ -399,7 +400,6 @@ export function createDevice(ports: PlayPorts): Device {
 
         if (opened === 'newer') {
           askToUpdate();
-
           publish(run, { kind: 'stopped', reason: 'update-needed' });
 
           // only a newer app reads this save, and until it comes the player is still signed in
@@ -434,9 +434,7 @@ export function createDevice(ports: PlayPorts): Device {
           return;
         }
 
-        status = { ...status, doing: { kind: 'idle' }, mustSignIn: run.isSessionOver };
-
-        ports.screens.publishStatus(status);
+        tell({ doing: { kind: 'idle' }, mustSignIn: run.isSessionOver });
 
         const playLoop = async () => {
           let wasBehind = false;

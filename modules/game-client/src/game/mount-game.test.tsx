@@ -9,6 +9,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
 
   const recordFault = mock((_: unknown) => {});
   const container = document.createElement('div');
+  const copy = { isSaved: true, hasUpdate: false };
 
   const stub = createStubDevice(buildMockAvatar(), {
     setVisible: () => Promise.reject(cause),
@@ -33,6 +34,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
     openSignIn: () => {},
     openAccount: () => {},
     endSession: () => Promise.resolve(true),
+    copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
     recordFault,
   });
 
@@ -49,6 +51,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
 
 test('it opens the map in place of a fight that a reload would start', () => {
   const container = document.createElement('div');
+  const copy = { isSaved: true, hasUpdate: false };
   const replaced: Array<string> = [];
 
   const unmount = mountGame(container, {
@@ -66,6 +69,7 @@ test('it opens the map in place of a fight that a reload would start', () => {
     openSignIn: () => {},
     openAccount: () => {},
     endSession: () => Promise.resolve(true),
+    copy: { read: () => copy, subscribe: () => () => {}, update: () => {} },
     recordFault: () => {},
   });
 

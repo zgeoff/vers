@@ -19,14 +19,14 @@ async function runHost(host: string, files: ReadonlyArray<string>, limitMs: numb
   return exitCode === 0 ? [] : [host];
 }
 
-const PAGE_FILE = './e2e/journey-page.test.ts';
+const PAGE_FILES = ['./e2e/journey-page.test.ts', './e2e/journey-copy.test.ts'];
 const files = [...new Bun.Glob('./e2e/*.test.ts').scanSync()];
-const deviceFiles = files.filter((file) => file !== PAGE_FILE);
+const deviceFiles = files.filter((file) => !PAGE_FILES.includes(file));
 
 async function runBrowser(name: string) {
   const shared = await runHost(`${name}-shared`, deviceFiles, LIMIT_MS);
   const tab = await runHost(`${name}-tab`, deviceFiles, LIMIT_MS);
-  const page = await runHost(name, [PAGE_FILE], PAGE_LIMIT_MS);
+  const page = await runHost(name, PAGE_FILES, PAGE_LIMIT_MS);
 
   return [...shared, ...tab, ...page];
 }
