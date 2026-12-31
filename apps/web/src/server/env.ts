@@ -1,5 +1,6 @@
 import { LoggingSchema, NodeEnvSchema, expandEnv } from '@vers/service-utils';
 import { z } from 'zod';
+import { pickPublicURL } from './pick-public-url';
 
 const envSchema = z.object({
   GAME_URL: z.url().optional().describe('Game player calls'),
@@ -13,6 +14,10 @@ const envSchema = z.object({
     .url()
     .optional()
     .describe('OTLP collector endpoint; unset disables telemetry export'),
+  PUBLIC_URL: z
+    .url()
+    .optional()
+    .describe('Address players open the site at, which starts each emailed link'),
   QA_SEED_TOKEN: z
     .string()
     .min(32)
@@ -47,4 +52,6 @@ const envSchema = z.object({
 
 // `expandEnv` is plain-function generic, not zod-typed, so it stays reusable regardless of which
 // zod produced its input.
-export const env = expandEnv(envSchema.parse(process.env));
+const settings = envSchema.parse(process.env);
+
+export const env = expandEnv({ ...settings, PUBLIC_URL: pickPublicURL(settings) });

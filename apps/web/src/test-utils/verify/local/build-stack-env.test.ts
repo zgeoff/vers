@@ -90,6 +90,7 @@ test('#buildWebEnv serves the production build on the web port, with every servi
     NODE_ENV: 'production',
     LOGGING: 'warn',
     PORT: '5100',
+    PUBLIC_URL: 'http://127.0.0.1:5100',
     SESSION_SECRET: 'e2e-session-secret-32-characters',
     UMAMI_URL: 'http://127.0.0.1:5102',
   });

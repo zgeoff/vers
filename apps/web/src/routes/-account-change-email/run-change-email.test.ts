@@ -48,7 +48,7 @@ test('it starts a change-email verification and redirects to verify-otp for a ca
     to: 'new@vers.test',
     usefulUntil: verification.expiresAt,
     verificationCode: verification.code,
-    verificationURL: `http://localhost/verify-otp?${new URLSearchParams({ code: verification.code, target: 'new@vers.test', type: 'change-email' }).toString()}`,
+    verificationURL: `https://vers.test/verify-otp?${new URLSearchParams({ code: verification.code, target: 'new@vers.test', type: 'change-email' }).toString()}`,
   });
 });
 

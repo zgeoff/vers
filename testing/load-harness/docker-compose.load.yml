@@ -104,6 +104,7 @@ services:
       KEYS_SERVICE_URL: http://service-keys:3000
       REPLAY_SERVICE_URL: http://service-replay:3000
       ACCOUNTS_SERVICE_URL: http://service-accounts:3000
+      PUBLIC_URL: http://127.0.0.1:3400
       SESSION_SECRET: ${LOAD_SESSION_SECRET}
       UMAMI_URL: http://umami.invalid:3021
     ports:

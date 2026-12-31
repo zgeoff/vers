@@ -66,6 +66,7 @@ export function buildWebEnv(request: WebEnvRequest): Record<string, string> {
     NODE_ENV: 'production',
     LOGGING: 'warn',
     PORT: String(request.ports.web),
+    PUBLIC_URL: `http://127.0.0.1:${request.ports.web}`,
     SESSION_SECRET: 'e2e-session-secret-32-characters',
     UMAMI_URL: `http://127.0.0.1:${request.ports.umami}`,
   };

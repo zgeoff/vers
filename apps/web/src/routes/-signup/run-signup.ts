@@ -1,12 +1,12 @@
 import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { redirect } from '@tanstack/react-router';
-import { getRequest } from '@tanstack/react-start/server';
 import invariant from 'tiny-invariant';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
 import { accountsClient } from '../../lib/rpc/clients/accounts-client';
+import { env } from '../../server/env';
 import { SignupFormSchema } from './signup-form-schema';
 
 export async function runSignup(formData: FormData): Promise<Response | SubmissionResult> {
@@ -40,9 +40,16 @@ export async function runSignup(formData: FormData): Promise<Response | Submissi
 
     invariant(verification.expiresAt, 'an emailed verification always expires');
 
-    const origin = new URL(getRequest().url).origin;
+    const linkParams = new URLSearchParams({
+      code: verification.otp,
+      target: email,
+      type: 'onboarding',
+    });
 
-    const verificationURL = `${origin}/verify-otp?${new URLSearchParams({ code: verification.otp, target: email, type: 'onboarding' }).toString()}`;
+    const verificationURL = new URL(
+      `/verify-otp?${linkParams.toString()}`,
+      env.PUBLIC_URL,
+    ).toString();
 
     await accountsClient.email.sendWelcome({
       to: email,

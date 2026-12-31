@@ -122,6 +122,7 @@ services:
       ACTIVITY_SERVICE_URL: http://service-activity:3000
       AVATAR_SERVICE_URL: http://service-avatar:3000
       KEYS_SERVICE_URL: http://service-keys:3000
+      PUBLIC_URL: http://localhost:3200
       REPLAY_SERVICE_URL: http://service-replay:3000
       SESSION_SECRET: e2e-session-secret-32-characters
       UMAMI_URL: http://umami-stub:3021

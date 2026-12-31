@@ -2,6 +2,8 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import { onlineManager } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { UndeliveredWork, WorkerClient } from '@vers/idle-client';
+import { advanceWriterGeneration } from '@vers/idle-client';
 import { ActivityFailureAction } from '@vers/idle-core';
 import { mockAvatarService } from '@vers/mock-services/avatar';
 import * as db from '@vers/mock-services/db';
@@ -49,6 +51,58 @@ test('it signs out directly when this device holds nothing undelivered', async (
     expect(client.readUndeliveredWork).toHaveBeenCalledOnce();
     expect(client.removeUndeliveredWork).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+test('it signs out when the worker becomes ready while the click waits on it', async () => {
+  const user = userEvent.setup();
+  const action = mock(() => Promise.resolve(undefined));
+
+  const readUndeliveredWork = mock<WorkerClient['readUndeliveredWork']>(() =>
+    Promise.resolve({ activityCount: 0, playMs: 0 }),
+  );
+
+  // the page starts under a live writer
+  advanceWriterGeneration();
+
+  // stays pending until the new writer aborts the signal that the form passed
+  readUndeliveredWork.mockImplementationOnce((_input, options) => {
+    const pending = Promise.withResolvers<UndeliveredWork>();
+
+    options?.signal?.addEventListener('abort', () => {
+      pending.reject(new DOMException('The operation was aborted.', 'AbortError'));
+    });
+
+    advanceWriterGeneration();
+
+    return pending.promise;
+  });
+
+  const signedIn = await createSignedInUser();
+
+  await db.avatarCollection.create({ userID: signedIn.userID });
+
+  setIdleWorkerHandle({
+    activity: undefined,
+    client: createStubWorkerClient({ readUndeliveredWork }),
+    failureAction: ActivityFailureAction.Abort,
+    initialized: false,
+    writerAbortSignal: new AbortController().signal,
+  });
+
+  await withRequestContext({ cookies: signedIn.cookies }, async () => {
+    renderWithRouter(<SignOutForm action={action} />);
+
+    const logoutButton = await screen.findByRole('button', { name: 'Log out' });
+
+    await user.click(logoutButton);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Log out' })).not.toBeDisabled();
+    });
+
+    expect(action).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

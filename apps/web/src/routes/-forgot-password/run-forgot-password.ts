@@ -1,11 +1,11 @@
 import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { redirect } from '@tanstack/react-router';
-import { getRequest } from '@tanstack/react-start/server';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
 import { accountsClient } from '../../lib/rpc/clients/accounts-client';
+import { env } from '../../server/env';
 import { ForgotPasswordFormSchema } from './forgot-password-form-schema';
 
 export async function runForgotPassword(formData: FormData): Promise<Response | SubmissionResult> {
@@ -32,9 +32,15 @@ export async function runForgotPassword(formData: FormData): Promise<Response | 
   if (user !== null) {
     const passwordReset = await accountsClient.user.createPasswordResetToken({ id: user.id });
 
-    const origin = new URL(getRequest().url).origin;
+    const searchParams = new URLSearchParams({
+      email: submission.value.email,
+      token: passwordReset.resetToken,
+    });
 
-    const resetURL = `${origin}/reset-password?${new URLSearchParams({ email: submission.value.email, token: passwordReset.resetToken }).toString()}`;
+    const resetURL = new URL(
+      `/reset-password?${searchParams.toString()}`,
+      env.PUBLIC_URL,
+    ).toString();
 
     await accountsClient.email.sendResetPassword({ resetURL, to: submission.value.email });
   }
