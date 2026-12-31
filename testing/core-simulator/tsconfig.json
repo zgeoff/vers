@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["bun", "node", "@zgeoff/bun-test-extended"]
   },
-  "include": ["*.ts", "src", "e2e"]
+  "include": ["*.ts", "src", "guards", "situations"]
 }

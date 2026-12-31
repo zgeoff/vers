@@ -1,0 +1,26 @@
+--- a/modules/play/src/payment/settle-proof.ts
++++ b/modules/play/src/payment/settle-proof.ts
+@@ -18,10 +18,6 @@
+   const state = proof.state;
+   const figures = proof.figures;
+
+-  if (state.avatarID !== entry.avatarID || state.entryID !== entry.id) {
+-    throw new Error('Replay returned a different entry');
+-  }
+-
+   const fault = payment.checkReportFigures(figures);
+
+   if (fault) {
+--- a/services/replay/src/create-fight-player.ts
++++ b/services/replay/src/create-fight-player.ts
+@@ -183,10 +183,6 @@
+   compare('result', rebuilt.result, entry.result);
+   compare('id', rebuilt.id, entry.id);
+
+-  if (differences.length > 0) {
+-    return { kind: 'differs', differences };
+-  }
+-
+   if (pay && (!stageKey || stageKey.length !== 32)) {
+     return { kind: 'stopped', reason: 'crashed' };
+   }

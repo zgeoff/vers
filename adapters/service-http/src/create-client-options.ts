@@ -25,7 +25,9 @@ export function createClientOptions(
     privateKey: settings.signingKey,
     clock: boot.clock,
     send: (request, timeoutMs) =>
-      boot.send ? boot.send(request) : fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
+      boot.send
+        ? boot.send(request, timeoutMs)
+        : fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
     readTrace: () => requestTrace.getStore(),
   };
 }

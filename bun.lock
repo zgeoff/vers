@@ -1983,6 +1983,7 @@
       "dependencies": {
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
+        "@vers/chain": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-http": "workspace:*",
         "@vers/feature-contract": "workspace:*",

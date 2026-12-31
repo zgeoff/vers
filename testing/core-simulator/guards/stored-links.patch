@@ -1,0 +1,18 @@
+--- a/modules/play/src/deliver.ts
++++ b/modules/play/src/deliver.ts
+@@ -96,14 +96,7 @@
+         .where('id', '=', id),
+     ).length > 0;
+
+-  const last = links.at(-1);
+-  const lastID = last ? readID(last) : afterID;
+-
+-  if (isStored(lastID)) {
+-    return reply({ kind: 'landed' });
+-  }
+-
+-  const overlap = links.findIndex((link) => readID(link) === avatar.tip_id);
++  const overlap: number = -1;
+
+   if (afterID !== avatar.tip_id && overlap === -1) {
+     return reply({ kind: 'resend' });

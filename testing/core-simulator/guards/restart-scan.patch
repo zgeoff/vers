@@ -1,0 +1,11 @@
+--- a/modules/play/src/payment/start-settler.ts
++++ b/modules/play/src/payment/start-settler.ts
+@@ -22,7 +22,7 @@
+     throw new RangeError('Expected a positive fight limit');
+   }
+
+-  const ready = new Set(parts.readPending());
++  const ready = new Set<AvatarID>();
+   const running = new Set<AvatarID>();
+   const woken = new Set<AvatarID>();
+   const timers = new Map<AvatarID, () => void>();

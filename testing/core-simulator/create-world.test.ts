@@ -6,6 +6,7 @@ import { waitFor } from '@zgeoff/testing';
 import { z } from 'zod';
 import { createWorld, replay, runSchema } from './create-world.ts';
 import { rejectStartSave } from './reject-start-save';
+import { waitForRetry } from './situations/wait-for-retry';
 import { serve } from './src/serve';
 import { writeSteps } from './src/write-steps';
 import type { World } from './start-world';
@@ -2062,7 +2063,9 @@ test.skipIf(slow)(
 
         expect(readResult.news.isHeld).toBe(false);
 
-        await waitForCondition(world.advanceRetry);
+        const waitedMs = await waitForRetry(world);
+
+        expect(waitedMs).toBe(1000);
 
         await waitForCondition(async () => {
           const settledRows = await world.scan();
