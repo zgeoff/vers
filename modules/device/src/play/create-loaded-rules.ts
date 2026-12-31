@@ -32,6 +32,8 @@ export function createLoadedRules(files: RulesFiles): RulesFiles {
 
       if (answer.kind === 'loaded') {
         loaded.set(number, answer);
+      } else {
+        prepared.delete(number);
       }
 
       return answer;

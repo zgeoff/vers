@@ -64,3 +64,30 @@ test('it prepares a version again until its file is here, and once from then on'
     asked: ['first', 'first', 'other'],
   });
 });
+
+test('it prepares a version again once its file is gone', async () => {
+  let prepares = 0;
+
+  const files = createLoadedRules({
+    load: () => Promise.resolve({ kind: 'not-here' }),
+    prepare: () => {
+      prepares += 1;
+
+      return Promise.resolve({ kind: 'ready' });
+    },
+  });
+
+  const version = {
+    number: 2,
+    contentVersion: 'one',
+    fileHash: 'first',
+    lowestAppNumber: 1,
+    goodForMs: 1000,
+  };
+
+  await files.prepare(version);
+  await files.load(2);
+  await files.prepare(version);
+
+  expect(prepares).toBe(2);
+});
