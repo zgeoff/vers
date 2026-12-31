@@ -166,7 +166,12 @@ test('it delivers an email that was stored while the service was down', async ()
   service.serve({ exit: () => {}, port: 0 });
 
   await waitFor(() => {
-    expect(sentEmails.get('player@example.com')).toMatchObject({ to: 'player@example.com' });
+    expect(sentEmails.get('player@example.com')).toMatchObject({
+      from: process.env['EMAIL_FROM'],
+      plainText: expect.stringContaining('123456'),
+      subject: 'Welcome to vers — verify your account',
+      to: 'player@example.com',
+    });
   });
 });
 
