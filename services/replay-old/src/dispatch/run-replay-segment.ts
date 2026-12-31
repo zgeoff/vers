@@ -8,7 +8,7 @@ import type {
 } from '@vers/contract-replay';
 import type { DB } from '@vers/db';
 import { createServiceToken } from '@vers/service-auth';
-import { makeTracingInterceptor, sendLinkRequest } from '@vers/service-utils/orpc';
+import { makeTracingInterceptor } from '@vers/service-utils/orpc';
 import { isSimVersionEnded, readCurrentSimVersion, readSimVersion } from '@vers/sim-registry';
 import type { CryptoKey } from 'jose';
 import type { Kysely } from 'kysely';
@@ -84,7 +84,6 @@ async function sendProviderReplaySegment(
   const client: RouterContractClient<typeof replayContract> = createORPCClient(
     buildRPCLink({
       transportInterceptors: [makeTracingInterceptor()],
-      fetch: sendLinkRequest,
       headers: { authorization: `Bearer ${token}` },
       origin: providerURL,
       url: '/rpc',

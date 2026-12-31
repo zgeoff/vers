@@ -4,7 +4,7 @@ import { buildRPCLink } from '@vers/contract-base';
 import type { replayContract } from '@vers/contract-replay';
 import { createServiceToken, parseServicePrivateKey } from '@vers/service-auth';
 import type { Logger } from '@vers/service-runtime/logging';
-import { makeTracingInterceptor, sendLinkRequest } from '@vers/service-utils/orpc';
+import { makeTracingInterceptor } from '@vers/service-utils/orpc';
 import invariant from 'tiny-invariant';
 import { makeReplayWaker } from './make-replay-waker';
 
@@ -56,7 +56,6 @@ async function createReplayClient(): Promise<RouterContractClient<typeof replayC
   return createORPCClient(
     buildRPCLink({
       transportInterceptors: [makeTracingInterceptor()],
-      fetch: sendLinkRequest,
       headers: async () => ({
         authorization: `Bearer ${await createServiceToken({ audience: 'replay', issuer: 'service-activity', privateKey })}`,
       }),

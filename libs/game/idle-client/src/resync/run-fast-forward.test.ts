@@ -27,7 +27,7 @@ interface TrackedAdvanceCall {
 }
 
 function setupTest() {
-  const link = buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' });
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
   const calls: Array<TrackedAdvanceCall> = [];
 
@@ -331,7 +331,7 @@ test('it bails to displaced and reports zero tallies when a batch is rejected', 
     }),
   );
 
-  const link = buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' });
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
 
   const report = await runFastForward({
@@ -377,7 +377,7 @@ test('it propagates a transport failure rather than reporting it as displaced', 
 
   network.use(mockActivityService.advanceActivity.handler(() => HttpResponse.error()));
 
-  const link = buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' });
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
 
   const run = runFastForward({

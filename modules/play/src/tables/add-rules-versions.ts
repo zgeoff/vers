@@ -2,7 +2,7 @@ import type { Migration } from '@vers/sqlite';
 
 export const addRulesVersions: Migration = {
   number: 7,
-  name: 'play-rules-versions',
+  name: 'rules-versions-add',
   up(all) {
     all('DROP TABLE play_versions', []);
     all('ALTER TABLE play_avatars ADD COLUMN hold_started_at_ms INTEGER', []);

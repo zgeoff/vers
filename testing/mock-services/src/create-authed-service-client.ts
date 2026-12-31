@@ -12,7 +12,6 @@ export async function createAuthedServiceClient<TClient extends NestedClient<Cli
   const token = await createTestAccessToken(userID);
 
   const link = buildRPCLink<InferClientContext<TClient>>({
-    fetch,
     headers: { authorization: `Bearer ${token}` },
     origin: resolveServiceURL(service),
     url: '/rpc',

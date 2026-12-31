@@ -18,7 +18,7 @@ import { writeActivityStart } from './write-activity-start';
 import { writeQueuedCheckpoint } from './write-queued-checkpoint';
 
 function setupTest() {
-  const link = buildRPCLink({ fetch, origin: resolveServiceURL('activity'), url: '/rpc' });
+  const link = buildRPCLink({ origin: resolveServiceURL('activity'), url: '/rpc' });
   const client: ActivityServiceClient = createORPCClient(link);
 
   return { client };
