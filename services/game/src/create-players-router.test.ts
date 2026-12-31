@@ -89,9 +89,17 @@ test.each([
 });
 
 test.each([
-  { name: 'createSignInNumber', input: undefined },
-  { name: 'takeDevice', input: { deviceID: 'one', signInNumber: 1, histories: [] } },
-  { name: 'leaveDevice', input: { deviceID: 'one', signInNumber: 1, keep: [] } },
+  { name: 'createSignInNumber', input: undefined, answer: { signInNumber: 8 } },
+  {
+    name: 'takeDevice',
+    input: { deviceID: 'one', signInNumber: 1, histories: [] },
+    answer: { kind: 'later-sign-in-won' },
+  },
+  {
+    name: 'leaveDevice',
+    input: { deviceID: 'one', signInNumber: 1, keep: [] },
+    answer: { kind: 'left', kept: [] },
+  },
 ])('it passes $name the sign-in number it read before it asked accounts', async (row) => {
   const ctx = setupTest();
 
@@ -99,7 +107,7 @@ test.each([
 
   const reply = await ctx.send(row.name, row.input);
 
-  expect(reply.status).toBe(200);
+  await expect(reply.json()).resolves.toStrictEqual({ json: row.answer });
 
   expect(ctx.events).toStrictEqual([
     'readSignInNumber',

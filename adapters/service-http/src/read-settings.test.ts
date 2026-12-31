@@ -26,12 +26,15 @@ test('it accepts positive concurrency and refuses zero', () => {
   expect(settings).toMatchObject({ kind: 'refused', field: 'FIGHTS_AT_ONCE' });
 });
 
-test('it refuses a game with a malformed accounts URL', () => {
+test.each([
+  { title: 'no', url: undefined },
+  { title: 'a malformed', url: 'wrong' },
+])('it refuses to start the game with $title accounts URL', (row) => {
   expect(
     readSettings('game', {
       REPLAY_URL: 'http://localhost',
       KEYS_URL: 'http://localhost',
-      ACCOUNTS_URL: 'wrong',
+      ACCOUNTS_URL: row.url,
     }),
   ).toStrictEqual({ kind: 'refused', field: 'ACCOUNTS_URL', message: 'is not a URL' });
 });
