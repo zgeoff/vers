@@ -33,13 +33,13 @@ reports that the account exists.
 Sign-in redirects to a force-logout prompt when the account already has another session row;
 otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
 and refresh token pair, marks the row verified, and evicts every other session of the same user in
-one statement, so at most one verified session per user survives. Creating a session, verifying one
-and resetting a password each lock the account's row before they touch its sessions, so none of them
-misses a session that another is still writing. Each token is a JWT subject-bound to the user and
-signed with the accounts service's private key. The edge verifies the access token's signature
-against the accounts service's published key set, selected by the token's key id, and requires the
-token's subject to match the cookie's user before it trusts any claim; a token no published key
-signed, or whose subject is not the cookie's user, reads as signed out.
+one statement, so at most one verified session per user survives. Creating a session, verifying one,
+and resetting or changing a password each lock the account's row before they touch its sessions, so
+none of them misses a session that another is still writing. Each token is a JWT subject-bound to
+the user and signed with the accounts service's private key. The edge verifies the access token's
+signature against the accounts service's published key set, selected by the token's key id, and
+requires the token's subject to match the cookie's user before it trusts any claim; a token no
+published key signed, or whose subject is not the cookie's user, reads as signed out.
 
 Access tokens are short-lived. A refresh call re-mints the access token, and rotates the refresh
 token only once the session has outlived its short lifetime. A rotation opens a bounded grace window
@@ -123,14 +123,14 @@ rows. The service also returns the authenticator-app URI for a pending 2FA setup
 
 ## Credentials and password reset
 
-The accounts service verifies a password at login. A password change rewrites the hash and leaves
-the sessions in place, and a password reset rewrites the hash and deletes every session of that
-user. Each one raises the account's password version. The password check returns the account's ID
-and the version it checked against. The edge signs the player in to that account without looking the
-email up again. The service refuses to create a session or change the password with an older
-version, so nothing that began with the old password takes effect after a reset. The service stores
-a reset token as its hash, the token reaches the user only through the URL in the reset email, and
-the reset matches it in constant time.
+The accounts service verifies a password at login. A password reset rewrites the hash and deletes
+every session of that user in one transaction. A password change does the same, but keeps the
+session that the caller's service token names. Each one raises the account's password version. The
+password check returns the account's ID and the version it checked against. The edge signs the
+player in to that account without looking the email up again. The service refuses to create a
+session or change the password with an older version, so nothing that began with the old password
+takes effect after a reset or a change. The service stores a reset token as its hash, the token
+reaches the user only through the URL in the reset email, and the reset matches it in constant time.
 
 ## Service-to-service tokens
 

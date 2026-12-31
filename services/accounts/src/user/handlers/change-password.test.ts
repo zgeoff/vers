@@ -3,10 +3,15 @@ import type { AccountsContract } from '@vers/accounts-contract';
 import { createAnonymousViewer, createTestDB, createViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
 import { createAccountsService } from '../../create-accounts-service';
+import { createSession } from '../../session/handlers/create-session';
+import { readSessions } from '../../session/handlers/read-sessions';
 import { createIdleEmailQueue } from '../../test-utils/create-idle-email-queue';
+import { startHeldTransaction } from '../../test-utils/start-held-transaction';
+import { waitForLockWaiter } from '../../test-utils/wait-for-lock-waiter';
+import { seedSession } from '../test-utils/seed-session';
 
 async function setupTest() {
-  const db = await createTestDB();
+  const db = await createTestDB({ isolation: 'schema' });
   const service = await createAccountsService({ db: db.db, emailQueue: createIdleEmailQueue() });
 
   return { app: service.app, db: db.db, [Symbol.asyncDispose]: db[Symbol.asyncDispose] };
@@ -15,7 +20,11 @@ async function setupTest() {
 test('it changes the acting user password', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
 
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
@@ -34,10 +43,150 @@ test('it changes the acting user password', async () => {
   expect(row.passwordVersion).toBe(1);
 });
 
-test('it keeps a password that was reset after the old one was checked', async () => {
+test("it signs out the player's other devices and keeps the one that changed the password", async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
+
+  const other = await createViewer({ audience: 'service-accounts', db: ctx.db });
+
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+  await seedSession(ctx, { id: 'signed-in', userId: viewer.user.id, verified: true });
+  await seedSession(ctx, { id: 'signing-in', userId: viewer.user.id, verified: false });
+  await seedSession(ctx, { id: 'another-player', userId: other.user.id, verified: true });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
+
+  const sessions = await ctx.db.selectFrom('sessions').select('id').orderBy('id').execute();
+
+  expect(sessions).toStrictEqual([{ id: 'another-player' }, { id: 'this-device' }]);
+});
+
+test('it signs out a device whose sign-in was still being written when the change began', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
+
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await using signIn = await startHeldTransaction(ctx.db);
+
+  await createSession(signIn.trx, {
+    errors: { PASSWORD_CHANGED: () => new Error('the sign-in starts before the change') },
+    input: { ipAddress: '127.0.0.1', passwordVersion: 0, userID: viewer.user.id },
+  });
+
+  const change = client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
+
+  await waitForLockWaiter(ctx.db);
+
+  await signIn.trx.commit().execute();
+
+  await change;
+
+  const sessions = await readSessions(ctx.db, {
+    context: { actingUserID: viewer.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
+
+  expect(sessions.map((session) => session.id)).toStrictEqual(['this-device']);
+});
+
+test('it keeps the old password in place until the other devices are signed out', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
+
+  await seedSession(ctx, { id: 'signed-in', userId: viewer.user.id, verified: true });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await using holder = await startHeldTransaction(ctx.db);
+
+  await holder.trx
+    .selectFrom('sessions')
+    .select('id')
+    .where('id', '=', 'signed-in')
+    .forUpdate()
+    .execute();
+
+  const change = client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
+
+  await waitForLockWaiter(ctx.db);
+
+  const row = await ctx.db
+    .selectFrom('users')
+    .select('passwordHash')
+    .where('id', '=', viewer.user.id)
+    .executeTakeFirstOrThrow();
+
+  await holder.trx.commit().execute();
+
+  await change;
+
+  expect(row.passwordHash).toBe(viewer.user.passwordHash);
+});
+
+test('it signs no device out when the change is refused', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+    user: { passwordVersion: 1 },
+  });
+
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+  await seedSession(ctx, { id: 'signed-in', userId: viewer.user.id, verified: true });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await expect(
+    client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
+  ).rejects.toMatchObject({ code: 'PASSWORD_CHANGED' });
+
+  const sessions = await ctx.db.selectFrom('sessions').select('id').orderBy('id').execute();
+
+  expect(sessions).toStrictEqual([{ id: 'signed-in' }, { id: 'this-device' }]);
+});
+
+test('it rejects a caller whose token names no session with UNAUTHORIZED', async () => {
   await using ctx = await setupTest();
 
   const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await expect(
+    client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
+  ).rejects.toMatchObject({ code: 'UNAUTHORIZED', data: { reason: 'missing-session' } });
+});
+
+test('it keeps a password that was reset after the old one was checked', async () => {
+  await using ctx = await setupTest();
+
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
 
   await ctx.db
     .updateTable('users')
@@ -63,7 +212,11 @@ test('it keeps a password that was reset after the old one was checked', async (
 test('it throws NOT_FOUND when the acting user no longer exists', async () => {
   await using ctx = await setupTest();
 
-  const viewer = await createViewer({ audience: 'service-accounts', db: ctx.db });
+  const viewer = await createViewer({
+    audience: 'service-accounts',
+    db: ctx.db,
+    sessionID: 'this-device',
+  });
 
   await ctx.db.deleteFrom('users').where('id', '=', viewer.user.id).execute();
 

@@ -93,6 +93,30 @@ test('it changes the password and redirects to settings for a caller with no 2FA
   });
 });
 
+test("it signs out the player's other devices and keeps the caller signed in", async () => {
+  const signedIn = await createSignedInUser({ password: 'original-password' });
+
+  await db.sessionCollection.create({ userID: signedIn.userID });
+
+  const promise = withRequestContext({ cookies: signedIn.cookies }, () =>
+    runChangePassword(
+      buildFormData({
+        confirmPassword: 'new-password123',
+        currentPassword: 'original-password',
+        password: 'new-password123',
+      }),
+    ),
+  );
+
+  await expect(promise).rejects.toMatchObject({ options: { to: '/settings' } });
+
+  const sessions = db.sessionCollection.findMany((query) =>
+    query.where({ userID: signedIn.userID }),
+  );
+
+  expect(sessions.map((session) => session.id)).toStrictEqual([signedIn.sessionID]);
+});
+
 test('it keeps a password that was reset after the current one was checked', async () => {
   const signedIn = await createSignedInUser({ password: 'original-password' });
 

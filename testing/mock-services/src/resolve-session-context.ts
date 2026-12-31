@@ -1,6 +1,7 @@
 import * as jose from 'jose';
 
 export interface MockContext extends Record<string, unknown> {
+  readonly actingSessionID?: string | null;
   readonly actingUserID: string | null;
 }
 
@@ -14,9 +15,12 @@ export function resolveSessionContext(request: Request): MockContext {
   const token = authorization.slice('Bearer '.length);
 
   try {
-    const sub = jose.decodeJwt(token).sub;
+    const claims = jose.decodeJwt(token);
 
-    return { actingUserID: typeof sub === 'string' ? sub : null };
+    return {
+      actingSessionID: typeof claims['sid'] === 'string' ? claims['sid'] : null,
+      actingUserID: typeof claims.sub === 'string' ? claims.sub : null,
+    };
   } catch {
     return { actingUserID: null };
   }
