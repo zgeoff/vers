@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Settings } from '../types';
 import { buildSettingsShape } from './build-settings-shape';
 import { commonShape } from './common-shape';
+import { isOwnKey } from './is-own-key';
 import { urlFields } from './url-fields';
 
 export function readSettings(
@@ -25,6 +26,16 @@ export function readSettings(
   const urls = z.record(z.string(), z.string()).parse(pick(environment, urlFields[service]));
   const signingKey = 'SIGNING_KEY' in checked.data ? environment['SIGNING_KEY'] : undefined;
   const root = 'LOOT_ROOT' in checked.data ? environment['LOOT_ROOT'] : undefined;
+  const ownKeys = data.PUBLIC_KEYS.services[service === 'game' ? 'game' : 'features'];
+
+  // with any other key the service starts, and then every call that it makes is refused
+  if (signingKey !== undefined && !isOwnKey(signingKey, ownKeys)) {
+    return {
+      kind: 'refused',
+      field: 'SIGNING_KEY',
+      message: "is no key that PUBLIC_KEYS lists as this service's",
+    } as const;
+  }
 
   return {
     kind: 'settings',

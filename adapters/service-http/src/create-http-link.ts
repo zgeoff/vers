@@ -72,13 +72,24 @@ export function createHTTPLink(boot: Boot) {
       };
 
       const handleRequest = async (request: Request) => {
+        let isReported = false;
+
         const reportError = (error: unknown) => {
+          isReported = true;
+
           console.error(service, new URL(request.url).pathname, error);
           boot.reportError?.(error);
         };
 
         try {
-          return await routeRequest(request, reportError);
+          const reply = await routeRequest(request, reportError);
+
+          // oRPC answers 500 for a result that it can't write as JSON, and tells nobody
+          if (reply.status === 500 && !isReported) {
+            reportError(new Error('A call failed after its handler answered'));
+          }
+
+          return reply;
         } catch (error) {
           if (error instanceof ReplacedError) {
             return new Response(null, { status: 503 });

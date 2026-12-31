@@ -18,6 +18,10 @@ export function createClientOptions(
     throw new Error(`Missing settings to call ${to}`);
   }
 
+  // A fight can take longer than a service has to stop, and the next copy plays it again. Any other
+  // call is part of one that a player still waits for.
+  const cancelled = to === 'replay' && boot.stopping ? [boot.stopping] : [];
+
   return {
     from,
     origin: new URL(url).origin,
@@ -26,7 +30,9 @@ export function createClientOptions(
     send: (request, timeoutMs) =>
       boot.send
         ? boot.send(request, timeoutMs)
-        : fetch(request, { signal: AbortSignal.timeout(timeoutMs) }),
+        : fetch(request, {
+            signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...cancelled]),
+          }),
     readTrace: () => requestTrace.getStore(),
   };
 }

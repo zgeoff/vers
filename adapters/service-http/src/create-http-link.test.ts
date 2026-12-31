@@ -42,12 +42,10 @@ function setupTest() {
     },
   });
 
-  const callThatThrows = async (error: Error) => {
-    const read = os.handler(() => {
-      throw error;
-    });
+  const callHandler = async (handle: () => unknown) => {
+    const routes = createServiceRoutes({ read: os.handler(handle) }, { read: ['game'] });
 
-    const listener = await http.link.open(createServiceRoutes({ read }, { read: ['game'] }));
+    const listener = await http.link.open(routes);
 
     onTestFinished(listener.stop);
 
@@ -66,7 +64,7 @@ function setupTest() {
     return reply.status;
   };
 
-  return { callThatThrows, log, reported };
+  return { callHandler, log, reported };
 }
 
 test('it logs and reports a failure that its reply says nothing about', async () => {
@@ -74,7 +72,9 @@ test('it logs and reports a failure that its reply says nothing about', async ()
 
   const error = new Error('disk full');
 
-  const status = await ctx.callThatThrows(error);
+  const status = await ctx.callHandler(() => {
+    throw error;
+  });
 
   expect({ status, reported: ctx.reported, logged: ctx.log.mock.calls }).toStrictEqual({
     status: 500,
@@ -89,7 +89,28 @@ test.each([
 ])('it reports nothing for $title', async (row) => {
   const ctx = setupTest();
 
-  const status = await ctx.callThatThrows(row.error);
+  const status = await ctx.callHandler(() => {
+    throw row.error;
+  });
 
-  expect({ status, reported: ctx.reported }).toStrictEqual({ status: row.status, reported: [] });
+  expect({ status, reported: ctx.reported, logged: ctx.log.mock.calls }).toStrictEqual({
+    status: row.status,
+    reported: [],
+    logged: [],
+  });
+});
+
+test('it reports a result that no reply can hold', async () => {
+  const ctx = setupTest();
+
+  const status = await ctx.callHandler(() => ({
+    get row() {
+      throw new Error('failed reading row');
+    },
+  }));
+
+  expect({ status, reported: ctx.reported }).toStrictEqual({
+    status: 500,
+    reported: [new Error('A call failed after its handler answered')],
+  });
 });

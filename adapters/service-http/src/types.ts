@@ -26,6 +26,9 @@ export interface Boot {
   readonly hostname?: string;
   readonly beginStep?: (stage: 'file' | 'loops' | 'link') => void;
   readonly reportError?: ReportError | undefined;
+
+  // aborts as the service is told to stop
+  readonly stopping?: AbortSignal;
   readonly settings: Settings;
 }
 

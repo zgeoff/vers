@@ -10,8 +10,10 @@ test('it lists what a service with a file needs, the copies of its file included
       'GAME_URL',
       'LITESTREAM_ACCESS_KEY_ID',
       'LITESTREAM_SECRET_ACCESS_KEY',
+      'OTEL_EXPORTER_OTLP_ENDPOINT',
       'PORT',
       'PUBLIC_KEYS',
+      'SENTRY_DSN',
       'SIGNING_KEY',
     ],
   });

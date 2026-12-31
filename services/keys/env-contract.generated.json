@@ -1,4 +1,4 @@
 {
   "optional": ["FIGHTS_AT_ONCE", "FILE", "GIT_SHA", "THREADS"],
-  "required": ["LOOT_ROOT", "PORT", "PUBLIC_KEYS"]
+  "required": ["LOOT_ROOT", "OTEL_EXPORTER_OTLP_ENDPOINT", "PORT", "PUBLIC_KEYS", "SENTRY_DSN"]
 }

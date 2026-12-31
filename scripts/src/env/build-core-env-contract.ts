@@ -20,10 +20,14 @@ export function buildCoreEnvContract(service: keyof typeof coreServices): EnvCon
 
   const missing = new Set(issues.map((issue) => issue.path[0]));
 
-  const keys = Object.keys(shape).toSorted();
+  const keys = Object.keys(shape);
+
+  // A service starts without these, and then its faults reach nobody. The replay service has no
+  // secret to send them with.
+  const reporting = service === 'replay' ? [] : ['OTEL_EXPORTER_OTLP_ENDPOINT', 'SENTRY_DSN'];
 
   return {
-    optional: keys.filter((key) => !missing.has(key)),
-    required: keys.filter((key) => missing.has(key)),
+    optional: keys.filter((key) => !missing.has(key)).toSorted(),
+    required: [...keys.filter((key) => missing.has(key)), ...reporting].toSorted(),
   };
 }

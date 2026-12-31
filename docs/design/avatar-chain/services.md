@@ -202,8 +202,9 @@ interface OwnerTransaction {
   as it opens the file, and every save checks it. [The SQLite design](./sqlite.md) has the function
   that does both, and throws once a newer copy has started. The call then answers
   `SERVICE_UNAVAILABLE`.
-- A replaced copy stops, and exits with code 0. The platform starts a service again only after
-  another code, or two copies would replace each other for ever.
+- A replaced copy stops, and exits with code 0. Fly starts it again, as it does after any exit. Two
+  copies can't go on replacing each other, because a volume holds the file and only one machine can
+  mount it.
 - The number guards one file, so a restore stops the old machine before it starts the new one.
 
 **Owners:**

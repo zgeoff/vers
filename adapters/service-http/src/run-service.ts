@@ -38,6 +38,19 @@ export async function runService(
     process.exitCode = code;
   };
 
+  const signal = Promise.withResolvers<void>();
+
+  const stopping = new AbortController();
+
+  const handleStop = () => {
+    stopping.abort();
+    signal.resolve();
+  };
+
+  // a first start waits for the replay service, and a stop can come before it's done
+  process.once('SIGINT', handleStop);
+  process.once('SIGTERM', handleStop);
+
   try {
     await startTelemetry(service, (dispose) => {
       cleanup.push(dispose);
@@ -50,25 +63,16 @@ export async function runService(
         step = name;
       },
       reportError,
+      stopping: stopping.signal,
     });
 
     cleanup.push(running.stop);
-
-    const signal = Promise.withResolvers<void>();
-
-    const handleStop = () => {
-      signal.resolve();
-    };
-
-    process.once('SIGINT', handleStop);
-    process.once('SIGTERM', handleStop);
 
     await Promise.race([signal.promise, running.replaced]);
 
     await stop(0);
   } catch (error) {
     console.error(service, step, error);
-    reportError?.(error);
 
     await stop(1);
   }
