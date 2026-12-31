@@ -754,6 +754,8 @@ test.skipIf(slow)(
 
       await source.flush(device);
 
+      await waitForCondition(() => source.settlements.length === 1);
+
       source.advance(60_000);
 
       await new Promise((resolve) => {
@@ -1613,6 +1615,8 @@ test.skipIf(slow)('it waits for the close save before sendAll can confirm delive
       await device.startStage({ ...startTap, avatarID: world.id });
       await world.flush(device);
 
+      await waitForCondition(() => world.settlements.length === 1);
+
       delay = true;
 
       world.advance(60_000);
@@ -1663,6 +1667,8 @@ test.skipIf(slow)(
     await withDevice({}, async (world, device) => {
       await device.startStage({ ...startTap, avatarID: world.id });
       await world.flush(device);
+
+      await waitForCondition(() => world.settlements.length === 1);
 
       world.loseNextReply();
       world.advance(60_000);
