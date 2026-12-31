@@ -2,9 +2,9 @@
 
 The web edge and the domain services split authentication and step-up authorization by role. The
 edge runs the credential and code flows, holds the session cookie, and signs the service-to-service
-token for its own outbound calls. Durable state lives in the services: sessions, step-up
-transactions and step-up grants in the session service, password credentials and reset tokens in the
-user service, TOTP verifications in the verification service. Services never authenticate with
+token for its own outbound calls. Durable state lives in the accounts service: sessions, step-up
+transactions and grants, password credentials, reset tokens and TOTP verifications. The accounts
+service also sends the emails that carry a code or a reset link. Services never authenticate with
 cookies. The edge validates the session and passes each service a short-lived token naming the
 acting user when the call has one. A service trusts the token's claims and nothing else
 ([service contracts](./service-contracts.md)).
@@ -21,27 +21,27 @@ stateDiagram-v2
   verified --> [*]: logout, eviction by a newer verify, or revocation
 ```
 
-A login validates the honeypot and the fields, then checks the email and password against the user
-service. A wrong email or password reports one form-level error, never which was wrong. The session
-service then writes an unverified session row, with a longer lifetime when the player asks to be
-remembered. With 2FA on the account, the edge redirects to the code prompt carrying the pending
-session id; without it, sign-in completes directly. Onboarding creates the user, then the session,
-then completes the same sign-in. An onboarding retry that finds the email already taken checks the
-submitted password: a match signs the player in through the same path, and a mismatch reports that
-the account exists.
+A login validates the honeypot and the fields, then checks the email and password against the
+accounts service. A wrong email or password reports one form-level error, never which was wrong. The
+accounts service then writes an unverified session row, with a longer lifetime when the player asks
+to be remembered. With 2FA on the account, the edge redirects to the code prompt carrying the
+pending session id; without it, sign-in completes directly. Onboarding creates the user, then the
+session, then completes the same sign-in. An onboarding retry that finds the email already taken
+checks the submitted password: a match signs the player in through the same path, and a mismatch
+reports that the account exists.
 
 Sign-in redirects to a force-logout prompt when the account already has another session row;
 otherwise it verifies the session and seals the cookie. Verifying a session mints the first access
 and refresh token pair, marks the row verified, and evicts every other session of the same user in
 one statement, so at most one verified session per user survives. Each token is a JWT subject-bound
-to the user and signed with the session service's private key. The edge verifies the access token's
-signature against the session service's published key set, selected by the token's key id, and
+to the user and signed with the accounts service's private key. The edge verifies the access token's
+signature against the accounts service's published key set, selected by the token's key id, and
 requires the token's subject to match the cookie's user before it trusts any claim; a token no
 published key signed, or whose subject is not the cookie's user, reads as signed out.
 
 Access tokens are short-lived. A refresh call re-mints the access token, and rotates the refresh
 token only once the session has outlived its short lifetime. A rotation opens a bounded grace window
-on the session, and the session service answers the previous refresh token presented inside that
+on the session, and the accounts service answers the previous refresh token presented inside that
 window with the current refresh token and a fresh access token, so two refresh calls racing on one
 session converge on the same refresh token. The previous refresh token presented after the window
 closes, or an expired session, revokes the session.
@@ -71,7 +71,7 @@ flowchart TD
   A -->|no| R[the mutation runs]
   A -->|yes| T{"valid, unused step-up grant<br>on the resubmission?"}
   T -->|yes| R
-  T -->|no| P[the edge asks the session service for a pending transaction]
+  T -->|no| P[the edge asks the accounts service for a pending transaction]
   P --> Q[challenge for a code]
   Q --> F{"attempt reserved on<br>the pending transaction?"}
   F -->|yes| C{"code valid?"}
@@ -84,32 +84,32 @@ A sensitive mutation runs behind a fresh code check when its target has live 2FA
 
 One handler verifies the challenge for every gated mutation, and a valid code consumes the pending
 transaction atomically. It reserves one of the pending transaction's five attempts before it checks
-a code, and checks nothing once none are left. The session service reserves in a single update, so
+a code, and checks nothing once none are left. The accounts service reserves in a single update, so
 submissions sent at once share the same five.
 
 A pending transaction lives in postgres with its action, target, IP, and owning session. Postgres
-cascade-deletes it with the session. The session service ignores an expired row at consume time and
+cascade-deletes it with the session. The accounts service ignores an expired row at consume time and
 sweeps expired rows on the next create, and consuming a row rejects a request whose action, IP,
 session, or target does not match it.
 
 A step-up grant is the proof that a code check passed, and it round-trips through the browser
 between the code check and the mutation. Consuming a pending transaction issues the grant: the
-session service stores a row with the transaction's action, target, and owning session under the
+accounts service stores a row with the transaction's action, target, and owning session under the
 hash of a random opaque token, and returns the token once. The edge holds no step-up state, so any
 edge process, including one started after a deploy or a restart, redeems a grant that another
 process issued. Redeeming deletes the row in one statement that matches the token's hash, the
 action, the target, and the caller's session, and that skips an expired row. A grant therefore
 redeems once, and only for the pending transaction's mutation and session. A redemption that does
 not match leaves the grant in place. Postgres cascade-deletes a grant with its session, so a logout
-revokes it, and the session service sweeps expired grants each time it issues one.
+revokes it, and the accounts service sweeps expired grants each time it issues one.
 
 Only the edge's server code requests a grant, after it checks the code. The browser proxy
-([service contracts](./service-contracts.md#the-client-side)) refuses every call to the session
+([service contracts](./service-contracts.md#the-client-side)) refuses every call to the accounts
 service, so a browser cannot consume a pending transaction it created itself.
 
 ## TOTP verification
 
-The verification service issues and checks TOTP codes, one verification row per target and type. An
+The accounts service issues and checks TOTP codes, one verification row per target and type. An
 emailed code (onboarding and an email change) carries an expiry; an authenticator code (2FA and 2FA
 setup) is checked in the current TOTP period and the two adjacent periods. Verifying consumes an
 emailed code on success and deletes its row. An authenticator row stays and records its last
@@ -118,10 +118,10 @@ rows. The service also returns the authenticator-app URI for a pending 2FA setup
 
 ## Credentials and password reset
 
-The user service verifies a password at login. A password change rewrites the hash and leaves the
-sessions in place, and a password reset rewrites the hash and deletes every session of that user.
-The service stores a reset token as its hash, the token reaches the user only through the URL in the
-reset email, and the reset matches it in constant time.
+The accounts service verifies a password at login. A password change rewrites the hash and leaves
+the sessions in place, and a password reset rewrites the hash and deletes every session of that
+user. The service stores a reset token as its hash, the token reaches the user only through the URL
+in the reset email, and the reset matches it in constant time.
 
 ## Service-to-service tokens
 

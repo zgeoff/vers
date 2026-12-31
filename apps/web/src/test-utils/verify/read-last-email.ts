@@ -9,7 +9,7 @@ const capturedEmailsSchema = z.object({ emails: z.array(capturedEmailSchema) });
 const pollMs = 250;
 const waitMs = 20_000;
 
-// The email service sends from a job queue, so the stub captures the mail a moment after the page
+// The accounts service sends from a job queue, so the stub captures the mail a moment after the page
 // moves on; this polls until the last mail to the address is of `kind` and carries a code or a link. It calls the stub itself,
 // because the run's http driver points at the web app.
 export async function readLastEmail(

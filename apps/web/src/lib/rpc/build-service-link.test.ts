@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
-import { userContract } from '@vers/accounts-contract';
+import type { AccountsContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import { waitFor } from '@zgeoff/testing';
@@ -18,10 +19,10 @@ test('it resends a GET-declared procedure whose first attempt hangs past its bou
   const clock = new SimulatedClock();
 
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({}),
-  });
+  }).user;
 
   let callCount = 0;
 
@@ -37,11 +38,11 @@ test('it resends a GET-declared procedure whose first attempt hangs past its bou
     }),
   );
 
-  const client: RouterContractClient<typeof userContract, ServiceLinkContext> = createORPCClient(
-    buildServiceLink('user', userContract, { clock }),
+  const client: RouterContractClient<AccountsContract, ServiceLinkContext> = createORPCClient(
+    buildServiceLink('accounts', accountsContract, { clock }),
   );
 
-  const pending = client.getCurrentUser({}, { context: { actingUserID: user.id } });
+  const pending = client.user.getCurrentUser({}, { context: { actingUserID: user.id } });
 
   await waitFor(() => {
     expect(callCount).toBe(1);
@@ -59,10 +60,10 @@ test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when th
   const clock = new SimulatedClock();
 
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({}),
-  });
+  }).user;
 
   let callCount = 0;
 
@@ -76,11 +77,11 @@ test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when th
     }),
   );
 
-  const client: RouterContractClient<typeof userContract, ServiceLinkContext> = createORPCClient(
-    buildServiceLink('user', userContract, { clock }),
+  const client: RouterContractClient<AccountsContract, ServiceLinkContext> = createORPCClient(
+    buildServiceLink('accounts', accountsContract, { clock }),
   );
 
-  const pending = client.updateEmail(
+  const pending = client.user.updateEmail(
     { email: 'new@vers.test' },
     { context: { actingUserID: 'user-1' } },
   );

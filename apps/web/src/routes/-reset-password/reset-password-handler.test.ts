@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { userContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
@@ -157,14 +157,14 @@ test('it throws when the reset fails to run, rather than reporting the link as i
   await db.userCollection.create({ email: 'reset-password-outage@vers.test' });
 
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).user;
 
   network.use(
     mockUser.resetPassword.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 
@@ -184,14 +184,14 @@ test('it throws when the reset fails to run, rather than reporting the link as i
 
 test('it throws the same error for an unknown email when the reset fails to run', async () => {
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).user;
 
   network.use(
     mockUser.resetPassword.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

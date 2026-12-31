@@ -1,12 +1,4 @@
-export type StackServiceName =
-  | 'activity'
-  | 'avatar'
-  | 'email'
-  | 'keys'
-  | 'replay'
-  | 'session'
-  | 'user'
-  | 'verification';
+export type StackServiceName = 'accounts' | 'activity' | 'avatar' | 'keys' | 'replay';
 
 export interface StackPorts {
   readonly web: number;

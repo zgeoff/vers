@@ -5,8 +5,7 @@ import { getRequest } from '@tanstack/react-start/server';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
-import { emailClient } from '../../lib/rpc/clients/email-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { ForgotPasswordFormSchema } from './forgot-password-form-schema';
 
 export async function runForgotPassword(formData: FormData): Promise<Response | SubmissionResult> {
@@ -28,16 +27,16 @@ export async function runForgotPassword(formData: FormData): Promise<Response | 
     return submission.reply();
   }
 
-  const user = await userClient.getUser({ email: submission.value.email });
+  const user = await accountsClient.user.getUser({ email: submission.value.email });
 
   if (user !== null) {
-    const passwordReset = await userClient.createPasswordResetToken({ id: user.id });
+    const passwordReset = await accountsClient.user.createPasswordResetToken({ id: user.id });
 
     const origin = new URL(getRequest().url).origin;
 
     const resetURL = `${origin}/reset-password?${new URLSearchParams({ email: submission.value.email, token: passwordReset.resetToken }).toString()}`;
 
-    await emailClient.sendResetPassword({ resetURL, to: submission.value.email });
+    await accountsClient.email.sendResetPassword({ resetURL, to: submission.value.email });
   }
 
   throw redirect({ href: '/reset-password-started' });

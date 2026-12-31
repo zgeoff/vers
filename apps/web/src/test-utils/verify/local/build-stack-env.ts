@@ -2,27 +2,21 @@ import { parseEnv } from 'node:util';
 import type { StackPorts, StackServiceName } from './types';
 
 export const stackServiceNames = [
+  'accounts',
   'activity',
   'avatar',
-  'email',
   'keys',
   'replay',
-  'session',
-  'user',
-  'verification',
 ] as const satisfies ReadonlyArray<StackServiceName>;
 
 // the folder under services/ that serves each one; the keys and replay services keep their legacy
 // folders until the avatar-chain switch
 export const stackServiceFolders: Readonly<Record<StackServiceName, string>> = {
+  accounts: 'accounts',
   activity: 'activity',
   avatar: 'avatar',
-  email: 'email',
   keys: 'keys-old',
   replay: 'replay-old',
-  session: 'session',
-  user: 'user',
-  verification: 'verification',
 };
 
 // the engine hash that the web build bakes in and the replay service serves, so a run that the

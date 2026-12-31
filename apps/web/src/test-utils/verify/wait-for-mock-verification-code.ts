@@ -5,10 +5,10 @@ const MockVerificationCodeSchema = z.object({ code: z.string() });
 
 export async function waitForMockVerificationCode(
   email: string,
-  mockVerificationURL: string | undefined,
+  mockAccountsURL: string | undefined,
 ): Promise<string> {
-  if (mockVerificationURL === undefined) {
-    throw new Error('codeSource "mock" requires mockVerificationURL');
+  if (mockAccountsURL === undefined) {
+    throw new Error('codeSource "mock" requires mockAccountsURL');
   }
 
   const searchParams = new URLSearchParams({ target: email, type: 'onboarding' });
@@ -16,7 +16,7 @@ export async function waitForMockVerificationCode(
   let code: string | undefined;
 
   await expect(async () => {
-    const response = await fetch(`${mockVerificationURL}/test/verification-code?${searchParams}`);
+    const response = await fetch(`${mockAccountsURL}/test/verification-code?${searchParams}`);
 
     expect(response.status).toBe(200);
 

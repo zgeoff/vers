@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { userContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { resolveSessionContext } from '@vers/mock-services';
 import { network } from '../../mocks/network';
@@ -10,10 +10,10 @@ import { readQADebugHookAccess } from './read-qa-debug-hook-access';
 
 function setupTest() {
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).user;
 
   return { mockUser };
 }
@@ -44,14 +44,14 @@ test('it refuses a request with no session', async () => {
   expect(outcome.value).toBeFalse();
 });
 
-test('it refuses, rather than rejects, when the user service fails', async () => {
+test('it refuses, rather than rejects, when the accounts service fails', async () => {
   const ctx = setupTest();
 
   const signedIn = await createSignedInUser({ email: 'qa+hook-2@qa.versidle.com' });
 
   network.use(
     ctx.mockUser.getCurrentUser.handler(() => {
-      throw new Error('user service unreachable');
+      throw new Error('accounts service unreachable');
     }),
   );
 

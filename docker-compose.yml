@@ -17,6 +17,21 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+  service-accounts:
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: accounts
+    env_file:
+      - services/accounts/.env.development
+    environment:
+      - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
+    ports:
+      - '3002:3002'
+    depends_on:
+      postgres:
+        condition: service_healthy
   service-activity:
     build:
       context: .
@@ -48,21 +63,6 @@ services:
       - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
     ports:
       - '3005:3005'
-    depends_on:
-      postgres:
-        condition: service_healthy
-  service-email:
-    build:
-      context: .
-      dockerfile: services/Dockerfile
-      args:
-        SERVICE: email
-    env_file:
-      - services/email/.env.development
-    environment:
-      - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
-    ports:
-      - '3007:3007'
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,51 +101,6 @@ services:
       postgres:
         condition: service_healthy
       service-keys:
-        condition: service_healthy
-  service-session:
-    build:
-      context: .
-      dockerfile: services/Dockerfile
-      args:
-        SERVICE: session
-    env_file:
-      - services/session/.env.development
-    environment:
-      - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
-    ports:
-      - '3002:3002'
-    depends_on:
-      postgres:
-        condition: service_healthy
-  service-user:
-    build:
-      context: .
-      dockerfile: services/Dockerfile
-      args:
-        SERVICE: user
-    env_file:
-      - services/user/.env.development
-    environment:
-      - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
-    ports:
-      - '3003:3003'
-    depends_on:
-      postgres:
-        condition: service_healthy
-  service-verification:
-    build:
-      context: .
-      dockerfile: services/Dockerfile
-      args:
-        SERVICE: verification
-    env_file:
-      - services/verification/.env.development
-    environment:
-      - DATABASE_URL=postgresql://admin:password@postgres:5433/vers
-    ports:
-      - '3004:3004'
-    depends_on:
-      postgres:
         condition: service_healthy
 volumes:
   postgres:

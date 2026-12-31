@@ -2,8 +2,7 @@ import { redirect } from '@tanstack/react-router';
 import { checkStepUp } from '../../lib/auth/check-step-up';
 import { findStepUpToken } from '../../lib/auth/find-step-up-token';
 import { requireAuth } from '../../lib/auth/require-auth';
-import { userClient } from '../../lib/rpc/clients/user-client';
-import { verificationClient } from '../../lib/rpc/clients/verification-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import type { DisableTwoFactorAuthResult } from './types';
 
 export async function runDisableTwoFactorAuth(
@@ -11,7 +10,7 @@ export async function runDisableTwoFactorAuth(
 ): Promise<DisableTwoFactorAuthResult> {
   await requireAuth();
 
-  const user = await userClient.getCurrentUser({});
+  const user = await accountsClient.user.getCurrentUser({});
 
   const stepUp = await checkStepUp({
     action: 'TwoFactorAuthDisable',
@@ -23,7 +22,7 @@ export async function runDisableTwoFactorAuth(
     return { status: 'step-up-required', target: user.id, transactionID: stepUp.transactionID };
   }
 
-  const twoFactorVerification = await verificationClient.getVerification({
+  const twoFactorVerification = await accountsClient.verification.getVerification({
     target: user.id,
     type: '2fa',
   });
@@ -32,7 +31,7 @@ export async function runDisableTwoFactorAuth(
     return { formError: 'Two-factor authentication is not enabled', status: 'error' };
   }
 
-  await verificationClient.deleteVerification({ id: twoFactorVerification.id });
+  await accountsClient.verification.deleteVerification({ id: twoFactorVerification.id });
 
   throw redirect({ to: '/settings' });
 }

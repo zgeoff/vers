@@ -3,8 +3,7 @@ import { getRequestIP } from '@tanstack/react-start/server';
 import { SecureActionSchema } from '@vers/accounts-contract';
 import * as z from 'zod';
 import { recordStepUpFailure } from '../metrics/record-step-up-failure';
-import { sessionClient } from '../rpc/clients/session-client';
-import { verificationClient } from '../rpc/clients/verification-client';
+import { accountsClient } from '../rpc/clients/accounts-client';
 import { readAuthSession } from './read-auth-session';
 import type { VerifyStepUpInput, VerifyStepUpResult } from './types';
 
@@ -17,7 +16,7 @@ export const VerifyStepUpInputSchema = z.object({
 
 export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<VerifyStepUpResult> {
   const [reserveError, reserved] = await safe(
-    sessionClient.stepUp.reserveAttempt({ id: input.transactionID }),
+    accountsClient.session.stepUp.reserveAttempt({ id: input.transactionID }),
   );
 
   if (reserveError) {
@@ -40,7 +39,7 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
   }
 
   const [codeError] = await safe(
-    verificationClient.verifyCode({ code: input.code, target: input.target, type: '2fa' }),
+    accountsClient.verification.verifyCode({ code: input.code, target: input.target, type: '2fa' }),
   );
 
   if (codeError) {
@@ -58,7 +57,7 @@ export async function verifyStepUpHandler(input: VerifyStepUpInput): Promise<Ver
   const sessionID = authSession.sessionID ?? null;
 
   const [consumeError, grant] = await safe(
-    sessionClient.stepUp.consumePendingTransaction({
+    accountsClient.session.stepUp.consumePendingTransaction({
       action: input.action,
       id: input.transactionID,
       ipAddress: getRequestIP() ?? '0.0.0.0',

@@ -1,0 +1,49 @@
+{
+  "name": "@vers/accounts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "bun --watch src/serve.ts",
+    "test": "bun test --randomize"
+  },
+  "dependencies": {
+    "@epic-web/totp": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@orpc/server": "catalog:",
+    "@paralleldrive/cuid2": "catalog:",
+    "@vers/accounts-contract": "workspace:*",
+    "@vers/db": "workspace:*",
+    "@vers/email": "workspace:*",
+    "@vers/game-utils": "workspace:*",
+    "@vers/jobs": "workspace:*",
+    "@vers/service-runtime": "workspace:*",
+    "@vers/service-utils": "workspace:*",
+    "@vers/trace": "workspace:*",
+    "@zgeoff/std": "catalog:",
+    "jose": "catalog:",
+    "kysely": "catalog:",
+    "tiny-invariant": "catalog:",
+    "ts-pattern": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "catalog:",
+    "@logtape/logtape": "catalog:",
+    "@mswjs/interceptors": "catalog:",
+    "@opentelemetry/sdk-metrics": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@sentry/bun": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@vers/service-test-utils": "workspace:*",
+    "@vers/test-utils": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/testing": "catalog:",
+    "msw": "catalog:",
+    "typescript": "catalog:"
+  }
+}

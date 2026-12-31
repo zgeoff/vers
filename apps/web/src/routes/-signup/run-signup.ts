@@ -6,9 +6,7 @@ import invariant from 'tiny-invariant';
 import { checkHoneypot } from '../../lib/auth/check-honeypot';
 import { requireAnonymous } from '../../lib/auth/require-anonymous';
 import { SpamError } from '../../lib/auth/spam-error';
-import { emailClient } from '../../lib/rpc/clients/email-client';
-import { userClient } from '../../lib/rpc/clients/user-client';
-import { verificationClient } from '../../lib/rpc/clients/verification-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { SignupFormSchema } from './signup-form-schema';
 
 export async function runSignup(formData: FormData): Promise<Response | SubmissionResult> {
@@ -32,10 +30,10 @@ export async function runSignup(formData: FormData): Promise<Response | Submissi
 
   const email = submission.value.email;
 
-  const existing = await userClient.getUser({ email });
+  const existing = await accountsClient.user.getUser({ email });
 
   if (existing === null) {
-    const verification = await verificationClient.createVerification({
+    const verification = await accountsClient.verification.createVerification({
       target: email,
       type: 'onboarding',
     });
@@ -46,14 +44,14 @@ export async function runSignup(formData: FormData): Promise<Response | Submissi
 
     const verificationURL = `${origin}/verify-otp?${new URLSearchParams({ code: verification.otp, target: email, type: 'onboarding' }).toString()}`;
 
-    await emailClient.sendWelcome({
+    await accountsClient.email.sendWelcome({
       to: email,
       usefulUntil: verification.expiresAt,
       verificationCode: verification.otp,
       verificationURL,
     });
   } else {
-    await emailClient.sendExistingAccount({ email, to: email });
+    await accountsClient.email.sendExistingAccount({ email, to: email });
   }
 
   const searchParams = new URLSearchParams({ target: email, type: 'onboarding' });

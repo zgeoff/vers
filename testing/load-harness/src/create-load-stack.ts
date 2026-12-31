@@ -86,7 +86,7 @@ export async function createLoadStack(
       await runCompose(env, ['down', '-v', '--remove-orphans']);
     },
     sessionSecret: SESSION_SECRET,
-    sessionServiceURL: 'http://127.0.0.1:3401',
+    accountsServiceURL: 'http://127.0.0.1:3401',
     startService: async (service) => {
       await runCompose(env, ['up', '-d', '--wait', '--no-deps', service]);
     },

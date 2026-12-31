@@ -2,7 +2,7 @@ import { redirect } from '@tanstack/react-router';
 import { checkStepUp } from '../../lib/auth/check-step-up';
 import { findStepUpToken } from '../../lib/auth/find-step-up-token';
 import { requireAuth } from '../../lib/auth/require-auth';
-import { userClient } from '../../lib/rpc/clients/user-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 import { ChangePasswordFormSchema } from './change-password-form-schema';
 import type { ChangePasswordResult } from './types';
 
@@ -29,9 +29,9 @@ export async function runChangePassword(formData: FormData): Promise<ChangePassw
     return { fieldErrors, status: 'invalid-fields' };
   }
 
-  const user = await userClient.getCurrentUser({});
+  const user = await accountsClient.user.getCurrentUser({});
 
-  const verified = await userClient.verifyPassword({
+  const verified = await accountsClient.user.verifyPassword({
     email: user.email,
     password: submission.data.currentPassword,
   });
@@ -50,7 +50,7 @@ export async function runChangePassword(formData: FormData): Promise<ChangePassw
     return { status: 'step-up-required', target: user.id, transactionID: stepUp.transactionID };
   }
 
-  await userClient.changePassword({ password: submission.data.password });
+  await accountsClient.user.changePassword({ password: submission.data.password });
 
   throw redirect({ to: '/settings' });
 }

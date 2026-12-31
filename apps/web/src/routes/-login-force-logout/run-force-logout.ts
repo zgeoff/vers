@@ -6,7 +6,7 @@ import type { VerifySessionData } from '../../lib/auth/types';
 import { updateAuthSession } from '../../lib/auth/update-auth-session';
 import { updateVerifySession } from '../../lib/auth/update-verify-session';
 import { VERIFY_SESSION_KEYS } from '../../lib/auth/verify-session-keys';
-import { sessionClient } from '../../lib/rpc/clients/session-client';
+import { accountsClient } from '../../lib/rpc/clients/accounts-client';
 
 const CLEAR_PENDING_SESSION: VerifySessionData = {
   [VERIFY_SESSION_KEYS.loginLogout.email]: undefined,
@@ -32,9 +32,12 @@ export async function runForceLogout(formData: FormData): Promise<never> {
     throw redirect({ href: '/' });
   }
 
-  const session = await sessionClient.getSession({ id: sessionID }, { context: { actingUserID } });
+  const session = await accountsClient.session.getSession(
+    { id: sessionID },
+    { context: { actingUserID } },
+  );
 
-  const tokens = await sessionClient.verifySession(
+  const tokens = await accountsClient.session.verifySession(
     { id: sessionID },
     { context: { actingUserID } },
   );

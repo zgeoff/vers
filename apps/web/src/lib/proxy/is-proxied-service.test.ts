@@ -5,7 +5,7 @@ test.each(['activity', 'avatar'] as const)('it proxies the %s service', (service
   expect(isProxiedService(service)).toBeTrue();
 });
 
-test.each(['email', 'keys', 'replay', 'session', 'user', 'verification'] as const)(
+test.each(['accounts', 'keys', 'replay'] as const)(
   'it keeps the %s service off the browser proxy',
   (service) => {
     expect(isProxiedService(service)).toBeFalse();

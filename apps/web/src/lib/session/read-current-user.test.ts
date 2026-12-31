@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'bun:test';
-import { userContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import { resolveSessionContext } from '@vers/mock-services';
 import { network } from '../../mocks/network';
@@ -10,15 +10,15 @@ import { readCurrentUser } from './read-current-user';
 
 function setupTest() {
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: resolveSessionContext,
-  });
+  }).user;
 
   return { mockUser };
 }
 
-test('it resolves null and never calls the user service when no session cookie is present', async () => {
+test('it resolves null and never calls the accounts service when no session cookie is present', async () => {
   const ctx = setupTest();
 
   const getCurrentUser = mock(() => {
@@ -63,7 +63,7 @@ test('it rejects when the service fails in a way that is not a declared unauthor
 
   network.use(
     ctx.mockUser.getCurrentUser.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 

@@ -35,7 +35,7 @@ async function connectPlayer(
     {
       privateKey: stack.privateKey,
       sessionSecret: stack.sessionSecret,
-      sessionServiceURL: stack.sessionServiceURL,
+      accountsServiceURL: stack.accountsServiceURL,
     },
     account.userID,
   );

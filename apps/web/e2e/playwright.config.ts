@@ -76,8 +76,8 @@ export default defineConfig<E2EOptions & MockActivityOptions>({
     // serve-mock-services.ts binds the activity listener to this origin
     mockActivityURL: process.env['ACTIVITY_SERVICE_URL'] ?? 'http://localhost:3006',
 
-    // serve-mock-services.ts binds the verification listener to this origin
-    mockVerificationURL: process.env['VERIFICATION_SERVICE_URL'] ?? 'http://localhost:3004',
+    // serve-mock-services.ts binds the accounts listener to this origin
+    mockAccountsURL: process.env['ACCOUNTS_SERVICE_URL'] ?? 'http://localhost:3002',
 
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

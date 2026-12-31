@@ -54,14 +54,14 @@ it creates the migrated template database for the current branch and prints its 
 
 Run `sign.ts` from `testing/service-test-utils/`, so its imports resolve. In it:
 
-- Set `audience` to `service-<name>`, such as `service-user` for `services/user`.
+- Set `audience` to `service-<name>`, such as `service-avatar` for `services/avatar`.
 - Set `actingUserID` for a call as a user. Leave it out for an anonymous call.
 - Set `expiresIn: '1h'`.
 
 `<procedure>` is the procedure's key in the service's contract, such as `getAvatar` in
-[`avatar-contract.ts`](../../../contracts/avatar/src/avatar-contract.ts). `GET /health` needs no
-token. Find the env a service reads in its `src/env-shape.ts`, and add each key beyond
-`DATABASE_URL` to the boot command.
+[`avatar-contract.ts`](../../../contracts/avatar/src/avatar-contract.ts). For the accounts service,
+put the contract's group first, such as `user/getUser`. `GET /health` needs no token. Find the env a
+service reads in its `src/env-shape.ts`, and add each key beyond `DATABASE_URL` to the boot command.
 
 To check trace continuity, send a `traceparent` header and compare its trace ID, the second field,
 with the response's `x-trace-id`. They match when the service continues the trace. A procedure's
@@ -84,7 +84,7 @@ gets a plain body, such as `{"error":"issuer-not-permitted"}`.
   verifies.
 - **The service answers 403 for an issuer it doesn't allow.** Find the issuers a service takes in
   the `allowedIssuers` of its `create-<name>-service.ts`. `createServiceToken` defaults to
-  `app-web`, so pass `issuer` to match, such as `service-activity` for `services/replay`.
+  `app-web`, so pass `issuer` to match, such as `service-activity` for `services/replay-old`.
 
 **Reply:** each call with its status, the headers you checked and the body, and whether each check
 passed.

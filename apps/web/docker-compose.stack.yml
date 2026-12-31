@@ -60,6 +60,20 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+  service-accounts:
+    image: ${IMAGE_VERS_SERVICE_ACCOUNTS}
+    environment:
+      <<: *db-env
+      API_IDENTIFIER: http://localhost:3000/
+      EMAIL_FROM: noreply@transactional.versidle.com
+      RESEND_API_KEY: stub-key
+      RESEND_BASE_URL: http://resend-stub:3020
+    depends_on:
+      postgres:
+        condition: service_healthy
+      resend-stub:
+        condition: service_healthy
+    <<: [*service-base, *service-health]
   service-activity:
     image: ${IMAGE_VERS_SERVICE_ACTIVITY}
     environment:
@@ -79,19 +93,6 @@ services:
       postgres:
         condition: service_healthy
     <<: [*service-base, *service-health]
-  service-email:
-    image: ${IMAGE_VERS_SERVICE_EMAIL}
-    environment:
-      <<: *db-env
-      EMAIL_FROM: noreply@transactional.versidle.com
-      RESEND_API_KEY: stub-key
-      RESEND_BASE_URL: http://resend-stub:3020
-    depends_on:
-      postgres:
-        condition: service_healthy
-      resend-stub:
-        condition: service_healthy
-    <<: [*service-base, *service-health]
   service-keys:
     image: ${IMAGE_VERS_SERVICE_KEYS}
     environment:
@@ -109,29 +110,6 @@ services:
       service-keys:
         condition: service_healthy
     <<: [*service-base, *service-health]
-  service-session:
-    image: ${IMAGE_VERS_SERVICE_SESSION}
-    environment:
-      <<: *db-env
-      API_IDENTIFIER: http://localhost:3000/
-    depends_on:
-      postgres:
-        condition: service_healthy
-    <<: [*service-base, *service-health]
-  service-user:
-    image: ${IMAGE_VERS_SERVICE_USER}
-    environment: *db-env
-    depends_on:
-      postgres:
-        condition: service_healthy
-    <<: [*service-base, *service-health]
-  service-verification:
-    image: ${IMAGE_VERS_SERVICE_VERIFICATION}
-    environment: *db-env
-    depends_on:
-      postgres:
-        condition: service_healthy
-    <<: [*service-base, *service-health]
   app-web:
     image: ${IMAGE_VERS_APP_WEB}
     environment:
@@ -140,14 +118,11 @@ services:
       # inert placeholder canvases, matching the dev-mode e2e config — the flag defaults on, and
       # the live WebGPU/WebGL renderer is neither intended nor reliable on a headless CI runner
       FEATURE_GAME_RENDERER: 'false'
+      ACCOUNTS_SERVICE_URL: http://service-accounts:3000
       ACTIVITY_SERVICE_URL: http://service-activity:3000
       AVATAR_SERVICE_URL: http://service-avatar:3000
-      EMAIL_SERVICE_URL: http://service-email:3000
       KEYS_SERVICE_URL: http://service-keys:3000
       REPLAY_SERVICE_URL: http://service-replay:3000
-      SESSION_SERVICE_URL: http://service-session:3000
-      USER_SERVICE_URL: http://service-user:3000
-      VERIFICATION_SERVICE_URL: http://service-verification:3000
       SESSION_SECRET: e2e-session-secret-32-characters
       UMAMI_URL: http://umami-stub:3021
     ports:
@@ -155,21 +130,15 @@ services:
     depends_on:
       umami-stub:
         condition: service_healthy
+      service-accounts:
+        condition: service_healthy
       service-activity:
         condition: service_healthy
       service-avatar:
         condition: service_healthy
-      service-email:
-        condition: service_healthy
       service-keys:
         condition: service_healthy
       service-replay:
-        condition: service_healthy
-      service-session:
-        condition: service_healthy
-      service-user:
-        condition: service_healthy
-      service-verification:
         condition: service_healthy
     env_file:
       - stack.env

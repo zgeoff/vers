@@ -1,5 +1,5 @@
 import { redirect } from '@tanstack/react-router';
-import { sessionClient } from '../rpc/clients/session-client';
+import { accountsClient } from '../rpc/clients/accounts-client';
 import { toSafeRedirectPath } from './to-safe-redirect-path';
 import { updateAuthSession } from './update-auth-session';
 import { updateVerifySession } from './update-verify-session';
@@ -14,7 +14,7 @@ interface RunSessionSignInOptions {
 export async function runSessionSignIn(opts: Readonly<RunSessionSignInOptions>): Promise<never> {
   const actingUserID = opts.session.userID;
 
-  const otherSessions = await sessionClient.getSessions({}, { context: { actingUserID } });
+  const otherSessions = await accountsClient.session.getSessions({}, { context: { actingUserID } });
 
   if (otherSessions.some((other) => other.id !== opts.session.id)) {
     await updateVerifySession({
@@ -27,7 +27,7 @@ export async function runSessionSignIn(opts: Readonly<RunSessionSignInOptions>):
     throw redirect({ href: '/login/force-logout' });
   }
 
-  const tokens = await sessionClient.verifySession(
+  const tokens = await accountsClient.session.verifySession(
     { id: opts.session.id },
     { context: { actingUserID } },
   );

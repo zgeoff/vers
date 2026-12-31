@@ -1,3 +1,5 @@
+export type { AccountsContract } from './accounts-contract';
+export { accountsContract } from './accounts-contract';
 export type { EmailContract } from './email/email-contract';
 export { emailContract } from './email/email-contract';
 export type { EmailJobOutput } from './email/email-job-output-schema';

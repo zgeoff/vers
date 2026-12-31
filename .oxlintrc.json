@@ -45,23 +45,23 @@
           "services/activity/src/handlers/create-qa-account.ts",
           "services/activity/src/resolve-sim-version-stamp.ts",
           "services/activity/src/wake/make-replay-waker.ts",
-          "services/email/src/build-router.ts",
-          "services/email/src/is-past-deadline.ts",
+          "services/accounts/src/email/build-email-router.ts",
+          "services/accounts/src/email/is-past-deadline.ts",
           "services/replay-old/src/dispatch/run-replay-segment.ts",
           "services/replay-old/src/worker/apply-match.ts",
-          "services/session/src/create-session-router.ts",
-          "services/session/src/handlers/consume-grant.ts",
-          "services/session/src/handlers/consume-pending-transaction.ts",
-          "services/session/src/handlers/create-pending-transaction.ts",
-          "services/session/src/handlers/create-session.ts",
-          "services/session/src/handlers/read-pending-transaction.ts",
-          "services/session/src/handlers/record-failed-attempt.ts",
-          "services/session/src/handlers/verify-session.ts",
-          "services/user/src/handlers/create-password-reset-token.ts",
-          "services/user/src/handlers/reset-password.ts",
-          "services/verification/src/handlers/create-verification.ts",
-          "services/verification/src/handlers/read-verification.ts",
-          "services/verification/src/handlers/verify-code.ts"
+          "services/accounts/src/session/create-session-router.ts",
+          "services/accounts/src/session/handlers/consume-grant.ts",
+          "services/accounts/src/session/handlers/consume-pending-transaction.ts",
+          "services/accounts/src/session/handlers/create-pending-transaction.ts",
+          "services/accounts/src/session/handlers/create-session.ts",
+          "services/accounts/src/session/handlers/read-pending-transaction.ts",
+          "services/accounts/src/session/handlers/record-failed-attempt.ts",
+          "services/accounts/src/session/handlers/verify-session.ts",
+          "services/accounts/src/user/handlers/create-password-reset-token.ts",
+          "services/accounts/src/user/handlers/reset-password.ts",
+          "services/accounts/src/verification/handlers/create-verification.ts",
+          "services/accounts/src/verification/handlers/read-verification.ts",
+          "services/accounts/src/verification/handlers/verify-code.ts"
         ]
       }
     ],
@@ -168,8 +168,7 @@
           "testing/mock-services",
           "libs/testing/qa-account",
           "services/activity",
-          "services/replay-old",
-          "services/session"
+          "services/replay-old"
         ]
       }
     ],
@@ -190,10 +189,8 @@
           "libs/service/service-auth",
           "testing/test-utils",
           "scripts",
-          "services/email",
           "services/keys-old",
-          "services/replay-old",
-          "services/session"
+          "services/replay-old"
         ]
       }
     ],

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { userContract } from '@vers/accounts-contract';
+import { accountsContract } from '@vers/accounts-contract';
 import { buildContractMock } from '@vers/client-test-utils/orpc';
 import * as db from '@vers/mock-services/db';
 import invariant from 'tiny-invariant';
@@ -110,14 +110,14 @@ test('it reports a field error for a username already in use', async () => {
 
 test('it reports a generic form-level error when account creation fails', async () => {
   const mockUser = buildContractMock({
-    baseUrl: SERVICE_URLS.user,
-    contract: userContract,
+    baseUrl: SERVICE_URLS.accounts,
+    contract: accountsContract,
     resolveContext: () => ({ actingUserID: null }),
-  });
+  }).user;
 
   network.use(
     mockUser.createUser.handler(() => {
-      throw new Error('the user service is unreachable');
+      throw new Error('the accounts service is unreachable');
     }),
   );
 
