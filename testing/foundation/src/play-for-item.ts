@@ -9,7 +9,7 @@ import type { startProcesses } from './start-processes';
 
 type Services = Awaited<ReturnType<typeof startProcesses>>;
 
-type Player = ReturnType<Services['signer']['startSession']>;
+type Player = Parameters<Services['signer']['createToken']>[0];
 
 type Activity = [activityID: string, nodeID: string];
 
@@ -27,7 +27,9 @@ interface Journey {
   player: Player;
   avatarID: string;
   activity: Activity;
-  mode: 'example' | 'restart' | 'mismatch' | 'invalid-figure';
+
+  // `landed` ends once the game holds the first whole fight, and leaves its pay to the caller
+  mode: 'example' | 'restart' | 'mismatch' | 'invalid-figure' | 'landed';
 
   // runs once, while the game holds the first fight's opening and nothing after it
   duringFight?: () => Promise<void>;
@@ -358,6 +360,10 @@ export async function runJourney(journey: Journey) {
       assert.ok(isRow(reply) && isRow(reply['outcome']));
       assert.equal(reply['outcome']['kind'], 'landed');
       assert.equal(reply['lastStoredID'], close.id);
+
+      if (mode === 'landed') {
+        return close.id;
+      }
 
       if (interrupt && send === 0) {
         const waiting = await call('openAvatar', request);

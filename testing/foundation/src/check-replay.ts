@@ -9,6 +9,7 @@ import { checkAdmission } from './admission/check-admission';
 import { checkChangedChain } from './admission/check-changed-chain';
 import { checkLongestStage } from './replay/check-longest-stage';
 import { runProcessTrial } from './run-process-trial';
+import { checkSignIn } from './sign-in/check-sign-in';
 
 const [binary, path, hash, recorded, mode] = Bun.argv.slice(2);
 
@@ -203,6 +204,7 @@ try {
 
   if (!deadlines) {
     await runProcessTrial(close, proved);
+    await checkSignIn();
   }
 
   const match = await check(file, chains);

@@ -20,7 +20,17 @@ interface Started {
 
 const hostname = '127.0.0.1';
 
+interface Accounts {
+  readonly url: string;
+  readonly publicKeys: {
+    readonly players: ReadonlyArray<string>;
+    readonly yeses: ReadonlyArray<string>;
+  };
+}
+
 interface ProcessOptions {
+  // takes the place of the test signer. Whoever passes it stops the service.
+  readonly startAccounts?: (gameKey: string) => Promise<Accounts>;
   readonly routeReplay?: (url: string) => string;
   readonly generation?: number;
   readonly content?: 'recorded';
@@ -36,6 +46,7 @@ export async function startProcesses(
   const features = await createKeys();
   const operator = await createKeys();
   const release = await createKeys();
+  const started = await setup.startAccounts?.(game.publicKey);
 
   const directory = mkdtempSync(join(tmpdir(), 'vers-foundation-'));
   const time = join(directory, 'example-time');
@@ -48,8 +59,10 @@ export async function startProcesses(
     },
   );
 
+  const accounts: Accounts = started ?? signer;
+
   const publicKeys = JSON.stringify({
-    ...signer.publicKeys,
+    ...accounts.publicKeys,
     services: {
       game: [game.publicKey],
       features: [features.publicKey],
@@ -218,7 +231,7 @@ export async function startProcesses(
       replay: { THREADS: '1' },
       game: {
         SIGNING_KEY: game.privateKey,
-        ACCOUNTS_URL: signer.url,
+        ACCOUNTS_URL: accounts.url,
         KEYS_URL: readURL('keys'),
         REPLAY_URL: setup.routeReplay?.(readURL('replay')) ?? readURL('replay'),
         FIGHTS_AT_ONCE: '1',
