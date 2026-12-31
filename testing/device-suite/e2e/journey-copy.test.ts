@@ -1,4 +1,5 @@
 import { expect, onTestFinished, test } from 'bun:test';
+import { buildGoldContent } from '@vers/rules/fixtures';
 import { waitFor } from '@zgeoff/testing';
 import { startPlayPage } from '../src/play-page/start-play-page';
 
@@ -51,7 +52,7 @@ test('it opens and plays with no connection, and sends the play later', async ()
   const reopened = await ctx.page.context().newPage();
 
   await reopened.goto(new URL('/play', ctx.world.url).href);
-  await reopened.getByText('waits to be sent').or(reopened.getByText('wait to be sent')).waitFor();
+  await reopened.getByText(/^This device: saved · \d+ fight/u).waitFor();
   await ctx.setOnline(true);
   await reopened.getByText('server has every finished fight').waitFor();
 
@@ -73,8 +74,11 @@ test('it opens a newer version once the player asks, and the fight goes on', asy
   await ctx.waitUntilSaved();
   await ctx.installNewer();
   await ctx.waitForNewer();
+
+  // the newer version is on the device already, so the button needs no connection
+  await ctx.setOnline(false);
   await ctx.page.getByRole('button', { name: 'Update' }).click();
-  await ctx.page.waitForLoadState();
+  await ctx.page.getByText('A new version of the game is ready.').waitFor({ state: 'detached' });
   await ctx.waitUntilSaved();
 
   const after = await ctx.readBuild(ctx.page);
@@ -85,14 +89,23 @@ test('it opens a newer version once the player asks, and the fight goes on', asy
   expect(after).not.toBe(before);
 });
 
-test('it finishes a fight on a newer version that opens for the first time with no connection', async () => {
+test('it plays on in a newer version that opens for the first time with no connection, and takes the newer rules', async () => {
   const ctx = await setupTest();
   const before = await ctx.readBuild(ctx.page);
 
   await ctx.startFight();
+  await ctx.page.getByText('Content 1').waitFor();
   await ctx.waitUntilSaved();
   await ctx.installNewer();
   await ctx.waitForNewer();
+
+  const content = buildGoldContent();
+  const tuning = { ...content.encounter.tuning, waveCountMin: 3, waveCountMax: 3 };
+
+  await ctx.world.services.releaseContent({
+    ...content,
+    encounter: { ...content.encounter, tuning },
+  });
 
   // a page of the site that the game's saved copy leaves alone
   const other = await ctx.page.context().newPage();
@@ -119,9 +132,12 @@ test('it finishes a fight on a newer version that opens for the first time with 
 
   const after = await ctx.readBuild(other);
 
-  await other.getByText('waits to be sent').or(other.getByText('wait to be sent')).waitFor();
+  await other.getByText(/^This device: saved · \d+ fight/u).waitFor();
   await ctx.setOnline(true);
   await other.getByText('server has every finished fight').waitFor();
+  await other.getByRole('link', { name: 'Engage' }).click();
+  await other.getByText('of 3 waves cleared').waitFor();
+  await other.getByText('Content 2').waitFor();
 
   expect(after).not.toBe(before);
 });

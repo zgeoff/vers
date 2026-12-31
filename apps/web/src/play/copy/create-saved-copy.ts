@@ -29,11 +29,12 @@ interface SavedCopyParts {
 type SavedCopy = GameParts['copy'] & { readonly start: () => Promise<void> };
 
 // The page's side of the saved game: whether this build is on the device whole, and whether a newer
-// one is ready. A reload opens the newest build, because a page comes from the server first.
+// one is ready.
 export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
   const listeners = new Set<() => void>();
   const followed = new WeakSet<CopyWorker>();
 
+  let registered: Registration | null = null;
   let state: CopyState = { isSaved: false, hasUpdate: false };
   let asked = 0;
 
@@ -97,6 +98,28 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
     }, CHECK_EVERY_MS);
   };
 
+  // With no connection, a reload opens the build of the active worker, so the newer one takes over
+  // first. It refuses while another page of the game is open.
+  const giveWay = async () => {
+    const waiting = registered?.waiting;
+
+    if (!waiting) {
+      return;
+    }
+
+    const changed = Promise.withResolvers<void>();
+
+    waiting.addEventListener('statechange', () => {
+      changed.resolve();
+    });
+
+    const isGranted = await parts.ask(waiting, { kind: 'take-over' });
+
+    if (isGranted) {
+      await changed.promise;
+    }
+  };
+
   return {
     read: () => state,
     subscribe: (onChange) => {
@@ -106,13 +129,21 @@ export function createSavedCopy(parts: SavedCopyParts): SavedCopy {
         listeners.delete(onChange);
       };
     },
-    update: parts.reload,
+    update: () => {
+      parts.runLater(async () => {
+        await giveWay();
+
+        parts.reload();
+      });
+    },
     start: async () => {
       if (parts.register === null) {
         return;
       }
 
       const registration = await parts.register();
+
+      registered = registration;
 
       registration.addEventListener('updatefound', () => {
         follow(registration);

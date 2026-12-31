@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { SET_PREFIX } from './src/play/copy/constants';
 import { readPlayBuild } from './src/play/copy/read-play-build';
 
 // The service worker of the game's page, which saves the files that play.vite.config.ts has written.
@@ -25,7 +26,12 @@ export default defineConfig({
       config: (config) => {
         const folder = resolve(import.meta.dirname, config.build?.outDir ?? '');
 
-        return { define: { PLAY_BUILD: JSON.stringify(readPlayBuild(folder)) } };
+        return {
+          define: {
+            PLAY_BUILD: JSON.stringify(readPlayBuild(folder)),
+            PLAY_SET_PREFIX: JSON.stringify(SET_PREFIX),
+          },
+        };
       },
     },
   ],

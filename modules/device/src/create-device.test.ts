@@ -365,7 +365,7 @@ test.each(['revealNodes', 'readContent'] as const)(
   },
 );
 
-test('it says that the app is too old when all advertised versions have expired', async () => {
+test('it refuses a start once all advertised versions have expired, and the server may still take play', async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -381,7 +381,7 @@ test('it says that the app is too old when all advertised versions have expired'
 
     expect(ctx.device.readStatus()).toStrictEqual({
       mustSignIn: false,
-      mustUpdate: true,
+      mustUpdate: false,
       doing: { kind: 'stopped', reason: 'update-needed' },
     });
   } finally {

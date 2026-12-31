@@ -1,4 +1,5 @@
-import { mkdtempSync } from 'node:fs';
+import { onTestFinished } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, firefox, webkit } from '@playwright/test';
@@ -80,6 +81,10 @@ export async function startPlayPage() {
     // the site gives another build of the page from now on
     installNewer: async () => {
       const newer = mkdtempSync(join(tmpdir(), 'vers-play-newer-'));
+
+      onTestFinished(() => {
+        rmSync(newer, { recursive: true, force: true });
+      });
 
       // it goes into the page's script, whose name then changes
       await writePlayPage(newer, { VITE_SENTRY_DSN: 'https://key@errors.test/1' });

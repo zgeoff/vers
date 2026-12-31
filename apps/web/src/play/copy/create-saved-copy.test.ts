@@ -1,10 +1,12 @@
 import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@zgeoff/testing';
 import { createFakeClock } from '@zgeoff/testing/clock';
 import { createSavedCopy } from './create-saved-copy';
 import type { CopyQuestion, CopyWorker } from './types';
 
 function setupTest() {
   const clock = createFakeClock();
+  const reload = mock(() => {});
 
   const builds = new Map<CopyWorker, string>();
 
@@ -30,7 +32,7 @@ function setupTest() {
     },
     ownFile: '/play/assets/own.js',
     clock,
-    reload: () => {},
+    reload,
     runLater: (task) => {
       running.push(task());
     },
@@ -38,6 +40,7 @@ function setupTest() {
 
   return {
     clock,
+    reload,
     copy,
     registration,
     asked,
@@ -96,6 +99,47 @@ test('it has the waiting worker of its own build take over from an older one', a
 
   expect(ctx.copy.read()).toStrictEqual({ isSaved: false, hasUpdate: false });
   expect(ctx.asked).toContain('take-over');
+});
+
+test('it reloads for an update only once the newer build has taken over', async () => {
+  const ctx = setupTest();
+  const newer = ctx.createWorker('/play/assets/newer.js');
+
+  ctx.registration.active = ctx.createWorker('/play/assets/own.js');
+  ctx.registration.waiting = newer;
+
+  await ctx.copy.start();
+
+  ctx.copy.update();
+
+  await waitFor(() => {
+    expect(ctx.asked).toContain('take-over');
+  });
+
+  const reloadsBefore = ctx.reload.mock.calls.length;
+
+  newer.dispatchEvent(new Event('statechange'));
+
+  await ctx.settle();
+
+  expect({ reloadsBefore, reloads: ctx.reload.mock.calls.length }).toStrictEqual({
+    reloadsBefore: 0,
+    reloads: 1,
+  });
+});
+
+test('it reloads at once for an update that only the server has', async () => {
+  const ctx = setupTest();
+
+  ctx.registration.active = ctx.createWorker('/play/assets/own.js');
+
+  await ctx.copy.start();
+
+  ctx.copy.update();
+
+  await ctx.settle();
+
+  expect(ctx.reload).toHaveBeenCalledTimes(1);
 });
 
 test('it checks for a newer build each hour, with or without a connection', async () => {

@@ -98,7 +98,7 @@ test('it says that a game too old for the newest rules has to update', async () 
   const game = openGame({ device: stub.device, path: '/explore/current' });
 
   const reason = await game.findByText(
-    'This game is too old for the newest rules. Reload to update it.',
+    'This game needs newer rules. Connect, then reload to update it.',
   );
 
   expect(reason).toBeInTheDocument();

@@ -203,8 +203,6 @@ export function createDevice(ports: PlayPorts): Device {
     }
 
     if (result.kind === 'refused' && result.reason === 'update-needed') {
-      askToUpdate();
-
       if (!avatar.play.openStage) {
         publish(run, { kind: 'stopped', reason: 'update-needed' });
       }

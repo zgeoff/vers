@@ -1,3 +1,4 @@
+import { match } from 'ts-pattern';
 import { FIXED_SECURE_HEADERS } from '../server/fixed-secure-headers';
 import type { Middleware } from '../server/middleware';
 
@@ -35,8 +36,10 @@ export function makePlayPage(options: PlayPageOptions): Middleware {
     ['Service-Worker-Allowed', '/play'],
   ];
 
-  const serviceWorkerPath =
-    options.savedCopy === 'on' ? '/play/service-worker.js' : '/play/service-worker-removal.js';
+  const serviceWorkerPath = match(options.savedCopy)
+    .with('on', () => '/play/service-worker.js')
+    .with('off', () => '/play/service-worker-removal.js')
+    .exhaustive();
 
   const serve = (request: Request, path: string) =>
     options.serveFile(

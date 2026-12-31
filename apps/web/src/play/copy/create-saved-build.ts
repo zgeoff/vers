@@ -1,9 +1,9 @@
 import type { Clock } from '@zgeoff/std';
+import { SET_PREFIX } from './constants';
 import { isGamePath } from './is-game-path';
 import type { PlayBuild } from './types';
 
 const PAGE = '/play';
-const PREFIX = 'vers-play-';
 
 // the browser's own saved sets of files, by name
 interface SavedSets {
@@ -26,7 +26,7 @@ interface SavedBuildParts {
 
 // One build of the game's page, saved whole on this device under a name of its own.
 export function createSavedBuild(parts: SavedBuildParts) {
-  const name = `${PREFIX}${parts.build.id}`;
+  const name = `${SET_PREFIX}${parts.build.id}`;
 
   const page = new URL(PAGE, parts.origin).href;
 
@@ -74,7 +74,7 @@ export function createSavedBuild(parts: SavedBuildParts) {
       const names = await parts.sets.readNames();
 
       for (const other of names) {
-        if (other.startsWith(PREFIX) && other !== name) {
+        if (other.startsWith(SET_PREFIX) && other !== name) {
           await parts.sets.remove(other);
         }
       }
