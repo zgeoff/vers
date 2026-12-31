@@ -1,52 +1,17 @@
-import { fileURLToPath } from 'node:url';
 import { createRouterClient } from '@orpc/server';
-import { createWorkshopRouter } from '@vers/workshop';
 import { runContractCLI } from '@zgeoff/orpc-cli';
-import invariant from 'tiny-invariant';
 import { cliConfig } from './cli-config';
+import { startWorkshop } from './start-workshop';
 
-const bundle = await Bun.build({
-  entrypoints: [fileURLToPath(import.meta.resolve('@vers/rules/workshop'))],
-  target: 'browser',
-  format: 'esm',
-  minify: true,
-  define: { 'process.env.NODE_ENV': '"production"' },
-});
+const workshop = await startWorkshop({ folder: process.env['WORKSHOP_FOLDER'] });
 
-const [file] = bundle.outputs;
-
-invariant(file && bundle.outputs.length === 1);
-
-const bytes = await file.arrayBuffer();
-
-const rulesHash = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
-
-function readCommit() {
-  const git = Bun.which('git');
-
-  if (git === null) {
-    return null;
-  }
-
-  const status = Bun.spawnSync([git, 'status', '--porcelain']);
-
-  if (!status.success || status.stdout.length > 0) {
-    return null;
-  }
-
-  const head = Bun.spawnSync([git, 'rev-parse', 'HEAD']);
-
-  return head.success ? head.stdout.toString().trim() : null;
-}
-
-const commit = readCommit();
-const client = createRouterClient(createWorkshopRouter({ rulesHash, commit }));
+const code = workshop.code;
 
 process.exitCode = await runContractCLI({
   ...cliConfig,
-  client,
+  client: createRouterClient(workshop.router),
   argv: process.argv.slice(2),
-  version: commit ?? rulesHash,
+  version: code.commit ?? code.rulesHash,
   io: {
     readTextFile: (path) => (path === '-' ? Bun.stdin.text() : Bun.file(path).text()),
     writeStdout: (text) => {

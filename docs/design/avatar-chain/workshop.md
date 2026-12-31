@@ -70,7 +70,8 @@ interface Workshop {
     readonly remove: (input: { readonly name: string }) => { readonly kind: 'removed' };
   };
   readonly content: {
-    readonly pull: (input: { readonly version?: string }) => ContentDocument; // the live one by default
+    // the live one by default
+    readonly pull: (input: { readonly contentVersion?: string }) => ContentDocument;
     readonly show: (input: ContentInput) => ShowAnswer;
     readonly check: (input: ContentInput) => CheckAnswer;
     readonly publish: (input: ContentInput) => { readonly version: string };
@@ -284,15 +285,20 @@ interface LiveVersion {
 
 // adapters/drafts-disk fills it, with one JSON file for each draft in a folder that Git ignores
 interface Drafts {
-  readonly list: () => Promise<ReadonlyArray<{ name: string; savedAtMs: number }>>;
-  readonly read: (name: string) => Promise<ContentDocument | null>;
-  readonly write: (name: string, content: ContentDocument) => Promise<void>;
+  readonly list: () => Promise<ReadonlyArray<SavedDraft>>;
+  readonly read: (name: string) => Promise<Record<string, unknown> | null>;
+  readonly write: (name: string, content: ContentDocument) => Promise<SavedDraft>;
   readonly remove: (name: string) => Promise<void>;
 }
 
+type SavedDraft = { readonly name: string; readonly savedAtMs: number };
+
+// startWorkshop, in apps/workshop-cli, wires the parts for both apps
+// code holds the commit and the hash of the rules that the fight commands play, readFileHash gives the
+// hash of the file that this checkout would release, and loadRulesFile loads a file by its hash
+const router = createWorkshopRouter({ code, drafts, content, readFileHash, loadRulesFile });
+
 // apps/workshop-cli: no server starts, and nothing listens
-// code holds the commit and its hashes, and loadRulesFile fetches a released file by its hash
-const router = createWorkshopRouter({ code, drafts, loadRulesFile, openContentStore });
 const client = createRouterClient(router);
 process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, io });
 ```
@@ -371,8 +377,8 @@ Fights run in a worker in the page. The server fills the ports for drafts and co
 ## Changing the content
 
 None of this needs a release or a code change. A pulled file's `contentVersion` names the content
-that is live, even when `--version` gave it an older one's numbers. A publish can therefore undo a
-change, and never overwrites one that the file's author didn't see.
+that is live, even when `--content-version` gave it an older one's numbers. A publish can therefore
+undo a change, and never overwrites one that the file's author didn't see.
 
 1. Run `bun workshop content pull > content.json`. Git ignores that file. Copy it first if it holds
    changes you want, because this replaces it.
@@ -388,8 +394,8 @@ change, and never overwrites one that the file's author didn't see.
 ### Publishing
 
 The game and the workshop read one kind of content file, and content is apart from what tests
-record. To undo a publish, pull the older version with `--version 7`, then publish that. When two
-publishes meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
+record. To undo a publish, pull the older version with `--content-version 7`, then publish that.
+When two publishes meet, [the first one wins](./rules-versions.md#how-a-version-is-made).
 
 **The check:**
 

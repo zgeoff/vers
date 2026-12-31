@@ -1,0 +1,127 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ContentDocument } from '@vers/rules';
+import { openBunEngine } from '@vers/sqlite-bun';
+import { createLocalContent } from './create-local-content';
+
+function setupTest() {
+  const folder = mkdtempSync(join(tmpdir(), 'vers-local-content-'));
+
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const content: ContentDocument = {
+    contentVersion: '1',
+    activities: [],
+    encounter: {
+      contentVersion: '1',
+      archetypes: [],
+      pools: [{ id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] }],
+      tuning: {
+        waveCountMin: 1,
+        waveCountMax: 1,
+        waveSizeMin: 1,
+        waveSizeMax: 1,
+        difficultyScalingFactor: 1,
+      },
+    },
+    items: { rarities: [], bases: [], affixes: [], crafts: [] },
+    counted: [],
+    drops: [],
+  };
+
+  const openContent = (source: string) =>
+    createLocalContent({
+      openEngine: () => openBunEngine(join(folder, 'game.db')),
+      buildRulesFile: () => Promise.resolve({ hash: `hash-of-${source}`, source }),
+      startingContent: content,
+      random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
+      clock: { now: () => 1000 },
+    });
+
+  return { content, openContent };
+}
+
+test('it starts an empty file with the starting content on the given rules', async () => {
+  const ctx = setupTest();
+  const local = ctx.openContent('one');
+
+  const live = await local.content.readLive();
+
+  expect(live).toStrictEqual({ number: 1, fileHash: 'hash-of-one', contentVersion: '1' });
+});
+
+test('it keeps the live rules and content when a checkout with other rules opens the file', async () => {
+  const ctx = setupTest();
+  const local = ctx.openContent('one');
+
+  const edited: ContentDocument = {
+    ...ctx.content,
+    activities: [{ id: 'fight', startCostMs: 1, maximumMs: 1, encounter: { kind: 'waves' } }],
+  };
+
+  await local.content.publishContent(edited, 1);
+
+  const later = ctx.openContent('two');
+
+  const [live, stored] = await Promise.all([
+    later.content.readLive(),
+    later.content.readContent(null),
+  ]);
+
+  expect([live, stored]).toStrictEqual([
+    { number: 2, fileHash: 'hash-of-one', contentVersion: '2' },
+    { kind: 'found', content: { ...edited, contentVersion: '2' } },
+  ]);
+});
+
+test('it answers calls made at the same time, with one open file at once', async () => {
+  const ctx = setupTest();
+  const local = ctx.openContent('one');
+
+  const answers = await Promise.all([
+    local.content.readLive(),
+    local.readRulesFile('hash-of-one'),
+    local.content.readContent('1'),
+  ]);
+
+  expect(answers).toStrictEqual([
+    { number: 1, fileHash: 'hash-of-one', contentVersion: '1' },
+    'one',
+    { kind: 'found', content: ctx.content },
+  ]);
+});
+
+test('it answers the next call after a call fails', async () => {
+  const ctx = setupTest();
+  const local = ctx.openContent('one');
+
+  await expect(local.readRulesFile('unknown')).rejects.toThrow('NOT_FOUND');
+
+  const live = await local.content.readLive();
+
+  expect(live.contentVersion).toBe('1');
+});
+
+test('it says how to start again when another program made the file', async () => {
+  const ctx = setupTest();
+
+  const local = createLocalContent({
+    openEngine: () => {
+      const engine = openBunEngine(':memory:');
+
+      engine.all('CREATE TABLE other(id INTEGER)', []);
+
+      return engine;
+    },
+    buildRulesFile: () => Promise.resolve({ hash: 'one', source: 'one' }),
+    startingContent: ctx.content,
+    random: (byteCount) => new Uint8Array(byteCount),
+    clock: { now: () => 1000 },
+  });
+
+  await expect(local.content.readLive()).rejects.toThrow('Delete the file');
+});

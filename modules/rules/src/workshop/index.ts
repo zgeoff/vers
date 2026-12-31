@@ -3,8 +3,9 @@ import { buildStartingAvatar, createCore, pickLevel } from '../avatar/index';
 import { createStage } from '../create-stage';
 import { createEffects } from '../effects.generated';
 import { runSample } from '../run-fight-sample';
-import type { FightSample, FightSampleInput } from '../types';
+import type { FightSample, FightSampleInput, Rules } from '../types';
 
+export { isJson } from '../is-json';
 export { runFightSample as buildFightSample, hasPlayableEnemies } from '../run-fight-sample';
 
 export function resolveEffectStats() {
@@ -25,8 +26,9 @@ export function runWorkshopSample(
   build: WorkshopBuild,
   onMoment?: (moment: FightMoment) => void,
 ): FightSample {
-  const start = resolveThreshold(build.level);
-  const next = resolveThreshold(build.level + 1);
+  const rules = { createCore, pickLevel };
+  const start = resolveThreshold(build.level, rules);
+  const next = resolveThreshold(build.level + 1, rules);
 
   if (
     start === undefined ||
@@ -64,22 +66,23 @@ export function runWorkshopSample(
   });
 }
 
-function resolveThreshold(level: number) {
-  const core = createCore();
+// the XP at which a level starts, by the rules that play it
+export function resolveThreshold(level: number, rules: Pick<Rules, 'createCore' | 'pickLevel'>) {
+  const core = rules.createCore();
   let low = 0;
   let high = 1_000_000_000_000;
 
   while (low < high) {
     const xp = Math.floor((low + high) / 2);
 
-    if (pickLevel({ ...core, xp }) < level) {
+    if (rules.pickLevel({ ...core, xp }) < level) {
       low = xp + 1;
     } else {
       high = xp;
     }
   }
 
-  return pickLevel({ ...core, xp: low }) === level ? low : undefined;
+  return rules.pickLevel({ ...core, xp: low }) === level ? low : undefined;
 }
 
 function startWorkshopStage(...args: Parameters<typeof createStage>) {

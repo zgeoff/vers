@@ -13,7 +13,9 @@
     "@vers/caller": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/rolls": "workspace:*",
-    "@vers/sqlite": "workspace:*"
+    "@vers/rules": "workspace:*",
+    "@vers/sqlite": "workspace:*",
+    "tiny-invariant": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

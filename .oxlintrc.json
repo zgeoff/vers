@@ -73,6 +73,12 @@
             "adapters/{link-worker,mail-resend,telemetry-otel}",
             "adapters/{link-worker,mail-resend,telemetry-otel}/**"
           ],
+          "adapter-for-workshop": ["adapters/drafts-*", "adapters/drafts-*/**"],
+          "workshop-core": ["modules/workshop", "modules/workshop/**"],
+          "workshop": [
+            "{modules/workshop,libs/workshop-contract,adapters/drafts-*,apps/workshop-*}",
+            "{modules/workshop,libs/workshop-contract,adapters/drafts-*,apps/workshop-*}/**"
+          ],
           "sqlite-engine": ["adapters/sqlite-*", "adapters/sqlite-*/**"],
           "sqlite-bun": ["adapters/sqlite-bun/**"],
           "sqlite-browser": ["adapters/sqlite-browser/**"],
@@ -156,6 +162,13 @@
             "reason": "let the start file pass in anything else"
           },
           {
+            "name": "An adapter for the workshop imports only the workshop and libs",
+            "from": ["adapter-for-workshop"],
+            "allow": ["workshop-core", "lib", "testing"],
+            "allowWithin": "adapters/*",
+            "reason": "let the start file pass in anything else"
+          },
+          {
             "name": "This adapter imports only libs",
             "from": ["adapter-for-libs"],
             "allow": ["lib", "testing"],
@@ -230,6 +243,16 @@
             "to": ["local-game"],
             "ignore": ["modules/local-game/**", "testing/**", "apps/*/src/start-*.ts"],
             "reason": "a server never plays the local parts, and a screen never asks which app it is in"
+          },
+          {
+            "name": "The game never imports the workshop",
+            "from": ["package", "tooling"],
+            "to": ["workshop"],
+            "ignore": [
+              "{modules/workshop,libs/workshop-contract,adapters/drafts-*,apps/workshop-*}/**",
+              "testing/**"
+            ],
+            "reason": "players would get its tools, so move what both need into the rules or a lib"
           },
           {
             "name": "Only an app's start file runs the device",
@@ -338,6 +361,7 @@
               "adapter-for-play",
               "adapter-for-device",
               "adapter-for-sqlite",
+              "adapter-for-workshop",
               "adapter-for-libs",
               "lib",
               "testing",

@@ -53,6 +53,21 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['An adapter for files imports only modules/sqlite and libs'],
     },
     {
+      path: 'adapters/drafts-disk/src/planted-module.ts',
+      source: "import '@vers/play';",
+      rules: ['An adapter for the workshop imports only the workshop and libs'],
+    },
+    {
+      path: 'apps/web/src/planted-workshop.ts',
+      source: "import type { Estimate } from '@vers/workshop-contract';",
+      rules: ['The game never imports the workshop'],
+    },
+    {
+      path: 'modules/play/src/planted-workshop.ts',
+      source: "import '@vers/workshop';",
+      rules: ['The game never imports the workshop'],
+    },
+    {
       path: 'adapters/telemetry-otel/src/planted-module.ts',
       source: "import '@vers/play';",
       rules: ['This adapter imports only libs'],
@@ -251,6 +266,7 @@ test('it accepts the imports that each kind of file is allowed', () => {
     'services/game/src/start-planted.ts': "import '@vers/keys-http';",
     'apps/web/src/planted-worker.ts': "import '@vers/device';",
     'apps/offline/src/start-planted.ts': "import '@vers/local-game';",
+    'apps/workshop-web/src/planted.ts': "import '@vers/workshop-contract';",
     'apps/web/src/planted.test.ts': "import '@vers/test-utils';",
     'services/activity/src/planted.ts': "import '@vers/worldmap-content';",
     'testing/foundation/src/planted.ts': "import '@vers/game'; import '@vers/ledger';",

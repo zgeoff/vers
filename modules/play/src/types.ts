@@ -312,6 +312,7 @@ export interface ToolCalls {
 
 export interface RunningGame extends RunningService {
   readonly addVersion: AddVersion;
+  readonly content: ContentStore;
 }
 
 export interface RulesVersion {
