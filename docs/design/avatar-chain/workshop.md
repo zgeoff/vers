@@ -306,7 +306,9 @@ process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, i
 The game service has a command for each of the three calls. In one transaction, `publishContent`
 answers `stale` when the document's `contentVersion` isn't the live one. It answers `replaced` when
 `checkedAgainst` isn't. Otherwise it adds a rules version, and the content's next number, with
-[`addVersion`](./rules-versions.md#the-bucket-and-the-table).
+[`addVersion`](./rules-versions.md#the-tables). When the live content already equals the document,
+`publishContent` answers `published` with the live number, because an earlier send may have lost its
+reply.
 
 ## Constraints
 
@@ -322,6 +324,9 @@ answers `stale` when the document's `contentVersion` isn't the live one. It answ
 - `content pull` and `content check` call the game as [`operator`](./service-calls.md#constraints),
   with the key that agents have.
 - `content publish` calls it as `operator` too, so agents publish freely.
+- Set `WORKSHOP_GAME_URL` to the game's address and `WORKSHOP_OPERATOR_KEY` to the operator's
+  private key, in PEM, to reach the live game. With neither, these commands use a game in the
+  `.workshop` folder on this computer.
 - Every command comes from the contract, through `@zgeoff/orpc-cli`. Commit the CLI's snapshot, with
   the test that fails when it is stale.
 

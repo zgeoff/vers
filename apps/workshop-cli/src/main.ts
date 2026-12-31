@@ -1,9 +1,13 @@
 import { createRouterClient } from '@orpc/server';
 import { runContractCLI } from '@zgeoff/orpc-cli';
 import { cliConfig } from './cli-config';
+import { readLiveGame } from './read-live-game';
 import { startWorkshop } from './start-workshop';
 
-const workshop = await startWorkshop({ folder: process.env['WORKSHOP_FOLDER'] });
+const workshop = await startWorkshop({
+  folder: process.env['WORKSHOP_FOLDER'],
+  game: readLiveGame(process.env),
+});
 
 const code = workshop.code;
 

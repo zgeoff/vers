@@ -20,6 +20,7 @@ import type {
   OpenStageTap,
   RecordKey,
   RevealedNode,
+  SharedChain,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
 
@@ -178,8 +179,14 @@ export interface Replay {
   readonly play: (fight: FightToReplay) => Promise<Proof>;
   readonly playChains: (
     rulesFile: RulesSource,
-    chains: FileResults['chains'],
+    chains: ReadonlyArray<RecordedChain>,
   ) => Promise<ChainsAnswer>;
+}
+
+// the file's own rules read a chain, so its content and its refusals can be any version's
+export interface RecordedChain {
+  readonly input: Omit<SharedChain, 'content'> & { readonly content: object };
+  readonly result: ReadonlyArray<{ readonly result: string } | { readonly refused: string }>;
 }
 
 export type ChainsAnswer =
@@ -225,7 +232,9 @@ interface PlayerSession {
 export interface Sessions {
   readonly readSession: (
     session: PlayerSession,
-  ) => Promise<Unknown | { readonly kind: 'ended' | 'live' }>;
+  ) => Promise<
+    Unknown | { readonly kind: 'ended' } | { readonly kind: 'live'; readonly isQA: boolean }
+  >;
 }
 
 export interface CallsToGame {
@@ -273,6 +282,7 @@ export interface GameParts {
 export interface SessionCheck {
   readonly signInNumber: number;
   readonly askedAtMs: number;
+  readonly isQA?: boolean;
 }
 
 export interface HostedPlayerCalls extends PlayerCalls {
@@ -307,12 +317,18 @@ export interface GameCalls {
 export interface ToolCalls {
   readonly holds: Holds;
   readonly content: ContentStore;
+  readonly readRulesFile: (hash: string) => Promise<RulesFileAnswer>;
   readonly addVersion: AddVersion;
 }
+
+export type RulesFileAnswer =
+  | { readonly kind: 'found'; readonly source: string }
+  | { readonly kind: 'not-found' };
 
 export interface RunningGame extends RunningService {
   readonly addVersion: AddVersion;
   readonly content: ContentStore;
+  readonly probeContent: () => boolean;
 }
 
 export interface RulesVersion {
@@ -336,7 +352,7 @@ export type AddVersion = (
 export interface BuiltRulesFile {
   readonly hash: string;
   readonly source: string;
-  readonly results: FileResults;
+  readonly results: Omit<FileResults, 'chains'> & { readonly chains: ReadonlyArray<RecordedChain> };
 }
 
 export interface ContentStore {

@@ -1,0 +1,77 @@
+import { oc } from '@orpc/contract';
+import { contentSchema, hashSchema, statedSchema } from '@vers/chain-contract';
+import { nameSchema } from '@vers/ledger-contract';
+import { chainsSchema } from '@vers/replay-contract';
+import { z } from 'zod';
+
+const versionNumber = z.int().positive();
+
+const liveSchema = z.strictObject({
+  number: versionNumber,
+  fileHash: hashSchema,
+  contentVersion: nameSchema,
+});
+
+const notFoundSchema = z.strictObject({ kind: z.literal('not-found') });
+
+const contentAnswerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('found'), content: contentSchema }),
+  notFoundSchema,
+]);
+
+const fileAnswerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('found'), source: z.string() }),
+  notFoundSchema,
+]);
+
+const publishAnswerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('published'), version: nameSchema }),
+  z.strictObject({ kind: z.literal('replaced'), live: liveSchema }),
+  z.strictObject({ kind: z.literal('stale'), live: nameSchema }),
+]);
+
+const resultsSchema = z.strictObject({
+  shape: z.int(),
+  lowestAppNumber: z.int().nonnegative(),
+  chains: chainsSchema,
+  lastStates: z.record(z.string(), statedSchema),
+});
+
+export const rulesFileSchema = z.strictObject({
+  hash: hashSchema,
+  source: z.string().min(1),
+  results: resultsSchema,
+});
+
+const addVersionAnswerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('added'),
+    number: versionNumber,
+    contentVersion: nameSchema,
+  }),
+  z.strictObject({ kind: z.literal('chain-differs'), chain: z.string() }),
+  z.strictObject({ kind: z.literal('not-checked') }),
+  z.strictObject({ kind: z.literal('stale'), live: versionNumber }),
+  z.strictObject({ kind: z.literal('unchanged'), number: versionNumber }),
+]);
+
+const contentInputSchema = z.strictObject({ version: nameSchema.nullable() });
+
+const publishInputSchema = z.strictObject({
+  content: contentSchema,
+  checkedAgainst: versionNumber,
+});
+
+// a release never sends content, so it can't undo a publish
+const addVersionInputSchema = z.strictObject({
+  checkedAgainst: versionNumber,
+  rulesFile: rulesFileSchema,
+});
+
+export const toolsContract = {
+  readLive: oc.output(liveSchema),
+  readContent: oc.input(contentInputSchema).output(contentAnswerSchema),
+  readRulesFile: oc.input(z.strictObject({ hash: hashSchema })).output(fileAnswerSchema),
+  publishContent: oc.input(publishInputSchema).output(publishAnswerSchema),
+  addVersion: oc.input(addVersionInputSchema).output(addVersionAnswerSchema),
+};

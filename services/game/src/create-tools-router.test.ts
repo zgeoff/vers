@@ -1,0 +1,155 @@
+import { expect, test } from 'bun:test';
+import type { CallingService } from '@vers/caller';
+import type { ToolCalls } from '@vers/play';
+import { createServiceRoutes } from '@vers/service-http';
+import { serviceCallers } from './constants';
+import { createToolsRouter } from './create-tools-router';
+
+function setupTest() {
+  const calls: Array<unknown> = [];
+  const live = { number: 7, fileHash: 'ab'.repeat(32), contentVersion: '3' };
+
+  const tools: Omit<ToolCalls, 'holds'> = {
+    content: {
+      readLive: () => {
+        calls.push(['readLive']);
+
+        return Promise.resolve(live);
+      },
+      readContent: (version) => {
+        calls.push(['readContent', version]);
+
+        return Promise.resolve({ kind: 'not-found' });
+      },
+      publishContent: (content, checkedAgainst) => {
+        calls.push(['publishContent', content, checkedAgainst]);
+
+        return Promise.resolve({ kind: 'replaced', live });
+      },
+    },
+    readRulesFile: (hash) => {
+      calls.push(['readRulesFile', hash]);
+
+      return Promise.resolve({ kind: 'found', source: 'export {};' });
+    },
+    addVersion: (input) => {
+      calls.push(['addVersion', input]);
+
+      return Promise.resolve({ kind: 'not-checked' });
+    },
+  };
+
+  const routes = createServiceRoutes(createToolsRouter(tools), serviceCallers);
+
+  const send = (from: CallingService, call: string, input?: unknown) => {
+    const request = new Request(`http://game/services/${call}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: input }),
+    });
+
+    return routes.handleServiceCall(request, from);
+  };
+
+  const stated = { core: 1, pay: null, puts: [] };
+
+  const chain = {
+    input: {
+      name: 'win',
+      version: 1,
+      content: {},
+      facts: [],
+      mapSeed: 1,
+      avatarID: 'a',
+      from: stated,
+      drafts: [],
+    },
+    result: [{ refused: 'malformed' }],
+  };
+
+  const rulesFile = {
+    hash: 'cd'.repeat(32),
+    source: 'export {};',
+    results: { shape: 1, lowestAppNumber: 1, chains: [chain], lastStates: { win: stated } },
+  };
+
+  return { calls, live, rulesFile, send };
+}
+
+test('it gives an agent the live version, a content and a rules file', async () => {
+  const ctx = setupTest();
+
+  const replies = [
+    await ctx.send('operator', 'readLive'),
+    await ctx.send('operator', 'readContent', { version: '9' }),
+    await ctx.send('operator', 'readRulesFile', { hash: ctx.live.fileHash }),
+  ];
+
+  const answers = await Promise.all(replies.map((reply): Promise<unknown> => reply.json()));
+
+  expect({ answers, calls: ctx.calls }).toStrictEqual({
+    answers: [
+      { json: ctx.live },
+      { json: { kind: 'not-found' } },
+      { json: { kind: 'found', source: 'export {};' } },
+    ],
+    calls: [['readLive'], ['readContent', '9'], ['readRulesFile', ctx.live.fileHash]],
+  });
+});
+
+test("it publishes an agent's content", async () => {
+  const ctx = setupTest();
+  const content = { contentVersion: '3', drops: [] };
+
+  const reply = await ctx.send('operator', 'publishContent', { content, checkedAgainst: 6 });
+
+  await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'replaced', live: ctx.live } });
+
+  expect(ctx.calls).toStrictEqual([['publishContent', content, 6]]);
+});
+
+test('it refuses content with no version of its own', async () => {
+  const ctx = setupTest();
+
+  const reply = await ctx.send('operator', 'publishContent', { content: {}, checkedAgainst: 6 });
+
+  expect([reply.status, ctx.calls]).toStrictEqual([400, []]);
+});
+
+test("it adds a release's rules file, and keeps the live content", async () => {
+  const ctx = setupTest();
+  const input = { checkedAgainst: 7, rulesFile: ctx.rulesFile };
+
+  const reply = await ctx.send('release', 'addVersion', input);
+
+  await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'not-checked' } });
+
+  expect(ctx.calls).toStrictEqual([['addVersion', { ...input, content: null }]]);
+});
+
+test('it refuses content from a release', async () => {
+  const ctx = setupTest();
+  const content = { contentVersion: '3' };
+
+  const reply = await ctx.send('release', 'addVersion', {
+    checkedAgainst: 7,
+    rulesFile: ctx.rulesFile,
+    content,
+  });
+
+  expect([reply.status, ctx.calls]).toStrictEqual([400, []]);
+});
+
+test.each([
+  ['features', ['addVersion', 'publishContent', 'readContent', 'readLive', 'readRulesFile']],
+  ['web', ['addVersion', 'publishContent', 'readContent', 'readLive', 'readRulesFile']],
+  ['release', ['publishContent', 'readRulesFile']],
+  ['operator', ['addVersion']],
+] as const)('it refuses %s the calls that are not for it: %j', async (from, names) => {
+  const ctx = setupTest();
+
+  const replies = await Promise.all(names.map((name) => ctx.send(from, name)));
+
+  expect(replies.map((reply) => reply.status)).toStrictEqual(names.map(() => 403));
+  expect(ctx.calls).toStrictEqual([]);
+});

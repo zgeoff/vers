@@ -207,14 +207,9 @@ test("it signs a yes over the session's account and exactly those moves", async 
 });
 
 test.each([
-  { title: 'live', state: { verified: true }, kind: 'live' },
-  { title: 'ended when it waits for its code', state: { verified: false }, kind: 'ended' },
-  {
-    title: 'ended once it expires',
-    state: { expiresAt: new Date(0), verified: true },
-    kind: 'ended',
-  },
-])('it tells the game that a session is $title', async (row) => {
+  { title: 'waits for its code', state: { verified: false } },
+  { title: 'expired', state: { expiresAt: new Date(0), verified: true } },
+])('it tells the game that a session has ended when it $title', async (row) => {
   const ctx = await setupTest();
   const seeded = await seedUser(ctx);
 
@@ -225,7 +220,25 @@ test.each([
     sessionID: session.id,
   });
 
-  expect(answer).toStrictEqual({ kind: row.kind });
+  expect(answer).toStrictEqual({ kind: 'ended' });
+});
+
+test.each([
+  { email: 'heron@qa.versidle.com', isQA: true },
+  { email: 'heron@versidle.com', isQA: false },
+  { email: 'heron@not-qa.versidle.com', isQA: false },
+])('it tells the game that a session of $email is live', async (row) => {
+  const ctx = await setupTest();
+  const seeded = await seedUser(ctx, { email: row.email });
+
+  const session = seedSession(ctx, { userID: seeded.user.id, verified: true });
+
+  const answer = await ctx.game.readSession({
+    accountID: seeded.user.id,
+    sessionID: session.id,
+  });
+
+  expect(answer).toStrictEqual({ kind: 'live', isQA: row.isQA });
 });
 
 test("it tells the game that another account's session has ended", async () => {

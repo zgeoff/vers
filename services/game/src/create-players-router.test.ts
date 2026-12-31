@@ -111,21 +111,24 @@ test.each([
     input: { avatarID: 'a', name: 'Sage' },
     answer: { kind: 'deleted' },
   },
-])('it passes $name the check it opened before it asked accounts', async (row) => {
-  const ctx = setupTest();
+])(
+  'it passes $name the check it opened before it asked accounts, and what accounts said',
+  async (row) => {
+    const ctx = setupTest();
 
-  ctx.sessions.push({ kind: 'live' });
+    ctx.sessions.push({ kind: 'live', isQA: true });
 
-  const reply = await ctx.send(row.name, row.input);
+    const reply = await ctx.send(row.name, row.input);
 
-  await expect(reply.json()).resolves.toStrictEqual({ json: row.answer });
+    await expect(reply.json()).resolves.toStrictEqual({ json: row.answer });
 
-  expect(ctx.events).toStrictEqual([
-    'openSessionCheck',
-    ['readSession', { accountID: 'ada', sessionID: 'first' }],
-    [row.name, { signInNumber: 7, askedAtMs: 100 }],
-  ]);
-});
+    expect(ctx.events).toStrictEqual([
+      'openSessionCheck',
+      ['readSession', { accountID: 'ada', sessionID: 'first' }],
+      [row.name, { signInNumber: 7, askedAtMs: 100, isQA: true }],
+    ]);
+  },
+);
 
 test.each([
   { name: 'deleteAvatar', use: 'play', input: { avatarID: 'a', name: 'Sage' } },
@@ -142,7 +145,7 @@ test.each([
 ] as const)('it refuses $name with a $use token before it asks accounts', async (row) => {
   const ctx = setupTest();
 
-  ctx.sessions.push({ kind: 'live' });
+  ctx.sessions.push({ kind: 'live', isQA: true });
 
   const reply = await ctx.send(row.name, row.input, String(APP_NUMBER), row.use);
 

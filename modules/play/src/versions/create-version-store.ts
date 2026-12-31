@@ -89,8 +89,13 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
 
   return {
     playFormat,
+    isSameContent,
     readContent,
     readLive,
+
+    // a new PLAY_FORMAT leaves no live version, and keeps the content that was published
+    probeContent: () => readNewest() !== null,
+
     readRow,
     readRulesFile,
 

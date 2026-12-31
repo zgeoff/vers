@@ -40,7 +40,9 @@
     "@vers/test-signer": "workspace:*",
     "@vers/workshop": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
+    "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "zod": "catalog:"
   }
 }

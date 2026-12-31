@@ -7,6 +7,7 @@ import { createClientOptions, createServiceRequest } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
 import { checkGame } from './check-game';
 import { startProcesses } from './start-processes';
+import { checkTools } from './tools/check-tools';
 
 export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
   const started: Array<{ pid: number; url: string }> = [];
@@ -99,6 +100,8 @@ export async function runProcessTrial(fight: FightToReplay, expected: Proof) {
     const deniedResponse = await fetch(denied);
 
     assert.equal(deniedResponse.status, 403);
+
+    await checkTools(services);
   } finally {
     await services.stop();
   }

@@ -109,7 +109,7 @@ test('it tells the game that a session is live only for its own account, until i
   const ended = await client.readSession(session);
 
   expect([live, other, ended]).toStrictEqual([
-    { kind: 'live' },
+    { kind: 'live', isQA: false },
     { kind: 'ended' },
     { kind: 'ended' },
   ]);

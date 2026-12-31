@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import content from '@vers/workshop/woods.json';
+import { exportPKCS8, generateKeyPair } from 'jose';
 import { z } from 'zod';
 
 function setupTest() {
@@ -238,6 +239,27 @@ test('it prints a table for a human', () => {
   ]);
 
   expect(result).toMatchObject({ code: 0, stdout: expect.stringContaining('wonPercent') });
+});
+
+test('it exits with the code for "try again" when the live game sends no reply', async () => {
+  const pair = await generateKeyPair('EdDSA', { extractable: true });
+  const operatorKey = await exportPKCS8(pair.privateKey);
+
+  const result = Bun.spawnSync(
+    [process.execPath, resolve(import.meta.dir, 'main.ts'), 'content', 'pull'],
+    {
+      env: {
+        ...process.env,
+        WORKSHOP_GAME_URL: 'http://127.0.0.1:1',
+        WORKSHOP_OPERATOR_KEY: operatorKey,
+      },
+    },
+  );
+
+  expect({ code: result.exitCode, stderr: result.stderr.toString() }).toStrictEqual({
+    code: 3,
+    stderr: expect.stringContaining('game sent no reply'),
+  });
 });
 
 test('it runs without git and leaves the commit unknown', () => {

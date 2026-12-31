@@ -168,6 +168,7 @@ function setupTest() {
   const listEntries = (tx: Tx) => tx.all(entries);
 
   return {
+    player,
     ports,
     withGame,
     signIn,
@@ -634,6 +635,28 @@ test('it leaves the source attached and unchanged when its copy is taken', () =>
       opened: ctx.open(tx, 'laptop', source.id),
     })),
   ).toStrictEqual(source);
+});
+
+test.each([
+  { title: 'a QA account 20 times', isQA: true, rate: 20 },
+  { title: 'any other account once', isQA: false, rate: 1 },
+])('it fills the time of $title as fast as real time passes', (row) => {
+  const ctx = setupTest();
+
+  const rate = ctx.withGame('game.db', (tx) => {
+    const ticket = createSignInNumber(tx, ctx.player, 0, 42);
+
+    takeDevice(
+      tx,
+      ctx.player,
+      { deviceID: 'phone', signInNumber: ticket.signInNumber, histories: [] },
+      { ...ctx.ports, observed: 0, isQA: row.isQA },
+    );
+
+    return readWriter(tx, ctx.player)?.time_rate ?? null;
+  });
+
+  expect(rate).toBe(row.rate);
 });
 
 test('it refuses the sign-in number that the detached copy was saved with', () => {

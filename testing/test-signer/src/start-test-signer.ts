@@ -95,7 +95,7 @@ export async function startTestSigner(options: Options) {
       const session = call.input;
       const isLive = sessions.get(session.sessionID) === session.accountID;
 
-      return { kind: isLive ? ('live' as const) : ('ended' as const) };
+      return isLive ? { kind: 'live' as const, isQA: false } : { kind: 'ended' as const };
     }),
   };
 

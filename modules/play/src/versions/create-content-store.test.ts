@@ -95,6 +95,19 @@ test('it refuses content that was checked on rules since replaced', async () => 
   });
 });
 
+test('it answers a repeated publish as it did the first time', async () => {
+  const ctx = await setupTest();
+
+  const changed = { ...ctx.content, counted: [] };
+
+  await ctx.contents.publishContent(changed, 1);
+
+  const answer = await ctx.contents.publishContent(changed, 1);
+  const live = await ctx.contents.readLive();
+
+  expect([answer, live.number]).toStrictEqual([{ kind: 'published', version: '2' }, 2]);
+});
+
 test('it adds no version for content that is live already', async () => {
   const ctx = await setupTest();
   const answer = await ctx.contents.publishContent(ctx.content, 1);

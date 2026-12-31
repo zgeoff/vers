@@ -18,7 +18,11 @@ const redirectAddressSchema = z
   .refine((address) => URL.canParse(address), 'expected a port that exists');
 
 const readSessionInputSchema = z.strictObject({ accountID: idSchema, sessionID: idSchema });
-const readSessionOutputSchema = z.strictObject({ kind: z.enum(['live', 'ended']) });
+
+const readSessionOutputSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('live'), isQA: z.boolean() }),
+  z.strictObject({ kind: z.literal('ended') }),
+]);
 
 export const readTokenInputSchema = z.strictObject({
   refreshToken: refreshTokenSchema,

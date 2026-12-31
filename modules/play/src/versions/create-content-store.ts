@@ -3,7 +3,10 @@ import { match } from 'ts-pattern';
 import type { AddVersion, ContentAnswer, ContentStore, LiveVersion, PublishAnswer } from '../types';
 import type { createVersionStore } from './create-version-store';
 
-type VersionStore = Pick<ReturnType<typeof createVersionStore>, 'readContent' | 'readLive'>;
+type VersionStore = Pick<
+  ReturnType<typeof createVersionStore>,
+  'isSameContent' | 'readContent' | 'readLive'
+>;
 
 export function createContentStore(store: VersionStore, addVersion: AddVersion): ContentStore {
   const readLive = (): LiveVersion => {
@@ -33,6 +36,13 @@ export function createContentStore(store: VersionStore, addVersion: AddVersion):
       return Promise.resolve(answer);
     },
     async publishContent(content, checkedAgainst) {
+      const current = store.readContent(readLive().contentVersion);
+
+      // a publish whose answer was lost gets the same one when it is sent again
+      if (current && store.isSameContent(current, content)) {
+        return { kind: 'published', version: current.contentVersion };
+      }
+
       const conflict = readConflict(content.contentVersion, checkedAgainst);
 
       if (conflict) {
@@ -44,10 +54,6 @@ export function createContentStore(store: VersionStore, addVersion: AddVersion):
       return match(answer)
         .returnType<PublishAnswer>()
         .with({ kind: 'added' }, (added) => ({ kind: 'published', version: added.contentVersion }))
-        .with({ kind: 'unchanged' }, () => ({
-          kind: 'published',
-          version: content.contentVersion,
-        }))
         .with({ kind: 'stale' }, () => {
           const later = readConflict(content.contentVersion, checkedAgainst);
 
@@ -55,7 +61,7 @@ export function createContentStore(store: VersionStore, addVersion: AddVersion):
 
           return later;
         })
-        .with({ kind: 'chain-differs' }, { kind: 'not-checked' }, () => {
+        .with({ kind: 'unchanged' }, { kind: 'chain-differs' }, { kind: 'not-checked' }, () => {
           throw new Error('The game stopped before it added the content');
         })
         .exhaustive();

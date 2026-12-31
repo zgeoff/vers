@@ -40,10 +40,10 @@ async function setupTest() {
   return { client, createClient, publicKey, replies, requests, server, timeouts };
 }
 
-test.each(['live', 'ended'])('it says that a session is %s', async (kind) => {
+test.each([{ kind: 'live', isQA: true }, { kind: 'ended' }])('it answers %j', async (session) => {
   const ctx = await setupTest();
 
-  ctx.replies.push(Response.json({ json: { kind } }));
+  ctx.replies.push(Response.json({ json: session }));
 
   const answer = await ctx.client.readSession({ accountID: 'ada', sessionID: 'first' });
 
@@ -51,7 +51,7 @@ test.each(['live', 'ended'])('it says that a session is %s', async (kind) => {
 
   const body: unknown = await request?.json();
 
-  expect(answer).toStrictEqual({ kind });
+  expect(answer).toStrictEqual(session);
   expect(body).toStrictEqual({ json: { accountID: 'ada', sessionID: 'first' } });
 });
 
@@ -102,7 +102,7 @@ test.each([
   ['a state it does not know', () => Response.json({ json: { kind: 'paused' } })],
   [
     'a state under another status',
-    () => Response.json({ json: { kind: 'live' } }, { status: 206 }),
+    () => Response.json({ json: { kind: 'live', isQA: false } }, { status: 206 }),
   ],
   [
     'a form it cannot decode',

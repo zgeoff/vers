@@ -15,6 +15,7 @@
     "@orpc/contract": "catalog:",
     "@vers/chain-contract": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
+    "@vers/replay-contract": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

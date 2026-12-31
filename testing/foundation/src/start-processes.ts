@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createToolsClient } from '@vers/game-http';
+import { isContentDocument } from '@vers/rules/contract';
 import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
@@ -32,6 +34,8 @@ export async function startProcesses(
 
   const game = await createKeys();
   const features = await createKeys();
+  const operator = await createKeys();
+  const release = await createKeys();
 
   const directory = mkdtempSync(join(tmpdir(), 'vers-foundation-'));
   const time = join(directory, 'example-time');
@@ -49,13 +53,13 @@ export async function startProcesses(
     services: {
       game: [game.publicKey],
       features: [features.publicKey],
-      operator: [],
-      release: [],
+      operator: [operator.publicKey],
+      release: [release.publicKey],
       web: [],
     },
   });
 
-  const release = crypto.randomUUID();
+  const revision = crypto.randomUUID();
 
   const children = new Map<Service, Bun.Subprocess>();
   const reservations = new Map<Service, ReturnType<typeof reservePort>>();
@@ -92,7 +96,7 @@ export async function startProcesses(
 
     assert.ok(health !== null && typeof health === 'object' && 'startedAtMs' in health);
     assert.ok(Number.isSafeInteger(health.startedAtMs));
-    assert.deepEqual(health, { service, release, startedAtMs: health.startedAtMs });
+    assert.deepEqual(health, { service, release: revision, startedAtMs: health.startedAtMs });
   };
 
   const kill = async (service: Service) => {
@@ -225,7 +229,7 @@ export async function startProcesses(
     for (const service of order) {
       environments.set(service, {
         PORT: new URL(readURL(service)).port,
-        GIT_SHA: release,
+        GIT_SHA: revision,
         PUBLIC_KEYS: publicKeys,
         ...(service === 'keys' || service === 'replay'
           ? {}
@@ -251,7 +255,33 @@ export async function startProcesses(
       settings: featuresSettings.settings,
     };
 
-    return { signer, directory, gameBoot, featuresBoot, current, restart, kill, stop, checkHealth };
+    const createTools = (from: 'operator' | 'release') =>
+      createToolsClient(
+        {
+          from,
+          origin: readURL('game'),
+          privateKey: { operator, release }[from].privateKey,
+          clock,
+          send: (request, timeoutMs) =>
+            fetch(request, { keepalive: false, signal: AbortSignal.timeout(timeoutMs) }),
+          readTrace: () => {},
+        },
+        isContentDocument,
+      );
+
+    return {
+      signer,
+      directory,
+      gameBoot,
+      featuresBoot,
+      current,
+      createTools,
+      operatorKey: operator.privateKey,
+      restart,
+      kill,
+      stop,
+      checkHealth,
+    };
   } catch (error) {
     await stop();
 
