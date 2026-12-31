@@ -16,15 +16,16 @@ export default defineDeployManifest({
   // skipped or cancelled rollout self-heals on the next push.
   apps: [
     {
+      alwaysOn: true,
       app: 'vers-service-activity',
       configDir: 'services/activity',
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
-      minStartedMachines: 1,
       sharedSecrets: ['DATABASE_URL'],
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-activity' },
     },
     {
+      alwaysOn: true,
       app: 'vers-service-avatar',
       configDir: 'services/avatar',
       dockerfile: 'services/Dockerfile',
@@ -49,6 +50,7 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-email' },
     },
     {
+      alwaysOn: true,
       app: 'vers-service-keys',
       configDir: 'services/keys-old',
       dockerfile: 'services/Dockerfile',
@@ -81,6 +83,7 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-verification' },
     },
     {
+      alwaysOn: true,
       app: 'vers-service-replay',
       buildArgsFromEnv: ['SIM_ENGINE_HASH', 'BUN_VERSION'],
       configDir: 'services/replay-old',
@@ -103,12 +106,12 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/service-replay-old' },
     },
     {
+      alwaysOn: true,
       app: 'vers-app-web',
       buildArgsFromEnv: ['VITE_SENTRY_DSN', 'VITE_SIM_ENGINE_HASH', 'VITE_UMAMI_WEBSITE_ID'],
       configDir: 'apps/web',
       dockerfile: 'apps/web/Dockerfile',
       exposure: 'public',
-      minStartedMachines: 1,
 
       // The anonymous RPC probe must round-trip the contract's typed UNAUTHORIZED through
       // app-web → flycast → service-avatar, which no /health check can see. The browser proxy
@@ -122,8 +125,8 @@ export default defineDeployManifest({
           url: 'https://vers-app-web.fly.dev/api/rpc/avatar/getAvatars',
         },
 
-        // the landing page measured 0.83 on a cold fleet; 0.6 leaves room for run-to-run variance
-        // and a slow machine wake while still catching a regression that halves the score
+        // the landing page measured 0.83; 0.6 leaves room for run-to-run variance while still
+        // catching a regression that halves the score
         {
           kind: 'lighthouse',
           minPerformanceScore: 0.6,
@@ -133,6 +136,7 @@ export default defineDeployManifest({
       trigger: { kind: 'turbo-affected', pkg: '@vers/web' },
     },
     {
+      alwaysOn: true,
       app: 'vers-bugsink',
       configDir: 'apps/bugsink',
       dockerfile: 'apps/bugsink/Dockerfile',
@@ -140,6 +144,7 @@ export default defineDeployManifest({
       trigger: { globs: ['apps/bugsink/**', '.dockerignore'], kind: 'paths' },
     },
     {
+      alwaysOn: true,
       app: 'vers-umami',
       configDir: 'apps/umami',
       exposure: 'public',

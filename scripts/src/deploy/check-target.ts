@@ -24,7 +24,10 @@ export function checkTarget(
 
   const rolloutAhead = isRolloutAhead(state, relations);
 
-  findings.push(...checkMachineHealth(state, relations, rolloutAhead));
+  findings.push(
+    ...checkMachineCount(target, state, started, rolloutAhead),
+    ...checkMachineHealth(state, relations, rolloutAhead),
+  );
 
   const mixedImageFinding = rolloutAhead ? null : findMixedImageFinding(state);
 
@@ -61,6 +64,26 @@ function isRolloutAhead(state: AppState, relations: FleetRelations): boolean {
 
 function findRelation(machine: AppMachine, relations: FleetRelations): CommitRelation | null {
   return machine.gitSHA === null ? null : (relations[machine.gitSHA] ?? null);
+}
+
+function checkMachineCount(
+  target: DeployTarget,
+  state: AppState,
+  started: number,
+  rolloutAhead: boolean,
+): ReadonlyArray<string> {
+  if (target.alwaysOn !== true || state.machines.length === 0) {
+    return [];
+  }
+
+  if (started === 0) {
+    return ['no machine is started, expected 1 always running'];
+  }
+
+  // a newer rollout runs its green machine beside the one it replaces
+  return state.machines.length === 1 || rolloutAhead
+    ? []
+    : [`${state.machines.length} machines exist, expected 1`];
 }
 
 function checkMachineHealth(

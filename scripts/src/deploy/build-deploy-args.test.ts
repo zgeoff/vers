@@ -21,6 +21,7 @@ test('it deploys the given image with a bounded wait', () => {
     'GIT_SHA=c0ffee1',
     '--wait-timeout',
     '3m',
+    '--ha=false',
     '--image',
     'registry.fly.io/vers-app-web:c0ffee1',
   ]);
@@ -46,5 +47,6 @@ test('it leaves the image to fly.toml when none is given', () => {
     'GIT_SHA=beadfee',
     '--wait-timeout',
     '3m',
+    '--ha=false',
   ]);
 });

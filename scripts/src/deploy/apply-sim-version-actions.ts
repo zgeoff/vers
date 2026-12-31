@@ -49,8 +49,10 @@ async function applySimVersionAction(action: SimVersionAction): Promise<void> {
 const PROVIDER_MACHINE_FLAGS = [
   '--port',
   '80:3000/tcp:http',
-  '--autostart',
-  '--autostop=suspend',
+  '--autostart=false',
+  '--autostop=off',
+  '--restart',
+  'always',
   '--vm-memory',
   '256',
   '--detach',

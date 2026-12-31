@@ -111,8 +111,7 @@ const slowRequestsMonitor = new axiom.Monitor(
     description:
       "Fires when a vers service or app-web server span other than a health probe completes after more than 30s. A span exports only once it ends, so a request that never finishes is the overdue-requests monitor's to catch.",
 
-    // health-probe latency tracks scale-to-zero machine wake, not request handling, so probe
-    // routes are excluded or the alarm fires continuously
+    // a health probe's latency says nothing about how long a player waits
     aplQuery:
       "['vers-traces'] | where kind == 'server' and duration > 30s and not (name endswith '/health') | summarize count() by bin(_time, 5m)",
     intervalMinutes: 5,

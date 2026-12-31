@@ -14,6 +14,9 @@ export function buildDeployArgs(
     `GIT_SHA=${sha}`,
     '--wait-timeout',
     `${DEPLOY_BOUNDS.waitTimeoutMinutes}m`,
+
+    // on a new app's first deploy, flyctl otherwise creates two machines
+    '--ha=false',
   ];
 
   if (image !== null) {

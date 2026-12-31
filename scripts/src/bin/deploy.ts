@@ -9,6 +9,7 @@ import { define } from 'gunshi';
 import type { Args } from 'gunshi';
 import type { Kysely } from 'kysely';
 import invariant from 'tiny-invariant';
+import { applyAlwaysOnActions } from '../deploy/apply-always-on-actions';
 import { applyDeploy } from '../deploy/apply-deploy';
 import { applyIPPostureActions } from '../deploy/apply-ip-posture-actions';
 import { applyMachineSweepActions } from '../deploy/apply-machine-sweep-actions';
@@ -27,6 +28,7 @@ import type { ImageRefs } from '../deploy/image-refs';
 import { loadDeployManifest } from '../deploy/load-deploy-manifest';
 import { PINNED_BUN_VERSION, loadEngineHash } from '../deploy/load-engine-hash';
 import { pinImageRef } from '../deploy/pin-image-ref';
+import { planAlwaysOnActions } from '../deploy/plan-always-on-actions';
 import { planIPPosture } from '../deploy/plan-ip-posture';
 import { planMachineSweep } from '../deploy/plan-machine-sweep';
 import { planScheduledMachineActions } from '../deploy/plan-scheduled-machine-actions';
@@ -251,6 +253,7 @@ async function runReconcilesForCurrentTarget(staleness: TargetStaleness): Promis
     `${staleness.target.app} is current at ${staleness.state.deployedSHA ?? 'unknown'} — skipping`,
   );
 
+  await runAlwaysOnReconcile(staleness.target);
   await runScheduledMachineReconcile(staleness.target);
 
   const deployedSHA = staleness.state.deployedSHA;
@@ -314,6 +317,7 @@ async function runRollout(
   await runIPPostureReconcile(target);
   await applyDeploy(target, sha, image);
   await waitForDeployedSHA(target.app, sha);
+  await runAlwaysOnReconcile(target);
   await runScheduledMachineReconcile(target);
   await runSimVersionReconcile(target);
 
@@ -401,6 +405,12 @@ async function runIPPostureReconcile(target: DeployTarget): Promise<void> {
   const plan = planIPPosture({ app: target.app, exposure: target.exposure, ips });
 
   await applyIPPostureActions(plan.actions);
+}
+
+async function runAlwaysOnReconcile(target: DeployTarget): Promise<void> {
+  const state = await readAppState(target.app);
+
+  await applyAlwaysOnActions(target.app, planAlwaysOnActions(target, state));
 }
 
 async function runScheduledMachineReconcile(target: DeployTarget): Promise<void> {

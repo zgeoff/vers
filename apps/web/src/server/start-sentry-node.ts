@@ -28,8 +28,7 @@ export function startSentryNode(dsn: string, options: Readonly<StartSentryNodeOp
     // of the session cookies, while a login or sign-up body carries the password
     dataCollection: { cookies: false, httpBodies: [], userInfo: true },
 
-    // the error backend discards client reports, and their 60s flush keeps otherwise idle
-    // infrastructure awake
+    // the error backend discards client reports
     sendClientReports: false,
     ...(options.beforeSend !== undefined && { beforeSend: options.beforeSend }),
     ...(options.disableDefaultIntegrations === true && { defaultIntegrations: false }),

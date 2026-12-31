@@ -15,8 +15,8 @@ import type { ReplayWorkerDeps } from './types';
 
 const requestDrain = makeCoalescedDrain(runDrain);
 
-// the loop holds the caller's `/wake` request open until the queue is empty: Fly's proxy treats the
-// open connection as activity and keeps the machine up until there is nothing left to verify
+// the loop holds the caller's `/wake` request open until the queue is empty, so a replay service that
+// restarts partway fails the request and the activity service sends it again
 export function drainReplayQueue(
   deps: Readonly<ReplayWorkerDeps>,
   source: WakeSource,

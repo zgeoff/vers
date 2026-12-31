@@ -35,7 +35,80 @@ test('it passes a current app with a suspended machine', () => {
   expect(checkTarget(target, state, changes, {})).toBeEmpty();
 });
 
-test('it flags an app below its warm-machine floor', () => {
+test('it flags an always-on app whose machine is stopped', () => {
+  const target: DeployTarget = {
+    alwaysOn: true,
+    app: 'vers-service-avatar',
+    configDir: 'services/avatar',
+    exposure: 'flycast',
+    trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
+  };
+
+  const state = {
+    deployedSHA: 'abc123',
+    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'stopped' }],
+    scheduledMachines: [],
+    serviceImage: 'registry.fly.io/x:tag1',
+  };
+
+  const changes = { affectedPkgs: [], changedPaths: [] };
+
+  expect(checkTarget(target, state, changes, {})).toStrictEqual([
+    'no machine is started, expected 1 always running',
+  ]);
+});
+
+test('it flags a second machine of an always-on app', () => {
+  const target: DeployTarget = {
+    alwaysOn: true,
+    app: 'vers-service-avatar',
+    configDir: 'services/avatar',
+    exposure: 'flycast',
+    trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
+  };
+
+  const image = 'registry.fly.io/x:tag1';
+
+  const state = {
+    deployedSHA: 'abc123',
+    machines: [
+      { gitSHA: 'abc123', id: 'm1', image, state: 'started' },
+      { gitSHA: 'abc123', id: 'm2', image, state: 'started' },
+    ],
+    scheduledMachines: [],
+    serviceImage: image,
+  };
+
+  const changes = { affectedPkgs: [], changedPaths: [] };
+
+  expect(checkTarget(target, state, changes, { abc123: 'same' })).toStrictEqual([
+    '2 machines exist, expected 1',
+  ]);
+});
+
+test('it passes an always-on app while a newer rollout runs its green machine', () => {
+  const target: DeployTarget = {
+    alwaysOn: true,
+    app: 'vers-service-avatar',
+    configDir: 'services/avatar',
+    exposure: 'flycast',
+    trigger: { kind: 'turbo-affected', pkg: '@vers/service-avatar' },
+  };
+
+  const state = {
+    deployedSHA: null,
+    machines: [
+      { gitSHA: 'shaHEAD', id: 'm1', image: 'registry.fly.io/x:head', state: 'started' },
+      { gitSHA: 'shaNEW', id: 'm2', image: 'registry.fly.io/x:new', state: 'started' },
+    ],
+    scheduledMachines: [],
+    serviceImage: null,
+  };
+
+  expect(checkTarget(target, state, null, { shaHEAD: 'same', shaNEW: 'descendant' })).toBeEmpty();
+});
+
+test('it flags an app below its minimum of started machines', () => {
   const target: DeployTarget = {
     app: 'vers-service-user',
     configDir: 'services/user',

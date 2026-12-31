@@ -14,6 +14,9 @@ export interface DeployTarget {
   readonly trigger: DeployTrigger;
   readonly minStartedMachines?: number;
 
+  // the app runs exactly one machine, which Fly never stops
+  readonly alwaysOn?: true;
+
   // the build args that the images job in main.yml bakes into the image, which the env checks count as covered
   readonly buildArgsFromEnv?: ReadonlyArray<string>;
   readonly probes?: ReadonlyArray<Probe>;
@@ -91,6 +94,10 @@ export interface MachineSweepTarget {
   readonly id: string;
   readonly image: string | null;
 }
+
+export type AlwaysOnAction =
+  | { readonly kind: 'start'; readonly machineID: string }
+  | { readonly kind: 'remove'; readonly machineID: string };
 
 export type ScheduledMachineAction =
   | { readonly kind: 'create'; readonly machine: ScheduledMachine; readonly image: string }
