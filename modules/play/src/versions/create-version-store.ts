@@ -116,7 +116,7 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
         .filter((version) => version.goodForMs > 0);
     },
 
-    readRules(number: number) {
+    readRules: (number: number) => {
       const row = readRow(number);
       const rulesFile = row && readRulesFile(row.file_hash);
       const content = row && readContent(row.content_version);
@@ -216,7 +216,7 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
       });
     },
 
-    readCounted(name: string) {
+    readCounted: (name: string) => {
       const newest = readNewest();
       const content = newest && readContent(newest.content_version);
 

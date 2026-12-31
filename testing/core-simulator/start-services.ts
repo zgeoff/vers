@@ -294,7 +294,7 @@ export async function startServices(
   return {
     clock,
     kill,
-    releaseContent(next: typeof content) {
+    releaseContent: (next: typeof content) => {
       content = next;
 
       return kill('game', 0);
