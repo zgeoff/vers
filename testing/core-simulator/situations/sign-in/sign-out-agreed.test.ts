@@ -48,7 +48,11 @@ test('it asks again when a fight ended after the warning, and signs out once the
     expect(offline).toStrictEqual({ kind: 'no-answer' });
     expect(signedOut).toStrictEqual({ kind: 'signed-out' });
     expect(account).toBeUndefined();
-    expect(device.readStatus()).toStrictEqual({ doing: { kind: 'signed-out' }, mustSignIn: false });
+    expect(device.readStatus()).toStrictEqual({
+      doing: { kind: 'signed-out' },
+      mustSignIn: false,
+      mustUpdate: false,
+    });
     expect(world.told).toStrictEqual([]);
     expect(phone.lastStoredID).toBe(pickEntry(paid, 3).id);
     expect(settled.map((row) => row.entryID)).toStrictEqual([pickEntry(paid, 3).id]);

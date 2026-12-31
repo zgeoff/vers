@@ -44,7 +44,7 @@ test('it tells a page nothing until it knows whether anyone is signed in', async
 
   expect(item.value).toStrictEqual({
     kind: 'status',
-    status: { mustSignIn: false, doing: { kind: 'idle' } },
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
   });
 });
 
@@ -556,7 +556,11 @@ test('it says that it cannot save while the disk is full, and plays once there i
   expect({ stopped, refused, written, faults }).toStrictEqual({
     stopped: {
       kind: 'status',
-      status: { mustSignIn: false, doing: { kind: 'stopped', reason: 'cannot-save' } },
+      status: {
+        mustSignIn: false,
+        mustUpdate: false,
+        doing: { kind: 'stopped', reason: 'cannot-save' },
+      },
     },
     refused: { kind: 'stopped', reason: 'cannot-save' },
     written: { kind: 'written' },

@@ -14,10 +14,7 @@ import { acceptProgramPages, serveDevice } from '@vers/link-worker';
 import { openFile } from '@vers/sqlite';
 import type { Engine } from '@vers/sqlite';
 
-export interface ProgramParts extends Pick<
-  PlayPorts,
-  'app' | 'clock' | 'faults' | 'openGame' | 'session'
-> {
+export interface ProgramParts extends Pick<PlayPorts, 'clock' | 'faults' | 'openGame' | 'session'> {
   // the calls that the window's screens make by themselves
   readonly server: ServerCalls;
 
@@ -47,7 +44,6 @@ export async function startProgram(parts: ProgramParts): Promise<void> {
   const lock = parts.openEngine(join(parts.folder, 'lock.db'));
 
   const host = createDeviceHost({
-    app: parts.app,
     clock: parts.clock,
     faults: parts.faults,
     openGame: parts.openGame,

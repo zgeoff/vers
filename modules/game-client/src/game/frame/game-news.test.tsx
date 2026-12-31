@@ -126,6 +126,7 @@ test('it shows how far a catch-up has come, with no way to close it', async () =
     kind: 'status',
     status: {
       mustSignIn: false,
+      mustUpdate: false,
       doing: { kind: 'catching-up', fromMs: 0, atMs: 1, toMs: 100_000 },
     },
   });

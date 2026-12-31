@@ -41,7 +41,6 @@ const ports = {
   clock: systemClock,
   session,
   faults,
-  app: { requestUpdate: () => {} },
 };
 
 // a worker whose save is gone can play no more, so its pages connect to a new one

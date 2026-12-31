@@ -31,7 +31,6 @@ export function createHostScenario() {
 
   const ports: HostPorts = {
     store,
-    app: { requestUpdate: () => {} },
     rulesFiles: {
       prepare: () => Promise.resolve({ kind: 'ready' }),
       load: () => Promise.resolve({ kind: 'loaded', rules }),

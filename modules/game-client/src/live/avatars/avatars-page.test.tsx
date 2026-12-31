@@ -60,7 +60,10 @@ test('it shows the avatar that another tab chose, once that one plays', async ()
 
   await game.findByRole('heading', { name: 'Codex' });
 
-  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'playing' } } });
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+  });
 
   await waitFor(() => {
     expect(game.chosen).toStrictEqual(['rowan', 'sage']);

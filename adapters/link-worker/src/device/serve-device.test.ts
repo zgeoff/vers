@@ -26,7 +26,7 @@ function setupTest(openLink: () => TestLink) {
     closed: closed.promise,
     idle: {
       kind: 'status',
-      status: { mustSignIn: false, doing: { kind: 'idle' } },
+      status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
     } satisfies ShownItem,
     connect: (overrides: Overrides, serverOverrides: Partial<ServerCalls> = {}) =>
       connectDevice(() => {

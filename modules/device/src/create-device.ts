@@ -32,7 +32,11 @@ export function createDevice(ports: PlayPorts): Device {
   let running: Promise<void> | undefined;
   let startup: PromiseWithResolvers<Run | null> | undefined;
   let active: Run | undefined;
-  let status: DeviceStatus = { doing: { kind: 'signed-out' }, mustSignIn: false };
+  let status: DeviceStatus = {
+    doing: { kind: 'signed-out' },
+    mustSignIn: false,
+    mustUpdate: false,
+  };
   let tail = Promise.resolve();
 
   const enqueue = async <T>(task: () => Promise<T>) => {
@@ -52,9 +56,16 @@ export function createDevice(ports: PlayPorts): Device {
 
   const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
 
+  // it stays true for as long as this app runs, because only a newer app can change the answer
+  const askToUpdate = () => {
+    status = { ...status, mustUpdate: true };
+
+    ports.screens.publishStatus(status);
+  };
+
   const publish = (run: Run, doing: DeviceStatus['doing']) => {
     if (current(run)) {
-      status = { doing, mustSignIn: status.mustSignIn };
+      status = { ...status, doing };
 
       ports.screens.publishStatus(status);
     }
@@ -188,7 +199,7 @@ export function createDevice(ports: PlayPorts): Device {
     }
 
     if (result.kind === 'refused' && result.reason === 'update-needed') {
-      ports.app.requestUpdate();
+      askToUpdate();
 
       if (!avatar.play.openStage) {
         publish(run, { kind: 'stopped', reason: 'update-needed' });
@@ -286,14 +297,14 @@ export function createDevice(ports: PlayPorts): Device {
     status.doing.kind === 'other-tab-plays' ? status.doing.kind : 'signed-out';
 
   const showWait = () => {
-    status = { doing: { kind: 'other-tab-plays' }, mustSignIn: false };
+    status = { ...status, doing: { kind: 'other-tab-plays' }, mustSignIn: false };
 
     ports.screens.publishStatus(status);
   };
 
   const runLoop = async (signal: AbortSignal) => {
     const runAsOwner = async () => {
-      status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+      status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
 
       const session = await ports.session.readSession();
 
@@ -329,7 +340,7 @@ export function createDevice(ports: PlayPorts): Device {
         },
         askToUpdate: () => {
           if (current(run)) {
-            ports.app.requestUpdate();
+            askToUpdate();
           }
         },
         network: Promise.resolve(),
@@ -387,7 +398,7 @@ export function createDevice(ports: PlayPorts): Device {
         }
 
         if (opened === 'newer') {
-          ports.app.requestUpdate();
+          askToUpdate();
 
           publish(run, { kind: 'stopped', reason: 'update-needed' });
 
@@ -423,7 +434,7 @@ export function createDevice(ports: PlayPorts): Device {
           return;
         }
 
-        status = { doing: { kind: 'idle' }, mustSignIn: run.isSessionOver };
+        status = { ...status, doing: { kind: 'idle' }, mustSignIn: run.isSessionOver };
 
         ports.screens.publishStatus(status);
 
@@ -492,7 +503,7 @@ export function createDevice(ports: PlayPorts): Device {
 
         await tail;
 
-        status = { doing: { kind: 'signed-out' }, mustSignIn: false };
+        status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
       }
     };
 
