@@ -1,4 +1,12 @@
 export interface AccountsTables {
+  accounts_app_codes: {
+    code_hash: string;
+    session_id: string;
+    redirect_address: string;
+    challenge: string;
+    swapped: number;
+    expires_at_ms: number;
+  };
   accounts_emails: {
     id: string;
     name: string;

@@ -11,14 +11,21 @@ import type { EmailJobPayloads } from './email/create-email-job-queue';
 import type { Mail } from './email/types';
 import { envShape } from './env-shape';
 import type { JobQueue } from './jobs/create-job-queue';
+import { serviceCallers } from './services/constants';
+import { createServiceCallHandler } from './services/create-service-call-handler';
+import { createServicesRouter } from './services/create-services-router';
+import type { ServicesRouter } from './services/create-services-router';
+import { loadPlayerKeys } from './services/load-player-keys';
+import type { ServiceCallSettings, ServiceRoutes } from './services/types';
 import { exportSigningKeySet } from './session/export-signing-key-set';
 import { accountsShape } from './tables';
 
-// the program that copies the file stops the service 10 seconds after it was asked to
-const EMAIL_STOP_LIMIT_MS = 8000;
-
 interface CreateAccountsServiceConfig {
   readonly clock?: Clock;
+  readonly createServiceRoutes: (
+    router: ServicesRouter,
+    callers: typeof serviceCallers,
+  ) => ServiceRoutes;
   readonly mail: Mail;
   readonly openEngine: (path: string) => Engine;
 }
@@ -26,9 +33,25 @@ interface CreateAccountsServiceConfig {
 interface AccountsResources {
   readonly file: SQLiteFile;
   readonly queue: JobQueue<EmailJobPayloads>;
+  readonly serviceCalls: ServiceCallSettings | null;
 }
 
-export function createAccountsService(
+export async function createAccountsService(
+  config: CreateAccountsServiceConfig,
+): Promise<Service<typeof envShape, AccountsResources>> {
+  const service = await createOriginalService(config);
+
+  if (service.resources.serviceCalls !== null) {
+    openServiceCalls(config, service, service.resources.serviceCalls);
+  }
+
+  return service;
+}
+
+// the program that copies the file stops the service 10 seconds after it was asked to
+const EMAIL_STOP_LIMIT_MS = 8000;
+
+function createOriginalService(
   config: CreateAccountsServiceConfig,
 ): Promise<Service<typeof envShape, AccountsResources>> {
   return createService({
@@ -63,7 +86,10 @@ export function createAccountsService(
 
       return Promise.resolve();
     },
-    resources: (runtime, scope) => {
+    resources: async (runtime, scope) => {
+      // first, because the last release can't read the file once this one has opened it
+      const serviceCalls = await loadPlayerKeys(runtime.env);
+
       const opened = openFile(config.openEngine(runtime.env.FILE), accountsShape);
 
       if (opened.kind !== 'opened') {
@@ -105,7 +131,34 @@ export function createAccountsService(
         }
       });
 
-      return { file, queue };
+      return { file, queue, serviceCalls };
     },
+  });
+}
+
+function openServiceCalls(
+  config: CreateAccountsServiceConfig,
+  service: Service<typeof envShape, AccountsResources>,
+  settings: ServiceCallSettings,
+): void {
+  const clock = config.clock ?? systemClock;
+
+  const router = createServicesRouter({
+    clock,
+    file: service.resources.file,
+    keys: settings.keys,
+  });
+
+  const handleServiceCall = createServiceCallHandler({
+    clock,
+    publicKeys: settings.publicKeys,
+    routes: config.createServiceRoutes(router, serviceCallers),
+    reportRefusal: (path) => {
+      service.logger.warn('service call refused', { path });
+    },
+  });
+
+  service.app.post('/services/*', (context) => handleServiceCall(context.request), {
+    parse: 'none',
   });
 }

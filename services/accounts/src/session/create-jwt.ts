@@ -1,3 +1,4 @@
+import { createId } from '@paralleldrive/cuid2';
 import type { CryptoKey } from 'jose';
 import * as jose from 'jose';
 
@@ -13,6 +14,7 @@ export function createJWT(opts: CreateJWTOpts): Promise<string> {
   return new jose.SignJWT({})
     .setProtectedHeader({ alg: 'RS256', kid: opts.keyID })
     .setSubject(opts.userID)
+    .setJti(createId())
     .setIssuedAt()
     .setIssuer(opts.apiIdentifier)
     .setAudience(opts.apiIdentifier)

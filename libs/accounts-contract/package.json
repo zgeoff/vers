@@ -15,7 +15,9 @@
     "@faker-js/faker": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
+    "@vers/caller": "workspace:*",
     "@vers/contract-base": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

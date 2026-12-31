@@ -2,6 +2,7 @@ import type { VerifyPasswordOutput } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
 import { queries } from '../../tables/queries';
+import { recordWrongPassword } from '../metrics/record-wrong-password';
 
 // verified against on every miss so an unknown email or unset password takes as long as a real
 // check; skipping the hash there would let response timing reveal which emails have accounts
@@ -27,6 +28,8 @@ export async function verifyPassword(
   if (row === undefined || row.password_hash === null) {
     await Bun.password.verify(opts.input.password, DUMMY_HASH);
 
+    recordWrongPassword();
+
     return { success: false };
   }
 
@@ -35,6 +38,8 @@ export async function verifyPassword(
   const isValid = await Bun.password.verify(opts.input.password, storedHash);
 
   if (!isValid) {
+    recordWrongPassword();
+
     return { success: false };
   }
 

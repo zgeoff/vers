@@ -2,6 +2,7 @@ import type { SQLiteFile } from '@vers/sqlite';
 import { queries } from '../../tables/queries';
 import { ACCESS_TOKEN_DURATION } from '../constants';
 import { createJWT } from '../create-jwt';
+import { recordSignIn } from '../metrics/record-sign-in';
 import type { EmptyErrorPayload, SessionSigningDeps } from '../types';
 
 interface VerifySessionOpts {
@@ -68,6 +69,8 @@ export async function verifySession(
       throw opts.errors.NOT_FOUND({ data: {} });
     }
   });
+
+  recordSignIn('browser');
 
   return { accessToken: tokenPair[1], refreshToken: tokenPair[0] };
 }
