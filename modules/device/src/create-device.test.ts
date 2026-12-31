@@ -641,7 +641,7 @@ test('it keeps a stored close through a restart until the complete reward scan m
   }
 });
 
-test('it refuses a stale leave after the fight has already finished', async () => {
+test('it closes a finished fight once and ends its repeat when the player leaves after it', async () => {
   const ctx = setupTest();
 
   await ctx.seed();
@@ -673,12 +673,12 @@ test('it refuses a stale leave after the fight has already finished', async () =
 
     const leave = await ctx.device.leaveStage({ avatarID: 'a', stageID: '0_0:0:0' });
 
-    expect(leave).toStrictEqual({ kind: 'refused', reason: 'another-fight-is-open' });
+    expect(leave).toStrictEqual({ kind: 'written' });
 
     const saved = await ctx.store.readAvatar('a');
 
     expect(saved?.summary.closes.map((close) => close.state)).toStrictEqual(['unsent']);
-    expect(saved?.play.plan?.repeats?.nodeID).toBe('0_0');
+    expect(saved?.play.plan?.repeats).toBeNull();
   } finally {
     ctx.controller.abort();
 

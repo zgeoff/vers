@@ -313,9 +313,10 @@ Three things can still differ, and each is settled:
   For the same avatar with a different open stage, return `another-fight-is-open`. Check the
   selection, writer, sign-in and history again at the save. If the save returns `moved`, retry only
   with the original writer, sign-in and history.
-- A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing. The plan and
-  the link are one write. An avatar's first plan stops after a defeat, and each later one keeps the
-  player's choice. A defeat that stops the plan sets it to repeat nothing.
+- A start sets the plan to repeat its run. Leaving a stage sets it to repeat nothing, and so does a
+  leave between two fights, when no stage is open. The plan and the link are one write. An avatar's
+  first plan stops after a defeat, and each later one keeps the player's choice. A defeat that stops
+  the plan sets it to repeat nothing.
 - When the player starts a fight over an open one, the device closes the open one first, as a leave.
   The player is then paid for every kill so far. The new fight begins from the time of that close,
   its build includes the XP that the close pays, and the close's time counts as used. Both entries

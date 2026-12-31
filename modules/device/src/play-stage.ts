@@ -6,6 +6,7 @@ import { collectVersions } from './open-avatar';
 import { buildPlay, buildSteps, hasMatchingSteps } from './play/build-play';
 import type { FrameFeed, PlayedStage, StageMoment } from './play/create-frame-feed';
 import { findStartTime } from './play/find-start-time';
+import { stopRepeat } from './play/stop-repeat';
 import type {
   DeviceRefusal,
   LeaveTap,
@@ -57,6 +58,15 @@ export async function playStage(
     (start ? start.leavesStageID : leave?.stageID) !== (open.stageID ?? pickStageID(saved.core))
   ) {
     return refused('another-fight-is-open');
+  }
+
+  if (!open && leave && saved.plan?.repeats) {
+    return stopRepeat({
+      store: ports.store,
+      publishChange: ports.screens.publishChange,
+      avatar,
+      plan: saved.plan,
+    });
   }
 
   if (!open && ((start && start.leavesStageID !== null) || leave)) {
