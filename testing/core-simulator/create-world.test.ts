@@ -1273,12 +1273,15 @@ test.skipIf(slow)(
     });
 
     try {
-      await expect(world.open()).rejects.toThrow('device ended before ready');
-
-      await world.close();
-
       const device = await world.open();
 
+      const waiting = device.readStatus();
+
+      world.advance(1000);
+
+      await waitForCondition(() => device.readStatus().doing.kind === 'idle');
+
+      expect(waiting.doing).toStrictEqual({ kind: 'stopped', reason: 'needs-connection' });
       expect(attempts).toHaveLength(2);
       expect(required(attempts[0]).histories).toStrictEqual([]);
       expect(attempts[1]).toStrictEqual(attempts[0]);

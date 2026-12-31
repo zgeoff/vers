@@ -322,10 +322,39 @@ export function createDevice(ports: PlayPorts): Device {
 
       signal.addEventListener('abort', abort, { once: true });
 
+      const wait = async (delayMs: number, network: boolean) => {
+        const gate = Promise.withResolvers<void>();
+
+        if (network) {
+          run.notify = gate.resolve;
+        } else {
+          run.wake = gate.resolve;
+        }
+
+        const cancel = ports.clock.schedule(gate.resolve, delayMs);
+
+        try {
+          await Promise.race([gate.promise, stop.promise]);
+        } finally {
+          cancel();
+        }
+      };
+
       let unsubscribe: (() => void) | undefined;
 
+      const subscribe = () => {
+        unsubscribe ??= ports.wakes.subscribe(() => {
+          run.wake();
+          run.notify();
+        });
+      };
+
       try {
-        const joined = await Promise.race([signIn.attach(run), stop.promise]);
+        const joined = await signIn.start(run, (delayMs) => {
+          subscribe();
+
+          return wait(delayMs, true);
+        });
 
         if (!current(run) || joined !== 'signed-in') {
           return;
@@ -352,24 +381,6 @@ export function createDevice(ports: PlayPorts): Device {
         if (!current(run)) {
           return;
         }
-
-        const wait = async (delayMs: number, network: boolean) => {
-          const gate = Promise.withResolvers<void>();
-
-          if (network) {
-            run.notify = gate.resolve;
-          } else {
-            run.wake = gate.resolve;
-          }
-
-          const cancel = ports.clock.schedule(gate.resolve, delayMs);
-
-          try {
-            await Promise.race([gate.promise, stop.promise]);
-          } finally {
-            cancel();
-          }
-        };
 
         const playLoop = async () => {
           while (current(run)) {
@@ -415,11 +426,7 @@ export function createDevice(ports: PlayPorts): Device {
           }
         };
 
-        unsubscribe = ports.wakes.subscribe(() => {
-          run.wake();
-          run.notify();
-        });
-
+        subscribe();
         startup?.resolve(run);
 
         await Promise.all([playLoop(), sendLoop()]);

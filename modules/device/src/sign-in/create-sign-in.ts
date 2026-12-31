@@ -38,6 +38,27 @@ export function createSignIn(ports: PlayPorts, host: Host) {
       );
     });
 
+  // Signs in before the device plays, and tries again until an answer comes.
+  const start = async (run: Run, wait: (delayMs: number) => Promise<void>) => {
+    const tryStart = () => Promise.race([attach(run), run.stopped]);
+
+    let answer = await tryStart();
+
+    let retryMs = 1000;
+
+    while (answer === 'no-answer' && host.current(run) && !run.isSessionOver) {
+      host.publish(run, { kind: 'stopped', reason: 'needs-connection' });
+
+      await wait(retryMs);
+
+      retryMs = Math.min(60_000, retryMs * 2);
+
+      answer = await tryStart();
+    }
+
+    return answer;
+  };
+
   const joining = new WeakMap<Run, ReturnType<typeof takeAccount>>();
 
   const join = async (run: Run, stays: boolean) => {
@@ -165,5 +186,5 @@ export function createSignIn(ports: PlayPorts, host: Host) {
 
   const signOut = createSignOut(ports, { ...host, signInToStay });
 
-  return { attach, signInAgain, answerSignIn, reopen, signOut };
+  return { start, signInAgain, answerSignIn, reopen, signOut };
 }

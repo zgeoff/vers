@@ -258,6 +258,33 @@ test('it brings back no play of an ended history when the tab closed before the 
   );
 });
 
+test('it signs in by itself and sends its play when a restart after a sign-out had no connection', async () => {
+  await withDevice({}, async (world, device) => {
+    const links = await playOffline(world, device, ['fight']);
+
+    await signOutAgreed(world, device);
+
+    await world.close();
+
+    const next = await world.open();
+
+    const offline = next.readStatus();
+
+    world.connect(true);
+    world.advance(1000);
+
+    await until(() => next.readStatus().doing.kind === 'idle');
+
+    await next.askForNews();
+
+    const paid = await waitForPay(world, 1);
+
+    expect(offline.doing).toStrictEqual({ kind: 'stopped', reason: 'needs-connection' });
+    expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+    expect(world.told).toStrictEqual([]);
+  });
+});
+
 test('it signs out of an account that another device took, and tells what never landed', async () => {
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight', 'fight']);
