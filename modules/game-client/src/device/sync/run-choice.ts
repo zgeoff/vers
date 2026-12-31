@@ -4,7 +4,7 @@ import type { DeviceRefusal } from '../types';
 interface ChoiceOptions {
   readonly device: Pick<DeviceLink, 'chooseAvatar'>;
   readonly avatarID: string;
-  readonly onAnswer: (refusal: DeviceRefusal | null) => void;
+  readonly onAnswer: (answer: DeviceRefusal | 'chosen') => void;
   readonly wait: () => Promise<void>;
   readonly signal: AbortSignal;
 }
@@ -20,7 +20,7 @@ export async function runChoice(options: ChoiceOptions): Promise<void> {
     }
 
     if (answer.kind === 'chosen') {
-      options.onAnswer(null);
+      options.onAnswer('chosen');
 
       return;
     }

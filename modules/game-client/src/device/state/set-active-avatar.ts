@@ -7,7 +7,7 @@ export function setActiveAvatar(avatarID: string | null) {
       ? state
       : {
           activeAvatarID: avatarID,
-          choiceRefusal: null,
+          choice: 'waiting',
           watched: null,
           swings: new Map(),
           engagedNodeID: null,

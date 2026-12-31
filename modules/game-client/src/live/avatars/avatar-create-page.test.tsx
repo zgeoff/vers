@@ -1,0 +1,113 @@
+import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
+import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+test('it makes an avatar and opens the map with it', async () => {
+  const createAvatar = mock(
+    (_: DeviceInputs['server']['createAvatar']): Promise<DeviceOutputs['server']['createAvatar']> =>
+      Promise.resolve({
+        kind: 'answered',
+        value: {
+          kind: 'created',
+          avatar: {
+            avatarID: 'sage',
+            name: 'Sage',
+            way: 'self-found',
+            xp: 0,
+            level: 1,
+            createdAtMs: 0,
+          },
+        },
+      }),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { server: { createAvatar } });
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Sage');
+  await userEvent.click(game.getByRole('radio', { name: 'Self-Found' }));
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/explore');
+  });
+
+  expect(createAvatar.mock.calls).toStrictEqual([
+    [
+      {
+        accountID: 'ada',
+        input: { requestID: expect.any(String), name: 'Sage', way: 'self-found' },
+      },
+    ],
+  ]);
+});
+
+test('it sends the same request again after an answer that got lost', async () => {
+  const requestIDs: Array<string> = [];
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: {
+      createAvatar: (call) => {
+        requestIDs.push(call.input.requestID);
+
+        return Promise.resolve({ kind: 'no-answer' });
+      },
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+  await game.findByText(/needs a connection/u);
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  await waitFor(() => {
+    expect(requestIDs).toHaveLength(2);
+  });
+
+  expect(new Set(requestIDs).size).toBe(1);
+});
+
+test('it says that a name is taken', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: {
+      createAvatar: () => Promise.resolve({ kind: 'answered', value: { kind: 'name-taken' } }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  const error = await game.findByText('An avatar with that name already exists');
+
+  expect(error).toBeInTheDocument();
+});
+
+test('it asks for a name of letters before it sends anything', async () => {
+  const createAvatar = mock(() => Promise.resolve({ kind: 'no-answer' } as const));
+  const stub = createStubDevice(buildMockAvatar(), { server: { createAvatar } });
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'S4');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  const error = await game.findByText(/3 to 16 letters/u);
+
+  expect(error).toBeInTheDocument();
+  expect(createAvatar).not.toHaveBeenCalled();
+});

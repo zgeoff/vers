@@ -14,6 +14,7 @@
     "./explore": "./src/explore/index.ts",
     "./feature-host": "./src/feature-host/index.ts",
     "./fight": "./src/fight/index.ts",
+    "./game": "./src/game/index.ts",
     "./layout": "./src/layout/index.ts",
     "./map": "./src/map/index.ts",
     "./map/test-utils": "./src/map/test-utils/index.ts",

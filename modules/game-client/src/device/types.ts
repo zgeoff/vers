@@ -7,6 +7,9 @@ export type TapAnswer = DeviceOutputs['startStage'];
 
 export type DeviceRefusal = Extract<TapAnswer, { kind: 'refused' }>['reason'];
 
+// waiting until the device has answered for the avatar that the page shows
+export type AvatarChoice = DeviceRefusal | 'chosen' | 'waiting';
+
 // What an app hands to the game when it mounts it. Nothing past the app's start file asks which app
 // or which kind of avatar filled these in.
 export interface GameParts {
@@ -21,6 +24,12 @@ export interface GameParts {
 
   // takes the player to where they sign in
   readonly openSignIn: () => void;
+
+  // takes the player to where they manage their account
+  readonly openAccount: () => void;
+
+  // tells whoever runs the app about a bug
+  readonly recordFault: (cause: unknown) => void;
 }
 
 // where the avatar is on the map, from its save alone

@@ -1,7 +1,4 @@
-import type { DeviceOutputs } from '@vers/device-contract';
-import type { Reward } from './use-fight-reward';
-
-type Titles = NonNullable<DeviceOutputs['readContent']>['titles'];
+import type { PaidReward, Titles } from './types';
 
 interface RewardItem {
   readonly id: string;
@@ -10,7 +7,10 @@ interface RewardItem {
 }
 
 // a reward as the panels list it: each item by its rarity and base, then each counted thing
-export function buildRewardItems(reward: Reward, titles: Titles): ReadonlyArray<RewardItem> {
+export function buildRewardItems(
+  reward: Pick<PaidReward, 'counts' | 'items'>,
+  titles: Titles,
+): ReadonlyArray<RewardItem> {
   const pickTitle = (kind: Titles[number]['kind'], name: string) =>
     titles.find((title) => title.kind === kind && title.name === name)?.title ?? name;
 

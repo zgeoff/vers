@@ -4,8 +4,6 @@ import { buildRewardItems } from './build-reward-items';
 test('it lists each item by its rarity and base, and each counted thing by how many', () => {
   const items = buildRewardItems(
     {
-      entryID: 'close',
-      xp: 5,
       items: [
         {
           id: 'sword',

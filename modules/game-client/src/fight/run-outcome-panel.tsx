@@ -23,6 +23,7 @@ interface Reward {
 type RunRewards =
   | { readonly kind: 'reading' }
   | { readonly kind: 'failed' }
+  | { readonly kind: 'lost' | 'stored' | 'unsent' }
   | { readonly kind: 'read'; readonly items: ReadonlyArray<Reward> };
 
 interface RunOutcomePanelProps {
@@ -102,6 +103,13 @@ function renderRewards(rewards: RunRewards) {
   return match(rewards)
     .with({ kind: 'reading' }, () => <Text>Reading rewards…</Text>)
     .with({ kind: 'failed' }, () => <Text>Rewards could not be loaded.</Text>)
+    .with({ kind: 'unsent' }, () => (
+      <Text>This fight waits to be sent. Its rewards come after that.</Text>
+    ))
+    .with({ kind: 'stored' }, () => (
+      <Text>This fight is being checked. Its rewards come after that.</Text>
+    ))
+    .with({ kind: 'lost' }, () => <Text>This fight was lost, so it pays nothing.</Text>)
     .with({ kind: 'read' }, (read) =>
       read.items.length === 0 ? (
         <Text>No rewards revealed yet.</Text>

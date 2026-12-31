@@ -1,0 +1,139 @@
+import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DeviceInputs } from '@vers/device-contract';
+import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { buildMockFrame } from '../../test-utils/build-mock-frame';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+test('it starts a run on the node and takes the player to the fight', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  await waitFor(() => {
+    expect(startStage.mock.calls).toStrictEqual([
+      [
+        {
+          avatarID: 'sage',
+          run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
+          leavesStageID: null,
+        },
+      ],
+    ]);
+  });
+
+  stub.writeSave(buildMockFightingAvatar());
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/activity');
+  });
+});
+
+test('it takes the player to a fight that goes on there already, and starts nothing', async () => {
+  const startStage = mock(() => Promise.resolve({ kind: 'written' } as const));
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/activity');
+  });
+
+  expect(startStage).not.toHaveBeenCalled();
+});
+
+test('it shows the run to a player who comes back to its node, and keeps their choice after a defeat', async () => {
+  const setAfterDefeat = mock((_: DeviceInputs['setAfterDefeat']) =>
+    Promise.resolve({ kind: 'saved' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { setAfterDefeat });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+  await userEvent.click(game.getByRole('link', { name: 'Explore' }));
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+
+  const retry = await game.findByLabelText('Auto-retry on failure');
+
+  await userEvent.click(retry);
+
+  expect(game.getByTestId('world-map-node-codex')).toBeInTheDocument();
+  expect(game.readPath()).toBe('/explore/current');
+  expect(setAfterDefeat.mock.calls).toStrictEqual([[{ afterDefeat: 'retry' }]]);
+});
+
+test('it says why a run cannot start, and tries again', async () => {
+  const startStage = mock(() =>
+    Promise.resolve({ kind: 'refused', reason: 'no-time-left' } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  const button = await game.findByTestId('start-activity-retry');
+
+  await userEvent.click(button);
+
+  const reason = await game.findByText('Progress is paused — reconnect to continue.');
+
+  expect(reason).toBeInTheDocument();
+  expect(startStage).toHaveBeenCalledTimes(2);
+});
+
+// 58
+test('it says that a game too old for the newest rules has to update', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    startStage: () => Promise.resolve({ kind: 'refused', reason: 'update-needed' }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  const reason = await game.findByText(
+    'This game is too old for the newest rules. Reload to update it.',
+  );
+
+  expect(reason).toBeInTheDocument();
+});
+
+// 63
+test('it says that another tab plays', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    chooseAvatar: () => Promise.resolve({ kind: 'refused', reason: 'other-tab-plays' }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  const reason = await game.findByText('The game plays in another tab.');
+
+  expect(reason).toBeInTheDocument();
+});
+
+// 70
+test('it shows how the run ended while the player looked at its node', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+  await userEvent.click(game.getByRole('link', { name: 'Explore' }));
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await userEvent.click(start);
+  await game.findByLabelText('Auto-retry on failure');
+
+  stub.send(buildMockFrame({ end: 'defeated' }));
+  stub.writeSave(buildMockAvatar({ play: { tipEntryID: 'close' } }));
+
+  const outcome = await game.findByRole('heading', { name: 'Your avatar fell' });
+
+  expect(outcome).toBeInTheDocument();
+});

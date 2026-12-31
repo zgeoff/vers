@@ -1,0 +1,86 @@
+import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { buildMockAvatar } from '../test-utils/build-mock-avatar';
+import { createStubDevice } from '../test-utils/create-stub-device';
+import { openGame } from '../test-utils/open-game';
+
+// 11, 73
+test('it opens and goes from screen to screen with no connection', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/' });
+
+  const link = await game.findByRole('link', { name: 'Avatar' });
+
+  await userEvent.click(link);
+
+  const heading = await game.findByRole('heading', { name: 'Sage' });
+
+  expect(heading).toBeInTheDocument();
+  expect(document.title).toBe('vers | Avatar');
+  expect(game.opened).toStrictEqual(['/explore', '/avatar']);
+});
+
+test('it closes a sheet onto the map', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/codex' });
+
+  await game.findByRole('heading', { name: 'Codex' });
+  await userEvent.keyboard('{Escape}');
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/explore');
+  });
+});
+
+test('it asks a signed-out player to sign in, and says what that costs', async () => {
+  const openSignIn = mock(() => {});
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    readUnsent: () => Promise.resolve({ accountID: null, fights: 0, playedMs: 0 }),
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore', openSignIn });
+
+  const button = await game.findByRole('button', { name: 'Sign in' });
+
+  await userEvent.click(button);
+
+  expect(game.getByText(/hasn’t sent yet is lost/u)).toBeInTheDocument();
+  expect(openSignIn).toHaveBeenCalledTimes(1);
+});
+
+test('it sends a player with no avatar to make one', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    listAvatars: () => Promise.resolve([]),
+    server: { listAvatars: () => Promise.resolve({ kind: 'answered', value: [] }) },
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore', avatarID: null });
+
+  const heading = await game.findByRole('heading', { name: 'Create an Avatar' });
+
+  expect(heading).toBeInTheDocument();
+});
+
+test('it lets go of an avatar that the account no longer has', async () => {
+  const stub = createStubDevice(buildMockAvatar(), {
+    listAvatars: () => Promise.resolve([]),
+    server: {
+      listAvatars: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: [
+            { avatarID: 'rowan', name: 'Rowan', way: 'trade', xp: 0, level: 2, createdAtMs: 0 },
+          ],
+        }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  await game.findByRole('button', { name: /Rowan/u });
+
+  expect(game.readPath()).toBe('/avatars');
+  expect(game.chosen).toStrictEqual(['sage', null]);
+});

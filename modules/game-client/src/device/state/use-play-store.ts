@@ -1,13 +1,13 @@
 import type { ShownStatus } from '@vers/device-contract';
 import { create } from 'zustand';
-import type { DeviceRefusal, FrameItem } from '../types';
+import type { AvatarChoice, FrameItem } from '../types';
 import type { Swings } from './update-swings';
 
 interface PlayState {
   readonly activeAvatarID: string | null;
 
-  // why the device doesn't play the active avatar yet, null once it does
-  readonly choiceRefusal: DeviceRefusal | null;
+  // what the device last said about playing the active avatar
+  readonly choice: AvatarChoice;
 
   // null until the device has said it
   readonly status: ShownStatus | null;
@@ -24,7 +24,7 @@ interface PlayState {
 
 export const usePlayStore = create<PlayState>()(() => ({
   activeAvatarID: null,
-  choiceRefusal: null,
+  choice: 'waiting',
   status: null,
   watched: null,
   swings: new Map(),

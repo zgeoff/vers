@@ -13,7 +13,7 @@ test('it drops the fight that was shown when another avatar becomes the active o
 
   expect(usePlayStore.getState()).toStrictEqual({
     activeAvatarID: 'two',
-    choiceRefusal: null,
+    choice: 'waiting',
     status: null,
     watched: null,
     swings: new Map(),

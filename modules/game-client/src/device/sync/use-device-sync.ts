@@ -5,7 +5,7 @@ import { match } from 'ts-pattern';
 import { SAVE_KEY } from '../constants';
 import { readPlayingAvatar } from '../read-playing-avatar';
 import { setActiveAvatar } from '../state/set-active-avatar';
-import { setChoiceRefusal } from '../state/set-choice-refusal';
+import { setChoice } from '../state/set-choice';
 import { setDeviceStatus } from '../state/set-device-status';
 import { setWatchedFrame } from '../state/set-watched-frame';
 import { usePlayStore } from '../state/use-play-store';
@@ -93,10 +93,10 @@ export function useDeviceSync() {
           new Promise((resolve) => {
             setTimeout(resolve, CHOOSE_AGAIN_MS);
           }),
-        onAnswer: (refusal) => {
-          setChoiceRefusal(refusal);
+        onAnswer: (answer) => {
+          setChoice(answer);
 
-          if (refusal === 'another-avatar-is-playing') {
+          if (answer === 'another-avatar-is-playing') {
             background.run('show the avatar that plays', async () => {
               const playing = await readPlayingAvatar(device);
 

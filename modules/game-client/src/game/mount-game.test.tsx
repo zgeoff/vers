@@ -1,0 +1,46 @@
+import { expect, mock, onTestFinished, test } from 'bun:test';
+import { waitFor, within } from '@testing-library/react';
+import { buildMockAvatar } from '../test-utils/build-mock-avatar';
+import { createStubDevice } from '../test-utils/create-stub-device';
+import { mountGame } from './mount-game';
+
+test('it says that something went wrong and reports it when a screen breaks', async () => {
+  const cause = new Error('no such call');
+
+  const recordFault = mock((_: unknown) => {});
+  const container = document.createElement('div');
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    setVisible: () => Promise.reject(cause),
+  });
+
+  document.body.append(container);
+
+  onTestFinished(() => {
+    container.remove();
+  });
+
+  const unmount = mountGame(container, {
+    device: stub.device,
+    address: {
+      read: () => '/codex',
+      buildHref: (path) => path,
+      open: () => {},
+      subscribe: () => () => {},
+    },
+    choice: { read: () => 'sage', write: () => {} },
+    openSignIn: () => {},
+    openAccount: () => {},
+    recordFault,
+  });
+
+  onTestFinished(unmount);
+
+  await waitFor(() => {
+    expect(
+      within(container).getByRole('heading', { name: 'Something went wrong' }),
+    ).toBeInTheDocument();
+  });
+
+  expect(recordFault.mock.calls).toStrictEqual([[cause]]);
+});

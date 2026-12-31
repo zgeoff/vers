@@ -1,0 +1,110 @@
+import { expect, mock, test } from 'bun:test';
+import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { DeviceInputs } from '@vers/device-contract';
+import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
+import { buildMockFightingAvatar } from '../../test-utils/build-mock-fighting-avatar';
+import { buildMockFrame } from '../../test-utils/build-mock-frame';
+import { createStubDevice } from '../../test-utils/create-stub-device';
+import { openGame } from '../../test-utils/open-game';
+
+// 71
+test('it shows a fight that only this device knows of', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send(buildMockFrame());
+
+  const enemy = await game.findByText('Grey wolf');
+
+  expect(enemy).toBeInTheDocument();
+  expect(game.getByText('0 of 2 waves cleared · 1 enemies left')).toBeInTheDocument();
+  expect(game.getByText('+5 XP')).toBeInTheDocument();
+});
+
+test('it leaves the fight and goes back to the map when the player ends the run', async () => {
+  const leaveStage = mock((_: DeviceInputs['leaveStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { leaveStage });
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send(buildMockFrame());
+
+  const button = await game.findByRole('button', { name: 'END RUN' });
+
+  await userEvent.click(button);
+
+  await waitFor(() => {
+    expect(leaveStage.mock.calls).toStrictEqual([[{ avatarID: 'sage', stageID: '0_0:0:0' }]]);
+  });
+
+  expect(game.readPath()).toBe('/explore');
+});
+
+test('it goes to the map when nothing plays', async () => {
+  const stub = createStubDevice(buildMockAvatar());
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await waitFor(() => {
+    expect(game.readPath()).toBe('/explore');
+  });
+});
+
+// 69, 70
+test('it says that a lost fight waits to be sent, and offers it again', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/activity' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.send(buildMockFrame({ end: 'defeated' }));
+
+  await game.findByText('Grey wolf');
+
+  stub.writeSave(
+    buildMockAvatar({
+      play: { tipEntryID: 'close' },
+      summary: {
+        closes: [
+          {
+            entryID: 'close',
+            historyID: 'history',
+            position: 2,
+            absenceID: null,
+            xp: 5,
+            kills: 1,
+            seen: true,
+            state: 'unsent',
+          },
+        ],
+      },
+    }),
+  );
+
+  const button = await game.findByRole('button', { name: 'Retry' });
+
+  await userEvent.click(button);
+
+  expect(game.getByRole('heading', { name: 'Your avatar fell' })).toBeInTheDocument();
+  expect(game.getByText(/waits to be sent/u)).toBeInTheDocument();
+
+  expect(startStage.mock.calls).toStrictEqual([
+    [
+      {
+        avatarID: 'sage',
+        run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
+        leavesStageID: null,
+      },
+    ],
+  ]);
+});

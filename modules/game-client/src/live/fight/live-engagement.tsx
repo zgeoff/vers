@@ -1,0 +1,47 @@
+import { useContent } from '../../device/reads/use-content';
+import { usePlayStore } from '../../device/state/use-play-store';
+import type { CurrentRun } from '../../device/types';
+import { EngagementView } from '../../fight';
+import { buildFightUnits } from './build-fight-units';
+import { formatProgress } from './format-progress';
+import { pickShownFrame } from './pick-shown-frame';
+
+interface LiveEngagementProps {
+  readonly avatarName: string;
+  readonly onEndRun: () => void;
+  readonly run: CurrentRun;
+}
+
+export function LiveEngagement(props: Readonly<LiveEngagementProps>) {
+  const titles = useContent().data?.titles ?? [];
+  const watched = usePlayStore((state) => state.watched);
+  const swings = usePlayStore((state) => state.swings);
+  const shown = pickShownFrame(props.run, watched);
+
+  const units = shown
+    ? buildFightUnits({
+        fighters: shown.frame.fighters,
+        avatarName: props.avatarName,
+        titles,
+        swings,
+      })
+    : null;
+
+  if (!shown || !units?.avatar) {
+    return <EngagementView fight={null} />;
+  }
+
+  return (
+    <EngagementView
+      fight={{
+        name: 'World Map Encounter',
+        progress: formatProgress(shown),
+        xp: shown.frame.total.xp,
+        elapsed: shown.frame.atMs,
+        avatar: units.avatar,
+        enemies: units.enemies,
+      }}
+      onEndRun={props.onEndRun}
+    />
+  );
+}

@@ -27,6 +27,7 @@ export function useDeviceRead<Answer>(input: DeviceRead<Answer>) {
     refetchOnWindowFocus: false,
     retry: (count, error) => error instanceof NoAnswerError || count < MOST_FAULTS,
     retryDelay: RETRY_MS,
+    throwOnError: true,
     queryFn: async () => {
       const answer = await input.read(device);
 
