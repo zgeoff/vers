@@ -388,7 +388,6 @@ owner decides:
 | Left out                                                                                                 | Why                                                                                     |
 | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Real items, enemies, quests, classes, passives, combat numbers, seasons, leaderboards, guild banks, fees | The owner designs the real game after the toys work                                     |
-| Whether a trade between players asks for a two-factor code                                               | The owner decides with the trading toy. The designer would ask only for large trades    |
 | A phone app                                                                                              | There are two apps. The line between the sides leaves room for one                      |
 | Deleting an account, and signing in through another company                                              | Neither exists today, and sign-in is kept as it is                                      |
 | Hosting the workshop page                                                                                | It runs from the repo, for the owner and agents                                         |

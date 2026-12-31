@@ -135,7 +135,7 @@ const signature = await signText(text, yesKey);
 - The client asks for a yes in one place, outside every feature's folder. It draws the moves
   themselves, and no words from the feature, so a player agrees to what the ledger will do. No
   feature's screen calls `signYes`.
-- A yes asks for no step-up code, because it covers one exact sale.
+- A yes asks for no step-up code, because it covers one exact set of terms.
 
 ### The keys
 
@@ -273,7 +273,10 @@ Move every test of the original four services with its code. Add these:
 ## Decisions
 
 - **Keep the original sign-in except for the changes in this design.**
-- **The three keys exist.** The owner names the app and the secret when each one is created.
+- **The client never asks for a two-factor code when two players trade.** A player who has
+  two-factor on gave a code to sign in.
+- **The three keys exist.** The technical lead creates each one and sets it on its Fly app, with the
+  owner's standing permission.
 
 ## Designer's calls and assumptions
 
@@ -297,8 +300,3 @@ Move every test of the original four services with its code. Add these:
 ## Builder decides
 
 - The names of the pages and routes for the desktop sign-in, and the words on each.
-
-## Open questions
-
-- **For the owner:** whether a trade between two players asks for a two-factor code. The designer
-  would ask only for a large trade. Until the owner decides, no yes asks for one.
