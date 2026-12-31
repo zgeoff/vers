@@ -73,9 +73,11 @@ export async function startWorkshop(options: WorkshopOptions = {}) {
       return own.hash;
     },
     loadRulesFile: async (hash) => {
-      const own = await buildRulesFile();
+      // a publish asks for the released file alone, so a checkout whose rules don't build can still
+      // publish
+      const own = await building;
 
-      const source = hash === own.hash ? own.source : await game.readRulesFile(hash);
+      const source = own?.hash === hash ? own.source : await game.readRulesFile(hash);
 
       const received = new Bun.CryptoHasher('sha256').update(source).digest('hex');
 

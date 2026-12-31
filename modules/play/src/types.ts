@@ -328,7 +328,11 @@ export type RulesFileAnswer =
 export interface RunningGame extends RunningService {
   readonly addVersion: AddVersion;
   readonly content: ContentStore;
-  readonly probeContent: () => boolean;
+
+  // null when a version is live already
+  readonly addFirstVersion: (
+    image: Parameters<AddVersion>[0],
+  ) => Promise<Awaited<ReturnType<AddVersion>> | null>;
 }
 
 export interface RulesVersion {

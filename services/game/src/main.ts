@@ -71,12 +71,9 @@ export function main(boot: Boot, random = secureRandom, content: Content = image
       });
 
       try {
-        // the image's content starts an empty game alone, or each restart would undo a publish
-        const first = game.probeContent() ? null : content;
+        const result = await game.addFirstVersion({ ...image, content });
 
-        const result = await game.addVersion({ ...image, content: first });
-
-        if (result.kind === 'chain-differs') {
+        if (result?.kind === 'chain-differs') {
           throw new Error(`Rules differ on ${result.chain}`);
         }
 

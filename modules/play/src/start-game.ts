@@ -416,7 +416,11 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       await running.stop();
     },
     content: contentStore,
-    probeContent: store.probeContent,
     addVersion,
+    addFirstVersion: (image) => {
+      const first = store.readFirst(image);
+
+      return first ? addVersion(first) : Promise.resolve(null);
+    },
   };
 }

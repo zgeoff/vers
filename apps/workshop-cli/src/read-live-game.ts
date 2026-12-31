@@ -15,5 +15,10 @@ export function readLiveGame(
     throw new Error('Set both WORKSHOP_GAME_URL and WORKSHOP_OPERATOR_KEY, or neither');
   }
 
+  // the message never shows the value, which may be the key in the wrong setting
+  if (!URL.canParse(url)) {
+    throw new Error('WORKSHOP_GAME_URL is not a URL');
+  }
+
   return { url, operatorKey };
 }

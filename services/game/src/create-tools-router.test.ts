@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { CallingService } from '@vers/caller';
 import type { ToolCalls } from '@vers/play';
 import { createServiceRoutes } from '@vers/service-http';
+import { image } from '../tmp/image';
 import { serviceCallers } from './constants';
 import { createToolsRouter } from './create-tools-router';
 
@@ -99,19 +100,28 @@ test('it gives an agent the live version, a content and a rules file', async () 
 
 test("it publishes an agent's content", async () => {
   const ctx = setupTest();
-  const content = { contentVersion: '3', drops: [] };
+  const content = { ...image.content, contentVersion: '3', drops: [] };
 
   const reply = await ctx.send('operator', 'publishContent', { content, checkedAgainst: 6 });
+  const answer: unknown = await reply.json();
 
-  await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'replaced', live: ctx.live } });
-
-  expect(ctx.calls).toStrictEqual([['publishContent', content, 6]]);
+  expect({ answer, calls: ctx.calls }).toStrictEqual({
+    answer: { json: { kind: 'replaced', live: ctx.live } },
+    calls: [['publishContent', content, 6]],
+  });
 });
 
-test('it refuses content with no version of its own', async () => {
+test.each([
+  { title: 'no version of its own', content: { ...image.content, contentVersion: undefined } },
+  { title: 'a part missing', content: { ...image.content, drops: undefined } },
+  { title: 'no row for what a feature pays out', content: { ...image.content, counted: [] } },
+])('it refuses content with $title', async (row) => {
   const ctx = setupTest();
 
-  const reply = await ctx.send('operator', 'publishContent', { content: {}, checkedAgainst: 6 });
+  const reply = await ctx.send('operator', 'publishContent', {
+    content: row.content,
+    checkedAgainst: 6,
+  });
 
   expect([reply.status, ctx.calls]).toStrictEqual([400, []]);
 });
@@ -121,10 +131,12 @@ test("it adds a release's rules file, and keeps the live content", async () => {
   const input = { checkedAgainst: 7, rulesFile: ctx.rulesFile };
 
   const reply = await ctx.send('release', 'addVersion', input);
+  const answer: unknown = await reply.json();
 
-  await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'not-checked' } });
-
-  expect(ctx.calls).toStrictEqual([['addVersion', { ...input, content: null }]]);
+  expect({ answer, calls: ctx.calls }).toStrictEqual({
+    answer: { json: { kind: 'not-checked' } },
+    calls: [['addVersion', { ...input, content: null }]],
+  });
 });
 
 test('it refuses content from a release', async () => {

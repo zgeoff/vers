@@ -306,9 +306,9 @@ process.exitCode = await runContractCLI({ ...cliConfig, client, version, argv, i
 The game service has a command for each of the three calls. In one transaction, `publishContent`
 answers `stale` when the document's `contentVersion` isn't the live one. It answers `replaced` when
 `checkedAgainst` isn't. Otherwise it adds a rules version, and the content's next number, with
-[`addVersion`](./rules-versions.md#the-tables). When the live content already equals the document,
-`publishContent` answers `published` with the live number, because an earlier send may have lost its
-reply.
+[`addVersion`](./rules-versions.md#the-tables). A publish sent again after a lost reply gets `stale`
+with its own number, and adds nothing. The game refuses content that breaks its schema or lacks
+something that a feature pays out.
 
 ## Constraints
 

@@ -208,6 +208,10 @@ The author of a change never picks a number, and never edits a released file.
    play the shared chains with it, then saves the file and the row together. The version is now
    live.
 
+**An empty game** starts from the rules file and the content in its image. So does the first start
+under a new `PLAY_FORMAT`, which keeps the published content. Any other start adds no version, so a
+restart undoes neither a release nor a publish.
+
 **The app number.** `modules/rules` holds `LOWEST_APP_NUMBER`. The author raises it when an older
 app can't use the file, because a function of `Rules` changed or it needs more from its host. A test
 fails when those functions change and the number doesn't. The number never stops an older app from

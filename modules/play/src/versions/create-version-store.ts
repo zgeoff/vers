@@ -89,12 +89,19 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
 
   return {
     playFormat,
-    isSameContent,
     readContent,
     readLive,
 
-    // a new PLAY_FORMAT leaves no live version, and keeps the content that was published
-    probeContent: () => readNewest() !== null,
+    // What the game's image adds at a start. A release adds each later file, so a restart never
+    // takes a live game back to its image. A new PLAY_FORMAT leaves no live version, and the
+    // published content stays.
+    readFirst(image: Parameters<AddVersion>[0]): Parameters<AddVersion>[0] | null {
+      if (readLive()) {
+        return null;
+      }
+
+      return readNewest() ? { ...image, content: null } : image;
+    },
 
     readRow,
     readRulesFile,

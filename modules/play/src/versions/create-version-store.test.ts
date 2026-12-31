@@ -147,6 +147,33 @@ test('it keeps the content for the first rules file of a new play format', () =>
   });
 });
 
+test('it starts an empty game from the whole image', () => {
+  const ctx = setupTest();
+  const image = ctx.buildInput('image', {});
+
+  expect(ctx.store.readFirst(image)).toStrictEqual(image);
+});
+
+test('it adds nothing from an older image once a release is live', () => {
+  const ctx = setupTest();
+
+  ctx.add(ctx.store, 'image', 1000);
+  ctx.add(ctx.store, 'released', 2000);
+
+  expect(ctx.store.readFirst(ctx.buildInput('image', {}))).toBeNull();
+});
+
+test('it takes only the rules file from the image of a new play format', () => {
+  const ctx = setupTest();
+  const image = ctx.buildInput('second', {});
+
+  ctx.add(ctx.store, 'first', 1000);
+
+  const store = createVersionStore(ctx.file, 4);
+
+  expect(store.readFirst(image)).toStrictEqual({ ...image, content: null });
+});
+
 test('it keeps no rules file of an older play format', () => {
   const ctx = setupTest();
 

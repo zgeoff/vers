@@ -63,30 +63,45 @@ export async function checkTools(services: Services) {
 
       const repeated = await operator.content.publishContent(edited, first.number);
 
-      assert.deepEqual(repeated, published);
+      assert.deepEqual(repeated, { kind: 'stale', live: published.version });
     },
   });
 
+  const stale = await release.addVersion(first.number, rulesFile);
+
+  assert.deepEqual(stale, { kind: 'stale', live: first.number + 1 });
+
+  const source = `${rulesFile.source}\n`;
+
+  const hash = new Bun.CryptoHasher('sha256').update(source).digest('hex');
+
+  const released = { ...rulesFile, source, hash };
+
+  const added = await release.addVersion(first.number + 1, released);
+
+  assert.ok(added.kind === 'added');
+
   const live = await operator.content.readLive();
 
-  assert.equal(live.number, first.number + 1);
+  assert.deepEqual(live, {
+    number: first.number + 2,
+    fileHash: hash,
+    contentVersion: added.contentVersion,
+  });
 
   await services.kill('game');
   await services.restart('game');
 
   const restarted = await operator.content.readLive();
 
+  // the image holds the older rules and the older content
   assert.deepEqual(restarted, live);
 
   const old = await operator.content.publishContent({ ...pulled.content, drops: [] }, live.number);
 
   assert.deepEqual(old, { kind: 'stale', live: live.contentVersion });
 
-  const stale = await release.addVersion(first.number, rulesFile);
-
-  assert.deepEqual(stale, { kind: 'stale', live: live.number });
-
-  const unchanged = await release.addVersion(live.number, rulesFile);
+  const unchanged = await release.addVersion(live.number, released);
 
   assert.deepEqual(unchanged, { kind: 'unchanged', number: live.number });
 
@@ -103,7 +118,7 @@ export async function checkTools(services: Services) {
 }
 
 async function startPlayer(services: Services) {
-  const player = services.signer.startSession();
+  const player = services.signer.startSession(`qa-${crypto.randomUUID()}`);
 
   const call = async (name: string, input?: unknown) => {
     const token = await services.signer.createToken(player, pickTokenUse(name));
@@ -118,8 +133,22 @@ async function startPlayer(services: Services) {
   });
 
   await call('createSignInNumber');
-  await call('takeDevice', { deviceID: 'one', signInNumber: 1, histories: [] });
 
+  const readTimeLeft = async () => {
+    const taken = await call('takeDevice', { deviceID: 'one', signInNumber: 1, histories: [] });
+
+    assert.ok(isRecord(taken) && typeof taken['timeLeftMs'] === 'number');
+
+    return taken['timeLeftMs'];
+  };
+
+  const beforeMs = await readTimeLeft();
+
+  await Bun.sleep(100);
+
+  const afterMs = await readTimeLeft();
+
+  assert.ok(afterMs - beforeMs >= 2000, 'A QA account plays 20 times as fast');
   assert.ok(made !== null && typeof made === 'object' && 'avatar' in made);
 
   const avatar = made.avatar;
