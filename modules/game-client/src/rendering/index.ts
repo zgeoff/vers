@@ -2,7 +2,6 @@ export { buildSceneTransitionTypes } from './build-scene-transition-types';
 export { createTunnel } from './create-tunnel';
 export { GameCanvas } from './game-canvas';
 export { getSceneState } from './get-scene-state';
-export { isSceneSwap } from './is-scene-swap';
 export { toFrameloop } from './to-frameloop';
 export { registerGameLoopCallback } from './register-game-loop-callback';
 export { registerSatellite } from './register-satellite';
