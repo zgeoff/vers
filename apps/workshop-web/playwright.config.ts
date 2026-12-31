@@ -7,8 +7,8 @@ import { defineConfig } from '@playwright/test';
 // Each worker process reads this file again, and takes the folder that the first read made.
 process.env['WORKSHOP_TEST_FOLDER'] ??= mkdtempSync(join(tmpdir(), 'vers-workshop-page-'));
 
-// The ports sit below 32768, where Linux hands out no port to a listener on port 0 or to an
-// outgoing connection: the world that the suite starts binds its services on port 0 first.
+// Below 32768: Linux picks no source port there, so a poll of a port that nothing listens on yet
+// can't connect to itself and hold the port that its server then fails to bind.
 const env = {
   WORKSHOP_FOLDER: process.env['WORKSHOP_TEST_FOLDER'],
   WORKSHOP_PORT: '23171',

@@ -55,7 +55,7 @@ same origin for recovery. Record the device model, OS, Safari version, revision 
 a game origin.
 
 1. On the Mac, run `bun run --cwd testing/sqlite-test trial`. Open
-   `http://127.0.0.1:43168/trial.html`. For iPhone, serve only `testing/sqlite-test/dist` at a
+   `http://127.0.0.1:23168/trial.html`. For iPhone, serve only `testing/sqlite-test/dist` at a
    trusted HTTPS origin accessible to the phone. Open `/trial.html` there. Check that the server
    serves `.wasm` as `application/wasm`. Send `Cross-Origin-Opener-Policy: same-origin` and
    `Cross-Origin-Embedder-Policy: require-corp` on all five files.
