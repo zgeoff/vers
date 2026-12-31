@@ -11,7 +11,15 @@ test('it lists each item by its rarity and base, and each counted thing by how m
           baseLines: [],
           class: 'weapon',
           rarity: 'magic',
-          affixes: [{ affix: 'sharp', roll: 500, line: { stat: 'fight/damage', amount: 3000 } }],
+          slots: 2,
+          affixes: [
+            {
+              affix: 'sharp',
+              group: 'damage',
+              roll: 500,
+              line: { stat: 'fight/damage', amount: 3000 },
+            },
+          ],
           madeFrom: [],
         },
       ],
