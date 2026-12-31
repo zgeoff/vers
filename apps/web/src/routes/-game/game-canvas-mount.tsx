@@ -1,6 +1,5 @@
-import { useSceneState } from '@vers/game-client/rendering';
-import { css, cx } from '@vers/styled-system/css';
-import { Suspense, lazy, memo } from 'react';
+import { SceneBackdrop } from '@vers/game-client/scene';
+import { lazy, memo } from 'react';
 
 interface GameCanvasMountProps {
   readonly gameRenderer?: boolean;
@@ -14,32 +13,6 @@ const LazyGameWorld = lazy(async () => {
 
 const MemoizedGameWorld = memo(LazyGameWorld);
 
-const container = css({
-  inset: '0',
-  position: 'fixed',
-  transition: 'opacity',
-  transitionDuration: 'normal',
-  // its own view-transition group so the live canvas keeps rendering through a route transition
-  // instead of freezing into the root snapshot
-  viewTransitionName: 'game-canvas',
-  zIndex: '[-1]',
-});
-
-const ambient = css({ opacity: '[0.4]' });
-const placeholder = css({ display: '[block]', height: '[100%]', width: '[100%]' });
-
 export function GameCanvasMount(props: Readonly<GameCanvasMountProps>) {
-  const isAmbient = useSceneState((state) => state.presentation === 'ambient');
-
-  return (
-    <div className={cx(container, isAmbient && ambient)}>
-      {(props.gameRenderer ?? true) ? (
-        <Suspense fallback={null}>
-          <MemoizedGameWorld />
-        </Suspense>
-      ) : (
-        <canvas className={placeholder} />
-      )}
-    </div>
-  );
+  return <SceneBackdrop world={(props.gameRenderer ?? true) ? <MemoizedGameWorld /> : null} />;
 }

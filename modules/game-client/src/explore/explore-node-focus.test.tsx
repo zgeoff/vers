@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 import { render, renderHook } from '@testing-library/react';
-import { setWorldRegion, useSelectedNode } from '../map';
+import { useSelectedNode } from '../map';
 import type { WorldGraph } from '../map';
+import { setWorldRegion } from '../map/state/set-world-region';
 import { createMockWorldMapNode } from '../map/test-utils';
 import { ExploreNodeFocus } from './explore-node-focus';
 

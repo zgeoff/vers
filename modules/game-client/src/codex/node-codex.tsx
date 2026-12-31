@@ -1,4 +1,12 @@
-export function pickWorldMapNodeCodexMessage(difficulty: number): string {
+interface NodeCodexProps {
+  readonly difficulty: number;
+}
+
+export function NodeCodex(props: NodeCodexProps) {
+  return <p data-testid="world-map-node-codex">{pickMessage(props.difficulty)}</p>;
+}
+
+function pickMessage(difficulty: number): string {
   if (difficulty >= 3) {
     return 'The world here churns with old violence — tread carefully.';
   }

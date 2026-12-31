@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, CheckboxField, Spinner, Text } from '@vers/design-system';
+import { Button, Spinner, Text } from '@vers/design-system';
+import { AutoRetryField } from '@vers/game-client/explore';
 import { useSelectedNode } from '@vers/game-client/map';
 import type { LiveRun, StartStatus } from '@vers/idle-client';
 import {
@@ -290,32 +291,27 @@ export function ExploreCurrentPanel(props: Readonly<ExploreCurrentPanelProps>) {
 
   return (
     <>
-      <CheckboxField
-        checkboxProps={{
-          checked: isAutoRetryChecked,
-          id: 'auto-retry-on-failure',
-          onClick: () => {
-            if (idleWorkerHandle.client === undefined || avatarID === undefined) {
-              return;
-            }
+      <AutoRetryField
+        isChecked={isAutoRetryChecked}
+        onToggle={() => {
+          if (idleWorkerHandle.client === undefined || avatarID === undefined) {
+            return;
+          }
 
-            const nextFailureAction = isAutoRetryChecked
-              ? ActivityFailureAction.Abort
-              : ActivityFailureAction.Retry;
+          const nextFailureAction = isAutoRetryChecked
+            ? ActivityFailureAction.Abort
+            : ActivityFailureAction.Retry;
 
-            ignoreRejection(
-              sendIdleSetFailureAction(
-                idleWorkerHandle.client,
-                avatarID,
-                nextFailureAction,
-                idleWorkerHandle.writerAbortSignal,
-              ),
-              'the checkbox shows the setting the worker holds, so a lost change is visible',
-            );
-          },
+          ignoreRejection(
+            sendIdleSetFailureAction(
+              idleWorkerHandle.client,
+              avatarID,
+              nextFailureAction,
+              idleWorkerHandle.writerAbortSignal,
+            ),
+            'the checkbox shows the setting the worker holds, so a lost change is visible',
+          );
         }}
-        errors={[]}
-        labelProps={{ children: 'Auto-retry on failure', htmlFor: 'auto-retry-on-failure' }}
       />
       <ApproachingCapWarning />
       <ActivityRewardsPanel activityID={idleWorkerHandle.activity?.id} orpc={props.orpc} />

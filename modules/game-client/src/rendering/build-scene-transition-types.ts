@@ -1,5 +1,5 @@
-import { isSceneSwap } from '@vers/game-client/rendering';
-import type { SceneState } from '@vers/game-client/rendering';
+import { isSceneSwap } from './is-scene-swap';
+import type { SceneState } from './types';
 
 export function buildSceneTransitionTypes(previous: SceneState, next: SceneState): Array<string> {
   const types: Array<string> = [];
