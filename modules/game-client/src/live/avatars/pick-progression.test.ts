@@ -25,8 +25,14 @@ test('it counts a fight that waits for its pay once', () => {
   expect(pickProgression(avatar)).toStrictEqual({ level: 1, xp: 45 });
 });
 
-test('it says nothing before this device can read the avatar', () => {
+test('it starts a new avatar at no XP', () => {
   const avatar = buildMockAvatar({ play: { core: null } });
+
+  expect(pickProgression(avatar)).toStrictEqual({ level: 1, xp: 0 });
+});
+
+test('it says nothing before this device has the rules that read the avatar', () => {
+  const avatar = buildMockAvatar({ build: null });
 
   expect(pickProgression(avatar)).toBeNull();
 });

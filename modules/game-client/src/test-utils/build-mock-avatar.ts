@@ -4,6 +4,7 @@ interface AvatarOverrides {
   readonly identity?: Partial<ShownAvatar['identity']>;
   readonly play?: Partial<ShownAvatar['play']>;
   readonly summary?: Partial<ShownAvatar['summary']>;
+  readonly build?: ShownAvatar['build'];
 }
 
 // an avatar that stands still on this device
@@ -30,6 +31,6 @@ export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
     },
     summary: { absence: null, generation: 0, closes: [], ...overrides.summary },
     sent: { lastStoredID: null, planNumber: 0, newsAtMs: 0, endedBy: null },
-    build: { level: 1, lines: [], skills: [] },
+    build: overrides.build === undefined ? { level: 1, lines: [], skills: [] } : overrides.build,
   };
 }
