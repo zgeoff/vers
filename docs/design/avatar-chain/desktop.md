@@ -75,6 +75,9 @@ browser.
 ### Builds
 
 - CI makes an unsigned build for Windows, macOS and Linux on each release.
+- CI compiles the Bun program with
+  [`bun build --compile`](https://bun.com/docs/bundler/executables), and passes each worker's file
+  as an entry point. Never compile it ahead of time with `bun compile`.
 - Each system draws with its own web view: Chromium on Windows, WebKit on macOS, and WebKitGTK on
   Linux. None of them runs the game or keeps a save, so the desktop app proves nothing about
   Safari's storage or its workers.
@@ -97,9 +100,14 @@ browser.
 - **The fights run in the Bun program,** on the other side of the line from the screens. It is the
   same runtime as the replay service's.
 - **The app has every feature that the browser has.**
+- **A download of about 109 MB is fine.**
 
 ## Designer's calls and assumptions
 
+- **Keep Bun's just-in-time compiler in the program.** Fights run on
+  [rules files that the program loads as it runs](./rules-versions.md#how-each-side-gets-the-functions).
+  A program from `bun compile` can only [interpret](https://bun.com/docs/compiler/compatibility)
+  code that it gets as it runs.
 - **Use the Bun program for storage.** Tauri's store plugin saves after a delay, and its SQL plugin
   can't answer at once.
 - In a trial, a compiled Bun program with SQLite in a worker handled 300 saves over lines of JSON
@@ -112,12 +120,15 @@ browser.
 
 ## Accepted risks
 
-- **The download is large.** The test program alone was 109 MB.
 - **An unsigned build makes each system warn before it opens.** Only the owner installs it.
 
 ## Builder decides
 
 - Where the save's folder is on each system, and how an update is fetched.
+- Whether to build with [`--trim`](https://bun.com/docs/compiler/size), which leaves out Bun's own
+  command line, about 47 MB on Linux. Bun calls it experimental, so keep it only when the app's
+  tests pass on the trimmed program on every system. Include an update that finishes an open fight
+  on its saved rules, then starts the next one on the newest.
 
 ## Out of scope
 
