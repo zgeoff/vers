@@ -1,6 +1,6 @@
+import { expect } from 'bun:test';
 import type { Browser, Page } from '@playwright/test';
 import { waitFor } from '@zgeoff/testing';
-import invariant from 'tiny-invariant';
 import type { DeviceHome, PageDevice, SaveCalls, TestPage } from '../types';
 
 interface BrowserHomeParts {
@@ -61,10 +61,10 @@ export async function openBrowserHome(parts: BrowserHomeParts): Promise<DeviceHo
         const held = await save.evaluate(async () => {
           const state = await navigator.locks.query();
 
-          return (state.held ?? []).map((lock) => lock.name ?? '');
+          return state.held?.map((lock) => lock.name);
         });
 
-        invariant(held.length === 0, `Still held: ${held.join(', ')}`);
+        expect(held).toStrictEqual([]);
       },
       { label: 'the device to die' },
     );
