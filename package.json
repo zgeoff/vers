@@ -303,7 +303,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "decode-uri-component": "0.5.1",
-    "glob": "15.0.10",
+    "glob": "15.0.14",
     "mariadb": "3.5.5",
     "mysql2": "3.26.1",
     "qs": "6.17.1",
