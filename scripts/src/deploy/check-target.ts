@@ -16,12 +16,6 @@ export function checkTarget(
   }
 
   const started = state.machines.filter((machine) => machine.state === 'started').length;
-  const minStarted = target.minStartedMachines ?? 0;
-
-  if (started < minStarted) {
-    findings.push(`${started} machines started, expected at least ${minStarted}`);
-  }
-
   const rolloutAhead = isRolloutAhead(state, relations);
 
   findings.push(

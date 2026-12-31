@@ -6,7 +6,7 @@ import type { TestDBHandle } from '../test-db-handle';
 export async function createDatabaseTestDB(): Promise<TestDBHandle> {
   const databaseURL = await cloneDatabaseFromTemplate();
 
-  const db = createDB({ databaseURL, resumeDetection: false });
+  const db = createDB({ databaseURL });
 
   return {
     db,

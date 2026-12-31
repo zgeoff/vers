@@ -276,7 +276,7 @@ test('it rethrows a body read failure for a caller that is still connected', asy
   await expect(promise).rejects.toBeInstanceOf(TypeError);
 });
 
-test('it resends a hung GET-declared procedure at escalating bounds and forwards the answer that lands', async () => {
+test('it resends a hung GET-declared procedure and forwards the answer that lands', async () => {
   const clock = new SimulatedClock();
 
   let callCount = 0;
@@ -284,7 +284,7 @@ test('it resends a hung GET-declared procedure at escalating bounds and forwards
   const resolver = mock<HttpResponseResolver>(async () => {
     callCount += 1;
 
-    if (callCount < 3) {
+    if (callCount === 1) {
       await delay('infinite');
     }
 
@@ -304,22 +304,16 @@ test('it resends a hung GET-declared procedure at escalating bounds and forwards
       expect(resolver).toHaveBeenCalledTimes(1);
     });
 
-    clock.increment(2000);
-
-    await waitFor(() => {
-      expect(resolver).toHaveBeenCalledTimes(2);
-    });
-
-    clock.increment(6000);
+    clock.increment(10_000);
 
     return pending;
   });
 
   expect(outcome.value.status).toBe(200);
-  expect(resolver).toHaveBeenCalledTimes(3);
+  expect(resolver).toHaveBeenCalledTimes(2);
 });
 
-test('it answers a hung mutation with a 503 after one attempt spanning the whole budget', async () => {
+test('it answers a hung mutation with a 503 after one attempt', async () => {
   const clock = new SimulatedClock();
 
   const resolver = mock<HttpResponseResolver>(async () => {
@@ -341,7 +335,7 @@ test('it answers a hung mutation with a 503 after one attempt spanning the whole
       expect(resolver).toHaveBeenCalledOnce();
     });
 
-    clock.increment(24_000);
+    clock.increment(20_000);
 
     return pending;
   });

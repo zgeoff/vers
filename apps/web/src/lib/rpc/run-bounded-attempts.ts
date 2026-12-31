@@ -17,12 +17,11 @@ export type BoundedAttemptsOutcome =
   | { readonly cause: unknown; readonly kind: 'failed'; readonly reason: ServiceCallFailureReason }
   | { readonly kind: 'delivered'; readonly response: Response };
 
-// the last bound holds the window open for a Fly machine that falls back to a cold start, which has
-// answered its first request as late as 21s after that request arrived
-const RETRYABLE_ATTEMPT_TIMEOUTS_MS: ReadonlyArray<number> = [2000, 6000, 16_000];
+// a service waits up to 10s to connect to a Neon compute that is resuming, which usually takes 1-5s
+const RETRYABLE_ATTEMPT_TIMEOUTS_MS: ReadonlyArray<number> = [10_000, 10_000];
 
 // a call that cannot be resent waits out the same wall-clock budget in one attempt
-const SINGLE_ATTEMPT_TIMEOUTS_MS: ReadonlyArray<number> = [24_000];
+const SINGLE_ATTEMPT_TIMEOUTS_MS: ReadonlyArray<number> = [20_000];
 const globalClock: AttemptClock = { clearTimeout, setTimeout };
 
 export async function runBoundedAttempts(

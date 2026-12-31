@@ -36,7 +36,7 @@ interface WorkerDB {
 async function createWorkerDB(): Promise<WorkerDB> {
   const databaseURL = await cloneDatabaseFromTemplate();
 
-  const db = createDB({ databaseURL, resumeDetection: false });
+  const db = createDB({ databaseURL });
 
   registerWorkerClone(async () => {
     workerDB = undefined;

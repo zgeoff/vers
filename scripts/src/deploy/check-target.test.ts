@@ -15,26 +15,6 @@ test('it flags an app with no machines', () => {
   expect(checkTarget(target, state, null, {})).toStrictEqual(['no machines exist']);
 });
 
-test('it passes a current app with a suspended machine', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'suspended' }],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toBeEmpty();
-});
-
 test('it flags an always-on app whose machine is stopped', () => {
   const target: DeployTarget = {
     alwaysOn: true,
@@ -108,29 +88,6 @@ test('it passes an always-on app while a newer rollout runs its green machine', 
   expect(checkTarget(target, state, null, { shaHEAD: 'same', shaNEW: 'descendant' })).toBeEmpty();
 });
 
-test('it flags an app below its minimum of started machines', () => {
-  const target: DeployTarget = {
-    app: 'vers-service-accounts',
-    configDir: 'services/accounts',
-    exposure: 'flycast',
-    minStartedMachines: 1,
-    trigger: { kind: 'turbo-affected', pkg: '@vers/accounts' },
-  };
-
-  const state = {
-    deployedSHA: 'abc123',
-    machines: [{ gitSHA: 'abc123', id: 'm1', image: 'registry.fly.io/x:tag1', state: 'suspended' }],
-    scheduledMachines: [],
-    serviceImage: 'registry.fly.io/x:tag1',
-  };
-
-  const changes = { affectedPkgs: [], changedPaths: [] };
-
-  expect(checkTarget(target, state, changes, {})).toStrictEqual([
-    '0 machines started, expected at least 1',
-  ]);
-});
-
 test('it flags a started machine with a non-passing health check', () => {
   const target: DeployTarget = {
     app: 'vers-service-accounts',
@@ -189,7 +146,7 @@ test('it passes a started machine whose health checks pass', () => {
   expect(checkTarget(target, state, changes, {})).toBeEmpty();
 });
 
-test('it ignores the checks of a machine parked in its idle state', () => {
+test('it ignores the checks of a stopped machine', () => {
   const target: DeployTarget = {
     app: 'vers-service-accounts',
     configDir: 'services/accounts',
@@ -205,7 +162,7 @@ test('it ignores the checks of a machine parked in its idle state', () => {
         gitSHA: 'abc123',
         id: 'm1',
         image: 'registry.fly.io/x:tag1',
-        state: 'suspended',
+        state: 'stopped',
       },
     ],
     scheduledMachines: [],

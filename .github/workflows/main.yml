@@ -798,8 +798,8 @@ jobs:
           persist-credentials: false
 
       # every app this run deployed, which the manifest job listed, must be online and current. An
-      # app this run never touched is out of scope: Fly can refuse to wake it for a reason that is
-      # not this run's. A run that deployed nothing passes.
+      # app this run never touched is out of scope: it can be down for a reason that is not this
+      # run's. A run that deployed nothing passes.
       - name: Verify deployed apps
         uses: ./.github/actions/fly-deploy
         env:

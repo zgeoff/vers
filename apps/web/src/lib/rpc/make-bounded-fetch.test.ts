@@ -6,7 +6,7 @@ import { SimulatedClock } from 'xstate';
 import { network } from '../../mocks/network';
 import { makeBoundedFetch } from './make-bounded-fetch';
 
-test('it aborts a hung mutation at the single-attempt bound and reports SERVICE_UNAVAILABLE', async () => {
+test('it aborts a hung mutation at its bound and reports SERVICE_UNAVAILABLE', async () => {
   const clock = new SimulatedClock();
 
   const resolver = mock<HttpResponseResolver>(async () => {
@@ -30,7 +30,7 @@ test('it aborts a hung mutation at the single-attempt bound and reports SERVICE_
     expect(resolver).toHaveBeenCalledOnce();
   });
 
-  clock.increment(24_000);
+  clock.increment(20_000);
 
   await expect(pending).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
 
@@ -69,7 +69,7 @@ test('it resends a retryable call with its body intact after the first attempt i
     expect(resolver).toHaveBeenCalledOnce();
   });
 
-  clock.increment(2000);
+  clock.increment(10_000);
 
   const response = await pending;
 

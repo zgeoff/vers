@@ -19,15 +19,11 @@ import postgres from 'postgres';
 import invariant from 'tiny-invariant';
 import { recordPoolReset } from './record-pool-reset';
 import type { DB } from './schema.generated';
-import { startResumeDetector } from './start-resume-detector';
-import type { ResumeDetector, StartResumeDetectorConfig } from './start-resume-detector';
-import type { PoolResetReason } from './types';
 
 export interface CreateDBConfig {
   readonly databaseURL: string;
   readonly idleInTransactionSessionTimeoutMs?: number;
   readonly queryDeadlineMs?: number;
-  readonly resumeDetection?: Omit<StartResumeDetectorConfig, 'onResume'> | false;
   readonly searchPath?: string;
 }
 
@@ -140,7 +136,6 @@ function createResettableDriver(config: CreateDBConfig): Driver {
 
   const queryDeadlineMs = config.queryDeadlineMs ?? DEFAULT_QUERY_DEADLINE_MS;
   let current = createPoolGeneration(config);
-  let detector: ResumeDetector | null = null;
 
   const resolveLease = (connection: DatabaseConnection): ConnectionLease => {
     const lease = leases.get(connection);
@@ -153,24 +148,21 @@ function createResettableDriver(config: CreateDBConfig): Driver {
   const resolveDriver = (connection: DatabaseConnection): Driver =>
     resolveLease(connection).generation.driver;
 
-  const resetPool = async (reason: PoolResetReason): Promise<void> => {
+  const resetPool = async (): Promise<void> => {
     const previous = current;
 
     current = createPoolGeneration(config);
     previous.ended = true;
 
-    recordPoolReset(reason);
+    recordPoolReset();
 
     // a zero timeout destroys the sockets and rejects every query still pending on them; the
-    // graceful end would wait on a peer that closed during the pause or stopped answering
+    // graceful end would wait on a peer that stopped answering
     await previous.sql.end({ timeout: 0 });
   };
 
   return {
     acquireConnection: async (options) => {
-      // the first request after a resume lands before the detector's next tick, so the gap check
-      // runs here too and the reset swaps the generation before a connection is handed out
-      detector?.check();
       const generation = current;
 
       await generation.ready;
@@ -178,11 +170,11 @@ function createResettableDriver(config: CreateDBConfig): Driver {
       const inner = await generation.driver.acquireConnection(options);
 
       const connection = buildBoundedConnection(inner, queryDeadlineMs, () => {
-        // a generation already replaced by a resume or an earlier stall has had its sockets
-        // destroyed, which rejected this query too
+        // a generation already replaced by an earlier stall has had its sockets destroyed, which
+        // rejected this query too
         if (generation === current) {
           ignoreRejection(
-            resetPool('query_stall'),
+            resetPool(),
             'the new pool serves every query, so a failure to close the old one loses nothing',
           );
         }
@@ -196,8 +188,6 @@ function createResettableDriver(config: CreateDBConfig): Driver {
       resolveDriver(connection).beginTransaction(connection, settings),
     commitTransaction: (connection) => resolveDriver(connection).commitTransaction(connection),
     destroy: async () => {
-      detector?.stop();
-
       await current.ready;
 
       // postgres.js 3.4.9 never settles a graceful end once two connection attempts have failed,
@@ -206,20 +196,6 @@ function createResettableDriver(config: CreateDBConfig): Driver {
     },
     init: async () => {
       await current.ready;
-
-      if (config.resumeDetection === false) {
-        return;
-      }
-
-      detector = startResumeDetector({
-        ...config.resumeDetection,
-        onResume: () => {
-          ignoreRejection(
-            resetPool('resume'),
-            'the new pool serves every query, so a failure to close the old one loses nothing',
-          );
-        },
-      });
     },
     releaseConnection: async (connection, options) => {
       const lease = resolveLease(connection);

@@ -338,7 +338,6 @@
     },
     {
       "files": [
-        "libs/data/db/src/start-resume-detector.ts",
         "libs/game/game-utils/src/create-seed.ts",
         "libs/game/idle-client/src/worker/create-debug-recorder.ts",
         "libs/game/idle-client/src/worker/create-worker-demux.ts",
