@@ -1,9 +1,9 @@
 # device-takeover
 
-A player plays on one device at a time. A login on a second device while the first one plays asks
-"You are logged in elsewhere", and Confirm ends the first device's session. The second device picks
-up the run. The next time the first device calls the server, the server refuses it, and the first
-device shows the "Playing on another device" dialog or goes to `/login`.
+A player plays on one device at a time. A login on a second device while the first one is signed in
+says "You are logged in elsewhere", and Confirm ends the first device's session. The second device
+picks up the run. The next time the first device calls the server, the server refuses it, and the
+first device shows the "Playing on another device" dialog or goes to `/login`.
 
 ## Sub-features
 

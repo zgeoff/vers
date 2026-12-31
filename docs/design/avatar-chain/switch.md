@@ -11,10 +11,10 @@ accounts from Postgres into a new [`accounts.db`](./accounts.md#one-service). Th
 the volume starts that machine once the old one has stopped, so nothing writes to the old tables
 during the copy. Sign-in is down from that stop until the new machine is healthy.
 
-1. Copy every row of `users`, unchanged but for `seed`, which nothing reads, and a reset link, which
-   ends with the copy. Copy each active two-factor secret with its last used code and time, so that
-   code can't be used twice.
-2. Check that both counts match on the two sides, and log them.
+1. Copy every row of `users`. Leave out `seed`, because nothing reads it. Leave out reset links,
+   because they end with the copy. Copy each active two-factor secret with its last used code and
+   time, so that code can't be used twice.
+2. Check that both counts match on the two sides.
 3. Start the service on the new file. Sign in to an account that has two-factor on.
 4. Remove the old database's address from the service's secrets, so that a machine that later loses
    its disk can't copy the old accounts again. Then delete the command.

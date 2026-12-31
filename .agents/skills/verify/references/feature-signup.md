@@ -56,8 +56,9 @@ bun verify browser click --role button --name "Create Avatar"
 bun verify browser snapshot --until-url /explore
 ```
 
-To show the account and its avatar exist beyond the page, read their rows before and after. Accounts
-live in the accounts service's own file, which `query-accounts` reads, and avatars in Postgres:
+To show the account and its avatar exist beyond the page, read their rows before and after. Read the
+account with `query-accounts`, because accounts live in the accounts service's own file. Read the
+avatar from Postgres with `db query`:
 
 ```wringer
 bun verify action query-accounts --query "select id, username from accounts_users where email = 'wv-heron@qa.versidle.com'"

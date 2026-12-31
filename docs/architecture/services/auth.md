@@ -4,8 +4,8 @@ The web edge and the domain services split authentication and step-up authorizat
 edge runs the credential and code flows, holds the session cookie, and signs the service-to-service
 token for its own outbound calls. Durable state lives in the accounts service: sessions, step-up
 transactions and grants, password credentials, reset tokens and TOTP verifications. It holds them in
-one SQLite file, `accounts.db`, and makes each change in one transaction that nothing else runs
-beside. The accounts service also sends the emails that carry a code or a reset link. A queued email
+one SQLite file, `accounts.db`, makes each change in one transaction, and runs one transaction at a
+time. The accounts service also sends the emails that carry a code or a reset link. A queued email
 is a row in the same file, so a restart loses none. Services never authenticate with cookies. The
 edge validates the session and passes each service a short-lived token naming the acting user when
 the call has one. A service trusts the token's claims and nothing else
@@ -157,10 +157,10 @@ service does not accept with a plain 403 ([service contracts](./service-contract
 The `qa:seed` script asks the edge's `/api/qa` route for a QA account: a test account whose email
 address ends in `@qa.versidle.com`, with an avatar at a chosen level and, on request, finished game
 runs ([manual QA](../../runbooks/qa.md#run-a-pass)). The script sends a bearer token in place of a
-session cookie. It makes two calls. The accounts service creates the user, and the activity service
-then writes the avatar, simulates the runs, and gets the avatar's roll key and scope secret from the
-keys service. The script removes the user again when the activity service refuses the avatar. The
-`qa:reset` script finds and removes the user through the same route.
+session cookie. On its first call, the accounts service creates the user. On its second, the
+activity service writes the avatar, simulates the runs, and gets the avatar's roll key and scope
+secret from the keys service. The `qa:reset` script finds and removes the user through the same
+route.
 
 The edge checks each request to `/api/qa` in this order:
 
@@ -179,7 +179,7 @@ with no subject and the scope claim `qa:seed`, so the QA token never leaves the 
 refuses an email address outside `qa.versidle.com`, so the QA token reaches no player's account.
 These checks keep a browser out of the QA procedures:
 
-- The browser proxy answers a browser call to one with 404
+- The browser proxy answers a browser call to a QA procedure with 404
   ([service contracts](./service-contracts.md#the-client-side)).
 - Both services answer `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy never
   mints that scope.
