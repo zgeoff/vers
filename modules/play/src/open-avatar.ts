@@ -1,8 +1,8 @@
-import type { Clock } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
 import type { Tx } from '@vers/sqlite';
 import { createID, readAvatar } from './create-avatar';
 import { measureTimeLeft } from './delivery/measure-time-left';
+import { createHistory } from './sign-in/create-history';
 import { play } from './storage/play';
 import type { GameParts, News, Plan, Player, PlayerCalls, RulesVersion } from './types';
 
@@ -41,56 +41,6 @@ export function createSignInNumber(tx: Tx, player: Player, observed: number, now
   );
 
   return { signInNumber };
-}
-
-export function takeDevice(
-  tx: Tx,
-  player: Player,
-  input: Parameters<PlayerCalls['takeDevice']>[1],
-  ports: Clock & Pick<GameParts, 'dayLimitMs' | 'random'> & { readonly observed: number },
-): Awaited<ReturnType<PlayerCalls['takeDevice']>> {
-  const writer = readWriter(tx, player);
-  const deviceID = input.deviceID;
-  const signInNumber = input.signInNumber;
-  const histories = input.histories;
-
-  if (
-    !writer ||
-    !deviceID ||
-    !Number.isSafeInteger(signInNumber) ||
-    signInNumber < 1 ||
-    signInNumber > writer.issued_number ||
-    histories.length > 0
-  ) {
-    throw new TypeError('Expected first sign-in');
-  }
-
-  const repeat = writer.device_id === deviceID && writer.sign_in_number === signInNumber;
-
-  if (!repeat) {
-    if (writer.sign_in_number !== ports.observed) {
-      throw new Error('UNAUTHORIZED');
-    }
-
-    if (writer.device_id !== null || signInNumber <= writer.sign_in_number) {
-      return { kind: 'later-sign-in-won' };
-    }
-
-    replaceHistories(tx, player, ports);
-
-    tx.all(
-      play
-        .updateTable('play_writers')
-        .set({ device_id: deviceID, sign_in_number: signInNumber })
-        .where('account_id', '=', player.accountID),
-    );
-  }
-
-  return {
-    kind: 'taken',
-    timeLeftMs: measureTimeLeft(writer, ports.dayLimitMs, ports.now()),
-    restoredToMs: writer.restored_to_ms,
-  };
 }
 
 export function readNews(
@@ -186,7 +136,7 @@ export function openAvatar(
   }
 
   const now = ports.now();
-  const historyID = avatar.history_id ?? createHistory(tx, avatarID, now, ports.random);
+  const historyID = avatar.history_id ?? createHistory(tx, avatarID, createID(ports.random), now);
 
   const tip =
     avatar.tip_entry_id === null
@@ -223,7 +173,6 @@ export function openAvatar(
         play
           .selectFrom('play_steps')
           .selectAll()
-          .where('history_id', '=', historyID)
           .where('open_entry_id', '=', entryID)
           .orderBy('position'),
       )
@@ -263,69 +212,34 @@ export function openAvatar(
   };
 }
 
-function replaceHistories(tx: Tx, player: Player, ports: Clock & Pick<GameParts, 'random'>) {
-  const played = tx.all(
-    play
-      .selectFrom('play_avatars')
-      .select(['id', 'history_id', 'open_entry_id'])
-      .where('account_id', '=', player.accountID)
-      .where('deleted_at_ms', 'is', null)
-      .where('history_id', 'is not', null),
-  );
-
-  if (played.some((avatar) => avatar.open_entry_id !== null)) {
-    throw new Error('Expected an idle copy');
-  }
-
-  const now = ports.now();
-
-  for (const avatar of played) {
-    tx.all(
-      play
-        .updateTable('play_histories')
-        .set({ end_reason: 'taken-over', ended_at_ms: now })
-        .where('id', '=', avatar.history_id),
-    );
-
-    createHistory(tx, avatar.id, now, ports.random);
-  }
-}
-
-function createHistory(tx: Tx, avatarID: string, now: number, random: GameParts['random']) {
-  const id = createID(random);
-
-  tx.all(
-    play.insertInto('play_histories').values({
-      id,
-      avatar_id: avatarID,
-      started_at_ms: now,
-      end_reason: null,
-      ended_at_ms: null,
-    }),
-  );
-
-  tx.all(play.updateTable('play_avatars').set({ history_id: id }).where('id', '=', avatarID));
-
-  return id;
-}
-
 function readHistoryAfterID(tx: Tx, avatarID: string, historyID: string) {
-  const entries = play
-    .selectFrom('play_entries')
-    .select(['id', 'history_id'])
-    .where('avatar_id', '=', avatarID)
-    .where('void_at_ms', 'is', null)
-    .limit(1);
+  const [entry] = tx.all(
+    play
+      .selectFrom('play_entries')
+      .select('id')
+      .where('avatar_id', '=', avatarID)
+      .where('history_id', '!=', historyID)
+      .where('void_at_ms', 'is', null)
+      .orderBy('position', 'desc')
+      .limit(1),
+  );
 
-  const [first] = tx.all(entries.orderBy('position'));
-
-  if (!first || first.history_id === historyID) {
+  if (!entry) {
     return null;
   }
 
-  const [last] = tx.all(entries.where('history_id', '!=', historyID).orderBy('position', 'desc'));
+  // a history may begin in the middle of a fight, after its last stored step
+  const [step] = tx.all(
+    play
+      .selectFrom('play_steps')
+      .select('id')
+      .where('open_entry_id', '=', entry.id)
+      .where('history_id', '!=', historyID)
+      .orderBy('position', 'desc')
+      .limit(1),
+  );
 
-  return last?.id ?? null;
+  return step?.id ?? entry.id;
 }
 
 export function isJson(value: unknown): value is Json {

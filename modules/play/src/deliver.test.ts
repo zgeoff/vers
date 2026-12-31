@@ -8,8 +8,9 @@ import { openBunEngine } from '@vers/sqlite-bun';
 import { createAvatar, listAvatars } from './create-avatar';
 import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
-import { createSignInNumber, openAvatar, takeDevice } from './open-avatar';
+import { createSignInNumber, openAvatar } from './open-avatar';
 import { readGoods, readRewards } from './read-rewards';
+import { takeDevice } from './sign-in/take-device';
 import { play } from './storage/play';
 import { gameShape } from './tables';
 

@@ -87,7 +87,6 @@ export function readPendingEntry(
             play
               .selectFrom('play_steps')
               .selectAll()
-              .where('history_id', '=', entry.historyID)
               .where('open_entry_id', '=', entry.previousID)
               .orderBy('position'),
           )

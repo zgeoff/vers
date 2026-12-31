@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildEntry } from '@vers/chain';
+import { buildEntry, buildStep } from '@vers/chain';
 import { openFile } from '@vers/sqlite';
 import type { Tx } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
-import { createAvatar } from './create-avatar';
-import { deliver } from './deliver';
-import { createSignInNumber, openAvatar, readWriter, takeDevice } from './open-avatar';
-import { play } from './storage/play';
-import { gameShape } from './tables';
+import { createAvatar } from '../create-avatar';
+import { deliver } from '../deliver';
+import { createSignInNumber, openAvatar, readWriter } from '../open-avatar';
+import { play } from '../storage/play';
+import { gameShape } from '../tables';
+import type { DeliverInput } from '../types';
+import { takeDevice } from './take-device';
 
 function setupTest() {
   const folder = mkdtempSync(join(tmpdir(), 'vers-takeover-'));
@@ -27,9 +29,13 @@ function setupTest() {
     now: () => 42,
     random: (size: number) => crypto.getRandomValues(new Uint8Array(size)),
     readNews: () => ({ versions: [], marks: [], askAgainMs: null }),
-    readVersion: () => {
-      throw new Error('Unexpected open stage');
-    },
+    readVersion: (number: number) => ({
+      number,
+      fileHash: 'file',
+      contentVersion: 'map',
+      lowestAppNumber: 1,
+      goodForMs: 1,
+    }),
     admit: () => null,
   };
 
@@ -55,20 +61,25 @@ function setupTest() {
     }
   };
 
-  const signIn = (tx: Tx, deviceID: string) => {
+  type Histories = Parameters<typeof takeDevice>[2]['histories'];
+
+  const signIn = (tx: Tx, deviceID: string, saved: Histories = []) => {
     const observed = readWriter(tx, player)?.sign_in_number ?? 0;
     const ticket = createSignInNumber(tx, player, observed, 42);
 
-    return { ticket, answer: take(tx, deviceID, ticket.signInNumber) };
+    return { ticket, answer: take(tx, deviceID, ticket.signInNumber, saved) };
   };
 
-  const take = (tx: Tx, deviceID: string, signInNumber: number) =>
+  const take = (tx: Tx, deviceID: string, signInNumber: number, saved: Histories = []) =>
     takeDevice(
       tx,
       player,
-      { deviceID, signInNumber, histories: [] },
+      { deviceID, signInNumber, histories: saved },
       { ...ports, observed: readWriter(tx, player)?.sign_in_number ?? 0 },
     );
+
+  const send = (tx: Tx, input: Omit<DeliverInput, 'plan'>) =>
+    deliver(tx, player, { ...input, plan: null }, ports);
 
   const open = (tx: Tx, deviceID: string, avatarID: string) => {
     const opened = openAvatar(tx, player, { avatarID, deviceID, unsentIDs: [] }, ports);
@@ -157,9 +168,11 @@ function setupTest() {
   const listEntries = (tx: Tx) => tx.all(entries);
 
   return {
+    ports,
     withGame,
     signIn,
     take,
+    send,
     open,
     create,
     playFight,
@@ -277,29 +290,284 @@ test('it changes histories once when the same sign-in repeats after a restart', 
   });
 });
 
-test('it refuses a second device while the first one is attached', () => {
+test('it hands an open fight with its steps to a second device, and ends the first one', () => {
   const ctx = setupTest();
 
-  const source = ctx.withGame('source.db', (tx) => {
-    const id = ctx.create(tx, 'Ada');
+  const result = ctx.withGame('game.db', (tx) => {
+    const avatarID = ctx.create(tx, 'Ada');
 
     ctx.signIn(tx, 'laptop');
-    ctx.playFight(tx, 'laptop', id, true);
 
-    return { id, histories: ctx.listHistories(tx), opened: ctx.open(tx, 'laptop', id) };
+    const started = ctx.playFight(tx, 'laptop', avatarID, false);
+    const openEntryID = started.lastID;
+
+    const first = buildStep({
+      openEntryID,
+      previousID: openEntryID,
+      atMs: 1,
+      result: 'a'.repeat(64),
+    });
+
+    const second = buildStep({
+      openEntryID,
+      previousID: first.id,
+      atMs: 2,
+      result: 'b'.repeat(64),
+    });
+
+    const laptop = { avatarID, deviceID: 'laptop', historyID: started.historyID };
+
+    ctx.send(tx, { ...laptop, afterID: openEntryID, links: [{ kind: 'step', step: first }] });
+
+    const answer = ctx.signIn(tx, 'phone').answer;
+    const opened = ctx.open(tx, 'phone', avatarID);
+
+    const late = ctx.send(tx, {
+      ...laptop,
+      afterID: first.id,
+      links: [{ kind: 'step', step: second }],
+    });
+
+    const close = buildEntry({
+      avatarID,
+      historyID: opened.historyID,
+      previousID: openEntryID,
+      role: 'closes',
+      kind: 'close-stage',
+      body: null,
+      version: 1,
+      playedMs: 0,
+      deviceAtMs: 1,
+      facts: [],
+      stated: { core: 42, puts: [], pay: null },
+    });
+
+    const landed = ctx.send(tx, {
+      avatarID,
+      deviceID: 'phone',
+      historyID: opened.historyID,
+      afterID: first.id,
+      links: [
+        { kind: 'step', step: second },
+        { kind: 'entry', entry: close },
+      ],
+    });
+
+    return {
+      started,
+      openEntryID,
+      first,
+      answer,
+      opened,
+      late,
+      landed,
+      closeID: close.id,
+      laptopView: openAvatar(
+        tx,
+        { accountID: 'ada', sessionID: null },
+        { avatarID, deviceID: 'laptop', unsentIDs: [openEntryID, 'unsent'] },
+        ctx.ports,
+      ),
+    };
   });
 
-  const second = ctx.withGame('source.db', (tx) => ({
-    answer: ctx.signIn(tx, 'phone').answer,
-    histories: ctx.listHistories(tx),
-    opened: ctx.open(tx, 'laptop', source.id),
-  }));
+  expect(result.answer).toStrictEqual({ kind: 'taken', timeLeftMs: null, restoredToMs: null });
+  expect(result.opened.historyID).not.toBe(result.started.historyID);
 
-  expect(second).toStrictEqual({
-    answer: { kind: 'later-sign-in-won' },
-    histories: source.histories,
-    opened: source.opened,
+  expect(result.opened).toMatchObject({
+    historyAfterID: result.first.id,
+    lastStoredID: result.first.id,
+    openStage: { entryID: result.openEntryID, steps: [result.first] },
   });
+
+  expect(result.late).toMatchObject({
+    lastStoredID: result.first.id,
+    outcome: {
+      kind: 'history-ended',
+      historyID: result.started.historyID,
+      reason: 'taken-over',
+    },
+  });
+
+  expect(result.landed).toMatchObject({
+    lastStoredID: result.closeID,
+    outcome: { kind: 'landed' },
+  });
+
+  expect(result.laptopView).toStrictEqual({
+    kind: 'not-your-device',
+    storedIDs: [result.openEntryID],
+  });
+});
+
+test('it names the last entry of a request that landed before its history ended', () => {
+  const ctx = setupTest();
+
+  const result = ctx.withGame('game.db', (tx) => {
+    const avatarID = ctx.create(tx, 'Ada');
+
+    ctx.signIn(tx, 'laptop');
+
+    const opened = ctx.open(tx, 'laptop', avatarID);
+
+    const start = buildEntry({
+      avatarID,
+      historyID: opened.historyID,
+      previousID: opened.historyID,
+      role: 'opens',
+      kind: 'open-stage',
+      body: null,
+      version: 1,
+      playedMs: 0,
+      deviceAtMs: 1,
+      facts: [],
+      stated: { core: 42, puts: [], pay: null },
+    });
+
+    const unsent = buildEntry({ ...start, previousID: start.id });
+
+    const request = {
+      avatarID,
+      deviceID: 'laptop',
+      historyID: opened.historyID,
+      afterID: null,
+      links: [{ kind: 'entry' as const, entry: start }],
+    };
+
+    ctx.send(tx, request);
+    ctx.signIn(tx, 'phone');
+
+    return {
+      startID: start.id,
+      both: ctx.send(tx, {
+        ...request,
+        links: [...request.links, { kind: 'entry', entry: unsent }],
+      }),
+      neither: ctx.send(tx, { ...request, links: [{ kind: 'entry', entry: unsent }] }),
+      unknown: ctx.send(tx, { ...request, historyID: 'never' }),
+    };
+  });
+
+  expect(result).toMatchObject({
+    both: { lastStoredID: result.startID, outcome: { kind: 'history-ended' } },
+    neither: { lastStoredID: null, outcome: { kind: 'history-ended' } },
+    unknown: { outcome: { kind: 'history-unknown' } },
+  });
+});
+
+test('it keeps the live history that a device names as it signs in again', () => {
+  const ctx = setupTest();
+
+  const result = ctx.withGame('game.db', (tx) => {
+    const avatarID = ctx.create(tx, 'Ada');
+
+    ctx.signIn(tx, 'laptop');
+
+    const historyID = ctx.playFight(tx, 'laptop', avatarID, true).historyID;
+
+    return {
+      avatarID,
+      historyID,
+      answer: ctx.signIn(tx, 'laptop', [{ avatarID, historyID, afterID: null }]).answer,
+      histories: ctx.listHistories(tx),
+    };
+  });
+
+  expect(result.answer.kind).toBe('taken');
+
+  expect(result.histories).toStrictEqual([
+    {
+      id: result.historyID,
+      avatar_id: result.avatarID,
+      end_reason: null,
+      ended_at_ms: null,
+    },
+  ]);
+});
+
+test('it goes on with a history that a restored game never stored, from where it began', () => {
+  const ctx = setupTest();
+
+  const result = ctx.withGame('game.db', (tx) => {
+    const ada = ctx.create(tx, 'Ada');
+    const bea = ctx.create(tx, 'Bea');
+    const cleo = ctx.create(tx, 'Cleo');
+
+    ctx.signIn(tx, 'laptop');
+
+    const lastID = ctx.playFight(tx, 'laptop', ada, true).lastID;
+
+    ctx.playFight(tx, 'laptop', bea, true);
+
+    ctx.signIn(tx, 'phone', [
+      { avatarID: ada, historyID: 'ada-lost', afterID: lastID },
+      { avatarID: bea, historyID: 'bea-lost', afterID: 'also-lost' },
+      { avatarID: cleo, historyID: 'cleo-lost', afterID: null },
+    ]);
+
+    return {
+      ada: ctx.open(tx, 'phone', ada).historyID,
+      bea: ctx.open(tx, 'phone', bea).historyID,
+      cleo: ctx.open(tx, 'phone', cleo).historyID,
+    };
+  });
+
+  expect(result).toStrictEqual({
+    ada: 'ada-lost',
+    bea: expect.stringMatching(/^[0-9a-f]{32}$/u),
+    cleo: 'cleo-lost',
+  });
+});
+
+test('it refuses a late copy of a sign-in after another device signed in', () => {
+  const ctx = setupTest();
+
+  const result = ctx.withGame('game.db', (tx) => {
+    const avatarID = ctx.create(tx, 'Ada');
+    const first = ctx.signIn(tx, 'laptop').ticket.signInNumber;
+
+    ctx.playFight(tx, 'laptop', avatarID, true);
+    ctx.signIn(tx, 'phone');
+
+    const before = ctx.listHistories(tx);
+    const late = ctx.take(tx, 'laptop', first);
+
+    return { before, late, after: ctx.listHistories(tx) };
+  });
+
+  expect(result.late).toStrictEqual({ kind: 'later-sign-in-won' });
+  expect(result.after).toStrictEqual(result.before);
+});
+
+test('it refuses a sign-in that waited while another device took the account', () => {
+  const ctx = setupTest();
+
+  expect(() =>
+    ctx.withGame('game.db', (tx) => {
+      const caller = { accountID: 'ada', sessionID: null };
+      const phone = ctx.signIn(tx, 'phone');
+      const ticket = createSignInNumber(tx, caller, phone.ticket.signInNumber, 42);
+
+      return takeDevice(
+        tx,
+        caller,
+        { deviceID: 'laptop', signInNumber: ticket.signInNumber, histories: [] },
+        { ...ctx.ports, observed: 0 },
+      );
+    }),
+  ).toThrow('UNAUTHORIZED');
+});
+
+test('it refuses a sign-in number that was never given out', () => {
+  const ctx = setupTest();
+
+  expect(() =>
+    ctx.withGame('game.db', (tx) => {
+      ctx.signIn(tx, 'laptop');
+
+      return ctx.take(tx, 'laptop', 2);
+    }),
+  ).toThrow(TypeError);
 });
 
 test('it leaves the source attached and unchanged when its copy is taken', () => {
@@ -346,26 +614,4 @@ test('it refuses the sign-in number that the detached copy was saved with', () =
       histories: ctx.listHistories(tx),
     })),
   ).toStrictEqual({ answer: { kind: 'later-sign-in-won' }, histories: source.histories });
-});
-
-test('it changes nothing when a detached copy still has an open fight', () => {
-  const ctx = setupTest();
-
-  const source = ctx.withGame('source.db', (tx) => {
-    const ids = [ctx.create(tx, 'Ada'), ctx.create(tx, 'Bea')] as const;
-
-    ctx.signIn(tx, 'laptop');
-    ctx.playFight(tx, 'laptop', ids[0], true);
-    ctx.playFight(tx, 'laptop', ids[1], false);
-
-    return ctx.listHistories(tx);
-  });
-
-  ctx.copyDetached('source.db', 'copy.db');
-
-  expect(() => ctx.withGame('copy.db', (tx) => ctx.signIn(tx, 'phone'))).toThrow(
-    'Expected an idle copy',
-  );
-
-  expect(ctx.withGame('copy.db', ctx.listHistories)).toStrictEqual(source);
 });
