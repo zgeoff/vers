@@ -23,7 +23,8 @@ with an empty volume:
    volume. Expect a log line with `"kind":"restored"`, the time of the copy in `copiedAtMs` and how
    much was lost in `lostMs`. On `"kind":"no-copy"`, the bucket's folder was empty and the service
    has started a new file. Keep the old machine and its volume, and check `COPIES_URL`.
-4. Remove the old machine: `fly machine destroy <machine_id> --app <app> --force`.
+4. When the log shows `"kind":"restored"` and the health check passes, remove the old machine:
+   `fly machine destroy <machine_id> --app <app> --force`.
 5. Remove the volume you noted, because Fly keeps it and bills for it. This deletes its data for
    good: `fly volumes destroy <volume_id> --app <app>`.
 6. When the file is `game.db`, [restore `features.db` too](#a-bad-write-spoiled-the-file).
