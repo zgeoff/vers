@@ -26,6 +26,8 @@ test('it changes the acting user password', async () => {
     sessionID: 'this-device',
   });
 
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
 
   const result = await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
@@ -63,9 +65,18 @@ test("it signs out the player's other devices and keeps the one that changed the
 
   await client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
 
-  const sessions = await ctx.db.selectFrom('sessions').select('id').orderBy('id').execute();
+  const sessions = await readSessions(ctx.db, {
+    context: { actingUserID: viewer.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
 
-  expect(sessions).toStrictEqual([{ id: 'another-player' }, { id: 'this-device' }]);
+  const otherPlayerSessions = await readSessions(ctx.db, {
+    context: { actingUserID: other.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
+
+  expect(sessions.map((session) => session.id)).toStrictEqual(['this-device']);
+  expect(otherPlayerSessions.map((session) => session.id)).toStrictEqual(['another-player']);
 });
 
 test('it signs out a device whose sign-in was still being written when the change began', async () => {
@@ -104,7 +115,7 @@ test('it signs out a device whose sign-in was still being written when the chang
   expect(sessions.map((session) => session.id)).toStrictEqual(['this-device']);
 });
 
-test('it keeps the old password in place until the other devices are signed out', async () => {
+test('it changes nothing for a device that a takeover signed out after its call began', async () => {
   await using ctx = await setupTest();
 
   const viewer = await createViewer({
@@ -113,34 +124,30 @@ test('it keeps the old password in place until the other devices are signed out'
     sessionID: 'this-device',
   });
 
-  await seedSession(ctx, { id: 'signed-in', userId: viewer.user.id, verified: true });
+  await seedSession(ctx, { id: 'this-device', userId: viewer.user.id, verified: true });
+  await seedSession(ctx, { id: 'taking-over', userId: viewer.user.id, verified: false });
 
-  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+  const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token });
 
-  await using holder = await startHeldTransaction(ctx.db);
+  await client.session.verifySession({ id: 'taking-over' });
 
-  await holder.trx
-    .selectFrom('sessions')
-    .select('id')
-    .where('id', '=', 'signed-in')
-    .forUpdate()
-    .execute();
+  await expect(
+    client.user.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
+  ).rejects.toMatchObject({ code: 'UNAUTHORIZED', data: { reason: 'missing-session' } });
 
-  const change = client.changePassword({ password: 'newpassword123', passwordVersion: 0 });
-
-  await waitForLockWaiter(ctx.db);
+  const sessions = await readSessions(ctx.db, {
+    context: { actingUserID: viewer.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
 
   const row = await ctx.db
     .selectFrom('users')
-    .select('passwordHash')
+    .select(['passwordHash', 'passwordVersion'])
     .where('id', '=', viewer.user.id)
     .executeTakeFirstOrThrow();
 
-  await holder.trx.commit().execute();
-
-  await change;
-
-  expect(row.passwordHash).toBe(viewer.user.passwordHash);
+  expect(sessions.map((session) => session.id)).toStrictEqual(['taking-over']);
+  expect(row).toStrictEqual({ passwordHash: viewer.user.passwordHash, passwordVersion: 0 });
 });
 
 test('it signs no device out when the change is refused', async () => {
@@ -162,9 +169,12 @@ test('it signs no device out when the change is refused', async () => {
     client.changePassword({ password: 'newpassword123', passwordVersion: 0 }),
   ).rejects.toMatchObject({ code: 'PASSWORD_CHANGED' });
 
-  const sessions = await ctx.db.selectFrom('sessions').select('id').orderBy('id').execute();
+  const sessions = await readSessions(ctx.db, {
+    context: { actingUserID: viewer.user.id },
+    errors: { UNAUTHORIZED: () => new Error('the read names its acting user') },
+  });
 
-  expect(sessions).toStrictEqual([{ id: 'signed-in' }, { id: 'this-device' }]);
+  expect(sessions.map((session) => session.id)).toIncludeSameMembers(['signed-in', 'this-device']);
 });
 
 test('it rejects a caller whose token names no session with UNAUTHORIZED', async () => {

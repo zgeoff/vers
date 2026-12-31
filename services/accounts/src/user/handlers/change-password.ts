@@ -45,6 +45,18 @@ export async function changePassword(
         .where('userId', '=', actingUserID)
         .where('id', '<>', actingSessionID)
         .execute();
+
+      const kept = await trx
+        .selectFrom('sessions')
+        .select('id')
+        .where('id', '=', actingSessionID)
+        .where('userId', '=', actingUserID)
+        .where('verified', '=', true)
+        .executeTakeFirst();
+
+      if (kept === undefined) {
+        throw opts.errors.UNAUTHORIZED({ data: { reason: 'missing-session' } });
+      }
     }
 
     return updated;

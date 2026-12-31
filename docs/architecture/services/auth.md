@@ -16,9 +16,9 @@ stateDiagram-v2
   [*] --> unverified: login or onboarding writes the session row
   unverified --> unverified: 2FA on the account, the code prompt holds the pending session id
   unverified --> verified: sign-in verifies the session, which mints the token pair and evicts the user's other sessions
-  unverified --> [*]: expiry, or eviction by a newer verify
+  unverified --> [*]: expiry, eviction by a newer verify, a password reset, or a password change on another session
   verified --> verified: a refresh re-mints the access token, and rotates the refresh token once the session outlives its short lifetime
-  verified --> [*]: logout, eviction by a newer verify, or revocation
+  verified --> [*]: logout, eviction by a newer verify, a password reset, a password change on another session, or revocation
 ```
 
 A login validates the honeypot and the fields, then checks the email and password against the
@@ -125,12 +125,13 @@ rows. The service also returns the authenticator-app URI for a pending 2FA setup
 
 The accounts service verifies a password at login. A password reset rewrites the hash and deletes
 every session of that user in one transaction. A password change does the same, but keeps the
-session that the caller's service token names. Each one raises the account's password version. The
-password check returns the account's ID and the version it checked against. The edge signs the
-player in to that account without looking the email up again. The service refuses to create a
-session or change the password with an older version, so nothing that began with the old password
-takes effect after a reset or a change. The service stores a reset token as its hash, the token
-reaches the user only through the URL in the reset email, and the reset matches it in constant time.
+session that the caller's service token names, and changes nothing when that session is gone. Each
+one raises the account's password version. The password check returns the account's ID and the
+version it checked against. The edge signs the player in to that account without looking the email
+up again. The service refuses to create a session or change the password with an older version, so
+nothing that began with the old password takes effect after a reset or a change. The service stores
+a reset token as its hash, the token reaches the user only through the URL in the reset email, and
+the reset matches it in constant time.
 
 ## Service-to-service tokens
 
