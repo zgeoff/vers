@@ -266,42 +266,6 @@
         }
       }
     },
-    "/services/readSession": {
-      "post": {
-        "operationId": "services.readSession",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "accountID": { "type": "string", "minLength": 1 },
-                  "sessionID": { "type": "string", "minLength": 1 }
-                },
-                "required": ["accountID", "sessionID"],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": { "kind": { "type": "string", "enum": ["live", "ended"] } },
-                  "required": ["kind"],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/sessions": {
       "post": {
         "operationId": "session.createSession",
@@ -2058,6 +2022,42 @@
                     { "$ref": "#/components/schemas/InvalidCode" },
                     { "$ref": "#/components/schemas/UndefinedError" }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services/readSession": {
+      "post": {
+        "operationId": "services.readSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountID": { "type": "string", "minLength": 1 },
+                  "sessionID": { "type": "string", "minLength": 1 }
+                },
+                "required": ["accountID", "sessionID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "kind": { "type": "string", "enum": ["live", "ended"] } },
+                  "required": ["kind"],
+                  "additionalProperties": false
                 }
               }
             }
