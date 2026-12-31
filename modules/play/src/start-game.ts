@@ -7,6 +7,7 @@ import { statNames } from '@vers/stats/names';
 import invariant from 'tiny-invariant';
 import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
+import { deleteAvatar } from './delete-avatar';
 import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
 import { recordDelivery } from './delivery/record-delivery';
@@ -332,7 +333,21 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         : Promise.reject(new Error('NOT_FOUND'));
     },
     renameAvatar: unbuilt,
-    deleteAvatar: unbuilt,
+    deleteAvatar(player, input, check = openSessionCheck(player)) {
+      const now = parts.clock.now;
+
+      return owners.run(input.avatarID, (owner) => {
+        requireRecentCheck(check, now());
+
+        const endAvatar = owner.ledger.endAvatar;
+
+        return deleteAvatar(owner.tx, player, input, {
+          observed: check.signInNumber,
+          now,
+          endAvatar,
+        });
+      });
+    },
   };
 
   const running = await openLink(

@@ -79,6 +79,13 @@ export const guards: ReadonlyArray<Guard> = [
     assertion: 'expect(after.openStage).toStrictEqual(before.openStage);',
   },
   {
+    // the ended history hides the check of the avatar, so the patch takes out both
+    patch: 'deleted-avatar',
+    file: 'situations/sign-in/delete-avatar.test.ts',
+    test: 'it takes no play for a deleted avatar from a device that still held it',
+    assertion: 'expect(late).toStrictEqual({',
+  },
+  {
     patch: 'restart-scan',
     file: retryTests,
     test: 'it pays a stored fight after the game restarts, with no more play sent',

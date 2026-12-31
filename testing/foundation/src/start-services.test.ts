@@ -8,6 +8,7 @@ import { main as startKeysService } from '@vers/keys';
 import { createKeysClient } from '@vers/keys-http';
 import { deriveCraftKey, deriveNodeKey, deriveStageKey } from '@vers/rolls';
 import { createClientOptions, startListener } from '@vers/service-http';
+import { openBunEngine } from '@vers/sqlite-bun';
 import { startTestSigner } from '@vers/test-signer';
 import { sendPlayerCall } from './calls/send-player-call';
 import { playExampleFight } from './start-online-example';
@@ -82,6 +83,8 @@ test.each([
     waitMs: 5001,
     status: 503,
   },
+  { call: 'deleteAvatar', input: { avatarID: 'a', name: 'Ada' }, waitMs: 5000, status: 404 },
+  { call: 'deleteAvatar', input: { avatarID: 'a', name: 'Ada' }, waitMs: 5001, status: 503 },
 ] as const)('it answers $call with $status when accounts took $waitMs ms', async (row) => {
   let nowMs = 100_000;
 
@@ -124,6 +127,75 @@ test.each([
   await expect(
     sendPlayerCall({ url: game.url.origin, token }, row.call, row.input, row.status),
   ).toResolve();
+});
+
+test("it closes an avatar's ledger account when its player deletes it", async () => {
+  const ctx = await startServices({ now: () => 100_000 });
+
+  onTestFinished(ctx.stop);
+
+  const settings = ctx.gameBoot.settings;
+
+  const signer = await startTestSigner({
+    clock: ctx.gameBoot.clock,
+    port: 0,
+    gameKeys: settings.publicKeys.services.game,
+  });
+
+  onTestFinished(signer.stop);
+
+  const folder = mkdtempSync(join(tmpdir(), 'vers-deletion-'));
+
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const file = join(folder, 'game.db');
+
+  const game = await startGameService({
+    ...ctx.gameBoot,
+    settings: {
+      ...settings,
+      file,
+      publicKeys: { ...settings.publicKeys, ...signer.publicKeys },
+      urls: { ...settings.urls, ACCOUNTS_URL: signer.url },
+    },
+  });
+
+  onTestFinished(game.stop);
+
+  const session = signer.startSession('ada');
+  const url = game.url.origin;
+
+  const createToken = await signer.createToken(session, 'play');
+  const deleteToken = await signer.createToken(session, 'deleteAvatar');
+
+  await sendPlayerCall({ url, token: createToken }, 'createAvatar', {
+    name: 'Ada',
+    way: 'trade',
+    requestID: crypto.randomUUID(),
+  });
+
+  const engine = openBunEngine(file);
+
+  onTestFinished(engine.close);
+
+  const readAccounts = () =>
+    engine.all('SELECT avatar_id AS avatarID, ended_at_ms AS endedAtMs FROM ledger_avatars', []);
+
+  const [open] = readAccounts();
+
+  await sendPlayerCall({ url, token: deleteToken }, 'deleteAvatar', {
+    avatarID: open?.['avatarID'],
+    name: 'Ada',
+  });
+
+  const ended = readAccounts();
+
+  expect({ open, ended }).toStrictEqual({
+    open: { avatarID: expect.toBeString(), endedAtMs: null },
+    ended: [{ avatarID: open?.['avatarID'] ?? '', endedAtMs: 100_000 }],
+  });
 });
 
 test('it signals replacement when a second game opens the same file', async () => {
