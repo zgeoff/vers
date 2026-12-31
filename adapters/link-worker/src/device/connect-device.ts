@@ -82,7 +82,14 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
       const options = signal ? { signal } : {};
 
       try {
-        yield* await used.client.watch(input, options);
+        for await (const item of await used.client.watch(input, options)) {
+          // what still waits here is older than what the next device answers
+          if (!used.isOpen) {
+            return;
+          }
+
+          yield item;
+        }
       } catch (error) {
         if (used.isOpen && signal?.aborted !== true) {
           throw error;

@@ -23,6 +23,10 @@ export async function openStore(run: Run, parts: OpenStoreParts) {
 
     await parts.wait(retryMs);
 
+    if (!parts.current(run)) {
+      break;
+    }
+
     const next = await run.writer.store.open();
 
     opened = next.kind;

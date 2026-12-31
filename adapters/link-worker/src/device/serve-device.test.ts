@@ -197,6 +197,36 @@ test('it reaches the next device by itself, and sends no old call to it', async 
   });
 });
 
+test('it drops what a slow page has not read yet when the device dies', async () => {
+  const ctx = setupTest(openLineLink);
+  const sent = Promise.withResolvers<void>();
+
+  const device = ctx.connect({
+    watch: async function* watch() {
+      yield ctx.idle;
+      yield { kind: 'changed' };
+      sent.resolve();
+
+      await new Promise(() => {});
+    },
+  });
+
+  const items = device.watch({ avatarID: 'a' });
+
+  const first = await items.next();
+
+  await sent.promise;
+
+  ctx.opened[0]?.killDevice();
+
+  const second = await items.next();
+
+  expect([first, second]).toStrictEqual([
+    { done: false, value: ctx.idle },
+    { done: true, value: undefined },
+  ]);
+});
+
 test('it throws for a call that the device refuses to read', async () => {
   const ctx = setupTest(openLineLink);
   const device = ctx.connect({});

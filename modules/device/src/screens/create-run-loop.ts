@@ -8,6 +8,8 @@ interface RunLoopParts {
   readonly onStop: () => void;
 }
 
+type SignInAsked = ReturnType<Device['signIn']>;
+
 // The device stops when nobody is signed in, or when another account is. This runs it again after
 // each sign-in, so a page signs in and plays with no restart.
 export function createRunLoop(parts: RunLoopParts) {
@@ -18,7 +20,7 @@ export function createRunLoop(parts: RunLoopParts) {
   let next: typeof started | undefined;
   let idle = Promise.withResolvers<void>();
 
-  const signIn: Device['signIn'] = async () => {
+  const runSignIn: Device['signIn'] = async () => {
     const first = await parts.device.signIn();
     const session = await parts.session.readSession();
 
@@ -50,6 +52,31 @@ export function createRunLoop(parts: RunLoopParts) {
     return !saved || saved.isLeaving
       ? buildSignInAnswer(parts.device.readStatus())
       : parts.device.signIn();
+  };
+
+  let signing: { readonly accountID: string | null; readonly answer: SignInAsked } | undefined;
+
+  // two tabs may both see one login, and the account is taken once for it
+  const signIn: Device['signIn'] = async () => {
+    const session = await parts.session.readSession();
+
+    const accountID = session?.accountID ?? null;
+
+    if (signing?.accountID === accountID) {
+      return signing.answer;
+    }
+
+    const own = { accountID, answer: runSignIn() };
+
+    signing = own;
+
+    try {
+      return await own.answer;
+    } finally {
+      if (signing === own) {
+        signing = undefined;
+      }
+    }
   };
 
   const run = async (signal: AbortSignal) => {
@@ -85,7 +112,7 @@ export function createRunLoop(parts: RunLoopParts) {
   };
 }
 
-type SignInAnswer = Awaited<ReturnType<Device['signIn']>>;
+type SignInAnswer = Awaited<SignInAsked>;
 
 function isSignedOut(answer: SignInAnswer) {
   return answer.kind === 'stopped' && answer.reason === 'signed-out';

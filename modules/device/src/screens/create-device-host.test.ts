@@ -193,11 +193,11 @@ test('it starts an absence only when the last page hides, and ends it when one i
 
   const back = await ctx.readAbsence();
 
-  expect({ withOne, withNone, back }).toMatchObject({
-    withOne: { cutoffMs: 1_000_000 },
-    withNone: { cutoffMs: null },
-    back: { cutoffMs: 1_060_000 },
-  });
+  expect({
+    withOne: withOne?.cutoffMs,
+    withNone: withNone?.cutoffMs,
+    back: back?.cutoffMs,
+  }).toStrictEqual({ withOne: 1_000_000, withNone: null, back: 1_060_000 });
 });
 
 test('it counts a page whose port closed as hidden, and ends its watch', async () => {
@@ -280,6 +280,41 @@ test('it plays again after a sign-in, with no restart of the program', async () 
     signedOut: { kind: 'refused', reason: 'signed-out' },
     after: { kind: 'signed-in' },
     signedIn: { kind: 'refused', reason: 'no-avatar-chosen' },
+  });
+});
+
+test('it takes the account once when both tabs tell of one sign-in', async () => {
+  const ctx = setupTest();
+  let takes = 0;
+
+  ctx.signInAs(null);
+
+  const host = createDeviceHost({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      takeDevice: (input) => {
+        takes += 1;
+
+        return ctx.ports.game.takeDevice(input);
+      },
+    },
+  });
+
+  const first = host.openPage().calls;
+  const second = host.openPage().calls;
+
+  ctx.run(host);
+
+  await first.signIn();
+
+  ctx.signInAs('owner');
+
+  const answers = await Promise.all([first.signIn(), second.signIn()]);
+
+  expect({ answers, takes }).toStrictEqual({
+    answers: [{ kind: 'signed-in' }, { kind: 'signed-in' }],
+    takes: 1,
   });
 });
 
