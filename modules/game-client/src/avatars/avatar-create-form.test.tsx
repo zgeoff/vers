@@ -1,18 +1,27 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AvatarCreateForm } from './avatar-create-form';
 
 test('it hands over the name and the way that the player chose', async () => {
   const user = userEvent.setup();
-  const onCreate = mock();
-  const rendered = render(<AvatarCreateForm errors={{}} isPending={false} onCreate={onCreate} />);
+  const created: Array<unknown> = [];
+
+  const rendered = render(
+    <AvatarCreateForm
+      errors={{}}
+      isPending={false}
+      onCreate={(avatar) => {
+        created.push(avatar);
+      }}
+    />,
+  );
 
   await user.type(rendered.getByLabelText('Name'), 'Outlander');
   await user.click(rendered.getByRole('radio', { name: 'Self-Found' }));
   await user.click(rendered.getByRole('button', { name: 'Create Avatar' }));
 
-  expect(onCreate.mock.calls).toStrictEqual([[{ name: 'Outlander', way: 'self-found' }]]);
+  expect(created).toStrictEqual([{ name: 'Outlander', way: 'self-found' }]);
 });
 
 test('it shows each error it is given', () => {

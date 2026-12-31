@@ -13,7 +13,7 @@ export function LiveNavRail() {
     <NavRail
       avatarName={query.data?.name ?? null}
       hasActivity={idleWorkerHandle.activity !== undefined}
-      hasMarket={routeContext.flags.market === true}
+      hasMarket={routeContext.flags.market}
     />
   );
 }
