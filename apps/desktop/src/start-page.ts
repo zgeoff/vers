@@ -35,12 +35,14 @@ async function showGame() {
   for (;;) {
     const avatars = await device.listAvatars();
 
-    if ('kind' in avatars) {
-      await systemClock.sleep(RETRY_MS);
-    } else {
-      for await (const item of device.watch({ avatarID: avatars[0]?.avatarID ?? '' })) {
+    const first = 'kind' in avatars ? undefined : avatars[0];
+
+    if (first) {
+      for await (const item of device.watch({ avatarID: first.avatarID })) {
         showItem(item);
       }
+    } else {
+      await systemClock.sleep(RETRY_MS);
     }
   }
 }
