@@ -43,8 +43,8 @@ function setupTest() {
 
       return Promise.resolve({ kind: 'later-sign-in-won' });
     },
-    leaveDevice: (player) => {
-      events.push(['leaveDevice', player]);
+    leaveDevice: (_player, _input, observed) => {
+      events.push(['leaveDevice', observed]);
 
       return Promise.resolve({ kind: 'left', kept: [] });
     },
@@ -91,6 +91,7 @@ test.each([
 test.each([
   { name: 'createSignInNumber', input: undefined },
   { name: 'takeDevice', input: { deviceID: 'one', signInNumber: 1, histories: [] } },
+  { name: 'leaveDevice', input: { deviceID: 'one', signInNumber: 1, keep: [] } },
 ])('it passes $name the sign-in number it read before it asked accounts', async (row) => {
   const ctx = setupTest();
 

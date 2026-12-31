@@ -45,7 +45,7 @@ function setupTest() {
     { entryID: 'second', playedMs: 20 },
   ];
 
-  const restore = { accountID: 'owner', restoredToMs: null };
+  const restore = { accountID: 'owner', restoredToMs: null, isLeaving: false };
 
   return { buildAvatar, buildAnswer, fights, restore };
 }
@@ -164,7 +164,9 @@ test('it removes an avatar that the game no longer has, and tells of a restore o
   const answer = { kind: 'not-found' as const };
   const saved = { avatar: ctx.buildAvatar('h'), fights: [], canSendOn: true, answer };
 
-  expect(buildSignIn([saved], { accountID: 'owner', restoredToMs: 1000 })).toStrictEqual({
+  expect(
+    buildSignIn([saved], { accountID: 'owner', restoredToMs: 1000, isLeaving: false }),
+  ).toStrictEqual({
     bases: [],
     kept: [],
     removed: ['a'],

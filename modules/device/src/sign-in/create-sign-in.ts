@@ -2,6 +2,7 @@ import { queueRequest } from '../delivery/queue-request';
 import { readAnswer } from '../delivery/read-answer';
 import { prepareVersions, refreshReveals } from '../open-avatar';
 import type { Device, DeviceStatus, PlayPorts, Run } from '../types';
+import { createSignOut } from './create-sign-out';
 import { readServerAvatar } from './read-server-avatar';
 import { reopenAvatar } from './reopen-avatar';
 
@@ -141,5 +142,7 @@ export function createSignIn(ports: PlayPorts, host: Host) {
     run.notify();
   };
 
-  return { attach, signInAgain, answerSignIn, reopen };
+  const signOut = createSignOut(ports, { ...host, signInAgain });
+
+  return { attach, signInAgain, answerSignIn, reopen, signOut };
 }

@@ -11,24 +11,27 @@ interface Returning {
   readonly answer: Extract<ServerAvatar, { kind: 'not-found' | 'opened' }>;
 }
 
-interface Restore {
+interface Account {
   readonly accountID: string;
   readonly restoredToMs: number | null;
+
+  // a sign-out from here got no answer, and the player stays
+  readonly isLeaving: boolean;
 }
 
 type Changes = Pick<SignInWrite, 'bases' | 'kept' | 'notices' | 'removed'>;
 
-export function buildSignIn(returning: ReadonlyArray<Returning>, restore: Restore): Changes {
+export function buildSignIn(returning: ReadonlyArray<Returning>, account: Account): Changes {
   const bases: Array<Changes['bases'][number]> = [];
   const kept: Array<Changes['kept'][number]> = [];
   const removed: Array<string> = [];
   const notices: Array<PlayNotice> = [];
 
-  if (restore.restoredToMs !== null) {
+  if (account.restoredToMs !== null) {
     notices.push({
       // one restore reaches every account, and two of them can share this browser
-      id: `${restore.accountID}/${restore.restoredToMs}`,
-      accountID: restore.accountID,
+      id: `${account.accountID}/${account.restoredToMs}`,
+      accountID: account.accountID,
       avatarID: null,
       reason: 'restored',
       lost: null,
@@ -63,7 +66,7 @@ export function buildSignIn(returning: ReadonlyArray<Returning>, restore: Restor
     const notice = buildLossNotice(avatar, {
       fights,
       storedIDs: base.storedIDs,
-      reason: endedBy ?? 'taken-over',
+      reason: endedBy ?? (account.isLeaving ? 'signed-out' : 'taken-over'),
       nextHistoryID,
     });
 

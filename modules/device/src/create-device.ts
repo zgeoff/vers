@@ -528,6 +528,7 @@ export function createDevice(ports: PlayPorts): Device {
       active
         ? signIn.answerSignIn(active)
         : Promise.resolve({ kind: 'stopped', reason: 'signed-out' }),
+    signOut: (input) => signIn.signOut(active, input),
     chooseAvatar,
     startStage: tap,
     leaveStage: tap,

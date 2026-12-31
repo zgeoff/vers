@@ -274,6 +274,11 @@ export interface HostedPlayerCalls extends PlayerCalls {
     input: TakeDeviceInput,
     observed?: number,
   ) => ReturnType<PlayerCalls['takeDevice']>;
+  readonly leaveDevice: (
+    player: Player,
+    input: LeaveDeviceInput,
+    observed?: number,
+  ) => ReturnType<PlayerCalls['leaveDevice']>;
 }
 
 export interface GameCalls {

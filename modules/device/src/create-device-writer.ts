@@ -46,7 +46,8 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
 
   const key = JSON.stringify([accountID, deviceID]);
 
-  // A device that has the account saved plays on with no call, unless the player signed in again.
+  // A device that has the account saved plays on with no call, unless the player signed in again. When
+  // a sign-out got no answer before the restart, the game may have ended the saved histories.
   const attach = async (calls: Attachment, isNew = false) => {
     const saved = await store.readAccount(accountID);
 
@@ -54,8 +55,8 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
       return 'moved';
     }
 
-    if (saved && !isNew) {
-      return saved.isLeaving ? 'ended' : 'signed-in';
+    if (saved && !saved.isLeaving && !isNew) {
+      return 'signed-in';
     }
 
     let signInNumber = numbers.get(key);
@@ -148,7 +149,11 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
         signInNumber,
         timeLeftMs: taken.timeLeftMs,
         nowMs: Math.max(now(), account?.clockSeenMs ?? 0),
-        ...buildSignIn(returning, { accountID, restoredToMs: taken.restoredToMs }),
+        ...buildSignIn(returning, {
+          accountID,
+          restoredToMs: taken.restoredToMs,
+          isLeaving: account?.isLeaving ?? false,
+        }),
       });
     });
 

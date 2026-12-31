@@ -112,8 +112,8 @@ The device calls these from `signIn` and `signOut`, which are in
 **Signing in and out on the device:**
 
 - Signing in gets a number, takes the device with every saved history, opens each avatar saved here,
-  and saves it all in one write. A device with a session and no saved account signs in before it
-  plays.
+  and saves it all in one write. A device with a session signs in before it plays when it has no
+  saved account, or when the saved one still has the mark of a sign-out.
 - An avatar that keeps its history keeps its play, and sends again from the server's last link. When
   it's marked, or lacks the links after that one, the sign-in saves the server's state and a notice,
   as for a new history. When an avatar is `not-found`, all its play counts as unsent.
