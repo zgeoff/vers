@@ -26,9 +26,13 @@ export function readFightAt(
 ): FightAt {
   const past = answer.moments.slice(0, count);
 
-  const groups = past.flatMap((moment) =>
-    moment.kind === 'enemies-arrived' ? [moment.group] : [],
-  );
+  // a long fight leaves its first moments out, so its first groups arrive before any moment here
+  const early = answer.arrivals.length - collectGroups(answer.moments).length;
+
+  const groups = [
+    ...answer.arrivals.slice(0, early).map((arrival) => arrival.group),
+    ...collectGroups(past),
+  ];
 
   const lives = new Map(past.flatMap((moment) => collectLife(moment)));
 
@@ -60,6 +64,10 @@ export function readFightAt(
 }
 
 type Moment = ExplainAnswer['moments'][number];
+
+function collectGroups(moments: ReadonlyArray<Moment>) {
+  return moments.flatMap((moment) => (moment.kind === 'enemies-arrived' ? [moment.group] : []));
+}
 
 function collectLife(moment: Moment): Array<[string, number]> {
   if (moment.kind === 'hit-finished') {

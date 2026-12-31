@@ -10,6 +10,13 @@ export function pickStep(
   spot: Spot,
   direction: Direction,
 ): Spot | null {
+  const latest = fight.moments[spot.count - 1]?.atSeconds ?? 0;
+
+  // a clock past the latest moment goes back to it first
+  if (direction === 'back' && spot.atSeconds > latest) {
+    return { atSeconds: latest, count: spot.count };
+  }
+
   const count = spot.count + (direction === 'back' ? -1 : 1);
 
   if (count < 0) {

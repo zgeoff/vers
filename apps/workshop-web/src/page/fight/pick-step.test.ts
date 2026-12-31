@@ -7,7 +7,8 @@ test.each([
   ['forward' as const, { atSeconds: 1.5, count: 2 }, { atSeconds: 4, count: 3 }],
   ['forward' as const, { atSeconds: 4, count: 3 }, { atSeconds: 5, count: 3 }],
   ['forward' as const, { atSeconds: 5, count: 3 }, null],
-  ['back' as const, { atSeconds: 5, count: 3 }, { atSeconds: 1, count: 2 }],
+  ['back' as const, { atSeconds: 5, count: 3 }, { atSeconds: 4, count: 3 }],
+  ['back' as const, { atSeconds: 4, count: 3 }, { atSeconds: 1, count: 2 }],
   ['back' as const, { atSeconds: 1, count: 1 }, { atSeconds: 0, count: 0 }],
   ['back' as const, { atSeconds: 0, count: 0 }, null],
 ])('it steps %s from %p to %p', (direction, spot, next) => {

@@ -67,6 +67,16 @@ test('it keeps a dead enemy on the screen until the next group arrives', () => {
   });
 });
 
+test('it shows the enemies that arrived before the first moment of a long fight', () => {
+  const ctx = setupTest();
+  const moments = ctx.answer.moments.slice(-1);
+
+  expect(readFightAt({ arrivals: ctx.answer.arrivals, moments }, 0)).toStrictEqual({
+    avatar: { id: 'avatar-0', name: 'Avatar', life: 100, maxLife: 100 },
+    enemies: [{ id: 'group-1-enemy-0', name: 'Enemy 2.1', life: null, maxLife: null }],
+  });
+});
+
 test('it shows the living of an earlier group beside the group that arrived last', () => {
   const ctx = setupTest();
 
