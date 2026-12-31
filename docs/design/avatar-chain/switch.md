@@ -16,10 +16,10 @@ while it deploys.
 4. Delete the old services, their contracts, the old game's code and tests, `store-postgres`, the
    job queue and the migrate job. Move the web service and accounts to
    [the start-up code](./services.md) that the others use, and delete the old service libs.
-5. Delete vers's own Postgres database, once the owner has agreed to its exact name. It should be
-   `vers`, on the `main` and `dev` branches of the Neon project `vers`. Read it from Neon first.
-   Keep the project and its branches, because the analytics and error trackers each keep a database
-   there.
+5. Delete vers's own Postgres database, once the owner has agreed to its exact name. Keep the old
+   account tables in it until then. The database should be `vers`, on the `main` and `dev` branches
+   of the Neon project `vers`. Read it from Neon first. Keep the project and its branches, because
+   the analytics and error trackers each keep a database there.
 
 A fault after the switch is fixed with another release, and nothing returns to the old game. A page
 that was open before the switch stops working until it reloads.
@@ -70,6 +70,4 @@ Then:
 
 ## Accepted risks
 
-- **An unsent sign-up or a code sent just before the accounts move is lost.** Whoever asked for it
-  asks again.
 - **The live game is down while the switch deploys.** It ends with the release.

@@ -13,9 +13,6 @@ kill_timeout = '20s'
 [build.args]
 SERVICE = 'accounts'
 
-[processes]
-app = 'server-file start'
-
 [env]
 FILE = '/data/accounts.db'
 

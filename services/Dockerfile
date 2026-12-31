@@ -42,10 +42,7 @@ COPY --from=pruner /app/out/full/ .
 
 WORKDIR /app/services/${SERVICE}
 
-# each entrypoint a service has becomes the binary its fly.toml and scheduled machines run:
-# serve.ts or main.ts the server, server-file.ts the program that copies and restores the service's
-# SQLite file, drain.ts the scheduled replay drain, and serve-provider.ts the per-version
-# replay provider. musl matches the alpine runtime below.
+# musl matches the alpine runtime below.
 # --development keeps the message on each failed invariant: a production build drops it. It also
 # replaces each `process.env.NODE_ENV` with "development", so code that needs the run's own value
 # reads `globalThis.process.env.NODE_ENV`.

@@ -255,24 +255,24 @@ alert when one is dropped.
 
 Move every test of the original four services with its code. Add these:
 
-| Case                                                                      | What must hold                                       |
-| ------------------------------------------------------------------------- | ---------------------------------------------------- |
-| A laptop's session ends, and its device asks for a sign-in number         | Refused, and so are a takeover, a delete and a leave |
-| Two browsers confirm a takeover at once                                   | One session is left, and the other gets `signed-out` |
-| A yes signed by another account, or for a deleted avatar                  | The ledger answers `no-consent`, and nothing moves   |
-| One character of the moves, the key or the end time changes               | The same                                             |
-| A play token is sent to delete an avatar, or as a yes                     | Refused                                              |
-| The game's key tries to create a session                                  | Refused                                              |
-| A form on another site posts to `signYes`                                 | 403                                                  |
-| Two tabs ask for tokens while a page renews the session                   | Both get one, and the session stays                  |
-| The password is reset while a sign-in with the old one is under way       | No session from the old password is left             |
-| The password is changed while another device is signed in, or signing in  | Only the device that changed it stays signed in      |
-| An email moves to another account during a sign-in                        | The account whose password was checked is signed in  |
-| Deleting the session fails during a sign-out                              | The player is told, and is still signed in           |
-| The desktop's code is used twice by the app, late, or with another secret | The same session within a minute, and then refused   |
-| A password is reset between the desktop's code and its swap               | Refused                                              |
-| The service is killed after it writes a code, before it sends the email   | The email goes once the service is back              |
-| A copied account signs in with its old password and authenticator         | It gets a session, a token and a yes                 |
+| Case                                                                       | What must hold                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------- |
+| A laptop's session ends, and its device asks for a sign-in number          | Refused, and so are a takeover, a delete and a leave |
+| Two browsers confirm a takeover at once                                    | One session is left, and the other gets `signed-out` |
+| A yes signed by another account, or for a deleted avatar                   | The ledger answers `no-consent`, and nothing moves   |
+| One character of the moves, the key or the end time changes                | The same                                             |
+| A play token is sent to delete an avatar, or as a yes                      | Refused                                              |
+| The game's key tries to create a session                                   | Refused                                              |
+| A form on another site posts to `signYes`                                  | 403                                                  |
+| Two tabs ask for tokens while a page renews the session                    | Both get one, and the session stays                  |
+| The password is reset while a sign-in with the old one is under way        | No session from the old password is left             |
+| The password is changed while another device is signed in, or signing in   | Only the device that changed it stays signed in      |
+| An email moves to another account during a sign-in                         | The account whose password was checked is signed in  |
+| Deleting the session fails during a sign-out                               | The player is told, and is still signed in           |
+| The desktop's code is used twice by the app, late, or with another secret  | The same session within a minute, and then refused   |
+| A password is reset between the desktop's code and its swap                | Refused                                              |
+| The service is killed after it writes a code, before it sends the email    | The email goes once the service is back              |
+| An account with two-factor on signs in with its password and authenticator | It gets a session, a token and a yes                 |
 
 ## Decisions
 
