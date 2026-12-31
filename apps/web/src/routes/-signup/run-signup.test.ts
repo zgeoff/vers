@@ -96,6 +96,6 @@ test('it creates an onboarding verification and redirects to verify-otp', async 
     to: 'signup-new@vers.test',
     usefulUntil: verification.expiresAt,
     verificationCode: verification.code,
-    verificationURL: `http://localhost/verify-otp?${new URLSearchParams({ code: verification.code, target: 'signup-new@vers.test', type: 'onboarding' }).toString()}`,
+    verificationURL: `https://vers.test/verify-otp?${new URLSearchParams({ code: verification.code, target: 'signup-new@vers.test', type: 'onboarding' }).toString()}`,
   });
 });

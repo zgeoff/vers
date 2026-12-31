@@ -16,6 +16,9 @@ import { resetZustandStores } from './src/test-utils/reset-zustand-stores';
 
 process.env['SESSION_SECRET'] = 'test-session-secret-test-session-secret';
 
+// unlike the test requests' own origin, so a link built from the request fails its test
+process.env['PUBLIC_URL'] = 'https://vers.test';
+
 // a resolvable Tinybird config so ingest suites observe the delivery path over MSW
 process.env['TINYBIRD_URL'] = 'https://tinybird.test';
 process.env['TINYBIRD_INGEST_TOKEN'] = 'test-tinybird-ingest-token';

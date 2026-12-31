@@ -57,7 +57,7 @@ test('it mints a reset token for a matching account and redirects', async () => 
   );
 
   expect(resetPasswordEmail?.payload).toStrictEqual({
-    resetURL: `http://localhost/reset-password?${new URLSearchParams({ email: 'forgot-password-existing@vers.test', token: updated?.passwordResetToken ?? '' }).toString()}`,
+    resetURL: `https://vers.test/reset-password?${new URLSearchParams({ email: 'forgot-password-existing@vers.test', token: updated?.passwordResetToken ?? '' }).toString()}`,
     to: 'forgot-password-existing@vers.test',
   });
 });

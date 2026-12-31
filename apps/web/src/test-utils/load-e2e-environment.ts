@@ -95,6 +95,7 @@ function buildAppWebServer(
       // the exporters drop what they cannot deliver and never block boot.
       OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:1',
       PORT: new URL(baseURL).port,
+      PUBLIC_URL: baseURL,
 
       // Start's session sealing rejects any password under 32 characters
       SESSION_SECRET: 'e2e-session-secret-32-characters',

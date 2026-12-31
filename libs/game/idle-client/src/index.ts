@@ -13,6 +13,7 @@ export type {
 } from './resync/types';
 
 export { advanceWriterGeneration } from './state/advance-writer-generation';
+export { getWriterAbortSignal } from './state/get-writer-abort-signal';
 export { setEngagedRun } from './state/set-engaged-run';
 export { setFailureAction } from './state/set-failure-action';
 export { setJournalFailure } from './state/set-journal-failure';

@@ -9,6 +9,7 @@ import { match } from 'ts-pattern';
 import { sendIdleReadUndeliveredWork } from '../../lib/idle/send-idle-read-undelivered-work';
 import { sendIdleRemoveUndeliveredWork } from '../../lib/idle/send-idle-remove-undelivered-work';
 import { useIdleWorkerHandle } from '../../lib/idle/use-idle-worker-handle';
+import { withCurrentWriter } from '../../lib/idle/with-current-writer';
 import { orpc } from '../../lib/rpc/orpc';
 import { formatUndeliveredPlay } from './format-undelivered-play';
 import { signOut } from './sign-out';
@@ -53,11 +54,7 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
     setSignOutFailed(false);
 
     try {
-      const read = await readUndeliveredWork(
-        client,
-        queryClient,
-        idleWorkerHandle.writerAbortSignal,
-      );
+      const read = await readUndeliveredWork(client, queryClient);
 
       await match(read)
         .with({ kind: 'failed' }, () => {
@@ -82,10 +79,8 @@ export function SignOutForm(props: Readonly<SignOutFormProps>) {
     try {
       if (client !== undefined) {
         try {
-          await sendIdleRemoveUndeliveredWork(
-            client,
-            avatarIDs,
-            idleWorkerHandle.writerAbortSignal,
+          await withCurrentWriter((signal) =>
+            sendIdleRemoveUndeliveredWork(client, avatarIDs, signal),
           );
         } catch {
           setDiscardFailed(true);
@@ -169,7 +164,6 @@ type UndeliveredWorkRead =
 async function readUndeliveredWork(
   client: undefined | WorkerClient,
   queryClient: QueryClient,
-  signal: AbortSignal,
 ): Promise<UndeliveredWorkRead> {
   if (client === undefined) {
     return { kind: 'none' };
@@ -186,7 +180,9 @@ async function readUndeliveredWork(
 
     const avatarIDs = roster.avatars.map((avatar) => avatar.id);
 
-    const work = await sendIdleReadUndeliveredWork(client, avatarIDs, signal);
+    const work = await withCurrentWriter((signal) =>
+      sendIdleReadUndeliveredWork(client, avatarIDs, signal),
+    );
 
     if (work.activityCount === 0) {
       return { kind: 'none' };

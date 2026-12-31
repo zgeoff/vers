@@ -1,10 +1,10 @@
 import { redirect } from '@tanstack/react-router';
-import { getRequest } from '@tanstack/react-start/server';
 import invariant from 'tiny-invariant';
 import { checkStepUp } from '../../lib/auth/check-step-up';
 import { findStepUpToken } from '../../lib/auth/find-step-up-token';
 import { requireAuth } from '../../lib/auth/require-auth';
 import { accountsClient } from '../../lib/rpc/clients/accounts-client';
+import { env } from '../../server/env';
 import { ChangeEmailFormSchema } from './change-email-form-schema';
 import type { ChangeEmailResult } from './types';
 
@@ -41,9 +41,16 @@ export async function runChangeEmail(formData: FormData): Promise<ChangeEmailRes
 
   invariant(verification.expiresAt, 'an emailed verification always expires');
 
-  const origin = new URL(getRequest().url).origin;
+  const linkParams = new URLSearchParams({
+    code: verification.otp,
+    target: submission.data.email,
+    type: 'change-email',
+  });
 
-  const verificationURL = `${origin}/verify-otp?${new URLSearchParams({ code: verification.otp, target: submission.data.email, type: 'change-email' }).toString()}`;
+  const verificationURL = new URL(
+    `/verify-otp?${linkParams.toString()}`,
+    env.PUBLIC_URL,
+  ).toString();
 
   await accountsClient.email.sendChangeEmailVerification({
     newEmail: submission.data.email,
