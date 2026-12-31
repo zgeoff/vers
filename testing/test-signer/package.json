@@ -12,6 +12,7 @@
   "dependencies": {
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
+    "@vers/game-http": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
     "@vers/play": "workspace:*",

@@ -70,6 +70,26 @@
         "typescript": "catalog:",
       },
     },
+    "adapters/game-http": {
+      "name": "@vers/game-http",
+      "dependencies": {
+        "@orpc/client": "catalog:",
+        "@orpc/contract": "catalog:",
+        "@vers/caller": "workspace:*",
+        "@vers/game-contract": "workspace:*",
+        "@vers/ledger-contract": "workspace:*",
+        "@vers/play": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "jose": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/keys-http": {
       "name": "@vers/keys-http",
       "dependencies": {
@@ -129,7 +149,6 @@
         "@orpc/server": "catalog:",
         "@vers/caller": "workspace:*",
         "@vers/chain-contract": "workspace:*",
-        "@vers/ledger-contract": "workspace:*",
         "@vers/sqlite": "workspace:*",
         "@vers/telemetry-otel": "workspace:*",
         "@vers/trace": "workspace:*",
@@ -722,6 +741,21 @@
         "typescript": "catalog:",
         "vite": "catalog:",
         "zod": "catalog:",
+      },
+    },
+    "libs/game-contract": {
+      "name": "@vers/game-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@vers/ledger-contract": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
       },
     },
     "libs/game/content-version": {
@@ -1614,6 +1648,7 @@
       "dependencies": {
         "@vers/feature": "workspace:*",
         "@vers/file-copies-litestream": "workspace:*",
+        "@vers/game-http": "workspace:*",
         "@vers/service-http": "workspace:*",
         "@vers/shop": "workspace:*",
         "@vers/sqlite": "workspace:*",
@@ -1629,7 +1664,9 @@
     "services/game": {
       "name": "@vers/game",
       "dependencies": {
+        "@orpc/server": "catalog:",
         "@vers/file-copies-litestream": "workspace:*",
+        "@vers/game-contract": "workspace:*",
         "@vers/keys-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-http": "workspace:*",
@@ -1641,6 +1678,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@vers/caller": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "typescript": "catalog:",
       },
@@ -1887,6 +1925,7 @@
         "@vers/device": "workspace:*",
         "@vers/features": "workspace:*",
         "@vers/game": "workspace:*",
+        "@vers/game-http": "workspace:*",
         "@vers/keys": "workspace:*",
         "@vers/ledger-checks": "workspace:*",
         "@vers/play": "workspace:*",
@@ -1895,6 +1934,7 @@
         "@vers/service-http": "workspace:*",
         "@vers/shop-contract": "workspace:*",
         "@vers/sqlite-bun": "workspace:*",
+        "@vers/stats": "workspace:*",
         "@vers/test-signer": "workspace:*",
         "jose": "catalog:",
         "zod": "catalog:",
@@ -1935,6 +1975,7 @@
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "@vers/chain": "workspace:*",
+        "@vers/game-http": "workspace:*",
         "@vers/keys-http": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/replay-http": "workspace:*",
@@ -2147,6 +2188,7 @@
       "dependencies": {
         "@vers/caller": "workspace:*",
         "@vers/canonical-json": "workspace:*",
+        "@vers/game-http": "workspace:*",
         "@vers/ledger": "workspace:*",
         "@vers/ledger-contract": "workspace:*",
         "@vers/play": "workspace:*",
@@ -3653,6 +3695,10 @@
     "@vers/game": ["@vers/game@workspace:services/game"],
 
     "@vers/game-client": ["@vers/game-client@workspace:modules/game-client"],
+
+    "@vers/game-contract": ["@vers/game-contract@workspace:libs/game-contract"],
+
+    "@vers/game-http": ["@vers/game-http@workspace:adapters/game-http"],
 
     "@vers/game-utils": ["@vers/game-utils@workspace:libs/game/game-utils"],
 

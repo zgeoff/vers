@@ -1,12 +1,10 @@
-import { unbuilt, verifyCaller } from '@vers/caller';
-import type { CallingService, Link } from '@vers/caller';
+import { verifyCaller } from '@vers/caller';
+import type { Link } from '@vers/caller';
 import { ReplacedError } from '@vers/sqlite';
 import { createTraceContext, parseTraceparent } from '@vers/trace';
 import { z } from 'zod';
-import { handleLedger } from './calls/handle-ledger';
 import { handlePlayer } from './calls/handle-player';
 import { requestTrace } from './calls/request-trace';
-import { accountReply, reportReply } from './create-service-request';
 import { isServiceRoutes } from './routes/is-service-routes';
 import type { Boot } from './types';
 
@@ -56,50 +54,11 @@ export function createHTTPLink(boot: Boot) {
             return calls.handleServiceCall(request, caller.from);
           }
 
-          if (!canCall(service, caller.from, path.slice(10))) {
-            return new Response(null, { status: 403 });
-          }
-
-          if (service === 'accounts') {
-            return readSession(calls, request);
-          }
-
-          if (service === 'game' && path === '/services/readReports') {
-            const body: unknown = await request.json().catch(() => null);
-
-            const args = z
-              .tuple([z.int().nonnegative(), z.int().positive().max(500)])
-              .safeParse(body);
-
-            if (!args.success) {
-              return new Response(null, { status: 400 });
-            }
-
-            const readReports = z.function({
-              input: [z.int(), z.int()],
-              output: z.promise(reportReply),
-            });
-
-            const handlers = z.object({ services: z.object({ readReports }) }).parse(calls);
-
-            const reports = await handlers.services.readReports(...args.data);
-
-            return Response.json(reports);
-          }
-
-          if (service === 'game' && path === '/services/readAccountID') {
-            return readAccountID(calls, request);
-          }
-
-          if (
-            service === 'game' &&
-            caller.from === 'features' &&
-            path !== '/services/readReports'
-          ) {
-            return handleLedger(calls, path.slice(10), request);
-          }
-
-          return unbuilt();
+          return service === 'accounts' &&
+            caller.from === 'game' &&
+            path === '/services/readSession'
+            ? readSession(calls, request)
+            : new Response(null, { status: 403 });
         });
       };
 
@@ -143,39 +102,6 @@ export function createHTTPLink(boot: Boot) {
   };
 }
 
-function canCall(service: string, from: CallingService, call: string) {
-  if (service === 'accounts') {
-    return from === 'game' && call === 'readSession';
-  }
-
-  if (service !== 'game') {
-    return false;
-  }
-
-  if (from === 'accounts') {
-    return call === 'readAccountID';
-  }
-
-  if (from === 'features') {
-    return [
-      'readAccountID',
-      'readReports',
-      'openLedger',
-      'openAvatarLedger',
-      'readCompletion',
-    ].includes(call);
-  }
-
-  if (from === 'operator') {
-    return ['holds/list', 'holds/retry', 'readContent', 'readLive'].includes(call);
-  }
-
-  return (
-    (from === 'publisher' && call === 'publishContent') ||
-    (from === 'release' && call === 'addVersion')
-  );
-}
-
 async function readSession(calls: unknown, request: Request) {
   let body: unknown;
 
@@ -203,24 +129,6 @@ async function readSession(calls: unknown, request: Request) {
     .parse(calls);
 
   const answer = await handlers.services.readSession(...args.data);
-
-  return Response.json(answer);
-}
-
-const accountArgs = z.tuple([z.string().min(1)]);
-const lookup = z.function({ input: accountArgs, output: z.promise(accountReply) });
-const accountCalls = z.object({ services: z.object({ readAccountID: lookup }) });
-
-async function readAccountID(calls: unknown, request: Request) {
-  const body: unknown = await request.json().catch(() => null);
-
-  const args = accountArgs.safeParse(body);
-
-  if (!args.success) {
-    return new Response(null, { status: 400 });
-  }
-
-  const answer = await accountCalls.parse(calls).services.readAccountID(...args.data);
 
   return Response.json(answer);
 }

@@ -3,7 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from '@vers/game';
-import { createPeerCall } from '@vers/service-http';
+import { createGameClient } from '@vers/game-http';
+import { createClientOptions } from '@vers/service-http';
+import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { startServices } from '../start-services';
@@ -46,19 +48,14 @@ test('it finds only the current owner of a live avatar after game restart', asyn
 
   const signingKey = await exportPKCS8(keys.privateKey);
 
-  const readAccountID = createPeerCall(
-    {
-      ...boot,
-      settings: {
-        ...settings,
-        service: 'accounts',
-        signingKey,
-        urls: { GAME_URL: game.url.origin },
-      },
-    },
+  const urls = { GAME_URL: game.url.origin };
+
+  const options = createClientOptions(
+    { ...boot, settings: { ...settings, service: 'accounts', signingKey, urls } },
     'game',
-    'readAccountID',
   );
+
+  const readAccountID = createGameClient(options, statNames).readAccountID;
 
   await expect(readAccountID('a')).resolves.toStrictEqual({ kind: 'found', accountID: 'ada' });
   await expect(readAccountID('b')).resolves.toStrictEqual({ kind: 'not-found' });

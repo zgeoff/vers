@@ -2,13 +2,20 @@ import { createKeysClient } from '@vers/keys-http';
 import { startGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { createReplayClient } from '@vers/replay-http';
-import { createClientOptions, runService, startListener } from '@vers/service-http';
+import {
+  createClientOptions,
+  createServiceRoutes,
+  runService,
+  startListener,
+} from '@vers/service-http';
 import type { Boot } from '@vers/service-http';
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
 import { image } from '../tmp/image';
+import { serviceCallers } from './constants';
 import { createConsentVerifier } from './create-consent-verifier';
+import { createServicesRouter } from './create-services-router';
 import { faucets } from './faucets.generated';
 
 export function main(boot: Boot, random = secureRandom) {
@@ -26,7 +33,14 @@ export function main(boot: Boot, random = secureRandom) {
     boot,
     async (link) => {
       const game = await startGame({
-        link,
+        link: {
+          open: (calls) => {
+            const router = createServicesRouter(calls.services);
+            const services = createServiceRoutes(router, serviceCallers);
+
+            return link.open({ ...services, players: calls.players });
+          },
+        },
         file: opened.file,
         keys: createKeysClient(createClientOptions(boot, 'keys')),
         replay: {

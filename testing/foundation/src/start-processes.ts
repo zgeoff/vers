@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createPeerCall, readSettings } from '@vers/service-http';
+import { createGameClient } from '@vers/game-http';
+import { createClientOptions, readSettings } from '@vers/service-http';
 import type { Boot, Settings } from '@vers/service-http';
+import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
@@ -40,7 +42,9 @@ export async function startProcesses(
       readAccountID: (avatarID) => {
         assert.ok(accountsBoot);
 
-        return createPeerCall(accountsBoot, 'game', 'readAccountID')(avatarID);
+        const options = createClientOptions(accountsBoot, 'game');
+
+        return createGameClient(options, statNames).readAccountID(avatarID);
       },
     },
     port: 0,

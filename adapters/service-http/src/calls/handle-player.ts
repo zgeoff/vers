@@ -1,7 +1,7 @@
 import { verifyCaller } from '@vers/caller';
 import { z } from 'zod';
-import { createPeerCall } from '../create-service-request';
 import type { Boot } from '../types';
+import { createSessionReader } from './create-session-reader';
 import { deliverySchema } from './delivery-schema';
 
 const name = z.enum([
@@ -142,7 +142,7 @@ export async function handlePlayer(boot: Boot, calls: unknown, path: string, req
       return new Response(null, { status: 503 });
     }
 
-    const readSession = createPeerCall(boot, 'accounts', 'readSession');
+    const readSession = createSessionReader(boot);
 
     const session = await readSession(caller.sessionID);
 

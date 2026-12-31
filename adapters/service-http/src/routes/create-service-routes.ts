@@ -1,13 +1,14 @@
 import type { AnyRouter } from '@orpc/server';
-import { RPCHandler } from '@orpc/server/fetch';
 import type { CallingService } from '@vers/caller';
+import { createCallHandler } from './create-call-handler';
 import type { ServiceRoutes } from './types';
 
 export function createServiceRoutes<Router extends Record<string, AnyRouter>>(
   router: Router,
   callers: Readonly<Record<keyof Router & string, ReadonlyArray<CallingService>>>,
 ): ServiceRoutes {
-  const handler = new RPCHandler(router);
+  const handler = createCallHandler(router);
+
   const allowed = new Map<string, ReadonlyArray<CallingService>>(Object.entries(callers));
 
   return {
