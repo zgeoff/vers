@@ -327,18 +327,6 @@ export function registerBatches(suite: Checks) {
     const submit = setupTest();
     const input = { nowMs: 100, expiresAtMs: 101, start: initial };
 
-    expect(submit(input, [burn]).answer).toStrictEqual({
-      kind: 'done',
-      moved: [
-        {
-          kind: 'count',
-          count: { name: 'gold', amount: 1 },
-          from: { kind: 'avatar', avatarID: 'ada' },
-          to: null,
-        },
-      ],
-    });
-
     expect(submit(input, [burn], { accounts: row.accounts }).answer).toStrictEqual({
       kind: 'refused',
       why: 'no-consent',

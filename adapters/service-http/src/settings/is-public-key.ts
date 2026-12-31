@@ -8,7 +8,7 @@ export function isPublicKey(text: string) {
 
     return (
       key.asymmetricKeyType === 'ed25519' &&
-      String(key.export({ format: 'pem', type: 'spki' })).trim() === text.trim()
+      key.export({ format: 'pem', type: 'spki' }).trim() === text.trim()
     );
   } catch {
     return false;

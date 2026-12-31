@@ -46,17 +46,22 @@ test('it refuses a private key in a list of public ones, and never prints it', (
   });
 });
 
-test('it refuses a list of keys for a caller it does not know', () => {
+test.each([
+  { place: 'the callers', names: {}, callers: { 'a private key': [] } },
+  { place: 'the lists', names: { 'a private key': [] }, callers: {} },
+])('it refuses an unknown name among $place, and never prints it', (row) => {
+  const services = { game: [], features: [], web: [], release: [], operator: [], ...row.callers };
+
   const settings = readSettings('replay', {
     PORT: '8888',
-    PUBLIC_KEYS: JSON.stringify({
-      players: [],
-      yeses: [],
-      services: { game: [], features: [], web: [], release: [], operator: [], publisher: [] },
-    }),
+    PUBLIC_KEYS: JSON.stringify({ players: [], yeses: [], services, ...row.names }),
   });
 
-  expect(settings).toMatchObject({ kind: 'refused', field: 'PUBLIC_KEYS' });
+  expect(settings).toStrictEqual({
+    kind: 'refused',
+    field: 'PUBLIC_KEYS',
+    message: 'expected the lists that the service knows, and no other name',
+  });
 });
 
 test.each([

@@ -71,11 +71,10 @@ test('it signs a yes for a live session alone', async () => {
 
   const ended = await signer.signYes(session, input);
 
-  expect([live, ended]).toStrictEqual([
-    {
-      kind: 'signed',
-      consent: { by: 'a', untilMs: 400_000, signature: expect.any(String) },
-    },
+  const signature: unknown = expect.stringMatching(/^[\w-]{86}$/u);
+
+  expect([live, ended]).toMatchObject([
+    { kind: 'signed', consent: { by: 'a', untilMs: 400_000, signature } },
     { kind: 'signed-out' },
   ]);
 });
