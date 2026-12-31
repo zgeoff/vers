@@ -12,7 +12,6 @@ export interface DeployTarget {
   readonly dockerfile?: string;
   readonly exposure: Exposure;
   readonly trigger: DeployTrigger;
-  readonly minStartedMachines?: number;
 
   // the app runs exactly one machine, which Fly never stops
   readonly alwaysOn?: true;

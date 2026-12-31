@@ -1,13 +1,7 @@
 import { Agent } from 'undici';
 
+// undici keeps an idle socket for 4s by default, so a longer life saves later calls a connect
 export const serviceDispatcher = new Agent({
-  // Caps whatever `Keep-Alive` hint the origin advertises, so a pooled socket never outlives the
-  // machine's autosuspend horizon.
   keepAliveMaxTimeout: 30_000,
-
   keepAliveTimeout: 30_000,
-
-  // no connect timeout: a suspended machine whose resume falls back to a cold start needs seconds
-  // before it accepts a connection, and a connect cap shorter than the per-attempt bound would fail
-  // the call before that bound ever applied.
 });

@@ -112,11 +112,7 @@ export async function createSimulatedServer(
 
   await applySimulatedNow(databaseURL);
 
-  const db = createDB({
-    databaseURL,
-    resumeDetection: false,
-    searchPath: 'public, pg_catalog',
-  });
+  const db = createDB({ databaseURL, searchPath: 'public, pg_catalog' });
 
   await upsertSimVersion(db, {
     bunVersion: Bun.version,

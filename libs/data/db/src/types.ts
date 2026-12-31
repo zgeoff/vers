@@ -26,5 +26,3 @@ export interface ActivityStatusMove<To extends ActivityStatus> {
 }
 
 export type ActivityRowFilter = (eb: ExpressionBuilder<DB, 'activities'>) => Expression<SqlBool>;
-
-export type PoolResetReason = 'query_stall' | 'resume';

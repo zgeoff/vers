@@ -1,6 +1,4 @@
-// Fly probes /health every few seconds and its suspend autostop freezes the process mid-span; on
-// resume the server span reports the whole sleep gap as its duration, so an idle machine's probes
-// would read as multi-second stalls that never happened
+// Fly probes /health every 15s on every machine, so its spans would bury the requests worth reading
 const UNTRACED_PATHS = new Set(['/health']);
 
 export function shouldTraceRequest(request: Request): boolean {

@@ -1,4 +1,3 @@
-import { checkParkedApp } from './check-parked-app';
 import { checkSharedSecrets } from './check-shared-secrets';
 import { checkTarget } from './check-target';
 import { loadDeployManifest } from './load-deploy-manifest';
@@ -9,7 +8,6 @@ import { readChangesSince } from './read-changes-since';
 import { readFleetRelations } from './read-fleet-relations';
 import { readFlySecrets } from './read-fly-secrets';
 import { readIPList } from './read-ip-list';
-import { readSettledAppState } from './read-settled-app-state';
 import { runProbes } from './run-probes';
 import type { DeployTarget, SharedSecretHolder } from './types';
 
@@ -27,7 +25,7 @@ export async function runVerify(deployed: ReadonlyArray<string> | null): Promise
   let failed = false;
 
   for (const target of targets) {
-    const state = await readSettledAppState(target.app, readAppState);
+    const state = await readAppState(target.app);
 
     const changes = state.deployedSHA === null ? null : await readChangesSince(state.deployedSHA);
 
@@ -39,7 +37,6 @@ export async function runVerify(deployed: ReadonlyArray<string> | null): Promise
     const findings = [
       ...checkTarget(target, state, changes, relations),
       ...(await runProbes(target.probes ?? [])),
-      ...(await checkParkedApp(target.app, state)),
       ...ipPlan.violations,
     ];
 

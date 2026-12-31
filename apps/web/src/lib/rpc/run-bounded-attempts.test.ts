@@ -6,7 +6,7 @@ import { SimulatedClock } from 'xstate';
 import { makeHungAttempt } from '../../test-utils/make-hung-attempt';
 import { runBoundedAttempts } from './run-bounded-attempts';
 
-test('it aborts a retryable call at 2s, then at 6s, and delivers the third attempt', async () => {
+test('it aborts a retryable call at 10s and delivers the second attempt', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
   const clock = new SimulatedClock();
@@ -17,7 +17,7 @@ test('it aborts a retryable call at 2s, then at 6s, and delivers the third attem
   const sendAttempt = mock((signal: AbortSignal) => {
     callCount += 1;
 
-    return callCount === 3 ? Promise.resolve(new Response(null, { status: 200 })) : hang(signal);
+    return callCount === 2 ? Promise.resolve(new Response(null, { status: 200 })) : hang(signal);
   });
 
   const pending = runBoundedAttempts(
@@ -29,7 +29,7 @@ test('it aborts a retryable call at 2s, then at 6s, and delivers the third attem
     expect(sendAttempt).toHaveBeenCalledTimes(1);
   });
 
-  clock.increment(1999);
+  clock.increment(9999);
 
   const [first] = sendAttempt.mock.calls;
 
@@ -41,34 +41,19 @@ test('it aborts a retryable call at 2s, then at 6s, and delivers the third attem
 
   expect(first[0].aborted).toBeTrue();
 
-  await waitFor(() => {
-    expect(sendAttempt).toHaveBeenCalledTimes(2);
-  });
-
-  clock.increment(5999);
-
-  const [, second] = sendAttempt.mock.calls;
-
-  invariant(second);
-
-  expect(second[0].aborted).toBeFalse();
-
-  clock.increment(1);
-
   const outcome = await pending;
 
   invariant(outcome.kind === 'delivered');
 
   expect(outcome.response.status).toBe(200);
-  expect(second[0].aborted).toBeTrue();
-  expect(sendAttempt).toHaveBeenCalledTimes(3);
+  expect(sendAttempt).toHaveBeenCalledTimes(2);
 
   const retries = await inMemoryMetrics.readCounterValue('vers.web.service_call_retries');
 
-  expect(retries).toBe(2);
+  expect(retries).toBe(1);
 });
 
-test('it fails under the timeout reason once the third bound elapses', async () => {
+test('it fails under the timeout reason once the second attempt runs out of time', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
   const clock = new SimulatedClock();
@@ -84,19 +69,13 @@ test('it fails under the timeout reason once the third bound elapses', async () 
     expect(sendAttempt).toHaveBeenCalledTimes(1);
   });
 
-  clock.increment(2000);
+  clock.increment(10_000);
 
   await waitFor(() => {
     expect(sendAttempt).toHaveBeenCalledTimes(2);
   });
 
-  clock.increment(6000);
-
-  await waitFor(() => {
-    expect(sendAttempt).toHaveBeenCalledTimes(3);
-  });
-
-  clock.increment(16_000);
+  clock.increment(10_000);
 
   const outcome = await pending;
 
@@ -112,7 +91,7 @@ test('it fails under the timeout reason once the third bound elapses', async () 
   ]);
 });
 
-test('it gives a non-retryable call one attempt bounded at the whole retryable budget', async () => {
+test('it gives a non-retryable call one attempt of 10s', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
   const clock = new SimulatedClock();
@@ -128,7 +107,7 @@ test('it gives a non-retryable call one attempt bounded at the whole retryable b
     expect(sendAttempt).toHaveBeenCalledOnce();
   });
 
-  clock.increment(23_999);
+  clock.increment(9999);
 
   const [first] = sendAttempt.mock.calls;
 
@@ -166,7 +145,7 @@ test('it fails under the transport reason when every attempt throws before its b
   );
 
   expect(outcome).toStrictEqual({ cause: expect.any(Error), kind: 'failed', reason: 'transport' });
-  expect(sendAttempt).toHaveBeenCalledTimes(3);
+  expect(sendAttempt).toHaveBeenCalledTimes(2);
 
   const dataPoints = await inMemoryMetrics.readCounterDataPoints('vers.web.service_call_failures');
 
@@ -289,7 +268,7 @@ test('it retries a retryable call answered with a 5xx and delivers the following
   expect(sendAttempt).toHaveBeenCalledTimes(2);
 });
 
-test('it delivers the last 5xx answer once the retryable budget is spent', async () => {
+test('it delivers the last 5xx answer once a retryable call is out of attempts', async () => {
   const sendAttempt = mock((): Promise<Response> =>
     Promise.resolve(new Response(null, { status: 502 })),
   );
@@ -307,7 +286,7 @@ test('it delivers the last 5xx answer once the retryable budget is spent', async
   invariant(outcome.kind === 'delivered');
 
   expect(outcome.response.status).toBe(502);
-  expect(sendAttempt).toHaveBeenCalledTimes(3);
+  expect(sendAttempt).toHaveBeenCalledTimes(2);
 });
 
 test('it delivers a 5xx answer to a non-retryable call without a second attempt', async () => {

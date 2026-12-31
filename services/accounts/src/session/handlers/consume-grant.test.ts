@@ -295,7 +295,7 @@ test('it keeps a grant redeemable after a presentation for a different action', 
 test('it redeems in a fresh process a grant issued in this one', async () => {
   const databaseURL = await createDatabaseFromTemplate();
 
-  const db = createDB({ databaseURL, resumeDetection: false });
+  const db = createDB({ databaseURL });
 
   onTestFinished(async () => {
     await db.destroy();
@@ -333,7 +333,7 @@ test('it redeems in a fresh process a grant issued in this one', async () => {
       `
         const { createDB } = await import('@vers/db');
         const { consumeGrant } = await import(${JSON.stringify(join(import.meta.dir, 'consume-grant.ts'))});
-        const db = createDB({ databaseURL: process.env.GRANT_DATABASE_URL, resumeDetection: false });
+        const db = createDB({ databaseURL: process.env.GRANT_DATABASE_URL });
         const result = await consumeGrant(db, {
           input: {
             action: 'ChangePassword',

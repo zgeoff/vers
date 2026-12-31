@@ -48,7 +48,7 @@ test('it resends a GET-declared procedure whose first attempt hangs past its bou
     expect(callCount).toBe(1);
   });
 
-  clock.increment(2000);
+  clock.increment(10_000);
 
   const result = await pending;
 
@@ -56,7 +56,7 @@ test('it resends a GET-declared procedure whose first attempt hangs past its bou
   expect(callCount).toBe(2);
 });
 
-test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when that attempt hangs past the whole budget', async () => {
+test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when that attempt hangs past its bound', async () => {
   const clock = new SimulatedClock();
 
   const mockUser = buildContractMock({
@@ -90,7 +90,7 @@ test('it sends a mutating procedure once and reports SERVICE_UNAVAILABLE when th
     expect(callCount).toBe(1);
   });
 
-  clock.increment(24_000);
+  clock.increment(10_000);
 
   await expect(pending).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
 

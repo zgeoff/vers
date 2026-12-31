@@ -1,7 +1,6 @@
-import { expect, onTestFinished, setSystemTime, test } from 'bun:test';
+import { expect, onTestFinished, test } from 'bun:test';
 import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import { createInMemoryMetrics, createInMemoryTraces } from '@vers/test-utils/bun';
-import { waitFor } from '@zgeoff/testing';
 import { sql } from 'kysely';
 import invariant from 'tiny-invariant';
 import { z } from 'zod';
@@ -130,7 +129,6 @@ test('it ends the pool after two connection attempts that the server refused', a
   const db = createDB({
     databaseURL: 'postgresql://refused:refused@127.0.0.1:1/refused',
     queryDeadlineMs: 200,
-    resumeDetection: false,
   });
 
   await expect(db.selectFrom('users').selectAll().execute()).rejects.toMatchObject({
@@ -240,84 +238,6 @@ test('it marks the db.connect span failed and records the exception when the con
   expect(connectSpan.events[0]?.name).toBe('exception');
 });
 
-test('it serves the next query from a fresh connection after the wall clock jumps past the resume threshold', async () => {
-  const inMemoryMetrics = createInMemoryMetrics();
-  let clock = Date.now();
-
-  await using handle = await createTestDB({
-    resumeDetection: { intervalMs: 10, now: () => clock, thresholdMs: 1000 },
-  });
-
-  const before = await sql`select pg_backend_pid() as pid`.execute(handle.db);
-
-  clock += 600_000;
-
-  await waitFor(async () => {
-    const resets = await inMemoryMetrics.readCounterValue('vers.db.pool_resets');
-
-    expect(resets).toBe(1);
-  });
-
-  const after = await sql`select pg_backend_pid() as pid`.execute(handle.db);
-
-  const [beforeRow] = z.tuple([z.object({ pid: z.number() })]).parse(before.rows);
-  const [afterRow] = z.tuple([z.object({ pid: z.number() })]).parse(after.rows);
-
-  expect(afterRow.pid).not.toBe(beforeRow.pid);
-});
-
-test('it rejects a query still in flight on the old pool when a resume is detected', async () => {
-  let clock = Date.now();
-
-  await using handle = await createTestDB({
-    resumeDetection: { intervalMs: 10, now: () => clock, thresholdMs: 1000 },
-  });
-
-  await handle.db.selectFrom('users').selectAll().execute();
-
-  const sleeping = sql`select pg_sleep(20)`.execute(handle.db);
-
-  await waitFor(async () => {
-    const active = await sql`
-      select count(*)::int as count from pg_stat_activity
-      where state = 'active' and query like '%pg_sleep(20)%' and pid <> pg_backend_pid()
-    `.execute(handle.db);
-
-    const [activeRow] = z.tuple([z.object({ count: z.number() })]).parse(active.rows);
-
-    expect(activeRow.count).toBe(1);
-  });
-
-  clock += 600_000;
-
-  await expect(sleeping).rejects.toMatchObject({ code: 'CONNECTION_DESTROYED' });
-  await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
-});
-
-test('it serves the first query after a wall-clock jump from a fresh connection before the detector ticks', async () => {
-  const inMemoryMetrics = createInMemoryMetrics();
-  let clock = Date.now();
-
-  // a 60s interval keeps the timer from ticking during the test, so only the acquire-time check
-  // can reset the pool
-  await using handle = await createTestDB({
-    resumeDetection: { intervalMs: 60_000, now: () => clock, thresholdMs: 1000 },
-  });
-
-  const before = await sql`select pg_backend_pid() as pid`.execute(handle.db);
-
-  clock += 61_000;
-
-  const after = await sql`select pg_backend_pid() as pid`.execute(handle.db);
-
-  const [beforeRow] = z.tuple([z.object({ pid: z.number() })]).parse(before.rows);
-  const [afterRow] = z.tuple([z.object({ pid: z.number() })]).parse(after.rows);
-
-  expect(afterRow.pid).not.toBe(beforeRow.pid);
-
-  await expect(inMemoryMetrics.readCounterValue('vers.db.pool_resets')).resolves.toBe(1);
-});
-
 test('it rejects a query whose reply never arrives within the deadline and serves the next query from a fresh pool', async () => {
   const inMemoryMetrics = createInMemoryMetrics();
 
@@ -346,7 +266,7 @@ test('it rejects a query whose reply never arrives within the deadline and serve
   expect(afterRow.pid).not.toBe(beforeRow.pid);
 
   await expect(inMemoryMetrics.readCounterDataPoints('vers.db.pool_resets')).resolves.toStrictEqual(
-    [{ attributes: { reason: 'query_stall' }, value: 1 }],
+    [{ attributes: {}, value: 1 }],
   );
 });
 
@@ -378,29 +298,4 @@ test('it rejects a streamed query whose next chunk never arrives within the dead
   expect(performance.now() - startedAt).toBeLessThan(1000);
 
   await expect(handle.db.selectFrom('users').selectAll().execute()).toResolve();
-});
-
-test('it leaves the pool alone across a wall-clock jump when resume detection is off', async () => {
-  const inMemoryMetrics = createInMemoryMetrics();
-
-  await using handle = await createTestDB({ resumeDetection: false });
-
-  const before = await sql`select pg_backend_pid() as pid`.execute(handle.db);
-
-  onTestFinished(() => {
-    setSystemTime();
-  });
-
-  setSystemTime(new Date(Date.now() + 11 * 60_000));
-
-  const after = await sql`select pg_backend_pid() as pid`.execute(handle.db);
-
-  const [beforeRow] = z.tuple([z.object({ pid: z.number() })]).parse(before.rows);
-  const [afterRow] = z.tuple([z.object({ pid: z.number() })]).parse(after.rows);
-
-  expect(afterRow.pid).toBe(beforeRow.pid);
-
-  const resets = await inMemoryMetrics.readCounterDataPoints('vers.db.pool_resets');
-
-  expect(resets).toBeEmpty();
 });

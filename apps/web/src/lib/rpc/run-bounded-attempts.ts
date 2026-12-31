@@ -1,5 +1,4 @@
 import type { ServiceName } from '@vers/service-auth';
-import invariant from 'tiny-invariant';
 import type { ServiceCallFailureReason } from '../metrics/record-service-call-failure';
 import { recordServiceCallFailure } from '../metrics/record-service-call-failure';
 import { recordServiceCallRetry } from '../metrics/record-service-call-retry';
@@ -17,12 +16,7 @@ export type BoundedAttemptsOutcome =
   | { readonly cause: unknown; readonly kind: 'failed'; readonly reason: ServiceCallFailureReason }
   | { readonly kind: 'delivered'; readonly response: Response };
 
-// the last bound holds the window open for a Fly machine that falls back to a cold start, which has
-// answered its first request as late as 21s after that request arrived
-const RETRYABLE_ATTEMPT_TIMEOUTS_MS: ReadonlyArray<number> = [2000, 6000, 16_000];
-
-// a call that cannot be resent waits out the same wall-clock budget in one attempt
-const SINGLE_ATTEMPT_TIMEOUTS_MS: ReadonlyArray<number> = [24_000];
+const RETRYABLE_ATTEMPTS = 2;
 const globalClock: AttemptClock = { clearTimeout, setTimeout };
 
 export async function runBoundedAttempts(
@@ -30,24 +24,20 @@ export async function runBoundedAttempts(
   sendAttempt: (signal: AbortSignal) => Promise<Response>,
 ): Promise<BoundedAttemptsOutcome> {
   const clock = options.clock ?? globalClock;
-  const timeouts = options.retryable ? RETRYABLE_ATTEMPT_TIMEOUTS_MS : SINGLE_ATTEMPT_TIMEOUTS_MS;
+  const attemptCount = options.retryable ? RETRYABLE_ATTEMPTS : 1;
 
   for (let index = 0; ; index += 1) {
     if (options.signal.aborted) {
       return { cause: options.signal.reason, kind: 'aborted' };
     }
 
-    const timeoutMs = timeouts[index];
-
-    invariant(timeoutMs !== undefined, 'attempt index ran past the timeout table');
-
-    const isLastAttempt = index === timeouts.length - 1;
+    const isLastAttempt = index === attemptCount - 1;
 
     if (index > 0) {
       recordServiceCallRetry(options.service);
     }
 
-    const attempt = await sendBoundedAttempt(clock, options.signal, timeoutMs, sendAttempt);
+    const attempt = await sendBoundedAttempt(clock, options.signal, sendAttempt);
 
     if (attempt.kind === 'response') {
       if (attempt.response.status < 500 || isLastAttempt) {
@@ -75,10 +65,13 @@ type AttemptResult =
   | { readonly boundFired: boolean; readonly cause: unknown; readonly kind: 'threw' }
   | { readonly kind: 'response'; readonly response: Response };
 
+// the first query after a quiet spell waits 1-5s for Neon to resume its compute, so the bound sits
+// well past that
+const ATTEMPT_TIMEOUT_MS = 10_000;
+
 async function sendBoundedAttempt(
   clock: AttemptClock,
   callerSignal: AbortSignal,
-  timeoutMs: number,
   sendAttempt: (signal: AbortSignal) => Promise<Response>,
 ): Promise<AttemptResult> {
   const controller = new AbortController();
@@ -90,7 +83,7 @@ async function sendBoundedAttempt(
     boundFired = true;
 
     controller.abort();
-  }, timeoutMs);
+  }, ATTEMPT_TIMEOUT_MS);
 
   try {
     // the bound is disarmed the instant the response headers arrive, so it never outlives them and

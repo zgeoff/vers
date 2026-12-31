@@ -6,7 +6,7 @@ import { readCloneOwnerPrefix } from './read-clone-owner-prefix';
 import { removeTestDatabase } from './remove-test-database';
 import { resolveTestDBTarget } from './resolve-test-db-target';
 
-interface CreateTestDBConfig extends Pick<CreateDBConfig, 'queryDeadlineMs' | 'resumeDetection'> {
+interface CreateTestDBConfig extends Pick<CreateDBConfig, 'queryDeadlineMs'> {
   readonly baseURI?: string;
 }
 
