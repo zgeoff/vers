@@ -245,7 +245,11 @@ test('it refuses test code under each name that a package exports it by', () => 
       const parsed = manifest.safeParse(source);
 
       for (const [entry, target] of Object.entries(parsed.data?.exports ?? {})) {
-        if (/\/(?:test-utils|mocks|examples)[/.]/u.test(JSON.stringify(target))) {
+        if (
+          /\/(?:test-utils|mocks|examples|test-setup)[/.]|\.(?:test|spec|bench)\./u.test(
+            JSON.stringify(target),
+          )
+        ) {
           const specifier = `${parsed.data?.name}${entry.slice(1)}`;
 
           files[`apps/web/src/planted-${Object.keys(files).length}.ts`] = `import '${specifier}';`;
@@ -257,5 +261,8 @@ test('it refuses test code under each name that a package exports it by', () => 
   const faults = Object.values(readImportFaults(ctx.directory, files));
 
   expect(faults).not.toBeEmpty();
-  expect(faults).toSatisfyAll((rules) => rules.includes('Only tests import test code'));
+
+  expect(faults).toSatisfyAll((rules: ReadonlyArray<string>) =>
+    rules.includes('Only tests import test code'),
+  );
 });

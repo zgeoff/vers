@@ -117,6 +117,7 @@ test.each([
   { name: 'any JSON', input: 'z.custom<Json>()', path: '' },
   { name: 'a saved play', input: 'z.custom<SavedPlay>()', path: '' },
   { name: 'a type with no schema', input: 'type<{ bag: unknown }>()', path: '.bag' },
+  { name: 'anything with no schema', input: 'type<unknown>()', path: '' },
 ])('it refuses a call that takes $name, in a group named services too', async (row) => {
   const ctx = setupTest();
 

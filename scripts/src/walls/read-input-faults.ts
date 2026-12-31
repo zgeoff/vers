@@ -116,28 +116,19 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
   const readInputType = async (procedure: Type) => {
     const schema = await readField(checker, procedure, ['__TInputSchema', 'type']);
 
-    if (!schema) {
-      return;
-    }
+    const own = schema ? await checker.getPropertyOfType(schema, '_input') : undefined;
+    const types = schema ? await readField(checker, schema, ['~standard', 'types']) : undefined;
+    const input = types ? await checker.getPropertyOfType(types, 'input') : undefined;
+    const found = own ?? input;
 
-    const own = await checker.getPropertyOfType(schema, '_input');
-
-    if (own) {
-      return checker.getTypeOfSymbol(own);
-    }
-
-    // a call that takes nothing has a schema of this kind for unknown
-    const input = await readField(checker, schema, ['~standard', 'types', 'input']);
-
-    return input && input.flags & TypeFlags.Unknown ? undefined : input;
+    return found ? checker.getTypeOfSymbol(found) : undefined;
   };
 
   const readRouter = async (router: Type, routerPath: string, top = true): Promise<void> => {
     for (const call of await checker.getPropertiesOfType(router)) {
       const value = await checker.getTypeOfSymbol(call);
 
-      // no page can call the group of calls that services make to each other
-      if (!value || (top && call.name === 'services')) {
+      if (!value) {
         continue;
       }
 
@@ -146,7 +137,10 @@ export async function readInputFaults(checker: Checker, all: Array<PublicType>) 
       const procedure = await readField(checker, value, ['~orpc']);
 
       if (!procedure) {
-        await readRouter(value, path, false);
+        // no page can call the group of calls that services make to each other
+        if (!top || call.name !== 'services') {
+          await readRouter(value, path, false);
+        }
 
         continue;
       }

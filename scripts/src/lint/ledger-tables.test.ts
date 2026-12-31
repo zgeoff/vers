@@ -38,6 +38,7 @@ test.each([
   "export const table='ledger_items'",
   'export const table=`ledger_items`',
   "export const sql='CREATE TABLE ledger_wrong(id TEXT) STRICT'",
+  "export const sql='DELETE FROM LEDGER_ITEMS'",
   `export const sql=\`SELECT \${1} FROM ledger_items\``,
 ])('it refuses a ledger table name outside the ledger in %s', (source) => {
   const ctx = setupTest();

@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "types": [],
+    "lib": ["ES2024"],
+    "skipLibCheck": true,
+    "checkJs": true
+  },
+  "include": ["../../../modules/device/src/**/*.ts", "globals.d.ts", "../text-encoder.d.ts"],
+  "exclude": [
+    "../../../modules/device/src/**/*.test.ts",
+    "../../../modules/device/src/**/test-utils/**"
+  ]
+}
