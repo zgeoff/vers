@@ -42,7 +42,7 @@ in what order.
 | [Try content in the workshop](./workshop.md)           | The workshop's core, its CLI and page, or a content publish             |
 | [Break the core](./verify.md)                          | An attack on the core, and the test it leaves behind                    |
 | [What each test proves](./tests.md)                    | Core tests, the old play situations and test time limits                |
-| [Move the live game over](./switch.md)                 | The copy of the accounts, the switch, and each wipe of avatars          |
+| [Move the live game over](./switch.md)                 | The switch, and each wipe of avatars                                    |
 
 If you find a design error while building, correct it in the same pull request. Ask
 [the technical lead](./architecture.md#who-decides) to decide on a contract change.

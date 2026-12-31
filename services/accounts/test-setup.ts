@@ -1,11 +1,9 @@
 import '@zgeoff/bun-test-extended';
 import { afterEach } from 'bun:test';
 import { sentEmails } from '@vers/email/mocks';
-import { resolveTestServiceKeyPair, setupBunTestDB } from '@vers/service-test-utils/bun';
+import { resolveTestServiceKeyPair } from '@vers/service-test-utils/bun';
 import { resolveTestJWTKeyPair } from '@vers/test-utils';
 import { registerBunTestCleanup } from '@vers/test-utils/bun';
-
-await setupBunTestDB();
 
 const serviceKeyPair = await resolveTestServiceKeyPair();
 

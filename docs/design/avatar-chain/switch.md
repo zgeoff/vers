@@ -1,37 +1,7 @@
 # Move the live game over
 
-vers has no players to protect, so the move is short. The accounts move once, early on, while the
-old game is still there. Later, one release replaces the old game with the new one. Players start
-without avatars.
-
-## Copying the accounts
-
-The accounts service's machine runs `copy-accounts` before its server, and the command copies the
-accounts from Postgres into a new [`accounts.db`](./accounts.md#one-service). The release that adds
-the volume starts that machine once the old one has stopped, so nothing writes to the old tables
-during the copy. Sign-in is down from that stop until the new machine is healthy.
-
-1. Copy every row of `users`. Leave out `seed`, because nothing reads it. Leave out reset links,
-   because they end with the copy. Copy each active two-factor secret with its last used code and
-   time, so that code can't be used twice.
-2. Check that both counts match on the two sides.
-3. Start the service on the new file. Sign in to an account that has two-factor on.
-4. Remove the old database's address from the service's secrets, so that a machine that later loses
-   its disk can't copy the old accounts again. Then delete the command.
-
-- Everyone signs in again, because sessions stay behind. So do emailed codes and reset links, which
-  last minutes.
-- The command reads in one read-only transaction and writes in one. It does nothing when the file
-  exists.
-- The old bcrypt and argon2id hashes both work, through `Bun.password.verify`.
-- When the copy or its check fails, the command leaves no file and the server doesn't start. The
-  machine starts the command again. The Postgres tables stay until the old game's database goes.
-
-Move the QA tools, the restore check and the browser tests' accounts to the new file with it,
-because they write to the old tables directly.
-
-The game's old services still need Postgres until the switch, and the accounts service no longer
-does.
+vers has no players to protect, so one release replaces the old game with the new one. The accounts
+stay as they are in [`accounts.db`](./accounts.md#one-service). Players start without avatars.
 
 ## The switch
 
@@ -42,14 +12,14 @@ while it deploys.
 1. Publish the first content.
 2. Merge. The release starts the game, features, replay and keys services, and the web service
    passes calls on to them.
-3. Sign in with a copied account and with a new one. With each, fight, sell a drop, and reload.
+3. Sign in with an old account and with a new one. With each, fight, sell a drop, and reload.
 4. Delete the old services, their contracts, the old game's code and tests, `store-postgres`, the
    job queue and the migrate job. Move the web service and accounts to
    [the start-up code](./services.md) that the others use, and delete the old service libs.
-5. Delete vers's own Postgres database, once the owner has agreed to its exact name. It should be
-   `vers`, on the `main` and `dev` branches of the Neon project `vers`. Read it from Neon first.
-   Keep the project and its branches, because the analytics and error trackers each keep a database
-   there.
+5. Delete vers's own Postgres database, once the owner has agreed to its exact name. Keep the old
+   account tables in it until then. The database should be `vers`, on the `main` and `dev` branches
+   of the Neon project `vers`. Read it from Neon first. Keep the project and its branches, because
+   the analytics and error trackers each keep a database there.
 
 A fault after the switch is fixed with another release, and nothing returns to the old game. A page
 that was open before the switch stops working until it reloads.
@@ -100,6 +70,4 @@ Then:
 
 ## Accepted risks
 
-- **An unsent sign-up or a code sent just before the accounts move is lost.** Whoever asked for it
-  asks again.
 - **The live game is down while the switch deploys.** It ends with the release.
