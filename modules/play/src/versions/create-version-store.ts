@@ -134,7 +134,7 @@ export function createVersionStore(file: SQLiteFile, playFormat: number) {
         return newest ? { kind: 'stale', live: newest.number } : { kind: 'not-checked' };
       }
 
-      const content = input.content ?? (live && readContent(live.content_version));
+      const content = input.content ?? (newest && readContent(newest.content_version));
       const fileHash = input.rulesFile?.hash ?? live?.file_hash;
       const saved = fileHash === undefined ? null : readRulesFile(fileHash);
       const source = input.rulesFile?.source ?? saved?.source;

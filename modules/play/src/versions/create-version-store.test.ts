@@ -130,7 +130,24 @@ test('it offers a chain no version older than its last entry', () => {
   expect(versions.map((version) => version.number)).toStrictEqual([3, 2]);
 });
 
-test('it keeps nothing of a version from an older play format', () => {
+test('it keeps the content for the first rules file of a new play format', () => {
+  const ctx = setupTest();
+
+  ctx.add(ctx.store, 'first', 1000);
+
+  const store = createVersionStore(ctx.file, 4);
+
+  expect(store.readNext(ctx.buildInput('second', null))).toStrictEqual({
+    kind: 'next',
+    fileHash: 'second',
+    source: 'source of second',
+    isNewFile: true,
+    lowestAppNumber: 1,
+    content: { ...ctx.content, contentVersion: '1' },
+  });
+});
+
+test('it keeps no rules file of an older play format', () => {
   const ctx = setupTest();
 
   ctx.add(ctx.store, 'first', 1000);
