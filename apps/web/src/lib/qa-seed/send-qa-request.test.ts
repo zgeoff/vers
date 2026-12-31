@@ -85,12 +85,42 @@ test("it forwards the QA token holder's getUser call to the accounts service und
   });
 });
 
+test.each([
+  {
+    body: { json: { level: 1, runs: 0, user: 'qa-heron', userID: 'player_1' } },
+    title: 'for a user outside the QA domain',
+  },
+  { body: { json: { level: 1, runs: 0, user: 'qa-heron' } }, title: 'that names no user' },
+])('it answers 403 without forwarding a createQAAccount call $title', async (row) => {
+  const resolver = mock<HttpResponseResolver>(() => HttpResponse.json({}));
+
+  network.use(
+    http.post('http://localhost:3002/rpc/qa/hasUser', () => HttpResponse.json({ json: false })),
+    http.post('http://localhost:3006/rpc/createQAAccount', resolver),
+  );
+
+  const response = await sendQARequest(
+    new Request('http://app.test/api/qa/createQAAccount', {
+      body: JSON.stringify(row.body),
+      headers: { authorization: 'Bearer placeholder-qa-token-placeholder' },
+      method: 'POST',
+    }),
+    { configuredToken: 'placeholder-qa-token-placeholder' },
+  );
+
+  expect(response.status).toBe(403);
+  expect(resolver).not.toHaveBeenCalled();
+});
+
 test("it forwards the QA token holder's createQAAccount call under an anonymous edge token with the QA seeding scope", async () => {
   const resolver = mock<HttpResponseResolver>(() =>
     HttpResponse.json({ json: { kind: 'created' } }, { status: 200 }),
   );
 
-  network.use(http.post('http://localhost:3006/rpc/createQAAccount', resolver));
+  network.use(
+    http.post('http://localhost:3002/rpc/qa/hasUser', () => HttpResponse.json({ json: true })),
+    http.post('http://localhost:3006/rpc/createQAAccount', resolver),
+  );
 
   const response = await sendQARequest(
     new Request('http://app.test/api/qa/createQAAccount', {

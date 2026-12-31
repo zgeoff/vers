@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { AccountsContract } from '@vers/accounts-contract';
 import { createAnonymousViewer } from '@vers/service-test-utils/bun';
 import { buildRPCTestClient } from '@vers/test-utils';
+import { createFakeClock } from '@zgeoff/testing/clock';
 import { createTestAccounts } from '../../test-utils/create-test-accounts';
 import { readStoredUser } from '../../test-utils/read-stored-user';
 import { seedRemovedUser } from '../../test-utils/seed-removed-user';
@@ -46,20 +47,21 @@ test('it allows partial updating', async () => {
 });
 
 test('it leaves the record unchanged when no fields are provided', async () => {
-  await using ctx = await setupTest();
+  const clock = createFakeClock({ startMs: Date.now() });
+
+  await using ctx = await createTestAccounts({ clock });
 
   const viewer = await seedViewer(ctx);
 
+  const before = readStoredUser(ctx.file, viewer.user.id);
   const client = buildRPCTestClient<AccountsContract>(ctx.app, { token: viewer.token }).user;
+
+  await clock.advance(60_000);
 
   const result = await client.updateUser({});
 
   expect(result).toStrictEqual({ updatedID: viewer.user.id });
-
-  const row = readStoredUser(ctx.file, viewer.user.id);
-
-  expect(row?.name).toBe(viewer.user.name);
-  expect(row?.username).toBe(viewer.user.username);
+  expect(readStoredUser(ctx.file, viewer.user.id)).toStrictEqual(before);
 });
 
 test('it throws NOT_FOUND when no fields are provided and the user does not exist', async () => {

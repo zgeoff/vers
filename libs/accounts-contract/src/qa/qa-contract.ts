@@ -42,6 +42,18 @@ export const qaContract = {
     .output(z.object({ id: z.string() }).nullable())
     .errors(defineErrors({ FORBIDDEN })),
 
+  hasUser: publicRoute
+    .meta(
+      openapi({
+        method: 'GET',
+        path: '/qa/users/{id}',
+        summary: 'Tell whether an ID is a QA user',
+      }),
+    )
+    .input(z.object({ id: z.string() }))
+    .output(z.boolean())
+    .errors(defineErrors({ FORBIDDEN })),
+
   removeUser: publicRoute
     .meta(
       openapi({

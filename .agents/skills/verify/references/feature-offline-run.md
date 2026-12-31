@@ -39,7 +39,7 @@ bun verify browser click --role button --name "END RUN"
 for the run until the network came back. Offline, the query lists only the online run:
 
 ```wringer
-bun verify db query "select a.id, a.status, a.appended_head, a.verified_head, a.verified_at from activities a join avatars v on v.id = a.avatar_id join users u on u.id = v.user_id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at"
+bun verify db query "select a.id, a.status, a.appended_head, a.verified_head, a.verified_at from activities a join avatars v on v.id = a.avatar_id where v.name = 'Wvheron' order by a.created_at"
 bun verify action set-network --network online
 ```
 

@@ -42,7 +42,7 @@ A card's button name starts with the avatar's name, its level and its mode, such
 account's avatars before and after:
 
 ```wringer
-bun verify db query "select a.name, a.mode, a.level, a.xp, aa.avatar_id is not null as active from avatars a join users u on u.id = a.user_id left join active_avatars aa on aa.avatar_id = a.id where u.email = 'wv-heron@qa.versidle.com' order by a.created_at"
+bun verify db query "select a.name, a.mode, a.level, a.xp, aa.avatar_id is not null as active from avatars a left join active_avatars aa on aa.avatar_id = a.id where a.name like 'Wvheron%' order by a.created_at"
 ```
 
 To see a failed create, use the `local` target, the only one `set-network` runs on. Open

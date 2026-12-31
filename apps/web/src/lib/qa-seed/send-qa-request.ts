@@ -4,6 +4,7 @@ import { forwardServiceRequest } from '../rpc/forward-service-request';
 import { SERVICE_URLS } from '../rpc/service-urls';
 import type { AttemptClock } from '../rpc/types';
 import { pickQARequestRoute } from './pick-qa-request-route';
+import { probeQAUser } from './probe-qa-user';
 import type { QARequestRefusal } from './types';
 
 export interface SendQARequestOptions {
@@ -12,12 +13,6 @@ export interface SendQARequestOptions {
 }
 
 const QA_PATH_PREFIX = '/api/qa';
-
-const REFUSAL_STATUS: Readonly<Record<QARequestRefusal, number>> = {
-  disabled: 404,
-  unauthorized: 401,
-  'unknown-procedure': 404,
-};
 
 export async function sendQARequest(
   request: Request,
@@ -35,9 +30,13 @@ export async function sendQARequest(
   });
 
   if (route.kind === 'refused') {
-    recordQARequestRefusal(route.reason);
+    return sendRefusal(route.reason);
+  }
 
-    return new Response(null, { status: REFUSAL_STATUS[route.reason] });
+  // the accounts service holds its QA procedures to the QA domain itself, but the activity service
+  // knows a user only by ID
+  if (route.service === 'activity' && !(await probeQAUser(request))) {
+    return sendRefusal('not-qa-user');
   }
 
   const token = await createEdgeServiceToken({
@@ -53,4 +52,17 @@ export async function sendQARequest(
     target: new URL(`/rpc/${route.procedure}`, SERVICE_URLS[route.service]),
     token,
   });
+}
+
+const REFUSAL_STATUS: Readonly<Record<QARequestRefusal, number>> = {
+  disabled: 404,
+  'not-qa-user': 403,
+  unauthorized: 401,
+  'unknown-procedure': 404,
+};
+
+function sendRefusal(reason: QARequestRefusal): Response {
+  recordQARequestRefusal(reason);
+
+  return new Response(null, { status: REFUSAL_STATUS[reason] });
 }

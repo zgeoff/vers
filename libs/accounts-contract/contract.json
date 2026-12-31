@@ -2270,6 +2270,34 @@
         }
       }
     },
+    "/qa/users/{id}": {
+      "get": {
+        "operationId": "qa.hasUser",
+        "summary": "Tell whether an ID is a QA user",
+        "parameters": [
+          { "in": "path", "required": true, "name": "id", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "type": "boolean" } } }
+          },
+          "403": {
+            "description": "Only a service token with the QA seeding scope may touch a QA user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Forbidden" },
+                    { "$ref": "#/components/schemas/UndefinedError" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/services/readSession": {
       "post": {
         "operationId": "services.readSession",

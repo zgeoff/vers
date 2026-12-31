@@ -24,8 +24,8 @@ depend on the contract, neither on each other.
 | `@vers/service-runtime`    | `libs/service/service-runtime` | services, the web app, and scripts                                  |
 
 A `@vers/contract-<service>` package holds one service's API declaration. `@vers/accounts-contract`
-holds the accounts service's declaration, grouped into `user`, `session`, `verification` and
-`email`. `@vers/contract-base` holds the standard error set, the base route builders every contract
+holds the accounts service's declaration, grouped into `user`, `session`, `verification`, `email`
+and `qa`. `@vers/contract-base` holds the standard error set, the base route builders every contract
 shares, the HTTP status of each error code, and the RPC link every HTTP client uses. The service
 runtime (`@vers/service-runtime`) holds the Elysia app every service composes.
 

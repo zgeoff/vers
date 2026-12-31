@@ -13,6 +13,7 @@ async function setupTest() {
   const viewer = await createAnonymousViewer({ audience: 'service-accounts', scope: 'qa:seed' });
 
   return {
+    engine: accounts.engine,
     file: accounts.file,
     qa: buildRPCTestClient<{ readonly qa: QAContract }>(accounts.app, { token: viewer.token }).qa,
     [Symbol.asyncDispose]: accounts.stop,
@@ -67,6 +68,26 @@ test('it turns two-factor sign-in on with the secret it returns', async () => {
       type: row.type,
     })),
   ).toStrictEqual([{ secret: created.twoFactor.secret, target: created.id, type: '2fa' }]);
+});
+
+test('it stores no user when its two-factor secret fails to store', async () => {
+  await using ctx = await setupTest();
+
+  const user = {
+    email: 'qa-heron@qa.versidle.com',
+    name: 'qa-heron',
+    password: 'quiet-harbour-41',
+    twoFactor: true,
+    username: 'qa_heron',
+  };
+
+  ctx.engine.all(
+    "CREATE TRIGGER refuse_secrets BEFORE INSERT ON accounts_verifications BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    [],
+  );
+
+  await expect(ctx.qa.createUser(user)).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
+  await expect(ctx.qa.getUser({ email: user.email })).resolves.toBeNull();
 });
 
 test.each([

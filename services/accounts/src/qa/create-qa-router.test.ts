@@ -41,6 +41,12 @@ test('it refuses to look up a QA user for a token without the QA seeding scope',
   });
 });
 
+test('it refuses to check a user ID for a token without the QA seeding scope', async () => {
+  await using ctx = await setupTest();
+
+  await expect(ctx.unscoped.hasUser({ id: 'user_1' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+});
+
 test('it keeps a QA user that a token without the QA seeding scope asks to remove', async () => {
   await using ctx = await setupTest();
 

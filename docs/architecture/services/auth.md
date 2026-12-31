@@ -168,7 +168,11 @@ The edge checks each request to `/api/qa` in this order:
 2. When the bearer token differs from `QA_SEED_TOKEN`, the edge answers 401. It compares SHA-256
    digests of the two tokens in constant time.
 3. When the URL path after `/api/qa/` names no QA procedure, the edge answers 404. The procedures
-   are the activity service's `createQAAccount` and the accounts service's `qa` group.
+   are the activity service's `createQAAccount`, and `createUser`, `getUser` and `removeUser` of the
+   accounts service's `qa` group.
+4. When a `createQAAccount` request names a user ID that the accounts service doesn't hold as a QA
+   user, the edge answers 403. The activity service can't check this, because it stores no email
+   address.
 
 The edge forwards an admitted request to the service that owns the procedure, under a service token
 with no subject and the scope claim `qa:seed`, so the QA token never leaves the edge. The `qa` group

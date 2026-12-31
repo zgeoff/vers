@@ -1,24 +1,18 @@
 import type { QAUserData } from '@vers/accounts-contract';
 import type { SQLiteFile } from '@vers/sqlite';
 import type { Clock } from '@zgeoff/std';
-import invariant from 'tiny-invariant';
-import { queries } from '../../tables/queries';
-import { createUser } from '../../user/handlers/create-user';
-import type { FieldConflictPayload } from '../../user/types';
+import { createUserRow } from '../../user/handlers/create-user-row';
+import { writeNewUser } from '../../user/handlers/write-new-user';
+import type { FieldConflictPayload, NewUser } from '../../user/types';
 import { buildAuthenticatorURI } from '../../verification/handlers/build-authenticator-uri';
-import { createVerification } from '../../verification/handlers/create-verification';
+import { createVerificationRow } from '../../verification/handlers/create-verification-row';
+import { writeNewVerification } from '../../verification/handlers/write-new-verification';
 
 interface CreateQAUserOpts {
   readonly errors: {
     readonly CONFLICT: (payload: FieldConflictPayload<'email' | 'username'>) => Error;
   };
-  readonly input: {
-    readonly email: string;
-    readonly name: string;
-    readonly password: string;
-    readonly twoFactor: boolean;
-    readonly username: string;
-  };
+  readonly input: NewUser & { readonly twoFactor: boolean };
 }
 
 export async function createQAUser(
@@ -26,25 +20,24 @@ export async function createQAUser(
   clock: Clock,
   opts: CreateQAUserOpts,
 ): Promise<QAUserData> {
-  const user = await createUser(file, clock, opts);
+  const user = await createUserRow(opts.input, clock.now());
 
-  return {
-    id: user.id,
-    twoFactor: opts.input.twoFactor ? await createTwoFactor(file, user.id) : null,
-  };
-}
+  const twoFactor = opts.input.twoFactor
+    ? await createVerificationRow({ target: user.id, type: '2fa' }, clock.now())
+    : null;
 
-async function createTwoFactor(
-  file: SQLiteFile,
-  userID: string,
-): Promise<NonNullable<QAUserData['twoFactor']>> {
-  const verification = await createVerification(file, { input: { target: userID, type: '2fa' } });
+  return file.run((tx) => {
+    writeNewUser(tx, user, opts.errors);
 
-  const [row] = file.read(
-    queries.selectFrom('accounts_verifications').selectAll().where('id', '=', verification.id),
-  );
+    if (twoFactor === null) {
+      return { id: user.id, twoFactor: null };
+    }
 
-  invariant(row, 'a verification is stored before its creation resolves');
+    const stored = writeNewVerification(tx, twoFactor.row);
 
-  return { secret: row.secret, uri: buildAuthenticatorURI(row) };
+    return {
+      id: user.id,
+      twoFactor: { secret: stored.secret, uri: buildAuthenticatorURI(stored) },
+    };
+  });
 }

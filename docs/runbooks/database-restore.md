@@ -62,9 +62,11 @@ erase. Before you restore production from the restore branch, pass the drill on 
    whether Neon preserved the old branch before retrying. Before resuming releases, verify the
    branch tree and confirm that production and the restore source have the same migrations.
 
-3. Sign every player out by restoring `accounts.db` to the current time in UTC, which keeps the
-   accounts and ends their sessions. Sign-in is down until the service has restarted. Expect a line
-   of JSON with `"kind":"restored"`.
+3. Sign every player out by restoring `accounts.db` to the current time in UTC, which ends their
+   sessions. You will lose every account change that the newest copy lacks. First check that the
+   accounts service's metric `vers.files.copy_age` is under a few seconds. If it isn't,
+   [get the copies going again](./server-files.md#copying-has-stopped) before you run the command.
+   Sign-in is down until the service has restarted. Expect a line of JSON with `"kind":"restored"`.
 
    ```bash
    fly ssh console --app vers-service-accounts -C "server-file restore --at <time_in_utc>"

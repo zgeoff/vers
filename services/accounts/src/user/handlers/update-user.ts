@@ -36,6 +36,10 @@ export function updateUser(
       throw opts.errors.NOT_FOUND({ data: {} });
     }
 
+    if (opts.input.name === undefined && opts.input.username === undefined) {
+      return { updatedID: user.id };
+    }
+
     const name = opts.input.name ?? user.name;
     const username = opts.input.username ?? user.username;
 
