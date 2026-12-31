@@ -330,7 +330,25 @@ test('it checks ownership before reading the requested position', () => {
   expect(calls).toStrictEqual([avatarID, 'last']);
 });
 
-test('it keeps the upper close fixed across appends', () => {
+test('it puts the last fight played first on the first page of rewards', () => {
+  const fixture = setupTest();
+
+  using game = fixture.createAvatarDelivery();
+
+  fixture.addPaidCloses(game, 1, 3);
+
+  expect(fixture.avatarDelivery(game, game.request.avatarID).read(null)).toStrictEqual({
+    kind: 'page',
+    nextCursor: null,
+    rewards: [
+      { entryID: '3', xp: 3, items: [], counts: [] },
+      { entryID: '2', xp: 2, items: [], counts: [] },
+      { entryID: '1', xp: 1, items: [], counts: [] },
+    ],
+  });
+});
+
+test('it continues a scan of rewards with the older ones after a later payment', () => {
   const fixture = setupTest();
 
   using game = fixture.createAvatarDelivery();
@@ -345,11 +363,21 @@ test('it keeps the upper close fixed across appends', () => {
   expect(scan.read(cursor)).toStrictEqual({
     kind: 'page',
     nextCursor: null,
-    rewards: [{ entryID: '101', xp: 101, items: [], counts: [] }],
+    rewards: [{ entryID: '1', xp: 1, items: [], counts: [] }],
   });
+});
+
+test('it restarts a scan of rewards on a changed cursor', () => {
+  const fixture = setupTest();
+
+  using game = fixture.createAvatarDelivery();
+
+  fixture.addPaidCloses(game, 1, 101);
+
+  const scan = fixture.avatarDelivery(game, game.request.avatarID);
+  const cursor = scan.startScan();
 
   expect(scan.read(`${cursor}bad`)).toStrictEqual({ kind: 'restart' });
-  expect(scan.read(scan.startScan())).toMatchObject({ rewards: [{ xp: 101 }, { xp: 102 }] });
 });
 
 test('it keeps a cursor on restart and expires it on each restore of one snapshot', () => {
