@@ -14,9 +14,11 @@ expect.extend(jestDOMMatchers);
 // test file in one process with no isolation, so the worldmap store would otherwise
 // leak state across files
 const resetZustandStores = await registerZustandReset();
+const avatarViewerMock = await import('./src/test-utils/register-avatar-viewer-mock');
 const respiteSceneMock = await import('./src/test-utils/register-respite-scene-mock');
 const worldmapSceneMock = await import('./src/test-utils/register-worldmap-scene-mock');
 
+await avatarViewerMock.registerAvatarViewerMock();
 await respiteSceneMock.registerRespiteSceneMock();
 await worldmapSceneMock.registerWorldmapSceneMock();
 

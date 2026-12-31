@@ -1,1 +1,2 @@
-export { AvatarViewer } from './avatar-viewer';
+export { AvatarPanel } from './avatar-panel';
+export { AvatarProgression } from './avatar-progression';

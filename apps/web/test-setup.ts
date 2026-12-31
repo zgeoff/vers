@@ -4,7 +4,6 @@ import { afterEach, expect } from 'bun:test';
 import { faker } from '@faker-js/faker';
 import { registerMockDBReset } from '@vers/mock-services/bun';
 import { registerBunTestCleanup, registerHappyDOM } from '@vers/test-utils/bun';
-import { registerAvatarViewerMock } from './src/test-utils/register-avatar-viewer-mock';
 import { registerGameCanvasMock } from './src/test-utils/register-game-canvas-mock';
 import { registerIdleCheckpointDBReset } from './src/test-utils/register-idle-checkpoint-db-reset';
 import { registerIdleWorkerHandleMock } from './src/test-utils/register-idle-worker-handle-mock';
@@ -47,7 +46,6 @@ await registerIdleWorkerHandleMock();
 registerIdleCheckpointDBReset();
 
 await registerGameCanvasMock();
-await registerAvatarViewerMock();
 await registerWorldMapNodeCodexSlotMock();
 
 // imported dynamically, after `GlobalRegistrator.register()`: `@testing-library/react` reads

@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute, notFound } from '@tanstack/react-router';
-import { MarketPanel } from '../-market/market-panel';
+import { MarketPanel } from '@vers/game-client/market';
 import { requireActiveAvatarOrLastKnown } from '../../lib/avatar/require-active-avatar-or-last-known';
 
 export const Route = createFileRoute('/_game/market')({

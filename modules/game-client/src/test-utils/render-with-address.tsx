@@ -1,0 +1,21 @@
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { AddressContext } from '../address/address-context';
+import type { GameAddress, GamePath } from '../address/types';
+
+export function renderWithAddress(ui: Readonly<ReactElement>) {
+  const opened: Array<GamePath> = [];
+
+  const address: GameAddress = {
+    buildHref: (path) => `/game${path}`,
+    open: (path) => {
+      opened.push(path);
+    },
+  };
+
+  const rendered = render(ui, {
+    wrapper: (props) => <AddressContext value={address}>{props.children}</AddressContext>,
+  });
+
+  return { ...rendered, opened };
+}

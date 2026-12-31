@@ -1,4 +1,3 @@
-export { EngagementView } from './engagement-view';
 export { planResync } from './resync/plan-resync';
 export { runFastForward } from './resync/run-fast-forward';
 export { runReconstruction } from './resync/run-reconstruction';
@@ -39,6 +38,7 @@ export { useResyncStatus } from './state/use-resync-status';
 export { useActivity } from './state/use-activity';
 export { useEngagedRun } from './state/use-engaged-run';
 export { useAvatar } from './state/use-avatar';
+export { useCombatElapsed } from './state/use-combat-elapsed';
 export { useFailureAction } from './state/use-failure-action';
 export { useHasSettledResync } from './state/use-has-settled-resync';
 export { useJournalFailure } from './state/use-journal-failure';

@@ -7,7 +7,9 @@
     "./src/map/**"
   ],
   "exports": {
+    "./address": "./src/address/index.ts",
     "./avatar": "./src/avatar/index.ts",
+    "./avatars": "./src/avatars/index.ts",
     "./codex": "./src/codex/index.ts",
     "./explore": "./src/explore/index.ts",
     "./feature-host": "./src/feature-host/index.ts",
@@ -16,9 +18,12 @@
     "./map": "./src/map/index.ts",
     "./map/test-utils": "./src/map/test-utils/index.ts",
     "./market": "./src/market/index.ts",
+    "./navigation": "./src/navigation/index.ts",
     "./rendering": "./src/rendering/index.ts",
+    "./respite": "./src/respite/index.ts",
     "./scene": "./src/scene/index.ts",
     "./screens": "./src/screens.generated.ts",
+    "./settings": "./src/settings/index.ts",
     "./stash": "./src/stash/index.ts"
   },
   "scripts": {

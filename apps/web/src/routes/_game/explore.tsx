@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router';
-import { ExplorePanel } from '../-explore/explore-panel';
+import { ExplorePanel } from '@vers/game-client/explore';
 import { requireActiveAvatarOrLastKnown } from '../../lib/avatar/require-active-avatar-or-last-known';
 
 export const Route = createFileRoute('/_game/explore')({

@@ -13,6 +13,7 @@ import { render } from '@testing-library/react';
 import type { FlagKey } from '@vers/flags';
 import type { ReactElement } from 'react';
 import { buildQueryClient } from '../lib/query/build-query-client';
+import { RouterAddress } from '../shared/router-address';
 
 interface RenderWithRouterOptions {
   readonly flags?: Readonly<Record<FlagKey, boolean>>;
@@ -32,7 +33,11 @@ export function renderWithRouter(
 
   const gameRoute = createRoute({
     beforeLoad: () => ({ flags: options?.flags ?? {} }),
-    component: () => <Outlet />,
+    component: () => (
+      <RouterAddress>
+        <Outlet />
+      </RouterAddress>
+    ),
     getParentRoute: () => rootRoute,
     id: '/_game',
   });
