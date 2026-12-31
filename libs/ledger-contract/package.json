@@ -3,12 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./sign-text": "./src/batch/sign-text.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/canonical-json": "workspace:*",
     "@zgeoff/std": "catalog:",
     "zod": "catalog:"
   },

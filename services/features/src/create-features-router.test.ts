@@ -22,7 +22,9 @@ function setupTest() {
       body: JSON.stringify({ json: input }),
     });
 
-    return routes.handlePlayerCall(request, { accountID: 'ada', sessionID: 'first' });
+    const player = { accountID: 'ada', sessionID: 'first', use: 'play' } as const;
+
+    return routes.handlePlayerCall(request, player);
   };
 
   return { calls, send };
@@ -36,7 +38,9 @@ test('it hands a call to the features for the player that the link found', async
 
   await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'answered', answer: null } });
 
-  expect(ctx.calls).toStrictEqual([{ player: { accountID: 'ada', sessionID: 'first' }, sent }]);
+  expect(ctx.calls).toStrictEqual([
+    { player: { accountID: 'ada', sessionID: 'first', use: 'play' }, sent },
+  ]);
 });
 
 test('it refuses a call that names an account of its own', async () => {

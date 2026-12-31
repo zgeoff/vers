@@ -7,6 +7,7 @@ export { consentSchema } from './batch/consent-schema';
 export { faucetSchema } from './batch/faucet-schema';
 export { movesSchema } from './batch/moves-schema';
 export { termsSchema } from './batch/terms-schema';
+export { writeYes } from './batch/write-yes';
 export { buildItemSchema } from './goods/build-item-schema';
 export { countSchema } from './goods/count-schema';
 export { countsSchema } from './goods/counts-schema';

@@ -1,5 +1,6 @@
 import { stringifyCanonical } from '@vers/canonical-json';
 import type { Item } from '@vers/item';
+import { writeYes } from '@vers/ledger-contract';
 import type { Count, LedgerAnswer, Moved, Refusal } from '@vers/ledger-contract';
 import { match } from 'ts-pattern';
 import { parseBatch } from './parse-batch';
@@ -44,12 +45,14 @@ export function decideBatch(
       continue;
     }
 
+    const accountID = context.accounts.find((row) => row.avatarID === by)?.accountID;
+
     const valid = consents.some((yes) => {
-      if (yes.by !== by || yes.untilMs <= nowMs) {
+      if (accountID === undefined || feature === null || yes.by !== by || yes.untilMs <= nowMs) {
         return false;
       }
 
-      const text = stringifyCanonical({ by, feature, key, moves, untilMs: yes.untilMs });
+      const text = writeYes({ accountID, by, feature, key, moves, untilMs: yes.untilMs });
 
       return context.signatures.some((row) => row.signature === yes.signature && row.text === text);
     });

@@ -1,5 +1,5 @@
 import type { Clock } from '@vers/caller';
-import { stringifyCanonical } from '@vers/canonical-json';
+import { writeYes } from '@vers/ledger-contract';
 import type { SQLiteFile, Tx } from '@vers/sqlite';
 import { parseBatch } from './decisions/parse-batch';
 import type { Context } from './decisions/types';
@@ -36,6 +36,7 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
     grants: [],
     inUse: [],
     crafts: [],
+    accounts: [],
     signatures: [],
   };
 
@@ -124,6 +125,7 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
       },
       async submit(input: unknown) {
         const batch = parseBatch({ ...context, caller }, input);
+        const accounts: Array<Context['accounts'][number]> = [];
         const signatures: Array<Context['signatures'][number]> = [];
 
         const keys = new Map<number, Uint8Array>();
@@ -139,7 +141,16 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
           ).length === 0
         ) {
           for (const yes of batch.consents) {
-            const text = stringifyCanonical({
+            const accountID = ports.findAccountID(yes.by);
+
+            if (accountID === null) {
+              continue;
+            }
+
+            accounts.push({ avatarID: yes.by, accountID });
+
+            const text = writeYes({
+              accountID,
               by: yes.by,
               feature: name,
               key: batch.key,
@@ -175,7 +186,7 @@ export function createLedger(file: SQLiteFile, ports: LedgerPorts, options: Opti
           runBatch(
             tx,
             ports,
-            { ...context, caller, nowMs: options.clock.now(), signatures },
+            { ...context, caller, nowMs: options.clock.now(), accounts, signatures },
             { input: checked, keys },
           ),
         );

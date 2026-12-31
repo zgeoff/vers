@@ -120,6 +120,28 @@ test.each([
   expect(after).toStrictEqual(before);
 });
 
+test("it refuses another account's yes for the avatar", async () => {
+  const ctx = await setupTest();
+
+  const from = { kind: 'avatar', avatarID: 'a' } as const;
+  const moves = [{ kind: 'burn' as const, from, goods: { items: ['drop'], counts: [] } }];
+  const ask = { feature: 'trial', by: 'a', key: 'sale', moves };
+
+  const signed = await ctx.signer.signYes(ctx.signer.startSession('ben'), ask);
+
+  assert.ok(signed.kind === 'signed');
+
+  const game = await ctx.start();
+
+  onTestFinished(game.stop);
+
+  const client = ctx.connect(game.url.origin);
+
+  const answer = await client.ledger.submit({ key: 'sale', moves, consents: [signed.consent] });
+
+  expect(answer).toStrictEqual({ kind: 'refused', why: 'no-consent' });
+});
+
 test('it recovers the signed burn after losing its reply and restarting the game', async () => {
   const ctx = await setupTest();
 
@@ -200,14 +222,7 @@ test('it recovers the signed burn after losing its reply and restarting the game
 });
 
 test('it checks the exact text against only the configured consent keys', async () => {
-  const signer = await startTestSigner({
-    clock: { now: () => 1 },
-    callsToGame: {
-      readAccountID: () => Promise.resolve({ kind: 'found', accountID: 'ada' }),
-    },
-    gameKeys: [],
-    port: 0,
-  });
+  const signer = await startTestSigner({ clock: { now: () => 1 }, gameKeys: [], port: 0 });
 
   onTestFinished(signer.stop);
 
@@ -224,7 +239,9 @@ test('it checks the exact text against only the configured consent keys', async 
     throw new Error('Expected a signed consent');
   }
 
-  const text = '{"by":"a","feature":"trial","key":"one","moves":[],"untilMs":300001}';
+  const text =
+    '{"accountID":"ada","by":"a","feature":"trial","key":"one","moves":[],"untilMs":300001}';
+
   const players = signer.publicKeys.players;
   const verify = createConsentVerifier([...players, ...signer.publicKeys.yeses]);
   const consent = answer.consent;

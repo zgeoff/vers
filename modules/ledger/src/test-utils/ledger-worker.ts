@@ -38,7 +38,7 @@ try {
     sales += result.sales;
   }
 
-  if (cases !== 119 || batches !== 10_000 || completed < 1500 || sales === 0) {
+  if (cases !== 121 || batches !== 10_000 || completed < 1500 || sales === 0) {
     throw new Error('Incomplete ledger trial');
   }
 

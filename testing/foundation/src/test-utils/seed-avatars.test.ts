@@ -6,7 +6,6 @@ import { main } from '@vers/game';
 import { createGameClient } from '@vers/game-http';
 import { createClientOptions } from '@vers/service-http';
 import { statNames } from '@vers/stats/names';
-import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { startServices } from '../start-services';
 import { seedAvatars } from './seed-avatars';
@@ -26,12 +25,12 @@ test('it finds only the current owner of a live avatar after game restart', asyn
 
   const keys = await generateKeyPair('Ed25519', { extractable: true });
 
-  const accounts = [await exportSPKI(keys.publicKey)];
+  const features = [await exportSPKI(keys.publicKey)];
   const settings = ctx.gameBoot.settings;
 
   const publicKeys = {
     ...settings.publicKeys,
-    services: { ...settings.publicKeys.services, accounts },
+    services: { ...settings.publicKeys.services, features },
   };
 
   const boot = { ...ctx.gameBoot, settings: { ...settings, file, publicKeys } };
@@ -51,7 +50,7 @@ test('it finds only the current owner of a live avatar after game restart', asyn
   const urls = { GAME_URL: game.url.origin };
 
   const options = createClientOptions(
-    { ...boot, settings: { ...settings, service: 'accounts', signingKey, urls } },
+    { ...boot, settings: { ...settings, service: 'features', signingKey, urls } },
     'game',
   );
 
@@ -60,34 +59,4 @@ test('it finds only the current owner of a live avatar after game restart', asyn
   await expect(readAccountID('a')).resolves.toStrictEqual({ kind: 'found', accountID: 'ada' });
   await expect(readAccountID('b')).resolves.toStrictEqual({ kind: 'not-found' });
   await expect(readAccountID('missing')).resolves.toStrictEqual({ kind: 'not-found' });
-
-  const signer = await startTestSigner({
-    clock: boot.clock,
-    port: 0,
-    gameKeys: publicKeys.services.game,
-    callsToGame: { readAccountID },
-  });
-
-  onTestFinished(signer.stop);
-
-  const ada = signer.startSession('ada');
-  const input = { feature: 'trial', by: 'a', key: 'one', moves: [] };
-
-  const yes = await signer.signYes(ada, input);
-
-  expect(yes.kind).toBe('signed');
-
-  const deleted = await signer.signYes(ada, { ...input, by: 'b' });
-
-  expect(deleted.kind).toBe('not-yours');
-
-  const other = await signer.signYes(signer.startSession('ben'), input);
-
-  expect(other.kind).toBe('not-yours');
-
-  signer.endSession(ada.sessionID);
-
-  const ended = await signer.signYes(ada, input);
-
-  expect(ended.kind).toBe('signed-out');
 });

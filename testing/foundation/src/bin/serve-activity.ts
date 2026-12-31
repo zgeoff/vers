@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { pickTokenUse } from '@vers/caller';
 import { isJson } from '@vers/rules/fixtures';
 import { makeForwarder } from '@vers/web/forwarding';
 import { createVisits } from '../preview/create-visits';
@@ -291,7 +292,9 @@ async function startJourney() {
           headers.set('x-vers-app', app);
         }
 
-        const token = await services.signer.createToken(session);
+        const use = pickTokenUse(url.pathname.slice(url.pathname.lastIndexOf('/') + 1));
+
+        const token = await services.signer.createToken(session, use);
 
         headers.set('authorization', `Bearer ${token}`);
 

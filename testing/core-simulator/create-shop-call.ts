@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { TokenUse } from '@vers/caller';
 import type { FeatureCall } from '@vers/feature-contract';
 import { contract } from '@vers/shop-contract';
 import { z } from 'zod';
@@ -23,7 +24,7 @@ export function createShopCall(
     clock: services.clock,
     origin: services.origin,
     send: services.send,
-    createToken: () => services.signer.createToken(services.session),
+    createToken: (use: TokenUse) => services.signer.createToken(services.session, use),
   };
 
   const dropReply = async (request: Request) => {

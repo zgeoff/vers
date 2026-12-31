@@ -7,5 +7,5 @@ export const serviceCallers = {
   listGear: ['features'],
   readCompletion: ['features'],
   readReports: ['features'],
-  readAccountID: ['accounts', 'features'],
+  readAccountID: ['features'],
 } as const;

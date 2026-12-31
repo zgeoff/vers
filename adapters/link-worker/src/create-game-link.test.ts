@@ -138,7 +138,7 @@ test('it answers a call that throws before it returns a promise', async () => {
   expect(answer).toStrictEqual({ kind: 'not-found' });
 });
 
-test.each(['readSignInNumber', 'renameAvatar', 'openLedger', 'readReports', 'constructor'])(
+test.each(['openSessionCheck', 'renameAvatar', 'openLedger', 'readReports', 'constructor'])(
   'it refuses %s from the page',
   async (name) => {
     const ctx = setupTest();

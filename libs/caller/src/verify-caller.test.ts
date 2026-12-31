@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { exportSPKI, generateKeyPair } from 'jose';
+import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
+import type { JWTPayload } from 'jose';
 import { signPlayerToken } from './sign-player-token';
 import { signServiceToken } from './sign-service-token';
 import { verifyCaller } from './verify-caller';
@@ -12,7 +13,7 @@ async function setupTest() {
   const publicKeys = {
     players: [],
     yeses: [],
-    services: { game, accounts: [], features: [], operator: [], release: [], publisher: [] },
+    services: { game, features: [], operator: [], release: [], web: [] },
   };
 
   const token = await signServiceToken({
@@ -47,17 +48,21 @@ test.each([
 });
 
 test.each([
-  { to: 'features', nowMs: 100_000, kind: 'player' },
-  { to: 'game', nowMs: 399_999, kind: 'player' },
-  { to: 'game', nowMs: 400_000, kind: 'refused' },
-  { to: 'game', nowMs: 99_999, kind: 'refused' },
-  { to: 'keys', nowMs: 100_000, kind: 'refused' },
-  { to: 'accounts', nowMs: 100_000, kind: 'refused' },
+  { use: 'play', to: 'features', nowMs: 100_000, kind: 'player' },
+  { use: 'play', to: 'game', nowMs: 399_999, kind: 'player' },
+  { use: 'play', to: 'game', nowMs: 400_000, kind: 'refused' },
+  { use: 'play', to: 'game', nowMs: 99_999, kind: 'refused' },
+  { use: 'play', to: 'keys', nowMs: 100_000, kind: 'refused' },
+  { use: 'play', to: 'accounts', nowMs: 100_000, kind: 'refused' },
+  { use: 'takeDevice', to: 'game', nowMs: 159_999, kind: 'player' },
+  { use: 'takeDevice', to: 'game', nowMs: 160_000, kind: 'refused' },
+  { use: 'takeDevice', to: 'features', nowMs: 100_000, kind: 'refused' },
+  { use: 'deleteAvatar', to: 'accounts', nowMs: 100_000, kind: 'refused' },
 ] as const)('it checks player audience and lifetime %o', async (row) => {
   const ctx = await setupTest();
 
   const token = await signPlayerToken(
-    { accountID: 'ada', sessionID: 'session', nowMs: 100_000 },
+    { accountID: 'ada', sessionID: 'session', use: row.use, nowMs: 100_000 },
     { id: 'current', privateKey: ctx.keys.privateKey },
   );
 
@@ -72,9 +77,50 @@ test.each([
   });
 
   const answers = {
-    player: { kind: 'player', accountID: 'ada', sessionID: 'session' },
+    player: { kind: 'player', accountID: 'ada', sessionID: 'session', use: row.use },
     refused: { kind: 'refused' },
   } as const;
 
   expect(answer).toStrictEqual(answers[row.kind]);
 });
+
+test.each([
+  { fault: 'an account token that names no call', claims: { aud: 'game-account' } },
+  {
+    fault: 'an account token that names another call',
+    claims: { aud: 'game-account', call: 'deliver' },
+  },
+  {
+    fault: 'an account token that lasts as long as a play token',
+    claims: { aud: 'game-account', call: 'takeDevice', exp: 400 },
+  },
+  {
+    fault: 'a play token that also names a call',
+    claims: { aud: ['features', 'game'], call: 'takeDevice', exp: 400 },
+  },
+  { fault: 'a play token for the game alone', claims: { aud: 'game', exp: 400 } },
+] satisfies ReadonlyArray<{ fault: string; claims: JWTPayload }>)(
+  'it refuses $fault, though accounts signed it',
+  async (row) => {
+    const ctx = await setupTest();
+
+    const session = { iss: 'accounts', sub: 'ada', sid: 'session', iat: 100, exp: 160 };
+    const claims: JWTPayload = { ...session, ...row.claims };
+
+    const token = await new SignJWT(claims)
+      .setProtectedHeader({ alg: 'EdDSA' })
+      .sign(ctx.keys.privateKey);
+
+    const request = new Request('http://localhost', {
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    const answer = await verifyCaller(request, {
+      publicKeys: { ...ctx.publicKeys, players: ctx.publicKeys.services.game },
+      to: 'game',
+      nowMs: 100_000,
+    });
+
+    expect(answer).toStrictEqual({ kind: 'refused' });
+  },
+);

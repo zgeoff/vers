@@ -229,6 +229,8 @@ interface LedgerPorts {
   createGrantID(): string; // 16 random bytes, as 32 hex characters
   readCounted(name: Name): CountedContent | null; // in the live content. Play fills it
   makeCrafted: MakeCrafted; // the items design's. It makes the new item from the live content
+  // the account in the game's own file, for a yes's text. Null for a deleted avatar. Play fills it
+  findAccountID(avatarID: AvatarID): AccountID | null;
   isSigned(consent: Consent, text: string): Promise<boolean>; // offline it always says yes
 }
 // each feature that may call, with the most that its faucet makes of each counted thing in a day

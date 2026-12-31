@@ -1,11 +1,11 @@
 import { implement } from '@orpc/server';
 import { servicesContract } from '@vers/accounts-contract';
 import { openLink, signPlayerToken } from '@vers/caller';
-import type { Clock, Unknown } from '@vers/caller';
-import { stringifyCanonical } from '@vers/canonical-json';
+import type { Clock, TokenUse } from '@vers/caller';
 import type { Json } from '@vers/canonical-json';
+import { writeYes } from '@vers/ledger-contract';
 import type { AvatarID, Consent } from '@vers/ledger-contract';
-import type { CallsToGame } from '@vers/play/contract';
+import { signText } from '@vers/ledger-contract/sign-text';
 import type { Boot } from '@vers/service-http';
 import { createServiceRoutes, startListener } from '@vers/service-http';
 import { exportSPKI, generateKeyPair } from 'jose';
@@ -15,7 +15,6 @@ interface Options {
   clock: Clock;
   port: number;
   gameKeys: ReadonlyArray<string>;
-  callsToGame?: Pick<CallsToGame, 'readAccountID'>;
 }
 
 interface TestSession {
@@ -31,8 +30,7 @@ interface YesInput {
 }
 
 type YesAnswer =
-  | Unknown
-  | { readonly kind: 'not-yours' | 'signed-out' }
+  | { readonly kind: 'signed-out' }
   | { readonly kind: 'signed'; readonly consent: Consent };
 
 export async function startTestSigner(options: Options) {
@@ -64,55 +62,30 @@ export async function startTestSigner(options: Options) {
     return { accountID, sessionID };
   };
 
-  const createToken = (session: TestSession) => {
+  const createToken = (session: TestSession, use: TokenUse) => {
     if (sessions.get(session.sessionID) !== session.accountID) {
       throw new Error('Session ended');
     }
 
     return signPlayerToken(
-      { ...session, nowMs: options.clock.now() },
+      { ...session, use, nowMs: options.clock.now() },
       { id: 'player', privateKey: players.privateKey },
     );
   };
 
   const signYes = async (session: TestSession, input: YesInput): Promise<YesAnswer> => {
     const accountID = session.accountID;
-    const sessionID = session.sessionID;
 
-    if (sessions.get(sessionID) !== accountID) {
+    if (sessions.get(session.sessionID) !== accountID) {
       return { kind: 'signed-out' };
     }
 
     const by = input.by;
     const untilMs = options.clock.now() + 300_000;
+    const feature = input.feature;
+    const text = writeYes({ accountID, by, feature, key: input.key, moves: input.moves, untilMs });
 
-    const text = stringifyCanonical({
-      by,
-      feature: input.feature,
-      key: input.key,
-      moves: input.moves,
-      untilMs,
-    });
-
-    const owner = await options.callsToGame?.readAccountID(by);
-
-    if (!owner || owner.kind === 'unknown') {
-      return { kind: 'unknown' };
-    }
-
-    if (owner.kind !== 'found' || owner.accountID !== accountID) {
-      return { kind: 'not-yours' };
-    }
-
-    if (sessions.get(sessionID) !== accountID) {
-      return { kind: 'signed-out' };
-    }
-
-    const bytes = new TextEncoder().encode(text);
-
-    const signed = await crypto.subtle.sign('Ed25519', yeses.privateKey, bytes);
-
-    const signature = Buffer.from(signed).toString('base64url');
+    const signature = await signText(text, yeses.privateKey);
 
     return { kind: 'signed', consent: { by, untilMs, signature } };
   };
@@ -145,9 +118,8 @@ export async function startTestSigner(options: Options) {
           services: {
             game: options.gameKeys,
             features: [],
-            accounts: [],
             operator: [],
-            publisher: [],
+            web: [],
             release: [],
           },
         },

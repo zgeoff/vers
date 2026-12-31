@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pickTokenUse } from '@vers/caller';
 import { isJson } from '@vers/rules/fixtures';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { sendPlayerCall } from './calls/send-player-call';
@@ -25,7 +26,7 @@ export async function startOnlineExample() {
     const session = services.signer.startSession();
 
     const post = async (service: 'game' | 'features', name: string, input?: unknown) => {
-      const token = await services.signer.createToken(session);
+      const token = await services.signer.createToken(session, pickTokenUse(name));
 
       return sendPlayerCall({ url: services.current(service).url, token }, name, input);
     };

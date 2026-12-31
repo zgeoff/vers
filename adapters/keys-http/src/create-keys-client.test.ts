@@ -59,11 +59,10 @@ test('it sends the call once, signed for the keys service, under the current tra
   await ctx.client.readNodeKey('ada', 'node');
 
   const services = {
-    accounts: [],
     features: [],
     game: [ctx.publicKey],
     operator: [],
-    publisher: [],
+    web: [],
     release: [],
   };
 

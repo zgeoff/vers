@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { metrics } from '@opentelemetry/api';
 import { MeterProvider } from '@opentelemetry/sdk-metrics';
+import type { TokenUse } from '@vers/caller';
 import { createDevice } from '@vers/device';
 import type {
   Device,
@@ -122,7 +123,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
     const peer = {
       clock,
       origin: services.GAME_URL,
-      createToken: () => services.signer.createToken(services.session),
+      createToken: (use: TokenUse) => services.signer.createToken(services.session, use),
       send: async (sent: Request) => {
         const reply = await services.send(sent);
 

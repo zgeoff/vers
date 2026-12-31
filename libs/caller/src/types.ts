@@ -1,4 +1,5 @@
 import type { AccountID } from '@vers/ledger-contract';
+import type { accountCalls } from './constants';
 
 export interface Health {
   readonly service: 'accounts' | 'features' | 'game' | 'keys' | 'replay' | 'web';
@@ -15,16 +16,19 @@ export interface RunningService {
   readonly replaced: Promise<void>;
 }
 
-export type CallingService =
-  | 'accounts'
-  | 'features'
-  | 'game'
-  | 'operator'
-  | 'publisher'
-  | 'release';
+export type CallingService = 'features' | 'game' | 'operator' | 'release' | 'web';
+
+export type AccountCall = (typeof accountCalls)[number];
+
+export type TokenUse = AccountCall | 'play';
 
 export type Caller =
-  | { readonly kind: 'player'; readonly accountID: AccountID; readonly sessionID: string }
+  | {
+      readonly kind: 'player';
+      readonly accountID: AccountID;
+      readonly sessionID: string;
+      readonly use: TokenUse;
+    }
   | { readonly kind: 'refused' }
   | { readonly kind: 'service'; readonly from: CallingService };
 

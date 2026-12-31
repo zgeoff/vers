@@ -1,3 +1,4 @@
+import { pickTokenUse } from '@vers/caller';
 import type { GameAnswer } from '@vers/device';
 import type { LinkOptions } from '@vers/device-http';
 import { isFenced } from '../create-network.ts';
@@ -14,7 +15,9 @@ export async function readAnswer<Value>(
     url: `${peer.origin}/players`,
     clock: peer.clock,
     send: async (request) => {
-      const token = await peer.createToken();
+      const call = request.url.slice(request.url.lastIndexOf('/') + 1);
+
+      const token = await peer.createToken(pickTokenUse(call));
 
       request.headers.set('authorization', `Bearer ${token}`);
 

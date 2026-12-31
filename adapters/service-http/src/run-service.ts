@@ -1,4 +1,4 @@
-import { readSettings } from './read-settings';
+import { readSettings } from './settings/read-settings';
 import type { Boot, Listening, Settings, StartTelemetry } from './types';
 
 export async function runService(

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { pickTokenUse } from '@vers/caller';
 import { buildEntry } from '@vers/chain';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { sendPlayerCall } from '../calls/send-player-call';
@@ -85,7 +86,7 @@ export async function checkAdmission(deadlines: boolean) {
       const player = services.signer.startSession();
 
       const call = async (name: string, input?: unknown) => {
-        const token = await services.signer.createToken(player);
+        const token = await services.signer.createToken(player, pickTokenUse(name));
 
         return sendPlayerCall({ url: services.current('game').url, token }, name, input);
       };

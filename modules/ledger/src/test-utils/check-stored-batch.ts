@@ -31,6 +31,7 @@ export async function checkStoredBatch(
 
       return result;
     },
+    findAccountID: (id) => context.accounts.find((row) => row.avatarID === id)?.accountID ?? null,
     isSigned: (yes, text) =>
       Promise.resolve(
         context.signatures.some((row) => row.text === text && row.signature === yes.signature),

@@ -1,4 +1,5 @@
 import { openLink, unbuilt } from '@vers/caller';
+import type { AvatarID } from '@vers/ledger-contract';
 import { PLAY_FORMAT } from '@vers/rules/contract';
 import { createQueries } from '@vers/sqlite';
 import type { NotAPromise, Tx } from '@vers/sqlite';
@@ -17,9 +18,17 @@ import { startSettler } from './payment/start-settler';
 import { readGoods, readRewards } from './read-rewards';
 import { createPlayReports } from './reports/create-play-reports';
 import { leaveDevice } from './sign-in/leave-device';
+import { requireRecentCheck } from './sign-in/require-recent-check';
 import { takeDevice } from './sign-in/take-device';
 import type { PlayTables } from './tables/play.generated';
-import type { AddVersion, GameParts, HostedPlayerCalls, Player, RunningGame } from './types';
+import type {
+  AddVersion,
+  GameParts,
+  HostedPlayerCalls,
+  Player,
+  RunningGame,
+  SessionCheck,
+} from './types';
 import { checkVersion } from './versions/check-version';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
@@ -41,9 +50,23 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
   const storage = await import('@vers/ledger');
 
+  const queries = createQueries<PlayTables>();
+  const file = parts.file;
+
+  const findAccountID = (avatarID: AvatarID) => {
+    const query = queries
+      .selectFrom('play_avatars')
+      .select('account_id')
+      .where('id', '=', avatarID)
+      .where('deleted_at_ms', 'is', null);
+
+    return file.run((tx) => tx.all(query))[0]?.account_id ?? null;
+  };
+
   const ledger = storage.createLedger(
-    parts.file,
+    file,
     {
+      findAccountID,
       isSigned: parts.signer.isSigned,
       readCraftKey: parts.keys.readCraftKey,
       createGrantID: () => parts.random(16).toHex(),
@@ -59,8 +82,6 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     },
   );
 
-  const queries = createQueries<PlayTables>();
-  const file = parts.file;
   const reports = createPlayReports(file);
 
   const owners = createOwners(
@@ -69,8 +90,10 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
     () => {},
   );
 
-  const readSignInNumber = (player: Player) =>
-    file.run((tx) => readWriter(tx, player)?.sign_in_number ?? 0);
+  const openSessionCheck = (player: Player): SessionCheck => ({
+    signInNumber: file.run((tx) => readWriter(tx, player)?.sign_in_number ?? 0),
+    askedAtMs: parts.clock.now(),
+  });
 
   let settler: ReturnType<typeof startSettler> | undefined;
 
@@ -168,21 +191,37 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
   };
 
   const players: HostedPlayerCalls = {
-    readSignInNumber,
-    createSignInNumber: (player, observed = readSignInNumber(player)) =>
+    openSessionCheck,
+    createSignInNumber: (player, check = openSessionCheck(player)) =>
       Promise.resolve(
-        file.run((tx) => createSignInNumber(tx, player, observed, parts.clock.now())),
+        file.run((tx) => {
+          const nowMs = parts.clock.now();
+
+          requireRecentCheck(check, nowMs);
+
+          return createSignInNumber(tx, player, check.signInNumber, nowMs);
+        }),
       ),
-    takeDevice(player, input, observed = readSignInNumber(player)) {
+    takeDevice(player, input, check = openSessionCheck(player)) {
       const now = parts.clock.now;
+      const observed = check.signInNumber;
       const ports = { observed, now, random: parts.random, dayLimitMs: parts.dayLimitMs };
 
-      return runAccount(player, (tx) => takeDevice(tx, player, input, ports));
+      return runAccount(player, (tx) => {
+        requireRecentCheck(check, now());
+
+        return takeDevice(tx, player, input, ports);
+      });
     },
-    leaveDevice: (player, input, observed = readSignInNumber(player)) =>
-      runAccount(player, (tx) =>
-        leaveDevice(tx, player, input, { observed, now: parts.clock.now }),
-      ),
+    leaveDevice(player, input, check = openSessionCheck(player)) {
+      const now = parts.clock.now;
+
+      return runAccount(player, (tx) => {
+        requireRecentCheck(check, now());
+
+        return leaveDevice(tx, player, input, { observed: check.signInNumber, now });
+      });
+    },
     createAvatar: (player, input) =>
       Promise.resolve(
         file.run((tx) =>
@@ -302,19 +341,13 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         openAvatarLedger: ledger.avatar,
         readCompletion: ledger.readCompletion,
         readAccountID: (avatarID) => {
-          const query = queries
-            .selectFrom('play_avatars')
-            .select('account_id')
-            .where('id', '=', avatarID)
-            .where('deleted_at_ms', 'is', null);
+          const accountID = findAccountID(avatarID);
 
-          const [owner] = parts.file.run((tx) => tx.all(query));
-
-          if (!owner) {
+          if (accountID === null) {
             return Promise.resolve({ kind: 'not-found' });
           }
 
-          return Promise.resolve({ kind: 'found', accountID: owner.account_id });
+          return Promise.resolve({ kind: 'found', accountID });
         },
         readReports: async (after, limit) => {
           const page = await reports.readReports(after, limit);
