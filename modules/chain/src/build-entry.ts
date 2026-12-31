@@ -26,7 +26,7 @@ export function buildEntry(draft: Omit<Entry, 'id' | 'result'>): Entry {
   const facts = sortUnique(draft.facts, (fact) => fact.id).map((fact) => {
     if (
       typeof fact.id !== 'string' ||
-      !/^[a-zA-Z0-9_-]+:[a-zA-Z0-9_-]+$/u.test(fact.id) ||
+      !/^[a-zA-Z0-9_-]+:[a-zA-Z0-9_/:-]+$/u.test(fact.id) ||
       !isHash(fact.hash)
     ) {
       throw new TypeError('Invalid fact reference');

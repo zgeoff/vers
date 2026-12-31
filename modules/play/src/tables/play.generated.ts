@@ -29,6 +29,7 @@ export interface PlayTables {
     hold_ended_at_ms: number | null;
     hold_json: string | null;
     hold_started_at_ms: number | null;
+    settled_open_entry_id: string | null;
   };
   play_contents: {
     version: string;
@@ -73,6 +74,15 @@ export interface PlayTables {
   play_reward_generation: {
     singleton: Generated<number>;
     generation: string;
+  };
+  play_rights: {
+    avatar_id: string;
+    right_id: string;
+    history_id: string;
+    item_id: string;
+    hash: string | null;
+    fact_json: string | null;
+    returned_at_ms: number | null;
   };
   play_rules_files: {
     hash: string;

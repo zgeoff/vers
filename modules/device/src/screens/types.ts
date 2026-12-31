@@ -1,4 +1,5 @@
 import type { Json } from '@vers/canonical-json';
+import type { FactReader, RecordReader, Slot } from '@vers/rules';
 import type {
   Device,
   DeviceStatus,
@@ -40,6 +41,12 @@ interface ShownTitle {
   readonly kind: 'base' | 'counted' | 'enemy' | 'rarity';
   readonly name: string;
   readonly title: string;
+}
+
+export interface SavedGear {
+  readonly worn: Readonly<Record<Slot, string | null>>;
+  readonly facts: FactReader;
+  readonly records: RecordReader;
 }
 
 export interface ShownNode {

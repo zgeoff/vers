@@ -134,6 +134,7 @@ test('it lets another device end the fight that the first one left open, and pay
       afterID: phone.lastStoredID,
       links: own.slice(2),
       plan: null,
+      rights: [],
     });
 
     const late = await deliverLinks(world, links.slice(2), phone.lastStoredID);

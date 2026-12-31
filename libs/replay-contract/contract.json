@@ -39,6 +39,12 @@
                           { "type": "null" }
                         ]
                       },
+                      "openEntryID": {
+                        "anyOf": [
+                          { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                          { "type": "null" }
+                        ]
+                      },
                       "avatarID": { "type": "string", "minLength": 1 },
                       "mapSeed": {
                         "type": "integer",
@@ -67,6 +73,7 @@
                     },
                     "required": [
                       "entryID",
+                      "openEntryID",
                       "avatarID",
                       "mapSeed",
                       "core",
@@ -161,6 +168,51 @@
                           "additionalProperties": false
                         }
                       },
+                      "gear": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": { "type": "string", "const": "wear" },
+                            "id": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                            },
+                            "class": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "stat": {
+                                    "type": "string",
+                                    "pattern": "^[a-zA-Z0-9_-]+\\/[a-zA-Z0-9_-]+$"
+                                  },
+                                  "amount": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["stat", "amount"],
+                                "additionalProperties": false
+                              }
+                            },
+                            "rightID": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                            }
+                          },
+                          "required": ["kind", "id", "class", "lines", "rightID"],
+                          "additionalProperties": false
+                        }
+                      },
                       "content": {
                         "type": "object",
                         "propertyNames": { "type": "string" },
@@ -183,6 +235,7 @@
                       "deviceAtMs",
                       "steps",
                       "nodes",
+                      "gear",
                       "content"
                     ],
                     "additionalProperties": false
@@ -226,6 +279,12 @@
                                 { "type": "null" }
                               ]
                             },
+                            "openEntryID": {
+                              "anyOf": [
+                                { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                                { "type": "null" }
+                              ]
+                            },
                             "avatarID": { "type": "string", "minLength": 1 },
                             "mapSeed": {
                               "type": "integer",
@@ -254,6 +313,7 @@
                           },
                           "required": [
                             "entryID",
+                            "openEntryID",
                             "avatarID",
                             "mapSeed",
                             "core",
@@ -327,12 +387,18 @@
                                         "minLength": 1,
                                         "pattern": "^[^\\uD800-\\uDFFF]+$"
                                       },
+                                      "slots": { "type": "integer", "minimum": 0, "maximum": 10 },
                                       "affixes": {
                                         "type": "array",
                                         "items": {
                                           "type": "object",
                                           "properties": {
                                             "affix": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                            },
+                                            "group": {
                                               "type": "string",
                                               "minLength": 1,
                                               "pattern": "^[^\\uD800-\\uDFFF]+$"
@@ -360,7 +426,7 @@
                                               "additionalProperties": false
                                             }
                                           },
-                                          "required": ["affix", "roll", "line"],
+                                          "required": ["affix", "group", "roll", "line"],
                                           "additionalProperties": false
                                         }
                                       },
@@ -379,6 +445,7 @@
                                       "baseLines",
                                       "class",
                                       "rarity",
+                                      "slots",
                                       "affixes",
                                       "madeFrom"
                                     ],
@@ -443,9 +510,30 @@
                               }
                             ]
                           }
+                        },
+                        "worn": {
+                          "maxItems": 2,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "itemID": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              },
+                              "class": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[^\\uD800-\\uDFFF]+$"
+                              }
+                            },
+                            "required": ["itemID", "class"],
+                            "additionalProperties": false
+                          }
                         }
                       },
-                      "required": ["kind", "state", "figures", "drops"],
+                      "required": ["kind", "state", "figures", "drops", "worn"],
                       "additionalProperties": false
                     },
                     {
@@ -538,19 +626,65 @@
                             "facts": {
                               "type": "array",
                               "items": {
-                                "type": "object",
-                                "properties": {
-                                  "kind": { "type": "string", "const": "revealed-node" },
-                                  "id": { "type": "string", "minLength": 1 },
-                                  "contentsRoll": {
-                                    "type": "integer",
-                                    "minimum": -9007199254740991,
-                                    "maximum": 9007199254740991
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": { "type": "string", "const": "revealed-node" },
+                                      "id": { "type": "string", "minLength": 1 },
+                                      "contentsRoll": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "seed": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+                                    },
+                                    "required": ["kind", "id", "contentsRoll", "seed"],
+                                    "additionalProperties": false
                                   },
-                                  "seed": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
-                                },
-                                "required": ["kind", "id", "contentsRoll", "seed"],
-                                "additionalProperties": false
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": { "type": "string", "const": "wear" },
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                      },
+                                      "class": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                      },
+                                      "lines": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "stat": {
+                                              "type": "string",
+                                              "pattern": "^[a-zA-Z0-9_-]+\\/[a-zA-Z0-9_-]+$"
+                                            },
+                                            "amount": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": ["stat", "amount"],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "rightID": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "pattern": "^[^\\uD800-\\uDFFF]+$"
+                                      }
+                                    },
+                                    "required": ["kind", "id", "class", "lines", "rightID"],
+                                    "additionalProperties": false
+                                  }
+                                ]
                               }
                             },
                             "mapSeed": {

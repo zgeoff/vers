@@ -1,10 +1,12 @@
 export { contentSchema } from './content-schema';
 export { entrySchema } from './links/entry-schema';
+export { factSchema } from './facts/fact-schema';
 export { hashSchema } from './hash-schema';
 export { jsonSchema } from './json-schema';
 export { planSchema } from './plan-schema';
 export { putsSchema } from './puts-schema';
-export { revealedNodeSchema } from './revealed-node-schema';
+export { revealedNodeSchema } from './facts/revealed-node-schema';
 export { statedSchema } from './stated-schema';
 export { stepSchema } from './links/step-schema';
 export { versionSchema } from './version-schema';
+export { wearFactSchema } from './facts/wear-fact-schema';

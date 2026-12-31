@@ -75,6 +75,7 @@ function setupTest() {
                 id: 'sword',
                 class: 'weapon',
                 rarity: 'magic',
+                slots: 2,
                 base: 'old',
                 baseLines: [],
                 affixes: [],
@@ -123,9 +124,10 @@ test('it reopens the original equipment lines and mint receipt after crafting', 
     id: 'sword',
     class: 'weapon',
     rarity: 'magic',
+    slots: 2,
     base: 'old',
     baseLines: [{ stat: 'fight/damage', amount: 8 }],
-    affixes: [{ affix: 'lost', roll: 123, line: { stat: 'fight/life', amount: 4 } }],
+    affixes: [{ affix: 'lost', group: 'gone', roll: 123, line: { stat: 'fight/life', amount: 4 } }],
     madeFrom: [],
   };
 
@@ -404,5 +406,5 @@ test('it records issuance only after SQLite commits', async () => {
 test('it runs the named ledger cases, restore and large burn on Bun SQLite', async () => {
   const count = await runStoredCases(() => openLedgerEngine());
 
-  expect(count).toBe(121);
+  expect(count).toBe(122);
 });

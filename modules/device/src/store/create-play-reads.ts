@@ -1,16 +1,18 @@
 import { collectRows } from '../collect-rows';
 import { countLost } from '../sign-in/count-lost';
-import type { PlayRead, PlayRows, PlayScope, PlayStorage, PlayStore, StoreWriter } from '../types';
+import type { PlayRead, PlayRows, PlayScope, PlayStorage, PlayStore } from '../types';
 import { buildFightsRead } from './build-fights-read';
 import { buildPlaceSelection } from './build-place-selection';
 import { collectUnsent } from './collect-unsent';
 import { ACCOUNTS, AVATARS, META } from './constants';
 import { findAccount } from './find-account';
 import { findAvatar } from './find-avatar';
+import { formatRowKey } from './format-row-key';
 import { hasStored } from './has-stored';
 import { pickMeta } from './pick-meta';
 import { pickPlace } from './pick-place';
 import { pickRows } from './pick-rows';
+import type { StoreWriter } from './types';
 
 type PlayReads = Pick<
   PlayStore,
@@ -130,11 +132,11 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
       return countLost(fights);
     },
     readFacts: async (id, keys) => {
-      const ids = keys.map((key) => [id, key.id] as const);
+      const ids = keys.map((key) => [id, formatRowKey(key)] as const);
 
       const rows = await read([{ table: 'fact', ids }], (found) => pickRows(found, 'fact'));
 
-      return { read: (key) => structuredClone(findValue(rows, key.id)) };
+      return { read: (key) => structuredClone(findValue(rows, formatRowKey(key))) };
     },
     readNodes: (id) =>
       read(
@@ -145,18 +147,21 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
         (rows) => {
           const records = new Map(pickRows(rows, 'record').map((row) => [row.id[1], row.value]));
 
-          return pickRows(rows, 'fact').map((row) => ({
-            node: row.value,
-            record: records.get(row.id[1]),
-          }));
+          return pickRows(rows, 'fact')
+            .map((row) => row.value)
+            .filter((fact) => fact.kind === 'revealed-node')
+            .map((node) => ({
+              node,
+              record: records.get(formatRowKey({ kind: 'node', id: node.id })),
+            }));
         },
       ),
     readRecords: async (id, keys) => {
-      const ids = keys.map((key) => [id, key.id] as const);
+      const ids = keys.map((key) => [id, formatRowKey(key)] as const);
 
       const rows = await read([{ table: 'record', ids }], (found) => pickRows(found, 'record'));
 
-      return { read: (key) => structuredClone(findValue(rows, key.id)) };
+      return { read: (key) => structuredClone(findValue(rows, formatRowKey(key))) };
     },
   };
 }

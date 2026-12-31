@@ -16,6 +16,7 @@ function setupTest() {
     links: [link],
     afterID: null,
     plan: null,
+    rights: [{ itemID: 'sword', rightID: 'right' }],
   };
 
   return { input, link };

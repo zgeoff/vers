@@ -9,9 +9,12 @@ test('it keeps stored lines and adds only counts with a current grant or no mark
     base: 'retired',
     class: 'weapon',
     rarity: 'retired',
+    slots: 2,
     madeFrom: [],
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
-    affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+    affixes: [
+      { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/life', amount: 8730 } },
+    ],
   };
 
   const mark = { name: 'hunt', grantID: 'now' };

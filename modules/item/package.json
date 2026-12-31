@@ -19,6 +19,7 @@
     "@types/node": "catalog:",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
+    "tiny-invariant": "catalog:",
     "typescript": "catalog:"
   }
 }

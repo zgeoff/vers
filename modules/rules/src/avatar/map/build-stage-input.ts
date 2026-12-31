@@ -13,7 +13,7 @@ export function buildStageInput(
   const activity = content.activities.find((candidate) => candidate.id === body.run.activityID);
   const node = sources.facts.read({ kind: 'revealed-node', id: place.nodeID });
 
-  if (!activity || !node) {
+  if (!activity || node?.kind !== 'revealed-node') {
     throw new TypeError('Missing stage inputs');
   }
 

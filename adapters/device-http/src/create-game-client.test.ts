@@ -165,6 +165,7 @@ test('it returns a page of rewards whose stats the game knows', async () => {
     baseLines: [{ stat: 'fight/damage' as const, amount: 1 }],
     class: 'sword',
     rarity: 'common',
+    slots: 2,
     affixes: [],
     madeFrom: [],
   };
@@ -191,6 +192,7 @@ test('it answers no-answer to an item with a stat the game does not know', async
     baseLines: [{ stat: 'fight/luck', amount: 1 }],
     class: 'sword',
     rarity: 'common',
+    slots: 2,
     affixes: [],
     madeFrom: [],
   };

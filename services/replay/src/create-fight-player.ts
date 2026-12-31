@@ -1,10 +1,11 @@
-import { buildEntry, buildStep, hashFact } from '@vers/chain';
+import { buildEntry, buildStep } from '@vers/chain';
 import type { Stated, Step } from '@vers/chain';
 import type { Difference } from '@vers/play/contract';
 import type { SentProof } from '@vers/replay-contract';
-import type { FactKey, Rules } from '@vers/rules';
-import { isContentDocument } from '@vers/rules/contract';
+import type { FactKey, RecordKey, Rules } from '@vers/rules';
+import { hashReadFact, isContentDocument, isWearFact, parseRecordKey } from '@vers/rules/contract';
 import invariant from 'tiny-invariant';
+import { match } from 'ts-pattern';
 import { readReplayRules } from './read-replay-rules';
 import type { Fight, ReplayCalls } from './types';
 
@@ -37,43 +38,38 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
   const core = settled.core === null ? rules.createCore() : rules.readCore(settled.core);
   const role = rules.pickEntryRole(entry.kind);
 
-  const records = new Map<string, Stated['core']>();
+  // a node ID never equals the ID of the build record
+  const records = new Map<string, { readonly key: RecordKey; readonly value: Stated['core'] }>();
 
   for (const put of settled.records) {
-    const key = put.key;
+    const key = parseRecordKey(put.key);
     const value = put.value;
 
-    if (
-      key === null ||
-      typeof key !== 'object' ||
-      !('kind' in key) ||
-      key['kind'] !== 'node' ||
-      !('id' in key) ||
-      typeof key['id'] !== 'string' ||
-      records.has(key['id'])
-    ) {
+    if (!key || records.has(key.id)) {
       throw new Error('Invalid settled record');
     }
 
     if (value !== null) {
-      records.set(key['id'], rules.readRecord({ kind: 'node', id: key['id'] }, value));
+      records.set(key.id, { key, value: rules.readRecord(key, value) });
     }
   }
 
+  const known = [...entry.nodes, ...entry.gear.filter((fact) => isWearFact(fact))];
+
   const facts = {
-    read: (key: FactKey) =>
-      entry.nodes.find((node) => node.id === key.id && node.kind === key.kind),
+    read: (key: FactKey) => known.find((fact) => fact.id === key.id && fact.kind === key.kind),
   };
 
   const body = entry.body;
   const active = role === 'closes' ? core.openStage : null;
+  const openEntryID = settled.openEntryID;
   const stage = active ? rules.createStage(active.input) : null;
   const steps: Array<Step> = [];
 
   if (
     stage &&
     active &&
-    settled.entryID !== null &&
+    openEntryID !== null &&
     body !== null &&
     typeof body === 'object' &&
     'atMs' in body &&
@@ -81,10 +77,10 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
     Number.isSafeInteger(body['atMs']) &&
     body['atMs'] >= 0
   ) {
-    let previousID = settled.entryID;
+    let previousID = openEntryID;
 
     for (const step of stage.advance(Math.min(body['atMs'], active.input.maximumMs))) {
-      const link = buildStep({ ...step, openEntryID: settled.entryID, previousID });
+      const link = buildStep({ ...step, openEntryID, previousID });
 
       steps.push(link);
 
@@ -99,7 +95,7 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
       version: entry.version,
       content,
       facts,
-      records: { read: (key) => records.get(key.id) },
+      records: { read: (key) => records.get(key.id)?.value },
       stage,
     },
     core,
@@ -127,13 +123,13 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
   compare('playedMs', answer.playedMs, entry.playedMs);
 
   const references = rules.collectFacts(core, entry).map((key) => {
-    const node = facts.read(key);
+    const fact = facts.read(key);
 
-    if (!node) {
-      throw new Error('Missing required node after accepted entry');
+    if (!fact) {
+      throw new Error('Missing required fact after accepted entry');
     }
 
-    return { id: `${key.kind}:${key.id}`, hash: hashFact({ ...node }) };
+    return { id: `${key.kind}:${key.id}`, hash: hashReadFact(fact) };
   });
 
   if (role === 'closes') {
@@ -173,7 +169,7 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
   });
 
   compare('facts.length', rebuilt.facts.length, entry.facts.length);
-  compare('nodes.length', rebuilt.facts.length, entry.nodes.length);
+  compare('known.length', rebuilt.facts.length, entry.nodes.length + entry.gear.length);
 
   for (const [index, ref] of rebuilt.facts.entries()) {
     compare(`facts.${index}.id`, ref.id, entry.facts[index]?.id ?? null);
@@ -198,7 +194,7 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
     if (value === null) {
       records.delete(key.id);
     } else {
-      records.set(key.id, value);
+      records.set(key.id, { key, value });
     }
   }
 
@@ -208,11 +204,20 @@ function proveEntry(rules: Rules, fight: Fight): SentProof {
       avatarID,
       mapSeed,
       entryID: rebuilt.id,
+      openEntryID: match(role)
+        .with('opens', () => rebuilt.id)
+        .with('closes', () => null)
+        .with('other', () => openEntryID)
+        .exhaustive(),
       core: stated.core,
       xp: answer.core.xp,
       level: rules.pickLevel(answer.core),
-      records: Array.from(records, ([id, value]) => ({ key: { kind: 'node', id }, value })),
+      records: Array.from(records.values(), (record) => ({
+        key: { ...record.key },
+        value: record.value,
+      })),
     },
+    worn: active?.worn ?? [],
     figures: pay?.figures ?? [],
     drops:
       pay && active && stageKey

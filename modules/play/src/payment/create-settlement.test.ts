@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stringifyCanonical } from '@vers/canonical-json';
 import { buildEntry, buildStep, hashFact } from '@vers/chain';
 import { createLedger } from '@vers/ledger';
 import { buildChains, buildContent } from '@vers/rules/fixtures';
@@ -45,6 +46,7 @@ function setupTest() {
     base: 'blade',
     class: 'weapon',
     rarity: 'common',
+    slots: 2,
     madeFrom: [],
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
     affixes: [],
@@ -68,10 +70,13 @@ function setupTest() {
     return Promise.resolve({
       kind: 'proved',
       figures: [],
+      worn: entry.role === 'closes' ? [{ itemID: 'sword', class: 'weapon' }] : [],
       drops: entry.role === 'closes' ? [{ kind: 'item', item, needs: null }] : [],
       state: {
         ...settled,
         entryID: entry.id,
+        openEntryID: { opens: entry.id, closes: null, other: settled.openEntryID }[entry.role],
+        records: [...settled.records, ...entry.stated.puts],
         core: entry.stated.core,
         xp: entry.role === 'closes' ? 9 : 0,
       },
@@ -339,6 +344,7 @@ test('it rolls back mint and XP on report failure, then pays once across restart
           deviceID,
           historyID,
           plan: null,
+          rights: [],
           afterID: null,
           links: [
             { kind: 'entry', entry: abandoned },
@@ -351,6 +357,7 @@ test('it rolls back mint and XP on report failure, then pays once across restart
           ...clock,
           dayLimitMs: null,
           readNews,
+          ledger: { readRight: () => null },
           admit: (entry, avatar) =>
             checkVersion(tx, avatar, entry, {
               store,
@@ -461,6 +468,125 @@ test('it rolls back mint and XP on report failure, then pays once across restart
   expect(page.reports).toHaveLength(1);
 });
 
+test('it keeps the steps and the build of a stage through a choice, and reports what was worn', async () => {
+  const ctx = setupTest();
+  const game = ctx.game;
+  const player = ctx.player;
+  const avatarID = ctx.avatarID;
+  const deviceID = 'phone';
+
+  await game.admission.run(ctx.image);
+
+  const ports = { ...ctx.clock, dayLimitMs: null, random: ctx.random, readNews: () => ctx.news };
+
+  const historyID = game.file.run((tx) => {
+    const ticket = createSignInNumber(tx, player, 0, 42);
+
+    takeDevice(tx, player, { ...ticket, deviceID, histories: [] }, { ...ports, observed: 0 });
+
+    const opened = openAvatar(
+      tx,
+      player,
+      { avatarID, deviceID, unsentIDs: [] },
+      {
+        ...ports,
+        readVersion: () => {
+          throw new Error('Unexpected stage');
+        },
+      },
+    );
+
+    assert.ok(opened.kind === 'opened');
+
+    return opened.historyID;
+  });
+
+  const fields = {
+    avatarID,
+    historyID,
+    version: 1,
+    body: null,
+    deviceAtMs: 1,
+    playedMs: 0,
+    facts: [],
+    stated: { core: 42, puts: [], pay: null },
+  };
+
+  const start = buildEntry({
+    ...fields,
+    role: 'opens',
+    kind: 'open-stage',
+    previousID: historyID,
+  });
+
+  const step = buildStep({
+    openEntryID: start.id,
+    previousID: start.id,
+    result: start.result,
+    atMs: 1,
+  });
+
+  const key = { kind: 'build', id: 'build' };
+  const value = { shape: 3, weapon: null, 'body-armour': null, skillID: 'heavy-swing' };
+
+  const choice = buildEntry({
+    ...fields,
+    role: 'other',
+    kind: 'choose-skill',
+    previousID: start.id,
+    stated: { ...fields.stated, puts: [{ key, value }] },
+  });
+
+  const close = buildEntry({
+    ...fields,
+    role: 'closes',
+    kind: 'close-stage',
+    previousID: choice.id,
+  });
+
+  const links: Array<ChainLink> = [
+    { kind: 'entry', entry: start },
+    { kind: 'step', step },
+    { kind: 'entry', entry: choice },
+    { kind: 'entry', entry: close },
+  ];
+
+  game.file.run((tx) =>
+    deliver(
+      tx,
+      player,
+      { avatarID, deviceID, historyID, links, afterID: null, plan: null, rights: [] },
+      { ...ports, admit: () => null, ledger: { readRight: () => null } },
+    ),
+  );
+
+  const readSaved = () => ({
+    steps: game.engine.all('SELECT id FROM play_steps', []),
+    records: game.engine.all('SELECT kind, id, value_json FROM play_records', []),
+  });
+
+  await game.settlement.runPass(avatarID);
+  await game.settlement.runPass(avatarID);
+
+  const chosen = readSaved();
+
+  await game.settlement.runPass(avatarID);
+
+  const records = [{ ...key, value_json: stringifyCanonical(value) }];
+
+  const page = await game.reports.readReports(0, 10);
+
+  expect({
+    chosen,
+    closed: readSaved(),
+    worn: page.reports.map((report) => report.worn),
+  }).toStrictEqual({
+    chosen: { steps: [{ id: step.id }], records },
+    closed: { steps: [], records },
+    worn: [[{ itemID: 'sword', class: 'weapon', lentBy: null }]],
+  });
+});
+
 test('it replaces a full stage at the account limit without spending another stage reservation', async () => {
   const ctx = setupTest();
   let game = ctx.game;
@@ -476,7 +602,8 @@ test('it replaces a full stage at the account limit without spending another sta
   assert.ok(held.kind === 'created');
 
   const readNews = () => ctx.news;
-  const ports = { ...clock, dayLimitMs: null, readNews, admit: () => null };
+  const ledger = { readRight: () => null };
+  const ports = { ...clock, dayLimitMs: null, readNews, admit: () => null, ledger };
 
   const historyID = game.file.run((tx) => {
     const ticket = createSignInNumber(tx, player, 0, 42);
@@ -510,7 +637,12 @@ test('it replaces a full stage at the account limit without spending another sta
 
   const send = (afterID: string | null, links: ReadonlyArray<ChainLink>) =>
     game.file.run((tx) =>
-      deliver(tx, player, { avatarID, deviceID, historyID, afterID, links, plan: null }, ports),
+      deliver(
+        tx,
+        player,
+        { avatarID, deviceID, historyID, afterID, links, plan: null, rights: [] },
+        ports,
+      ),
     );
 
   const fields = {

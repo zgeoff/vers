@@ -13,5 +13,13 @@ export async function deliverLinks(
 
   const historyID = saved.identity.historyID;
 
-  return world.deliver({ avatarID, deviceID: 'laptop', historyID, afterID, links, plan: null });
+  return world.deliver({
+    avatarID,
+    deviceID: 'laptop',
+    historyID,
+    afterID,
+    links,
+    plan: null,
+    rights: [],
+  });
 }

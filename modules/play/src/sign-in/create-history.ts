@@ -15,5 +15,14 @@ export function createHistory(tx: Tx, avatarID: string, id: string, now: number)
 
   tx.all(play.updateTable('play_avatars').set({ history_id: id }).where('id', '=', avatarID));
 
+  // the device of this history goes on with the gear that is worn, and returns the rest
+  tx.all(
+    play
+      .updateTable('play_rights')
+      .set({ history_id: id })
+      .where('avatar_id', '=', avatarID)
+      .where('returned_at_ms', 'is', null),
+  );
+
   return id;
 }

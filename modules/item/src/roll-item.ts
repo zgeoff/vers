@@ -30,6 +30,7 @@ export function rollItem(input: RollItemInput): Item {
     baseLines: base.lines.map((line) => ({ stat: line.stat, amount: line.amount })),
     class: base.class,
     rarity: rarity.name,
+    slots: base.slots,
     affixes: rollAffixes(content, base, rarity, input.rolls),
     madeFrom: [],
   };

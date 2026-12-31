@@ -1,9 +1,10 @@
 import { collectRows } from '../collect-rows';
-import type { Claimed, PlayStorage, StoreWriter } from '../types';
+import type { Claimed, PlayStorage } from '../types';
 import { buildNumber } from './build-number';
 import { buildStep } from './build-step';
 import { ACCOUNTS, AVATARS } from './constants';
 import { removePlay } from './remove-play';
+import type { StoreWriter } from './types';
 import { updateGeneration } from './update-generation';
 import { writeAvatar } from './write-avatar';
 

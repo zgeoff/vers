@@ -1,5 +1,6 @@
 import { createLedger, removeHoldTerms } from '@vers/ledger/tables';
 import type { FileShape } from '@vers/sqlite';
+import { addGearRights } from './add-gear-rights';
 import { addRulesVersions } from './add-rules-versions';
 import { addSettledMark } from './add-settled-mark';
 import { addTakeover } from './add-takeover';
@@ -7,6 +8,7 @@ import { createAvatars } from './create-avatars';
 import { createPlay, replaceRewardGeneration } from './create-play';
 import { createReports } from './create-reports';
 import { wipeAvatars } from './wipe-avatars';
+import { wipeForGear } from './wipe-for-gear';
 
 export const gameShape = {
   name: 'game.db',
@@ -20,6 +22,8 @@ export const gameShape = {
     addSettledMark,
     addRulesVersions,
     wipeAvatars,
+    addGearRights,
+    wipeForGear,
   ],
   onRestore: (all, copiedAtMs?: number) => {
     replaceRewardGeneration(all);

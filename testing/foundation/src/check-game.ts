@@ -126,6 +126,7 @@ export async function checkGame(
     afterID: null,
     links: [],
     plan: null,
+    rights: [],
   };
 
   const landed = await call('deliver', delivery);

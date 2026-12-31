@@ -11,6 +11,7 @@ function setupTest() {
     baseLines: [],
     class: 'sword',
     rarity: 'common',
+    slots: 2,
     affixes: [],
     madeFrom: [],
   } as const;
@@ -45,12 +46,13 @@ test('it makes the item under the recipe that the player saw', () => {
     kind: 'made',
     item: {
       ...ctx.input.item,
-      id: expect.toBeString(),
+      id: '131eb3bfc8b23b603e6a8309555f0e057643801f0c711f63fea7e2d515659243',
       affixes: [
         {
           affix: 'jagged',
-          roll: expect.toBeWithin(0, 1000),
-          line: { stat: 'bleeding/chance', amount: expect.toBeWithin(50_000, 100_001) },
+          group: 'bleeding',
+          roll: 268,
+          line: { stat: 'bleeding/chance', amount: 63_413 },
         },
       ],
       madeFrom: ['sword'],

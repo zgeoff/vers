@@ -36,7 +36,7 @@ export async function checkLongestStage(
   const proved = await play({
     ...start,
     settled: opened.state,
-    entry: { ...fight.closing, nodes: [], content, steps: fight.steps },
+    entry: { ...fight.closing, nodes: [], gear: [], content, steps: fight.steps },
     stageKey: new Uint8Array(32),
   });
 

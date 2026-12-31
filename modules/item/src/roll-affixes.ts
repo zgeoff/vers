@@ -15,7 +15,7 @@ export function rollAffixes(
   for (let pick = 0; pick < count && pool.length > 0; pick += 1) {
     const picked = pickAffix(pool, rolls);
 
-    affixes.push(picked.affix);
+    affixes.push(picked);
 
     pool = pool.filter((affix) => affix.group !== picked.group);
   }

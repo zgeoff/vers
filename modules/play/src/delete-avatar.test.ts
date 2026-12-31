@@ -44,6 +44,7 @@ function setupTest() {
       goodForMs: 1,
     }),
     admit: () => null,
+    ledger: { readRight: () => null },
     endAvatar: (avatarID: string) => {
       ended.push(avatarID);
     },
@@ -89,7 +90,8 @@ function setupTest() {
       previousID: found.tipEntryID ?? historyID,
     });
 
-    const input = { avatarID, deviceID, historyID, afterID: found.lastStoredID, plan: null };
+    const afterID = found.lastStoredID;
+    const input = { avatarID, deviceID, historyID, afterID, plan: null, rights: [] };
     const reply = deliver(tx, player, { ...input, links: [{ kind: 'entry', entry }] }, ports);
 
     invariant(reply.outcome.kind === 'landed');
@@ -169,6 +171,7 @@ test('it closes the account of the avatar in the ledger, which then takes no goo
     base: 'blade',
     class: 'weapon',
     rarity: 'common',
+    slots: 2,
     baseLines: [],
     affixes: [],
     madeFrom: [],

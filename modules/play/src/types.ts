@@ -12,7 +12,7 @@ import type {
   LedgerPorts,
 } from '@vers/ledger';
 import type { AccountID, AvatarID, Count, ItemID, Mark } from '@vers/ledger-contract';
-import type { Figure, Report } from '@vers/report';
+import type { Figure, Report, Worn } from '@vers/report';
 import type {
   ContentDocument,
   Drop,
@@ -20,7 +20,10 @@ import type {
   OpenStageTap,
   RecordKey,
   RevealedNode,
+  SentFact,
+  SentWearFact,
   SharedChain,
+  WornItem,
 } from '@vers/rules';
 import type { SQLiteFile } from '@vers/sqlite';
 
@@ -37,6 +40,14 @@ export interface DeliverInput {
   readonly afterID: string | null;
   readonly links: ReadonlyArray<ChainLink>;
   readonly plan: Plan | null;
+
+  // the right behind each item that the entries name, so a restored game can prepare it again
+  readonly rights: ReadonlyArray<GearRight>;
+}
+
+export interface GearRight {
+  readonly itemID: ItemID;
+  readonly rightID: string;
 }
 
 export interface DeliverReply {
@@ -98,6 +109,9 @@ export interface OpenedAvatar {
     readonly steps: ReadonlyArray<Step>;
   } | null;
   readonly storedIDs: ReadonlyArray<string>;
+
+  // one fact for each live right
+  readonly gear: ReadonlyArray<SentWearFact>;
   readonly plan: Plan | null;
   readonly sinceLastLinkMs: number | null;
   readonly news: News;
@@ -137,6 +151,9 @@ export interface ListedAvatar {
 
 export interface SettledState {
   readonly entryID: string | null;
+
+  // the entry that opened the stage still open here, which a choice can follow
+  readonly openEntryID: string | null;
   readonly avatarID: AvatarID;
   readonly mapSeed: number;
   readonly core: Json | null;
@@ -148,6 +165,7 @@ export interface SettledState {
 export interface PlayedEntry extends Entry {
   readonly steps: ReadonlyArray<Step>;
   readonly nodes: ReadonlyArray<RevealedNode>;
+  readonly gear: ReadonlyArray<SentWearFact>;
   readonly content: ContentDocument;
 }
 
@@ -185,7 +203,10 @@ export interface Replay {
 
 // the file's own rules read a chain, so its content and its refusals can be any version's
 export interface RecordedChain {
-  readonly input: Omit<SharedChain, 'content'> & { readonly content: object };
+  readonly input: Omit<SharedChain, 'content' | 'facts'> & {
+    readonly content: object;
+    readonly facts: ReadonlyArray<SentFact>;
+  };
   readonly result: ReadonlyArray<{ readonly result: string } | { readonly refused: string }>;
 }
 
@@ -215,6 +236,9 @@ export type Proof =
       readonly state: SettledState;
       readonly figures: ReadonlyArray<Figure>;
       readonly drops: ReadonlyArray<Drop>;
+
+      // what the avatar wore when it opened the stage that this entry closes
+      readonly worn: ReadonlyArray<WornItem>;
     }
   | { readonly kind: 'stopped'; readonly reason: 'crashed' | 'deadline' | 'file-broken' };
 
@@ -257,7 +281,11 @@ export interface ReportPage {
 
 export interface PlayReport extends Report {
   readonly stream: 'play';
-  readonly worn: readonly [];
+  readonly worn: ReadonlyArray<OwnWorn>;
+}
+
+interface OwnWorn extends Worn {
+  readonly lentBy: null;
 }
 
 export type AccountAnswer =
@@ -418,6 +446,8 @@ export interface PlayerCalls {
     | { kind: 'restart' }
   >;
   readonly readGoods: (player: Player, input: ReadGoodsInput) => Promise<OwnGoods>;
+  readonly prepareGear: (player: Player, input: GearInput) => Promise<PreparedGear>;
+  readonly returnGear: (player: Player, input: GearInput) => Promise<ReturnedGear>;
   readonly createAvatar: (
     player: Player,
     input: CreateAvatarInput,
@@ -453,6 +483,20 @@ export interface PlayerCalls {
       }
     | { kind: 'later-sign-in-won' | 'links-missing' }
   >;
+}
+
+export interface GearInput extends GearRight {
+  readonly avatarID: string;
+  readonly deviceID: string;
+  readonly historyID: string;
+}
+
+export type PreparedGear =
+  | { readonly kind: 'ready'; readonly fact: SentWearFact }
+  | { readonly kind: 'refused' };
+
+export interface ReturnedGear {
+  readonly kind: 'refused' | 'returned';
 }
 
 interface VersionInput {

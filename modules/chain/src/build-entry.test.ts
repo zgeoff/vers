@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildChain } from './fixtures/build-chain';
-import { buildEntry } from './index';
+import { buildEntry, hashFact } from './index';
 
 test('it orders facts and puts without changing the draft', () => {
   const opening = buildChain().opening;
@@ -22,6 +22,25 @@ test('it keeps the entry ID independent of when the device recorded play', () =>
 
   expect(buildEntry({ ...opening, deviceAtMs: 0 })).toStrictEqual({ ...opening, deviceAtMs: 0 });
 });
+
+test('it takes a reference to a dropped item, whose ID holds colons and a folder', () => {
+  const closing = buildChain().closing;
+  const itemID = `${closing.id}:0:rusty/sword`;
+  const facts = [{ id: `wear:${itemID}`, hash: hashFact({ kind: 'wear', id: itemID }) }];
+
+  expect(buildEntry({ ...closing, facts }).facts).toStrictEqual(facts);
+});
+
+test.each(['wear', ':sword1', 'wear:', 'wear:a sword', 'we/ar:sword1'])(
+  'it refuses a reference that names no kind and ID (%s)',
+  (id) => {
+    const opening = buildChain().opening;
+
+    expect(() => buildEntry({ ...opening, facts: [{ id, hash: opening.facts[0].hash }] })).toThrow(
+      'Invalid fact reference',
+    );
+  },
+);
 
 test('it rejects duplicate fact IDs even when the hashes differ', () => {
   const opening = buildChain().opening;

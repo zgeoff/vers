@@ -12,6 +12,9 @@ import { deliver } from './deliver';
 import { readRecords } from './delivery/read-records';
 import { recordDelivery } from './delivery/record-delivery';
 import { revealNodes } from './delivery/reveal-nodes';
+import { prepareGear } from './gear/prepare-gear';
+import { readInUse } from './gear/read-in-use';
+import { returnGear } from './gear/return-gear';
 import { createSignInNumber, openAvatar, readWriter } from './open-avatar';
 import { createSettlement } from './payment/create-settlement';
 import { startPaymentMetrics } from './payment/record-payment';
@@ -74,7 +77,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       isSigned: parts.signer.isSigned,
       readCraftKey: parts.keys.readCraftKey,
       createGrantID: () => parts.random(16).toHex(),
-      readInUse: () => [],
+      readInUse: (itemIDs) => readInUse(file, itemIDs),
       readCounted: store.readCounted,
       makeCrafted: (input) => craftFromContent(store.readNewestContent()?.items ?? null, input),
     },
@@ -249,6 +252,10 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       owners.run(input.avatarID, (owner) => readRecords(owner.tx, player, input)),
     readGoods: (player, input) =>
       owners.run(input.avatarID, (owner) => readGoods(owner.tx, player, input, owner.ledger)),
+    prepareGear: (player, input) =>
+      owners.run(input.avatarID, (owner) => prepareGear(owner.tx, player, input, owner.ledger)),
+    returnGear: (player, input) =>
+      owners.run(input.avatarID, (owner) => returnGear(owner.tx, player, input, parts.clock.now())),
     readRewards: (player, input) =>
       owners.run(input.avatarID, (owner) =>
         readRewards(owner.tx, player, input, owner.ledger.readBatch),
@@ -273,6 +280,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
               missing = id;
             },
             nodeKeys,
+            ledger: owner.ledger,
             dayLimitMs: parts.dayLimitMs,
             now: parts.clock.now,
             readNews: (avatar) => readNews(tx, avatar),

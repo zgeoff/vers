@@ -3,13 +3,14 @@ import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import invariant from 'tiny-invariant';
 import { createPlayReports } from '../reports/create-play-reports';
+import { createVersionStore } from '../versions/create-version-store';
 import { gameShape } from './index';
 
 function setupTest() {
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 7) });
+  openFile(engine, { ...gameShape, migrations: gameShape.migrations.slice(0, 9) });
 
   const tables = engine
     .all(
@@ -33,7 +34,9 @@ function setupTest() {
         "INSERT INTO play_contents VALUES ('1', '{}')",
         "INSERT INTO play_rules_versions VALUES (1, 'hash', '1', 1, 3, 10, NULL)",
         `INSERT INTO play_avatars VALUES ('sage', 'ada', 'Sage', 'trade', 'request', 7, 10, NULL,
-          900, 5, 'history', 'step', 'entry', 'entry', 3, 'entry', '{}', '{}', 20, 21, 22, '{}', 19)`,
+          900, 5, 'history', 'step', 'entry', 'entry', 3, 'entry', '{}', '{}', 20, 21, 22, '{}', 19,
+          'entry')`,
+        "INSERT INTO play_rights VALUES ('sage', 'right', 'history', 'sword', 'hash', '{}', NULL)",
         `INSERT INTO play_writers (account_id, device_id, sign_in_number, issued_number,
           time_left_ms, time_left_at_ms, time_rate, restored_to_ms, unpaid_bytes, restore_answered)
           VALUES ('ada', 'phone', 4, 5, 100, 11, 1, 12, 300, 1)`,
@@ -114,8 +117,39 @@ test('it keeps who each avatar is, at level 1 with no XP and no history', () => 
       hold_ended_at_ms: null,
       hold_json: null,
       hold_started_at_ms: null,
+      settled_open_entry_id: null,
     },
   ]);
+});
+
+test('it adds gear to the published content, as the content that the next version is made from', () => {
+  const ctx = setupTest();
+
+  ctx.seed();
+  ctx.all("INSERT INTO play_contents VALUES ('11', ?)", ['{"contentVersion":"11","items":"kept"}']);
+  ctx.all("UPDATE play_rules_versions SET content_version = '11'", []);
+
+  const opened = ctx.wipe();
+
+  invariant(opened.kind === 'opened');
+
+  const store = createVersionStore(opened.file, 3);
+
+  expect<unknown>(store.readNewestContent()).toStrictEqual({
+    contentVersion: '12',
+    items: 'kept',
+    gear: {
+      slots: [
+        { class: 'sword', slot: 'weapon' },
+        { class: 'body-armour', slot: 'body-armour' },
+      ],
+      startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
+      skills: [
+        { id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
+        { id: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
+      ],
+    },
+  });
 });
 
 test('it leaves each account signed in on its device, and each economy as it was', () => {
@@ -165,6 +199,7 @@ test('it numbers the reports from 1 again, so that a reader can start at the fir
         entry: { role: 'closes', avatarID: 'sage', deviceAtMs: 1 },
         landedAtMs: 20,
         figures: [],
+        worn: [],
         account: { economy: 'trade' },
         core: { xp: 5 },
       },

@@ -165,6 +165,7 @@ export async function checkAdmission(deadlines: boolean) {
         deviceID: 'one',
         afterID: null,
         plan: null,
+        rights: [],
         links: [{ kind: 'entry', entry }],
       };
 

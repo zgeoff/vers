@@ -1,6 +1,7 @@
 import type { AvatarRow, Draft, Place, SavedClose, SignInWrite } from '../types';
 import { buildNumber } from './build-number';
 import { buildPlaceSweep } from './build-place-sweep';
+import { formatRowKey } from './format-row-key';
 import { keepClose } from './keep-close';
 import { updateClose } from './update-close';
 import { writeNotices } from './write-notices';
@@ -81,6 +82,10 @@ export function writeBase(
 
   for (const [index, step] of base.steps.entries()) {
     draft.puts.push({ table: 'step', id: [avatarID, index], value: step });
+  }
+
+  for (const fact of base.gear ?? []) {
+    draft.puts.push({ table: 'fact', id: [avatarID, formatRowKey(fact)], value: fact });
   }
 
   writeRecords(draft, avatarID, base.records);

@@ -1,7 +1,7 @@
 import { MAX_ENTRY_BYTES } from '@vers/chain';
 import type { StatName } from '@vers/stats';
 import { z } from 'zod/mini';
-import { MAX_XP } from '../constants';
+import { MAX_XP, SLOTS } from '../constants';
 import { buildEnemy } from '../map/build-enemy';
 import { countArrivals } from '../map/count-arrivals';
 import type { ContentDocument } from '../types';
@@ -39,12 +39,14 @@ export function buildContentSchema(
   const poolEntry = z.strictObject({ archetypeID: id, weight: buildRange(1, MAX_WEIGHT) });
   const pool = z.strictObject({ id, entries: z.tuple([poolEntry], poolEntry) });
 
-  const skill = z.strictObject({
+  const skillShape = {
     id: id.check(z.refine((value) => value !== 'none')),
     damageMilli: buildRange(0, amount),
     attackMs: buildRange(25, 7_200_000),
-  });
+  };
 
+  const skill = z.strictObject(skillShape);
+  const titledSkill = z.strictObject({ ...skillShape, title });
   const fits = z.array(name).check(z.minLength(1), z.refine(isUnique));
 
   const stat = z.custom<StatName>(
@@ -126,6 +128,7 @@ export function buildContentSchema(
 
   const thing = z.strictObject({ name, title, trades: z.boolean(), most: count });
   const drop = z.strictObject({ enemy: id, gives: z.array(gives) });
+  const slotRule = z.strictObject({ class: name, slot: z.enum(SLOTS) });
 
   return z
     .strictObject({
@@ -138,6 +141,11 @@ export function buildContentSchema(
         affixes: z.array(affix),
         crafts: z.array(craft),
       }),
+      gear: z.strictObject({
+        slots: z.array(slotRule),
+        startingWeapon: lines,
+        skills: z.tuple([titledSkill], titledSkill),
+      }),
       counted: z.array(thing),
       drops: z.array(drop),
     })
@@ -146,6 +154,7 @@ export function buildContentSchema(
         (content: ContentDocument) =>
           isEncounterValid(content) &&
           areItemsValid(content, solo) &&
+          isGearValid(content) &&
           areDropsValid(content) &&
           matchesHistory(
             content,
@@ -284,6 +293,19 @@ function areItemsValid(content: ContentDocument, solo: ReadonlyArray<string>) {
         craft.fits.every((value) => known(value)) &&
         craft.change.affixes.every((name) => affixes.some((affix) => affix.name === name)),
     )
+  );
+}
+
+function isGearValid(content: ContentDocument) {
+  const gear = content.gear;
+  const classes = gear.slots.map((rule) => rule.class);
+
+  // a class may outlive its last base, because players keep the items
+  return (
+    isUnique(classes) &&
+    isUnique(gear.skills.map((skill) => skill.id)) &&
+    content.items.bases.every((base) => classes.includes(base.class)) &&
+    areTotalsValid(gear.startingWeapon, 0)
   );
 }
 

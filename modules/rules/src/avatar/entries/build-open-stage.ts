@@ -2,15 +2,26 @@ import { stringifyCanonical } from '@vers/canonical-json';
 import { formatStageID } from '@vers/chain';
 import { isNodeSelectable } from '@vers/worldmap';
 import { z } from 'zod/mini';
+import { SLOTS } from '../constants';
 import { buildStageInput } from '../map/build-stage-input';
 import { collectNeighbours } from '../map/collect-neighbours';
+import { parseBuildRecord } from '../parse-build-record';
 import { parseNodeRecord } from '../parse-node-record';
-import type { Entries, OpenStageBody } from '../types';
+import type {
+  BuildRecord,
+  Entries,
+  FactReader,
+  OpenStageBody,
+  OpenStageTap,
+  Slot,
+  WearFact,
+} from '../types';
 import { addCounter } from './add-counter';
 import { buildSchemas } from './build-schemas';
 import { buildStartingAvatar } from './build-starting-avatar';
 
 export function buildOpenStage(): Entries['open-stage'] {
+  const buildKey = { kind: 'build', id: 'build' } as const;
   const schema = buildSchemas();
 
   const fields = {
@@ -20,6 +31,8 @@ export function buildOpenStage(): Entries['open-stage'] {
       nodeID: schema.NodeSchema,
     }),
     marks: schema.MarksSchema,
+    weapon: z.nullable(schema.ItemIDSchema),
+    'body-armour': z.nullable(schema.ItemIDSchema),
   };
 
   const tap = z.strictObject(fields);
@@ -32,23 +45,33 @@ export function buildOpenStage(): Entries['open-stage'] {
         tap.safeParse(value, { jitless: true }).data ??
         body.safeParse(value, { jitless: true }).data;
 
-      return parsed && { run: parsed.run, marks: parsed.marks };
+      return parsed && pickTap(parsed);
     },
     parseBody: (value) => body.safeParse(value, { jitless: true }).data,
-    collectFacts: (_, choice) => [{ kind: 'revealed-node', id: choice.run.nodeID }],
+    collectFacts: (_, choice) => [
+      { kind: 'revealed-node', id: choice.run.nodeID },
+      ...collectItemIDs(choice).map((id) => ({ kind: 'wear', id }) as const),
+    ],
     collectReads(sources, _, choice) {
       const run = choice.run;
 
-      return [run.nodeID, ...collectNeighbours(sources.mapSeed, run.nodeID)].map((id) => ({
-        kind: 'node',
-        id,
-      }));
+      const nodes = [run.nodeID, ...collectNeighbours(sources.mapSeed, run.nodeID)].map(
+        (id) => ({ kind: 'node', id }) as const,
+      );
+
+      return [buildKey, ...nodes];
     },
-    completeBody(sources, core, choice) {
+    completeBody(context, core, choice) {
+      const lines = {
+        weapon: findWorn(context.facts, choice.weapon)?.lines ?? null,
+        'body-armour': findWorn(context.facts, choice['body-armour'])?.lines ?? null,
+      };
+
+      const skillID = parseBuildRecord(context.records.read(buildKey)).skillID;
+
       return {
-        run: choice.run,
-        marks: choice.marks,
-        ...buildStartingAvatar(sources.content, core.xp),
+        ...pickTap(choice),
+        ...buildStartingAvatar(context.content, core.xp, { lines, skillID }),
       };
     },
     apply(context, core, entry) {
@@ -61,7 +84,12 @@ export function buildOpenStage(): Entries['open-stage'] {
         return { kind: 'refused', reason: 'unknown-activity' };
       }
 
-      if (!context.facts.read({ kind: 'revealed-node', id: nodeID })) {
+      const worn = collectItemIDs(entry).flatMap((id) => findWorn(context.facts, id) ?? []);
+
+      if (
+        !context.facts.read({ kind: 'revealed-node', id: nodeID }) ||
+        worn.length < collectItemIDs(entry).length
+      ) {
         return { kind: 'refused', reason: 'not-revealed' };
       }
 
@@ -76,7 +104,10 @@ export function buildOpenStage(): Entries['open-stage'] {
         return { kind: 'refused', reason: 'not-reachable' };
       }
 
-      if (formatBuild(entry) !== formatBuild(openStage.completeBody(context, core, entry))) {
+      if (
+        !hasSameItems(entry, parseBuildRecord(context.records.read(buildKey))) ||
+        formatBuild(entry) !== formatBuild(openStage.completeBody(context, core, entry))
+      ) {
         return { kind: 'refused', reason: 'build-differs' };
       }
 
@@ -97,6 +128,7 @@ export function buildOpenStage(): Entries['open-stage'] {
         activityID,
         input,
         marks: entry.marks,
+        worn: worn.map((fact) => ({ itemID: fact.id, class: fact.class })),
       };
 
       return {
@@ -110,6 +142,29 @@ export function buildOpenStage(): Entries['open-stage'] {
   };
 
   return openStage;
+}
+
+function pickTap(value: OpenStageTap): OpenStageTap {
+  return {
+    run: value.run,
+    marks: value.marks,
+    weapon: value.weapon,
+    'body-armour': value['body-armour'],
+  };
+}
+
+function collectItemIDs(worn: Readonly<Record<Slot, string | null>>) {
+  return [...new Set(SLOTS.flatMap((slot) => worn[slot] ?? []))];
+}
+
+function findWorn(facts: FactReader, itemID: string | null): WearFact | undefined {
+  const fact = itemID === null ? undefined : facts.read({ kind: 'wear', id: itemID });
+
+  return fact?.kind === 'wear' ? fact : undefined;
+}
+
+function hasSameItems(tap: OpenStageTap, record: BuildRecord) {
+  return SLOTS.every((slot) => tap[slot] === record[slot]);
 }
 
 function formatBuild(entry: OpenStageBody) {

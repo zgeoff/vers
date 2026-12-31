@@ -16,6 +16,7 @@ export function registerAccounts(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -169,6 +170,7 @@ export function registerAccounts(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -297,13 +299,18 @@ export function registerAccounts(suite: Checks) {
 
   test.each([
     { baseLines: [{ stat: 'invalid-stat', amount: 1000 }] },
-    { affixes: [{ affix: 'healthy', roll: 0, line: { stat: 'invalid-stat', amount: 1000 } }] },
+    {
+      affixes: [
+        { affix: 'healthy', group: 'life', roll: 0, line: { stat: 'invalid-stat', amount: 1000 } },
+      ],
+    },
   ])('#decideBatch refuses unknown stats in %j', (fields) => {
     const sword = {
       id: 'sword',
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],
@@ -335,6 +342,7 @@ export function registerAccounts(suite: Checks) {
       base: 'steel',
       class: 'weapon',
       rarity: 'common',
+      slots: 2,
       baseLines: [],
       affixes: [],
       madeFrom: [],

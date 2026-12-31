@@ -7,14 +7,17 @@ const figureSchema = z.strictObject({
   subject: z.string(),
 });
 
-const wornSchema: z.ZodType<readonly [], readonly []> = z.tuple([]);
+// at most one item for each slot, and no item is lent yet
+const wornSchema = z
+  .array(z.strictObject({ itemID: nameSchema, class: nameSchema, lentBy: z.null() }))
+  .max(2);
 
 const reportSchema = z.strictObject({
   stream: z.literal('play'),
   number: z.int().positive(),
   avatarID: nameSchema,
   playedAtMs: z.int().nonnegative(),
-  worn: wornSchema,
+  worn: toListSchema(wornSchema),
   figures: toListSchema(z.array(figureSchema).min(1).max(200)),
 });
 

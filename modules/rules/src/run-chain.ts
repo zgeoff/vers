@@ -1,35 +1,30 @@
 import type { Json } from '@vers/canonical-json';
 import { hashStated } from '@vers/chain';
 import type { Stated } from '@vers/chain';
+import { parseRecordKey } from './avatar/parse-record-key';
 import { isJson } from './is-json';
-import type { ApplyInput, ChainResult, Rules, SharedChain } from './types';
+import type { ApplyInput, ChainResult, RecordKey, Rules, SharedChain } from './types';
 
 export function runChain(rules: Rules, input: SharedChain) {
   let core = rules.readCore(input.from.core);
   let last = input.from;
 
-  const records = new Map<string, Json>();
+  // a node ID never equals the ID of the build record
+  const records = new Map<string, { readonly key: RecordKey; readonly value: Json }>();
 
   const writeRecords = (puts: Stated['puts']) => {
     for (const put of puts) {
-      const key = put.key;
+      const key = parseRecordKey(put.key);
       const value = put.value;
 
-      if (
-        key === null ||
-        typeof key !== 'object' ||
-        !('id' in key) ||
-        typeof key['id'] !== 'string' ||
-        !('kind' in key) ||
-        key['kind'] !== 'node'
-      ) {
-        throw new Error('Invalid node key');
+      if (!key) {
+        throw new Error('Invalid record key');
       }
 
       if (value === null) {
-        records.delete(key['id']);
+        records.delete(key.id);
       } else {
-        records.set(key['id'], rules.readRecord({ kind: 'node', id: key['id'] }, value));
+        records.set(key.id, { key, value: rules.readRecord(key, value) });
       }
     }
   };
@@ -42,7 +37,7 @@ export function runChain(rules: Rules, input: SharedChain) {
     mapSeed: input.mapSeed,
     content: input.content,
     stage: null,
-    records: { read: (key) => records.get(key.id) },
+    records: { read: (key) => records.get(key.id)?.value },
     facts: {
       read: (key) => input.facts.find((fact) => fact.id === key.id && fact.kind === key.kind),
     },
@@ -76,7 +71,10 @@ export function runChain(rules: Rules, input: SharedChain) {
     last = {
       core,
       pay,
-      puts: Array.from(records, ([id, value]) => ({ key: { kind: 'node', id }, value })),
+      puts: Array.from(records.values(), (record) => ({
+        key: { ...record.key },
+        value: record.value,
+      })),
     };
 
     return { result: hashStated(stated) };

@@ -12,6 +12,7 @@ function setupTest() {
   const content = buildContent();
   const activities = content.activities;
   const items = content.items;
+  const gear = content.gear;
   const counted = content.counted;
   const drops = content.drops;
   const encounter = content.encounter;
@@ -73,6 +74,13 @@ function setupTest() {
     { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0 }] } },
     { items: { ...items, rarities: [{ ...items.rarities[0], weight: 0.5 }] } },
     { items: { ...items, rarities: [{ ...items.rarities[0], least: 2, most: 1 }] } },
+    { gear: { ...gear, slots: gear.slots.slice(1) } },
+    { gear: { ...gear, slots: [...gear.slots, { class: 'sword', slot: 'body-armour' }] } },
+    { gear: { ...gear, slots: [...gear.slots, { class: 'ring', slot: 'ring' }] } },
+    { gear: { ...gear, skills: [] } },
+    { gear: { ...gear, skills: [...gear.skills, ...gear.skills] } },
+    { gear: { ...gear, skills: [{ ...gear.skills[0], attackMs: 0 }] } },
+    { gear: { ...gear, startingWeapon: [{ stat: 'missing', amount: 1 }] } },
     { counted: [...counted, ...counted] },
     { counted: [...counted, { ...counted[0], name: 'rusty-sword' }] },
     { drops: [...drops, ...drops] },
@@ -90,6 +98,14 @@ test.each(setupTest())('it refuses invalid content %j', (change) => {
   expect(buildContentSchema([], []).safeParse({ ...buildContent(), ...change }).success).toBe(
     false,
   );
+});
+
+test('it keeps the slot of a class whose last base is gone', () => {
+  const content = buildContent();
+  const slots = [...content.gear.slots, { class: 'axe', slot: 'weapon' }];
+  const changed = { ...content, gear: { ...content.gear, slots } };
+
+  expect(buildContentSchema([], []).safeParse(changed).success).toBe(true);
 });
 
 test('it rejects an item behind a mark even when the mark does not trade', () => {

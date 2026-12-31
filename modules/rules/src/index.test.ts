@@ -12,16 +12,24 @@ function setupTest() {
     mapSeed: 0,
     stage: null,
     facts: {
-      read: (key) => ({ ...key, seed: '000102030405060708090a0b0c0d0e0f', contentsRoll: 7 }),
+      read: (key) => ({
+        kind: 'revealed-node',
+        id: key.id,
+        seed: '000102030405060708090a0b0c0d0e0f',
+        contentsRoll: 7,
+      }),
     },
-    records: {
-      read: () => new Map<string, string>().get('0_0'),
-    },
+    records: { read: () => {} },
   };
 
   const tap = {
     kind: 'open-stage',
-    body: { run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' }, marks: [] },
+    body: {
+      run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
+      marks: [],
+      weapon: null,
+      'body-armour': null,
+    },
   };
 
   const mark = { name: 'hunt', grantID: 'grant1' };
@@ -32,6 +40,13 @@ function setupTest() {
     { kind: 'open-stage', body: null },
     { ...tap, body: { ...tap.body, extra: 1 } },
     { ...tap, body: { ...tap.body, run: { ...tap.body.run, nodeID: '01_0' } } },
+    { ...tap, body: { run: tap.body.run, marks: [] } },
+    { ...tap, body: { ...tap.body, weapon: 'a sword' } },
+    { kind: 'wear', body: { slot: 'ring', itemID: 'ring1' } },
+    { kind: 'wear', body: { slot: 'weapon', itemID: '' } },
+    { kind: 'wear', body: { slot: 'weapon', itemID: 'sword1', extra: 1 } },
+    { kind: 'choose-skill', body: { skillID: null } },
+    { kind: 'choose-skill', body: { skillID: 'weapon', extra: 1 } },
     { ...tap, body: { ...tap.body, marks: [mark, mark] } },
     { ...tap, body: { ...tap.body, marks: [mark, { ...mark, name: 'abc' }] } },
     {
@@ -75,9 +90,16 @@ test('it names the origin and neighbours and completes a level two start', () =>
 
   expect(rules.collectFacts(core, tap)).toStrictEqual([{ kind: 'revealed-node', id: '0_0' }]);
 
-  expect(rules.collectReads(input, core, tap)).toStrictEqual(
-    ['0_0', '-1_0', '-1_1', '0_-1', '0_1', '1_-1', '1_0'].map((id) => ({ kind: 'node', id })),
-  );
+  expect(rules.collectReads(input, core, tap)).toStrictEqual([
+    { kind: 'build', id: 'build' },
+    { kind: 'node', id: '0_0' },
+    { kind: 'node', id: '-1_0' },
+    { kind: 'node', id: '-1_1' },
+    { kind: 'node', id: '0_-1' },
+    { kind: 'node', id: '0_1' },
+    { kind: 'node', id: '1_-1' },
+    { kind: 'node', id: '1_0' },
+  ]);
 
   expect(rules.completeDraft(input, core, tap)).toStrictEqual({
     ...tap,
@@ -85,8 +107,11 @@ test('it names the origin and neighbours and completes a level two start', () =>
       ...tap.body,
       build: {
         level: 2,
-        lines: [{ stat: 'fight/life', amount: 220_000 }],
-        skills: [{ id: 'weapon', damageMilli: 15_000, attackMs: 1250 }],
+        lines: [
+          { stat: 'fight/life', amount: 220_000 },
+          { stat: 'fight/damage', amount: 1000 },
+        ],
+        skills: [{ id: 'weapon', damageMilli: 14_000, attackMs: 1250 }],
       },
       condition: { lifeMilli: 220_000 },
     },
@@ -112,7 +137,10 @@ test('it lets a player start exactly where the world map lets them travel', () =
     const input: ApplyInput = {
       ...example.input,
       mapSeed,
-      records: { read: (key) => ({ shape: 2, starts: 0, isCleared: cleared.has(key.id) }) },
+      records: {
+        read: (key) =>
+          key.kind === 'node' ? { shape: 3, starts: 0, isCleared: cleared.has(key.id) } : undefined,
+      },
     };
 
     return cells.map(([x, y]) => {
@@ -167,9 +195,9 @@ test('it pays once and uses the same outcome from a running stage and a fresh re
 
   expect(answer).toStrictEqual({
     kind: 'applied',
-    core: { shape: 2, xp: 45, playedMs: 7501, openStage: null },
+    core: { shape: 3, xp: 45, playedMs: 7501, openStage: null },
     playedMs: 2501,
-    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 2, starts: 1, isCleared: true } }],
+    puts: [{ key: { kind: 'node', id: '0_0' }, value: { shape: 3, starts: 1, isCleared: true } }],
     pay: {
       marks: [],
       drops: [{ enemy: 'wolf', count: 2 }],
@@ -250,7 +278,10 @@ test('it never writes unreadable start counts or played time', () => {
   const core = rules.createCore();
   const body = rules.completeDraft(input, core, tap);
   const max = Number.MAX_SAFE_INTEGER;
-  const records = { read: () => ({ shape: 2, starts: max, isCleared: false }) };
+
+  const records: ApplyInput['records'] = {
+    read: (key) => (key.kind === 'node' ? { shape: 3, starts: max, isCleared: false } : undefined),
+  };
 
   expect(() => rules.applyEntry({ ...input, records }, core, body)).toThrow(RangeError);
   expect(() => rules.applyEntry(input, { ...core, playedMs: max }, body)).toThrow(RangeError);

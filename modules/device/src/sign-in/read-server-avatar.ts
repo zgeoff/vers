@@ -1,3 +1,4 @@
+import { isWearFact } from '@vers/rules/contract';
 import { readAnswer } from '../delivery/read-answer';
 import type { PlayPorts, Run, UnsentFight } from '../types';
 import { readMap } from './read-map';
@@ -75,6 +76,7 @@ export async function readServerAvatar(
       endedBy: null,
     },
     storedIDs: opened.storedIDs,
+    gear: opened.gear.filter((fact) => isWearFact(fact)),
     nowMs,
     steps,
     records: map.records,

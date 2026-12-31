@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildRollStream, deriveCraftKey } from '@vers/rolls';
+import invariant from 'tiny-invariant';
 import { craftItem } from './craft-item';
 import { rollItem } from './roll-item';
 import type { Item, ItemContent } from './types';
@@ -11,7 +12,10 @@ function setupTest() {
     baseLines: [{ stat: 'fight/damage', amount: 2000 }],
     class: 'sword',
     rarity: 'magic',
-    affixes: [{ affix: 'keen', roll: 477, line: { stat: 'fight/damage', amount: 739 } }],
+    slots: 2,
+    affixes: [
+      { affix: 'keen', group: 'damage', roll: 477, line: { stat: 'fight/damage', amount: 739 } },
+    ],
     madeFrom: [],
   };
 
@@ -66,7 +70,12 @@ test('it sharpens the sword of the worked example, and keeps everything the swor
     id: 'f1e1b7e575e360e5c86a86ff9975968d7f98190d61410a6d9cb419944a96d34c',
     affixes: [
       ...ctx.sword.affixes,
-      { affix: 'jagged', roll: 8, line: { stat: 'bleeding/chance', amount: 50_400 } },
+      {
+        affix: 'jagged',
+        group: 'bleeding',
+        roll: 8,
+        line: { stat: 'bleeding/chance', amount: 50_400 },
+      },
     ],
     madeFrom: [ctx.sword.id],
   });
@@ -113,7 +122,12 @@ test('it takes the new line from today’s content, and the old lines from the i
     id: 'f1e1b7e575e360e5c86a86ff9975968d7f98190d61410a6d9cb419944a96d34c',
     affixes: [
       ...ctx.sword.affixes,
-      { affix: 'jagged', roll: 8, line: { stat: 'bleeding/chance', amount: 100_400 } },
+      {
+        affix: 'jagged',
+        group: 'bleeding',
+        roll: 8,
+        line: { stat: 'bleeding/chance', amount: 100_400 },
+      },
     ],
     madeFrom: [ctx.sword.id],
   });
@@ -133,9 +147,8 @@ test('it refuses an item of a class that the craft does not fit', () => {
 
 test('it refuses a craft on an item with no empty slot', () => {
   const ctx = setupTest();
-  const bases = ctx.content.bases.map((base) => ({ ...base, slots: 1 }));
 
-  expect(craftItem({ ...ctx, item: ctx.sword, content: { ...ctx.content, bases } })).toBeNull();
+  expect(craftItem({ ...ctx, item: { ...ctx.sword, slots: 1 } })).toBeNull();
 });
 
 test('it refuses a craft whose every affix shares a group with one on the item', () => {
@@ -143,6 +156,47 @@ test('it refuses a craft whose every affix shares a group with one on the item',
   const affixes = ctx.content.affixes.map((affix) => ({ ...affix, group: 'damage' }));
 
   expect(craftItem({ ...ctx, item: ctx.sword, content: { ...ctx.content, affixes } })).toBeNull();
+});
+
+test('it crafts an old item by its own group and slots, once its affix and base are retired', () => {
+  const ctx = setupTest();
+  const [jagged] = ctx.content.affixes;
+  const [sharpen] = ctx.content.crafts;
+
+  invariant(jagged && sharpen);
+
+  const content: ItemContent = {
+    ...ctx.content,
+    bases: [],
+    affixes: [jagged, { ...jagged, name: 'honed', group: 'damage' }],
+    crafts: [
+      { ...sharpen, change: { kind: 'add', affixes: ['honed', 'jagged'] } },
+      { ...sharpen, name: 'crafting/hone', change: { kind: 'add', affixes: ['honed'] } },
+    ],
+  };
+
+  const made = [
+    craftItem({ ...ctx, content, item: ctx.sword }),
+    craftItem({ ...ctx, content, item: ctx.sword, craft: 'crafting/hone' }),
+  ];
+
+  expect(made).toStrictEqual([
+    {
+      ...ctx.sword,
+      id: 'f1e1b7e575e360e5c86a86ff9975968d7f98190d61410a6d9cb419944a96d34c',
+      affixes: [
+        ...ctx.sword.affixes,
+        {
+          affix: 'jagged',
+          group: 'bleeding',
+          roll: 8,
+          line: { stat: 'bleeding/chance', amount: 50_400 },
+        },
+      ],
+      madeFrom: [ctx.sword.id],
+    },
+    null,
+  ]);
 });
 
 test('it never gives an item two affixes of one group, or more affixes than slots', () => {

@@ -1,23 +1,15 @@
 import type { Json } from '@vers/canonical-json';
+import type { RecordKey } from '@vers/rules';
+import { parseRecordKey } from '@vers/rules/contract';
 import type { Tx } from '@vers/sqlite';
 import { readAvatar } from '../create-avatar';
 import { isJson } from '../open-avatar';
 import { play } from '../storage/play';
 import type { Player, PlayerCalls } from '../types';
 
-export function readNodeID(key: unknown) {
-  if (
-    key === null ||
-    typeof key !== 'object' ||
-    !('kind' in key) ||
-    key.kind !== 'node' ||
-    !('id' in key) ||
-    typeof key.id !== 'string'
-  ) {
-    throw new Error('Invalid node key');
-  }
-
-  return key.id;
+interface StoredRecord {
+  readonly key: RecordKey;
+  readonly value: Json;
 }
 
 export function readRecords(
@@ -31,24 +23,25 @@ export function readRecords(
     return { kind: 'moved' };
   }
 
-  const values = new Map<string, Json>();
+  // a node ID never equals the ID of the build record
+  const values = new Map<string, StoredRecord>();
 
   const settled = tx.all(
     play
       .selectFrom('play_records')
-      .select(['id', 'value_json'])
-      .where('avatar_id', '=', avatar.id)
-      .where('kind', '=', 'node'),
+      .select(['kind', 'id', 'value_json'])
+      .where('avatar_id', '=', avatar.id),
   );
 
   for (const row of settled) {
+    const key = parseRecordKey({ kind: row.kind, id: row.id });
     const value: unknown = JSON.parse(row.value_json);
 
-    if (!isJson(value)) {
+    if (!key || !isJson(value)) {
       throw new Error('Invalid settled record');
     }
 
-    values.set(row.id, value);
+    values.set(key.id, { key, value });
   }
 
   const pending = tx.all(
@@ -81,17 +74,22 @@ export function readRecords(
         typeof put !== 'object' ||
         !('key' in put) ||
         !('value' in put) ||
+        !isJson(put.key) ||
         !isJson(put.value)
       ) {
         throw new Error('Invalid pending record');
       }
 
-      const id = readNodeID(put.key);
+      const key = parseRecordKey(put.key);
+
+      if (!key) {
+        throw new Error('Invalid pending record');
+      }
 
       if (put.value === null) {
-        values.delete(id);
+        values.delete(key.id);
       } else {
-        values.set(id, put.value);
+        values.set(key.id, { key, value: put.value });
       }
     }
   }
@@ -100,9 +98,7 @@ export function readRecords(
     .filter((id) => input.afterID === null || id > input.afterID)
     .toSorted();
 
-  const records = ids
-    .slice(0, 100)
-    .map((id) => ({ key: { kind: 'node' as const, id }, value: values.get(id) ?? null }));
+  const records = ids.slice(0, 100).flatMap((id) => values.get(id) ?? []);
 
   return { kind: 'page', records, nextID: ids.length > 100 ? (ids[99] ?? null) : null };
 }

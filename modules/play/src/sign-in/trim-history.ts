@@ -85,17 +85,17 @@ export function trimHistory(tx: Tx, player: Player, trim: Trim, nowMs: number) {
 }
 
 function writeTip(tx: Tx, avatarID: string) {
-  const [entry] = tx.all(
-    play
-      .selectFrom('play_entries')
-      .select(['id', 'position', 'role'])
-      .where('avatar_id', '=', avatarID)
-      .where('void_at_ms', 'is', null)
-      .orderBy('position', 'desc')
-      .limit(1),
-  );
+  const kept = play
+    .selectFrom('play_entries')
+    .select(['id', 'position', 'role'])
+    .where('avatar_id', '=', avatarID)
+    .where('void_at_ms', 'is', null)
+    .orderBy('position', 'desc')
+    .limit(1);
 
-  const openEntryID = entry?.role === 'opens' ? entry.id : null;
+  const [entry] = tx.all(kept);
+  const [stage] = tx.all(kept.where('role', 'in', ['opens', 'closes']));
+  const openEntryID = stage?.role === 'opens' ? stage.id : null;
 
   const [step] =
     openEntryID === null
@@ -109,7 +109,8 @@ function writeTip(tx: Tx, avatarID: string) {
             .limit(1),
         );
 
-  const tip = step ?? entry;
+  // a choice can come after the last step
+  const tip = step && step.position > (entry?.position ?? 0) ? step : entry;
 
   tx.all(
     play

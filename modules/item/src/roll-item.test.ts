@@ -44,7 +44,10 @@ test('it keeps resolved lines when the source changes or disappears', () => {
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
       class: 'sword',
       rarity: 'magic',
-      affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/life', amount: 8730 } }],
+      slots: 1,
+      affixes: [
+        { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/life', amount: 8730 } },
+      ],
       madeFrom: [],
     },
     {
@@ -53,7 +56,10 @@ test('it keeps resolved lines when the source changes or disappears', () => {
       baseLines: [{ stat: 'fight/life', amount: 4000 }],
       class: 'sword',
       rarity: 'magic',
-      affixes: [{ affix: 'sturdy', roll: 858, line: { stat: 'fight/damage', amount: 873 } }],
+      slots: 1,
+      affixes: [
+        { affix: 'sturdy', group: 'life', roll: 858, line: { stat: 'fight/damage', amount: 873 } },
+      ],
       madeFrom: [],
     },
   ]);
@@ -133,9 +139,20 @@ test('it draws the rarity, the count, then each fitting affix by name, weight an
       baseLines: [],
       class: 'sword',
       rarity: 'magic',
+      slots: 10,
       affixes: [
-        { affix: 'c', roll: 999, line: { stat: 'fight/life', amount: 500_000_000_000 } },
-        { affix: 'd', roll: 0, line: { stat: 'fight/life', amount: -500_000_000_000 } },
+        {
+          affix: 'c',
+          group: 'power',
+          roll: 999,
+          line: { stat: 'fight/life', amount: 500_000_000_000 },
+        },
+        {
+          affix: 'd',
+          group: 'guard',
+          roll: 0,
+          line: { stat: 'fight/life', amount: -500_000_000_000 },
+        },
       ],
       madeFrom: [],
     },

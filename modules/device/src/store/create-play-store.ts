@@ -1,10 +1,11 @@
 import { PLAY_FORMAT } from '@vers/rules/contract';
-import type { PlayStorage, PlayStore, StoreWriter } from '../types';
+import type { PlayStorage, PlayStore } from '../types';
 import { createAccountWrites } from './create-account-writes';
 import { createAvatarWrites } from './create-avatar-writes';
 import { createCommit } from './create-commit';
 import { createPlayReads } from './create-play-reads';
 import { createStoreWriter } from './create-store-writer';
+import type { StoreWriter } from './types';
 
 export const writerKey = Symbol('writer');
 

@@ -2,6 +2,7 @@ import { Button, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { match } from 'ts-pattern';
+import { describeInUse } from './describe-in-use';
 
 interface Input<Yes> {
   readonly itemID: string;
@@ -11,7 +12,7 @@ interface Input<Yes> {
 type Answer =
   | { kind: 'cancelled' }
   | { kind: 'done'; moved: ReadonlyArray<unknown> }
-  | { kind: 'in-use'; untilMs: number }
+  | { kind: 'in-use'; untilMs: number | null }
   | { kind: 'not-wanted' }
   | { kind: 'refused'; why: string }
   | { kind: 'unknown' };
@@ -84,10 +85,7 @@ function Offers<Yes>(props: OpenShop<Yes>) {
       const status = match(answer)
         .with({ kind: 'cancelled' }, () => 'Sale cancelled.')
         .with({ kind: 'done' }, (result) => props.describe(result))
-        .with(
-          { kind: 'in-use' },
-          (result) => `In use until ${new Date(result.untilMs).toISOString()}.`,
-        )
+        .with({ kind: 'in-use' }, (result) => describeInUse(result.untilMs))
         .with({ kind: 'not-wanted' }, () => 'The shop does not buy this item.')
         .with({ kind: 'refused' }, (result) =>
           result.why === 'over-daily-limit'

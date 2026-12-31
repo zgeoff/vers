@@ -28,6 +28,7 @@ test('it stores the worked wolf zero sword with its original lines', async () =>
       base: 'rusty-sword',
       class: 'sword',
       rarity: 'common',
+      slots: 2,
       madeFrom: [],
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
       affixes: [],
@@ -42,7 +43,7 @@ test('it derives the starter key from the actual closing entry', async () => {
   const starter = runFixtures(rules).starter;
 
   expect(starter.closing.id).toBe(
-    'd9534845499031e73d874d16aed8f4995b9471b60a6138e7a38659121737f2bc',
+    'ef690beae7c0f0ee0b47da8a02e2a2aa729b1f44a8e1223362e2626eded6b23b',
   );
 
   expect(starter.steps).toHaveLength(1);
@@ -57,6 +58,7 @@ test('it derives the starter key from the actual closing entry', async () => {
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
       class: 'sword',
       rarity: 'common',
+      slots: 2,
       affixes: [],
       madeFrom: [],
     },

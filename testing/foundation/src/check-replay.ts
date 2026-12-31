@@ -64,7 +64,7 @@ assert.ok(isRules(rules));
 const results = playChains(rules, buildChains());
 const chains = results.chains;
 
-assert.equal(chains.length, 23);
+assert.equal(chains.length, 31);
 
 const last = chains.at(-1);
 const input = chains.find((chain) => chain.input.name === 'starter')?.input;
@@ -98,12 +98,19 @@ const start = {
     avatarID: input.avatarID,
     mapSeed: input.mapSeed,
     entryID: null,
+    openEntryID: null,
     records: [],
     core: null,
     xp: 0,
     level: 1,
   },
-  entry: { ...opening, nodes: input.facts.slice(0, 1), content, steps: [] },
+  entry: {
+    ...opening,
+    nodes: input.facts.filter((fact) => fact.kind === 'revealed-node').slice(0, 1),
+    gear: [],
+    content,
+    steps: [],
+  },
   stageKey: null,
 };
 
@@ -156,7 +163,7 @@ try {
   const close = {
     rulesFile: file,
     settled: opened.state,
-    entry: { ...closing, nodes: [], content, steps },
+    entry: { ...closing, nodes: [], gear: [], content, steps },
     stageKey: new Uint8Array(32),
   };
 

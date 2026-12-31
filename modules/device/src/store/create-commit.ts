@@ -1,5 +1,6 @@
-import type { Answer, Commit, PlayStorage, StoreWriter } from '../types';
+import type { Answer, PlayStorage } from '../types';
 import { buildStep } from './build-step';
+import type { Commit, StoreWriter } from './types';
 
 export function createCommit(storage: PlayStorage, writer: StoreWriter): Commit {
   return async (input, pickScope, decide) => {

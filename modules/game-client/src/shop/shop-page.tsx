@@ -7,6 +7,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { P, isMatching } from 'ts-pattern';
 import { z } from 'zod';
 import { useFeature, useScreen } from '../feature-host/use-feature';
+import { describeInUse } from './describe-in-use';
 import { ShopView } from './shop-view';
 
 export function ShopPage() {
@@ -363,7 +364,7 @@ function describeSale(
   answer:
     | { kind: 'done'; moved: ReadonlyArray<unknown> }
     | { kind: 'refused'; why: string }
-    | { kind: 'in-use'; untilMs: number }
+    | { kind: 'in-use'; untilMs: number | null }
     | { kind: 'not-wanted' | 'needs-yes' | 'unknown' },
 ) {
   if (answer.kind === 'done') {
@@ -381,7 +382,7 @@ function describeSale(
   }
 
   if (answer.kind === 'in-use') {
-    return `In use until ${new Date(answer.untilMs).toISOString()}.`;
+    return describeInUse(answer.untilMs);
   }
 
   return answer.kind === 'not-wanted' ? 'The shop does not buy this item.' : '';

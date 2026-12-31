@@ -38,6 +38,7 @@ function setupTest() {
       goodForMs: 1,
     }),
     admit: () => null,
+    ledger: { readRight: () => null },
   };
 
   const withGame = (work: (tx: Tx) => void) => {
@@ -100,7 +101,7 @@ function setupTest() {
     deviceID: string,
     avatar: Pick<DeliverInput, 'afterID' | 'avatarID' | 'historyID'>,
     links: DeliverInput['links'],
-  ) => deliver(tx, player, { ...avatar, deviceID, links, plan: null }, ports);
+  ) => deliver(tx, player, { ...avatar, deviceID, links, plan: null, rights: [] }, ports);
 
   // lands an opening, two steps and a close
   const playFight = (tx: Tx, deviceID: string, avatarID: string) => {

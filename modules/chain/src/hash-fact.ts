@@ -10,7 +10,8 @@ export function hashFact(fact: Json): string {
     !Object.hasOwn(fact, 'kind') ||
     !Object.hasOwn(fact, 'id') ||
     !isID(fact['kind']) ||
-    !isID(fact['id'])
+    typeof fact['id'] !== 'string' ||
+    !/^[a-zA-Z0-9_/:-]+$/u.test(fact['id'])
   ) {
     throw new TypeError('Invalid fact identity');
   }

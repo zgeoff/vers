@@ -1,6 +1,7 @@
 import { entrySchema, planSchema, stepSchema } from '@vers/chain-contract';
 import { toListSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
+import { gearRightSchema } from './gear-right-schema';
 
 const idSchema = z.string().min(1);
 
@@ -17,5 +18,6 @@ export const deliverySchema = z
     afterID: idSchema.nullable(),
     links: toListSchema(z.array(linkSchema).max(500)),
     plan: planSchema.nullable(),
+    rights: toListSchema(z.array(gearRightSchema).max(100)),
   })
   .refine((value) => new TextEncoder().encode(JSON.stringify(value)).length <= 262_144);

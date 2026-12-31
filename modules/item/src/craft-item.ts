@@ -15,17 +15,12 @@ export function craftItem(input: CraftItemInput): Item | null {
   const item = input.item;
   const content = input.content;
   const craft = content.crafts.find((candidate) => candidate.name === input.craft);
-  const base = content.bases.find((candidate) => candidate.name === item.base);
 
-  if (!craft?.fits.includes(item.class) || !base || item.affixes.length >= base.slots) {
+  if (!craft?.fits.includes(item.class) || item.affixes.length >= item.slots) {
     return null;
   }
 
-  const filled = new Set(item.affixes.map((entry) => entry.affix));
-
-  const groups = new Set(
-    content.affixes.filter((affix) => filled.has(affix.name)).map((affix) => affix.group),
-  );
+  const groups = new Set(item.affixes.map((affix) => affix.group));
 
   const pool = content.affixes.filter(
     (affix) =>
@@ -44,7 +39,7 @@ export function craftItem(input: CraftItemInput): Item | null {
   return {
     ...item,
     id: hashCanonical('crafted-item', { madeFrom }),
-    affixes: [...item.affixes, pickAffix(pool, rolls).affix],
+    affixes: [...item.affixes, pickAffix(pool, rolls)],
     madeFrom,
   };
 }

@@ -16,16 +16,18 @@ export function hasMatchingSteps(saved: ReadonlyArray<Frame>, played: ReadonlyAr
 
 export function buildSteps(
   avatar: SavedAvatar,
+  lastStepID: string | null,
   frames: ReadonlyArray<Frame>,
   nowMs: number,
 ): LinksWrite | null {
   const stage = avatar.play.openStage;
 
-  if (!stage || avatar.play.lastLinkID === null || frames.length === 0) {
+  if (!stage || frames.length === 0) {
     return null;
   }
 
-  let previousID = avatar.play.lastLinkID;
+  // a choice between two steps is no part of the fight
+  let previousID = lastStepID ?? stage.entryID;
   const links: Array<ChainLink> = [];
 
   for (const frame of frames) {

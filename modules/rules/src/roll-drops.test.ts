@@ -55,6 +55,7 @@ function setupTest() {
       baseLines: [{ stat: 'fight/damage', amount: 2000 }],
       class: 'sword',
       rarity: 'common',
+      slots: 2,
       affixes: [],
       madeFrom: [],
     },
@@ -67,7 +68,10 @@ function setupTest() {
       ...sword.item,
       id: `${entryID}:7:rusty-sword`,
       rarity: 'magic',
-      affixes: [{ affix: 'keen', roll: 477, line: { stat: 'fight/damage', amount: 739 } }],
+      slots: 2,
+      affixes: [
+        { affix: 'keen', group: 'damage', roll: 477, line: { stat: 'fight/damage', amount: 739 } },
+      ],
     },
   };
 
@@ -80,6 +84,7 @@ function setupTest() {
       baseLines: [{ stat: 'fight/life', amount: 5000 }],
       class: 'body-armour',
       rarity: 'common',
+      slots: 2,
       affixes: [],
       madeFrom: [],
     },

@@ -121,7 +121,7 @@ test.skipIf(slow)(
       const paid = await world.read();
 
       expect(paid.player.goods.account.counts).toContainEqual(
-        expect.objectContaining({ name: 'gold', amount: 20 }),
+        expect.objectContaining({ name: 'gold', amount: 15 }),
       );
 
       await run({ kind: 'delay-reply' });
@@ -593,7 +593,7 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
 
     assert.ok(offer);
 
-    expect(offer.price).toBe(20);
+    expect(offer.price).toBe(15);
 
     const sent = { itemID: offer.itemID };
 
@@ -623,7 +623,7 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
     const goods = await world.goods();
 
     expect(goods.account.counts).toContainEqual(
-      expect.objectContaining({ name: 'gold', amount: 20 }),
+      expect.objectContaining({ name: 'gold', amount: 15 }),
     );
 
     const failures = await checks.checkWorld(world, 'at-rest');

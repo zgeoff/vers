@@ -1,0 +1,85 @@
+import { expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
+import { createGearScenario } from '../test-utils/create-gear-scenario';
+
+function setupTest() {
+  const ctx = createGearScenario();
+  const right = { itemID: 'sword', rightID: 'right-1' };
+  const prepared = ctx.prepare(right);
+
+  assert.ok(prepared.kind === 'ready');
+
+  return { ...ctx, right, fact: prepared.fact };
+}
+
+test('it lands a choice that names a live right', () => {
+  const ctx = setupTest();
+
+  expect(ctx.send([ctx.writeWear(ctx.fact)])).toStrictEqual({ kind: 'landed' });
+});
+
+test('it never lands a choice that names a changed fact', () => {
+  const ctx = setupTest();
+  const stronger = { ...ctx.fact, lines: [{ stat: 'fight/damage', amount: 90_000 }] };
+  const wear = ctx.writeWear(stronger);
+
+  expect(ctx.send([wear], [ctx.right])).toStrictEqual({
+    kind: 'never',
+    fromID: wear.entry.id,
+    reason: 'fact-lost',
+  });
+});
+
+test('it never lands a choice whose right came back', () => {
+  const ctx = setupTest();
+
+  ctx.giveBack(ctx.right);
+
+  const wear = ctx.writeWear(ctx.fact);
+
+  expect(ctx.send([wear], [ctx.right])).toStrictEqual({
+    kind: 'never',
+    fromID: wear.entry.id,
+    reason: 'fact-lost',
+  });
+});
+
+test('it never lands a choice of an item that the avatar no longer owns', () => {
+  const ctx = setupTest();
+
+  ctx.items.delete('sword');
+
+  const wear = ctx.writeWear(ctx.fact);
+
+  expect(ctx.send([wear], [ctx.right])).toStrictEqual({
+    kind: 'never',
+    fromID: wear.entry.id,
+    reason: 'fact-lost',
+  });
+});
+
+test('it makes a lost right again from the ledger when the device sends it', () => {
+  const ctx = setupTest();
+
+  ctx.loseRights();
+
+  const outcome = ctx.send([ctx.writeWear(ctx.fact)], [ctx.right]);
+
+  expect({ outcome, gear: ctx.open().gear }).toStrictEqual({
+    outcome: { kind: 'landed' },
+    gear: [ctx.fact],
+  });
+});
+
+test('it waits for a lost item while earlier play is unpaid, because its proof can bring it', () => {
+  const ctx = setupTest();
+  const start = ctx.writeEntry({ kind: 'open-stage', role: 'opens', facts: [] });
+
+  ctx.items.delete('sword');
+
+  expect(ctx.send([start, ctx.writeWear(ctx.fact)], [ctx.right])).toStrictEqual({
+    kind: 'wait',
+    reason: 'server-catching-up',
+    retryAfterMs: 1000,
+  });
+});

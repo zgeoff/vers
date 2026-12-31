@@ -2,10 +2,13 @@ import { stringifyCanonical } from '@vers/canonical-json';
 import { buildStep, hashFact, isEntryIntact } from '@vers/chain';
 import type { Entry } from '@vers/chain';
 import type { Tx } from '@vers/sqlite';
+import { match } from 'ts-pattern';
 import { readDeliveryAvatar } from './create-avatar';
 import { measureTimeLeft } from './delivery/measure-time-left';
 import { readEndedHistory } from './delivery/read-ended-history';
 import { readNode } from './delivery/reveal-nodes';
+import { resolveLiveRight } from './gear/resolve-live-right';
+import type { RightReader } from './gear/types';
 import { readNews, readPlan, readWriter } from './open-avatar';
 import { play } from './storage/play';
 import type { ChainLink, DeliverInput, DeliverReply, Player } from './types';
@@ -26,6 +29,7 @@ const stepBytes = stringifyCanonical({
 const stageBytes = 2 * 32_768 + 1000 * stepBytes;
 
 interface Admission {
+  readonly ledger: RightReader;
   readonly needKey?: (id: string) => void;
   readonly nodeKeys?: ReadonlyMap<string, Uint8Array>;
   readonly dayLimitMs: number | null;
@@ -136,7 +140,14 @@ export function deliver(
     play
       .selectFrom('play_avatars as a')
       .innerJoin('play_entries as e', 'e.id', 'a.open_entry_id')
-      .select(['a.id', 'a.settled_entry_id', 'e.id as opening', 'e.bytes', 'e.position'])
+      .select([
+        'a.id',
+        'a.settled_entry_id',
+        'a.settled_open_entry_id',
+        'e.id as opening',
+        'e.bytes',
+        'e.position',
+      ])
       .where('a.account_id', '=', player.accountID)
       .where('a.deleted_at_ms', 'is', null),
   )) {
@@ -149,25 +160,27 @@ export function deliver(
       // its own entry and the preceding stage's steps in the same transaction.
       let credit = 0;
 
-      if (row.settled_entry_id !== null && row.opening !== row.settled_entry_id) {
+      if (row.settled_open_entry_id !== null && row.opening !== row.settled_open_entry_id) {
         const [prior] = tx.all(
           play
             .selectFrom('play_entries')
-            .select(['id', 'role'])
+            .select('id')
             .where('avatar_id', '=', row.id)
             .where('position', '<', row.position)
             .orderBy('position', 'desc')
             .limit(1),
         );
 
-        if (prior?.role === 'opens' && prior.id === row.settled_entry_id) {
-          credit = row.bytes + readStepBytes(tx, prior.id);
+        if (prior?.id === row.settled_entry_id) {
+          credit = row.bytes + readStepBytes(tx, row.settled_open_entry_id);
         }
       }
 
       reserved += Math.max(0, remaining - credit);
     }
   }
+
+  let opening = readOpening(tx, avatar.open_entry_id);
 
   for (const link of links.slice(overlap + 1)) {
     const id = readID(link);
@@ -186,15 +199,16 @@ export function deliver(
         link.kind === 'entry' &&
         link.entry.role === 'opens' &&
         avatar.open_entry_id !== null &&
-        avatar.open_entry_id === avatar.settled_entry_id;
+        avatar.tip_entry_id === avatar.settled_entry_id;
 
-      let next = 0;
-
-      if (link.kind === 'step') {
-        next = capacity.current - bytes;
-      } else if (link.entry.role === 'opens') {
-        next = stageBytes;
-      }
+      const next =
+        link.kind === 'step'
+          ? capacity.current - bytes
+          : match(link.entry.role)
+              .with('opens', () => stageBytes)
+              .with('closes', () => 0)
+              .with('other', () => capacity.current)
+              .exhaustive();
 
       const required = replacing ? capacity.current - bytes : next;
 
@@ -215,8 +229,7 @@ export function deliver(
         entry.avatarID !== avatarID ||
         entry.historyID !== historyID ||
         entry.previousID !== (avatar.tip_entry_id ?? historyID) ||
-        (entry.role === 'closes' && avatar.open_entry_id === null) ||
-        (entry.role === 'other' && avatar.open_entry_id !== null)
+        (entry.role === 'closes' && avatar.open_entry_id === null)
       ) {
         return malformed();
       }
@@ -237,7 +250,7 @@ export function deliver(
         return reply(refusal);
       }
 
-      const issue = checkFacts(tx, avatar, entry, ports);
+      const issue = checkFacts(tx, { avatar, input, entry }, ports);
 
       if (issue) {
         return reply(issue);
@@ -279,11 +292,16 @@ export function deliver(
       );
 
       avatar.tip_entry_id = id;
-      avatar.open_entry_id = entry.role === 'opens' ? id : null;
+
+      if (entry.role !== 'other') {
+        avatar.open_entry_id = entry.role === 'opens' ? id : null;
+        opening = { stepCount: 0, lastID: avatar.open_entry_id, lastAtMs: 0 };
+      }
     } else {
       const step = link.step;
 
-      if (step.openEntryID !== avatar.open_entry_id || step.previousID !== avatar.tip_id) {
+      // a choice can come between two steps, and never breaks the links between them
+      if (step.openEntryID !== avatar.open_entry_id || step.previousID !== opening.lastID) {
         return malformed();
       }
 
@@ -295,19 +313,11 @@ export function deliver(
         return malformed();
       }
 
-      const [prior] = tx.all(
-        play
-          .selectFrom('play_steps')
-          .select('at_ms')
-          .where('open_entry_id', '=', step.openEntryID)
-          .where('id', '=', step.previousID),
-      );
-
       if (step.atMs > 7_200_000) {
         return reply({ kind: 'never', reason: 'stage-too-long', fromID: id });
       }
 
-      if (prior && step.atMs < prior.at_ms) {
+      if (step.atMs < opening.lastAtMs) {
         return malformed();
       }
 
@@ -319,15 +329,7 @@ export function deliver(
         return size;
       }
 
-      const [opening] = tx.all(
-        play.selectFrom('play_entries').select('position').where('id', '=', step.openEntryID),
-      );
-
-      if (!opening) {
-        return malformed();
-      }
-
-      if (position - opening.position > 1000) {
+      if (opening.stepCount >= 1000) {
         return reply({ kind: 'never', reason: 'stage-too-long', fromID: id });
       }
 
@@ -342,6 +344,8 @@ export function deliver(
           result: step.result,
         }),
       );
+
+      opening = { stepCount: opening.stepCount + 1, lastID: id, lastAtMs: step.atMs };
     }
 
     writer.unpaid_bytes += new TextEncoder().encode(encoded).length;
@@ -387,12 +391,33 @@ function readStepBytes(tx: Tx, entryID: string) {
     .reduce((sum, row) => sum + row.bytes, 0);
 }
 
-function checkFacts(
-  tx: Tx,
-  avatar: ReturnType<typeof readDeliveryAvatar>,
-  entry: Entry,
-  ports: Admission,
-): DeliverReply['outcome'] | null {
+function readOpening(tx: Tx, entryID: string | null) {
+  const steps =
+    entryID === null
+      ? []
+      : tx.all(
+          play
+            .selectFrom('play_steps')
+            .select(['id', 'at_ms'])
+            .where('open_entry_id', '=', entryID)
+            .orderBy('position'),
+        );
+
+  const last = steps.at(-1);
+
+  return { stepCount: steps.length, lastID: last?.id ?? entryID, lastAtMs: last?.at_ms ?? 0 };
+}
+
+interface Arrival {
+  readonly avatar: ReturnType<typeof readDeliveryAvatar>;
+  readonly input: DeliverInput;
+  readonly entry: Entry;
+}
+
+function checkFacts(tx: Tx, arrival: Arrival, ports: Admission): DeliverReply['outcome'] | null {
+  const avatar = arrival.avatar;
+  const input = arrival.input;
+  const entry = arrival.entry;
   const id = entry.id;
 
   if (entry.playedMs > 7_200_000) {
@@ -402,6 +427,14 @@ function checkFacts(
   const keys = ports.nodeKeys ?? new Map<string, Uint8Array>();
 
   for (const fact of entry.facts) {
+    if (fact.id.startsWith('wear:')) {
+      const named = { itemID: fact.id.slice('wear:'.length), hash: fact.hash };
+
+      if (resolveLiveRight(tx, input, named, ports.ledger)) {
+        continue;
+      }
+    }
+
     const node = fact.id.startsWith('revealed-node:')
       ? readNode(tx, avatar, fact.id.slice('revealed-node:'.length), keys)
       : null;

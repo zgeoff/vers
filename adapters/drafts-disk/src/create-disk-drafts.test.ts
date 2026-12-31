@@ -15,9 +15,11 @@ function setupTest() {
 
   const folder = join(root, 'drafts');
   const pool = { id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] } as const;
+  const skill = { id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 };
 
   const content = {
     ...woods,
+    gear: { slots: [], startingWeapon: [], skills: [skill] as const },
     activities: [],
     encounter: { ...woods.encounter, archetypes: [], pools: [pool] as const },
     items: { rarities: [], bases: [], affixes: [], crafts: [] },
