@@ -99,6 +99,7 @@ export function connectDevice(openPort: () => LinkPort): DeviceLink {
     },
     listAvatars: () => call((client) => client.listAvatars()),
     readAvatar: (input) => call((client) => client.readAvatar(input)),
+    readContent: (input) => call((client) => client.readContent(input)),
     readMap: (input) => call((client) => client.readMap(input)),
     readNotices: () => call((client) => client.readNotices()),
     readUnsent: () => call((client) => client.readUnsent()),

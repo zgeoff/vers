@@ -9,6 +9,7 @@ export function buildMockDeviceCalls(overrides: Partial<DeviceCalls> = {}): Devi
     },
     listAvatars: refuse,
     readAvatar: refuse,
+    readContent: refuse,
     readMap: refuse,
     readNotices: refuse,
     readUnsent: refuse,

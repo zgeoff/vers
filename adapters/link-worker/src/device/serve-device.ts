@@ -24,6 +24,7 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
     watch: os.watch.handler((call) => calls.watch(call.input, call.signal)),
     listAvatars: os.listAvatars.handler(() => calls.listAvatars()),
     readAvatar: os.readAvatar.handler((call) => calls.readAvatar(call.input)),
+    readContent: os.readContent.handler((call) => calls.readContent(call.input)),
     readMap: os.readMap.handler((call) => calls.readMap(call.input)),
     readNotices: os.readNotices.handler(() => calls.readNotices()),
     readUnsent: os.readUnsent.handler(() => calls.readUnsent()),

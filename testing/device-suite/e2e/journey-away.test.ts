@@ -68,6 +68,9 @@ test('it plays one day of two days away with no connection, and the game takes a
 
   // the last fight could run for 30 minutes after its cost of five seconds
   expect(readPlayedMs(played.play.core)).toBeWithin(84_595_000, 86_400_001);
+
+  // the other day, less the fight that was open when the game closed. The clock runs on meanwhile
+  expect(played.summary.absence?.skippedMs).toBeWithin(84_595_000, 86_460_001);
 });
 
 test('it says that it plays, and not that it catches up, in a fight of over a minute', async () => {

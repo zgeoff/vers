@@ -1,5 +1,6 @@
-import type { AvatarRow, Draft, Mark } from '../types';
+import type { AvatarRow, Draft } from '../types';
 import { buildNumber } from './build-number';
+import type { Mark } from './types';
 
 export function writeMark(draft: Draft, row: AvatarRow, mark: Mark): AvatarRow {
   const summary = row.avatar.summary;
@@ -20,8 +21,10 @@ export function writeMark(draft: Draft, row: AvatarRow, mark: Mark): AvatarRow {
   const isPending =
     previous !== null && previous.cutoffMs !== null && previous.cutoffMs > reachedMs;
 
-  const id =
-    mark.returning && previous?.cutoffMs === null ? previous.id : String(buildNumber(draft));
+  const own =
+    mark.returning && previous?.cutoffMs === null
+      ? previous
+      : { id: String(buildNumber(draft)), skippedMs: 0 };
 
   return {
     ...row,
@@ -30,7 +33,7 @@ export function writeMark(draft: Draft, row: AvatarRow, mark: Mark): AvatarRow {
       : row.cutoffs,
     avatar: {
       ...row.avatar,
-      summary: { ...summary, absence: { id, cutoffMs: mark.returning ? mark.nowMs : null } },
+      summary: { ...summary, absence: { ...own, cutoffMs: mark.returning ? mark.nowMs : null } },
     },
   };
 }

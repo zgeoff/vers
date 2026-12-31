@@ -140,9 +140,10 @@ test('it reads the avatar, its level, its build and its map from the save alone'
 
   const listed = await calls.listAvatars();
   const avatar = await calls.readAvatar({ avatarID: 'a' });
+  const content = await calls.readContent({ avatarID: 'a' });
   const map = await calls.readMap({ avatarID: 'a' });
 
-  expect({ listed, build: avatar?.build, sent: avatar?.sent, map }).toStrictEqual({
+  expect({ listed, build: avatar?.build, sent: avatar?.sent, content, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: 1 }],
     build: {
       level: 1,
@@ -150,6 +151,19 @@ test('it reads the avatar, its level, its build and its map from the save alone'
       skills: [{ id: 'weapon', damageMilli: 15_000, attackMs: 1250 }],
     },
     sent: { lastStoredID: null, newsAtMs: 1_000_000, endedBy: null, planNumber: 0 },
+    content: {
+      contentVersion: '1',
+      activityIDs: ['map-fight'],
+      titles: [
+        { kind: 'enemy', name: 'wolf', title: 'Wolf' },
+        { kind: 'rarity', name: 'common', title: 'Common' },
+        { kind: 'rarity', name: 'magic', title: 'Magic' },
+        { kind: 'rarity', name: 'rare', title: 'Rare' },
+        { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
+        { kind: 'base', name: 'leather-vest', title: 'Leather vest' },
+        { kind: 'counted', name: 'wolf-claw', title: 'Wolf claw' },
+      ],
+    },
     map: [
       { nodeID: '0_0', node: expect.any(Object), isCleared: false, canStart: true },
       { nodeID: '3_3', node: expect.any(Object), isCleared: false, canStart: false },
@@ -170,10 +184,12 @@ test('it lists an avatar with no level while no rules file is saved', async () =
   const calls = createOneGameHost({ ...ctx.ports, rulesFiles }).openPage().calls;
 
   const listed = await calls.listAvatars();
+  const content = await calls.readContent({ avatarID: 'a' });
   const map = await calls.readMap({ avatarID: 'a' });
 
-  expect({ listed, map }).toStrictEqual({
+  expect({ listed, content, map }).toStrictEqual({
     listed: [{ avatarID: 'a', name: 'Sage', way: 'trade', level: null }],
+    content: null,
     map: [],
   });
 });

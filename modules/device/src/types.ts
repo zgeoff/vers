@@ -373,9 +373,17 @@ export interface PaidWrite {
 }
 
 export interface SavedSummary {
-  readonly absence: { readonly id: string; readonly cutoffMs: number | null } | null;
+  readonly absence: SavedAbsence | null;
   readonly generation: number;
   readonly closes: ReadonlyArray<SavedClose>;
+}
+
+interface SavedAbsence {
+  readonly id: string;
+  readonly cutoffMs: number | null;
+
+  // the time away that the account doesn't cover, so nothing played in it
+  readonly skippedMs: number;
 }
 
 export interface SavedClose {
@@ -527,12 +535,6 @@ export interface Draft {
   readonly puts: Array<PlayRow>;
   next: PlayStep | null;
   meta: Meta;
-}
-
-export interface Mark {
-  readonly nowMs: number;
-  readonly returning: boolean;
-  readonly cold: boolean;
 }
 
 export type Answer = StoreAnswer['kind'];

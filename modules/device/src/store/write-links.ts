@@ -1,6 +1,6 @@
 import type { Json } from '@vers/canonical-json';
 import { resolveSave } from '../resolve-save';
-import type { AvatarRow, Draft, LinksWrite, PlayRow } from '../types';
+import type { AvatarRow, Draft, LinksWrite, PlayRow, SavedSummary } from '../types';
 import { writeRecords } from './write-records';
 
 interface LinksOptions {
@@ -18,6 +18,7 @@ export function writeLinks(
   const avatarID = avatar.identity.avatarID;
   const summary = avatar.summary;
   const closes = [...summary.closes];
+  const skippedMs = write.skippedMs ?? 0;
   let core = avatar.play.core;
   let atMs = write.play.playedUntilMs;
 
@@ -37,7 +38,7 @@ export function writeLinks(
   const save = resolveSave(
     {
       prepared: atMs,
-      current: fresh ? write.nowMs : avatar.play.playedUntilMs + (write.skippedMs ?? 0),
+      current: fresh ? write.nowMs : avatar.play.playedUntilMs + skippedMs,
       nowMs: write.nowMs,
       clockSeenMs: options.clockSeenMs,
     },
@@ -140,7 +141,11 @@ export function writeLinks(
     avatar: {
       ...avatar,
       play: { ...write.play, plan: save.plan },
-      summary: { ...summary, closes },
+      summary: {
+        ...summary,
+        absence: addSkipped(summary.absence, atMs - skippedMs, skippedMs),
+        closes,
+      },
     },
     tip: { position, playedMs },
     steps: stepCount,
@@ -180,4 +185,11 @@ function countKills(pay: Json) {
   }
 
   return kills;
+}
+
+// time that an open game couldn't cover belongs to no absence, because the player watched it stand
+function addSkipped(absence: SavedSummary['absence'], fromMs: number, skippedMs: number) {
+  const isAway = absence !== null && (absence.cutoffMs === null || fromMs < absence.cutoffMs);
+
+  return isAway ? { ...absence, skippedMs: absence.skippedMs + skippedMs } : absence;
 }
