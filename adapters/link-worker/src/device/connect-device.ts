@@ -1,20 +1,7 @@
 import { ConnectionClosedError, createORPCClient } from '@orpc/client';
 import { RPCLink } from '@orpc/client/message-port';
-import type { DeviceClient, DeviceOutputs, ServerCalls } from '@vers/device-contract';
-import type { CallArgs, CallName, LinkPort, WatchCall } from './types';
-
-interface NoAnswer {
-  readonly kind: 'no-answer';
-}
-
-// A call whose device went away answers no-answer, and nothing here sends it again.
-export type DeviceLink = {
-  readonly [Name in CallName]: (...args: CallArgs<Name>) => Promise<DeviceOutputs[Name] | NoAnswer>;
-} & {
-  // it ends with the device, and a new one waits for the next device
-  readonly watch: WatchCall;
-  readonly server: ServerCalls;
-};
+import type { DeviceClient, DeviceLink, NoAnswer } from '@vers/device-contract';
+import type { LinkPort } from './types';
 
 interface Connection {
   readonly client: DeviceClient;

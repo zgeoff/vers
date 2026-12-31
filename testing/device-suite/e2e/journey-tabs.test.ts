@@ -73,7 +73,8 @@ test.each([1, 2])(
     const paid = await ctx.waitForPaid(1);
 
     expect({ stale, sent, paid: paid[0] }).toStrictEqual({
-      stale: { kind: 'refused', reason: 'another-fight-is-open' },
+      // the fight is over by then, so the leave ends its repeat
+      stale: { kind: 'written' },
       sent: { kind: 'sent' },
       paid: closes[0]?.entryID,
     });

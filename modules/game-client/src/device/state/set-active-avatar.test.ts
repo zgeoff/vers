@@ -1,0 +1,32 @@
+import { expect, test } from 'bun:test';
+import { buildMockFrame } from '../../test-utils/build-mock-frame';
+import { setActiveAvatar } from './set-active-avatar';
+import { setEngagedNode } from './set-engaged-node';
+import { setWatchedFrame } from './set-watched-frame';
+import { usePlayStore } from './use-play-store';
+
+test('it drops the fight that was shown when another avatar becomes the active one', () => {
+  setActiveAvatar('one');
+  setWatchedFrame(buildMockFrame());
+  setEngagedNode('0_0');
+  setActiveAvatar('two');
+
+  expect(usePlayStore.getState()).toStrictEqual({
+    activeAvatarID: 'two',
+    choiceRefusal: null,
+    status: null,
+    watched: null,
+    swings: new Map(),
+    engagedNodeID: null,
+  });
+});
+
+test('it keeps the fight that is shown when the same avatar is set again', () => {
+  const watched = buildMockFrame();
+
+  setActiveAvatar('one');
+  setWatchedFrame(watched);
+  setActiveAvatar('one');
+
+  expect(usePlayStore.getState().watched).toBe(watched);
+});

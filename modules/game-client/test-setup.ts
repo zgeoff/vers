@@ -2,7 +2,8 @@ import { afterEach, expect, mock } from 'bun:test';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { registerZustandReset } from '@vers/client-test-utils';
 
-GlobalRegistrator.register();
+// a page with no address of its own can't open another one
+GlobalRegistrator.register({ url: 'http://localhost/' });
 
 // dynamic import: the matchers load `@testing-library/dom`, whose `screen` binds to `document` at
 // import time; `_` drops the `default` that the matchers' `export =` types add to the namespace

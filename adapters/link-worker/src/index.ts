@@ -6,7 +6,6 @@ export { openGamePeer } from './open-game-peer';
 export { acceptPages } from './device/accept-pages';
 export { acceptProgramPages } from './device/accept-program-pages';
 export { connectDevice } from './device/connect-device';
-export type { DeviceLink } from './device/connect-device';
 export { openProgramPort } from './device/open-program-port';
 export { openWindowPort } from './device/open-window-port';
 export { openWorkerPort } from './device/open-worker-port';

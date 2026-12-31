@@ -1,0 +1,149 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { createBackgroundWork } from '@zgeoff/std';
+import { useEffect, useState } from 'react';
+import { match } from 'ts-pattern';
+import { SAVE_KEY } from '../constants';
+import { readPlayingAvatar } from '../read-playing-avatar';
+import { setActiveAvatar } from '../state/set-active-avatar';
+import { setChoiceRefusal } from '../state/set-choice-refusal';
+import { setDeviceStatus } from '../state/set-device-status';
+import { setWatchedFrame } from '../state/set-watched-frame';
+import { usePlayStore } from '../state/use-play-store';
+import { useGameParts } from '../use-game-parts';
+import { createRefresh } from './create-refresh';
+import { followDevice } from './follow-device';
+import { runChoice } from './run-choice';
+
+// a page with no avatar still watches, for the device's status
+const NO_AVATAR = 'none';
+const CHOOSE_AGAIN_MS = 1000;
+
+// Keeps what the page shows in step with the device, for as long as the game is mounted.
+export function useDeviceSync() {
+  const parts = useGameParts();
+  const device = parts.device;
+  const queryClient = useQueryClient();
+  const avatarID = usePlayStore((state) => state.activeAvatarID);
+  const [fault, setFault] = useState<{ readonly cause: unknown } | null>(null);
+
+  useEffect(() => {
+    const aborter = new AbortController();
+
+    const background = createBackgroundWork({
+      onError: (cause) => {
+        setFault({ cause });
+      },
+    });
+
+    const refresh = createRefresh(() => queryClient.invalidateQueries({ queryKey: [SAVE_KEY] }));
+
+    background.run('watch the device', () =>
+      followDevice({
+        device,
+        avatarID: avatarID ?? NO_AVATAR,
+        signal: aborter.signal,
+        onStart: () => {
+          background.run('read the save', refresh);
+
+          background.run('say whether the page shows', () =>
+            device.setVisible({ visible: !document.hidden }),
+          );
+        },
+        onItem: (item) => {
+          match(item)
+            .with({ kind: 'frame' }, setWatchedFrame)
+            .with({ kind: 'changed' }, () => {
+              background.run('read the save', refresh);
+            })
+            .with({ kind: 'status' }, (said) => {
+              setDeviceStatus(said.status);
+
+              // a sign-in and a sign-out change the save with no word about one avatar
+              background.run('read the save', refresh);
+            })
+            .exhaustive();
+        },
+      }),
+    );
+
+    return () => {
+      aborter.abort();
+    };
+  }, [avatarID, device, queryClient]);
+
+  useEffect(() => {
+    if (avatarID === null) {
+      return;
+    }
+
+    const aborter = new AbortController();
+
+    const background = createBackgroundWork({
+      onError: (cause) => {
+        setFault({ cause });
+      },
+    });
+
+    background.run('choose the avatar', () =>
+      runChoice({
+        device,
+        avatarID,
+        signal: aborter.signal,
+        wait: () =>
+          new Promise((resolve) => {
+            setTimeout(resolve, CHOOSE_AGAIN_MS);
+          }),
+        onAnswer: (refusal) => {
+          setChoiceRefusal(refusal);
+
+          if (refusal === 'another-avatar-is-playing') {
+            background.run('show the avatar that plays', async () => {
+              const playing = await readPlayingAvatar(device);
+
+              if (playing && !aborter.signal.aborted) {
+                setActiveAvatar(playing.avatarID);
+              }
+            });
+          }
+        },
+      }),
+    );
+
+    return () => {
+      aborter.abort();
+    };
+  }, [avatarID, device]);
+
+  useEffect(() => {
+    const background = createBackgroundWork({
+      onError: (cause) => {
+        setFault({ cause });
+      },
+    });
+
+    const tellVisible = () => {
+      background.run('say whether the page shows', () =>
+        device.setVisible({ visible: !document.hidden }),
+      );
+    };
+
+    const tellClosing = () => {
+      background.run('say that the page closes', () => device.setVisible({ visible: false }));
+    };
+
+    document.addEventListener('visibilitychange', tellVisible);
+    globalThis.addEventListener('pageshow', tellVisible);
+    globalThis.addEventListener('pagehide', tellClosing);
+
+    return () => {
+      document.removeEventListener('visibilitychange', tellVisible);
+      globalThis.removeEventListener('pageshow', tellVisible);
+      globalThis.removeEventListener('pagehide', tellClosing);
+    };
+  }, [device]);
+
+  // only a bug gets here, so the page says that something went wrong
+  if (fault) {
+    throw fault.cause;
+  }
+}
