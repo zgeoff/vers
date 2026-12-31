@@ -309,7 +309,8 @@ jobs:
             is-web: true
           - app: vers-bugsink
             file: apps/bugsink/Dockerfile
-    timeout-minutes: 20
+    # setup, a first try that runs its full 15 minutes, and the 4-minute retry
+    timeout-minutes: 22
     concurrency:
       group: ${{ github.workflow }}-images-${{ matrix.app }}-${{ github.sha }}
       cancel-in-progress: false
@@ -352,9 +353,9 @@ jobs:
       # package of its own.
       # ghcr.io can reject the manifest with "blob unknown to registry" moments after it accepted
       # every layer, and pushing the same build again gets past it. The retry builds from the
-      # builder's local cache, so it only pushes again: its 4 minutes fit after a first try that
-      # ran its full 15 inside the job's 20. A run that pushes nothing has no push to retry, so its
-      # first failure fails the job.
+      # builder's local cache, so it only pushes again: the job's timeout leaves its 4 minutes
+      # after a first try that ran its full 15. A run that pushes nothing has no push to retry,
+      # so its first failure fails the job.
       - name: Build ${{ matrix.app }}
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
