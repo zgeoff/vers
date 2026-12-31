@@ -33,7 +33,7 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
       },
     },
     {
-      name: 'it isolates a previous history from payment even when a close ID is reused',
+      name: 'it marks a stored fight of a previous history as paid',
       run: async (host) => {
         const opened = await host.open();
 
@@ -64,7 +64,7 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
 
         const saved = await ctx.read();
 
-        host.expect(saved.summary.closes[0]).toMatchObject({ historyID: 'a', state: 'stored' });
+        host.expect(saved.summary.closes[0]).toMatchObject({ historyID: 'a', state: 'paid' });
       },
     },
     {

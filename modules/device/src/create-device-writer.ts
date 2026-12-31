@@ -132,9 +132,15 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
 
       // play went on during the calls, so what is lost counts from here
       for (const one of opened) {
-        const fights = await store.readUnsentFights(one.avatar.identity.avatarID);
+        const avatarID = one.avatar.identity.avatarID;
 
-        returning.push({ ...one, fights });
+        const lastStoredID =
+          one.answer.kind === 'opened' ? one.answer.base.sent.lastStoredID : null;
+
+        const fights = await store.readUnsentFights(avatarID);
+        const canSendOn = await store.probeLinksAfter(avatarID, lastStoredID);
+
+        returning.push({ ...one, fights, canSendOn });
       }
 
       return store.writeSignIn({
@@ -241,9 +247,7 @@ export function createDeviceWriter(root: PlayStore, session: Session, now: () =>
     }
 
     const eligible = avatar.summary.closes.filter(
-      (close) =>
-        close.historyID === avatar.identity.historyID &&
-        (close.state === 'stored' || close.state === 'paid'),
+      (close) => close.state === 'stored' || close.state === 'paid',
     );
 
     if (avatar.sent.endedBy !== null || !eligible.some((close) => close.state === 'stored')) {

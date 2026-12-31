@@ -1,3 +1,4 @@
+import { readAnswer } from '../delivery/read-answer';
 import type { PlayPorts, Run, UnsentFight } from '../types';
 import { readMap } from './read-map';
 import type { ServerAvatar } from './types';
@@ -24,11 +25,11 @@ export async function readServerAvatar(
     return { kind: 'not-found' };
   }
 
-  if (response.kind !== 'answered') {
+  const opened = await readAnswer(run, response);
+
+  if (!opened) {
     return { kind: 'no-answer' };
   }
-
-  const opened = response.value;
 
   if (opened.kind !== 'opened') {
     return opened;

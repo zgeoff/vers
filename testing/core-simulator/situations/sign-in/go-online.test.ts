@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import type { World } from '../../start-world';
 import { fight, readSaved, start, withDevice } from '../../with-device';
 import { deliverLinks } from '../links/deliver-links';
 import { pickEntry } from '../links/pick-entry';
@@ -6,6 +7,7 @@ import { playOffline } from '../play-offline';
 import { waitForPay } from '../wait-for-pay';
 import { waitTurns } from '../wait-turns';
 import { goOnline } from './go-online';
+import { refuseClose } from './refuse-close';
 import { signInAs } from './sign-in-as';
 
 test('it tells an old device what it lost to a takeover, and sends none of its later play', async () => {
@@ -228,8 +230,228 @@ test('it tells the player once of a restore when the first reply to the sign-in 
       expect([repeated, later]).toStrictEqual([{ kind: 'signed-in' }, { kind: 'signed-in' }]);
 
       expect(world.told).toStrictEqual([
-        { id: '1000', accountID: 'simulator', avatarID: null, reason: 'restored', lost: null },
+        {
+          id: 'simulator/1000',
+          accountID: 'simulator',
+          avatarID: null,
+          reason: 'restored',
+          lost: null,
+        },
       ]);
+    },
+  );
+});
+
+test('it delivers nothing for any avatar while a sign-in waits for its answer', async () => {
+  const delivered: Array<string> = [];
+  let isLost = false;
+
+  await withDevice(
+    {
+      takeDevice: (_input, send) => (isLost ? Promise.resolve({ kind: 'no-answer' }) : send()),
+      deliver(input, send) {
+        delivered.push(input.avatarID);
+
+        return send();
+      },
+    },
+    async (world, device) => {
+      const secondID = await world.createSecondAvatar();
+
+      await device.chooseAvatar(secondID);
+
+      await playOffline(world, device, ['fight'], { avatarID: secondID });
+
+      isLost = true;
+
+      const signed = await device.signIn();
+
+      delivered.length = 0;
+
+      await goOnline(world, device);
+
+      const sent = await device.sendAll();
+
+      const whileLost = [...delivered];
+
+      isLost = false;
+
+      await goOnline(world, device);
+
+      expect(signed).toStrictEqual({ kind: 'stopped', reason: 'needs-connection' });
+      expect(sent).toStrictEqual({ kind: 'no-answer' });
+      expect(whileLost).toStrictEqual([]);
+      expect(delivered).toIncludeAllMembers([world.id, secondID]);
+    },
+  );
+});
+
+test('it stops at the second avatar when the first one starts a sign-in that gets no answer', async () => {
+  const delivered: Array<string> = [];
+  let isUnknown = false;
+
+  await withDevice(
+    {
+      takeDevice: (_input, send) => (isUnknown ? Promise.resolve({ kind: 'no-answer' }) : send()),
+      deliver(input, send) {
+        delivered.push(input.avatarID);
+
+        return isUnknown
+          ? Promise.resolve({
+              kind: 'answered',
+              value: {
+                outcome: { kind: 'history-unknown' },
+                lastStoredID: null,
+                planNumber: 0,
+                news: {
+                  versions: [],
+                  marks: [],
+                  askAgainMs: null,
+                  timeLeftMs: null,
+                  settledID: null,
+                  isHeld: false,
+                },
+              },
+            })
+          : send();
+      },
+    },
+    async (world, device) => {
+      const secondID = await world.createSecondAvatar();
+
+      await device.chooseAvatar(secondID);
+
+      world.connect(false);
+
+      await device.askForNews();
+
+      delivered.length = 0;
+      isUnknown = true;
+
+      await goOnline(world, device);
+
+      expect(delivered).toHaveLength(1);
+    },
+  );
+});
+
+test('it asks for a sign-in when the session is over, and keeps all its play', async () => {
+  let isOver = false;
+
+  await withDevice(
+    {
+      takeDevice: (_input, send) =>
+        isOver ? Promise.resolve({ kind: 'session-expired' }) : send(),
+    },
+    async (world, device) => {
+      const links = await playOffline(world, device, ['fight']);
+
+      world.connect(true);
+
+      isOver = true;
+
+      const refused = await device.signIn();
+
+      const status = device.readStatus();
+
+      isOver = false;
+
+      const signed = await device.signIn();
+
+      const mustSignIn = device.readStatus().mustSignIn;
+
+      await goOnline(world, device);
+
+      const paid = await waitForPay(world, 1);
+
+      expect(refused).toStrictEqual({ kind: 'stopped', reason: 'signed-out' });
+      expect(status.mustSignIn).toBeTrue();
+      expect(signed).toStrictEqual({ kind: 'signed-in' });
+      expect(mustSignIn).toBeFalse();
+      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+    },
+  );
+});
+
+test('it stops waiting for the pay of a fight from a history that a takeover ended', async () => {
+  await withDevice({}, async (world, device) => {
+    const links = await playOffline(world, device, ['fight', 'fight']);
+
+    await deliverLinks(world, links.slice(0, 5));
+    await signInAs(world, 'phone');
+
+    world.connect(true);
+
+    await device.signIn();
+
+    const before = await readSaved(world);
+
+    await waitForPay(world, 1);
+    await goOnline(world, device);
+
+    const after = await readSaved(world);
+
+    expect(before.summary.closes.map((close) => [close.entryID, close.state])).toStrictEqual([
+      [pickEntry(links, 4).id, 'stored'],
+    ]);
+
+    expect(after.summary.closes).toStrictEqual([]);
+  });
+});
+
+test('it signs in once for a player and the device who ask at the same time', async () => {
+  const numbers: Array<number> = [];
+
+  await withDevice(
+    {
+      takeDevice(input, send) {
+        numbers.push(input.signInNumber);
+
+        return send();
+      },
+    },
+    async (_world, device) => {
+      numbers.length = 0;
+
+      const [first, second] = await Promise.all([device.signIn(), device.signIn()]);
+
+      expect([first, second]).toStrictEqual([{ kind: 'signed-in' }, { kind: 'signed-in' }]);
+      expect(numbers).toStrictEqual([2]);
+    },
+  );
+});
+
+test('it signs in again before it drops the play of an avatar that the game does not find', async () => {
+  const refusing: Array<World> = [];
+  const missing: Array<{ readonly kind: 'not-found' }> = [];
+
+  await withDevice(
+    {
+      deliver(input, send) {
+        const world = refusing.pop();
+
+        return world ? refuseClose(world, input, send) : send();
+      },
+      openAvatar(_input, send) {
+        const answer = missing.pop();
+
+        return answer ? Promise.resolve(answer) : send();
+      },
+    },
+    async (world, device) => {
+      const links = await playOffline(world, device, ['fight']);
+
+      refusing.push(world);
+      missing.push({ kind: 'not-found' });
+
+      await goOnline(world, device);
+
+      const account = await world.store.readAccount('simulator');
+      const saved = await readSaved(world);
+
+      expect(account?.signInNumber).toBe(2);
+      expect(saved.identity.historyID).toBe(pickEntry(links, 0).historyID);
+      expect(world.told.map((notice) => notice.reason)).toStrictEqual(['malformed']);
     },
   );
 });

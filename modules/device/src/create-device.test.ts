@@ -1832,3 +1832,51 @@ test('it counts saved steps toward the cutoff on a second cold return', async ()
     await running.done;
   }
 });
+
+test('it removes the account in the same write as its last avatar', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const shown: Array<Promise<unknown>> = [];
+
+  const device = createDevice({
+    ...ctx.ports,
+    screens: {
+      ...ctx.ports.screens,
+      publishChange: () => {
+        shown.push(ctx.store.readAccount('owner'));
+      },
+    },
+    game: {
+      ...ctx.ports.game,
+      deliver: (input) =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            outcome: { kind: 'history-ended', historyID: input.historyID, reason: 'taken-over' },
+            lastStoredID: null,
+            planNumber: 0,
+            news: {
+              versions: [],
+              marks: [],
+              askAgainMs: null,
+              timeLeftMs: null,
+              settledID: null,
+              isHeld: false,
+            },
+          },
+        }),
+    },
+  });
+
+  await device.run(ctx.controller.signal);
+
+  const accounts = await Promise.all(shown);
+  const avatar = await ctx.store.readAvatar('a');
+  const notices = await ctx.store.readNotices('owner');
+
+  expect(accounts).toStrictEqual([undefined]);
+  expect(avatar).toBeUndefined();
+  expect(notices.map((notice) => notice.reason)).toStrictEqual(['taken-over']);
+});

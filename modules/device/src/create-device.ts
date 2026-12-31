@@ -227,27 +227,21 @@ export function createDevice(ports: PlayPorts): Device {
   };
 
   const send = async (run: Run, avatarID: string, refresh = true) => {
-    const result = await queueRequest(run, () =>
-      run.writer.send(avatarID, async (input) => {
+    const result = await queueRequest(run, () => {
+      if (run.isSignInDue) {
+        return Promise.resolve('no-answer' as const);
+      }
+
+      return run.writer.send(avatarID, async (input) => {
         const reply = await ports.game.deliver(input);
 
-        if (!current(run)) {
-          return null;
-        }
-
-        if (reply.kind === 'app-outdated') {
+        if (current(run) && reply.kind === 'app-outdated') {
           ports.app.requestUpdate();
         }
 
-        if (reply.kind === 'session-expired') {
-          status = { ...status, mustSignIn: true };
-
-          ports.screens.publishStatus(status);
-        }
-
-        return readAnswer(reply);
-      }),
-    );
+        return readAnswer(run, reply);
+      });
+    });
 
     if (current(run) && result === 'history-unknown') {
       const joined = await signIn.signInAgain(run);
@@ -272,15 +266,11 @@ export function createDevice(ports: PlayPorts): Device {
       await Promise.all([
         refreshReveals(ports, run, avatarID),
         prepareVersions(ports, run, avatarID),
-        run.writer.scan(avatarID, async (cursor) => {
-          if (!current(run)) {
-            return null;
-          }
-
-          const reply = await ports.game.readRewards({ avatarID, cursor });
-
-          return current(run) ? readAnswer(reply) : null;
-        }),
+        run.writer.scan(avatarID, (cursor) =>
+          current(run)
+            ? readAnswer(run, ports.game.readRewards({ avatarID, cursor }))
+            : Promise.resolve(null),
+        ),
       ]);
 
       if (current(run)) {
@@ -326,6 +316,15 @@ export function createDevice(ports: PlayPorts): Device {
         stop: abort,
         finishing: false,
         isSignInDue: false,
+        isSessionOver: false,
+        askToSignIn: () => {
+          if (current(run)) {
+            run.isSessionOver = true;
+            status = { ...status, mustSignIn: true };
+
+            ports.screens.publishStatus(status);
+          }
+        },
         network: Promise.resolve(),
         catchUpFrom: null,
         wake: () => {},

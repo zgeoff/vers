@@ -14,6 +14,7 @@ import { pickRows } from './pick-rows';
 
 type PlayReads = Pick<
   PlayStore,
+  | 'probeLinksAfter'
   | 'hasStored'
   | 'readAccount'
   | 'readAvatar'
@@ -83,6 +84,13 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
             : [],
       ),
     hasStored: probeStored,
+    probeLinksAfter: (id, linkID) =>
+      read([{ table: 'avatar', ids: [[id]] }, buildPlaceSelection(id, [linkID])], (rows) => {
+        const row = findAvatar(rows, id);
+        const place = row ? pickPlace(rows, row, linkID) : null;
+
+        return row !== undefined && place !== null && place.position + 1 >= row.firstLink;
+      }),
     readUnsent: (id) =>
       readChain({
         scope: [{ table: 'avatar', ids: [[id]] }],

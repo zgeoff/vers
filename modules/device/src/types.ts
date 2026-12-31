@@ -196,6 +196,9 @@ export interface PlayStore {
 
   readonly readSteps: (avatarID: string, openEntryID: string) => Promise<ReadonlyArray<Step>>;
   readonly hasStored: (target: SavedAvatar) => Promise<boolean>;
+
+  // every link after that one is still here, so the avatar can send again from it
+  readonly probeLinksAfter: (avatarID: string, linkID: string | null) => Promise<boolean>;
   readonly readUnsent: (avatarID: string) => Promise<ReadonlyArray<ChainLink>>;
   readonly readUnsentFights: (avatarID: string) => Promise<ReadonlyArray<UnsentFight>>;
   readonly readUnsentSummary: (accountID: string) => Promise<LostPlay>;
@@ -513,6 +516,10 @@ export interface Run {
 
   // a sign-in that the game hasn't answered yet, which goes before any delivery
   isSignInDue: boolean;
+
+  // the game refused the session since the last sign-in began
+  isSessionOver: boolean;
+  readonly askToSignIn: () => void;
   readonly stop: () => void;
   wake: () => void;
   notify: () => void;

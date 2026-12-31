@@ -19,20 +19,31 @@ export async function reopenAvatar(ports: PlayPorts, run: Run, avatarID: string)
   const isGone = reason === 'taken-over' || reason === 'avatar-deleted';
 
   const answer = isGone
-    ? ({ kind: 'not-found' } as const)
+    ? ({ kind: 'not-your-device', storedIDs: [] } as const)
     : await readServerAvatar(ports, run, avatarID, fights);
 
-  if (answer.kind === 'no-answer') {
-    return 'no-answer';
+  if (answer.kind === 'no-answer' || answer.kind === 'not-found') {
+    return answer.kind;
   }
 
-  if (answer.kind !== 'opened') {
-    const storedIDs = answer.kind === 'not-your-device' ? answer.storedIDs : [];
+  if (answer.kind === 'not-your-device') {
+    const storedIDs = answer.storedIDs;
     const notice = buildLossNotice(avatar, { fights, storedIDs, reason, nextHistoryID: null });
 
-    const removed = await store.removeHistory(historyID, notice);
+    const account = await store.readAccount(run.accountID);
+    const avatars = await store.readAvatars(run.accountID);
 
-    return removed.kind === 'saved' ? 'removed' : removed.kind;
+    const isLast = account !== undefined && avatars.length === 1;
+
+    const removed = isLast
+      ? await store.removeAccount(account, [notice])
+      : await store.removeHistory(historyID, notice);
+
+    if (removed.kind !== 'saved') {
+      return removed.kind;
+    }
+
+    return isLast ? 'signed-out' : 'removed';
   }
 
   const base = answer.base;

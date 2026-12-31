@@ -27,6 +27,16 @@ function setupTest() {
 
   const reply = { news, planNumber: 0, lastStoredID: null, outcome: { kind: 'landed' } } as const;
 
+  const readSaved = async () => {
+    const avatar = await store.readAvatar('a');
+
+    if (!avatar) {
+      throw new Error('missing avatar');
+    }
+
+    return avatar;
+  };
+
   const seed = async () => {
     const identity = {
       accountID: 'owner',
@@ -64,11 +74,7 @@ function setupTest() {
 
     await writer.store.writeAbsence(point, 2);
 
-    const avatar = await store.readAvatar('a');
-
-    if (!avatar) {
-      throw new Error('missing avatar');
-    }
+    const avatar = await readSaved();
 
     const write = buildPlay(
       avatar,
@@ -100,7 +106,7 @@ function setupTest() {
     holdPlay: <T>(task: () => Promise<T>) => task(),
   };
 
-  return { store, writer, session, seed, reply, saves };
+  return { store, writer, session, seed, readSaved, reply, saves };
 }
 
 test('it retries a lost attachment with the original number and keeps the store on reopen', async () => {
@@ -204,6 +210,53 @@ test('it names every saved history in a new sign-in, and keeps the account when 
   ]);
 
   expect(after).toStrictEqual(before);
+});
+
+test('it takes the state of the game in one sign-in when it no longer has the links to send again', async () => {
+  const ctx = setupTest();
+
+  const id = await ctx.seed();
+
+  await ctx.writer.send('a', () => Promise.resolve({ ...ctx.reply, lastStoredID: id }));
+  await ctx.writer.store.removeSent(6);
+
+  const saved = await ctx.readSaved();
+
+  const answer = await ctx.writer.attach(
+    {
+      ...ctx.saves,
+      createSignInNumber: () => Promise.resolve({ signInNumber: 2 }),
+      takeDevice: () => Promise.resolve({ kind: 'taken', timeLeftMs: null, restoredToMs: 1 }),
+      readServerAvatar: () =>
+        Promise.resolve({
+          kind: 'opened',
+          clears: [],
+          base: {
+            identity: saved.identity,
+            play: { ...saved.play, lastLinkID: null, tipEntryID: null, core: null },
+            sent: { ...saved.sent, lastStoredID: null },
+            storedIDs: [],
+            records: [],
+            steps: [],
+            nowMs: 5,
+            timeLeftMs: null,
+          },
+        }),
+    },
+    true,
+  );
+
+  const after = await ctx.store.readAvatar('a');
+  const notices = await ctx.store.readNotices('owner');
+
+  expect(answer).toBe('signed-in');
+  expect(after?.sent.endedBy).toBeNull();
+  expect(after?.play.lastLinkID).toBeNull();
+
+  expect(notices.map((notice) => notice.reason).toSorted()).toStrictEqual([
+    'missing-link',
+    'restored',
+  ]);
 });
 
 test.each(['restart', 'interrupted'])('it discards every partial reward on $0', async (mode) => {
@@ -442,6 +495,8 @@ test('it times out after fifteen seconds including the queued save without sendi
     stopped: Promise.withResolvers<void>().promise,
     finishing: false,
     isSignInDue: false,
+    isSessionOver: false,
+    askToSignIn: () => {},
     stop: () => {},
     wake: () => {},
     notify: () => {},
@@ -504,6 +559,8 @@ test('it rechecks a prefix confirmed by background delivery during a flush', asy
     stopped: Promise.withResolvers<void>().promise,
     finishing: false,
     isSignInDue: false,
+    isSessionOver: false,
+    askToSignIn: () => {},
     stop: () => {},
     wake: () => {},
     notify: () => {},

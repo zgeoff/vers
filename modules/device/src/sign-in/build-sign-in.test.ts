@@ -52,7 +52,13 @@ function setupTest() {
 
 test('it keeps the play of a history that goes on', () => {
   const ctx = setupTest();
-  const saved = { avatar: ctx.buildAvatar('h'), fights: ctx.fights, answer: ctx.buildAnswer('h') };
+
+  const saved = {
+    avatar: ctx.buildAvatar('h'),
+    fights: ctx.fights,
+    canSendOn: true,
+    answer: ctx.buildAnswer('h'),
+  };
 
   expect(buildSignIn([saved], ctx.restore)).toStrictEqual({
     bases: [],
@@ -65,7 +71,7 @@ test('it keeps the play of a history that goes on', () => {
 test('it takes the state of a new history, and counts only the fights that the game never stored', () => {
   const ctx = setupTest();
   const answer = ctx.buildAnswer('new', ['first']);
-  const saved = { avatar: ctx.buildAvatar('h'), fights: ctx.fights, answer };
+  const saved = { avatar: ctx.buildAvatar('h'), fights: ctx.fights, canSendOn: true, answer };
 
   expect(buildSignIn([saved], ctx.restore)).toStrictEqual({
     bases: [
@@ -91,7 +97,7 @@ test('it takes the state of a new history, and counts only the fights that the g
 test('it says nothing of a new history that lost no play', () => {
   const ctx = setupTest();
   const answer = ctx.buildAnswer('new', ['first', 'second']);
-  const saved = { avatar: ctx.buildAvatar('h'), fights: ctx.fights, answer };
+  const saved = { avatar: ctx.buildAvatar('h'), fights: ctx.fights, canSendOn: true, answer };
 
   expect(buildSignIn([saved], ctx.restore)).toStrictEqual({
     bases: [{ ...answer.base, notices: [] }],
@@ -104,7 +110,13 @@ test('it says nothing of a new history that lost no play', () => {
 test('it takes the state of a refused history that goes on, under the first lost fight', () => {
   const ctx = setupTest();
   const answer = ctx.buildAnswer('h');
-  const saved = { avatar: ctx.buildAvatar('h', 'malformed'), fights: ctx.fights, answer };
+
+  const saved = {
+    avatar: ctx.buildAvatar('h', 'malformed'),
+    fights: ctx.fights,
+    canSendOn: true,
+    answer,
+  };
 
   expect(buildSignIn([saved], ctx.restore)).toStrictEqual({
     bases: [
@@ -127,17 +139,37 @@ test('it takes the state of a refused history that goes on, under the first lost
   });
 });
 
+test('it takes the state of a history that goes on when links after the last stored one are gone', () => {
+  const ctx = setupTest();
+  const answer = ctx.buildAnswer('h');
+  const saved = { avatar: ctx.buildAvatar('h'), fights: [], canSendOn: false, answer };
+
+  expect(buildSignIn([saved], ctx.restore)).toStrictEqual({
+    bases: [
+      {
+        ...answer.base,
+        notices: [
+          { id: 'h', accountID: 'owner', avatarID: 'a', reason: 'missing-link', lost: null },
+        ],
+      },
+    ],
+    kept: [],
+    removed: [],
+    notices: [],
+  });
+});
+
 test('it removes an avatar that the game no longer has, and tells of a restore once', () => {
   const ctx = setupTest();
   const answer = { kind: 'not-found' as const };
-  const saved = { avatar: ctx.buildAvatar('h'), fights: [], answer };
+  const saved = { avatar: ctx.buildAvatar('h'), fights: [], canSendOn: true, answer };
 
   expect(buildSignIn([saved], { accountID: 'owner', restoredToMs: 1000 })).toStrictEqual({
     bases: [],
     kept: [],
     removed: ['a'],
     notices: [
-      { id: '1000', accountID: 'owner', avatarID: null, reason: 'restored', lost: null },
+      { id: 'owner/1000', accountID: 'owner', avatarID: null, reason: 'restored', lost: null },
       { id: 'h', accountID: 'owner', avatarID: 'a', reason: 'avatar-deleted', lost: null },
     ],
   });

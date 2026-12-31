@@ -5,6 +5,9 @@ import type { ServerAvatar } from './types';
 interface Returning {
   readonly avatar: SavedAvatar;
   readonly fights: ReadonlyArray<UnsentFight>;
+
+  // the device still has every link after the last one that the game has
+  readonly canSendOn: boolean;
   readonly answer: Extract<ServerAvatar, { kind: 'not-found' | 'opened' }>;
 }
 
@@ -23,7 +26,8 @@ export function buildSignIn(returning: ReadonlyArray<Returning>, restore: Restor
 
   if (restore.restoredToMs !== null) {
     notices.push({
-      id: String(restore.restoredToMs),
+      // one restore reaches every account, and two of them can share this browser
+      id: `${restore.accountID}/${restore.restoredToMs}`,
       accountID: restore.accountID,
       avatarID: null,
       reason: 'restored',
@@ -37,7 +41,6 @@ export function buildSignIn(returning: ReadonlyArray<Returning>, restore: Restor
     const answer = saved.answer;
     const avatarID = avatar.identity.avatarID;
     const historyID = avatar.identity.historyID;
-    const endedBy = avatar.sent.endedBy;
 
     if (answer.kind === 'not-found') {
       const loss = { fights, storedIDs: [], reason: 'avatar-deleted', nextHistoryID: null };
@@ -49,8 +52,10 @@ export function buildSignIn(returning: ReadonlyArray<Returning>, restore: Restor
 
     const base = answer.base;
     const nextHistoryID = base.identity.historyID;
+    const goesOn = nextHistoryID === historyID;
+    const endedBy = avatar.sent.endedBy ?? (goesOn && !saved.canSendOn ? 'missing-link' : null);
 
-    if (nextHistoryID === historyID && endedBy === null) {
+    if (goesOn && endedBy === null) {
       kept.push({ avatarID, historyID, lastStoredID: base.sent.lastStoredID });
       continue;
     }
