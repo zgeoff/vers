@@ -3,6 +3,7 @@ import type { GameAnswer } from '@vers/device';
 import type { LinkOptions } from '@vers/device-http';
 import { isFenced } from '../create-network.ts';
 import { InterruptedCallError } from './interrupted-call-error.ts';
+import { LateCallError } from './late-call-error.ts';
 import type { Peer } from './types.ts';
 
 export async function readAnswer<Value>(
@@ -10,12 +11,17 @@ export async function readAnswer<Value>(
   run: (options: LinkOptions) => Promise<GameAnswer<Value>>,
 ): Promise<Value> {
   let interrupted = false;
+  let isLate = false;
 
   const answer = await run({
     url: `${peer.origin}/players`,
     clock: peer.clock,
     send: async (request) => {
       const call = request.url.slice(request.url.lastIndexOf('/') + 1);
+
+      request.signal.addEventListener('abort', () => {
+        isLate = true;
+      });
 
       const token = await peer.createToken(pickTokenUse(call));
 
@@ -34,6 +40,10 @@ export async function readAnswer<Value>(
   }
 
   const message = `the call got ${answer.kind}`;
+
+  if (isLate) {
+    throw new LateCallError(message);
+  }
 
   throw interrupted ? new InterruptedCallError(message) : new Error(message);
 }
