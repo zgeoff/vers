@@ -240,17 +240,22 @@ async function checkTwoTakeovers(running: Running) {
   await call('createSignInNumber');
   await call('createSignInNumber');
 
-  const claims = await Promise.allSettled([
-    call('takeDevice', { deviceID: 'one', signInNumber: 1, histories: [] }),
-    call('takeDevice', { deviceID: 'two', signInNumber: 2, histories: [] }),
-  ]);
+  const earlier = { deviceID: 'one', signInNumber: 1, histories: [] };
+  const later = { deviceID: 'two', signInNumber: 2, histories: [] };
 
-  const [one, two] = claims.map((claim) => readClaim(claim));
+  const claims = await Promise.allSettled([call('takeDevice', earlier), call('takeDevice', later)]);
 
-  // the later sign-in keeps the account whenever its claim is taken
-  const holder = two === 'taken' ? 'two' : 'one';
+  const results = claims.map((claim) => readClaim(claim));
 
-  assert.ok(one === 'taken' || two === 'taken');
+  assert.ok(results.includes('taken'));
+
+  // a refused device asks again
+  const laterAnswer = await call('takeDevice', later);
+  const earlierAnswer = await call('takeDevice', earlier);
+
+  assert.ok(isRecord(laterAnswer) && isRecord(earlierAnswer));
+  assert.equal(laterAnswer['kind'], 'taken');
+  assert.equal(earlierAnswer['kind'], 'later-sign-in-won');
 
   const asked = { avatarID: avatar.avatarID, unsentIDs: [] };
 
@@ -258,15 +263,15 @@ async function checkTwoTakeovers(running: Running) {
   const second = await call('openAvatar', { ...asked, deviceID: 'two' });
 
   assert.ok(isRecord(first) && isRecord(second));
-  assert.equal(first['kind'] === 'opened', holder === 'one');
-  assert.equal(second['kind'] === 'opened', holder === 'two');
+  assert.notEqual(first['kind'], 'opened');
+  assert.equal(second['kind'], 'opened');
 }
 
 function isNotFound(error: unknown) {
   return error instanceof Error && 'code' in error && error.code === 'NOT_FOUND';
 }
 
-// a claim that waited while the other one landed gets a 401, and a real device asks again
+// a claim that waited while the other one landed gets a 401
 function readClaim(claim: PromiseSettledResult<unknown>) {
   if (claim.status === 'fulfilled') {
     assert.ok(isRecord(claim.value));
