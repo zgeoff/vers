@@ -30,6 +30,7 @@ import type {
   SessionCheck,
 } from './types';
 import { checkVersion } from './versions/check-version';
+import { createContentStore } from './versions/create-content-store';
 import { createVersionAdmission } from './versions/create-version-admission';
 import { createVersionStore } from './versions/create-version-store';
 import { readTipVersion } from './versions/read-tip-version';
@@ -169,6 +170,8 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
     return answer;
   };
+
+  const contentStore = createContentStore(store, addVersion);
 
   const readNews = (tx: Tx, avatar: NewsAvatar) => {
     const versions = store.readVersions(avatar, readTipVersion(tx, avatar), parts.clock.now());
@@ -359,7 +362,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       },
       tools: {
         holds: { list: unbuilt, retry: unbuilt },
-        content: { readLive: unbuilt, readContent: unbuilt, publishContent: unbuilt },
+        content: contentStore,
         addVersion,
       },
     },
@@ -384,6 +387,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
       await running.stop();
     },
+    content: contentStore,
     addVersion,
   };
 }

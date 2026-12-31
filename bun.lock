@@ -88,6 +88,20 @@
         "typescript": "catalog:",
       },
     },
+    "adapters/drafts-disk": {
+      "name": "@vers/drafts-disk",
+      "dependencies": {
+        "@vers/workshop": "workspace:*",
+        "@zgeoff/std": "catalog:",
+        "tiny-invariant": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/file-copies-litestream": {
       "name": "@vers/file-copies-litestream",
       "dependencies": {
@@ -425,9 +439,15 @@
       "dependencies": {
         "@orpc/client": "catalog:",
         "@orpc/server": "catalog:",
+        "@vers/drafts-disk": "workspace:*",
+        "@vers/local-game": "workspace:*",
         "@vers/rules": "workspace:*",
+        "@vers/scripts": "workspace:*",
+        "@vers/sqlite-bun": "workspace:*",
         "@vers/workshop": "workspace:*",
+        "@vers/workshop-contract": "workspace:*",
         "@zgeoff/orpc-cli": "catalog:",
+        "@zgeoff/std": "catalog:",
         "gunshi": "catalog:",
         "tiny-invariant": "catalog:",
         "zod": "catalog:",
@@ -1221,6 +1241,21 @@
         "typescript": "catalog:",
       },
     },
+    "libs/workshop-contract": {
+      "name": "@vers/workshop-contract",
+      "dependencies": {
+        "@orpc/contract": "catalog:",
+        "@orpc/mcp": "catalog:",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/contract-snapshot": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "modules/chain": {
       "name": "@vers/chain",
       "dependencies": {
@@ -1394,7 +1429,9 @@
         "@vers/caller": "workspace:*",
         "@vers/play": "workspace:*",
         "@vers/rolls": "workspace:*",
+        "@vers/rules": "workspace:*",
         "@vers/sqlite": "workspace:*",
+        "tiny-invariant": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1422,6 +1459,7 @@
         "@vers/stats": "workspace:*",
         "@vers/worldmap": "workspace:*",
         "tiny-invariant": "catalog:",
+        "ts-pattern": "catalog:",
       },
       "devDependencies": {
         "@opentelemetry/sdk-metrics": "catalog:",
@@ -1506,16 +1544,17 @@
       "name": "@vers/workshop",
       "dependencies": {
         "@noble/hashes": "catalog:",
-        "@orpc/contract": "catalog:",
-        "@orpc/mcp": "catalog:",
         "@orpc/server": "catalog:",
         "@vers/canonical-json": "workspace:*",
+        "@vers/chain": "workspace:*",
         "@vers/fight": "workspace:*",
         "@vers/rules": "workspace:*",
         "@vers/stats": "workspace:*",
+        "@vers/workshop-contract": "workspace:*",
+        "@vers/worldmap": "workspace:*",
+        "@zgeoff/std": "catalog:",
         "tiny-invariant": "catalog:",
         "ts-pattern": "catalog:",
-        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -3679,6 +3718,8 @@
 
     "@vers/device-http": ["@vers/device-http@workspace:adapters/device-http"],
 
+    "@vers/drafts-disk": ["@vers/drafts-disk@workspace:adapters/drafts-disk"],
+
     "@vers/effect-bleeding": ["@vers/effect-bleeding@workspace:modules/effect-bleeding"],
 
     "@vers/feature": ["@vers/feature@workspace:modules/feature"],
@@ -3822,6 +3863,8 @@
     "@vers/workshop": ["@vers/workshop@workspace:modules/workshop"],
 
     "@vers/workshop-cli": ["@vers/workshop-cli@workspace:apps/workshop-cli"],
+
+    "@vers/workshop-contract": ["@vers/workshop-contract@workspace:libs/workshop-contract"],
 
     "@vers/worldmap": ["@vers/worldmap@workspace:modules/worldmap"],
 

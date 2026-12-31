@@ -1,15 +1,23 @@
-import { expect, test } from 'bun:test';
-import { resolve } from 'node:path';
+import { expect, onTestFinished, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import content from '@vers/workshop/woods.json';
 import { z } from 'zod';
 
 function setupTest() {
   const cwd = resolve(import.meta.dir, '../../..');
   const input = { content, build: { level: 1 }, pool: 'woods', difficulty: 1 };
+  const folder = mkdtempSync(join(tmpdir(), 'vers-workshop-cli-'));
 
-  const run = (command: string, flags: Array<string>, stdin = '') => {
-    const result = Bun.spawnSync([process.execPath, 'workshop', 'fight', command, ...flags], {
+  onTestFinished(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const runGroup = (group: string, command: string, flags: Array<string>, stdin = '') => {
+    const result = Bun.spawnSync([process.execPath, 'workshop', group, command, ...flags], {
       cwd,
+      env: { ...process.env, WORKSHOP_FOLDER: folder },
       stdin: Buffer.from(stdin),
     });
 
@@ -20,11 +28,49 @@ function setupTest() {
     };
   };
 
-  return { run, input };
+  const run = (command: string, flags: Array<string>, stdin?: string) =>
+    runGroup('fight', command, flags, stdin);
+
+  return { run, runGroup, input };
 }
+
+test('it opens a saved draft in a later command', () => {
+  const ctx = setupTest();
+
+  const saved = ctx.runGroup(
+    'draft',
+    'save',
+    ['--name', 'harder-wolves', '--content-file', '-'],
+    JSON.stringify(content),
+  );
+
+  const read = ctx.runGroup('draft', 'read', ['--name', 'harder-wolves']);
+
+  expect([saved.code, read.code]).toStrictEqual([0, 0]);
+  expect(JSON.parse(read.stdout)).toStrictEqual(content);
+});
+
+test('it refuses the second publish of one file and names the live version', () => {
+  const ctx = setupTest();
+  const [vest, ...others] = content.counted;
+  const edited = { ...content, counted: [{ ...vest, title: 'Sharp claw' }, ...others] };
+  const publish = ['--content-file', '-'];
+  const first = ctx.runGroup('content', 'publish', publish, JSON.stringify(edited));
+  const second = ctx.runGroup('content', 'publish', publish, JSON.stringify(edited));
+
+  expect({ code: first.code, answer: JSON.parse(first.stdout) }).toStrictEqual({
+    code: 0,
+    answer: { version: '2' },
+  });
+
+  expect(second.code).toBe(1);
+  expect(second.stderr).toContain('"code":"CONTENT_STALE"');
+  expect(second.stderr).toContain('"live":"2"');
+});
 
 test.each([
   ['play', { fights: 100 }],
+  ['sweep', { fights: 100, change: { path: 'build.level', from: 1, to: 3, steps: 3 } }],
   ['compare', { fights: 100, secondBuild: { level: 2 } }],
   ['explain', { fight: 417 }],
 ] as const)('it reproduces fight %s from ran.input and content', (command, fields) => {

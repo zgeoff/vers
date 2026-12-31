@@ -17,6 +17,10 @@ test-report.junit.xml
 # the verify CLI's run state and evidence
 .wringer/
 
+# the workshop's drafts, its local game and the file that content pull prints
+/.workshop/
+/content.json
+
 # load run reports
 .load-results/
 

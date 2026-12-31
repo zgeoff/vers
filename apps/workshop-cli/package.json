@@ -9,9 +9,15 @@
   "dependencies": {
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
+    "@vers/drafts-disk": "workspace:*",
+    "@vers/local-game": "workspace:*",
     "@vers/rules": "workspace:*",
+    "@vers/scripts": "workspace:*",
+    "@vers/sqlite-bun": "workspace:*",
     "@vers/workshop": "workspace:*",
+    "@vers/workshop-contract": "workspace:*",
     "@zgeoff/orpc-cli": "catalog:",
+    "@zgeoff/std": "catalog:",
     "gunshi": "catalog:",
     "tiny-invariant": "catalog:",
     "zod": "catalog:"

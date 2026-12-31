@@ -1,255 +1,267 @@
 import { expect, test } from 'bun:test';
 import { createRouterClient } from '@orpc/server';
+import * as rules from '@vers/rules';
 import invariant from 'tiny-invariant';
-import content from '../woods.json';
+import woods from '../woods.json';
 import { createWorkshopRouter } from './create-workshop-router';
+import { checkContent } from './input/check-content';
+import { createMemoryContent } from './test-utils/create-memory-content';
+import { createMemoryDrafts } from './test-utils/create-memory-drafts';
 
 function setupTest() {
+  const content = { ...checkContent(woods).document };
+  const memory = createMemoryContent(content);
+  const loads = { asked: new Array<string>(), during: () => {} };
+
   const client = createRouterClient(
-    createWorkshopRouter({ commit: null, rulesHash: 'a'.repeat(64) }),
+    createWorkshopRouter({
+      code: { commit: null, rulesHash: 'a'.repeat(64) },
+      drafts: createMemoryDrafts(),
+      content: memory.store,
+      readFileHash: () => Promise.resolve('working-copy'),
+      loadRulesFile: (hash) => {
+        loads.asked.push(hash);
+        loads.during();
+
+        return Promise.resolve({ ...rules });
+      },
+    }),
   );
 
-  const input = { content, build: { level: 1 }, pool: 'woods', difficulty: 1 };
+  const buildWolf = (changes: Record<string, unknown>) => ({
+    ...content,
+    encounter: {
+      ...content.encounter,
+      archetypes: content.encounter.archetypes.map((wolf) => ({ ...wolf, ...changes })),
+    },
+  });
 
-  return { fight: client.fight, input };
+  return { client, content, buildWolf, releaseRules: memory.releaseRules, loads };
 }
 
-test('it plays one thousand fights by default and lists numbers to replay', async () => {
+test('it opens the draft that was saved, and lists the newest first', async () => {
+  const ctx = setupTest();
+  const harder = ctx.buildWolf({ baseLife: 40 });
+
+  await ctx.client.draft.save({ name: 'harder-wolves', content: harder });
+  await ctx.client.draft.save({ name: 'same-wolves', content: ctx.content });
+
+  const listed = await ctx.client.draft.list();
+  const read = await ctx.client.draft.read({ name: 'harder-wolves' });
+
+  expect(listed.map((draft) => draft.name)).toStrictEqual(['same-wolves', 'harder-wolves']);
+  expect(read).toStrictEqual(harder);
+});
+
+test('it removes a draft, then names the ones left for a name with none', async () => {
   const ctx = setupTest();
 
-  const play = await ctx.fight.play(ctx.input);
+  await ctx.client.draft.save({ name: 'one', content: ctx.content });
+  await ctx.client.draft.save({ name: 'two', content: ctx.content });
+  await ctx.client.draft.remove({ name: 'one' });
 
-  expect(play.ran).toStrictEqual({
-    command: 'fight play',
-    input: {
-      build: { level: 1, intoLevelPercent: 50, lines: [] },
-      activity: 'map-fight',
-      difficulty: 1,
-      pool: 'woods',
-      fights: 1000,
-      seed: '1',
-    },
-    commit: null,
-    rulesHash: 'a'.repeat(64),
-    contentHashes: [expect.stringMatching(/^[0-9a-f]{64}$/u)],
+  const refusal = { code: 'DRAFT_UNKNOWN', data: { drafts: ['two'] } };
+
+  await expect(ctx.client.draft.read({ name: 'one' })).rejects.toMatchObject(refusal);
+  await expect(ctx.client.draft.remove({ name: 'one' })).rejects.toMatchObject(refusal);
+});
+
+test('it saves no draft with a number that no fight can use', async () => {
+  const ctx = setupTest();
+  const content = ctx.buildWolf({ baseLife: 0 });
+
+  await expect(ctx.client.draft.save({ name: 'broken', content })).rejects.toMatchObject({
+    code: 'BAD_REQUEST',
   });
 
-  expect(play.ends).toStrictEqual({ won: 703, death: 297, 'time-limit': 0, 'event-limit': 0 });
-  expect(play.lookAt).toStrictEqual({ won: [0, 1, 2], lost: [14, 17, 18] });
+  const listed = await ctx.client.draft.list();
+
+  expect(listed).toStrictEqual([]);
 });
 
-test('it shows a clear loss of wins after doubling the wolf life', async () => {
+test('it lists the enemies of each pool and the other pools that share them', async () => {
   const ctx = setupTest();
-  const encounter = structuredClone(content.encounter);
+  const [woodsPool] = ctx.content.encounter.pools;
+  const [wolf] = ctx.content.encounter.archetypes;
+  const encounter = { ...ctx.content.encounter, pools: [woodsPool, { ...woodsPool, id: 'den' }] };
 
-  for (const wolf of encounter.archetypes) {
-    wolf.baseLife *= 2;
-  }
+  const shown = await ctx.client.content.show({ content: { ...ctx.content, encounter } });
 
-  const secondContent = { ...content, encounter };
-
-  const answer = await ctx.fight.compare({ ...ctx.input, secondContent });
-
-  expect(answer.changes).toContainEqual(
-    expect.objectContaining({ figure: 'wonPercent', verdict: 'lower' }),
-  );
-
-  expect(answer.onlyFirstWon.fights).toHaveLength(5);
-  expect(answer.onlySecondWon).toStrictEqual({ count: 0, fights: [] });
-});
-
-test('it reports no change for equal copies of content with reordered keys', async () => {
-  const ctx = setupTest();
-  const { drops, ...rest } = structuredClone(content);
-
-  const answer = await ctx.fight.compare({
-    ...ctx.input,
-    fights: 100,
-    secondContent: { drops, ...rest },
-  });
-
-  expect(answer.second).toStrictEqual(answer.first);
-  expect(answer.ran.contentHashes[0]).toBe(answer.ran.contentHashes[1]);
-
-  expect(answer.changes.map((change) => change.verdict)).toStrictEqual(
-    answer.changes.map(() => 'no-clear-change'),
-  );
-});
-
-test('it bounds win share and drop rate when every fight times out', async () => {
-  const ctx = setupTest();
-
-  const document = {
-    ...content,
-    activities: [
-      { id: 'short', startCostMs: 990, maximumMs: 10, encounter: { kind: 'waves' as const } },
-    ],
-  };
-
-  const answer = await ctx.fight.play({ ...ctx.input, content: document, fights: 100 });
-
-  expect(answer.ends).toStrictEqual({ death: 0, 'time-limit': 100, 'event-limit': 0, won: 0 });
-
-  expect(answer.figures).toStrictEqual({
-    wonPercent: { value: 0, margin: 3 },
-    dropsPerHour: { value: 0, margin: 108 },
-    xpPerHour: { value: null, reason: expect.any(String) },
-    secondsToWin: { value: null, reason: expect.any(String) },
-    lifeLeftPercent: { value: null, reason: expect.any(String) },
-    damagePerFight: [],
-  });
-});
-
-test('it accounts for the last point lost in a numbered defeat', async () => {
-  const ctx = setupTest();
-
-  const play = await ctx.fight.play({ ...ctx.input, fights: 100 });
-
-  const [fight] = play.lookAt.lost;
-
-  invariant(fight !== undefined);
-
-  const answer = await ctx.fight.explain({ ...ctx.input, fight, moments: 10_000 });
-
-  const taken = answer.moments.flatMap((moment) =>
-    (moment.kind === 'hit-finished' && moment.hit.to === 'avatar-0') ||
-    (moment.kind === 'hurt' && moment.to === 'avatar-0')
-      ? [moment.lost.points]
-      : [],
-  );
-
-  expect({
-    end: answer.end,
-    omitted: answer.momentsLeftOut,
-    left: answer.lifeLeft,
-    total: taken.reduce((sum, points) => sum + points, 0),
-  }).toStrictEqual({ end: 'death', omitted: 0, left: 0, total: 200 });
-});
-
-test('it plays an activity where wolves keep arriving for one minute', async () => {
-  const ctx = setupTest();
-
-  const answer = await ctx.fight.explain({
-    ...ctx.input,
-    activity: 'map-holdout',
-    build: { level: 1, lines: [{ stat: 'fight/life', amount: 1_000_000 }] },
-    fight: 0,
-  });
-
-  expect({
-    end: answer.end,
-    seconds: answer.seconds,
-    arrivals: answer.arrivals.map((arrival) => [arrival.group, arrival.atSeconds]),
-  }).toStrictEqual({
-    end: 'won',
-    seconds: 60,
-    arrivals: Array.from({ length: 15 }, (_, index) => [index, index * 4]),
-  });
-});
-
-test('it keeps only the requested tail without losing arrivals and damage totals', async () => {
-  const ctx = setupTest();
-
-  const input = {
-    ...ctx.input,
-    difficulty: 2,
-    build: {
-      level: 5,
-      intoLevelPercent: 10,
-      lines: [{ stat: 'fight/life', amount: 50_000 }],
-      skills: [{ id: 'jab', damageMilli: 30_000, attackMs: 1200 }],
-    },
-  };
-
-  const full = await ctx.fight.explain({ ...input, fight: 417, moments: 10_000 });
-  const short = await ctx.fight.explain({ ...input, fight: 417, moments: 2 });
-
-  expect(short).toStrictEqual({
-    ...full,
-    ran: { ...full.ran, input: { ...full.ran.input, moments: 2 } },
-    moments: full.moments.slice(-2),
-    momentsLeftOut: full.moments.length - 2,
-  });
-});
-
-test('it withholds comparisons of winning figures when neither build won', async () => {
-  const ctx = setupTest();
-
-  const document = {
-    ...content,
-    activities: [
-      { id: 'short', startCostMs: 990, maximumMs: 10, encounter: { kind: 'waves' as const } },
-    ],
-  };
-
-  const answer = await ctx.fight.compare({
-    ...ctx.input,
-    content: document,
-    fights: 100,
-    secondBuild: { level: 2 },
-  });
-
-  expect(answer.bothWon).toBe(0);
-
-  for (const figure of ['secondsToWin', 'lifeLeftPercent']) {
-    expect(answer.changes).toContainEqual(
-      expect.objectContaining({ figure, verdict: 'too-little-to-say' }),
-    );
-  }
-});
-
-test('it refuses a rare enemy with no life even when no fight rolled that enemy', async () => {
-  const ctx = setupTest();
-  const [wolf] = content.encounter.archetypes;
-
-  invariant(wolf);
-
-  const rare = { ...wolf, id: 'rare', lines: [{ stat: 'fight/life', amount: -15_000 }] };
-
-  const encounter = {
-    ...content.encounter,
-    archetypes: [wolf, rare],
+  expect(shown).toStrictEqual({
+    activities: ['map-fight', 'map-holdout'],
     pools: [
       {
         id: 'woods',
-        entries: [
-          { archetypeID: 'wolf', weight: 1_000_000 },
-          { archetypeID: 'rare', weight: 1 },
-        ],
+        enemies: [{ enemy: { ...wolf, id: 'wolf', name: 'Wolf' }, weight: 1, alsoIn: ['den'] }],
+      },
+      {
+        id: 'den',
+        enemies: [{ enemy: { ...wolf, id: 'wolf', name: 'Wolf' }, weight: 1, alsoIn: ['woods'] }],
       },
     ],
-  };
-
-  await expect(
-    ctx.fight.play({ ...ctx.input, content: { ...content, encounter }, fights: 100 }),
-  ).rejects.toMatchObject({ code: 'FIGHT_REFUSED' });
+  });
 });
 
-test('it explains every moment of the original woods fight 14', async () => {
+test('it checks the live content with no failures and no change in wins', async () => {
   const ctx = setupTest();
 
-  const answer = await ctx.fight.explain({
-    ...ctx.input,
-    activity: 'map-fight',
-    seed: '1',
-    build: { level: 1, intoLevelPercent: 50, lines: [] },
-    fight: 14,
-    moments: 10_000,
-  });
+  const answer = await ctx.client.content.check({ content: ctx.content });
 
-  expect(answer.momentsLeftOut).toBe(0);
-  expect(answer.moments).toHaveLength(73);
+  expect(answer).toMatchObject({ rulesHash: 'working-copy', isLive: false, failures: [] });
+  expect(answer.places).toHaveLength(4);
 
-  expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(answer.moments)).digest('hex')).toBe(
-    'c5f5138abb179846fc3a911f882210a8ecbf4d5ed838f62695d80271026e985e',
+  expect(answer.places.map((place) => place.checked)).toStrictEqual(
+    answer.places.map((place) => place.live),
   );
 });
 
-test('it bundles the workshop router for a browser without Bun or Node', async () => {
-  const bundle = await Bun.build({
-    entrypoints: [import.meta.resolve('./create-workshop-router.ts').replace('file://', '')],
-    target: 'browser',
+test('it plays the same fights in a check as the fight commands do', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.client.content.check({ content: ctx.content });
+
+  const play = await ctx.client.fight.play({
+    content: ctx.content,
+    build: { level: 1 },
+    pool: 'woods',
+    activity: 'map-fight',
+    difficulty: 1,
+    fights: 200,
   });
 
-  expect(bundle.outputs).toHaveLength(1);
+  const place = answer.places.find(
+    (entry) => entry.where.activity === 'map-fight' && entry.where.difficulty === 1,
+  );
+
+  expect(place?.checked).toStrictEqual(play.figures);
+});
+
+test('it puts the place whose wins moved most first', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.client.content.check({ content: ctx.buildWolf({ baseLife: 30 }) });
+
+  const changes = answer.places.map((place) => Math.abs(place.wonChange?.value ?? 0));
+
+  expect(changes).toStrictEqual(changes.toSorted((left, right) => right - left));
+  expect(changes[0]).toBeGreaterThan(10);
+});
+
+test('it fails a place whose fights reach the longest time, and shows no figures there', async () => {
+  const ctx = setupTest();
+
+  const short = {
+    id: 'short',
+    startCostMs: 0,
+    maximumMs: 10,
+    encounter: { kind: 'waves' },
+  };
+
+  const content = { ...ctx.content, activities: [...ctx.content.activities, short] };
+
+  const answer = await ctx.client.content.check({ content });
+
+  const where = { activity: 'short', pool: 'woods', difficulty: 1 };
+
+  expect(answer.failures).toContainEqual({
+    where,
+    reason: 'Fight 0 reaches the longest time a fight may have',
+  });
+
+  expect(answer.places).toContainEqual({ where, live: null, checked: null, wonChange: null });
+});
+
+test('it fails content that has no activities', async () => {
+  const ctx = setupTest();
+
+  const answer = await ctx.client.content.check({ content: { ...ctx.content, activities: [] } });
+
+  expect(answer.failures).toStrictEqual([
+    { where: null, reason: expect.stringContaining('no activities') },
+  ]);
+});
+
+test('it fails content that changes whether a live thing trades', async () => {
+  const ctx = setupTest();
+  const counted = ctx.content.counted.map((thing) => ({ ...thing, trades: !thing.trades }));
+
+  const answer = await ctx.client.content.check({ content: { ...ctx.content, counted } });
+
+  expect(answer).toMatchObject({
+    failures: [{ where: null, reason: expect.stringContaining('trades') }],
+    places: [],
+  });
+});
+
+test('it publishes content on the rules that players have, then pulls it', async () => {
+  const ctx = setupTest();
+  const harder = ctx.buildWolf({ baseLife: 16 });
+
+  const published = await ctx.client.content.publish({ content: harder });
+  const pulled = await ctx.client.content.pull({});
+
+  expect(published).toStrictEqual({ version: '2' });
+  expect(ctx.loads.asked).toStrictEqual(['released']);
+  expect(pulled).toStrictEqual({ ...harder, contentVersion: '2' });
+});
+
+test('it pulls an older version that a publish accepts', async () => {
+  const ctx = setupTest();
+
+  await ctx.client.content.publish({ content: ctx.buildWolf({ baseLife: 16 }) });
+
+  const older = await ctx.client.content.pull({ contentVersion: '1' });
+  const published = await ctx.client.content.publish({ content: older });
+
+  expect(older).toStrictEqual({ ...ctx.content, contentVersion: '2' });
+  expect(published).toStrictEqual({ version: '3' });
+});
+
+test('it refuses to pull a version that was never published', async () => {
+  const ctx = setupTest();
+
+  await expect(ctx.client.content.pull({ contentVersion: '7' })).rejects.toMatchObject({
+    code: 'VERSION_UNKNOWN',
+    data: { live: '1' },
+  });
+});
+
+test('it refuses to publish over content that went live after the pull', async () => {
+  const ctx = setupTest();
+
+  await ctx.client.content.publish({ content: ctx.buildWolf({ baseLife: 16 }) });
+
+  await expect(ctx.client.content.publish({ content: ctx.content })).rejects.toMatchObject({
+    code: 'CONTENT_STALE',
+    data: { version: '1', live: '2' },
+  });
+});
+
+test('it refuses to publish when new rules go live during the check', async () => {
+  const ctx = setupTest();
+
+  ctx.loads.during = ctx.releaseRules;
+
+  await expect(ctx.client.content.publish({ content: ctx.content })).rejects.toMatchObject({
+    code: 'VERSION_REPLACED',
+    data: { live: '2' },
+  });
+});
+
+test('it publishes nothing that fails its check', async () => {
+  const ctx = setupTest();
+  const [activity] = ctx.content.activities;
+
+  invariant(activity);
+
+  const content = { ...ctx.content, activities: [{ ...activity, maximumMs: 10 }] };
+
+  await expect(ctx.client.content.publish({ content })).rejects.toMatchObject({
+    code: 'CONTENT_BROKEN',
+    data: { failures: expect.toBeArrayOfSize(2) },
+  });
+
+  const pulled = await ctx.client.content.pull({});
+
+  expect(pulled).toStrictEqual({ ...ctx.content });
 });

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./read-changes-since": "./src/deploy/read-changes-since.ts",
+    "./read-working-copy": "./src/rules/read-working-copy.ts",
     "./run-checkpoint-sweep": "./src/checkpoint-archive/run-checkpoint-sweep.ts",
     "./run-row-types": "./src/sqlite/run-row-types.ts",
     "./run-rules-build": "./src/rules/run-rules-build.ts",

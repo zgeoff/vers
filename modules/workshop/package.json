@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./numbers": "./src/numbers/index.ts",
     "./woods.json": "./woods.json"
   },
   "scripts": {
@@ -11,16 +12,17 @@
   },
   "dependencies": {
     "@noble/hashes": "catalog:",
-    "@orpc/contract": "catalog:",
-    "@orpc/mcp": "catalog:",
     "@orpc/server": "catalog:",
     "@vers/canonical-json": "workspace:*",
+    "@vers/chain": "workspace:*",
     "@vers/fight": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/stats": "workspace:*",
+    "@vers/workshop-contract": "workspace:*",
+    "@vers/worldmap": "workspace:*",
+    "@zgeoff/std": "catalog:",
     "tiny-invariant": "catalog:",
-    "ts-pattern": "catalog:",
-    "zod": "catalog:"
+    "ts-pattern": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

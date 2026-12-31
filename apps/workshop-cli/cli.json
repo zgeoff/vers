@@ -1,5 +1,805 @@
 {
   "commands": {
+    "content check": {
+      "flags": [
+        {
+          "description": "Full content JSON, such as the file from content pull",
+          "field": "content",
+          "flag": "content",
+          "fromFile": true,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "failures": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "reason": {
+                  "type": "string"
+                },
+                "where": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "activity": {
+                          "type": "string"
+                        },
+                        "difficulty": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "pool": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["activity", "pool", "difficulty"],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["where", "reason"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "isLive": {
+            "description": "Whether players have these rules",
+            "type": "boolean"
+          },
+          "places": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "checked": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "damagePerFight": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "by": {
+                                "type": "string"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "points": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "margin": {
+                                        "type": "number"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": ["value", "margin"],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "null"
+                                      }
+                                    },
+                                    "required": ["value", "reason"],
+                                    "type": "object"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": ["by", "from", "points"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "dropsPerHour": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "lifeLeftPercent": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "secondsToWin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "wonPercent": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "xpPerHour": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "wonPercent",
+                        "secondsToWin",
+                        "lifeLeftPercent",
+                        "xpPerHour",
+                        "dropsPerHour",
+                        "damagePerFight"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "live": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "damagePerFight": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "by": {
+                                "type": "string"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "points": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "margin": {
+                                        "type": "number"
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": ["value", "margin"],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "reason": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "null"
+                                      }
+                                    },
+                                    "required": ["value", "reason"],
+                                    "type": "object"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": ["by", "from", "points"],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "dropsPerHour": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "lifeLeftPercent": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "secondsToWin": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "wonPercent": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        },
+                        "xpPerHour": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "margin": {
+                                  "type": "number"
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["value", "margin"],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reason": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "null"
+                                }
+                              },
+                              "required": ["value", "reason"],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "wonPercent",
+                        "secondsToWin",
+                        "lifeLeftPercent",
+                        "xpPerHour",
+                        "dropsPerHour",
+                        "damagePerFight"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "where": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "activity": {
+                      "type": "string"
+                    },
+                    "difficulty": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "pool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["activity", "pool", "difficulty"],
+                  "type": "object"
+                },
+                "wonChange": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "margin": {
+                              "type": "number"
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["value", "margin"],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["value", "reason"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["where", "live", "checked", "wonChange"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "rulesHash": {
+            "type": "string"
+          }
+        },
+        "required": ["rulesHash", "isLive", "failures", "places"],
+        "type": "object"
+      },
+      "path": "content.check",
+      "usage": "workshop content check (--content <json> | --content-file <path>)"
+    },
+    "content publish": {
+      "flags": [
+        {
+          "description": "Full content JSON, such as the file from content pull",
+          "field": "content",
+          "flag": "content",
+          "fromFile": true,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": ["version"],
+        "type": "object"
+      },
+      "path": "content.publish",
+      "usage": "workshop content publish (--content <json> | --content-file <path>)"
+    },
+    "content pull": {
+      "flags": [
+        {
+          "description": "A content version that was published. Defaults to the live one.",
+          "field": "contentVersion",
+          "flag": "content-version",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": {},
+        "properties": {},
+        "type": "object"
+      },
+      "path": "content.pull",
+      "usage": "workshop content pull [--content-version <string>]"
+    },
+    "content show": {
+      "flags": [
+        {
+          "description": "Full content JSON, such as the file from content pull",
+          "field": "content",
+          "flag": "content",
+          "fromFile": true,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "activities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pools": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "enemies": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "alsoIn": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "enemy": {
+                        "additionalProperties": {},
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "name"],
+                        "type": "object"
+                      },
+                      "weight": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["enemy", "weight", "alsoIn"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "enemies"],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["activities", "pools"],
+        "type": "object"
+      },
+      "path": "content.show",
+      "usage": "workshop content show (--content <json> | --content-file <path>)"
+    },
+    "draft list": {
+      "flags": [],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "savedAtMs": {
+              "type": "number"
+            }
+          },
+          "required": ["name", "savedAtMs"],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "path": "draft.list",
+      "usage": "workshop draft list"
+    },
+    "draft read": {
+      "flags": [
+        {
+          "description": "Lowercase words, digits and hyphens, such as harder-wolves",
+          "field": "name",
+          "flag": "name",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": {},
+        "properties": {},
+        "type": "object"
+      },
+      "path": "draft.read",
+      "usage": "workshop draft read --name <string>"
+    },
+    "draft remove": {
+      "flags": [
+        {
+          "description": "Lowercase words, digits and hyphens, such as harder-wolves",
+          "field": "name",
+          "flag": "name",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "removed",
+            "type": "string"
+          }
+        },
+        "required": ["kind"],
+        "type": "object"
+      },
+      "path": "draft.remove",
+      "usage": "workshop draft remove --name <string>"
+    },
+    "draft save": {
+      "flags": [
+        {
+          "description": "Lowercase words, digits and hyphens, such as harder-wolves",
+          "field": "name",
+          "flag": "name",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "field": "content",
+          "flag": "content",
+          "fromFile": true,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "savedAtMs": {
+            "type": "number"
+          }
+        },
+        "required": ["savedAtMs"],
+        "type": "object"
+      },
+      "path": "draft.save",
+      "usage": "workshop draft save --name <string> (--content <json> | --content-file <path>)"
+    },
     "fight compare": {
       "flags": [
         {
@@ -1455,6 +2255,387 @@
       },
       "path": "fight.play",
       "usage": "workshop fight play (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>]"
+    },
+    "fight sweep": {
+      "flags": [
+        {
+          "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods.",
+          "field": "content",
+          "flag": "content",
+          "fromFile": true,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        },
+        {
+          "description": "JSON such as {\"level\":1}. Add lines in stat units, or replace skills with id, damageMilli and attackMs. XP starts halfway into the level unless you set intoLevelPercent (0–99).",
+          "field": "build",
+          "flag": "build",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        },
+        {
+          "description": "Enemy pool ID, such as woods",
+          "field": "pool",
+          "flag": "pool",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Whole number from 1 to 100",
+          "field": "difficulty",
+          "flag": "difficulty",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "description": "Activity ID. Defaults to the first activity.",
+          "field": "activity",
+          "flag": "activity",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Use the same text to replay the same luck. Defaults to 1.",
+          "field": "seed",
+          "flag": "seed",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "100 to 10,000 fights per side. Defaults to 1,000.",
+          "field": "fights",
+          "flag": "fights",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "description": "JSON such as {\"path\":\"encounter.archetypes.wolf.baseLife\",\"from\":10,\"to\":30,\"steps\":5}. A member of a list goes by its ID or name. Takes 2 to 20 values, both ends included, each rounded to a whole number.",
+          "field": "change",
+          "flag": "change",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": true,
+          "type": "json"
+        }
+      ],
+      "output": {
+        "$defs": {
+          "__schema0": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "type": "array"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "points": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "figures": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "damagePerFight": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "by": {
+                            "type": "string"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "points": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "margin": {
+                                    "type": "number"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["value", "margin"],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "reason": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "null"
+                                  }
+                                },
+                                "required": ["value", "reason"],
+                                "type": "object"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["by", "from", "points"],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "dropsPerHour": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "margin": {
+                              "type": "number"
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["value", "margin"],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["value", "reason"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "lifeLeftPercent": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "margin": {
+                              "type": "number"
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["value", "margin"],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["value", "reason"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "secondsToWin": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "margin": {
+                              "type": "number"
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["value", "margin"],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["value", "reason"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "wonPercent": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "margin": {
+                              "type": "number"
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["value", "margin"],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["value", "reason"],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "xpPerHour": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "margin": {
+                              "type": "number"
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          },
+                          "required": ["value", "margin"],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reason": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "null"
+                            }
+                          },
+                          "required": ["value", "reason"],
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "wonPercent",
+                    "secondsToWin",
+                    "lifeLeftPercent",
+                    "xpPerHour",
+                    "dropsPerHour",
+                    "damagePerFight"
+                  ],
+                  "type": "object"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": ["value", "figures"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ran": {
+            "additionalProperties": false,
+            "properties": {
+              "command": {
+                "type": "string"
+              },
+              "commit": {
+                "type": ["string", "null"]
+              },
+              "contentHashes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "input": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "rulesHash": {
+                "type": "string"
+              }
+            },
+            "required": ["command", "input", "rulesHash", "commit", "contentHashes"],
+            "type": "object"
+          }
+        },
+        "required": ["ran", "points"],
+        "type": "object"
+      },
+      "path": "fight.sweep",
+      "usage": "workshop fight sweep (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>] --change <json>"
     }
   },
   "skipped": []

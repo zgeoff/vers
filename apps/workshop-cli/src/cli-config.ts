@@ -1,5 +1,5 @@
-import { contract } from '@vers/workshop';
-import type { Estimate } from '@vers/workshop';
+import { contract } from '@vers/workshop-contract';
+import type { CheckAnswer, Estimate } from '@vers/workshop-contract';
 import type { CLIConfig } from '@zgeoff/orpc-cli';
 
 const flags = { content: { fromFile: true } } as const;
@@ -53,6 +53,65 @@ export const cliConfig = {
           }),
         ]),
     },
+    'fight.sweep': {
+      flags,
+      human: (answer) =>
+        formatTable([
+          ['Value', 'Won %', 'Seconds to win', 'Life left %', 'XP an hour', 'Drops an hour'],
+          ...answer.points.map((point) => [
+            String(point.value),
+            formatEstimate(point.figures.wonPercent),
+            formatEstimate(point.figures.secondsToWin),
+            formatEstimate(point.figures.lifeLeftPercent),
+            formatEstimate(point.figures.xpPerHour),
+            formatEstimate(point.figures.dropsPerHour),
+          ]),
+        ]),
+    },
+    'draft.list': {
+      human: (drafts) =>
+        formatTable([
+          ['Draft', 'Saved'],
+          ...drafts.map((draft) => [draft.name, new Date(draft.savedAtMs).toISOString()]),
+        ]),
+    },
+    'draft.save': { flags },
+    'content.show': {
+      flags,
+      human: (answer) =>
+        formatTable([
+          ['Pool', 'Enemy', 'Weight', 'Also in'],
+          ...answer.pools.flatMap((pool) =>
+            pool.enemies.map((entry) => [
+              pool.id,
+              entry.enemy.id,
+              String(entry.weight),
+              entry.alsoIn.join(', '),
+            ]),
+          ),
+          ['Activities', answer.activities.join(', ')],
+        ]),
+    },
+    'content.check': {
+      flags,
+      human: (answer) =>
+        formatTable([
+          ['Place', 'Won % live', 'Won % checked', 'Change'],
+          ...answer.places.map((place) => [
+            formatPlace(place.where),
+            place.live ? formatEstimate(place.live.wonPercent) : 'none',
+            place.checked ? formatEstimate(place.checked.wonPercent) : 'none',
+            place.wonChange ? formatEstimate(place.wonChange) : 'none',
+          ]),
+          ...answer.failures.map((failure) => [
+            'Failure',
+            failure.where ? formatPlace(failure.where) : 'the whole content',
+            failure.reason,
+          ]),
+          ['Rules', answer.isLive ? 'players have these' : 'not released yet'],
+        ]),
+    },
+    'content.publish': { flags },
   },
 } satisfies CLIConfig<typeof contract>;
 
@@ -79,4 +138,10 @@ function formatEstimate(estimate: Estimate) {
   return estimate.value === null
     ? estimate.reason
     : `${estimate.value.toFixed(3)} ± ${estimate.margin.toFixed(3)}`;
+}
+
+type Place = CheckAnswer['places'][number]['where'];
+
+function formatPlace(place: Place) {
+  return `${place.activity} / ${place.pool} / ${place.difficulty}`;
 }

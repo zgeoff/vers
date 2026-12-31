@@ -1,0 +1,91 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { readdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import woods from '@vers/workshop/woods.json';
+import { createDiskDrafts } from './create-disk-drafts';
+
+function setupTest() {
+  const root = mkdtempSync(join(tmpdir(), 'vers-drafts-'));
+
+  onTestFinished(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const folder = join(root, 'drafts');
+  const pool = { id: 'woods', entries: [{ archetypeID: 'wolf', weight: 1 }] } as const;
+
+  const content = {
+    ...woods,
+    activities: [],
+    encounter: { ...woods.encounter, archetypes: [], pools: [pool] as const },
+    items: { rarities: [], bases: [], affixes: [], crafts: [] },
+    drops: [],
+  };
+
+  return { folder, content, drafts: createDiskDrafts(folder) };
+}
+
+test('it lists no drafts before the first save', async () => {
+  const ctx = setupTest();
+
+  const listed = await ctx.drafts.list();
+
+  expect(listed).toStrictEqual([]);
+});
+
+test('it reads back what it wrote, from another opening of the folder', async () => {
+  const ctx = setupTest();
+
+  const saved = await ctx.drafts.write('harder-wolves', ctx.content);
+
+  const later = createDiskDrafts(ctx.folder);
+
+  const [read, listed] = await Promise.all([later.read('harder-wolves'), later.list()]);
+
+  expect(read).toStrictEqual(ctx.content);
+  expect(listed).toStrictEqual([saved]);
+});
+
+test('it replaces a draft and leaves no other file behind', async () => {
+  const ctx = setupTest();
+
+  await ctx.drafts.write('wolves', ctx.content);
+  await ctx.drafts.write('wolves', { ...ctx.content, contentVersion: '9' });
+
+  const [read, files] = await Promise.all([ctx.drafts.read('wolves'), readdir(ctx.folder)]);
+
+  expect(read).toMatchObject({ contentVersion: '9' });
+  expect(files).toStrictEqual(['wolves.json']);
+});
+
+test('it removes a draft, and reads null for a name with none', async () => {
+  const ctx = setupTest();
+
+  await ctx.drafts.write('wolves', ctx.content);
+  await ctx.drafts.remove('wolves');
+
+  const read = await ctx.drafts.read('wolves');
+
+  expect(read).toBeNull();
+});
+
+test('it leaves out files that are not drafts', async () => {
+  const ctx = setupTest();
+
+  await ctx.drafts.write('wolves', ctx.content);
+
+  await writeFile(join(ctx.folder, 'notes.txt'), 'x');
+  await writeFile(join(ctx.folder, 'wolves.json.1.tmp'), '{');
+
+  const listed = await ctx.drafts.list();
+
+  expect(listed.map((draft) => draft.name)).toStrictEqual(['wolves']);
+});
+
+test('it refuses a name that would leave its folder', async () => {
+  const ctx = setupTest();
+
+  await expect(ctx.drafts.read('../wolves')).rejects.toThrow('Expected a draft name');
+});
