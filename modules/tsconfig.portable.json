@@ -8,14 +8,16 @@
     "checkJs": true
   },
   "include": [
+    "../libs/canonical-json/src/**/*.ts",
     "chain/src/**/*.ts",
     "effect-*/src/**/*.ts",
     "fight/src/**/*.ts",
     "item/src/**/*.ts",
+    "rolls/src/**/*.ts",
     "rules/src/**/*.ts",
     "stats/src/**/*.ts",
     "worldmap/src/**/*.ts",
     "../testing/rules-file/text-encoder.d.ts"
   ],
-  "exclude": ["**/*.test.ts", "**/test-utils/**"]
+  "exclude": ["**/*.test.ts", "**/test-utils/**", "../libs/**/*.test.ts"]
 }

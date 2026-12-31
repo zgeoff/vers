@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { readImportFaults } from './read-import-faults';
 import { readImportZones } from './read-import-zones';
+import { readRulesPackages } from './read-rules-packages';
 
 function setupTest() {
   const directory = mkdtempSync(join(tmpdir(), 'vers-import-rules-'));
@@ -211,6 +212,22 @@ test('it refuses a planted mistake with each import rule', () => {
   const planted = new Set(plants.flatMap((plant) => plant.rules));
 
   expect([...planted].toSorted()).toStrictEqual(readImportZones().names.toSorted());
+});
+
+test('it refuses a screen in every package that the rules file is built from', async () => {
+  const ctx = setupTest();
+
+  const packages = await readRulesPackages();
+
+  const files = Object.fromEntries(
+    packages.map((path) => [`${path}/src/planted-screen.ts`, "import '@vers/design-system';"]),
+  );
+
+  const refused = Object.fromEntries(
+    Object.keys(files).map((path) => [path, ['The device and the rules import no screen']]),
+  );
+
+  expect(readImportFaults(ctx.directory, files)).toStrictEqual(refused);
 });
 
 test('it accepts the imports that each kind of file is allowed', () => {

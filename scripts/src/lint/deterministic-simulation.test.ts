@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } fr
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
+import { readRulesPackages } from './read-rules-packages';
 
 function setupTest() {
   const root = resolve(import.meta.dir, '../../..');
@@ -77,6 +78,28 @@ test('it refuses clocks, chance, waiting and shared state in the simulation', as
     'modules/effect-burn/src/waiting.ts',
   ]);
 });
+
+test.each([
+  ['a clock', 'deterministic-simulation', 'export const read = () => Date.now();'],
+  ['chance', 'deterministic-simulation', 'export const roll = () => Math.random();'],
+  ['unportable maths', 'no-unportable-math', 'export const raise = () => Math.exp(2);'],
+])(
+  'it refuses %s in every package that the rules file is built from',
+  async (_mistake, rule, source) => {
+    const ctx = setupTest();
+
+    const packages = await readRulesPackages();
+
+    const paths = packages.map((path) => `${path}/src/planted.ts`);
+
+    const files = await ctx.readFaults(
+      rule,
+      Object.fromEntries(paths.map((path) => [path, source])),
+    );
+
+    expect(files.toSorted()).toStrictEqual(paths.toSorted());
+  },
+);
 
 test('it allows constants in the simulation, and clocks in its tests and in other modules', async () => {
   const ctx = setupTest();

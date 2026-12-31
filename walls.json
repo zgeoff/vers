@@ -16,14 +16,7 @@
     "modules/workshop",
     "modules/worldmap"
   ],
-  "old": [
-    "apps/bugsink",
-    "apps/umami",
-    "services/activity",
-    "services/avatar",
-    "services/keys-old",
-    "services/replay-old"
-  ],
+  "old": ["services/activity", "services/avatar", "services/keys-old", "services/replay-old"],
   "names": {
     "@vers/fight": [
       "Answer",
