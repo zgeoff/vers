@@ -51,19 +51,37 @@ test('it opens a saved draft in a later command', () => {
   expect(JSON.parse(read.stdout)).toStrictEqual(content);
 });
 
-test('it refuses the second publish of one file and names the live version', () => {
+test('it publishes an edited file as the next version', () => {
   const ctx = setupTest();
   const [vest, ...others] = content.counted;
   const edited = { ...content, counted: [{ ...vest, title: 'Sharp claw' }, ...others] };
-  const publish = ['--content-file', '-'];
-  const first = ctx.runGroup('content', 'publish', publish, JSON.stringify(edited));
-  const second = ctx.runGroup('content', 'publish', publish, JSON.stringify(edited));
-  const answer: unknown = JSON.parse(first.stdout);
 
-  expect({ code: first.code, answer }).toStrictEqual({ code: 0, answer: { version: '2' } });
-  expect(second.code).toBe(1);
-  expect(second.stderr).toContain('"code":"CONTENT_STALE"');
-  expect(second.stderr).toContain('"live":"2"');
+  const published = ctx.runGroup(
+    'content',
+    'publish',
+    ['--content-file', '-'],
+    JSON.stringify(edited),
+  );
+
+  const answer: unknown = JSON.parse(published.stdout);
+
+  expect({ code: published.code, answer }).toStrictEqual({ code: 0, answer: { version: '2' } });
+});
+
+test('it refuses to publish a file of an older version and names the live one', () => {
+  const ctx = setupTest();
+  const older = { ...content, contentVersion: '0' };
+
+  const refused = ctx.runGroup(
+    'content',
+    'publish',
+    ['--content-file', '-'],
+    JSON.stringify(older),
+  );
+
+  expect(refused.code).toBe(1);
+  expect(refused.stderr).toContain('"code":"CONTENT_STALE"');
+  expect(refused.stderr).toContain('"live":"1"');
 });
 
 test.each([
