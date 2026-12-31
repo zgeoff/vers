@@ -26,8 +26,18 @@ export interface GameParts {
   // takes the player to where they manage their account
   readonly openAccount: () => void;
 
+  // Ends the app's own session of this account, once the device has left it, and takes the player out
+  // of the game. False when the session goes on.
+  readonly endSession: (accountID: string) => Promise<boolean>;
+
   // tells whoever runs the app about a bug
   readonly recordFault: (cause: unknown) => void;
+}
+
+// a sign-out that the device has done, while the app ends its own session
+export interface SignOutEnd {
+  readonly accountID: string;
+  readonly hasFailed: boolean;
 }
 
 // where the avatar is on the map, from its save alone

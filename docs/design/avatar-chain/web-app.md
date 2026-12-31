@@ -29,6 +29,7 @@ mountGame(container, {
   choice: createAvatarChoice(localStorage),
   openSignIn,
   openAccount,
+  endSession,
   recordFault,
 });
 
@@ -45,6 +46,7 @@ interface GameParts {
   };
   readonly openSignIn: () => void;
   readonly openAccount: () => void;
+  readonly endSession: (accountID: string) => Promise<boolean>; // the site's own, after a sign-out
   readonly recordFault: (cause: unknown) => void;
 }
 ```

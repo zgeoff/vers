@@ -1,6 +1,6 @@
 import type { ShownStatus } from '@vers/device-contract';
 import { create } from 'zustand';
-import type { AvatarChoice, FrameItem, ShownHit } from '../types';
+import type { AvatarChoice, FrameItem, ShownHit, SignOutEnd } from '../types';
 import type { Swings } from './update-swings';
 
 interface PlayState {
@@ -26,6 +26,9 @@ interface PlayState {
 
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
+
+  // null unless the player is signing out
+  readonly signOut: SignOutEnd | null;
 }
 
 export const usePlayStore = create<PlayState>()(() => ({
@@ -37,4 +40,5 @@ export const usePlayStore = create<PlayState>()(() => ({
   closedAt: new Map(),
   hits: [],
   engagedNodeID: null,
+  signOut: null,
 }));

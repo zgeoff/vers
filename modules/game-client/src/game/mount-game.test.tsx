@@ -32,6 +32,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
     choice: { read: () => 'sage', write: () => {} },
     openSignIn: () => {},
     openAccount: () => {},
+    endSession: () => Promise.resolve(true),
     recordFault,
   });
 
@@ -64,6 +65,7 @@ test('it opens the map in place of a fight that a reload would start', () => {
     choice: { read: () => null, write: () => {} },
     openSignIn: () => {},
     openAccount: () => {},
+    endSession: () => Promise.resolve(true),
     recordFault: () => {},
   });
 

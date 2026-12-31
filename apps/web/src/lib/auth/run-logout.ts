@@ -1,9 +1,8 @@
 import { redirect } from '@tanstack/react-router';
-import { accountsClient } from '../rpc/clients/accounts-client';
 import { isSupersededAuthSession } from './is-superseded-auth-session';
 import { readAuthSession } from './read-auth-session';
-import { recordSignedOutSession } from './record-signed-out-session';
 import { removeAuthSession } from './remove-auth-session';
+import { removeCurrentSession } from './remove-current-session';
 import { toSafeRedirectPath } from './to-safe-redirect-path';
 
 interface LogoutOptions {
@@ -14,15 +13,8 @@ interface LogoutOptions {
 export async function runLogout(options: LogoutOptions = {}): Promise<never> {
   const session = await readAuthSession();
 
-  if (options.deleteSession === true && session.sessionID !== undefined) {
-    const sessionID = session.sessionID;
-    const actingUserID = session.userID ?? null;
-
-    await accountsClient.session.deleteSession({ id: sessionID }, { context: { actingUserID } });
-
-    // a call another tab sent before this sign-out can find the row gone and answer with a
-    // takeover marker after this response lands; the record lets later calls tell the two apart
-    await recordSignedOutSession(sessionID);
+  if (options.deleteSession === true) {
+    await removeCurrentSession(session);
   }
 
   // a takeover's marker holds no tokens and outlives the logout, so the worker still hears of the

@@ -7,9 +7,12 @@ import { usePlayStore } from '../device/state/use-play-store';
 import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
 import { GameSheet } from '../layout';
+import { SignInLine } from '../live/session/sign-in-line';
+import { SignOutEnding } from '../live/session/sign-out-ending';
 import { setSceneState } from '../rendering';
 import { SatelliteStack, SceneBackdrop } from '../scene';
 import { CentredMessage } from './frame/centred-message';
+import { GameNews } from './frame/game-news';
 import { LiveNavRail } from './frame/live-nav-rail';
 import { SaveStatusLine } from './frame/save-status-line';
 import { RouteScreen } from './route-screen';
@@ -31,6 +34,7 @@ export function Game() {
   const accountID = useAccountID();
   const list = useAvatarList();
   const activeAvatarID = usePlayStore((state) => state.activeAvatarID);
+  const signOut = usePlayStore((state) => state.signOut);
   const route = pickRoute(address.current);
   const avatars = list.avatars;
   const redirect = pickRedirect({ route, activeAvatarID, avatarCount: avatars?.length ?? null });
@@ -64,6 +68,10 @@ export function Game() {
     }
   }, [route]);
 
+  if (accountID === null && signOut !== null) {
+    return <SignOutEnding signOut={signOut} />;
+  }
+
   if (accountID === null) {
     return (
       <CentredMessage
@@ -82,6 +90,7 @@ export function Game() {
       <SceneBackdrop world={<GameWorld />} />
       <SatelliteStack />
       <SaveStatusLine />
+      <GameNews />
       <LiveNavRail />
       {route?.presentation === 'ambient' ? (
         <GameSheet
@@ -89,10 +98,16 @@ export function Game() {
             address.open('/explore');
           }}
         >
+          <SignInLine />
           <RouteScreen route={route} />
         </GameSheet>
       ) : (
-        route && <RouteScreen route={route} />
+        route && (
+          <>
+            <SignInLine />
+            <RouteScreen route={route} />
+          </>
+        )
       )}
     </AddressContext>
   );

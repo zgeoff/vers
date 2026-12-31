@@ -22,6 +22,7 @@ import { createAvatarChoice } from './play/create-avatar-choice';
 import { openSignIn } from './play/open-sign-in';
 import { prepareSignIn } from './play/prepare-sign-in';
 import { readSignedInAccount } from './play/read-signed-in-account';
+import { sendSignOut } from './play/send-sign-out';
 import { startSentryReact } from './start-sentry-react';
 
 // how long a press of the sign-in button waits before the login page opens anyway
@@ -67,6 +68,17 @@ mountGame(container, {
   },
   openAccount: () => {
     location.assign('/account');
+  },
+  endSession: async (accountID) => {
+    const hasEnded = await sendSignOut((path, init) => fetch(path, init), accountID);
+
+    if (hasEnded) {
+      await writeBrowserSession(SAVE, null);
+
+      location.assign('/');
+    }
+
+    return hasEnded;
   },
   recordFault,
 });

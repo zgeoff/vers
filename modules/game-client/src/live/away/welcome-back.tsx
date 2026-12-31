@@ -1,0 +1,79 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Dialog, Text } from '@vers/design-system';
+import type { ShownAvatar } from '@vers/device-contract';
+import { css } from '@vers/styled-system/css';
+import { SAVE_KEY } from '../../device/constants';
+import { useContent } from '../../device/reads/use-content';
+import { useGameParts } from '../../device/use-game-parts';
+import { buildRewardItems } from '../rewards/build-reward-items';
+import { collectRewardTotals } from './collect-reward-totals';
+import { formatAbsence } from './format-absence';
+import type { Absence } from './pick-absence';
+import { usePaidRewards } from './use-paid-rewards';
+
+const list = css({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '2',
+  maxHeight: '64',
+  overflowY: 'auto',
+});
+
+interface WelcomeBackProps {
+  readonly avatar: ShownAvatar;
+  readonly absence: Absence;
+}
+
+// what a time away came to, told once
+export function WelcomeBack(props: Readonly<WelcomeBackProps>) {
+  const device = useGameParts().device;
+  const queryClient = useQueryClient();
+  const titles = useContent().data?.titles ?? [];
+  const identity = props.avatar.identity;
+  const paid = props.absence.closes.filter((close) => close.state === 'paid');
+
+  const rewards = usePaidRewards({
+    accountID: identity.accountID,
+    avatarID: identity.avatarID,
+    entryIDs: paid.map((close) => close.entryID),
+  });
+
+  const totals = collectRewardTotals(rewards ?? []);
+
+  const acknowledge = useMutation({
+    networkMode: 'always',
+    mutationFn: async () => {
+      await device.acknowledgeCloses({
+        avatarID: identity.avatarID,
+        historyID: identity.historyID,
+        displayedIDs: props.absence.closes.map((close) => close.entryID),
+      });
+
+      await queryClient.invalidateQueries({ queryKey: [SAVE_KEY] });
+    },
+  });
+
+  return (
+    <Dialog
+      onOpenChange={(open) => {
+        if (!open) {
+          acknowledge.mutate();
+        }
+      }}
+      open={acknowledge.isIdle || acknowledge.isError}
+      title="Welcome back"
+    >
+      {formatAbsence(props.absence).map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
+      {paid.length > 0 && rewards === undefined && <Text>Reading rewards…</Text>}
+      <ul className={list}>
+        {buildRewardItems(totals, titles).map((item) => (
+          <li key={item.id}>
+            <Text>{item.name}</Text>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
