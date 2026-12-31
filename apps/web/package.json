@@ -7,7 +7,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./forwarding": "./src/forwarding/index.ts"
+    "./forwarding": "./src/forwarding/index.ts",
+    "./play-page": "./src/play/make-play-page.ts"
   },
   "scripts": {
     "build": "vite build --config play.vite.config.ts && vite build",

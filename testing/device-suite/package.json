@@ -21,6 +21,7 @@
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
+    "@vers/web": "workspace:*",
     "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",
     "tiny-invariant": "catalog:",

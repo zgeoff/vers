@@ -9,10 +9,6 @@ import type { Control } from './types';
 
 const POLL_MS = 8000;
 const GIVE_UP_MS = 3000;
-const PAGE = '<!doctype html><title>suite</title><script type="module" src="/page.js"></script>';
-
-const SCRIPT_POLICY =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self'";
 
 interface GameCallSeen {
   readonly name: string;
@@ -22,8 +18,12 @@ interface GameCallSeen {
 type Interfere = (name: string, send: () => Promise<Response>) => Promise<Response>;
 
 // The real services on one clock that follows the real one and jumps when a test asks. A device
-// reaches them over HTTP, and learns there what the test has set.
-export async function startSuiteWorld(scripts: string) {
+// reaches them over HTTP, and learns there what the test has set. The rest of the site is the suite's
+// own page, or the one that a test gives.
+export async function startSuiteWorld(
+  scripts: string,
+  serveSite: (request: Request) => Promise<Response> = (request) => serveSuite(scripts, request),
+) {
   const clock = createClock(Date.now());
   const running: Array<{ stop: () => void | Promise<void> }> = [];
 
@@ -77,9 +77,11 @@ export async function startSuiteWorld(scripts: string) {
   // the account of each token, which only the services can read from the token itself
   const owners = new Map<string, string>();
 
-  // the web service's route, where the header stands in for the player's cookie
+  // the web service's route, where a header or a plain cookie stands in for the player's session
   const answerToken = async (request: Request, url: URL) => {
-    const accountID = request.headers.get('x-account') ?? '';
+    const cookies = new Bun.CookieMap(request.headers.get('cookie') ?? '');
+
+    const accountID = request.headers.get('x-account') ?? cookies.get('account') ?? '';
     const use = tokenUses.find((known) => known === url.searchParams.get('use'));
 
     if (use === undefined) {
@@ -189,18 +191,7 @@ export async function startSuiteWorld(scripts: string) {
         return new Response();
       }
 
-      if (url.pathname === '/') {
-        return new Response(PAGE, {
-          headers: {
-            'content-type': 'text/html',
-            'content-security-policy': "default-src 'self'; script-src 'self'",
-          },
-        });
-      }
-
-      return new Response(Bun.file(join(scripts, url.pathname)), {
-        headers: { 'content-type': 'text/javascript', 'content-security-policy': SCRIPT_POLICY },
-      });
+      return serveSite(request);
     },
   });
 
@@ -278,6 +269,29 @@ export async function startSuiteWorld(scripts: string) {
       }
     },
   };
+}
+
+const PAGE = '<!doctype html><title>suite</title><script type="module" src="/page.js"></script>';
+
+const SCRIPT_POLICY =
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; connect-src 'self'";
+
+function serveSuite(scripts: string, request: Request): Promise<Response> {
+  const path = new URL(request.url).pathname;
+
+  const response =
+    path === '/'
+      ? new Response(PAGE, {
+          headers: {
+            'content-type': 'text/html',
+            'content-security-policy': "default-src 'self'; script-src 'self'",
+          },
+        })
+      : new Response(Bun.file(join(scripts, path)), {
+          headers: { 'content-type': 'text/javascript', 'content-security-policy': SCRIPT_POLICY },
+        });
+
+  return Promise.resolve(response);
 }
 
 function createRandomBytes(size: number) {
