@@ -66,7 +66,11 @@ export async function startWorkshop(options: WorkshopOptions = {}) {
 
       invariant(received === hash, 'The rules file differs from its hash');
 
-      return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+      const encoded = Buffer.from(source).toString('base64');
+
+      const exported: unknown = await import(`data:text/javascript;base64,${encoded}`);
+
+      return exported;
     },
   });
 

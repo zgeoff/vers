@@ -14,10 +14,10 @@ export function pickClosestPaths(paths: ReadonlyArray<string>, wanted: string): 
 function measureDistance(left: string, right: string) {
   let above = Array.from({ length: right.length + 1 }, (_, index) => index);
 
-  for (const [row, letter] of [...left].entries()) {
+  for (const [row, letter] of left.split('').entries()) {
     const current = [row + 1];
 
-    for (const [column, other] of [...right].entries()) {
+    for (const [column, other] of right.split('').entries()) {
       const change = letter === other ? 0 : 1;
 
       const costs = [

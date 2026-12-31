@@ -57,12 +57,9 @@ test('it refuses the second publish of one file and names the live version', () 
   const publish = ['--content-file', '-'];
   const first = ctx.runGroup('content', 'publish', publish, JSON.stringify(edited));
   const second = ctx.runGroup('content', 'publish', publish, JSON.stringify(edited));
+  const answer: unknown = JSON.parse(first.stdout);
 
-  expect({ code: first.code, answer: JSON.parse(first.stdout) }).toStrictEqual({
-    code: 0,
-    answer: { version: '2' },
-  });
-
+  expect({ code: first.code, answer }).toStrictEqual({ code: 0, answer: { version: '2' } });
   expect(second.code).toBe(1);
   expect(second.stderr).toContain('"code":"CONTENT_STALE"');
   expect(second.stderr).toContain('"live":"2"');
