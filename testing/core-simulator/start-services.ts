@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { featuresShape } from '@vers/feature/tables';
+import type { RunningGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import type { Boot, Listening, Settings } from '@vers/service-http';
@@ -80,6 +81,7 @@ export async function startServices(
   const remaining = new Map<Service, number>();
   const restart = new Map<Service, () => Promise<void>>();
   const engines = new Map<Service, Engine>();
+  const listening = new Map<Service, Listening>();
 
   const restarts: Array<Service> = [];
   let content = buildGoldContent();
@@ -239,6 +241,8 @@ export async function startServices(
       try {
         current = await (service === 'game' ? entry.main(boot, random, content) : entry.main(boot));
 
+        listening.set(service, current);
+
         if (service === 'game') {
           advanceRetry = timers.advanceRetry;
         }
@@ -307,6 +311,15 @@ export async function startServices(
       return kill('game', 0);
     },
 
+    // the running game's own content calls, which no player and no service reaches
+    readContentStore: () => {
+      const game = listening.get('game');
+
+      assert.ok(game && hasContent(game));
+
+      return game.content;
+    },
+
     // runs each database's own wipe again, and starts its service on what's left
     async wipeAvatars() {
       await wipe('game', gameShape);
@@ -340,4 +353,8 @@ export async function startServices(
     reports: commits.reports,
     advanceRetry: () => advanceRetry?.() ?? false,
   };
+}
+
+function hasContent(running: Listening): running is Listening & Pick<RunningGame, 'content'> {
+  return 'content' in running;
 }

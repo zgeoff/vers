@@ -1,12 +1,14 @@
 import { contract } from '@vers/workshop-contract';
 import type { CheckAnswer, Estimate } from '@vers/workshop-contract';
 import type { CLIConfig } from '@zgeoff/orpc-cli';
+import { pageCommand } from './page-command';
 
 const flags = { content: { fromFile: true } } as const;
 
 export const cliConfig = {
   name: 'workshop',
   contract,
+  extra: { page: pageCommand },
   overrides: {
     'fight.play': {
       flags,

@@ -19,5 +19,6 @@ slow-tests:
   e2e: always
   offline: always
   simulator: always
+  workshop-page: always
   images: always
   python: always

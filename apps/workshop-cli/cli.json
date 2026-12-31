@@ -2636,6 +2636,9 @@
       },
       "path": "fight.sweep",
       "usage": "workshop fight sweep (--content <json> | --content-file <path>) --build <json> --pool <string> --difficulty <integer> [--activity <string>] [--seed <string>] [--fights <integer>] --change <json>"
+    },
+    "page": {
+      "usage": "workshop page"
     }
   },
   "skipped": []

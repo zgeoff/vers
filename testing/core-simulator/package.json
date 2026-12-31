@@ -2,7 +2,9 @@
   "name": "@vers/core-simulator",
   "private": true,
   "type": "module",
-  "exports": {},
+  "exports": {
+    ".": "./index.ts"
+  },
   "scripts": {
     "guards": "bun guards/run-guards.ts",
     "replay": "bun replay.ts",

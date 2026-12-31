@@ -507,6 +507,7 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       killService: services.kill,
       replaceKeyRoot: services.replaceKeyRoot,
       releaseContent: services.releaseContent,
+      readContentStore: services.readContentStore,
       async wipeAvatars() {
         await close();
 

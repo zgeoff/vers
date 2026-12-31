@@ -147,6 +147,42 @@ jobs:
         env: { HOME: /tmp/offline-home }
         run: bun run --cwd apps/offline test:offline
 
+  # the page over a whole running game, in the browser that it is written for
+  workshop-page:
+    needs: [pick-tests, checks, checks-web]
+    if: ${{ fromJSON(needs.pick-tests.outputs.runs)['workshop-page'] }}
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      LEFTHOOK: 0
+      HOME: /root
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-workshop-page-${{ github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Refresh Playwright image package lists
+        run: apt-get update
+
+      - name: Install unzip for setup-bun
+        run: apt-get install -y --no-install-recommends unzip
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check the workshop page
+        run: bun run --cwd apps/workshop-web test:page
+
   e2e:
     needs: [pick-tests, checks, checks-web]
     if: ${{ fromJSON(needs.pick-tests.outputs.runs)['e2e'] }}
@@ -416,6 +452,7 @@ jobs:
         e2e,
         offline,
         simulator,
+        workshop-page,
         images,
         images-check,
         full-stack-e2e,
@@ -582,6 +619,7 @@ jobs:
         e2e,
         offline,
         simulator,
+        workshop-page,
         images,
         images-check,
         manifest,
@@ -693,6 +731,7 @@ jobs:
         e2e,
         offline,
         simulator,
+        workshop-page,
         images,
         images-check,
         migrate,
@@ -774,6 +813,7 @@ jobs:
         e2e,
         offline,
         simulator,
+        workshop-page,
         images,
         images-check,
         manifest,
@@ -874,6 +914,7 @@ jobs:
         e2e,
         offline,
         simulator,
+        workshop-page,
         images,
         images-check,
         full-stack-e2e,
@@ -1018,6 +1059,7 @@ jobs:
         e2e,
         offline,
         simulator,
+        workshop-page,
         images,
         images-check,
         migrate,

@@ -2,6 +2,9 @@
   "name": "@vers/workshop-cli",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/start-workshop.ts"
+  },
   "scripts": {
     "snapshot": "bun src/write-snapshot.ts && oxfmt cli.json",
     "test": "bun test --randomize"

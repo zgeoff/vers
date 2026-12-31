@@ -1,0 +1,136 @@
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { z } from 'zod';
+
+const WOLF = 'Encounter › Archetypes › Wolf';
+const EntrySchema = z.object({ role: z.string(), version: z.number() });
+const GoodsSchema = z.object({ gear: z.unknown().array() });
+const PlayerSchema = z.object({ entries: EntrySchema.array(), goods: GoodsSchema });
+
+function setupTest(page: Page) {
+  return {
+    life: page.getByLabel(`${WOLF} Base life`, { exact: true }),
+    figure: (name: string) =>
+      page.getByRole('region', { name: 'What the numbers do' }).getByRole('row', { name }),
+    panel: (name: string) => page.getByRole('region', { name }),
+    move: (call: 'finish-fight' | 'start-fight') =>
+      page.request.get(`http://127.0.0.1:43172/${call}`),
+    readPlayer: async () => {
+      const answer = await page.request.get('http://127.0.0.1:43172/state');
+      const state: unknown = await answer.json();
+
+      return PlayerSchema.parse(state);
+    },
+    runCommand: (...args: Array<string>): unknown =>
+      JSON.parse(
+        execFileSync('bun', [resolve('../workshop-cli/src/main.ts'), ...args], {
+          encoding: 'utf8',
+        }),
+      ),
+  };
+}
+
+test('it shows fewer wins for a tougher wolf, and saves a draft that the commands read', async ({
+  page,
+}) => {
+  const ctx = setupTest(page);
+
+  await page.goto('/');
+
+  await expect(ctx.figure('Fights won')).toContainText('No clear change');
+
+  const shown = await ctx.life.inputValue();
+
+  const life = Number(shown);
+
+  await ctx.life.fill(String(life * 10));
+
+  await expect(ctx.figure('Fights won')).toContainText('▼ Lower');
+
+  await page.getByRole('button', { name: 'Save as…' }).click();
+  await page.getByLabel('Draft name').fill('Harder wolves');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.locator('header')).toContainText('Saved');
+
+  expect(ctx.runCommand('draft', 'read', '--name', 'harder-wolves')).toMatchObject({
+    encounter: { archetypes: [{ id: 'wolf', baseLife: life * 10 }] },
+  });
+
+  await page.reload();
+  await page.getByLabel('Open a draft').selectOption('harder-wolves');
+
+  await expect(ctx.life).toHaveValue(String(life * 10));
+
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete harder-wolves' }).click();
+
+  await expect(ctx.life).toHaveValue(String(life));
+
+  expect(ctx.runCommand('draft', 'list')).toStrictEqual([]);
+});
+
+test('it tries a number over a range, and plays one fight to its end', async ({ page }) => {
+  const ctx = setupTest(page);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: `Try a range of ${WOLF} Base life` }).click();
+  await page.getByLabel('Values in the range').fill('4');
+
+  const range = page.getByRole('table', { name: 'Figures at each value' });
+
+  await expect(range.locator('tbody tr')).toHaveCount(4);
+
+  await range.getByRole('button', { name: /^Use /u }).last().click();
+
+  await expect(page.locator('header')).toContainText('Unsaved changes');
+
+  await page.getByRole('button', { name: 'Watch a fight' }).click();
+
+  const fight = ctx.panel('Watch one fight');
+
+  await expect(fight.getByLabel('What just happened')).toContainText('hits');
+
+  await fight.getByLabel('Speed').selectOption('4');
+
+  await expect(fight).toContainText(/The avatar (?:wins|dies) at/u);
+});
+
+test('it publishes to a running game, where an open fight keeps its content and earned items stay', async ({
+  page,
+}) => {
+  const ctx = setupTest(page);
+
+  await ctx.move('start-fight');
+  await ctx.move('finish-fight');
+  await ctx.move('start-fight');
+
+  const before = await ctx.readPlayer();
+
+  await page.goto('/');
+  await ctx.life.fill('16');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('button', { name: 'Publish these numbers' }).click();
+
+  await expect(ctx.panel('Publish')).toContainText('Version 2 is live');
+
+  await ctx.move('finish-fight');
+  await ctx.move('start-fight');
+  await ctx.move('finish-fight');
+
+  const after = await ctx.readPlayer();
+
+  expect(after.entries).toStrictEqual([
+    { role: 'opens', version: 1 },
+    { role: 'closes', version: 1 },
+    { role: 'opens', version: 1 },
+    { role: 'closes', version: 1 },
+    { role: 'opens', version: 2 },
+    { role: 'closes', version: 2 },
+  ]);
+
+  expect(before.goods.gear).not.toHaveLength(0);
+  expect(after.goods.gear).toStrictEqual(expect.arrayContaining(before.goods.gear));
+});
