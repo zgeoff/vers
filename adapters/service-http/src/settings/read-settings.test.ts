@@ -60,6 +60,24 @@ test("it reads the settings of a service whose signing key is one of the service
   });
 });
 
+test("it refuses the service's own signing key with a line before it", () => {
+  const pair = generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { format: 'pem', type: 'spki' },
+    privateKeyEncoding: { format: 'pem', type: 'pkcs8' },
+  });
+
+  const services = { game: [], features: [pair.publicKey], web: [], release: [], operator: [] };
+
+  const settings = readSettings('features', {
+    GAME_URL: 'http://localhost:8080',
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify({ players: [], yeses: [], services }),
+    SIGNING_KEY: `\n${pair.privateKey}`,
+  });
+
+  expect(settings).toMatchObject({ kind: 'refused', field: 'SIGNING_KEY' });
+});
+
 test.each([
   {
     title: "another service's",

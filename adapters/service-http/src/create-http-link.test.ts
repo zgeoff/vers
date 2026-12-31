@@ -109,8 +109,11 @@ test('it reports a result that no reply can hold', async () => {
     },
   }));
 
-  expect({ status, reported: ctx.reported }).toStrictEqual({
+  const error = new Error('A call failed after its handler answered');
+
+  expect({ status, reported: ctx.reported, logged: ctx.log.mock.calls }).toStrictEqual({
     status: 500,
-    reported: [new Error('A call failed after its handler answered')],
+    reported: [error],
+    logged: [['keys', '/services/read', error]],
   });
 });

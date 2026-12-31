@@ -70,6 +70,8 @@ export async function runService(
 
     await Promise.race([signal.promise, running.replaced]);
 
+    stopping.abort();
+
     await stop(0);
   } catch (error) {
     console.error(service, step, error);
