@@ -53,6 +53,7 @@ export function createHTTPLink(boot: Boot) {
             return calls.handlePlayerCall(request, {
               accountID: caller.accountID,
               sessionID: caller.sessionID,
+              use: caller.use,
             });
           }
 

@@ -25,19 +25,14 @@ export async function startRecoveryGame(
   const file = join(root, 'game.db');
   const clock = { now: () => 100_000 };
 
-  const signer = await startTestSigner({
-    clock,
-    port: 0,
-    gameKeys: [],
-    callsToGame: { readAccountID: () => Promise.resolve({ kind: 'found', accountID: 'ada' }) },
-  });
+  const signer = await startTestSigner({ clock, port: 0, gameKeys: [] });
 
   onFinish(signer.stop);
 
   const keys = await generateKeyPair('Ed25519', { extractable: true });
 
   const features = [await exportSPKI(keys.publicKey)];
-  const services = { accounts: [], game: [], features, operator: [], publisher: [], release: [] };
+  const services = { game: [], features, operator: [], web: [], release: [] };
 
   const settings = {
     service: 'game' as const,
@@ -77,7 +72,8 @@ export async function startRecoveryGame(
     );
   };
 
-  const opened = openFile(openBunEngine(file), gameShape);
+  const engine = openBunEngine(file);
+  const opened = openFile(engine, gameShape);
 
   assert.ok(opened.kind === 'opened');
 
@@ -103,8 +99,16 @@ export async function startRecoveryGame(
         makeCrafted: unbuilt,
         createGrantID: unbuilt,
         isSigned: unbuilt,
+        findAccountID: unbuilt,
       },
       { limits, clock, retired: [], statNames },
+    );
+
+    engine.all(
+      `INSERT INTO play_avatars
+      (id, account_id, name, way, request_id, map_seed, created_at_ms, xp, level, link_count)
+      VALUES ('a','ada','A','trade','one',1,0,0,1,0)`,
+      [],
     );
 
     opened.file.run((tx) => {

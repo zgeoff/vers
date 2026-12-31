@@ -404,5 +404,5 @@ test('it records issuance only after SQLite commits', async () => {
 test('it runs the named ledger cases, restore and large burn on Bun SQLite', async () => {
   const count = await runStoredCases(() => openLedgerEngine());
 
-  expect(count).toBe(119);
+  expect(count).toBe(121);
 });

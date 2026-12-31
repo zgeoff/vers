@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { generateKeyPairSync } from 'node:crypto';
 import { readSettings } from './read-settings';
 
 test('it names the first invalid field before opening a file or binding a port', () => {
@@ -19,11 +20,30 @@ test('it accepts positive concurrency and refuses zero', () => {
     PUBLIC_KEYS: JSON.stringify({
       players: [],
       yeses: [],
-      services: { accounts: [], game: [], features: [], publisher: [], release: [], operator: [] },
+      services: { game: [], features: [], web: [], release: [], operator: [] },
     }),
   });
 
   expect(settings).toMatchObject({ kind: 'refused', field: 'FIGHTS_AT_ONCE' });
+});
+
+test('it refuses a private key in a list of public ones, and never prints it', () => {
+  const pair = generateKeyPairSync('ed25519');
+
+  const settings = readSettings('replay', {
+    PORT: '8888',
+    PUBLIC_KEYS: JSON.stringify({
+      players: [pair.privateKey.export({ format: 'pem', type: 'pkcs8' })],
+      yeses: [],
+      services: { game: [], features: [], web: [], release: [], operator: [] },
+    }),
+  });
+
+  expect(settings).toStrictEqual({
+    kind: 'refused',
+    field: 'PUBLIC_KEYS',
+    message: 'expected Ed25519 public keys alone',
+  });
 });
 
 test.each([

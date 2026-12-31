@@ -38,7 +38,7 @@ export async function runJourney(journey: Journey) {
   const mode = journey.mode;
   const [activityID, nodeID] = activity;
 
-  const token = await services.signer.createToken(player);
+  const token = await services.signer.createToken(player, 'play');
 
   const call = (name: string, input: unknown, status?: number) =>
     sendPlayerCall({ url: services.current('game').url, token }, name, input, status);

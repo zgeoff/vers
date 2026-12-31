@@ -1,8 +1,11 @@
 import { SignJWT } from 'jose';
+import { ACCOUNT_TOKEN_AUDIENCE, ACCOUNT_TOKEN_SECONDS, PLAY_TOKEN_SECONDS } from './constants';
+import type { TokenUse } from './types';
 
-interface Session {
+interface TokenRequest {
   accountID: string;
   sessionID: string;
+  use: TokenUse;
   nowMs: number;
 }
 
@@ -11,15 +14,18 @@ interface SigningKey {
   privateKey: CryptoKey;
 }
 
-export function signPlayerToken(session: Session, key: SigningKey) {
-  const now = Math.floor(session.nowMs / 1000);
+export function signPlayerToken(request: TokenRequest, key: SigningKey) {
+  const now = Math.floor(request.nowMs / 1000);
+  const isPlay = request.use === 'play';
+  const audience = isPlay ? ['features', 'game'] : ACCOUNT_TOKEN_AUDIENCE;
+  const seconds = isPlay ? PLAY_TOKEN_SECONDS : ACCOUNT_TOKEN_SECONDS;
 
-  return new SignJWT({ sid: session.sessionID })
+  return new SignJWT({ sid: request.sessionID, ...(isPlay ? {} : { call: request.use }) })
     .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT', kid: key.id })
-    .setSubject(session.accountID)
+    .setSubject(request.accountID)
     .setIssuer('accounts')
-    .setAudience(['features', 'game'])
+    .setAudience(audience)
     .setIssuedAt(now)
-    .setExpirationTime(now + 300)
+    .setExpirationTime(now + seconds)
     .sign(key.privateKey);
 }

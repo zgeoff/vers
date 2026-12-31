@@ -9,6 +9,7 @@
     "test": "bun test --randomize"
   },
   "dependencies": {
+    "@vers/canonical-json": "workspace:*",
     "@zgeoff/std": "catalog:",
     "zod": "catalog:"
   },

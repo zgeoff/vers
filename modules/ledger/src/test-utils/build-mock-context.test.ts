@@ -15,6 +15,7 @@ test('it builds a default context', () => {
       { name: 'gold', title: 'Gold', most: 100, trades: true },
       { name: 'mark', title: 'Mark', most: 1, trades: false },
     ],
+    accounts: [],
     signatures: [],
     inUse: [],
     grants: ['new', 'next'],

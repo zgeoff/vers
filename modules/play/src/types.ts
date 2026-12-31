@@ -268,24 +268,34 @@ export interface GameParts {
   readonly clock: Clock & { readonly schedule?: (fire: () => void, delayMs: number) => () => void };
 }
 
-// a call that takes the account names the sign-in number read before its session was checked, so a
-// device that was replaced meanwhile is refused
+// opened before accounts is asked about the session, so the call's own transaction can refuse a device
+// that was replaced meanwhile, and an answer that is too old
+export interface SessionCheck {
+  readonly signInNumber: number;
+  readonly askedAtMs: number;
+}
+
 export interface HostedPlayerCalls extends PlayerCalls {
-  readonly readSignInNumber: (player: Player) => number;
+  readonly openSessionCheck: (player: Player) => SessionCheck;
   readonly createSignInNumber: (
     player: Player,
-    observed?: number,
+    check?: SessionCheck,
   ) => ReturnType<PlayerCalls['createSignInNumber']>;
   readonly takeDevice: (
     player: Player,
     input: TakeDeviceInput,
-    observed?: number,
+    check?: SessionCheck,
   ) => ReturnType<PlayerCalls['takeDevice']>;
   readonly leaveDevice: (
     player: Player,
     input: LeaveDeviceInput,
-    observed?: number,
+    check?: SessionCheck,
   ) => ReturnType<PlayerCalls['leaveDevice']>;
+  readonly deleteAvatar: (
+    player: Player,
+    input: Parameters<PlayerCalls['deleteAvatar']>[1],
+    check?: SessionCheck,
+  ) => ReturnType<PlayerCalls['deleteAvatar']>;
 }
 
 export interface GameCalls {

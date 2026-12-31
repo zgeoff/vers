@@ -14,14 +14,13 @@ test('it signs a token that a service reads as its player', async () => {
 
   const session = signer.startSession('ada');
 
-  const token = await signer.createToken(session);
+  const token = await signer.createToken(session, 'play');
 
   const services = {
-    accounts: [],
     game: [],
     operator: [],
     features: [],
-    publisher: [],
+    web: [],
     release: [],
   };
 
@@ -55,7 +54,30 @@ test('it signs a token that a service reads as its player', async () => {
     headers: { authorization: `Bearer ${token}` },
   });
 
-  await expect(result.json()).resolves.toStrictEqual(session);
+  await expect(result.json()).resolves.toStrictEqual({ ...session, use: 'play' });
+});
+
+test('it signs a yes for a live session alone', async () => {
+  const signer = await startTestSigner({ clock: { now: () => 100_000 }, port: 0, gameKeys: [] });
+
+  onTestFinished(signer.stop);
+
+  const session = signer.startSession('ada');
+  const input = { feature: 'trial', by: 'a', key: 'one', moves: [] };
+
+  const live = await signer.signYes(session, input);
+
+  signer.endSession(session.sessionID);
+
+  const ended = await signer.signYes(session, input);
+
+  expect([live, ended]).toStrictEqual([
+    {
+      kind: 'signed',
+      consent: { by: 'a', untilMs: 400_000, signature: expect.toBeString() },
+    },
+    { kind: 'signed-out' },
+  ]);
 });
 
 test('it tells the game that a session is live only for its own account, until it ends', async () => {

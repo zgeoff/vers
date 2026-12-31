@@ -30,6 +30,7 @@ async function setupTest() {
   const ledger = storage.createLedger(
     file,
     {
+      findAccountID: unbuilt,
       isSigned: unbuilt,
       readCraftKey: unbuilt,
       makeCrafted: unbuilt,

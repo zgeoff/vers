@@ -2,6 +2,7 @@ import type { KeyAnswer } from '@vers/caller';
 import type { Item } from '@vers/item';
 import type {
   Account,
+  AccountID,
   AvatarID,
   Batch,
   Consent,
@@ -64,6 +65,7 @@ export interface LedgerPorts {
   readonly readCounted: (name: Name) => CountedContent | null;
   readonly makeCrafted: MakeCrafted;
   readonly isSigned: (consent: Consent, text: string) => Promise<boolean>;
+  readonly findAccountID: (avatarID: AvatarID) => AccountID | null;
 }
 
 export type FeatureLimits = Readonly<Record<string, ReadonlyArray<Count>>>;

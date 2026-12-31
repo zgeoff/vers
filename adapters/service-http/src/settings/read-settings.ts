@@ -1,24 +1,24 @@
 import { z } from 'zod';
-import type { Settings } from './types';
+import type { Settings } from '../types';
+import { isPublicKey } from './is-public-key';
 
-const keyList = z.array(z.string().min(1));
+const keyList = z.array(z.string().refine(isPublicKey, 'expected Ed25519 public keys alone'));
 
 const publicKeys = z.object({
   players: keyList,
   yeses: keyList,
   services: z.object({
-    accounts: keyList,
     features: keyList,
     game: keyList,
     operator: keyList,
-    publisher: keyList,
+    web: keyList,
     release: keyList,
   }),
 });
 
 const required = {
   game: ['REPLAY_URL', 'KEYS_URL', 'ACCOUNTS_URL'],
-  accounts: ['GAME_URL'],
+  accounts: [],
   features: ['GAME_URL'],
   keys: [],
   replay: [],
@@ -81,7 +81,7 @@ export function readSettings(
     return { kind: 'refused', field: 'LOOT_ROOT', message: 'expected 32 bytes' } as const;
   }
 
-  const signs = service !== 'keys' && service !== 'replay';
+  const signs = service === 'features' || service === 'game';
   const signingKey = signs ? environment['SIGNING_KEY'] : undefined;
 
   if (signs && (signingKey === undefined || signingKey.length === 0)) {

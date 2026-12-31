@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { unbuilt } from '@vers/caller';
+import { pickTokenUse, unbuilt } from '@vers/caller';
 import { APP_NUMBER } from '@vers/game-contract/constants';
 import type { GameCalls, Sessions } from '@vers/play';
 import { createPlayerRoutes } from '@vers/service-http';
@@ -24,28 +24,28 @@ function setupTest() {
     createAvatar: unbuilt,
     listAvatars: unbuilt,
     renameAvatar: () => Promise.reject(new Error(failures.shift())),
-    deleteAvatar: (player) => {
-      events.push(['deleteAvatar', player]);
+    deleteAvatar: (_player, _input, check) => {
+      events.push(['deleteAvatar', check]);
 
       return Promise.resolve({ kind: 'deleted' });
     },
-    readSignInNumber: () => {
-      events.push('readSignInNumber');
+    openSessionCheck: () => {
+      events.push('openSessionCheck');
 
-      return 7;
+      return { signInNumber: 7, askedAtMs: 100 };
     },
-    createSignInNumber: (_player, observed) => {
-      events.push(['createSignInNumber', observed]);
+    createSignInNumber: (_player, check) => {
+      events.push(['createSignInNumber', check]);
 
       return Promise.resolve({ signInNumber: 8 });
     },
-    takeDevice: (_player, _input, observed) => {
-      events.push(['takeDevice', observed]);
+    takeDevice: (_player, _input, check) => {
+      events.push(['takeDevice', check]);
 
       return Promise.resolve({ kind: 'later-sign-in-won' });
     },
-    leaveDevice: (_player, _input, observed) => {
-      events.push(['leaveDevice', observed]);
+    leaveDevice: (_player, _input, check) => {
+      events.push(['leaveDevice', check]);
 
       return Promise.resolve({ kind: 'left', kept: [] });
     },
@@ -59,14 +59,19 @@ function setupTest() {
 
   const routes = createPlayerRoutes(router);
 
-  const send = (name: string, input?: unknown, app = String(APP_NUMBER)) => {
+  const send = (
+    name: string,
+    input?: unknown,
+    app = String(APP_NUMBER),
+    use = pickTokenUse(name),
+  ) => {
     const request = new Request(`http://game/players/${name}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-vers-app': app },
       body: JSON.stringify({ json: input }),
     });
 
-    return routes.handlePlayerCall(request, { accountID: 'ada', sessionID: 'first' });
+    return routes.handlePlayerCall(request, { accountID: 'ada', sessionID: 'first', use });
   };
 
   return { events, failures, send, sessions };
@@ -101,7 +106,12 @@ test.each([
     input: { deviceID: 'one', signInNumber: 1, keep: [] },
     answer: { kind: 'left', kept: [] },
   },
-])('it passes $name the sign-in number it read before it asked accounts', async (row) => {
+  {
+    name: 'deleteAvatar',
+    input: { avatarID: 'a', name: 'Sage' },
+    answer: { kind: 'deleted' },
+  },
+])('it passes $name the check it opened before it asked accounts', async (row) => {
   const ctx = setupTest();
 
   ctx.sessions.push({ kind: 'live' });
@@ -111,31 +121,40 @@ test.each([
   await expect(reply.json()).resolves.toStrictEqual({ json: row.answer });
 
   expect(ctx.events).toStrictEqual([
-    'readSignInNumber',
+    'openSessionCheck',
     ['readSession', { accountID: 'ada', sessionID: 'first' }],
-    [row.name, 7],
+    [row.name, { signInNumber: 7, askedAtMs: 100 }],
   ]);
 });
 
-test('it deletes an avatar for the caller of a live session', async () => {
+test.each([
+  { name: 'deleteAvatar', use: 'play', input: { avatarID: 'a', name: 'Sage' } },
+  { name: 'createSignInNumber', use: 'play', input: undefined },
+  {
+    name: 'takeDevice',
+    use: 'play',
+    input: { deviceID: 'one', signInNumber: 1, histories: [] },
+  },
+  { name: 'leaveDevice', use: 'play', input: { deviceID: 'one', signInNumber: 1, keep: [] } },
+  { name: 'leaveDevice', use: 'takeDevice', input: undefined },
+  { name: 'renameAvatar', use: 'deleteAvatar', input: { avatarID: 'a', name: 'Sage' } },
+  { name: 'listAvatars', use: 'createSignInNumber', input: undefined },
+] as const)('it refuses $name with a $use token before it asks accounts', async (row) => {
   const ctx = setupTest();
 
   ctx.sessions.push({ kind: 'live' });
 
-  const reply = await ctx.send('deleteAvatar', { avatarID: 'a', name: 'Sage' });
+  const reply = await ctx.send(row.name, row.input, String(APP_NUMBER), row.use);
 
-  await expect(reply.json()).resolves.toStrictEqual({ json: { kind: 'deleted' } });
-
-  expect(ctx.events).toStrictEqual([
-    ['readSession', { accountID: 'ada', sessionID: 'first' }],
-    ['deleteAvatar', { accountID: 'ada', sessionID: 'first' }],
-  ]);
+  expect(reply.status).toBe(403);
+  expect(ctx.events).toStrictEqual([]);
 });
 
 test.each([
   { thrown: 'BAD_REQUEST', status: 400 },
   { thrown: 'UNAUTHORIZED', status: 401 },
   { thrown: 'NOT_FOUND', status: 404 },
+  { thrown: 'SERVICE_UNAVAILABLE', status: 503 },
   { thrown: 'disk full', status: 500 },
 ])('it answers $status when the game throws $thrown', async (row) => {
   const ctx = setupTest();

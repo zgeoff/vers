@@ -42,6 +42,7 @@ export interface Context {
         readonly limits: ReadonlyArray<Count>;
       };
   readonly content: ReadonlyArray<CountedContent>;
+  readonly accounts: ReadonlyArray<{ avatarID: string; accountID: string }>;
   readonly signatures: ReadonlyArray<{ signature: string; text: string }>;
   readonly inUse: ReadonlyArray<{ itemID: string; untilMs: number }>;
   readonly grants: ReadonlyArray<string>;

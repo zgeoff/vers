@@ -61,11 +61,10 @@ test('it sends the call once, signed for the accounts service, under the current
   await ctx.client.readSession({ accountID: 'ada', sessionID: 'first' });
 
   const services = {
-    accounts: [],
     features: [],
     game: [ctx.publicKey],
     operator: [],
-    publisher: [],
+    web: [],
     release: [],
   };
 

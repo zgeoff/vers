@@ -1,11 +1,13 @@
 import { ORPCError, implement } from '@orpc/server';
+import { pickTokenUse } from '@vers/caller';
+import type { Caller } from '@vers/caller';
 import { contract } from '@vers/game-contract';
 import type { GameCalls, Sessions } from '@vers/play';
 import { pickAppRefusal } from './pick-app-refusal';
 
 interface PlayerContext {
   readonly app: string | null;
-  readonly player: { readonly accountID: string; readonly sessionID: string };
+  readonly player: Omit<Extract<Caller, { kind: 'player' }>, 'kind'>;
 }
 
 export function createPlayersRouter(
@@ -23,6 +25,13 @@ export function createPlayersRouter(
 
       return options.next();
     })
+    .use((options) => {
+      if (options.context.player.use !== pickTokenUse(options.path.join('.'))) {
+        throw new ORPCError('FORBIDDEN');
+      }
+
+      return options.next();
+    })
     .use(async (options) => {
       try {
         return await options.next();
@@ -31,8 +40,13 @@ export function createPlayersRouter(
       }
     });
 
-  const requireLiveSession = async (player: PlayerContext['player']) => {
-    const session = await readSession(player);
+  const checkSession = async (player: PlayerContext['player']) => {
+    const check = game.openSessionCheck(player);
+
+    const session = await readSession({
+      accountID: player.accountID,
+      sessionID: player.sessionID,
+    });
 
     if (session.kind === 'ended') {
       throw new ORPCError('UNAUTHORIZED');
@@ -41,6 +55,8 @@ export function createPlayersRouter(
     if (session.kind === 'unknown') {
       throw new ORPCError('SERVICE_UNAVAILABLE');
     }
+
+    return check;
   };
 
   return {
@@ -76,33 +92,30 @@ export function createPlayersRouter(
     deleteAvatar: os.deleteAvatar.handler(async (options) => {
       const player = options.context.player;
 
-      await requireLiveSession(player);
+      const check = await checkSession(player);
 
-      return game.deleteAvatar(player, options.input);
+      return game.deleteAvatar(player, options.input, check);
     }),
     createSignInNumber: os.createSignInNumber.handler(async (options) => {
       const player = options.context.player;
-      const observed = game.readSignInNumber(player);
 
-      await requireLiveSession(player);
+      const check = await checkSession(player);
 
-      return game.createSignInNumber(player, observed);
+      return game.createSignInNumber(player, check);
     }),
     takeDevice: os.takeDevice.handler(async (options) => {
       const player = options.context.player;
-      const observed = game.readSignInNumber(player);
 
-      await requireLiveSession(player);
+      const check = await checkSession(player);
 
-      return game.takeDevice(player, options.input, observed);
+      return game.takeDevice(player, options.input, check);
     }),
     leaveDevice: os.leaveDevice.handler(async (options) => {
       const player = options.context.player;
-      const observed = game.readSignInNumber(player);
 
-      await requireLiveSession(player);
+      const check = await checkSession(player);
 
-      return game.leaveDevice(player, options.input, observed);
+      return game.leaveDevice(player, options.input, check);
     }),
   };
 }
@@ -118,6 +131,10 @@ function toCallError(error: unknown) {
 
   if (error instanceof Error && error.message === 'BAD_REQUEST') {
     return new ORPCError('BAD_REQUEST', { cause: error });
+  }
+
+  if (error instanceof Error && error.message === 'SERVICE_UNAVAILABLE') {
+    return new ORPCError('SERVICE_UNAVAILABLE', { cause: error });
   }
 
   return error;

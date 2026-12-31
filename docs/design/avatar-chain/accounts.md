@@ -76,7 +76,7 @@ interface PlayerTokenClaims {
   readonly exp: number; // 300 seconds after iat for play, and 60 for an account token
 }
 
-// the ID goes in a JWT's header, and picks the public key to check it with
+// the ID goes in a JWT's header, and says which key signed it. The check tries each public key
 interface SigningKey {
   readonly id: string;
   readonly privateKey: CryptoKey;

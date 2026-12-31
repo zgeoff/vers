@@ -29,11 +29,10 @@ export async function startServices(clock: Clock) {
       players: [],
       yeses: [],
       services: {
-        accounts: [],
         game: [publicKey],
         features: [],
         operator: [],
-        publisher: [],
+        web: [],
         release: [],
       },
     },

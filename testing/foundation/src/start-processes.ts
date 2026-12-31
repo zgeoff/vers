@@ -2,10 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createGameClient } from '@vers/game-http';
-import { createClientOptions, readSettings } from '@vers/service-http';
-import type { Boot, Settings } from '@vers/service-http';
-import { statNames } from '@vers/stats/names';
+import { readSettings } from '@vers/service-http';
+import type { Settings } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 
@@ -33,41 +31,27 @@ export async function startProcesses(
   let generation = setup.generation ?? 0;
 
   const game = await createKeys();
-  const accounts = await createKeys();
   const features = await createKeys();
 
   const directory = mkdtempSync(join(tmpdir(), 'vers-foundation-'));
   const time = join(directory, 'example-time');
   const clock = { now: () => (existsSync(time) ? Number(readFileSync(time, 'utf8')) : Date.now()) };
-  let accountsBoot: Boot | undefined;
 
-  const signer = await startTestSigner({
-    clock,
-    callsToGame: {
-      readAccountID: (avatarID) => {
-        assert.ok(accountsBoot);
-
-        const options = createClientOptions(accountsBoot, 'game');
-
-        return createGameClient(options, statNames).readAccountID(avatarID);
-      },
+  const signer = await startTestSigner({ clock, port: 0, gameKeys: [game.publicKey] }).catch(
+    (error: unknown) => {
+      rmSync(directory, { recursive: true, force: true });
+      throw error;
     },
-    port: 0,
-    gameKeys: [game.publicKey],
-  }).catch((error: unknown) => {
-    rmSync(directory, { recursive: true, force: true });
-    throw error;
-  });
+  );
 
   const publicKeys = JSON.stringify({
     ...signer.publicKeys,
     services: {
       game: [game.publicKey],
-      accounts: [accounts.publicKey],
       features: [features.publicKey],
       operator: [],
       release: [],
-      publisher: [],
+      web: [],
     },
   });
 
@@ -257,20 +241,6 @@ export async function startProcesses(
     assert.ok(parsed.kind === 'settings');
 
     const gameBoot = { hostname, clock, settings: parsed.settings };
-
-    const accountSettings = readSettings('accounts', {
-      PORT: '3000',
-      GIT_SHA: release,
-      PUBLIC_KEYS: publicKeys,
-      FILE: ':memory:',
-      SIGNING_KEY: accounts.privateKey,
-      GAME_URL: readURL('game'),
-    });
-
-    assert.ok(accountSettings.kind === 'settings');
-
-    accountsBoot = { hostname, clock, settings: accountSettings.settings };
-
     const featuresSettings = readSettings('features', environments.get('features') ?? {});
 
     assert.ok(featuresSettings.kind === 'settings');

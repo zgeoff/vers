@@ -1,6 +1,7 @@
 export type * from './types';
 export { signServiceToken } from './sign-service-token';
 export { signPlayerToken } from './sign-player-token';
+export { pickTokenUse } from './pick-token-use';
 export { verifyCaller } from './verify-caller';
 export { openLink } from './open-link';
 export { NoReplyError } from './no-reply-error';

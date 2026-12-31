@@ -1005,6 +1005,7 @@
     "libs/ledger-contract": {
       "name": "@vers/ledger-contract",
       "dependencies": {
+        "@vers/canonical-json": "workspace:*",
         "@zgeoff/std": "catalog:",
         "zod": "catalog:",
       },
@@ -1902,6 +1903,7 @@
       "dependencies": {
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/sdk-metrics": "catalog:",
+        "@vers/caller": "workspace:*",
         "@vers/chain": "workspace:*",
         "@vers/device": "workspace:*",
         "@vers/device-http": "workspace:*",
@@ -1909,7 +1911,6 @@
         "@vers/feature-contract": "workspace:*",
         "@vers/features": "workspace:*",
         "@vers/game": "workspace:*",
-        "@vers/game-http": "workspace:*",
         "@vers/keys": "workspace:*",
         "@vers/ledger-checks": "workspace:*",
         "@vers/play": "workspace:*",

@@ -1,8 +1,14 @@
 import { decodeJwt, importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
+import {
+  ACCOUNT_TOKEN_AUDIENCE,
+  ACCOUNT_TOKEN_SECONDS,
+  PLAY_TOKEN_SECONDS,
+  accountCalls,
+} from './constants';
 import type { Caller, Health, PublicKeys } from './types';
 
-const issuer = z.enum(['accounts', 'features', 'game', 'operator', 'publisher', 'release']);
+const issuer = z.enum(['accounts', 'features', 'game', 'operator', 'release', 'web']);
 
 interface Verification {
   publicKeys: PublicKeys;
@@ -21,7 +27,8 @@ export async function verifyCaller(request: Request, options: Verification): Pro
     const claims = decodeJwt(token);
     const from = issuer.parse(claims.iss);
 
-    if (from === 'accounts' && Array.isArray(claims.aud)) {
+    // accounts calls no other service, so every token that it signs is a player's
+    if (from === 'accounts') {
       return await verifyPlayer(token, options);
     }
 
@@ -59,19 +66,34 @@ export async function verifyCaller(request: Request, options: Verification): Pro
   return { kind: 'refused' };
 }
 
-const player = z.object({
+const session = {
   sub: z.string().min(1),
   sid: z.string().min(1),
   iat: z.int(),
   exp: z.int(),
-  aud: z.array(z.enum(['game', 'features'])).length(2),
   kind: z.never().optional(),
+};
+
+const playClaims = z.object({
+  ...session,
+  aud: z.tuple([z.literal('features'), z.literal('game')]),
+  call: z.never().optional(),
 });
+
+const accountClaims = z.object({
+  ...session,
+  aud: z.literal(ACCOUNT_TOKEN_AUDIENCE),
+  call: z.enum(accountCalls),
+});
+
+const playerClaims = z.union([playClaims, accountClaims]);
 
 async function verifyPlayer(token: string, options: Verification): Promise<Caller> {
   if (options.to !== 'features' && options.to !== 'game') {
     return { kind: 'refused' };
   }
+
+  const audience = options.to === 'game' ? ['game', ACCOUNT_TOKEN_AUDIENCE] : 'features';
 
   for (const key of options.publicKeys.players) {
     try {
@@ -79,19 +101,21 @@ async function verifyPlayer(token: string, options: Verification): Promise<Calle
 
       const verified = await jwtVerify(token, publicKey, {
         issuer: 'accounts',
-        audience: options.to,
+        audience,
         algorithms: ['EdDSA'],
         currentDate: new Date(options.nowMs),
       });
 
-      const claims = player.parse(verified.payload);
+      const claims = playerClaims.parse(verified.payload);
+      const seconds = claims.call === undefined ? PLAY_TOKEN_SECONDS : ACCOUNT_TOKEN_SECONDS;
 
-      if (
-        claims.aud[0] !== claims.aud[1] &&
-        claims.exp === claims.iat + 300 &&
-        claims.iat <= options.nowMs / 1000
-      ) {
-        return { kind: 'player', accountID: claims.sub, sessionID: claims.sid };
+      if (claims.exp === claims.iat + seconds && claims.iat <= options.nowMs / 1000) {
+        return {
+          kind: 'player',
+          accountID: claims.sub,
+          sessionID: claims.sid,
+          use: claims.call ?? 'play',
+        };
       }
     } catch {
       continue;

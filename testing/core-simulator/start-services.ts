@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict';
 import { featuresShape } from '@vers/feature/tables';
-import { createGameClient } from '@vers/game-http';
 import { gameShape } from '@vers/play/tables';
 import { buildGoldContent } from '@vers/rules/fixtures';
-import { createClientOptions } from '@vers/service-http';
 import type { Boot, Listening, Settings } from '@vers/service-http';
 import type { Engine, FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
-import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { observeShop } from './observe-shop';
@@ -50,7 +47,6 @@ export async function startServices(
   const pub = await exportSPKI(keys.publicKey);
 
   const signer = await startTestSigner({
-    callsToGame: { readAccountID: (id) => lookup(id) },
     clock,
     listen: account.listen,
     port: 0,
@@ -65,10 +61,9 @@ export async function startServices(
   const services = {
     game: [pub],
     features: [await exportSPKI(features.publicKey)],
-    accounts: [pub],
     operator: [],
     release: [],
-    publisher: [],
+    web: [],
   };
 
   const base = {
@@ -296,13 +291,6 @@ export async function startServices(
     REPLAY_URL,
     ACCOUNTS_URL: signer.url,
   });
-
-  const options = createClientOptions(
-    { clock, send: account.send, settings: { ...base, service: 'accounts', urls: { GAME_URL } } },
-    'game',
-  );
-
-  const lookup = createGameClient(options, statNames).readAccountID;
 
   const origin = await start('features', import('@vers/features'), { GAME_URL });
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { pickTokenUse } from '@vers/caller';
 import { createGameClient } from '@vers/game-http';
 import { createClientOptions } from '@vers/service-http';
 import { openBunEngine } from '@vers/sqlite-bun';
@@ -15,10 +16,11 @@ export async function checkGame(
 ) {
   const session = services.signer.startSession();
 
-  const token = await services.signer.createToken(session);
+  const call = async (name: string, input?: unknown) => {
+    const token = await services.signer.createToken(session, pickTokenUse(name));
 
-  const call = (name: string, input?: unknown, status?: number) =>
-    sendPlayerCall({ url: services.current('game').url, token }, name, input, status);
+    return sendPlayerCall({ url: services.current('game').url, token }, name, input);
+  };
 
   const input = { requestID: crypto.randomUUID(), name: 'Sage', way: 'trade' };
 
@@ -212,7 +214,15 @@ export async function checkGame(
     copy.close();
   }
 
+  const play = await services.signer.createToken(session, 'play');
+  const account = await services.signer.createToken(session, 'createSignInNumber');
+
+  const url = services.current('game').url;
+
+  await sendPlayerCall({ url, token: play }, 'createSignInNumber', undefined, 403);
+
   services.signer.endSession(session.sessionID);
 
-  await call('createSignInNumber', undefined, 401);
+  await sendPlayerCall({ url, token: account }, 'createSignInNumber', undefined, 401);
+  await sendPlayerCall({ url, token: play }, 'listAvatars');
 }

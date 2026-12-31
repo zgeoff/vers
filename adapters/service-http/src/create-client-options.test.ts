@@ -3,11 +3,10 @@ import { createClientOptions } from './create-client-options';
 
 function setupTest() {
   const services = {
-    accounts: [],
     features: [],
     game: [],
     operator: [],
-    publisher: [],
+    web: [],
     release: [],
   };
 

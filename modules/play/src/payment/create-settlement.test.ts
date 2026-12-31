@@ -93,6 +93,7 @@ function setupTest() {
         readInUse: () => [],
         readCounted: () => null,
         readCraftKey: () => Promise.resolve({ kind: 'unknown' }),
+        findAccountID: () => null,
         isSigned: () => Promise.resolve(false),
         makeCrafted: () => {
           throw new Error('Unexpected craft');

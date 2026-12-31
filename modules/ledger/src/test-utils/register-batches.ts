@@ -309,6 +309,42 @@ export function registerBatches(suite: Checks) {
     },
   );
 
+  test.each([
+    { signer: 'another account', accounts: [{ avatarID: 'ada', accountID: 'bo-account' }] },
+    { signer: 'an avatar with no account', accounts: [] },
+  ])('#decideBatch refuses a yes signed for %j', (row) => {
+    const initial = {
+      avatars: [{ id: 'ada', economy: 'trade', deleted: false, changeNumber: 0 }],
+      items: [],
+      balances: [{ owner: 'ada', name: 'gold', amount: 10, grantID: 'first' }],
+      holds: [],
+      batches: [],
+      faucets: [],
+    };
+
+    const goods = { items: [], counts: [{ name: 'gold', amount: 1 }] };
+    const burn = { kind: 'burn', from: { kind: 'avatar', avatarID: 'ada' }, goods };
+    const submit = setupTest();
+    const input = { nowMs: 100, expiresAtMs: 101, start: initial };
+
+    expect(submit(input, [burn]).answer).toStrictEqual({
+      kind: 'done',
+      moved: [
+        {
+          kind: 'count',
+          count: { name: 'gold', amount: 1 },
+          from: { kind: 'avatar', avatarID: 'ada' },
+          to: null,
+        },
+      ],
+    });
+
+    expect(submit(input, [burn], { accounts: row.accounts }).answer).toStrictEqual({
+      kind: 'refused',
+      why: 'no-consent',
+    });
+  });
+
   test('#decideBatch refuses an item from a faucet', () => {
     const ada = { kind: 'avatar', avatarID: 'ada' } as const;
     const bo = { kind: 'avatar', avatarID: 'bo' } as const;

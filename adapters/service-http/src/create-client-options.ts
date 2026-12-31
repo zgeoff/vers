@@ -11,8 +11,7 @@ export function createClientOptions(
   const url = settings.urls[`${to.toUpperCase()}_URL`];
 
   if (
-    from === 'keys' ||
-    from === 'replay' ||
+    (from !== 'features' && from !== 'game') ||
     settings.signingKey === undefined ||
     url === undefined
   ) {

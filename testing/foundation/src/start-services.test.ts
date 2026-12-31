@@ -46,7 +46,7 @@ test('it asks accounts whether the session is live before it takes a sign-in num
 
   onTestFinished(game.stop);
 
-  const token = await signer.createToken(signer.startSession('ada'));
+  const token = await signer.createToken(signer.startSession('ada'), 'createSignInNumber');
 
   const target = { url: game.url.origin, token };
 
@@ -65,6 +65,65 @@ test('it asks accounts whether the session is live before it takes a sign-in num
     { code: 'UNAUTHORIZED' },
     { code: 'SERVICE_UNAVAILABLE' },
   ]);
+});
+
+test.each([
+  { call: 'createSignInNumber', input: undefined, waitMs: 5000, status: 200 },
+  { call: 'createSignInNumber', input: undefined, waitMs: 5001, status: 503 },
+  {
+    call: 'takeDevice',
+    input: { deviceID: 'one', signInNumber: 1, histories: [] },
+    waitMs: 5001,
+    status: 503,
+  },
+  {
+    call: 'leaveDevice',
+    input: { deviceID: 'one', signInNumber: 1, keep: [] },
+    waitMs: 5001,
+    status: 503,
+  },
+] as const)('it answers $call with $status when accounts took $waitMs ms', async (row) => {
+  let nowMs = 100_000;
+
+  const ctx = await startServices({ now: () => nowMs });
+
+  onTestFinished(ctx.stop);
+
+  const settings = ctx.gameBoot.settings;
+
+  const signer = await startTestSigner({
+    clock: ctx.gameBoot.clock,
+    port: 0,
+    gameKeys: settings.publicKeys.services.game,
+  });
+
+  onTestFinished(signer.stop);
+
+  const game = await startGameService({
+    ...ctx.gameBoot,
+    settings: {
+      ...settings,
+      publicKeys: { ...settings.publicKeys, ...signer.publicKeys },
+      urls: { ...settings.urls, ACCOUNTS_URL: signer.url },
+    },
+    send: async (request: Request) => {
+      const reply = await fetch(request);
+
+      if (request.url.startsWith(signer.url)) {
+        nowMs += row.waitMs;
+      }
+
+      return reply;
+    },
+  });
+
+  onTestFinished(game.stop);
+
+  const token = await signer.createToken(signer.startSession('ada'), row.call);
+
+  await expect(
+    sendPlayerCall({ url: game.url.origin, token }, row.call, row.input, row.status),
+  ).toResolve();
 });
 
 test('it signals replacement when a second game opens the same file', async () => {

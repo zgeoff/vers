@@ -1,5 +1,5 @@
-import { stringifyCanonical } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
+import { writeYes } from '@vers/ledger-contract';
 import type { decideBatch as decide } from '../decisions/decide-batch';
 import type { Context, State } from '../decisions/types';
 import type { LedgerTransaction } from '../types';
@@ -85,14 +85,26 @@ export function registerLedgerCases(suite: Suite) {
       const untilMs = auth.untilMs ?? input.expiresAtMs;
       const consents = (auth.by ?? ['ada', 'bo']).map((id) => ({ by: id, signature: id, untilMs }));
 
+      const accounts = consents.map((yes) => ({
+        avatarID: yes.by,
+        accountID: `${yes.by}-account`,
+      }));
+
       const signatures = consents.map((yes) => ({
         signature: yes.signature,
-        text: stringifyCanonical({ by: yes.by, untilMs, feature: 'market', moves, key }),
+        text: writeYes({
+          accountID: `${yes.by}-account`,
+          by: yes.by,
+          untilMs,
+          feature: 'market',
+          moves,
+          key,
+        }),
       }));
 
       return decideBatch(
         input.start,
-        { ...context, nowMs: input.nowMs, signatures, ...options },
+        { ...context, nowMs: input.nowMs, accounts, signatures, ...options },
         { key, moves, consents },
       );
     };

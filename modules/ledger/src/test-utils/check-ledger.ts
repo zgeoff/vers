@@ -1,5 +1,5 @@
-import { stringifyCanonical } from '@vers/canonical-json';
 import type { Json } from '@vers/canonical-json';
+import { writeYes } from '@vers/ledger-contract';
 import * as fc from 'fast-check';
 import { decideBatch } from '../decisions/decide-batch';
 import type { Context, State } from '../decisions/types';
@@ -154,9 +154,10 @@ function runSequence(
 
     const signatures = [...signed].map((by) => ({
       signature: by,
-      text: stringifyCanonical({ by, feature, key, moves, untilMs }),
+      text: writeYes({ accountID: `${by}-account`, by, feature, key, moves, untilMs }),
     }));
 
+    const accounts = [...signed].map((by) => ({ avatarID: by, accountID: `${by}-account` }));
     const most = step < 70 ? 20 : 8;
     const worn = draw.worn === 0 && !sale ? itemID : '';
 
@@ -180,6 +181,7 @@ function runSequence(
         trades: name !== 'mark',
         most,
       })),
+      accounts,
       signatures,
       grants: Array.from({ length: 8 }, (_, index) => `${key}-${index}`),
       inUse: [{ itemID: worn, untilMs }],

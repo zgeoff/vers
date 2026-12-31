@@ -24,11 +24,10 @@ const publicKeys = JSON.stringify({
   players: [],
   yeses: [],
   services: {
-    accounts: [],
     features: [],
     game: [await exportSPKI(keys.publicKey)],
     operator: [],
-    publisher: [],
+    web: [],
     release: [],
   },
 });

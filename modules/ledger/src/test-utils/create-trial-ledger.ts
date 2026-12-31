@@ -25,6 +25,7 @@ export function createPorts() {
       kind: 'made',
       item: { ...input.item, id: 'new', madeFrom: [input.item.id] },
     }),
+    findAccountID: (id) => `${id}-account`,
     isSigned: (yes) => Promise.resolve(yes.signature === 'ok'),
     createGrantID: () => crypto.randomUUID().replaceAll('-', ''),
     readInUse: () => [],
