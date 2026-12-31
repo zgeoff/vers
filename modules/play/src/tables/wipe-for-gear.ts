@@ -1,7 +1,19 @@
 import type { Migration } from '@vers/sqlite';
 import invariant from 'tiny-invariant';
-import { buildUpgradedContent } from './build-upgraded-content';
 import { wipePlay } from './wipe-play';
+
+// what a rules file of this format needs, and content published before it lacks
+const gear = {
+  slots: [
+    { class: 'sword', slot: 'weapon' },
+    { class: 'body-armour', slot: 'body-armour' },
+  ],
+  startingWeapon: [{ stat: 'fight/damage', amount: 1000 }],
+  skills: [
+    { id: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
+    { id: 'heavy-swing', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
+  ],
+};
 
 export const wipeForGear: Migration = {
   number: 10,
@@ -30,7 +42,7 @@ export const wipeForGear: Migration = {
 
     all('INSERT INTO play_contents VALUES (?, ?)', [
       contentVersion,
-      JSON.stringify({ ...buildUpgradedContent(document), contentVersion }),
+      JSON.stringify({ ...document, gear, contentVersion }),
     ]);
 
     // the next version is made from the newest one's content

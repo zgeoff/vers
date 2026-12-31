@@ -11,8 +11,9 @@ const gear = {
   ],
 };
 
-// The published content as this commit's migrations leave it. The release checks the live content
-// through it before the deploy, because the game migrates its content only once the new image starts.
+// The published content as the wipe-5 migration leaves it. A migration never imports today's code, so
+// this copies what it adds. The release checks the live content through it before the deploy,
+// because the game migrates its content only once the new image starts.
 export function buildUpgradedContent<Document extends object>(document: Document): Document {
   return 'gear' in document ? document : { ...document, gear };
 }
