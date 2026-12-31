@@ -21,7 +21,12 @@ export function removeSent(row: AvatarRow, beforeMs: number, next: PlayStep | nu
 
       const expired = kept === -1 ? links : links.slice(0, kept);
       const firstLink = (expired.at(-1)?.id[1] ?? row.firstLink - 1) + 1;
-      const compacted = { ...row, firstLink };
+
+      const rights = row.rights.filter(
+        (right) => right.state !== 'returned' || (right.lastPosition ?? 0) >= firstLink,
+      );
+
+      const compacted = { ...row, firstLink, rights };
 
       const isGone = (linkID: string, place: AvatarRow['tip']) =>
         place.position < firstLink - 1 && !retained.has(linkID);

@@ -1,6 +1,7 @@
 import type { Json } from '@vers/canonical-json';
 import { resolveSave } from '../resolve-save';
 import type { AvatarRow, Draft, LinksWrite, PlayRow, SavedSummary } from '../types';
+import { updateRightUses } from './update-right-uses';
 import { writeRecords } from './write-records';
 
 interface LinksOptions {
@@ -123,7 +124,9 @@ export function writeLinks(
     );
   }
 
-  if (last !== write.play.lastLinkID || write.links.length === 0) {
+  const rights = write.rights ? updateRightUses(row.rights, write.rights, position) : row.rights;
+
+  if (last !== write.play.lastLinkID || write.links.length === 0 || !rights) {
     return null;
   }
 
@@ -150,6 +153,7 @@ export function writeLinks(
     tip: { position, playedMs },
     steps: stepCount,
     lastStepMs,
+    rights,
   };
 }
 

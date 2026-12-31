@@ -4,24 +4,26 @@ import { queueRequest } from './delivery/queue-request';
 import { readAnswer } from './delivery/read-answer';
 import { sendAll } from './delivery/send-all';
 import { sendAvatars } from './delivery/send-avatars';
+import { createGearCalls } from './gear/create-gear-calls';
+import { syncRights } from './gear/sync-rights';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
-import { playStage, submitTap } from './play-stage';
-import type { BoundTap } from './play-stage';
+import { playStage } from './play-stage';
 import { createFrameFeed } from './play/create-frame-feed';
+import { isForFight } from './play/is-for-fight';
 import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
 import { writeAfterDefeat } from './play/plan/write-after-defeat';
+import { submitTap } from './play/submit-tap';
+import type { BoundTap, PlayTap } from './play/types';
 import { createSignIn } from './sign-in/create-sign-in';
 import { removeStoppedNotice } from './sign-in/remove-stopped-notice';
 import type {
   Device,
   DeviceStatus,
-  LeaveTap,
   PlayPoint,
   PlayPorts,
   PlayStore,
   Run,
-  StartTap,
   StoreAnswer,
   TapAnswer,
 } from './types';
@@ -141,7 +143,7 @@ export function createDevice(ports: PlayPorts): Device {
       return { kind: 'refused', reason: 'waiting-for-server' };
     }
 
-    if (action && action.entryID !== avatar.play.openStage?.entryID) {
+    if (action && !isForFight(action, avatar.play.openStage?.entryID)) {
       return { kind: 'refused', reason: 'another-fight-is-open' };
     }
 
@@ -251,6 +253,7 @@ export function createDevice(ports: PlayPorts): Device {
       await Promise.all([
         refreshReveals(run, avatarID),
         prepareVersions(ports, run, avatarID),
+        syncRights(run, avatarID),
         run.writer.scan(avatarID, (cursor) =>
           current(run)
             ? readAnswer(run, run.game.readRewards({ avatarID, cursor }))
@@ -274,7 +277,7 @@ export function createDevice(ports: PlayPorts): Device {
       : sendAvatars(run, send, retryMs);
   };
 
-  const tap = (action: StartTap | LeaveTap): Promise<TapAnswer> =>
+  const tap = (action: PlayTap): Promise<TapAnswer> =>
     active
       ? submitTap(active, action, enqueue, (run, bound) => play(run, bound, ports.clock.now()))
       : Promise.resolve({ kind: 'refused', reason: pickNotRunning() });
@@ -330,6 +333,7 @@ export function createDevice(ports: PlayPorts): Device {
           }
         },
         network: Promise.resolve(),
+        gearNetwork: Promise.resolve(),
         catchUpFrom: null,
         reached: null,
         wake: () => {},
@@ -586,6 +590,7 @@ export function createDevice(ports: PlayPorts): Device {
     chooseAvatar,
     startStage: tap,
     leaveStage: tap,
+    ...createGearCalls(ports.screens, { getRun: () => active, pickNotRunning, tap, enqueue }),
     setAfterDefeat: (afterDefeat) => {
       const run = active;
 

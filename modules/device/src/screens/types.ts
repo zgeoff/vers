@@ -26,6 +26,7 @@ export interface ListedAvatar extends Pick<SavedIdentity, 'avatarID' | 'name' | 
 
 export interface ShownAvatar extends Omit<SavedAvatar, 'sent'> {
   readonly sent: Omit<SavedAvatar['sent'], 'news'>;
+  readonly gear: ShownGear;
 
   // null until a rules file and its content are saved here
   readonly build: Json;
@@ -35,6 +36,18 @@ export interface ShownContent {
   readonly contentVersion: string;
   readonly activityIDs: ReadonlyArray<string>;
   readonly titles: ReadonlyArray<ShownTitle>;
+  readonly skills: ReadonlyArray<{ readonly skillID: string; readonly title: string }>;
+  readonly slots: ReadonlyArray<{ readonly class: string; readonly slot: Slot }>;
+}
+
+interface ShownGear {
+  readonly worn: Readonly<Record<Slot, string | null>>;
+
+  // null until the avatar's first choice
+  readonly skillID: string | null;
+
+  // the items that can go on with no connection, the worn ones among them
+  readonly readyItemIDs: ReadonlyArray<string>;
 }
 
 interface ShownTitle {
@@ -44,7 +57,7 @@ interface ShownTitle {
 }
 
 export interface SavedGear {
-  readonly worn: Readonly<Record<Slot, string | null>>;
+  readonly shown: ShownGear;
   readonly facts: FactReader;
   readonly records: RecordReader;
 }
@@ -96,6 +109,9 @@ export interface PageCalls {
   readonly chooseAvatar: (input: AvatarInput) => ReturnType<Device['chooseAvatar']>;
   readonly startStage: (input: StartTap) => Promise<TapAnswer>;
   readonly leaveStage: (input: LeaveTap) => Promise<TapAnswer>;
+  readonly writeChoice: Device['writeChoice'];
+  readonly prepareGear: Device['prepareGear'];
+  readonly releaseGear: Device['releaseGear'];
   readonly setAfterDefeat: (input: AfterDefeatInput) => Promise<StoreAnswer>;
   readonly signIn: Device['signIn'];
   readonly signOut: Device['signOut'];
