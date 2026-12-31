@@ -18,6 +18,7 @@ minimumReleaseAge = 604800
 # the audit-fix workflow removes an entry whose line ends "(audit-fix)".
 # @isaacs/nonrecursive-glob-match 1.1.14 (published 2026-12-28) ages past the gate ~2027-01-04 — remove then (audit-fix)
 # minimatch 11.0.31 (published 2026-12-29) ages past the gate ~2027-01-05 — remove then (audit-fix)
+# glob 15.0.14 (published 2026-12-25, patches GHSA-w4g8-mp59-hhc3) ages past the gate ~2027-01-02 — remove then (audit-fix)
 minimumReleaseAgeExcludes = [
   "@isaacs/nonrecursive-glob-match",
   "@wringer/browser",
@@ -42,6 +43,7 @@ minimumReleaseAgeExcludes = [
   "@zgeoff/testing",
   "@zgeoff/umami-mcp",
   "minimatch",
+  "glob",
 ]
 
 [test]
