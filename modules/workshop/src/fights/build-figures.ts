@@ -1,5 +1,5 @@
 import invariant from 'tiny-invariant';
-import type { DamageDone, Estimate, Sample } from './types';
+import type { DamageDone, Estimate, Sample } from '../types';
 
 interface Series {
   readonly value: number;

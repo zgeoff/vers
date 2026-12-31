@@ -5,9 +5,9 @@ import type { FightMoment } from '@vers/fight';
 import type { FightSample } from '@vers/rules';
 import { buildFightSample, hasPlayableEnemies, runWorkshopSample } from '@vers/rules/workshop';
 import invariant from 'tiny-invariant';
-import { buildFigures } from './build-figures';
 import { contract } from './contract';
-import { createTrace } from './create-trace';
+import { buildFigures } from './fights/build-figures';
+import { createTrace } from './fights/create-trace';
 import type { Code, End, Sample } from './types';
 
 const procedures = implement(contract).fight;
