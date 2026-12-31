@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import type { Entry } from '@vers/chain';
+import type { World } from '../../start-world';
 import { fight, readSaved, until, withDevice } from '../../with-device';
 import { deliverLinks } from '../links/deliver-links';
 import { pickEntry } from '../links/pick-entry';
+import { pickFirstID } from '../links/pick-first-id';
 import { rebuildLinks } from '../links/rebuild-links';
 import { playOffline } from '../play-offline';
 import { waitForPay } from '../wait-for-pay';
@@ -285,9 +287,119 @@ test('it signs out of an account that another device took, and tells what never 
   });
 });
 
+test('it signs out without asking again when the last fight settled and the device never heard', async () => {
+  let isCut = false;
+  let game: World | undefined;
+
+  await withDevice(
+    {
+      async deliver(input, send) {
+        // the first request lands without the close, so the device's last stored link is a step
+        if (!isCut && game?.connected() === true) {
+          isCut = true;
+
+          const reply = await game.deliver({ ...input, links: input.links.slice(0, 4) });
+
+          return { kind: 'answered', value: reply };
+        }
+
+        const answer = await send();
+
+        return isCut ? { kind: 'no-answer' } : answer;
+      },
+    },
+    async (world, device) => {
+      game = world;
+
+      const links = await playOffline(world, device, ['fight']);
+
+      // the first request lands the steps, and the second one the close
+      await goOnline(world, device);
+      await goOnline(world, device);
+
+      const paid = await waitForPay(world, 1);
+      const saved = await readSaved(world);
+      const signedOut = await signOutAgreed(world, device);
+      const account = await world.store.readAccount('simulator');
+
+      expect(paid.map((row) => row.entryID)).toStrictEqual([pickEntry(links, 4).id]);
+      expect(saved.sent.lastStoredID).toBe(pickFirstID(links.slice(3)));
+      expect(signedOut).toStrictEqual({ kind: 'signed-out' });
+      expect(account).toBeUndefined();
+      expect(world.told).toStrictEqual([]);
+    },
+  );
+});
+
+test('it stays signed out when a delivery before the sign-out asked for a new sign-in', async () => {
+  const gate = Promise.withResolvers<void>();
+  const asked = Promise.withResolvers<void>();
+
+  await withDevice(
+    {
+      async deliver() {
+        asked.resolve();
+
+        await gate.promise;
+
+        return {
+          kind: 'answered',
+          value: {
+            outcome: { kind: 'history-unknown' },
+            lastStoredID: null,
+            planNumber: 0,
+            news: {
+              versions: [],
+              marks: [],
+              askAgainMs: null,
+              timeLeftMs: null,
+              settledID: null,
+              isHeld: false,
+            },
+          },
+        };
+      },
+      leaveDevice: () => Promise.resolve({ kind: 'no-answer' }),
+    },
+    async (world, device) => {
+      await playOffline(world, device, ['fight']);
+
+      world.connect(true);
+
+      const news = device.askForNews();
+
+      await asked.promise;
+
+      const signingOut = signOutAgreed(world, device);
+
+      await waitTurns();
+
+      gate.resolve();
+
+      const signedOut = await signingOut;
+
+      await news;
+
+      await device.askForNews();
+
+      const left = await world.store.readAccount('simulator');
+      const signedIn = await device.signIn();
+      const stayed = await world.store.readAccount('simulator');
+
+      expect(signedOut).toStrictEqual({ kind: 'no-answer' });
+      expect(left).toMatchObject({ isLeaving: true, signInNumber: 1 });
+      expect(signedIn).toStrictEqual({ kind: 'signed-in' });
+      expect(stayed).toMatchObject({ isLeaving: false, signInNumber: 2 });
+    },
+  );
+});
+
 test.each([
-  { refusal: 'links-missing' as const, answer: { kind: 'more-unsent' as const } },
-  { refusal: 'later-sign-in-won' as const, answer: { kind: 'signed-in-since' as const } },
+  {
+    refusal: 'links-missing' as const,
+    answer: { kind: 'more-unsent', unsent: { fights: 1, playedMs: 2501 } },
+  },
+  { refusal: 'later-sign-in-won' as const, answer: { kind: 'signed-in-since' } },
 ])('it signs in again and keeps its play after $refusal', async (row) => {
   await withDevice(
     { leaveDevice: () => Promise.resolve({ kind: 'answered', value: { kind: row.refusal } }) },
@@ -302,7 +414,7 @@ test.each([
 
       const paid = await waitForPay(world, 1);
 
-      expect(signedOut).toMatchObject(row.answer);
+      expect(signedOut).toStrictEqual(row.answer);
       expect(paid.map((reward) => reward.entryID)).toStrictEqual([pickEntry(links, 4).id]);
     },
   );

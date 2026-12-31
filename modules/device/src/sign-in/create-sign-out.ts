@@ -14,7 +14,7 @@ import { buildLossNotice } from './build-loss-notice';
 interface Host {
   readonly holdPlay: <T>(task: () => Promise<T>) => Promise<T>;
   readonly publish: (run: Run, doing: DeviceStatus['doing']) => void;
-  readonly signInAgain: (run: Run) => Promise<string>;
+  readonly signInToStay: (run: Run) => Promise<string>;
 }
 
 type Input = Parameters<Device['signOut']>[0];
@@ -90,7 +90,11 @@ export function createSignOut(ports: PlayPorts, host: Host) {
     return { kind: 'signed-out' } as const;
   };
 
-  return async (run: Run | undefined, input: Input): Promise<SignOut> => {
+  const signOut = async (
+    run: Run | undefined,
+    input: Input,
+    isRepeat = false,
+  ): Promise<SignOut> => {
     if (!run) {
       const session = await ports.session.readSession();
 
@@ -110,7 +114,7 @@ export function createSignOut(ports: PlayPorts, host: Host) {
     }
 
     // only a whole sign-in takes the mark off again
-    const joined = await host.signInAgain(run);
+    const joined = await host.signInToStay(run);
 
     if (answer.hasSignedIn) {
       return { kind: 'signed-in-since' };
@@ -120,10 +124,17 @@ export function createSignOut(ports: PlayPorts, host: Host) {
       return { kind: 'no-answer' };
     }
 
+    // when no more is unsent than the player agreed to lose, there is nothing to ask again
+    if (!isRepeat) {
+      return signOut(run, input, true);
+    }
+
     const unsent = await run.writer.store.readUnsentSummary(run.accountID);
 
     return { kind: 'more-unsent', unsent };
   };
+
+  return (run: Run | undefined, input: Input) => signOut(run, input);
 }
 
 interface Leaving {

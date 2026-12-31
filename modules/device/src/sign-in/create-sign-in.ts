@@ -16,23 +16,32 @@ interface Host {
 }
 
 export function createSignIn(ports: PlayPorts, host: Host) {
-  const attach = (run: Run, isNew = false) =>
-    queueRequest(run, () =>
-      run.writer.attach(
+  const attach = (run: Run, way: 'again' | 'start' | 'to-stay' = 'start') =>
+    queueRequest(run, async () => {
+      if (way === 'again') {
+        const account = await run.writer.store.readAccount(run.accountID);
+
+        // only the player may undo their own sign-out
+        if (account?.isLeaving === true) {
+          return 'leaving' as const;
+        }
+      }
+
+      return run.writer.attach(
         {
           createSignInNumber: () => readAnswer(run, ports.game.createSignInNumber()),
           takeDevice: (input) => readAnswer(run, ports.game.takeDevice(input)),
           readServerAvatar: (avatarID, fights) => readServerAvatar(ports, run, avatarID, fights),
           holdPlay: host.holdPlay,
         },
-        isNew,
-      ),
-    );
+        way !== 'start',
+      );
+    });
 
   const joining = new WeakMap<Run, ReturnType<typeof takeAccount>>();
 
-  const signInAgain = async (run: Run) => {
-    const joined = joining.get(run) ?? takeAccount(run);
+  const join = async (run: Run, stays: boolean) => {
+    const joined = joining.get(run) ?? takeAccount(run, stays);
 
     joining.set(run, joined);
 
@@ -43,11 +52,23 @@ export function createSignIn(ports: PlayPorts, host: Host) {
     }
   };
 
-  const takeAccount = async (run: Run) => {
+  const signInAgain = (run: Run) => join(run, false);
+
+  // Signs in for a player who stays, which takes off the mark of a sign-out that got no answer.
+  const signInToStay = async (run: Run) => {
+    const answer = await join(run, true);
+
+    // it shared a sign-in that the device had started by itself
+    return answer === 'leaving' ? join(run, true) : answer;
+  };
+
+  const takeAccount = async (run: Run, stays: boolean) => {
     run.isSignInDue = true;
     run.isSessionOver = false;
 
-    const answer = await attach(run, true);
+    const way = stays ? 'to-stay' : 'again';
+
+    const answer = await attach(run, way);
 
     if (!host.current(run) || (answer !== 'signed-in' && answer !== 'later-sign-in-won')) {
       return answer;
@@ -70,7 +91,7 @@ export function createSignIn(ports: PlayPorts, host: Host) {
   };
 
   const answerSignIn = async (run: Run): ReturnType<Device['signIn']> => {
-    const answer = await signInAgain(run);
+    const answer = await signInToStay(run);
 
     if (!host.current(run)) {
       return { kind: 'stopped', reason: 'signed-out' };
@@ -142,7 +163,7 @@ export function createSignIn(ports: PlayPorts, host: Host) {
     run.notify();
   };
 
-  const signOut = createSignOut(ports, { ...host, signInAgain });
+  const signOut = createSignOut(ports, { ...host, signInToStay });
 
   return { attach, signInAgain, answerSignIn, reopen, signOut };
 }

@@ -129,8 +129,10 @@ The device calls these from `signIn` and `signOut`, which are in
   needs no notice. After `not-your-device`, it does the same and tells the player what didn't land.
   When `removeAccount` answers `moved`, a newer sign-in holds the account, so `signOut` answers
   `signed-in-since` and the web session stays.
-- After `links-missing`, it signs in again and answers `more-unsent`. When no answer comes, the
-  player tries again, or signs in to stay.
+- After `links-missing`, it signs in again. When no more fights are unsent than the player was
+  shown, it calls `leaveDevice` once more. Otherwise it answers `more-unsent`. When no answer comes,
+  the player tries again, or signs in to stay. Until then, the device signs in by itself only when
+  it starts again.
 - Each account's play is separate, and another account's sign-in or sign-out never touches it.
 
 ## Tests

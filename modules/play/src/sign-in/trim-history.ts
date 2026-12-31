@@ -128,7 +128,7 @@ function endHold(tx: Tx, avatarID: string, voidIDs: ReadonlyArray<string>, nowMs
   const [avatar] = tx.all(
     play
       .selectFrom('play_avatars')
-      .select(['held_at_ms', 'hold_json'])
+      .select('hold_json')
       .where('id', '=', avatarID)
       .where('held_at_ms', 'is not', null),
   );

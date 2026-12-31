@@ -41,9 +41,8 @@ function endHistories(tx: Tx, player: Player, input: Input, nowMs: number): Answ
   const avatars = tx.all(
     play
       .selectFrom('play_avatars')
-      .select(['id', 'history_id'])
-      .where('account_id', '=', player.accountID)
-      .where('deleted_at_ms', 'is', null),
+      .select(['id', 'history_id', 'deleted_at_ms'])
+      .where('account_id', '=', player.accountID),
   );
 
   const trims = [];
@@ -52,11 +51,11 @@ function endHistories(tx: Tx, player: Player, input: Input, nowMs: number): Answ
     const avatar = avatars.find((row) => row.id === named.avatarID);
 
     // a history of a deleted avatar has nothing left to end
-    if (!avatar) {
+    if (avatar && avatar.deleted_at_ms !== null) {
       continue;
     }
 
-    const cut = avatar.history_id === named.historyID ? readCut(tx, named) : null;
+    const cut = avatar?.history_id === named.historyID ? readCut(tx, named) : null;
 
     if (cut === null) {
       return { kind: 'links-missing' };
@@ -70,7 +69,7 @@ function endHistories(tx: Tx, player: Player, input: Input, nowMs: number): Answ
   }
 
   for (const avatar of avatars) {
-    if (avatar.history_id === null) {
+    if (avatar.history_id === null || avatar.deleted_at_ms !== null) {
       continue;
     }
 

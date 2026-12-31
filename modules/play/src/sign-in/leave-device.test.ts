@@ -346,7 +346,7 @@ test('it refuses a sign-out that a newer sign-in overtook, and tells another dev
   });
 });
 
-test('it changes nothing when it lacks a link, a history or the sign-in that the device names', () => {
+test('it changes nothing when it lacks a link, a history, an avatar or the sign-in that the device names', () => {
   const ctx = setupTest();
 
   ctx.withGame((tx) => {
@@ -365,9 +365,15 @@ test('it changes nothing when it lacks a link, a history or the sign-in that the
       { avatarID, historyID: 'missing', lastStoredID: null },
     ]);
 
+    const avatar = ctx.leave(tx, 'laptop', number, [
+      ...stored,
+      { avatarID: 'missing', historyID: 'missing', lastStoredID: null },
+    ]);
+
     const signIn = ctx.leave(tx, 'laptop', number + 1, stored);
 
-    expect([link, history, signIn]).toStrictEqual([
+    expect([link, history, avatar, signIn]).toStrictEqual([
+      { kind: 'links-missing' },
       { kind: 'links-missing' },
       { kind: 'links-missing' },
       { kind: 'links-missing' },
