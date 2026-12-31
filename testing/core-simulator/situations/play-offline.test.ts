@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import type { DeliverInput } from '@vers/play/contract';
 import { readSaved, required, start, until, withDevice } from '../with-device';
-import { deliverLinks } from './deliver-links';
-import { pickEntry } from './pick-entry';
+import { collectEntryIDs } from './links/collect-entry-ids';
+import { deliverLinks } from './links/deliver-links';
+import { pickEntry } from './links/pick-entry';
 import { playOffline } from './play-offline';
 import { waitForPay } from './wait-for-pay';
 
@@ -153,38 +154,70 @@ test('it keeps what a player saw of a node after the key root is replaced', asyn
 });
 
 test('it answers every call when two avatars deliver, settle and read at once', async () => {
-  await withDevice({ fightsAtOnce: 2 }, async (world, device) => {
-    const secondID = await world.createSecondAvatar();
+  const gate = Promise.withResolvers<void>();
+  const checked: Array<string> = [];
 
-    await device.chooseAvatar(secondID);
+  await withDevice(
+    {
+      fightsAtOnce: 2,
+      async replay(fight, run) {
+        checked.push(fight.entry.id);
 
-    // leaving stops the repeat, so the device can change avatar
-    const second = await playOffline(world, device, ['fight', 'leave'], secondID);
+        await gate.promise;
 
-    await device.chooseAvatar(world.id);
+        return run();
+      },
+    },
+    async (world, device) => {
+      const secondID = await world.createSecondAvatar();
 
-    const links = await playOffline(world, device, ['fight', 'fight']);
+      await device.chooseAvatar(secondID);
 
-    const deliveries = Promise.all([
-      deliverLinks(world, links),
-      deliverLinks(world, second, null, secondID),
-      deliverLinks(world, links),
-      deliverLinks(world, second.slice(0, 5), null, secondID),
-    ]);
+      // leaving stops the repeat, so the device can change avatar
+      const second = await playOffline(world, device, ['fight', 'leave'], secondID);
 
-    const reads = Promise.all([world.scan(), world.goods(), world.reveal(['0_0']), world.read()]);
+      await device.chooseAvatar(world.id);
 
-    const replies = await deliveries;
+      const links = await playOffline(world, device, ['fight', 'fight']);
 
-    await reads;
-    await until(() => world.settlements.length === 8);
+      // both avatars have a check in flight while the rest of their play arrives
+      await deliverLinks(world, links.slice(0, 1));
+      await deliverLinks(world, second.slice(0, 1), null, secondID);
+      await until(() => checked.length === 2);
 
-    expect(replies.map((reply) => reply.outcome.kind)).toStrictEqual(
-      Array.from({ length: 4 }, () => 'landed'),
-    );
+      const calls = Promise.all([
+        deliverLinks(world, links),
+        deliverLinks(world, second, null, secondID),
+        deliverLinks(world, links),
+        deliverLinks(world, second.slice(0, 5), null, secondID),
+        world.scan(),
+        world.goods(),
+        world.reveal(['0_0']),
+        world.read(),
+      ]);
 
-    expect(world.settlements.map((row) => row.entryID)).toIncludeSameMembers(
-      [...links, ...second].flatMap((link) => (link.kind === 'entry' ? [link.entry.id] : [])),
-    );
-  });
+      gate.resolve();
+
+      const [first, other, again, part] = await calls;
+
+      await until(() => world.settlements.length === 8);
+
+      const settledIDs = world.settlements.map((row) => row.entryID);
+      const ids = collectEntryIDs(links);
+      const secondIDs = collectEntryIDs(second);
+
+      expect([first, other, again, part].map((reply) => reply.outcome.kind)).toStrictEqual([
+        'landed',
+        'landed',
+        'landed',
+        'landed',
+      ]);
+
+      expect(checked.slice(0, 2)).toStrictEqual([pickEntry(links, 0).id, pickEntry(second, 0).id]);
+
+      // each avatar's play settles in its own order
+      expect(settledIDs.filter((id) => ids.includes(id))).toStrictEqual(ids);
+      expect(settledIDs.filter((id) => secondIDs.includes(id))).toStrictEqual(secondIDs);
+    },
+  );
 });

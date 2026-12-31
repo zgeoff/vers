@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test';
 import type { Entry } from '@vers/chain';
 import { mergeDeep } from '@zgeoff/std';
-import { until, withDevice } from '../with-device';
+import { until, withDevice } from '../../with-device';
+import { playOffline } from '../play-offline';
+import { waitForPay } from '../wait-for-pay';
 import { deliverLinks } from './deliver-links';
 import { pickEntry } from './pick-entry';
-import { playOffline } from './play-offline';
+import { rebuildHashes } from './rebuild-hashes';
 import { rebuildLinks } from './rebuild-links';
-import { waitForPay } from './wait-for-pay';
 
 // Every ID and hash in the changed play is right, so only playing the fight again can tell.
 test.each([
@@ -75,7 +76,11 @@ test('it refuses an XP that is not a whole number, and still pays the honest clo
   await withDevice({}, async (world, device) => {
     const links = await playOffline(world, device, ['fight']);
 
-    const entry = mergeDeep<Entry>(pickEntry(links, 4), { stated: { core: { xp: 45.5 } } });
+    const close = pickEntry(links, 4);
+    const entry = rebuildHashes(mergeDeep<Entry>(close, { stated: { core: { xp: 45.5 } } }));
+
+    // the honest close keeps its ID, so only the fraction makes the other one malformed
+    expect(rebuildHashes(close)).toStrictEqual(close);
 
     const refused = await deliverLinks(world, [...links.slice(0, 4), { kind: 'entry', entry }]);
 

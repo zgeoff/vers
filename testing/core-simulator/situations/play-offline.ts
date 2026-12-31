@@ -1,7 +1,7 @@
-import { expect } from 'bun:test';
+import assert from 'node:assert/strict';
 import type { Device } from '@vers/device';
 import type { World } from '../start-world';
-import { readSaved, required, start } from '../with-device';
+import { readSaved, required, start, until } from '../with-device';
 
 type Play = 'fight' | 'leave';
 
@@ -17,7 +17,7 @@ export async function playOffline(
   for (const play of plays) {
     const started = await device.startStage({ ...start, avatarID });
 
-    expect(started).toStrictEqual({ kind: 'written' });
+    assert.equal(started.kind, 'written');
 
     if (play === 'leave') {
       const saved = await readSaved(world, avatarID);
@@ -26,13 +26,17 @@ export async function playOffline(
 
       const left = await device.leaveStage({ avatarID, stageID });
 
-      expect(left).toStrictEqual({ kind: 'written' });
+      assert.equal(left.kind, 'written');
     } else {
       // the fight starts after five seconds, ends before eight, and its repeat isn't due by then
       world.advance(8000);
-    }
 
-    await device.sendAll();
+      await until(async () => {
+        const saved = await readSaved(world, avatarID);
+
+        return saved.play.openStage === null;
+      });
+    }
   }
 
   return world.store.readUnsent(avatarID);

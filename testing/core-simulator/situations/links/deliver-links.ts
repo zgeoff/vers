@@ -1,6 +1,6 @@
 import type { ChainLink } from '@vers/play/contract';
-import type { World } from '../start-world';
-import { readSaved } from '../with-device';
+import type { World } from '../../start-world';
+import { readSaved } from '../../with-device';
 
 // Sends links straight to the game, past the device, which stays offline.
 export async function deliverLinks(

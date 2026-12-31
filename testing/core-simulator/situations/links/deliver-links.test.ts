@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 import { buildEntry, buildStep } from '@vers/chain';
 import type { ChainLink } from '@vers/play/contract';
-import { withDevice } from '../with-device';
+import { withDevice } from '../../with-device';
+import { playOffline } from '../play-offline';
+import { waitForPay } from '../wait-for-pay';
 import { deliverLinks } from './deliver-links';
 import { pickEntry } from './pick-entry';
-import { playOffline } from './play-offline';
-import { waitForPay } from './wait-for-pay';
+import { pickFirstID } from './pick-first-id';
 
 // One fight is an opening, three steps and a close, so the second opening is link five.
 test.each([
@@ -31,6 +32,15 @@ test.each([
       const entry = buildEntry({ ...pickEntry(links, 5), previousID });
 
       return [{ kind: 'entry' as const, entry }];
+    },
+  },
+  {
+    name: 'an opening that comes after itself',
+    stored: 5,
+    build: (links: ReadonlyArray<ChainLink>) => {
+      const entry = pickEntry(links, 5);
+
+      return [{ kind: 'entry' as const, entry: { ...entry, previousID: entry.id } }];
     },
   },
   {
@@ -61,15 +71,18 @@ test.each([
     await deliverLinks(world, links.slice(0, row.stored));
 
     const before = await world.read();
-    const refused = await deliverLinks(world, row.build(links), before.lastStoredID);
-    const rest = await deliverLinks(world, links.slice(row.stored), before.lastStoredID);
+
+    const sent = row.build(links);
+
+    const refused = await deliverLinks(world, sent, before.lastStoredID);
+    const rest = await deliverLinks(world, links.slice(row.stored), refused.lastStoredID);
     const paid = await waitForPay(world, 2);
 
     expect(refused).toStrictEqual({
       lastStoredID: before.lastStoredID,
       planNumber: 0,
       news: expect.any(Object),
-      outcome: { kind: 'never', reason: 'malformed', fromID: expect.any(String) },
+      outcome: { kind: 'never', reason: 'malformed', fromID: pickFirstID(sent) },
     });
 
     expect(rest.outcome).toStrictEqual({ kind: 'landed' });

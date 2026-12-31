@@ -5,7 +5,6 @@ const payTests = 'situations/wait-for-pay.test.ts';
 const awayTests = 'situations/play-offline.test.ts';
 const worldTests = 'create-world.test.ts';
 
-// Each guard has a patch that takes it out, and the assertion that must then fail.
 export const guards: ReadonlyArray<Guard> = [
   {
     // the check of the entry before hides a wrong order, so the patch takes out both
@@ -37,13 +36,13 @@ export const guards: ReadonlyArray<Guard> = [
   {
     // the game checks which entry a proof is for, and that hides a proof of a changed one
     patch: 'false-result',
-    file: 'situations/rebuild-links.test.ts',
+    file: 'situations/links/rebuild-links.test.ts',
     test: 'it holds a fight that states an XP one higher, and pays nothing for it',
     assertion: 'expect(opened.news.isHeld).toBe(true);',
   },
   {
     patch: 'link-order',
-    file: 'situations/deliver-links.test.ts',
+    file: 'situations/links/deliver-links.test.ts',
     test: 'it refuses an opening that goes back to an earlier one, and still pays the honest play',
     assertion: 'expect(refused).toStrictEqual({',
   },

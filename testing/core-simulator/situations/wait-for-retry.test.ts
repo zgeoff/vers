@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import { until, withDevice } from '../with-device';
-import { deliverLinks } from './deliver-links';
-import { pickEntry } from './pick-entry';
+import { deliverLinks } from './links/deliver-links';
+import { pickEntry } from './links/pick-entry';
 import { playOffline } from './play-offline';
 import { waitForPay } from './wait-for-pay';
+import { waitForRetries } from './wait-for-retries';
 import { waitForRetry } from './wait-for-retry';
 import { waitTurns } from './wait-turns';
 
@@ -27,13 +28,7 @@ test.each(['keys', 'replay'])(
 
         await deliverLinks(world, links);
 
-        const waits: Array<number | null> = [];
-
-        while (waits.length < 10 && !waits.includes(null)) {
-          const wait = await waitForRetry(world);
-
-          waits.push(wait);
-        }
+        const waits = await waitForRetries(world, 10);
 
         expect(waits).toStrictEqual([
           10_000, 20_000, 40_000, 80_000, 160_000, 300_000, 300_000, 300_000, 300_000, 300_000,

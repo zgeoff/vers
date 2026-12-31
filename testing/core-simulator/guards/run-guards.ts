@@ -45,9 +45,9 @@ async function checkGuard(guard: Guard) {
 
   const place = pickFailedPlace(patched.output, guard.file);
   const lines = place ? readFileSync(place.path, 'utf8').split('\n') : [];
-  const failedLine = place ? (lines[place.line - 1] ?? null) : null;
+  const failure = place ? { line: lines[place.line - 1] ?? '', error: place.error } : null;
 
-  return findGuardFault(guard, { whole, patched, failedLine });
+  return findGuardFault(guard, { whole, patched, failure });
 }
 
 let faults = 0;

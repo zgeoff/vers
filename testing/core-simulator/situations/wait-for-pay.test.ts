@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { until, withDevice } from '../with-device';
-import { deliverLinks } from './deliver-links';
-import { pickEntry } from './pick-entry';
+import { deliverLinks } from './links/deliver-links';
+import { pickEntry } from './links/pick-entry';
 import { playOffline } from './play-offline';
+import { readUntilPaid } from './read-until-paid';
 import { waitForPay } from './wait-for-pay';
 import { waitTurns } from './wait-turns';
 
@@ -10,13 +11,14 @@ test('it pays no later fight while the check of the first one is blocked', async
   const gate = Promise.withResolvers<void>();
   const blocked = Promise.withResolvers<void>();
   const checked: Array<string> = [];
+  let firstCloseID: string | undefined;
 
   await withDevice(
     {
       async replay(fight, run) {
         checked.push(fight.entry.id);
 
-        if (fight.entry.role === 'closes') {
+        if (fight.entry.id === firstCloseID) {
           blocked.resolve();
 
           await gate.promise;
@@ -30,10 +32,13 @@ test('it pays no later fight while the check of the first one is blocked', async
 
       const entries = links.flatMap((link) => (link.kind === 'entry' ? [link.entry.id] : []));
 
+      firstCloseID = pickEntry(links, 4).id;
+
       const before = await world.goods();
       const reply = await deliverLinks(world, links);
 
-      await blocked.promise;
+      await Promise.race([blocked.promise, waitForPay(world, 1)]);
+
       await waitTurns();
 
       const early = [...checked];
@@ -165,24 +170,18 @@ test('it shows a fight as all paid or not paid at all while it settles', async (
       await deliverLinks(world, links);
       await until(() => proved);
 
-      const [unpaid, during, pending] = await Promise.all([
-        world.scan(),
-        world.goods(),
-        world.read(),
-      ]);
-
-      gate.resolve();
-
-      const paid = await waitForPay(world, 1);
+      const pending = await world.read();
+      const answers = await readUntilPaid(world, tip, gate.resolve);
+      const after = await world.goods();
       const settled = await world.read();
 
-      expect(unpaid).toStrictEqual([]);
-      expect(during).toStrictEqual(before);
       expect(pending.lastStoredID).toBe(tip);
       expect(pending.news.settledID).toBe(pickEntry(links, 0).id);
+      expect(answers.goods).toStrictEqual([before, after]);
 
-      expect(paid).toStrictEqual([
-        { entryID: tip, xp: 45, items: expect.any(Array), counts: expect.any(Array) },
+      expect(answers.rewards).toStrictEqual([
+        [],
+        [{ entryID: tip, xp: 45, items: expect.any(Array), counts: expect.any(Array) }],
       ]);
 
       expect(settled.news.settledID).toBe(tip);

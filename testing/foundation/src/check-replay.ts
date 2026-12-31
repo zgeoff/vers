@@ -7,6 +7,7 @@ import { statNames } from '@vers/stats/names';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { checkAdmission } from './admission/check-admission';
 import { checkChangedChain } from './admission/check-changed-chain';
+import { checkLongestStage } from './replay/check-longest-stage';
 import { runProcessTrial } from './run-process-trial';
 
 const [binary, path, hash, recorded, mode] = Bun.argv.slice(2);
@@ -190,6 +191,15 @@ try {
   await assert.rejects(check(file, []), /refused playChains \(400\)/u);
 
   await checkAdmission(deadlines);
+  await checkLongestStage(play, rules, input, start);
+
+  const exiting = 'process.exit(1);';
+
+  const exitingHash = new Bun.CryptoHasher('sha256').update(exiting).digest('hex');
+
+  const crashed = await play({ ...start, rulesFile: { source: exiting, hash: exitingHash } });
+
+  assert.deepEqual(crashed, { kind: 'stopped', reason: 'crashed' });
 
   if (!deadlines) {
     await runProcessTrial(close, proved);
