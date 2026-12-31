@@ -11,6 +11,9 @@ export interface PlayedStage {
   readonly avatarID: string;
   readonly openEntryID: string;
   readonly stageID: string;
+
+  // the entry that closed it, null while it goes on
+  readonly closeID: string | null;
   readonly fight: Pick<Stage, 'readOutcome' | 'readSnapshot'>;
 
   // from the start of the fight, because every turn plays it from there
@@ -41,7 +44,13 @@ export function createFrameFeed(screens: Pick<ScreenFeed, 'publishFrame'>) {
 
       const end = played.fight.readOutcome().end;
 
-      screens.publishFrame(played.avatarID, { stageID: played.stageID, frame, end, hits });
+      screens.publishFrame(played.avatarID, {
+        stageID: played.stageID,
+        frame,
+        end,
+        closeID: played.closeID,
+        hits,
+      });
     },
   };
 }

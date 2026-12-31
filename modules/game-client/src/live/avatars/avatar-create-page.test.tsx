@@ -49,12 +49,12 @@ test('it makes an avatar and opens the map with it', async () => {
 });
 
 test('it sends the same request again after an answer that got lost', async () => {
-  const requestIDs: Array<string> = [];
+  const inputs: Array<DeviceInputs['server']['createAvatar']['input']> = [];
 
   const stub = createStubDevice(buildMockAvatar(), {
     server: {
       createAvatar: (call) => {
-        requestIDs.push(call.input.requestID);
+        inputs.push(call.input);
 
         return Promise.resolve({ kind: 'no-answer' });
       },
@@ -71,10 +71,10 @@ test('it sends the same request again after an answer that got lost', async () =
   await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
 
   await waitFor(() => {
-    expect(requestIDs).toHaveLength(2);
+    expect(inputs).toHaveLength(2);
   });
 
-  expect(new Set(requestIDs).size).toBe(1);
+  expect(inputs[1]).toStrictEqual(inputs[0]);
 });
 
 test('it says that a name is taken', async () => {

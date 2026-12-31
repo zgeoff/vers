@@ -7,7 +7,7 @@ import { usePlayStore } from './use-play-store';
 
 test('it drops the fight that was shown when another avatar becomes the active one', () => {
   setActiveAvatar('one');
-  setWatchedFrame(buildMockFrame());
+  setWatchedFrame(buildMockFrame({ closeID: 'close' }));
   setEngagedNode('0_0');
   setActiveAvatar('two');
 
@@ -17,6 +17,7 @@ test('it drops the fight that was shown when another avatar becomes the active o
     status: null,
     watched: null,
     swings: new Map(),
+    closedAt: new Map(),
     engagedNodeID: null,
   });
 });

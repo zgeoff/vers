@@ -14,7 +14,7 @@ test('it shows a defeat that ended the run, with how far its pay has come', () =
           historyID: 'history',
           position: 2,
           absenceID: null,
-          xp: 5,
+          xp: 30,
           kills: 1,
           seen: true,
           state: 'unsent',
@@ -23,12 +23,15 @@ test('it shows a defeat that ended the run, with how far its pay has come', () =
     },
   });
 
-  const outcome = pickRunOutcome(avatar, buildMockFrame({ end: 'defeated', stageID: '3_1:0:0' }));
+  const outcome = pickRunOutcome(
+    avatar,
+    buildMockFrame({ end: 'defeated', closeID: 'close', stageID: '3_1:0:0' }),
+  );
 
   expect(outcome).toStrictEqual({
     kind: 'fell',
     nodeID: '3_1',
-    xp: 5,
+    xp: 30,
     entryID: 'close',
     state: 'unsent',
   });
@@ -37,15 +40,21 @@ test('it shows a defeat that ended the run, with how far its pay has come', () =
 // 70
 test('it takes a fight that the save no longer lists as paid', () => {
   const avatar = buildMockAvatar({ play: { tipEntryID: 'close' } });
-  const outcome = pickRunOutcome(avatar, buildMockFrame({ end: 'won' }));
+  const outcome = pickRunOutcome(avatar, buildMockFrame({ end: 'won', closeID: 'close' }));
 
-  expect(outcome?.state).toBe('paid');
+  expect(outcome).toStrictEqual({
+    kind: 'cleared',
+    nodeID: '0_0',
+    xp: null,
+    entryID: 'close',
+    state: 'paid',
+  });
 });
 
 test('it has no outcome for a fight that the player left', () => {
   const avatar = buildMockAvatar({ play: { tipEntryID: 'close' } });
 
-  expect(pickRunOutcome(avatar, buildMockFrame({ end: 'running' }))).toBeNull();
+  expect(pickRunOutcome(avatar, buildMockFrame({ end: 'running', closeID: 'close' }))).toBeNull();
 });
 
 test('it has no outcome for a fight that a repeat follows', () => {
@@ -60,7 +69,13 @@ test('it has no outcome for a fight that a repeat follows', () => {
     },
   });
 
-  expect(pickRunOutcome(avatar, buildMockFrame({ end: 'defeated' }))).toBeNull();
+  expect(pickRunOutcome(avatar, buildMockFrame({ end: 'defeated', closeID: 'close' }))).toBeNull();
+});
+
+test('it has no outcome once another tab has played a later fight', () => {
+  const avatar = buildMockAvatar({ play: { tipEntryID: 'later-leave' } });
+
+  expect(pickRunOutcome(avatar, buildMockFrame({ end: 'defeated', closeID: 'close' }))).toBeNull();
 });
 
 test('it has no outcome before the page has shown a fight', () => {

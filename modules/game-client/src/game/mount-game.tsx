@@ -17,6 +17,12 @@ export function mountGame(container: Element, parts: GameParts): () => void {
 
   setActiveAvatar(parts.choice.read());
 
+  // that screen starts a fight on the node that the player picked, and a page that has just loaded
+  // has none picked
+  if (parts.address.read() === '/explore/current') {
+    parts.address.replace('/explore');
+  }
+
   const root = createRoot(container, {
     onUncaughtError: (error) => {
       parts.recordFault(error);

@@ -323,6 +323,12 @@
                                   "additionalProperties": false
                                 },
                                 "end": { "type": "string", "enum": ["defeated", "running", "won"] },
+                                "closeID": {
+                                  "anyOf": [
+                                    { "type": "string", "minLength": 1 },
+                                    { "type": "null" }
+                                  ]
+                                },
                                 "hits": {
                                   "type": "array",
                                   "items": {
@@ -341,7 +347,7 @@
                                   }
                                 }
                               },
-                              "required": ["kind", "stageID", "frame", "end", "hits"],
+                              "required": ["kind", "stageID", "frame", "end", "closeID", "hits"],
                               "additionalProperties": false
                             }
                           ]

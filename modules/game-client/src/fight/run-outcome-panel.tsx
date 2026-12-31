@@ -32,7 +32,13 @@ interface RunOutcomePanelProps {
   readonly onRetry?: () => void;
   readonly outcome:
     | { readonly kind: 'refused' }
-    | { readonly kind: 'cleared' | 'fell'; readonly xp: number; readonly rewards: RunRewards };
+    | {
+        readonly kind: 'cleared' | 'fell';
+
+        // null until it is known
+        readonly xp: number | null;
+        readonly rewards: RunRewards;
+      };
 }
 
 export function RunOutcomePanel(props: Readonly<RunOutcomePanelProps>) {
@@ -59,7 +65,7 @@ export function RunOutcomePanel(props: Readonly<RunOutcomePanelProps>) {
           ? 'Every wave is down and the node is clear.'
           : 'The run ended before the node was clear.'}
       </Text>
-      <Text bold>+{props.outcome.xp} XP</Text>
+      {props.outcome.xp !== null && <Text bold>{formatXP(props.outcome.xp)}</Text>}
       <Heading level={3}>Rewards</Heading>
       {renderRewards(props.outcome.rewards)}
       {renderActions(props)}
@@ -86,6 +92,11 @@ function renderActions(props: Readonly<RunOutcomePanelProps>) {
       </Button>
     </div>
   );
+}
+
+// a defeat can cost more than the kills gave
+function formatXP(xp: number) {
+  return xp < 0 ? `${xp} XP` : `+${xp} XP`;
 }
 
 const rewardList = css({

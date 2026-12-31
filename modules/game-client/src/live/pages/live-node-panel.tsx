@@ -10,7 +10,7 @@ import { LiveNodeRewards } from '../rewards/live-node-rewards';
 
 interface LiveNodePanelProps {
   readonly avatar: ShownAvatar;
-  readonly node: Pick<WorldMapNode, 'difficulty'>;
+  readonly node: Pick<WorldMapNode, 'difficulty' | 'id'>;
 }
 
 export function LiveNodePanel(props: Readonly<LiveNodePanelProps>) {
@@ -36,7 +36,7 @@ export function LiveNodePanel(props: Readonly<LiveNodePanelProps>) {
       {doing?.kind === 'stopped' && doing.reason === 'no-time-left' && (
         <Text>Progress is paused — reconnect to continue.</Text>
       )}
-      <LiveNodeRewards avatar={props.avatar} />
+      <LiveNodeRewards avatar={props.avatar} nodeID={props.node.id} />
       <NodeCodex difficulty={props.node.difficulty} />
     </>
   );

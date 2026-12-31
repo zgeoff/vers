@@ -5,7 +5,9 @@ import type { FrameItem } from '../../device/types';
 export interface RunOutcome {
   readonly kind: 'cleared' | 'fell';
   readonly nodeID: string;
-  readonly xp: number;
+
+  // null once the device has dropped the fight, and the reward says it
+  readonly xp: number | null;
   readonly entryID: string;
 
   // the device drops a fight that the player has seen once it is paid
@@ -13,30 +15,29 @@ export interface RunOutcome {
 }
 
 // How the last fight ended, once the avatar stands still after it. A run that the player left has
-// no outcome, and neither has one that a repeat follows.
+// no outcome, and neither has one that a repeat or a fight in another tab follows.
 export function pickRunOutcome(
   avatar: Pick<ShownAvatar, 'play' | 'summary'>,
   watched: FrameItem | null,
 ): RunOutcome | null {
-  const entryID = avatar.play.tipEntryID;
-
   if (
     watched === null ||
     watched.end === 'running' ||
-    entryID === null ||
+    watched.closeID === null ||
+    watched.closeID !== avatar.play.tipEntryID ||
     pickCurrentRun(avatar) !== null
   ) {
     return null;
   }
 
-  const close = avatar.summary.closes.find((closed) => closed.entryID === entryID);
+  const close = avatar.summary.closes.find((closed) => closed.entryID === watched.closeID);
   const [nodeID = ''] = watched.stageID.split(':');
 
   return {
     kind: watched.end === 'won' ? 'cleared' : 'fell',
     nodeID,
-    xp: watched.frame.total.xp,
-    entryID,
+    xp: close?.xp ?? null,
+    entryID: watched.closeID,
     state: close?.state ?? 'paid',
   };
 }

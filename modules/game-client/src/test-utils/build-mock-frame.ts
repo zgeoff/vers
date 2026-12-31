@@ -13,6 +13,7 @@ export function buildMockFrame(overrides: FrameOverrides = {}): FrameItem {
     kind: 'frame',
     stageID: '0_0:0:0',
     end: 'running',
+    closeID: null,
     hits: [],
     ...item,
     frame: {

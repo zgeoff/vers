@@ -26,7 +26,7 @@ test('it gives the current status first', async () => {
 
 test('it gives a slow page only the newest frame, before the change that ends its stage', async () => {
   const ctx = setupTest();
-  const shown = { stageID: '0_0:0:0', end: 'running', hits: [] } as const;
+  const shown = { stageID: '0_0:0:0', end: 'running', closeID: null, hits: [] } as const;
   const older = { ...shown, frame: buildMockSnapshot({ atMs: 100 }) };
   const newer = { ...shown, frame: buildMockSnapshot({ atMs: 200 }) };
 
@@ -51,6 +51,7 @@ test("it gives the end of one stage, the change and the next stage's frame in th
   const ending = {
     stageID: '0_0:0:0',
     end: 'won',
+    closeID: 'close',
     hits: [],
     frame: buildMockSnapshot({ atMs: 2501 }),
   } as const;
@@ -58,6 +59,7 @@ test("it gives the end of one stage, the change and the next stage's frame in th
   const next = {
     stageID: '0_0:1:0',
     end: 'running',
+    closeID: null,
     hits: [],
     frame: buildMockSnapshot({ atMs: 0 }),
   } as const;

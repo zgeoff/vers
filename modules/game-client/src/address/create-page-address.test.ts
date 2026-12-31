@@ -47,6 +47,19 @@ test('it opens a path under the prefix, and tells who listens', () => {
   });
 });
 
+test('it replaces the path with no step back, and tells who listens', () => {
+  const ctx = setupTest();
+  const steps = globalThis.history.length;
+
+  ctx.address.replace('/stash');
+
+  expect({
+    path: globalThis.location.pathname,
+    seen: ctx.seen,
+    added: globalThis.history.length - steps,
+  }).toStrictEqual({ path: '/play/stash', seen: ['/stash'], added: 0 });
+});
+
 test('it adds no step back for the path that is open already', () => {
   const ctx = setupTest();
   const steps = globalThis.history.length;

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { DeviceLink } from '@vers/device-contract';
 import { createBackgroundWork } from '@zgeoff/std';
 import { useEffect, useState } from 'react';
 import { match } from 'ts-pattern';
@@ -35,6 +36,7 @@ export function useDeviceSync() {
       },
     });
 
+    const showPlaying = () => followPlayingAvatar(device, aborter.signal);
     const refresh = createRefresh(() => queryClient.invalidateQueries({ queryKey: [SAVE_KEY] }));
 
     background.run('watch the device', () =>
@@ -57,6 +59,11 @@ export function useDeviceSync() {
             })
             .with({ kind: 'status' }, (said) => {
               setDeviceStatus(said.status);
+
+              // another tab can choose another avatar while none plays, and then play it
+              if (avatarID !== null && said.status.doing.kind === 'playing') {
+                background.run('show the avatar that plays', showPlaying);
+              }
 
               // a sign-in and a sign-out change the save with no word about one avatar
               background.run('read the save', refresh);
@@ -94,13 +101,9 @@ export function useDeviceSync() {
             setChoice(answer);
 
             if (answer === 'another-avatar-is-playing') {
-              background.run('show the avatar that plays', async () => {
-                const playing = await readPlayingAvatar(device);
-
-                if (playing && !aborter.signal.aborted) {
-                  setActiveAvatar(playing.avatarID);
-                }
-              });
+              background.run('show the avatar that plays', () =>
+                followPlayingAvatar(device, aborter.signal),
+              );
             }
           },
         }),
@@ -143,5 +146,14 @@ export function useDeviceSync() {
   // only a bug gets here, so the page says that something went wrong
   if (fault) {
     throw fault.cause;
+  }
+}
+
+// one avatar plays at a time on this device, so every tab shows that one
+async function followPlayingAvatar(device: DeviceLink, signal: AbortSignal) {
+  const playing = await readPlayingAvatar(device);
+
+  if (playing && !signal.aborted) {
+    setActiveAvatar(playing.avatarID);
   }
 }

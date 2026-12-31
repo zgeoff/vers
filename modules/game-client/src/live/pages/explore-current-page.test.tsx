@@ -130,10 +130,48 @@ test('it shows how the run ended while the player looked at its node', async () 
   await userEvent.click(start);
   await game.findByLabelText('Auto-retry on failure');
 
-  stub.send(buildMockFrame({ end: 'defeated' }));
+  stub.send(buildMockFrame({ end: 'defeated', closeID: 'close' }));
   stub.writeSave(buildMockAvatar({ play: { tipEntryID: 'close' } }));
 
   const outcome = await game.findByRole('heading', { name: 'Your avatar fell' });
 
   expect(outcome).toBeInTheDocument();
+});
+
+test('it starts over a fight that came from the server, which only the core names', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const avatar = buildMockAvatar({
+    play: {
+      openStage: {
+        entryID: 'open',
+        version: {
+          number: 1,
+          fileHash: 'a'.repeat(64),
+          contentVersion: '1',
+          lowestAppNumber: 1,
+          goodForMs: 1000,
+        },
+      },
+      core: { shape: 2, xp: 0, playedMs: 0, openStage: { id: '1_0:0:0' } },
+    },
+  });
+
+  const stub = createStubDevice(avatar, { startStage });
+
+  openGame({ device: stub.device, path: '/explore/current' });
+
+  await waitFor(() => {
+    expect(startStage.mock.calls).toStrictEqual([
+      [
+        {
+          avatarID: 'sage',
+          run: { kind: 'start', activityID: 'map-fight', nodeID: '0_0' },
+          leavesStageID: '1_0:0:0',
+        },
+      ],
+    ]);
+  });
 });

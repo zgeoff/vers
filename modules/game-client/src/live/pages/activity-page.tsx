@@ -61,7 +61,10 @@ function AvatarActivity(props: Readonly<{ avatar: ShownAvatar }>) {
         avatarName={avatar.identity.name}
         onEndRun={() => {
           // the player goes back to the map at once, and the map shows a run that went on
-          ignoreRejection(runLeave(device, avatarID), 'the rail still offers a run that goes on');
+          ignoreRejection(
+            runLeave(device, avatarID, run.nodeID),
+            'the rail still offers a run that goes on',
+          );
 
           address.open('/explore');
         }}

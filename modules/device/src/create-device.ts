@@ -10,6 +10,7 @@ import type { BoundTap } from './play-stage';
 import { createFrameFeed } from './play/create-frame-feed';
 import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
+import { writeAfterDefeat } from './play/plan/write-after-defeat';
 import { createSignIn } from './sign-in/create-sign-in';
 import type {
   Device,
@@ -591,29 +592,14 @@ export function createDevice(ports: PlayPorts): Device {
         return Promise.resolve({ kind: 'moved' });
       }
 
-      return enqueue(async () => {
-        const store = run.writer.store;
-
-        const account = await store.readAccount(run.accountID);
-
-        if (!account || account.playingAvatarID === null) {
-          return { kind: 'moved' };
-        }
-
-        const avatar = await store.readAvatar(account.playingAvatarID);
-
-        if (!avatar || !current(run)) {
-          return { kind: 'moved' };
-        }
-
-        const plan = avatar.play.plan;
-
-        return store.writePlan(account.playingAvatarID, avatar.identity.historyID, {
+      return enqueue(() =>
+        writeAfterDefeat({
+          run,
           afterDefeat,
-          number: Math.max(plan?.number ?? 0, avatar.sent.planNumber) + 1,
-          repeats: plan?.repeats ?? null,
-        });
-      });
+          isCurrent: () => current(run),
+          publishChange: ports.screens.publishChange,
+        }),
+      );
     },
     dismissNotice: (id) =>
       active?.writer.store.removeNotice(id) ?? Promise.resolve({ kind: 'moved' }),

@@ -22,20 +22,23 @@ export function openGame(options: OpenGameOptions) {
   const chosen: Array<string | null> = [];
   let current = options.path;
 
+  const moveTo = (path: GamePath) => {
+    opened.push(path);
+
+    current = path;
+
+    for (const tell of listeners) {
+      tell();
+    }
+  };
+
   const parts: GameParts = {
     device: options.device,
     address: {
       read: () => current,
       buildHref: (path) => `/game${path}`,
-      open: (path) => {
-        opened.push(path);
-
-        current = path;
-
-        for (const tell of listeners) {
-          tell();
-        }
-      },
+      open: moveTo,
+      replace: moveTo,
       subscribe: (onChange) => {
         listeners.add(onChange);
 

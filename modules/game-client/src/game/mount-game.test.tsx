@@ -26,6 +26,7 @@ test('it says that something went wrong and reports it when a screen breaks', as
       read: () => '/codex',
       buildHref: (path) => path,
       open: () => {},
+      replace: () => {},
       subscribe: () => () => {},
     },
     choice: { read: () => 'sage', write: () => {} },
@@ -43,4 +44,30 @@ test('it says that something went wrong and reports it when a screen breaks', as
   });
 
   expect(recordFault.mock.calls).toStrictEqual([[cause]]);
+});
+
+test('it opens the map in place of a fight that a reload would start', () => {
+  const container = document.createElement('div');
+  const replaced: Array<string> = [];
+
+  const unmount = mountGame(container, {
+    device: createStubDevice(buildMockAvatar()).device,
+    address: {
+      read: () => '/explore/current',
+      buildHref: (path) => path,
+      open: () => {},
+      replace: (path) => {
+        replaced.push(path);
+      },
+      subscribe: () => () => {},
+    },
+    choice: { read: () => null, write: () => {} },
+    openSignIn: () => {},
+    openAccount: () => {},
+    recordFault: () => {},
+  });
+
+  onTestFinished(unmount);
+
+  expect(replaced).toStrictEqual(['/explore']);
 });

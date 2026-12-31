@@ -20,6 +20,9 @@ const watchedFrameSchema = z.strictObject({
   stageID,
   frame: frameSchema,
   end: z.enum(['defeated', 'running', 'won']),
+
+  // the entry that closed the fight, null while it goes on
+  closeID: id.nullable(),
   hits: toListSchema(z.array(hitSchema)),
 });
 

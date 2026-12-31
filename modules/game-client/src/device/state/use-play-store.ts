@@ -18,6 +18,9 @@ interface PlayState {
   // the swing that each fighter of that frame is in
   readonly swings: Swings;
 
+  // the node of each fight that ended in front of the player, by the entry that closed it
+  readonly closedAt: ReadonlyMap<string, string>;
+
   // the node whose fight the player has already been taken to
   readonly engagedNodeID: string | null;
 }
@@ -28,5 +31,6 @@ export const usePlayStore = create<PlayState>()(() => ({
   status: null,
   watched: null,
   swings: new Map(),
+  closedAt: new Map(),
   engagedNodeID: null,
 }));

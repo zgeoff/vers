@@ -8,6 +8,12 @@ export function createPageAddress(prefix: string, page: PageWindow): GameAddress
 
   const buildHref = (path: GamePath) => `${prefix}${path}`;
 
+  const tellAll = () => {
+    for (const tell of listeners) {
+      tell();
+    }
+  };
+
   return {
     read: () => {
       const path = page.location.pathname.slice(prefix.length);
@@ -22,9 +28,12 @@ export function createPageAddress(prefix: string, page: PageWindow): GameAddress
         page.history.pushState(null, '', href);
       }
 
-      for (const tell of listeners) {
-        tell();
-      }
+      tellAll();
+    },
+    replace: (path) => {
+      page.history.replaceState(null, '', buildHref(path));
+
+      tellAll();
     },
     subscribe: (onChange) => {
       listeners.add(onChange);

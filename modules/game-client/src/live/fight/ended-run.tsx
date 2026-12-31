@@ -24,7 +24,7 @@ export function EndedRun(props: Readonly<EndedRunProps>) {
       {...panelProps}
       outcome={{
         kind: outcome.kind,
-        xp: outcome.xp,
+        xp: outcome.xp ?? reward?.xp ?? null,
         rewards: pickRewards(outcome.state, reward, titles),
       }}
     />

@@ -52,3 +52,17 @@ test('it says that an avatar never opened here needs a connection', async () => 
 
   expect(message).toHaveTextContent('Connect to the network');
 });
+
+// 63
+test('it shows the avatar that another tab chose, once that one plays', async () => {
+  const stub = createStubDevice(buildMockFightingAvatar());
+  const game = openGame({ device: stub.device, path: '/codex', avatarID: 'rowan' });
+
+  await game.findByRole('heading', { name: 'Codex' });
+
+  stub.send({ kind: 'status', status: { mustSignIn: false, doing: { kind: 'playing' } } });
+
+  await waitFor(() => {
+    expect(game.chosen).toStrictEqual(['rowan', 'sage']);
+  });
+});

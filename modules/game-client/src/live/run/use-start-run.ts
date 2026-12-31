@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import type { ShownAvatar } from '@vers/device-contract';
+import { pickCurrentRun } from '../../device/pick-current-run';
 import { useContent } from '../../device/reads/use-content';
 import { setEngagedNode } from '../../device/state/set-engaged-node';
 import { useGameParts } from '../../device/use-game-parts';
@@ -37,7 +38,7 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
       const answer = await device.startStage({
         avatarID: input.avatar.identity.avatarID,
         run: { kind: 'start', activityID, nodeID: input.nodeID },
-        leavesStageID: input.avatar.play.openStage?.stageID ?? null,
+        leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
       });
 
       if (answer.kind === 'written') {

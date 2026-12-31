@@ -3,18 +3,20 @@ import { pickCurrentRun } from '../../device/pick-current-run';
 
 const MOST_TRIES = 3;
 
-// Ends the run. A repeat can open its next fight between the tap and the answer, so it leaves
-// whichever fight is open by then.
+// Ends the run that the player saw on a node. A repeat can open its next fight between the tap and
+// the answer, so it leaves whichever fight is open there by then. A run that another tab started on
+// another node goes on.
 export async function runLeave(
   device: Pick<DeviceLink, 'leaveStage' | 'readAvatar'>,
   avatarID: string,
+  nodeID: string,
 ): Promise<void> {
   for (let count = 0; count < MOST_TRIES; count += 1) {
     const avatar = await device.readAvatar({ avatarID });
 
     const run = avatar === null || 'kind' in avatar ? null : pickCurrentRun(avatar);
 
-    if (run === null) {
+    if (run?.nodeID !== nodeID) {
       return;
     }
 

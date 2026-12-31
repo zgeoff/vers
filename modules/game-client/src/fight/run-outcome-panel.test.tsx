@@ -40,3 +40,14 @@ test('it holds the retry while one is pending', async () => {
 
   expect(onRetry).not.toHaveBeenCalled();
 });
+
+test('it shows the XP that a defeat cost', () => {
+  const rendered = render(
+    <RunOutcomePanel
+      onBackToMap={() => {}}
+      outcome={{ kind: 'fell', rewards: { kind: 'unsent' }, xp: -12 }}
+    />,
+  );
+
+  expect(rendered.getByText('-12 XP')).toBeVisible();
+});

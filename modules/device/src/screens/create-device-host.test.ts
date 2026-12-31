@@ -123,6 +123,7 @@ test('it shows the killing blow once the end of the fight is saved, and then the
       stageID: '0_0:0:0',
       frame: expect.objectContaining({ atMs: 2501 }),
       end: 'won',
+      closeID: avatar?.play.tipEntryID ?? null,
       hits: [
         { by: 'group-1-enemy-0', to: 'avatar-0', lostMilli: 10_000 },
         { by: 'avatar-0', to: 'group-1-enemy-0', lostMilli: 15_000 },

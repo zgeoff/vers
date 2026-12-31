@@ -67,7 +67,7 @@ test('it says that a lost fight waits to be sent, and offers it again', async ()
 
   await game.findByRole('heading', { name: 'Engagement' });
 
-  stub.send(buildMockFrame({ end: 'defeated' }));
+  stub.send(buildMockFrame({ end: 'defeated', closeID: 'close' }));
 
   await game.findByText('Grey wolf');
 

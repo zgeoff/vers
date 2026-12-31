@@ -117,8 +117,7 @@ export interface ShownStage {
   readonly stageID: string;
   readonly frame: ReturnType<Stage['readSnapshot']>;
   readonly end: ReturnType<Stage['readOutcome']>['end'];
-
-  // each hit since the last frame of this stage, up to a second old
+  readonly closeID: string | null;
   readonly hits: ReadonlyArray<ShownHit>;
 }
 
