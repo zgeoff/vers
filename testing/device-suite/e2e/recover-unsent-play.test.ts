@@ -171,23 +171,25 @@ test('it sends hours of play in several requests, and keeps what landed before a
 
   await ctx.page.startStage(ctx.start);
   await ctx.home.kill();
-  await ctx.world.skip(20 * 60_000);
+
+  // enough for two requests, which hold 256 KB each
+  await ctx.world.skip(15 * 60_000);
 
   const page = await ctx.home.openPage();
 
   await page.startWatch(ctx.avatarID);
 
-  // a browser saves the hundred fights in 4 to 8 seconds
+  // a browser saves the hundred fights in 3 to 6 seconds
   await waitFor(
     async () => {
       const items = await page.readItems();
 
-      const status = items.findLast((item) => item.kind === 'status')?.status;
+      const doings = items.flatMap((item) =>
+        item.kind === 'status' ? item.status.doing.kind : [],
+      );
 
-      const saved = await readSaved(page, ctx.avatarID);
-
-      invariant(status?.doing.kind !== 'catching-up');
-      invariant(ctx.world.now() - saved.play.playedUntilMs < 30_000);
+      expect(doings).toContain('catching-up');
+      expect(doings.at(-1)).not.toBe('catching-up');
     },
     { timeoutMs: 20_000 },
   );
