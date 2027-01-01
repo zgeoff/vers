@@ -51,14 +51,14 @@ test.each([
 
 test("it swaps one effect's affix for another's, and keeps the tuned numbers of the rest", () => {
   const ctx = setupTest();
-  const jagged = ctx.buildAffix('jagged', 'bleeding/chance', 200_000);
+  const jagged = ctx.buildAffix('jagged', 'fight/life', 200_000);
   const keen = ctx.buildAffix('keen', 'fight/damage', 2000);
   const sturdy = ctx.buildAffix('sturdy', 'fight/life', 1000);
   const tunedKeen = ctx.buildAffix('keen', 'fight/damage', 5000, 3);
 
   const merged = mergeContent({
     base: ctx.withAffixes([jagged, keen]),
-    live: ctx.withAffixes([ctx.buildAffix('jagged', 'bleeding/chance', 1), tunedKeen]),
+    live: ctx.withAffixes([ctx.buildAffix('jagged', 'fight/life', 1), tunedKeen]),
     released: ctx.withAffixes([sturdy, keen]),
   });
 
@@ -70,8 +70,8 @@ test('it takes the whole line of an affix that the repo moved to another stat', 
   const moved = ctx.buildAffix('jagged', 'fight/damage', 3000);
 
   const merged = mergeContent({
-    base: ctx.withAffixes([ctx.buildAffix('jagged', 'bleeding/chance', 200_000)]),
-    live: ctx.withAffixes([ctx.buildAffix('jagged', 'bleeding/chance', 250_000, 4)]),
+    base: ctx.withAffixes([ctx.buildAffix('jagged', 'fight/life', 200_000)]),
+    live: ctx.withAffixes([ctx.buildAffix('jagged', 'fight/life', 250_000, 4)]),
     released: ctx.withAffixes([moved]),
   });
 
@@ -80,7 +80,7 @@ test('it takes the whole line of an affix that the repo moved to another stat', 
 
 test('it keeps what was published on the live game, and out what was taken out there', () => {
   const ctx = setupTest();
-  const jagged = ctx.buildAffix('jagged', 'bleeding/chance', 200_000);
+  const jagged = ctx.buildAffix('jagged', 'fight/life', 200_000);
   const keen = ctx.buildAffix('keen', 'fight/damage', 2000);
   const sturdy = ctx.buildAffix('sturdy', 'fight/life', 1000);
   const swift = ctx.buildAffix('swift', 'fight/life', 500);
@@ -88,7 +88,7 @@ test('it keeps what was published on the live game, and out what was taken out t
   const merged = mergeContent({
     base: ctx.withAffixes([jagged, keen]),
     live: ctx.withAffixes([keen, sturdy]),
-    released: ctx.withAffixes([ctx.buildAffix('jagged', 'bleeding/chance', 1), keen, swift]),
+    released: ctx.withAffixes([ctx.buildAffix('jagged', 'fight/life', 1), keen, swift]),
   });
 
   expect(merged).toStrictEqual(ctx.withAffixes([keen, sturdy, swift]));
