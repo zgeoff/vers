@@ -53,6 +53,8 @@ test('it asks again when a fight ended after the warning, and signs out once the
       doing: { kind: 'signed-out' },
       mustSignIn: false,
       mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
     });
 
     expect(world.told).toStrictEqual([]);

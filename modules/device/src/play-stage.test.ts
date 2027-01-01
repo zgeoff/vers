@@ -73,6 +73,7 @@ async function setupTest() {
         nowMs: 11,
         action: { avatarID: 'a', kind: 'wear', body: { slot: 'weapon', itemID: 'sword' } },
         current: () => true,
+        onStage: () => {},
       }),
 
     // gives the sword back, as the news of an earlier change does

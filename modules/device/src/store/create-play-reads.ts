@@ -24,6 +24,7 @@ type PlayReads = Pick<
   | 'readAvatars'
   | 'readContent'
   | 'readDueRights'
+  | 'readEntries'
   | 'readFacts'
   | 'readNodes'
   | 'readNotices'
@@ -80,6 +81,12 @@ export function createPlayReads(storage: PlayStorage, writer: StoreWriter): Play
       ),
     readContent: (id) =>
       read([{ table: 'content', ids: [[id]] }], (rows) => pickRows(rows, 'content')[0]?.value),
+    readEntries: (id, positions) =>
+      read([{ table: 'link', ids: positions.map((position) => [id, position] as const) }], (rows) =>
+        pickRows(rows, 'link').flatMap((row) =>
+          row.value.link.kind === 'entry' ? [row.value.link.entry] : [],
+        ),
+      ),
     readSteps: (id, entryID) =>
       read(
         [

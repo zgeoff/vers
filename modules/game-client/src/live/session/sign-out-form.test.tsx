@@ -20,7 +20,13 @@ function setupTest() {
 
     stub.send({
       kind: 'status',
-      status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'signed-out' } },
+      status: {
+        mustSignIn: false,
+        mustUpdate: false,
+        isOffline: false,
+        playsUntilMs: null,
+        doing: { kind: 'signed-out' },
+      },
     });
 
     return Promise.resolve({ kind: 'signed-out' });

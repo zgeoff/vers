@@ -1,16 +1,24 @@
 import type { Json } from '@vers/canonical-json';
 import type { SavedAvatar } from '../types';
 import type { SavedRules } from './read-saved-rules';
-import type { SavedGear, ShownAvatar } from './types';
+import type { SavedGear, ShownAvatar, ShownLevelUps } from './types';
 
-export function buildShownAvatar(
-  avatar: SavedAvatar,
-  gear: SavedGear,
-  saved: SavedRules | null,
-): ShownAvatar {
+interface ShownParts {
+  readonly gear: SavedGear;
+  readonly saved: SavedRules | null;
+  readonly levelUps: ReadonlyArray<ShownLevelUps>;
+}
+
+export function buildShownAvatar(avatar: SavedAvatar, parts: ShownParts): ShownAvatar {
   const { news: _, ...sent } = avatar.sent;
 
-  return { ...avatar, sent, gear: gear.shown, build: saved && pickBuild(avatar, gear, saved) };
+  return {
+    ...avatar,
+    summary: { ...avatar.summary, levelUps: parts.levelUps },
+    sent,
+    gear: parts.gear.shown,
+    build: parts.saved && pickBuild(avatar, parts.gear, parts.saved),
+  };
 }
 
 // Only the rules know how a build comes from the core and the gear, and they say so by filling in a

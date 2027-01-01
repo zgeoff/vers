@@ -35,7 +35,13 @@ function setupTest() {
         watch: async function* watch() {
           yield {
             kind: 'status',
-            status: { mustSignIn, mustUpdate: false, doing: { kind: 'idle' } },
+            status: {
+              mustSignIn,
+              mustUpdate: false,
+              isOffline: false,
+              playsUntilMs: null,
+              doing: { kind: 'idle' },
+            },
           };
 
           await Promise.withResolvers<void>().promise;

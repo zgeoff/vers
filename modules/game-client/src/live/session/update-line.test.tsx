@@ -11,7 +11,13 @@ test('it says that the game is too old to send its play, and updates once the pl
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: true, doing: { kind: 'playing' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: true,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
   });
 
   const text = await game.findByText(/^This version of the game is too old to send your play/u);

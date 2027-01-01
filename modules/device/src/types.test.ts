@@ -22,13 +22,16 @@ test('it publishes a frame that the contract carries', () => {
 });
 
 test('it answers each call of the contract that needs no server, and shows what a watch carries', () => {
-  expectTypeOf<keyof PageCalls>().toEqualTypeOf<Exclude<keyof DeviceOutputs, 'server'>>();
+  expectTypeOf<Exclude<keyof PageCalls, 'setOffline' | 'writeName'>>().toEqualTypeOf<
+    Exclude<keyof DeviceOutputs, 'server'>
+  >();
+
   expectTypeOf<WatchedItem>().toExtend<ShownItem>();
   expectTypeOf<ShownItem>().toExtend<WatchedItem>();
 });
 
 test('it saves the fields of an avatar that the contract carries', () => {
-  expectTypeOf<SavedAvatar['summary']>().toExtend<ShownAvatar['summary']>();
+  expectTypeOf<SavedAvatar['summary']>().toExtend<Omit<ShownAvatar['summary'], 'levelUps'>>();
   expectTypeOf<SavedAvatar['identity']>().toExtend<ShownAvatar['identity']>();
   expectTypeOf<SavedAvatar['play']>().toExtend<ShownAvatar['play']>();
   expectTypeOf<SavedAvatar['sent']>().toExtend<ShownAvatar['sent']>();

@@ -84,7 +84,13 @@ test('it keeps the avatar that another tab made and plays', async () => {
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
   });
 
   await waitFor(() => {
@@ -108,7 +114,13 @@ test('it shows the avatar that another tab made and plays when this tab had none
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
   });
 
   await waitFor(() => {
@@ -125,7 +137,13 @@ test('it shows the avatar that another tab chose, once that one plays', async ()
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'playing' } },
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
   });
 
   await waitFor(() => {

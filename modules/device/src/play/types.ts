@@ -1,3 +1,5 @@
+import type { RulesVersion } from '@vers/play/contract';
+import type { Rules } from '@vers/rules';
 import type { ChoiceTap } from '../gear/types';
 import type { LeaveTap, StartTap } from '../types';
 
@@ -10,3 +12,14 @@ export type BoundTap = PlayTap & {
   readonly historyID: string | undefined;
   readonly signInNumber: number | undefined;
 };
+
+export interface RulesFiles {
+  readonly prepare: (
+    version: RulesVersion,
+  ) => Promise<{ readonly kind: 'not-available' | 'ready' }>;
+  readonly load: (versionNumber: number) => Promise<LoadedRules>;
+}
+
+export type LoadedRules =
+  | { readonly kind: 'loaded'; readonly rules: Rules }
+  | { readonly kind: 'not-here' };

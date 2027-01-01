@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import * as rules from '@vers/rules';
-import type { LoadedRules } from '../types';
 import { createLoadedRules } from './create-loaded-rules';
+import type { LoadedRules } from './types';
 
 test('it reads a version again until its file is here, and once from then on', async () => {
   const reads: Array<number> = [];

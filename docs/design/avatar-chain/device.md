@@ -74,6 +74,10 @@ type DeviceRefusal =
 interface DeviceStatus {
   readonly mustSignIn: boolean; // the session is gone. Play goes on until its time runs out
   readonly mustUpdate: boolean; // the server or the save needs a newer app than this one
+  readonly isOffline: boolean; // the last call to the game got no answer
+  // play goes on at least until then with no delivery, to within the 5 seconds that a start costs.
+  // Null when idle or with no limit
+  readonly playsUntilMs: number | null;
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
     | { readonly kind: 'fight-starts'; readonly atMs: number } // the wait that a start costs
@@ -107,7 +111,9 @@ for await (const item of await device.watch({ avatarID })) show(item);
 
 await device.listAvatars(); // → [{ avatarID, name, way, level }], from the save, and so are the next five.
 //                               level is null, readMap is empty and build is null until a rules file is saved
-await device.readAvatar({ avatarID }); // → SavedAvatar without news and records, and its build, or null
+await device.readAvatar({ avatarID }); // → SavedAvatar without news and records, and its build, or null.
+//                               summary.levelUps counts the levels that each unseen time away gained. It leaves
+//                               out one whose first or last fight isn't saved here any more
 await device.readMap({ avatarID });
 // → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
 await device.readContent({ avatarID });
@@ -351,8 +357,10 @@ Three things can still differ, and each is settled:
   play has come, how much is left and what the avatar earned since `fromMs`. Every other screen
   works.
 - Online, a catch-up covers 24 hours at most. Completely offline it has no limit, and may be months.
-- When the account's time runs out, `doing` is `stopped` with `no-time-left`. The next delivery that
-  makes room ends that stop, and the repeat goes on by itself.
+- When the account's time runs out, `doing` is `stopped` with `no-time-left`. When an open fight or
+  the repeat can't go on for another reason, such as `needs-connection`, `doing` is `stopped` with
+  that reason. Play goes on by itself once the reason is gone, except after `cannot-save` and
+  `step-differs`.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
   opening resumes the stage and catches up. Finished fights are already saved.
 - A fight that the player picks starts once play has caught up. Going to another screen or picking

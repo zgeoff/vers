@@ -2,6 +2,7 @@ import type { PlayPorts, SavedAvatar } from '../types';
 import { buildShownAvatar } from './build-shown-avatar';
 import { buildShownContent } from './build-shown-content';
 import { buildShownNodes } from './build-shown-nodes';
+import { readLevelUps } from './read-level-ups';
 import { readOwned } from './read-owned';
 import { readSavedGear } from './read-saved-gear';
 import { readSavedRules } from './read-saved-rules';
@@ -38,8 +39,9 @@ export function createSaveReads(ports: SavePorts): SaveReads {
 
       const saved = await readSavedRules(ports, avatar);
       const gear = await readSavedGear(ports.store, input.avatarID);
+      const levelUps = await readLevelUps(ports.store, avatar, saved);
 
-      return buildShownAvatar(avatar, gear, saved);
+      return buildShownAvatar(avatar, { gear, saved, levelUps });
     },
     readContent: async (input) => {
       const avatar = await readOwned(ports, input.avatarID);

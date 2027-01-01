@@ -11,14 +11,12 @@ export type {
   LeaveTap,
   TapAnswer,
   LinksWrite,
-  LoadedRules,
   LostPlay,
   PaidWrite,
   PlayNotice,
   PlayPoint,
   PlayStore,
   ReplyWrite,
-  RulesFiles,
   SavedAccount,
   SavedAvatar,
   SavedClose,
@@ -30,6 +28,7 @@ export type {
   StoreAnswer,
 } from './types';
 
+export type { LoadedRules, RulesFiles } from './play/types';
 export { isContentDocument, isRules } from '@vers/rules/contract';
 export { createMemoryPlayStore } from './create-memory-play-store';
 export { createDevice } from './create-device';

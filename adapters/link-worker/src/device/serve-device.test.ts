@@ -26,7 +26,13 @@ function setupTest(openLink: () => TestLink) {
     closed: closed.promise,
     idle: {
       kind: 'status',
-      status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+      status: {
+        mustSignIn: false,
+        mustUpdate: false,
+        isOffline: false,
+        playsUntilMs: null,
+        doing: { kind: 'idle' },
+      },
     } satisfies ShownItem,
     connect: (overrides: Overrides, serverOverrides: Partial<ServerCalls> = {}) =>
       connectDevice(() => {
@@ -98,6 +104,87 @@ test.each([
     taken: [call],
     answer: { kind: 'answered', value: { kind: 'answered', answer: { offers: [] } } },
   });
+});
+
+test.each([
+  ['the new name once the game has taken it', { kind: 'renamed' }, [['a', 'Sage']]],
+  ['no name that the game refused', { kind: 'name-taken' }, []],
+] as const)('it saves on this device %s', async (_name, value, saved) => {
+  const ctx = setupTest(openLineLink);
+  const taken: Array<unknown> = [];
+
+  const device = ctx.connect(
+    {
+      writeName: (avatarID, name) => {
+        taken.push([avatarID, name]);
+
+        return Promise.resolve();
+      },
+    },
+    { renameAvatar: () => Promise.resolve({ kind: 'answered', value }) },
+  );
+
+  const answer = await device.server.renameAvatar({
+    accountID: 'ada',
+    input: { avatarID: 'a', name: 'Sage' },
+  });
+
+  expect({ answer, taken }).toStrictEqual({
+    answer: { kind: 'answered', value },
+    taken: [...saved],
+  });
+});
+
+test('it asks for the news that an avatar is gone before it answers that the game deleted it', async () => {
+  const ctx = setupTest(openLineLink);
+  let asks = 0;
+
+  const device = ctx.connect(
+    {
+      askForNews: () => {
+        asks += 1;
+
+        return Promise.resolve();
+      },
+    },
+    {
+      deleteAvatar: () => Promise.resolve({ kind: 'answered', value: { kind: 'deleted' } }),
+    },
+  );
+
+  const answer = await device.server.deleteAvatar({
+    accountID: 'ada',
+    input: { avatarID: 'a', name: 'Sage' },
+  });
+
+  expect({ answer, asks }).toStrictEqual({
+    answer: { kind: 'answered', value: { kind: 'deleted' } },
+    asks: 1,
+  });
+});
+
+test("it hears from a screen's call to the game whether there is a connection", async () => {
+  const ctx = setupTest(openLineLink);
+  const heard: Array<boolean> = [];
+
+  const answers = [{ kind: 'no-answer' }, { kind: 'answered', value: [] }] satisfies ReadonlyArray<
+    Awaited<ReturnType<ServerCalls['listAvatars']>>
+  >;
+
+  const device = ctx.connect(
+    {
+      setOffline: (isOffline) => {
+        heard.push(isOffline);
+      },
+    },
+    { listAvatars: () => Promise.resolve(answers.shift() ?? { kind: 'not-found' }) },
+  );
+
+  await device.server.listAvatars({ accountID: 'ada' });
+  await device.server.listAvatars({ accountID: 'ada' });
+  await device.server.listAvatars({ accountID: 'ada' });
+
+  expect(heard).toStrictEqual([true, false]);
 });
 
 test("it answers no-answer to a screen's call when the device died before it", async () => {

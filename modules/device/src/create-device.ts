@@ -8,11 +8,15 @@ import { createGearCalls } from './gear/create-gear-calls';
 import { syncRights } from './gear/sync-rights';
 import { openAvatar, prepareVersions, refreshReveals } from './open-avatar';
 import { playStage } from './play-stage';
+import { NOT_RUNNING } from './play/constants';
 import { createFrameFeed } from './play/create-frame-feed';
 import { createQueue } from './play/create-queue';
 import { isForFight } from './play/is-for-fight';
+import { isWaitingForNews } from './play/is-waiting-for-news';
 import { openStore } from './play/open-store';
 import { pickCatchUp } from './play/pick-catch-up';
+import { pickDoing } from './play/pick-doing';
+import { pickPlayEnd } from './play/pick-play-end';
 import { writeAfterDefeat } from './play/plan/write-after-defeat';
 import { submitTap } from './play/submit-tap';
 import type { BoundTap, PlayTap } from './play/types';
@@ -33,13 +37,7 @@ export function createDevice(ports: PlayPorts): Device {
   let running: Promise<void> | undefined;
   let startup: PromiseWithResolvers<Run | null> | undefined;
   let active: Run | undefined;
-
-  let status: DeviceStatus = {
-    doing: { kind: 'signed-out' },
-    mustSignIn: false,
-    mustUpdate: false,
-  };
-
+  let status: DeviceStatus = { ...NOT_RUNNING, mustUpdate: false };
   const queue = createQueue();
   const enqueue = queue.enqueue;
   const current = (run: Run) => active === run && !run.signal.aborted && run.writer.current();
@@ -57,12 +55,14 @@ export function createDevice(ports: PlayPorts): Device {
 
   const publish = (run: Run, doing: DeviceStatus['doing']) => {
     if (current(run)) {
-      tell({ doing });
+      const isPlaying = ['catching-up', 'fight-starts', 'playing'].includes(doing.kind);
+
+      tell({ doing, playsUntilMs: isPlaying ? run.playsUntilMs : null });
     }
   };
 
   const record = (
-    from: PlayPoint,
+    from: Pick<PlayPoint, 'avatarID'>,
     write: (store: PlayStore) => Promise<StoreAnswer>,
     visibility: boolean,
   ): Promise<StoreAnswer> => {
@@ -172,6 +172,9 @@ export function createDevice(ports: PlayPorts): Device {
       action,
       nowMs,
       current: () => current(run) && available(),
+      onStage: (lengthMs) => {
+        run.playsUntilMs = pickPlayEnd(account, { ...avatar.play, lengthMs });
+      },
     });
 
     if (!current(run) || !available()) {
@@ -198,8 +201,9 @@ export function createDevice(ports: PlayPorts): Device {
       publish(run, { kind: 'stopped', reason: 'cannot-save' });
     } else if (result.kind === 'step-differs') {
       publish(run, { kind: 'stopped', reason: 'step-differs' });
-    } else if (result.kind === 'refused' && result.reason === 'no-time-left' && !action) {
-      publish(run, { kind: 'stopped', reason: 'no-time-left' });
+    } else if (result.kind === 'refused' && !action) {
+      // the plan has a fight to play or to start, and this is what stands in its way
+      publish(run, { kind: 'stopped', reason: result.reason });
     } else if (result.kind === 'written' || result.kind === 'idle') {
       if (result.kind === 'idle') {
         run.reached = { avatarID: avatar.identity.avatarID, atMs: nowMs };
@@ -209,18 +213,7 @@ export function createDevice(ports: PlayPorts): Device {
 
       const rest = catchUp && saved ? pickCatchUp(run, saved, nowMs) : null;
 
-      if (rest) {
-        publish(run, rest);
-      } else if (saved?.play.openStage) {
-        const atMs = saved.play.playedUntilMs;
-
-        const doing =
-          atMs > nowMs ? ({ kind: 'fight-starts', atMs } as const) : ({ kind: 'playing' } as const);
-
-        publish(run, doing);
-      } else {
-        publish(run, { kind: 'idle' });
-      }
+      publish(run, rest ?? pickDoing(saved?.play, nowMs));
     }
 
     return result;
@@ -285,12 +278,12 @@ export function createDevice(ports: PlayPorts): Device {
     status.doing.kind === 'other-tab-plays' ? status.doing.kind : 'signed-out';
 
   const showWait = () => {
-    tell({ doing: { kind: 'other-tab-plays' }, mustSignIn: false });
+    tell({ ...NOT_RUNNING, doing: { kind: 'other-tab-plays' } });
   };
 
   const runLoop = async (signal: AbortSignal) => {
     const runAsOwner = async () => {
-      status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
+      status = { ...status, ...NOT_RUNNING };
 
       const session = await ports.session.readSession();
 
@@ -328,6 +321,12 @@ export function createDevice(ports: PlayPorts): Device {
             askToUpdate();
           }
         },
+        setOffline: (isOffline) => {
+          if (current(run) && isOffline !== status.isOffline) {
+            tell({ isOffline });
+          }
+        },
+        playsUntilMs: null,
         network: Promise.resolve(),
         gearNetwork: Promise.resolve(),
         catchUpFrom: null,
@@ -485,7 +484,7 @@ export function createDevice(ports: PlayPorts): Device {
 
         await queue.settle();
 
-        status = { ...status, doing: { kind: 'signed-out' }, mustSignIn: false };
+        status = { ...status, ...NOT_RUNNING };
       }
     };
 
@@ -570,6 +569,11 @@ export function createDevice(ports: PlayPorts): Device {
         running = undefined;
       }
     },
+    writeName: (avatarID, name) =>
+      record({ avatarID }, (store) => store.writeName(avatarID, name), false),
+    setOffline: (isOffline) => {
+      active?.setOffline(isOffline);
+    },
     writeAbsence: (from, nowMs) => record(from, (store) => store.writeAbsence(from, nowMs), true),
     writeReturn: (from, nowMs) => record(from, (store) => store.writeReturn(from, nowMs), true),
     acknowledgeCloses: (from, ids) =>
@@ -624,10 +628,4 @@ export function createDevice(ports: PlayPorts): Device {
       );
     },
   };
-}
-
-function isWaitingForNews(status: DeviceStatus) {
-  const doing = status.doing;
-
-  return doing.kind === 'stopped' && ['no-time-left', 'update-needed'].includes(doing.reason);
 }

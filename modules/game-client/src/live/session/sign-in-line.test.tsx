@@ -13,7 +13,13 @@ test('it asks for a new sign-in when the session ends, and play goes on', async 
 
   stub.send({
     kind: 'status',
-    status: { mustSignIn: true, mustUpdate: false, doing: { kind: 'playing' } },
+    status: {
+      mustSignIn: true,
+      mustUpdate: false,
+      isOffline: false,
+      playsUntilMs: null,
+      doing: { kind: 'playing' },
+    },
   });
 
   // the sheet covers whatever lies behind it

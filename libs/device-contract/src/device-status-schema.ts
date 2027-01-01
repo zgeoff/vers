@@ -25,5 +25,11 @@ export const deviceStatusSchema = z.strictObject({
 
   // the server takes no play from an app this old
   mustUpdate: z.boolean(),
+
+  // the last call to the game got no answer
+  isOffline: z.boolean(),
+
+  // play goes on at least until then with no delivery. Null when idle or with no limit
+  playsUntilMs: z.int().nullable(),
   doing: doingSchema,
 });
