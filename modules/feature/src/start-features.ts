@@ -3,6 +3,7 @@ import { createFeatureRouter } from './create-feature-router';
 import { createReportReader } from './create-report-reader';
 import { reportSubscriptions } from './list-feature';
 import { retired } from './registration/retired.generated';
+import { startLoop } from './reports/start-loop';
 import type { FeatureCalls, FeaturesParts } from './types';
 
 export async function startFeatures(parts: FeaturesParts) {
@@ -28,29 +29,34 @@ export async function startFeatures(parts: FeaturesParts) {
     parts.features.map((feature) => feature.id),
   );
 
-  const consumers: Array<() => number> = [];
+  const consumers: Array<{ readonly name: string; readonly next: () => number }> = [];
 
-  const calls = createFeatureRouter(parts, (instance) => {
+  const calls = createFeatureRouter(parts, (instance, id) => {
     const subscribe = reportSubscriptions.get(instance);
 
     if (subscribe) {
-      consumers.push(subscribe(reader));
+      consumers.push({ name: id, next: subscribe(reader) });
     }
   });
 
   const running = await openLink(parts.link, calls, parts.file);
 
   const stopMetrics = reader.observeBacklog(parts.clock.now);
+  const reportError = parts.reportError;
 
   const loops = [
-    startLoop(async () => {
-      const delay = await reader.poll(parts.game.readReports, parts.clock.now);
+    startLoop({
+      name: 'play',
+      next: async () => {
+        const delay = await reader.poll(parts.game.readReports, parts.clock.now);
 
-      reader.prune();
+        reader.prune();
 
-      return delay;
+        return delay;
+      },
+      reportError,
     }),
-    ...consumers.map((consumer) => startLoop(consumer)),
+    ...consumers.map((consumer) => startLoop({ ...consumer, reportError })),
   ];
 
   return {
@@ -61,39 +67,5 @@ export async function startFeatures(parts: FeaturesParts) {
       await Promise.all(loops.map((stop) => stop()));
       await running.stop();
     },
-  };
-}
-
-function startLoop(next: () => number | Promise<number>) {
-  let stopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let active: Promise<void> | undefined;
-
-  const run = async () => {
-    let delay = 1000;
-
-    try {
-      delay = await next();
-    } catch (error) {
-      console.error('Report reader failed', error);
-    }
-
-    if (!stopped) {
-      timer = setTimeout(start, delay);
-    }
-  };
-
-  const start = () => {
-    active = run();
-  };
-
-  start();
-
-  return async () => {
-    stopped = true;
-
-    clearTimeout(timer);
-
-    await active;
   };
 }

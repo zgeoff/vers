@@ -585,6 +585,8 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       advance: clock.jump,
       passTime: clock.advance,
       read: readOpened,
+      holds: services.holds,
+      faults: services.faults,
     };
   } catch (error) {
     await stop();

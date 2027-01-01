@@ -46,3 +46,13 @@ test.each([
 ])('it gives no days back for a hold that began after them and $name', (row) => {
   expect(measureGoodFor(1000, row, 300_000_000)).toBe(0);
 });
+
+test('it still stops the days when a retry differs again after the first deadline', () => {
+  const hold = {
+    held_at_ms: 300_000_001,
+    hold_started_at_ms: 500,
+    hold_ended_at_ms: 300_000_000,
+  };
+
+  expect(measureGoodFor(1000, hold, 600_000_000)).toBe(259_200_000);
+});

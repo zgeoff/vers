@@ -1,8 +1,9 @@
 import { oc } from '@orpc/contract';
 import { contentSchema, hashSchema, statedSchema } from '@vers/chain-contract';
-import { nameSchema } from '@vers/ledger-contract';
+import { nameSchema, toListSchema } from '@vers/ledger-contract';
 import { chainsSchema } from '@vers/replay-contract';
 import { z } from 'zod';
+import { heldAvatarsSchema, namedHoldsSchema } from './held-avatars-schema';
 
 const versionNumber = z.int().positive();
 
@@ -68,10 +69,24 @@ const addVersionInputSchema = z.strictObject({
   rulesFile: rulesFileSchema,
 });
 
+const retryInputSchema = z.union([
+  z.strictObject({ avatar: nameSchema }),
+  z.strictObject({ version: versionNumber }),
+]);
+
+const avatarIDs = toListSchema(z.array(nameSchema));
+
+const retryAnswerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('retried'), retried: avatarIDs }),
+  z.strictObject({ kind: z.literal('not-held'), held: namedHoldsSchema }),
+]);
+
 export const toolsContract = {
   readLive: oc.output(liveSchema),
   readContent: oc.input(contentInputSchema).output(contentAnswerSchema),
   readRulesFile: oc.input(z.strictObject({ hash: hashSchema })).output(fileAnswerSchema),
   publishContent: oc.input(publishInputSchema).output(publishAnswerSchema),
   addVersion: oc.input(addVersionInputSchema).output(addVersionAnswerSchema),
+  listHeldAvatars: oc.output(heldAvatarsSchema),
+  retryHeldAvatars: oc.input(retryInputSchema).output(retryAnswerSchema),
 };

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { featuresShape } from '@vers/feature/tables';
+import { createHoldsClient } from '@vers/game-http';
 import type { RunningGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { buildGoldContent } from '@vers/rules/fixtures';
@@ -58,11 +59,15 @@ export async function startServices(
 
   const features = await generateKeyPair('Ed25519', { extractable: true });
   const featureKey = await exportPKCS8(features.privateKey);
+  const operator = await generateKeyPair('Ed25519', { extractable: true });
+  const operatorKey = await exportPKCS8(operator.privateKey);
+
+  const faults: Array<string> = [];
 
   const services = {
     game: [pub],
     features: [await exportSPKI(features.publicKey)],
-    operator: [],
+    operator: [await exportSPKI(operator.publicKey)],
     release: [],
     web: [],
   };
@@ -180,6 +185,11 @@ export async function startServices(
       const boot: Boot = {
         clock: { now: clock.now, schedule: timers.schedule },
         startWatchdog: () => () => {},
+        reportError: (error) => {
+          const message = error instanceof Error ? error.message : String(error);
+
+          faults.push(message);
+        },
         listen: (handle) => endpoint.listen(peers.receive(service, handle)),
         send:
           service === 'game'
@@ -327,6 +337,17 @@ export async function startServices(
       assert.equal(answer.kind, 'published');
     },
     readContentStore,
+    holds: createHoldsClient({
+      from: 'operator',
+      origin: GAME_URL,
+      privateKey: operatorKey,
+      clock,
+      send: network.send,
+      readTrace: () => {},
+    }),
+
+    // what each service told an agent, the oldest first
+    faults,
 
     // runs each database's own wipe again, and starts its service on what's left
     async wipeAvatars() {

@@ -3,7 +3,11 @@ import { ReplacedError } from '@vers/sqlite';
 import { recordRetry } from './record-payment';
 import type { Pass, Wait } from './types';
 
+// failures in a row for one avatar before an agent hears of it
+const ALERT_AFTER = 5;
+
 interface Parts {
+  readonly now: () => number;
   readonly fightsAtOnce: number;
   readonly readPending: () => ReadonlyArray<AvatarID>;
   readonly runPass: (id: AvatarID) => Promise<Pass>;
@@ -27,6 +31,12 @@ export function startSettler(parts: Parts) {
   const woken = new Set<AvatarID>();
   const timers = new Map<AvatarID, () => void>();
   const retries = new Map<AvatarID, Retry>();
+
+  // failures in a row, which a busy replay service neither adds to nor ends
+  const failures = new Map<AvatarID, number>();
+
+  // the avatars whose run of failures has thrown
+  const thrown = new Set<AvatarID>();
 
   let stopped = false;
 
@@ -87,7 +97,9 @@ export function startSettler(parts: Parts) {
         stop();
       }
 
-      if (!stopped) {
+      // the fifth in a row is the next one that an agent hears of
+      if (!stopped && !thrown.has(id)) {
+        thrown.add(id);
         parts.reportFault(id, error);
       }
 
@@ -105,6 +117,21 @@ export function startSettler(parts: Parts) {
     if (result === 'busy' || result === 'unknown' || result === 'stopped') {
       const retry = pickRetry(result, retries.get(id));
 
+      if (result !== 'busy') {
+        const count = (failures.get(id) ?? 0) + 1;
+
+        failures.set(id, count);
+
+        if (count === ALERT_AFTER) {
+          // the time makes each run of failures an issue of its own in the error backend
+          const at = new Date(parts.now()).toISOString();
+
+          const what = `Avatar ${id} has failed to settle ${count} times in a row`;
+
+          parts.reportFault(id, new Error(`${what} at ${at}: ${result}`));
+        }
+      }
+
       recordRetry(result);
 
       retries.set(id, retry);
@@ -119,6 +146,8 @@ export function startSettler(parts: Parts) {
       woken.delete(id);
     } else {
       retries.delete(id);
+      failures.delete(id);
+      thrown.delete(id);
 
       if (again || result === 'settled' || result === 'moved') {
         ready.add(id);

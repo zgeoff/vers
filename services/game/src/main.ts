@@ -68,6 +68,9 @@ export function main(boot: Boot, random = secureRandom, content: Content = image
         dayLimitMs: DAY_LIMIT_MS,
         clock: boot.clock,
         random,
+        reportError: (error) => {
+          boot.reportError?.(error);
+        },
       });
 
       try {

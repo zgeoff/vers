@@ -247,6 +247,7 @@ test('it delivers through the listed instance and drains an in-flight poll befor
     features: [feature],
     link: { open: () => Promise.resolve({ stop: () => Promise.resolve() }) },
     clock: { now: () => 10 },
+    reportError: () => {},
     game: {
       ...unbuiltGame,
       openLedger: () => ({
@@ -393,6 +394,7 @@ test('it boots a listed offline feature before the game is available', async () 
       },
     },
     clock: { now: () => 10 },
+    reportError: () => {},
     game: unbuiltGame,
   });
 

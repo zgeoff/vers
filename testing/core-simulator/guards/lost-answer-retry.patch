@@ -1,11 +1,11 @@
 --- a/modules/play/src/payment/start-settler.ts
 +++ b/modules/play/src/payment/start-settler.ts
-@@ -102,7 +102,7 @@
-
+@@ -114,7 +114,7 @@
+ 
      const again = woken.delete(id);
-
+ 
 -    if (result === 'busy' || result === 'unknown' || result === 'stopped') {
 +    if (result === 'busy' || result === 'stopped') {
        const retry = pickRetry(result, retries.get(id));
-
-       recordRetry(result);
+ 
+       if (result !== 'busy') {

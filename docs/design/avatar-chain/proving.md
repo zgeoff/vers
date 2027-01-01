@@ -62,16 +62,17 @@ An entry that differs is a bug in vers, because vers has no other players yet. T
 avatar's pay, keeps its play and tells an agent.
 
 ```sh
-bun holds list                     # each held avatar, the oldest hold first
-bun holds retry --avatar avatar1   # play its entry again, from the one that differed
-bun holds retry --version 8        # the same, for every avatar held on version 8
+bun holds list                      # each held avatar, the oldest hold first
+bun holds retry --avatar avatar1    # play its entry again, from the one that differed
+bun holds retry --rules-version 8   # the same, for every avatar held on version 8
 ```
 
-The commands are in `apps/operator-cli`. They print JSON, and a table with `--human`. Its exit codes
-are [the workshop's](./workshop.md#the-commands).
+The commands are in `apps/operator-cli`. They print JSON, and a table with `--human`. They use
+[the workshop's exit codes](./workshop.md#the-commands).
 
 ```ts
-// libs/game-contract, for an operator's token alone. The CLI's flags, help and exit codes come from it
+// libs/game-contract, for an operator's token alone. The CLI's flags, help and exit codes come from
+// its operatorContract
 
 const answer = await holds.list();
 // → { holds: [{ avatarID: 'avatar1', version: 8, othersOnVersion: 2,
@@ -82,7 +83,7 @@ interface Holds {
   readonly retry: (input: RetryInput) => Promise<{ readonly retried: ReadonlyArray<AvatarID> }>;
 }
 
-type RetryInput = { readonly avatar: AvatarID } | { readonly version: number };
+type RetryInput = { readonly avatar: AvatarID } | { readonly rulesVersion: number };
 
 interface HeldAvatar {
   readonly avatarID: AvatarID;

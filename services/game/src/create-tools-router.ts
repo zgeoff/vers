@@ -9,7 +9,7 @@ import { faucets } from './faucets.generated';
 const paidNames = Object.values(faucets).flatMap((rows) => rows.map((row) => row.name));
 const effectStats = resolveEffectStats();
 
-export function createToolsRouter(tools: Omit<ToolCalls, 'holds'>) {
+export function createToolsRouter(tools: ToolCalls) {
   const os = implement(contract.services);
 
   return {
@@ -41,5 +41,7 @@ export function createToolsRouter(tools: Omit<ToolCalls, 'holds'>) {
     addVersion: os.addVersion.handler((options) =>
       tools.addVersion({ ...options.input, content: null }),
     ),
+    listHeldAvatars: os.listHeldAvatars.handler(() => tools.holds.list()),
+    retryHeldAvatars: os.retryHeldAvatars.handler((options) => tools.holds.retry(options.input)),
   };
 }

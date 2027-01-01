@@ -17,7 +17,9 @@ export function createFightPlayer(
 
     try {
       rules = await readReplayRules(fight.rulesFile, importRules);
-    } catch {
+    } catch (error) {
+      console.error('Rules file refused', fight.rulesFile.hash, error);
+
       return { kind: 'stopped', reason: 'file-broken' };
     }
 

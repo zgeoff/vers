@@ -1,0 +1,174 @@
+{
+  "commands": {
+    "holds list": {
+      "flags": [],
+      "output": {
+        "$defs": {
+          "__schema0": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "items": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "type": "array"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                },
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "holds": {
+            "description": "The oldest hold first",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "avatarID": {
+                  "minLength": 1,
+                  "pattern": "^[^\\uD800-\\uDFFF]+$",
+                  "type": "string"
+                },
+                "differences": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "description": "What differs, such as core.xp",
+                        "type": "string"
+                      },
+                      "proved": {
+                        "$ref": "#/$defs/__schema0",
+                        "description": "What the rules worked out"
+                      },
+                      "sent": {
+                        "$ref": "#/$defs/__schema0",
+                        "description": "What the device saved"
+                      }
+                    },
+                    "required": ["path", "proved", "sent"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "entryID": {
+                  "description": "The entry that differed",
+                  "minLength": 1,
+                  "pattern": "^[^\\uD800-\\uDFFF]+$",
+                  "type": "string"
+                },
+                "entryKind": {
+                  "minLength": 1,
+                  "pattern": "^[^\\uD800-\\uDFFF]+$",
+                  "type": "string"
+                },
+                "heldSinceMs": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "othersOnVersion": {
+                  "description": "Other avatars held on this version now",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "version": {
+                  "description": "The rules version the entry was played under",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991,
+                  "type": "integer"
+                },
+                "waitingEntries": {
+                  "description": "Later entries that wait for this one",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "avatarID",
+                "entryID",
+                "entryKind",
+                "version",
+                "othersOnVersion",
+                "differences",
+                "heldSinceMs",
+                "waitingEntries"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["holds"],
+        "type": "object"
+      },
+      "path": "holds.list",
+      "usage": "operator holds list"
+    },
+    "holds retry": {
+      "flags": [
+        {
+          "description": "The ID of one held avatar",
+          "field": "avatar",
+          "flag": "avatar",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "A rules version. Retries every avatar held on it.",
+          "field": "rulesVersion",
+          "flag": "rules-version",
+          "fromFile": false,
+          "positional": false,
+          "repeated": false,
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "retried": {
+            "items": {
+              "minLength": 1,
+              "pattern": "^[^\\uD800-\\uDFFF]+$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["retried"],
+        "type": "object"
+      },
+      "path": "holds.retry",
+      "usage": "operator holds retry [--avatar <string>] [--rules-version <integer>]"
+    }
+  },
+  "skipped": []
+}

@@ -87,6 +87,7 @@ function setupTest() {
           }),
           features: [probe],
           clock: systemClock,
+          reportError: () => {},
         });
       },
       startListed: () =>

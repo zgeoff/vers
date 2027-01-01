@@ -1,4 +1,4 @@
-import { openLink, unbuilt } from '@vers/caller';
+import { openLink } from '@vers/caller';
 import type { AvatarID } from '@vers/ledger-contract';
 import { PLAY_FORMAT } from '@vers/rules/contract';
 import { createQueries } from '@vers/sqlite';
@@ -15,9 +15,13 @@ import { revealNodes } from './delivery/reveal-nodes';
 import { prepareGear } from './gear/prepare-gear';
 import { readInUse } from './gear/read-in-use';
 import { returnGear } from './gear/return-gear';
+import { createHolds } from './holds/create-holds';
+import { describeHold } from './holds/describe-hold';
+import { readHolds } from './holds/read-holds';
 import { createSignInNumber, openAvatar, readWriter } from './open-avatar';
 import { createSettlement } from './payment/create-settlement';
 import { startPaymentMetrics } from './payment/record-payment';
+import { reportStops } from './payment/report-stops';
 import { startSettler } from './payment/start-settler';
 import { readGoods, readRewards } from './read-rewards';
 import { renameAvatar } from './rename-avatar';
@@ -106,6 +110,22 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
 
   const tasks = new Map<Promise<unknown>, Promise<void>>();
 
+  const reportError = (label: string, error: unknown) => {
+    console.error(label, error);
+    parts.reportError(error);
+  };
+
+  const replay = reportStops(parts.replay, (fault: unknown) => {
+    reportError('Replay stopped', fault);
+  });
+
+  // every hold with no ID, and none when a sign-out ended the hold first
+  const reportHolds = (avatarID: AvatarID | null) => {
+    for (const hold of readHolds(file.read, avatarID)) {
+      reportError('Avatar held', new Error(describeHold(hold)));
+    }
+  };
+
   const runBackground = (label: string, work: () => Promise<void>) => {
     const task = work();
 
@@ -113,7 +133,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       try {
         await task;
       } catch (error) {
-        console.error(label, error);
+        reportError(label, error);
       } finally {
         tasks.delete(task);
       }
@@ -130,17 +150,30 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
       reports,
       readRules: store.readRules,
       readStageKey: parts.keys.readStageKey,
-      play: parts.replay.play,
+      play: replay.play,
       run: (id, work) => owners.run(id, (owner) => work(owner.tx)),
     });
 
+    // the game may have stopped between a hold and its report
+    reportHolds(null);
+
     return startSettler({
-      ...settlement,
+      now: parts.clock.now,
+      readPending: settlement.readPending,
+      runPass: async (id) => {
+        const pass = await settlement.runPass(id);
+
+        if (pass === 'held') {
+          reportHolds(id);
+        }
+
+        return pass;
+      },
       fightsAtOnce: parts.replay.fightsAtOnce,
       schedule: (delay, resume) => schedule(resume, delay),
       runBackground,
-      reportFault(_id, error) {
-        console.error('Settlement failed', error);
+      reportFault(id, error) {
+        reportError(`Settling avatar ${id} failed`, error);
       },
     });
   };
@@ -155,10 +188,17 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
   const admission = createVersionAdmission({
     store,
     now: parts.clock.now,
-    replay: parts.replay,
+    replay,
     schedule(delay, retry) {
       const check = async () => {
-        await retry();
+        const answer = await retry();
+
+        // the caller of the first try heard only that the version waits
+        if (answer.kind === 'chain-differs') {
+          const chain = answer.chain;
+
+          reportError('Version refused', new Error(`A new rules version differs on ${chain}`));
+        }
 
         startIfReady();
       };
@@ -393,7 +433,7 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
         },
       },
       tools: {
-        holds: { list: unbuilt, retry: unbuilt },
+        holds: createHolds({ file, clock: parts.clock, wake: (id) => settler?.wake(id) }),
         content: contentStore,
         readRulesFile: (hash) => {
           const rulesFile = store.readRulesFile(hash);

@@ -4,8 +4,11 @@ import { recordFeatureCall } from './record-feature-call';
 import type { FeatureCalls, FeaturesParts } from './types';
 
 export function createFeatureRouter(
-  parts: Omit<FeaturesParts, 'link'>,
-  register?: (instance: ReturnType<FeaturesParts['features'][number]['create']>) => void,
+  parts: Omit<FeaturesParts, 'link' | 'reportError'>,
+  register?: (
+    instance: ReturnType<FeaturesParts['features'][number]['create']>,
+    id: string,
+  ) => void,
 ): FeatureCalls {
   const clock = parts.clock;
   const game = parts.game;
@@ -21,8 +24,8 @@ export function createFeatureRouter(
   );
 
   if (register) {
-    for (const instance of features.values()) {
-      register(instance);
+    for (const [id, instance] of features) {
+      register(instance, id);
     }
   }
 

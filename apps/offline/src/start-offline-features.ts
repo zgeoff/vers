@@ -32,5 +32,14 @@ export async function startOfflineFeatures(parts: OfflineFeaturesParts) {
     release: parts.release,
   });
 
-  return startFeatures({ link, file, game, features: soloFeatures, clock: systemClock });
+  return startFeatures({
+    link,
+    file,
+    game,
+    features: soloFeatures,
+    clock: systemClock,
+
+    // nothing leaves this computer, where the features log each fault
+    reportError: () => {},
+  });
 }
