@@ -15,6 +15,7 @@ function setupTest() {
   return { differences, differs };
 }
 
+// 76
 test('it tells an agent of a held avatar once, with its version and what differs', async () => {
   const ctx = setupTest();
 
@@ -55,6 +56,7 @@ test('it tells an agent of a held avatar once, with its version and what differs
   );
 });
 
+// 53
 test('it pays what waited on a hold in the order of play, once a retry matches', async () => {
   const ctx = setupTest();
   let broken = true;
@@ -88,6 +90,7 @@ test('it pays what waited on a hold in the order of play, once a retry matches',
   );
 });
 
+// 55
 test('it holds an avatar again, and tells an agent again, when a retry still differs', async () => {
   const ctx = setupTest();
 
