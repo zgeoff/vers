@@ -159,8 +159,20 @@ function OfferList(props: Readonly<OfferListProps>) {
 
   const prices = offers.data;
 
+  const gold = goods && (
+    <CountList
+      goods={goods}
+      titles={props.content.titles.filter((title) => title.name === 'gold')}
+    />
+  );
+
   if ((read?.hasFailed === true && !goods) || prices === null) {
-    return <output>The shop could not be reached. It asks again by itself.</output>;
+    return (
+      <>
+        {gold}
+        <output>The shop could not be reached. It asks again by itself.</output>
+      </>
+    );
   }
 
   if (!goods || !prices) {
@@ -180,10 +192,7 @@ function OfferList(props: Readonly<OfferListProps>) {
 
   return (
     <>
-      <CountList
-        goods={goods}
-        titles={props.content.titles.filter((title) => title.name === 'gold')}
-      />
+      {gold}
       {offered.length === 0 && <Text>Nothing to sell. Win a fight to find some gear.</Text>}
       <ItemList
         items={offered}

@@ -40,6 +40,7 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
           { kind: 'rarity', name: 'common', title: 'Common' },
           { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
           { kind: 'counted', name: 'gold', title: 'gold' },
+          { kind: 'counted', name: 'wolf-claw', title: 'wolf claw' },
         ],
         stats: [{ stat: 'fight/damage', title: 'damage', unit: 'points' }],
         skills: [

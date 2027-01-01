@@ -10,7 +10,6 @@ const counts = css({ columnGap: '6', display: 'flex', flexWrap: 'wrap', rowGap: 
 const countTitle = css({ color: 'text.muted', fontSize: 'sm' });
 const countAmount = css({ fontSize: 'xl', fontWeight: 'semibold' });
 
-// How much the player has of each counted thing among the titles, such as gold.
 export function CountList(props: Readonly<CountListProps>) {
   const counted = props.titles.filter((title) => title.kind === 'counted');
 

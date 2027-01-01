@@ -139,6 +139,14 @@ test('it shows how much gold the player has, and no other counted thing', async 
   expect(amounts.map((amount) => amount.textContent)).toStrictEqual(['1,200']);
 });
 
+test('it still shows the gold when the prices cannot load', async () => {
+  const ctx = setupTest({ avatar: buildMockAvatar(), gear: [], gold: 1200, answers: [] });
+
+  await ctx.page.findByText(/^The shop could not be reached/u);
+
+  expect(ctx.page.getByRole('definition').textContent).toBe('1,200');
+});
+
 test('it reads every page of offers', async () => {
   const ctx = setupTest({
     avatar: buildMockAvatar(),
