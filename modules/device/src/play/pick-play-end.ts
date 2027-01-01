@@ -13,8 +13,9 @@ interface OpenFight {
   readonly lengthMs: number;
 }
 
-// When the last fight starts if nothing is delivered, to within the time that a start costs. A day
-// of play is the most that can wait, and time alone makes no more room. Null with no limit.
+// How long play goes on at least, if nothing is delivered. The last fight starts by then, to within
+// the time that a start costs, and runs past it. A day of play is the most that can wait, and time
+// alone makes no more room. Null with no limit.
 export function pickPlayEnd(account: Delivered, fight: OpenFight): number | null {
   if (account.timeLeftMs === null) {
     return null;

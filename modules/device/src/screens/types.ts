@@ -128,8 +128,9 @@ export interface PageCalls {
   readonly acknowledgeCloses: (input: SeenCloses) => Promise<StoreAnswer>;
   readonly dismissNotice: (input: NoticeInput) => Promise<StoreAnswer>;
 
-  // not a page's own call. A rename that the game has answered ends in it
+  // not a page's own calls. What the game answers to a screen ends in them
   readonly writeName: Device['writeName'];
+  readonly setOffline: Device['setOffline'];
 }
 
 export interface Page {

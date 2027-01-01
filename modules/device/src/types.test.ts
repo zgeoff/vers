@@ -22,7 +22,7 @@ test('it publishes a frame that the contract carries', () => {
 });
 
 test('it answers each call of the contract that needs no server, and shows what a watch carries', () => {
-  expectTypeOf<Exclude<keyof PageCalls, 'writeName'>>().toEqualTypeOf<
+  expectTypeOf<Exclude<keyof PageCalls, 'setOffline' | 'writeName'>>().toEqualTypeOf<
     Exclude<keyof DeviceOutputs, 'server'>
   >();
 

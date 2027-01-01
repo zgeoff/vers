@@ -29,7 +29,7 @@ export const deviceStatusSchema = z.strictObject({
   // the last call to the game got no answer
   isOffline: z.boolean(),
 
-  // when the last fight starts unless a delivery comes first. Null when idle or with no limit
+  // play goes on at least until then with no delivery. Null when idle or with no limit
   playsUntilMs: z.int().nullable(),
   doing: doingSchema,
 });

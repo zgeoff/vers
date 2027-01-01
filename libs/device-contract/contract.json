@@ -40,6 +40,17 @@
                                   "properties": {
                                     "mustSignIn": { "type": "boolean" },
                                     "mustUpdate": { "type": "boolean" },
+                                    "isOffline": { "type": "boolean" },
+                                    "playsUntilMs": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
                                     "doing": {
                                       "oneOf": [
                                         {
@@ -129,7 +140,13 @@
                                       ]
                                     }
                                   },
-                                  "required": ["mustSignIn", "mustUpdate", "doing"],
+                                  "required": [
+                                    "mustSignIn",
+                                    "mustUpdate",
+                                    "isOffline",
+                                    "playsUntilMs",
+                                    "doing"
+                                  ],
                                   "additionalProperties": false
                                 }
                               },
@@ -448,6 +465,22 @@
                         "summary": {
                           "type": "object",
                           "properties": {
+                            "levelUps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "absenceID": { "type": "string", "minLength": 1 },
+                                  "count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": ["absenceID", "count"],
+                                "additionalProperties": false
+                              }
+                            },
                             "absence": {
                               "anyOf": [
                                 {
@@ -534,7 +567,7 @@
                               }
                             }
                           },
-                          "required": ["absence", "generation", "closes"],
+                          "required": ["levelUps", "absence", "generation", "closes"],
                           "additionalProperties": false
                         },
                         "identity": {

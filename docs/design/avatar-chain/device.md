@@ -75,7 +75,7 @@ interface DeviceStatus {
   readonly mustSignIn: boolean; // the session is gone. Play goes on until its time runs out
   readonly mustUpdate: boolean; // the server or the save needs a newer app than this one
   readonly isOffline: boolean; // the last call to the game got no answer
-  // when the last fight starts unless a delivery comes first, to within the 5 seconds that a start costs.
+  // play goes on at least until then with no delivery, to within the 5 seconds that a start costs.
   // Null when idle or with no limit
   readonly playsUntilMs: number | null;
   readonly doing:

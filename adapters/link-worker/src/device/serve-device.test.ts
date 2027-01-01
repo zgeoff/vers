@@ -163,6 +163,29 @@ test('it asks for the news that an avatar is gone before it answers that the gam
   });
 });
 
+test("it hears from a screen's call to the game whether there is a connection", async () => {
+  const ctx = setupTest(openLineLink);
+  const heard: Array<boolean> = [];
+
+  const answers = [{ kind: 'no-answer' }, { kind: 'answered', value: [] }] satisfies ReadonlyArray<
+    Awaited<ReturnType<ServerCalls['listAvatars']>>
+  >;
+
+  const device = ctx.connect(
+    {
+      setOffline: (isOffline) => {
+        heard.push(isOffline);
+      },
+    },
+    { listAvatars: () => Promise.resolve(answers[heard.length] ?? { kind: 'not-found' }) },
+  );
+
+  await device.server.listAvatars({ accountID: 'ada' });
+  await device.server.listAvatars({ accountID: 'ada' });
+
+  expect(heard).toStrictEqual([true, false]);
+});
+
 test("it answers no-answer to a screen's call when the device died before it", async () => {
   const ctx = setupTest(openLineLink);
   const device = ctx.connect({});

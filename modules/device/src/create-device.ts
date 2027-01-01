@@ -571,6 +571,9 @@ export function createDevice(ports: PlayPorts): Device {
     },
     writeName: (avatarID, name) =>
       record({ avatarID }, (store) => store.writeName(avatarID, name), false),
+    setOffline: (isOffline) => {
+      active?.setOffline(isOffline);
+    },
     writeAbsence: (from, nowMs) => record(from, (store) => store.writeAbsence(from, nowMs), true),
     writeReturn: (from, nowMs) => record(from, (store) => store.writeReturn(from, nowMs), true),
     acknowledgeCloses: (from, ids) =>

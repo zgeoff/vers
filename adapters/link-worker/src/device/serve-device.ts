@@ -15,6 +15,7 @@ type DeviceCalls = {
 } & {
   readonly watch: WatchCall;
   readonly writeName: (avatarID: string, name: string) => Promise<unknown>;
+  readonly setOffline: (isOffline: boolean) => void;
 };
 
 export interface ServedPage {
@@ -29,9 +30,19 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
   const calls = page.calls;
   const server = page.server;
 
+  // A screen's call to the game says whether there is a connection, as a delivery does. A feature is
+  // another service, whose silence says nothing about the game.
+  const askGame = async <Answer extends { readonly kind: string }>(asked: Promise<Answer>) => {
+    const answer = await asked;
+
+    calls.setOffline(answer.kind === 'no-answer');
+
+    return answer;
+  };
+
   // the save has the name too, and shows it with no connection
   const renameAvatar: ServerCalls['renameAvatar'] = async (sent) => {
-    const answer = await server.renameAvatar(sent);
+    const answer = await askGame(server.renameAvatar(sent));
 
     if (answer.kind === 'answered' && answer.value.kind === 'renamed') {
       await calls.writeName(sent.input.avatarID, sent.input.name);
@@ -42,7 +53,7 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
 
   // the device drops a deleted avatar once it asks the game about it
   const deleteAvatar: ServerCalls['deleteAvatar'] = async (sent) => {
-    const answer = await server.deleteAvatar(sent);
+    const answer = await askGame(server.deleteAvatar(sent));
 
     if (answer.kind === 'answered' && answer.value.kind === 'deleted') {
       await calls.askForNews();
@@ -74,12 +85,14 @@ export function serveDevice(port: LinkPort, page: ServedPage): void {
     acknowledgeCloses: os.acknowledgeCloses.handler((call) => calls.acknowledgeCloses(call.input)),
     dismissNotice: os.dismissNotice.handler((call) => calls.dismissNotice(call.input)),
     server: {
-      listAvatars: os.server.listAvatars.handler((call) => server.listAvatars(call.input)),
-      createAvatar: os.server.createAvatar.handler((call) => server.createAvatar(call.input)),
+      listAvatars: os.server.listAvatars.handler((call) => askGame(server.listAvatars(call.input))),
+      createAvatar: os.server.createAvatar.handler((call) =>
+        askGame(server.createAvatar(call.input)),
+      ),
       renameAvatar: os.server.renameAvatar.handler((call) => renameAvatar(call.input)),
       deleteAvatar: os.server.deleteAvatar.handler((call) => deleteAvatar(call.input)),
-      readRewards: os.server.readRewards.handler((call) => server.readRewards(call.input)),
-      readGoods: os.server.readGoods.handler((call) => server.readGoods(call.input)),
+      readRewards: os.server.readRewards.handler((call) => askGame(server.readRewards(call.input))),
+      readGoods: os.server.readGoods.handler((call) => askGame(server.readGoods(call.input))),
       callFeature: os.server.callFeature.handler((call) => server.callFeature(call.input)),
       signYes: os.server.signYes.handler((call) => server.signYes(call.input)),
     },

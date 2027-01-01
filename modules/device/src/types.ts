@@ -57,11 +57,9 @@ export type DeviceRefusal =
 export interface DeviceStatus {
   readonly mustSignIn: boolean;
   readonly mustUpdate: boolean;
-
-  // the last call to the game got no answer
   readonly isOffline: boolean;
 
-  // when the last fight starts unless a delivery comes first. Null when idle or with no limit
+  // play goes on at least until then with no delivery. Null when idle or with no limit
   readonly playsUntilMs: number | null;
   readonly doing:
     | { readonly kind: 'idle' | 'other-tab-plays' | 'playing' | 'signed-out' }
@@ -195,6 +193,7 @@ export interface Device extends GearCalls {
   readonly setAfterDefeat: (afterDefeat: Plan['afterDefeat']) => Promise<StoreAnswer>;
   readonly dismissNotice: (noticeID: string) => Promise<StoreAnswer>;
   readonly writeName: (avatarID: string, name: string) => Promise<StoreAnswer>;
+  readonly setOffline: (isOffline: boolean) => void;
   readonly askForNews: () => Promise<void>;
   readonly sendAll: () => Promise<{ readonly kind: 'sent' | 'no-answer' }>;
   readonly readStatus: () => DeviceStatus;

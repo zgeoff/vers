@@ -258,7 +258,7 @@ landed therefore can't undo the reply.
 
 | Field                        | Changed by                                                                                                                                                                               |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `identity`                   | `writeBase`, `writeSignIn`                                                                                                                                                               |
+| `identity`                   | `writeBase`, `writeSignIn`. `writeName` changes the name alone                                                                                                                           |
 | `play`, except the two below | `writeLinks`, `writeBase`, `writeSignIn`                                                                                                                                                 |
 | `play.plan`                  | `writeLinks`, `writePlan`, `writeBase`, `writeSignIn`. A lower number never replaces a higher one in the same history                                                                    |
 | `play.playedUntilMs`         | `writeLinks`, `writeBase`, `writeSignIn`, `writeClock`                                                                                                                                   |
