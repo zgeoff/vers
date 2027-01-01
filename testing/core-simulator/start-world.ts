@@ -220,7 +220,9 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
         'kill-tab': laptop.killedTabs() + phone.killedTabs(),
         'kill-service': services.crashes(),
       }),
-      killTab: laptop.killTab,
+      killTab: (saves: number) => {
+        laptop.killTab(saves);
+      },
       killed: laptop.killed,
       killService: services.kill,
       replaceKeyRoot: services.replaceKeyRoot,
@@ -280,7 +282,9 @@ export async function startWorld(seed = 1, controls: Controls = {}) {
       files: laptop.files,
       calls,
       replies,
-      connect: laptop.connect,
+      connect: (value: boolean) => {
+        laptop.connect(value);
+      },
       advance: clock.jump,
       passTime: clock.advance,
       isCalling: services.isCalling,

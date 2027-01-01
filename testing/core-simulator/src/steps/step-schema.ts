@@ -20,9 +20,11 @@ export const stepSchema = z.union([
       'leave-fight',
       'lose-delivery-reply',
       'wait-for-pay',
-      'earn-pay',
     ]),
   }),
+
+  // with no device, the player goes to the one they signed in on last
+  z.strictObject({ device: at.device.optional(), kind: z.literal('earn-pay') }),
   z.strictObject({
     ...at,
     kind: z.literal('start-fight'),

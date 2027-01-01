@@ -34,13 +34,20 @@ test('it opens a tab, plays 8 to 30 steps, and ends with a fight that waits for 
   const ctx = setupTest();
   const runs = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn));
 
-  // one opening step before them, and the ending after
-  const lengths = runs.map((steps) => steps.length - 2);
+  // the opening step and each fight that waits for its pay are no random steps
+  const lengths = runs.map((steps) => steps.filter((step) => step.kind !== 'earn-pay').length - 1);
 
   expect(Math.min(...lengths)).toBe(8);
   expect(Math.max(...lengths)).toBe(30);
   expect(new Set(runs.map((steps) => steps[0]?.kind))).toStrictEqual(new Set(['open-tab']));
   expect(new Set(runs.map((steps) => steps.at(-1)?.kind))).toStrictEqual(new Set(['earn-pay']));
+});
+
+test('it starts half the runs with a paid fight, which leaves an item to wear and to sell', () => {
+  const ctx = setupTest();
+  const starts = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn)[1]?.kind);
+
+  expect(starts.filter((kind) => kind === 'earn-pay').length).toBeWithin(120, 181);
 });
 
 test('it draws every kind of step over many seeds', () => {
@@ -75,31 +82,11 @@ test('it wears gear in each slot that the content names', () => {
   expect(new Set(slots)).toStrictEqual(new Set(['hand', 'charm']));
 });
 
-test('it ends on the device that the player signed in to last with a connection', () => {
+test('it leaves the last fight to the device that the player signed in on last', () => {
   const ctx = setupTest();
+  const ends = Array.from({ length: 300 }, (_, seed) => pickSteps(seed, ctx.drawn).at(-1));
 
-  const ends = Array.from({ length: 300 }, (_, seed) => {
-    const steps = pickSteps(seed, ctx.drawn);
-
-    const signIns = steps.flatMap((step, index) => {
-      const isOnline =
-        step.kind === 'sign-in' &&
-        steps
-          .slice(0, index)
-          .flatMap((earlier) =>
-            earlier.kind === 'set-connection' && earlier.device === step.device ? [earlier.to] : [],
-          )
-          .at(-1) !== 'off';
-
-      return isOnline ? [step.device] : [];
-    });
-
-    const last = steps.flatMap((step) => (step.kind === 'earn-pay' ? [step.device] : []));
-
-    return [signIns.at(-1) ?? 'laptop', ...last].join(' then ');
-  });
-
-  expect(new Set(ends)).toStrictEqual(new Set(['laptop then laptop', 'phone then phone']));
+  expect(ends).toSatisfyAll((step) => Bun.deepEquals(step, { kind: 'earn-pay' }));
 });
 
 test('it draws no call when no feature has an example', () => {

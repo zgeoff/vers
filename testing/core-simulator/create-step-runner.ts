@@ -13,9 +13,12 @@ import type { World } from './start-world.ts';
 // what a step sends to name the first item that the avatar won
 const FIRST_DROP = 'drop-0';
 
-type DeviceStep = Extract<Step, { device: DeviceName }>;
+// a step that waits for pay needs the device online, which the world sees to
+export type PlainStep = Exclude<Step, { kind: 'earn-pay' | 'wait-for-pay' }>;
 
-type WorldStep = Exclude<Step, DeviceStep>;
+type DeviceStep = Extract<PlainStep, { device: DeviceName }>;
+
+type WorldStep = Exclude<PlainStep, DeviceStep>;
 
 // Runs one step, and gives the answer that a player would see, or null when the step isn't a player's.
 export function createStepRunner(
@@ -129,7 +132,7 @@ export function createStepRunner(
     return wearItem(device, world.id, step, rewards);
   };
 
-  return (step: Step) =>
+  return (step: PlainStep) =>
     'device' in step ? runDeviceStep(players[step.device], step) : runWorldStep(step);
 }
 

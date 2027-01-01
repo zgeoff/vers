@@ -11,8 +11,9 @@ type PlayedWorld = Pick<
 
 const coreSchema = z.object({ xp: z.number() });
 
-// a sign-in takes another try after each lost reply, killed service or dead tab
-const SIGN_IN_TRIES = 64;
+// A sign-in takes another try after each lost reply, killed service or dead tab. The limit is real time,
+// because the clock stands still while a call runs or a service starts again.
+const SIGN_IN_MS = 15_000;
 
 // The player at one of their devices: they open its tab, choose the avatar, sign in and sign out.
 export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
@@ -103,20 +104,19 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
   const passRetry = async () => {
     await world.recover();
 
-    if (world.delayed() || world.isCalling()) {
-      // the held reply may be this sign-in's own, and time that jumps past a running call ends it
-      await Bun.sleep(5);
-    } else {
+    // the held reply may be this sign-in's own, and time that jumps past a running call ends it
+    if (!world.delayed() && !world.isCalling()) {
       await world.passTime(1000);
-
-      await new Promise((resolve) => {
-        setImmediate(resolve);
-      });
     }
+
+    // the device works in real time between two calls
+    await Bun.sleep(5);
   };
 
   const startSession = async () => {
-    for (let tries = 0; tries < SIGN_IN_TRIES; tries++) {
+    const deadline = performance.now() + SIGN_IN_MS;
+
+    while (performance.now() < deadline) {
       if (seat.killed() || seat.hasEnded()) {
         await close();
       }
@@ -150,7 +150,9 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
 
     // the player stays after a sign-out that got no answer
     if (account?.isLeaving === true && device) {
-      world.signIns.push(seat.name);
+      if (seat.connected()) {
+        world.signIns.push(seat.name);
+      }
 
       return device.signIn();
     }
@@ -218,7 +220,7 @@ export function createDevicePlayer(world: PlayedWorld, seat: PlayerDevice) {
       status: seat.status(),
       fight:
         stage && frame?.stageID === stage.id ? { stageID: stage.id, atMs: frame.frame.atMs } : null,
-      xp: local?.play.core ? coreSchema.parse(local.play.core).xp : null,
+      xp: local && local.play.core !== null ? coreSchema.parse(local.play.core).xp : null,
       unsent: await seat.unsent(),
       told: seat.told,
     };

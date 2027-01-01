@@ -17,9 +17,6 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
 
   // where the player signed in last. Most steps go there, and a few to the device they left
   let here: DeviceName = 'laptop';
-
-  const offline = new Set<DeviceName>();
-
   const pickDevice = () => ({ device: roll(5) === 0 ? pickOther(here) : here });
 
   const shapes: Partial<Record<string, () => object>> = {
@@ -41,26 +38,12 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
     },
     settle: () => ({}),
     'sign-in': () => {
-      const device = roll(4) === 0 ? here : pickOther(here);
+      here = roll(4) === 0 ? here : pickOther(here);
 
-      // a device with no connection refuses it, and the account stays where it was
-      here = offline.has(device) ? here : device;
-
-      return { device };
+      return { device: here };
     },
     'ship-update': () => ({ part: pick(['content', 'rules']) }),
-    'set-connection': () => {
-      const at = pickDevice();
-      const to = pick(['on', 'on', 'off']);
-
-      if (to === 'off') {
-        offline.add(at.device);
-      } else {
-        offline.delete(at.device);
-      }
-
-      return { ...at, to };
-    },
+    'set-connection': () => ({ ...pickDevice(), to: pick(['on', 'on', 'off']) }),
     'kill-tab': () => ({ ...pickDevice(), afterSaves: roll(4) }),
     'kill-service': () => ({
       service: pick(['game', 'game', 'features', 'keys', 'replay']),
@@ -77,7 +60,10 @@ export function pickSteps(seed: number, drawn: Drawn): Array<Step> {
     return stepSchema.parse({ kind, ...fields });
   });
 
-  return [{ device: 'laptop', kind: 'open-tab' }, ...steps, { device: here, kind: 'earn-pay' }];
+  // a paid fight first gives half the runs an item to wear and to sell
+  const earned: Array<Step> = roll(2) === 0 ? [{ kind: 'earn-pay' }] : [];
+
+  return [{ device: 'laptop', kind: 'open-tab' }, ...earned, ...steps, { kind: 'earn-pay' }];
 }
 
 function pickOne<T>(values: ReadonlyArray<T>, roll: (size: number) => number): T {

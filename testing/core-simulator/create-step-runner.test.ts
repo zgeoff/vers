@@ -116,6 +116,32 @@ test('it leaves the account with the phone while a laptop that the player left w
   expect(seen.player.rewards).not.toBeEmpty();
 });
 
+test('it plays the last fight on the phone after the laptop was refused a sign-in', async () => {
+  const ctx = await setupTest();
+
+  const answers = await ctx.play([
+    { kind: 'open-tab', device: 'laptop' },
+    { kind: 'lose-reply' },
+    { kind: 'sign-out', device: 'laptop' },
+    { kind: 'sign-in', device: 'phone' },
+    { kind: 'open-tab', device: 'phone' },
+    { kind: 'start-fight', device: 'phone', place: 0 },
+    { kind: 'pass-time', ms: 60_000 },
+    { kind: 'set-connection', device: 'laptop', to: 'off' },
+    { kind: 'sign-in', device: 'laptop' },
+    { kind: 'wait-for-pay', device: 'laptop' },
+    { kind: 'earn-pay' },
+  ]);
+
+  const rules = await ctx.world.rest();
+  const seen = await ctx.world.read();
+
+  expect(answers.slice(-2)).toStrictEqual([{ kind: 'signed-out' }, { kind: 'paid' }]);
+  expect(rules).toStrictEqual([]);
+  expect(seen.devices.phone.told).toStrictEqual([]);
+  expect(seen.devices.phone.isSignedIn).toBeTrue();
+});
+
 test('it counts a sign-in whose answer comes after other steps', async () => {
   const ctx = await setupTest();
 

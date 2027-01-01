@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
 import type { DevicePlayer } from './create-device-player.ts';
 import { createDevicePlayer } from './create-device-player.ts';
+import type { PlainStep } from './create-step-runner.ts';
 import { createStepRunner } from './create-step-runner.ts';
 import { earnPay } from './src/commands/earn-pay.ts';
 import { waitForPay } from './src/commands/wait-for-pay.ts';
@@ -159,7 +160,7 @@ export async function createWorld(options: Options) {
       return answer;
     };
 
-    const runWithDelay = async (step: Step) => {
+    const runWithDelay = async (step: PlainStep) => {
       if (pending && number < releaseAt) {
         const played = run(step);
 
@@ -181,6 +182,10 @@ export async function createWorld(options: Options) {
     };
 
     const effects = new Map<Step['kind'], number>();
+
+    const addEffect = (kind: Step['kind']) => {
+      effects.set(kind, (effects.get(kind) ?? 0) + 1);
+    };
 
     const look = (player: DevicePlayer) => ({
       isOpen: player.active() !== undefined,
@@ -272,27 +277,24 @@ export async function createWorld(options: Options) {
     const runStep = async (step: Step) => {
       number++;
 
-      const player = 'device' in step ? players[step.device] : players.laptop;
+      const named = 'device' in step ? step.device : undefined;
+      const player = players[named ?? world.signIns.at(-1) ?? 'laptop'];
       const before = look(player);
-      const waits = step.kind === 'earn-pay' || step.kind === 'wait-for-pay' ? step.kind : null;
       const earlier = pending;
 
-      const count = (given: unknown) => {
-        const isCounted = isEffective(step.kind, before, look(player), given);
+      const answer = await (step.kind === 'earn-pay' || step.kind === 'wait-for-pay'
+        ? playOnline(player, step.kind)
+        : runWithDelay(step));
 
-        if (isCounted) {
-          effects.set(step.kind, (effects.get(step.kind) ?? 0) + 1);
-        }
-
-        return isCounted;
-      };
-
-      const answer = await (waits ? playOnline(player, waits) : runWithDelay(step));
-
-      const isCounted = count(answer);
-
-      if (!isCounted && pending && pending !== earlier) {
-        countHeld = count;
+      if (isEffective(step.kind, before, look(player), answer)) {
+        addEffect(step.kind);
+      } else if (pending && pending !== earlier) {
+        // steps played since may have moved goods of their own, so only the answer counts
+        countHeld = (held) => {
+          if (isEffective(step.kind, before, before, held)) {
+            addEffect(step.kind);
+          }
+        };
       }
 
       const failures = await check('now');

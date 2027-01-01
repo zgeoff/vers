@@ -14,6 +14,7 @@ type UpdatedWorld = Pick<
   | 'recover'
   | 'releaseContent'
   | 'releaseRules'
+  | 'restarts'
 >;
 
 // Makes new content or a new rules file live, as a release does while players are out there.
@@ -88,11 +89,17 @@ const LIMIT_MS = 15_000;
 // is real time, because the clock stands still while a check runs.
 async function waitForRetry(world: UpdatedWorld, number: number) {
   const deadline = performance.now() + LIMIT_MS;
+  const starts = countStarts(world);
 
-  while (performance.now() < deadline) {
+  // the game keeps its retry in memory, so a restart ends it
+  while (performance.now() < deadline && countStarts(world) === starts) {
+    if (!world.isCalling()) {
+      await world.passTime(1000);
+    }
+
+    // the replay service works in real time, and falls ever further behind a clock that races on
+    await Bun.sleep(5);
     await world.recover();
-
-    await (world.isCalling() ? Bun.sleep(5) : world.passTime(1000));
 
     const live = await world.readContentStore().readLive();
 
@@ -102,4 +109,8 @@ async function waitForRetry(world: UpdatedWorld, number: number) {
   }
 
   return 'not-checked';
+}
+
+function countStarts(world: UpdatedWorld) {
+  return world.restarts.filter((service) => service === 'game').length;
 }
