@@ -251,9 +251,10 @@ declare function listFeature<const ID extends string, Row, Contract extends Feat
 
 // what the service and a completely offline game call
 interface FeatureCalls {
-  readonly call: (player: Player, sent: FeatureCall) => Promise<FeatureCallAnswer>;
+  readonly call: (player: Player, sent: FeatureCall) => Promise<FeatureAnswer>;
 }
 
+// libs/feature-contract
 interface FeatureCall {
   readonly feature: string;
   readonly name: string;
@@ -261,10 +262,10 @@ interface FeatureCall {
   readonly input: Json; // checked against the contract before the feature sees it
 }
 
-type FeatureCallAnswer =
-  | Unknown // the game didn't answer. Send the same call again
+type FeatureAnswer =
   | { readonly kind: 'answered'; readonly answer: Json }
-  | { readonly kind: 'bad-input' | 'no-such-avatar' | 'no-such-call' };
+  | { readonly kind: 'bad-input' | 'no-such-avatar' | 'no-such-call' }
+  | { readonly kind: 'unknown' }; // the game didn't answer. Send the same call again
 ```
 
 A `FeatureContract` is an object of oRPC procedures, each with a zod schema for its input and its

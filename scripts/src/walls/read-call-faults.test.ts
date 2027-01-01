@@ -88,7 +88,7 @@ test("it refuses an input that could hide state in a feature's contract", async 
   expect(faults).toStrictEqual(['counter/contract.count.stuff']);
 });
 
-test('it lets a feature call carry its own input, and nothing else that could hide state', async () => {
+test('it lets a feature call carry its own input, and no call with one more field', async () => {
   const ctx = setupTest();
 
   ctx.write(
@@ -108,7 +108,7 @@ test('it lets a feature call carry its own input, and nothing else that could hi
 
   const faults = await readCallFaults(['modules/play'], [], ctx.root);
 
-  expect(faults).toStrictEqual(['feature/contract.tell.more']);
+  expect(faults).toStrictEqual(['feature/contract.tell.input', 'feature/contract.tell.more']);
 });
 
 test('it refuses an item in a call that a page makes, and skips the calls between services', async () => {
