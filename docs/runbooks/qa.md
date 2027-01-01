@@ -56,9 +56,6 @@ debugger to it.
    captures from browser storage. Check `refusalCaptures` for the refusal. Take another snapshot if
    the capture is still pending. See
    [held starts and checkpoints](../architecture/game/offline-reconcile.md#worker-lifecycle).
-3. To speed up live play on a seeded QA avatar, pass an integer from 1 to 20 to `setSpeed()`. Every
-   tab connected to that writer worker runs at that speed. If the worker restarts, set the speed
-   again.
 
 ## Cut the whole browser's network
 

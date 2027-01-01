@@ -77,12 +77,13 @@ const entry = define({
       console.log(`two-factor uri: ${created.twoFactor.uri}`);
     }
 
+    const buildUnfinishedError = (reason: string): Error =>
+      new Error(formatUnfinishedSeed({ email: user.email, origin: options.origin, reason }));
+
     const removeUser = async (reason: string): Promise<Error> => {
       const [removeError] = await safe(client.qa.removeUser({ email: user.email }));
 
-      const message = removeError === null ? reason : formatUnfinishedSeed(user.email, reason);
-
-      return new Error(message);
+      return removeError === null ? new Error(reason) : buildUnfinishedError(reason);
     };
 
     const [error, answer] = await safe(
@@ -102,7 +103,7 @@ const entry = define({
         throw await removeUser(reason);
       }
 
-      throw new Error(formatUnfinishedSeed(user.email, reason));
+      throw buildUnfinishedError(reason);
     }
 
     if (answer.kind !== 'created') {
