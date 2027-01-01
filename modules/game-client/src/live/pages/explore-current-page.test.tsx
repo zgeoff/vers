@@ -369,6 +369,44 @@ test('it shows the run to a player who comes back to its node, and keeps their c
   expect(setAfterDefeat.mock.calls).toStrictEqual([[{ afterDefeat: 'retry' }]]);
 });
 
+test('it has the device fetch the content that a start lacks', async () => {
+  const content = {
+    contentVersion: '1',
+    activityIDs: ['map-fight'],
+    titles: [],
+    skills: [],
+    slots: [],
+  };
+
+  const readContent = mock<DeviceLink['readContent']>(() => Promise.resolve(null));
+  const chooseAvatar = mock<DeviceLink['chooseAvatar']>(() => Promise.resolve({ kind: 'chosen' }));
+
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockAvatar(), { chooseAvatar, readContent, startStage });
+  const game = openGame({ device: stub.device, path: '/explore' });
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  await waitFor(() => {
+    expect(usePlayStore.getState().choice).toBe('chosen');
+  });
+
+  chooseAvatar.mockImplementation(() => {
+    readContent.mockImplementation(() => Promise.resolve(content));
+
+    return Promise.resolve({ kind: 'chosen' });
+  });
+
+  await userEvent.click(start);
+
+  await waitFor(() => {
+    expect(startStage).toHaveBeenCalledTimes(1);
+  });
+});
+
 test('it says why a run cannot start, and tries again', async () => {
   const startStage = mock(() =>
     Promise.resolve({ kind: 'refused', reason: 'no-time-left' } as const),

@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import type { ShownAvatar } from '@vers/device-contract';
+import type { DeviceLink, ShownAvatar } from '@vers/device-contract';
 import { pickCurrentRun } from '../../device/pick-current-run';
-import { useContent } from '../../device/reads/use-content';
 import { setEngagedNode } from '../../device/state/set-engaged-node';
 import { useGameParts } from '../../device/use-game-parts';
 import { formatRefusal } from './format-refusal';
@@ -25,18 +24,20 @@ interface Tap {
 // Starts a run on a node, over the fight that is open. The player is then taken to it once.
 export function useStartRun(avatar: ShownAvatar): StartRun {
   const device = useGameParts().device;
-  const activityID = useContent().data?.activityIDs[0];
 
   const tap = useMutation({
     networkMode: 'always',
     mutationFn: async (input: Tap) => {
-      // the content comes with the first news of the avatar
+      const avatarID = input.avatar.identity.avatarID;
+
+      const activityID = await readActivityID(device, avatarID);
+
       if (activityID === undefined) {
         return { kind: 'refused', reason: 'needs-connection' } as const;
       }
 
       const answer = await device.startStage({
-        avatarID: input.avatar.identity.avatarID,
+        avatarID,
         run: { kind: 'start', activityID, nodeID: input.nodeID },
         leavesStageID: pickCurrentRun(input.avatar)?.stageID ?? null,
       });
@@ -60,6 +61,25 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
       tap.mutate({ avatar, nodeID });
     },
   };
+}
+
+// A new avatar's content arrives just before its first fight, so what the page read of it can be out
+// of date. A device that still has none gets it when it is asked for the avatar.
+async function readActivityID(
+  device: Pick<DeviceLink, 'chooseAvatar' | 'readContent'>,
+  avatarID: string,
+): Promise<string | undefined> {
+  const saved = await device.readContent({ avatarID });
+
+  if (saved && 'activityIDs' in saved) {
+    return saved.activityIDs[0];
+  }
+
+  await device.chooseAvatar({ avatarID });
+
+  const fetched = await device.readContent({ avatarID });
+
+  return fetched && 'activityIDs' in fetched ? fetched.activityIDs[0] : undefined;
 }
 
 type Answer = Awaited<ReturnType<ReturnType<typeof useGameParts>['device']['startStage']>>;

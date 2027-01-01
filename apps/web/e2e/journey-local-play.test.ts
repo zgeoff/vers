@@ -73,7 +73,6 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({ p
 
     const avatarID = screenCalls.listAvatars.output.parse(listed)[0]?.avatarID;
 
-    // the web server allows 60 calls a minute, and the page's own calls count
     await expect
       .poll(() => sendCall('/api/game/readRewards', { avatarID, cursor: null }), {
         intervals: [2000],
