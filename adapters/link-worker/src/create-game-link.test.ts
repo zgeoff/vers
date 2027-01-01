@@ -91,6 +91,8 @@ test('it makes each page call as the saved account', async () => {
 test.each([
   ['createSignInNumber', [41], []],
   ['takeDevice', [{ deviceID: 'device-1' }, 41], [{ deviceID: 'device-1' }]],
+  ['prepareGear', [{ itemID: 'sword' }, 41], [{ itemID: 'sword' }]],
+  ['returnGear', [{ itemID: 'sword' }, 41], [{ itemID: 'sword' }]],
 ])('it drops the sign-in number that a page adds to %s', async (name, sent, passed) => {
   const ctx = setupTest();
   const seen: Array<unknown> = [];

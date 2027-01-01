@@ -113,8 +113,8 @@ These hold for every feature, so keep them here and out of each map. The help ma
   `/play/explore/node/0_0`.
 - A dialog, such as "Welcome back", covers the page after a load, and a click behind it times out.
   Click its `Close` button first.
-- The game screens Respite, Stash and Codex, and most of the avatar sheet, show placeholders with no
-  data behind them.
+- The game screens Respite and Codex, and the avatar screen's Azimuth panel and Passive Tree tab,
+  show placeholders with no data behind them.
 - Logging out, [app-sign-in](references/feature-app-sign-in.md) and
   [device-takeover](references/feature-device-takeover.md) sign the browser out. Before you drive
   the next feature, load `/play`, press "Sign in" and log in.

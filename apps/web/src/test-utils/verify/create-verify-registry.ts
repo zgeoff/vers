@@ -257,6 +257,12 @@ export function createVerifyRegistry(options: VerifyRegistryOptions): Wringer {
           'Start a fight from a node on the map, win or leave it, and see the XP that the game pays',
       },
       {
+        name: 'gear',
+        area: 'Play',
+        summary:
+          'See what the player owns in the stash, put gear on or take it off, choose a skill, and wear a readied item offline',
+      },
+      {
         name: 'offline-play',
         area: 'Play',
         summary:

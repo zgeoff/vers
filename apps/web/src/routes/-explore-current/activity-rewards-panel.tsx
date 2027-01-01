@@ -34,7 +34,7 @@ export function ActivityRewardsPanel(props: ActivityRewardsPanelProps) {
   return (
     <NodeRewards
       items={query.data.items.map((reward) => ({
-        affixes: reward.item.affixes.map((affix) => ({
+        lines: reward.item.affixes.map((affix) => ({
           id: `${affix.affixID}-${affix.groupID}`,
           text: `${affix.affixID} +${affix.value}`,
         })),

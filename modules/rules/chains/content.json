@@ -50,6 +50,23 @@
         "difficultyScalingFactor": 1
       }
     },
+    "stats": [
+      {
+        "name": "fight/damage",
+        "title": "damage",
+        "unit": "points"
+      },
+      {
+        "name": "fight/life",
+        "title": "life",
+        "unit": "points"
+      },
+      {
+        "name": "bleeding/chance",
+        "title": "bleeding chance",
+        "unit": "chance"
+      }
+    ],
     "items": {
       "rarities": [
         {
@@ -103,6 +120,7 @@
       "affixes": [
         {
           "name": "jagged",
+          "title": "Jagged",
           "group": "bleeding",
           "weight": 1,
           "fits": ["sword"],
@@ -114,6 +132,7 @@
         },
         {
           "name": "keen",
+          "title": "Keen",
           "group": "damage",
           "weight": 1,
           "fits": ["sword"],
@@ -125,6 +144,7 @@
         },
         {
           "name": "sturdy",
+          "title": "Sturdy",
           "group": "life",
           "weight": 1,
           "fits": ["sword", "body-armour"],

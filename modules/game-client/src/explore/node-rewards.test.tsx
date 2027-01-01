@@ -6,7 +6,7 @@ test('it lists each item with its affixes, and says what is still on its way', (
   const rendered = render(
     <NodeRewards
       hasFailed={false}
-      items={[{ id: '0-0', name: 'rare sword', affixes: [{ id: 'keen', text: 'keen +3' }] }]}
+      items={[{ id: '0-0', name: 'rare sword', lines: [{ id: 'keen', text: 'keen +3' }] }]}
       pending="1 fight waits for its rewards."
     />,
   );

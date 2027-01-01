@@ -20,6 +20,8 @@ const inputCalls = z.object({
   readContent: inputCall,
   readRewards: inputCall,
   readGoods: inputCall,
+  prepareGear: inputCall,
+  returnGear: inputCall,
   readRecords: inputCall,
   revealNodes: inputCall,
   openAvatar: inputCall,

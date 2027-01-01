@@ -5,6 +5,8 @@ import { css } from '@vers/styled-system/css';
 import { SAVE_KEY } from '../../device/constants';
 import { useContent } from '../../device/reads/use-content';
 import { useGameParts } from '../../device/use-game-parts';
+import { ItemEntry } from '../../items';
+import { NO_WORDS } from '../items/constants';
 import { buildRewardItems } from '../rewards/build-reward-items';
 import { collectRewardTotals } from './collect-reward-totals';
 import { formatAbsence } from './format-absence';
@@ -28,7 +30,7 @@ interface WelcomeBackProps {
 export function WelcomeBack(props: Readonly<WelcomeBackProps>) {
   const device = useGameParts().device;
   const queryClient = useQueryClient();
-  const titles = useContent().data?.titles ?? [];
+  const words = useContent().data ?? NO_WORDS;
   const identity = props.avatar.identity;
   const paid = props.absence.closes.filter((close) => close.state === 'paid');
 
@@ -70,9 +72,9 @@ export function WelcomeBack(props: Readonly<WelcomeBackProps>) {
       {paid.length > 0 && rewards.kind === 'waiting' && <Text>Reading rewards…</Text>}
       {rewards.kind === 'failed' && <Text>Rewards could not be loaded.</Text>}
       <ul className={list}>
-        {buildRewardItems(totals, titles).map((item) => (
+        {buildRewardItems(totals, words).map((item) => (
           <li key={item.id}>
-            <Text>{item.name}</Text>
+            <ItemEntry item={item} />
           </li>
         ))}
       </ul>

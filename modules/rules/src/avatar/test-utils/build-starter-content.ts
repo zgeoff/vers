@@ -26,6 +26,10 @@ export function buildStarterContent(): ContentDocument {
       },
     },
     activities: [],
+    stats: [
+      { name: 'fight/damage', title: 'damage', unit: 'points' },
+      { name: 'fight/life', title: 'life', unit: 'points' },
+    ],
     items: { rarities: [], bases: [], affixes: [], crafts: [] },
     gear: {
       slots: [

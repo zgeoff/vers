@@ -35,8 +35,17 @@ export function createStubDevice(avatar: ShownAvatar, options: StubDeviceOptions
       Promise.resolve({
         contentVersion: '1',
         activityIDs: ['map-fight'],
-        titles: [{ kind: 'enemy', name: 'wolf', title: 'Grey wolf' }],
-        skills: [{ skillID: 'weapon', title: 'Swing' }],
+        titles: [
+          { kind: 'enemy', name: 'wolf', title: 'Grey wolf' },
+          { kind: 'rarity', name: 'common', title: 'Common' },
+          { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
+          { kind: 'counted', name: 'gold', title: 'gold' },
+        ],
+        stats: [{ stat: 'fight/damage', title: 'damage', unit: 'points' }],
+        skills: [
+          { skillID: 'weapon', title: 'Swing', damageMilli: 14_000, attackMs: 1250 },
+          { skillID: 'heavy', title: 'Heavy swing', damageMilli: 30_000, attackMs: 2500 },
+        ],
         slots: [{ slot: 'weapon', title: 'Weapon', takes: ['sword'] }],
       }),
     readMap: () => Promise.resolve([]),

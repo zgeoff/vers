@@ -35,7 +35,7 @@ export function buildMockAvatar(overrides: AvatarOverrides = {}): ShownAvatar {
     gear: {
       worn: {},
       skillID: null,
-      readyItemIDs: [],
+      ready: [],
       ...overrides.gear,
     },
     build: overrides.build === undefined ? { level: 1, lines: [], skills: [] } : overrides.build,

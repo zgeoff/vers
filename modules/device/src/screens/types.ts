@@ -1,5 +1,5 @@
 import type { Json } from '@vers/canonical-json';
-import type { FactReader, RecordReader, Slot, WornItems } from '@vers/rules';
+import type { FactReader, RecordReader, Slot, StatContent, WearFact, WornItems } from '@vers/rules';
 import type {
   Device,
   DeviceStatus,
@@ -44,8 +44,20 @@ export interface ShownContent {
   readonly contentVersion: string;
   readonly activityIDs: ReadonlyArray<string>;
   readonly titles: ReadonlyArray<ShownTitle>;
-  readonly skills: ReadonlyArray<{ readonly skillID: string; readonly title: string }>;
+  readonly stats: ReadonlyArray<ShownStat>;
+  readonly skills: ReadonlyArray<ShownSkill>;
   readonly slots: ReadonlyArray<ShownSlot>;
+}
+
+interface ShownStat extends Pick<StatContent, 'title' | 'unit'> {
+  readonly stat: string;
+}
+
+interface ShownSkill {
+  readonly skillID: string;
+  readonly title: string;
+  readonly damageMilli: number;
+  readonly attackMs: number;
 }
 
 interface ShownSlot {
@@ -64,11 +76,11 @@ interface ShownGear {
   readonly skillID: string | null;
 
   // the items that can go on with no connection, the worn ones among them
-  readonly readyItemIDs: ReadonlyArray<string>;
+  readonly ready: ReadonlyArray<Pick<WearFact, 'class' | 'lines'> & { readonly itemID: string }>;
 }
 
 interface ShownTitle {
-  readonly kind: 'base' | 'counted' | 'enemy' | 'rarity';
+  readonly kind: 'affix' | 'base' | 'counted' | 'enemy' | 'rarity';
   readonly name: string;
   readonly title: string;
 }

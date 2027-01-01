@@ -98,6 +98,8 @@ await game.returnGear({ avatarID, deviceID, historyID, itemID, rightID });
   too, for later, with `device.prepareGear({ avatarID, itemID })`, and give it back unworn with
   `device.releaseGear({ avatarID, itemID })`. With no connection and no fact, say that the item
   needs one.
+- List each prepared item in the saved avatar, with its class and lines from the fact. The fact has
+  no name, so a page that opens with no connection calls the item by its slot.
 - The device saves a new `rightID` before it asks, and repeats a lost call with the same one. A late
   `prepareGear` never reopens a right that was returned. When no answer came and the player doesn't
   ask again, the device returns the right with its next news.
@@ -121,8 +123,8 @@ damage and attack times. Gear never changes the choice.
 **Choosing:**
 
 - The avatar screen lists the avatar's own gear through
-  [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for free items, and marks
-  a held one.
+  [`readGoods`](./delivery.md#what-the-device-reads). It offers Wear only for an item that is free
+  or that the device keeps ready, and marks a held one.
 - Keep the only list of slots in the content, in order, with at most ten.
 - When a slot is gone from the content, or no longer takes the item's class, the next start still
   names the item, adds none of its lines and removes it from the build record. A `wear` choice

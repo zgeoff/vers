@@ -10,17 +10,27 @@ export async function readSavedGear(store: PlayStore, avatarID: string): Promise
 
   const build = parseBuildRecord(records.read(key));
 
+  const rights = await store.readRights(avatarID);
+
+  const usable = rights.filter((right) => isUsableRight(right));
+
+  const itemIDs = new Set([...collectWornIDs(build.worn), ...usable.map((right) => right.itemID)]);
+
   const facts = await store.readFacts(
     avatarID,
-    collectWornIDs(build.worn).map((id) => ({ kind: 'wear', id })),
+    [...itemIDs].map((id) => ({ kind: 'wear', id })),
   );
-
-  const rights = await store.readRights(avatarID);
 
   const shown = {
     worn: build.worn,
     skillID: build.skillID,
-    readyItemIDs: rights.filter((right) => isUsableRight(right)).map((right) => right.itemID),
+    ready: usable.flatMap((right) => {
+      const fact = facts.read({ kind: 'wear', id: right.itemID });
+
+      return fact?.kind === 'wear'
+        ? [{ itemID: fact.id, class: fact.class, lines: fact.lines }]
+        : [];
+    }),
   };
 
   return { shown, facts, records };

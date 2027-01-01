@@ -21,6 +21,7 @@ function setupTest() {
       slots: [],
       skills: [{ id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 }],
     },
+    stats: [],
     activities: [],
     encounter: {
       contentVersion: '1',

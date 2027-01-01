@@ -97,6 +97,7 @@ async function setupTest() {
             difficultyScalingFactor: 1,
           },
         },
+        stats: [],
         activities: [],
         items: { rarities: [], bases: [], affixes: [], crafts: [] },
         counted: [],

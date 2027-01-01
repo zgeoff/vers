@@ -1,13 +1,13 @@
-import type { DeviceOutputs, ShownFrame } from '@vers/device-contract';
+import type { ShownFrame } from '@vers/device-contract';
 import type { ShownHit, Swing } from '../../device/types';
 import type { FightUnit } from '../../fight';
-
-type Titles = NonNullable<DeviceOutputs['readContent']>['titles'];
+import { pickTitle } from '../items/pick-title';
+import type { ContentWords } from '../items/types';
 
 interface FightUnitsInput {
   readonly fighters: ShownFrame['fighters'];
   readonly avatarName: string;
-  readonly titles: Titles;
+  readonly titles: ContentWords['titles'];
   readonly swings: ReadonlyMap<string, Swing>;
   readonly hits: ReadonlyArray<ShownHit>;
 }
@@ -25,7 +25,7 @@ export function buildFightUnits(input: FightUnitsInput): FightUnits {
   return {
     avatar: avatar ? buildUnit(avatar, input.avatarName, input) : null,
     enemies: enemies.map((enemy) =>
-      buildUnit(enemy, pickEnemyTitle(input.titles, enemy.kind), input),
+      buildUnit(enemy, pickTitle(input.titles, 'enemy', enemy.kind), input),
     ),
   };
 }
@@ -58,8 +58,4 @@ function buildUnit(
 
     hits: hits.map((hit) => ({ id: hit.id, amount: hit.lostMilli / 1000, lane: hit.lane })),
   };
-}
-
-function pickEnemyTitle(titles: Titles, name: string) {
-  return titles.find((title) => title.kind === 'enemy' && title.name === name)?.title ?? name;
 }

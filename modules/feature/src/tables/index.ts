@@ -5,6 +5,7 @@ import { wipeAvatars } from './wipe-avatars';
 import { wipeForGear } from './wipe-for-gear';
 import { wipeForRights } from './wipe-for-rights';
 import { wipeForSlots } from './wipe-for-slots';
+import { wipeForTitles } from './wipe-for-titles';
 
 export const featuresShape = {
   name: 'features.db',
@@ -27,6 +28,7 @@ export const featuresShape = {
     wipeForRights,
     createRemovals,
     wipeForSlots,
+    wipeForTitles,
   ],
   onRestore: null,
 } as const satisfies FileShape;

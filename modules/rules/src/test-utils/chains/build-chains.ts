@@ -189,6 +189,7 @@ export function buildChains(): ReadonlyArray<SharedChain> {
       content: {
         ...buildStarterContent(),
         activities: content.activities,
+        stats: content.stats,
         items: content.items,
         drops: [
           {

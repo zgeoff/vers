@@ -117,9 +117,10 @@ await device.readAvatar({ avatarID }); // → SavedAvatar without news and recor
 await device.readMap({ avatarID });
 // → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
 await device.readContent({ avatarID });
-// → { contentVersion, activityIDs, titles: [{ kind: 'enemy', name: 'wolf', title: 'Wolf' }] }, from the version
-//   of the open fight, or the newest saved here. activityIDs is always from the newest. null until one is saved.
-//   The other kinds are 'rarity', 'base' and 'counted'
+// → { contentVersion, activityIDs, titles: [{ kind: 'enemy', name: 'wolf', title: 'Wolf' }], stats, skills, slots },
+//   from the version of the open fight, or the newest saved here. activityIDs is always from the newest, which
+//   also adds the titles and stats that the open fight's version lacks. null until one is saved. The other
+//   kinds are 'rarity', 'base', 'affix' and 'counted'
 await device.readNotices(); // → ReadonlyArray<PlayNotice>
 await device.readUnsent(); // → { accountID, ...LostPlay }, for the sign-out warning. accountID is null when signed out
 

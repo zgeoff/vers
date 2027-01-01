@@ -1,17 +1,14 @@
 import { expect, test } from 'bun:test';
+import { buildMockItem } from '../../test-utils/build-mock-item';
 import { buildRewardItems } from './build-reward-items';
 
-test('it lists each item by its rarity and base, and each counted thing by how many', () => {
+test('it words each item with what it adds, and each counted thing by how many', () => {
   const items = buildRewardItems(
     {
       items: [
-        {
+        buildMockItem({
           id: 'sword',
-          base: 'rusty-sword',
-          baseLines: [],
-          class: 'weapon',
           rarity: 'magic',
-          slots: 2,
           affixes: [
             {
               affix: 'sharp',
@@ -20,23 +17,29 @@ test('it lists each item by its rarity and base, and each counted thing by how m
               line: { stat: 'fight/damage', amount: 3000 },
             },
           ],
-          madeFrom: [],
-        },
+        }),
       ],
       counts: [{ name: 'wolf-claw', amount: 2 }],
     },
-    [
-      { kind: 'rarity', name: 'magic', title: 'Magic' },
-      { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
-    ],
+    {
+      titles: [
+        { kind: 'rarity', name: 'magic', title: 'Magic' },
+        { kind: 'base', name: 'rusty-sword', title: 'Rusty sword' },
+        { kind: 'affix', name: 'sharp', title: 'Sharp' },
+      ],
+      stats: [{ stat: 'fight/damage', title: 'damage', unit: 'points' }],
+    },
   );
 
   expect(items).toStrictEqual([
     {
       id: 'sword',
       name: 'Magic Rusty sword',
-      affixes: [{ id: 'sharp', text: 'sharp +3000' }],
+      lines: [
+        { id: 'base fight/damage', text: '+2 damage' },
+        { id: 'sharp', text: 'Sharp: +3 damage' },
+      ],
     },
-    { id: 'wolf-claw', name: '2 × wolf-claw', affixes: [] },
+    { id: 'wolf-claw', name: '2 × wolf-claw', lines: [] },
   ]);
 });

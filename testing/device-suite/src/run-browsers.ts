@@ -38,7 +38,12 @@ async function runHost(host: string, files: ReadonlyArray<string>, limitMs: numb
   return exitCode === 0 ? [] : [host];
 }
 
-const PAGE_FILES = ['./e2e/journey-page.test.ts', './e2e/journey-copy.test.ts'];
+const PAGE_FILES = [
+  './e2e/journey-page.test.ts',
+  './e2e/journey-copy.test.ts',
+  './e2e/journey-gear.test.ts',
+];
+
 const files = [...new Bun.Glob('./e2e/*.test.ts').scanSync()];
 const deviceFiles = files.filter((file) => !PAGE_FILES.includes(file));
 

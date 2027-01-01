@@ -1,0 +1,131 @@
+import { expect, onTestFinished, test } from 'bun:test';
+import { buildGoldContent } from '@vers/rules/fixtures';
+import { waitFor } from '@zgeoff/testing';
+import { startPlayPage } from '../src/play-page/start-play-page';
+
+async function setupTest() {
+  const ctx = await startPlayPage();
+
+  onTestFinished(ctx.stop);
+
+  const content = buildGoldContent();
+
+  // each enemy drops every item that it can
+  const drops = content.drops.map((enemy) => ({
+    enemy: enemy.enemy,
+    gives: enemy.gives.map((drop) =>
+      drop.kind === 'item' ? { ...drop, chance: 1_000_000 } : drop,
+    ),
+  }));
+
+  // four hits each, so a choice lands while the fight still runs, and too weak to win
+  const archetypes = content.encounter.archetypes.map((enemy) => ({
+    ...enemy,
+    baseLife: 60,
+    skills: enemy.skills.map((skill) => ({ ...skill, damageMilli: 1000 })),
+  }));
+
+  await ctx.world.services.releaseContent({
+    ...content,
+    drops,
+    encounter: { ...content.encounter, archetypes },
+  });
+
+  const page = await ctx.openDevice();
+
+  const winGear = async () => {
+    await page.getByRole('textbox', { name: 'Name' }).fill('Sage');
+    await page.getByRole('button', { name: 'Create Avatar' }).click();
+    await page.getByRole('link', { name: 'Click to start' }).click();
+    await page.getByText('0 of 2 waves cleared').waitFor();
+    await page.getByText('server has every finished fight').waitFor();
+    await page.getByRole('link', { name: 'Stash' }).click();
+    await page.getByRole('listitem').filter({ hasText: 'sword' }).first().waitFor();
+    await page.getByRole('link', { name: 'Avatar', exact: true }).click();
+  };
+
+  // What each hit of a fight does. A dialog hides the table from the roles, and the summary of a fight
+  // that ended while the page was closed can come at any time.
+  const readDamage = async (fight: 'next' | 'running', from = page) => {
+    const cells = from.locator('tr', { hasText: 'Damage' }).locator('td');
+
+    const text = await (fight === 'next' ? cells.last() : cells.first()).textContent();
+
+    return Number(text);
+  };
+
+  return { ...ctx, page, winGear, readDamage };
+}
+
+test('it wears a sword that it won during a fight, hits harder in the next, and keeps it on', async () => {
+  const ctx = await setupTest();
+
+  await ctx.winGear();
+
+  const before = await ctx.readDamage('next');
+
+  await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
+
+  // a fight that has just started is still on once the sword is
+  const running = ctx.page.locator('tr', { hasText: 'Damage' }).locator('td').first();
+
+  await running.filter({ hasText: '–' }).waitFor({ timeout: 30_000 });
+  await running.filter({ hasText: String(before) }).waitFor({ timeout: 30_000 });
+  await ctx.page.getByRole('button', { name: 'Wear' }).first().click();
+  await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
+
+  const during = await ctx.readDamage('running');
+  const worn = await ctx.readDamage('next');
+
+  expect(during).toBe(before);
+  expect(worn).toBeGreaterThan(before);
+
+  await running.filter({ hasText: String(worn) }).waitFor({ timeout: 30_000 });
+
+  const browser = ctx.page.context();
+
+  await ctx.page.close();
+
+  const reopened = await browser.newPage();
+
+  await reopened.goto(new URL('/play/avatar', ctx.world.url).href);
+  await reopened.getByText('Take off').waitFor();
+
+  const kept = await ctx.readDamage('next', reopened);
+
+  expect(kept).toBe(worn);
+  expect(ctx.faults).toStrictEqual([]);
+});
+
+test('it puts on an item that it kept ready with the network off', async () => {
+  const ctx = await setupTest();
+
+  await ctx.winGear();
+
+  const before = await ctx.readDamage('next');
+
+  await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
+  await ctx.page.getByRole('button', { name: 'Keep ready offline' }).first().click();
+
+  const kept = ctx.page
+    .getByRole('listitem')
+    .filter({ has: ctx.page.getByRole('button', { name: 'Release' }) });
+
+  await kept.waitFor();
+  await ctx.setOnline(false);
+
+  // another item can't go on now
+  await ctx.page.getByRole('button', { name: 'Keep ready offline' }).first().click();
+  await ctx.page.getByText('This needs a connection.').waitFor();
+  await kept.getByRole('button', { name: 'Wear' }).click();
+  await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
+
+  await waitFor(
+    async () => {
+      const running = await ctx.readDamage('running');
+
+      expect(running).toBeGreaterThan(before);
+    },
+    { timeoutMs: 30_000 },
+  );
+});

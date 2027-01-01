@@ -17,6 +17,7 @@ test('it changes when any part of a recipe changes', () => {
     affixes: [
       {
         name: 'keen',
+        title: 'Keen',
         group: 'damage',
         weight: 1,
         fits: ['sword'],

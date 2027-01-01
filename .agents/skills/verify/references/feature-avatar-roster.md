@@ -17,7 +17,7 @@ remembers its own choice, so the player chooses again on another device.
   the name matches.
 - Active avatar: the game's navigation shows a `Switch avatar (<name>)` link for the active avatar.
 - Avatar screen: `/play/avatar` shows the active avatar's name, level and XP on its Sheet tab. Its
-  other panels and the Passive Tree tab are placeholders.
+  gear, stats and skills are in the [gear map](feature-gear.md).
 
 ## How a user reaches it
 

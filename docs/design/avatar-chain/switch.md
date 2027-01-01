@@ -24,8 +24,9 @@ The pull request does all of these. A test fails when only `PLAY_FORMAT` goes up
   `buildUpgradedContent` in `@vers/play/tables` add the same, because the release checks the live
   content through it before the deploy. Its test runs the migration and compares the two.
 - Add one to `features.db` that empties every table, because its rows name reports, items and holds
-  that are gone. The release starts the game before the features service, so that no feature copies
-  an old report after its own wipe.
+  that are gone. Keep `feature_removals`, which counts the
+  [features that left the code](./features.md#remove-a-feature). The release starts the game before
+  the features service, so that no feature copies an old report after its own wipe.
 - Raise [`APP_NUMBER` and `LOWEST_SENDING_APP`](./delivery.md#delivering), so that an old app can't
   send old play.
 - Start the description with "Wipes every avatar".
