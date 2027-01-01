@@ -18,7 +18,6 @@ export interface VerifyRegistryOptions {
 }
 
 const stackPath = join(import.meta.dir, 'local', 'run-local-stack.ts');
-
 const fileRowSchema = z.record(z.string(), z.unknown());
 const fileRowsSchema = z.strictObject({ rows: z.array(fileRowSchema) });
 const stackCheckDataSchema = z.strictObject({ healthy: z.array(z.string()) });

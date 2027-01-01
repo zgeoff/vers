@@ -93,6 +93,7 @@ async function runStackBuild(signal: AbortSignal): Promise<void> {
 
 async function readStackChildren(context: StackChildContext): Promise<ReadonlyArray<StackChild>> {
   const ports = context.ports;
+
   const keys = await createStackKeys();
   const stackEnvText = await Bun.file(join(webRoot, 'stack.env')).text();
 

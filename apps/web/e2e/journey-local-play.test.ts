@@ -46,6 +46,7 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({ p
     });
 
     const signedInBody: unknown = await signedIn.json();
+
     const session = z.object({ token: z.string() }).parse(signedInBody);
 
     const sendCall = async (path: string, input: unknown): Promise<unknown> => {
@@ -69,6 +70,7 @@ test('it signs up, plays a fight on the new game and is paid for it', async ({ p
     expect(featureAnswer).toStrictEqual({ kind: 'no-such-call' });
 
     const listed = await sendCall('/api/game/listAvatars', undefined);
+
     const avatarID = screenCalls.listAvatars.output.parse(listed)[0]?.avatarID;
 
     // the web server allows 60 calls a minute, and the page's own calls count

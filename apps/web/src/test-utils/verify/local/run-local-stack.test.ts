@@ -37,6 +37,7 @@ async function setupTest() {
 
   const binDirectory = join(directory, 'bin');
   const scriptPath = join(import.meta.dir, '..', '..', 'run-stub-command.ts');
+
   createStubBin(binDirectory, 'bunx', {
     script: `#!/bin/sh\nexec bun '${scriptPath}' bunx "$@"\n`,
   });
@@ -100,7 +101,6 @@ test('it exits 1 and starts nothing when the build fails', async () => {
   });
 
   const exitCode = await stack.exited;
-
   const startedChildren = await ctx.countStartedChildren();
 
   expect({ exitCode, startedChildren }).toStrictEqual({ exitCode: 1, startedChildren: 0 });
@@ -117,7 +117,6 @@ test('it exits 1 and stops the other children when one stops before it is ready'
   });
 
   const exitCode = await stack.exited;
-
   const liveChildren = await ctx.countLiveChildren();
 
   expect({ exitCode, liveChildren }).toStrictEqual({ exitCode: 1, liveChildren: 0 });
@@ -147,7 +146,6 @@ test('it stops every child before the SIGKILL when children hold their stop', as
   });
 
   const exitCode = await stack.exited;
-
   const liveChildren = await ctx.countLiveChildren();
 
   expect({ exitCode, liveChildren }).toStrictEqual({ exitCode: 0, liveChildren: 0 });
