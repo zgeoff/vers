@@ -31,11 +31,14 @@ export function PlayNews() {
     return null;
   }
 
+  // a time away before this one can still wait for the player to read its news
+  const awayID = summary?.absence?.id;
+
   const news = collectPlayNews({
     status,
     nowMs,
-    fights: summary?.closes.filter((close) => !close.seen).length ?? 0,
-    levels: summary?.levelUps.reduce((sum, levelUp) => sum + levelUp.count, 0) ?? 0,
+    fights: summary?.closes.filter((close) => close.absenceID === awayID).length ?? 0,
+    levels: summary?.levelUps.find((levelUp) => levelUp.absenceID === awayID)?.count ?? 0,
   });
 
   return news.length === 0 ? null : (
@@ -47,7 +50,7 @@ export function PlayNews() {
   );
 }
 
-const TICK_MS = 15_000;
+const TICK_MS = 1000;
 
 function useNow(): number {
   const clock = useGameParts().clock;

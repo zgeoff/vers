@@ -175,6 +175,36 @@ test('it deletes an avatar only once the player types its name', async () => {
   ]);
 });
 
+test('it keeps the question open while a deletion is on its way', async () => {
+  const late = Promise.withResolvers<DeviceOutputs['server']['deleteAvatar']>();
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    server: { deleteAvatar: () => late.promise },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars' });
+
+  const open = await game.findByRole('button', { name: 'Delete' });
+
+  await userEvent.click(open);
+
+  const field = await game.findByLabelText('Type Sage to delete it');
+
+  await userEvent.type(field, 'Sage');
+  await userEvent.click(game.getByRole('button', { name: 'Delete avatar' }));
+  await userEvent.click(game.getByRole('button', { name: 'Keep it' }));
+
+  const isOpenBefore = field.isConnected;
+
+  late.resolve({ kind: 'answered', value: { kind: 'deleted' } });
+
+  await waitFor(() => {
+    expect(field).not.toBeInTheDocument();
+  });
+
+  expect(isOpenBefore).toBeTrue();
+});
+
 // this tab read its lists before the other one made the avatar
 test('it keeps the avatar that another tab made and plays', async () => {
   const rowan = { avatarID: 'rowan', name: 'Rowan', way: 'trade', level: 2 } as const;

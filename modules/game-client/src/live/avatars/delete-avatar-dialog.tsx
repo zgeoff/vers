@@ -58,7 +58,8 @@ export function DeleteAvatarDialog(props: Readonly<DeleteAvatarDialogProps>) {
     <Dialog
       closeLabel="Keep it"
       onOpenChange={(open) => {
-        if (!open) {
+        // a request that is on its way can't be taken back
+        if (!open && !removal.isPending) {
           props.onClose();
         }
       }}

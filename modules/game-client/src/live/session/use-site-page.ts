@@ -1,20 +1,18 @@
 import { useMutation } from '@tanstack/react-query';
 
 interface SitePage {
-  readonly isOpening: boolean;
   readonly open: () => void;
 
   // null unless the last press got no answer from the site
   readonly failure: string | null;
 }
 
-// A page of the site outside the game. With no connection the player stays where they are, because
+// A page that only the site can give. With no connection the player stays where they are, because
 // the browser would show its own error page in place of the game.
 export function useSitePage(openPage: () => Promise<boolean>): SitePage {
   const press = useMutation({ networkMode: 'always', mutationFn: openPage });
 
   return {
-    isOpening: press.isPending,
     open: () => {
       press.mutate();
     },

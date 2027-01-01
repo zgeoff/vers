@@ -48,6 +48,18 @@ test.each<{ title: string; status: Partial<ShownStatus>; lines: ReadonlyArray<st
     ],
   },
   {
+    title: 'how long is left during a catch-up',
+    status: {
+      isOffline: true,
+      playsUntilMs: 1_800_000,
+      doing: { kind: 'catching-up', fromMs: 0, atMs: 3_600_000, toMs: 10_800_000 },
+    },
+    lines: [
+      'Catching up… 2 fights so far, 1 level gained. 2 h left to play.',
+      'No connection to the game. Reconnect within 30 min to keep progressing.',
+    ],
+  },
+  {
     title: 'that the time has run out',
     status: { isOffline: true, doing: { kind: 'stopped', reason: 'no-time-left' } },
     lines: ['No connection to the game. Progress is paused — reconnect to continue.'],
@@ -68,10 +80,10 @@ test.each<{ title: string; status: Partial<ShownStatus>; lines: ReadonlyArray<st
     lines: ['Progress is paused — update to continue.'],
   },
   {
-    title: 'that the device could not save',
+    title: 'that the device could not save, and that there is no connection',
     status: { isOffline: true, doing: { kind: 'stopped', reason: 'cannot-save' } },
     lines: [
-      'This device could not save, so play has stopped. Free up storage for this site, then reload.',
+      'No connection to the game. This device could not save, so play has stopped. Free up storage for this site, then reload.',
     ],
   },
   {

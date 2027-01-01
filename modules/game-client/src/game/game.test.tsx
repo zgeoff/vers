@@ -21,9 +21,12 @@ test('it opens and goes from screen to screen with no connection', async () => {
   expect(game.visited).toStrictEqual(['/respite', '/avatar']);
 });
 
-test('it says on Respite that the avatars could not be loaded', async () => {
+test.each([
+  { title: 'with no avatar chosen', avatarID: null },
+  { title: 'with one chosen that is not saved here', avatarID: 'sage' },
+])('it says on Respite that the avatars could not be loaded, $title', async (row) => {
   const stub = createStubDevice(buildMockAvatar(), { listAvatars: () => Promise.resolve([]) });
-  const game = openGame({ device: stub.device, path: '/respite', avatarID: null });
+  const game = openGame({ device: stub.device, path: '/respite', avatarID: row.avatarID });
 
   const failure = await game.findByText(/^Your avatars could not be loaded/u);
 

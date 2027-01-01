@@ -11,8 +11,6 @@ interface PlayNewsInput {
   readonly levels: number;
 }
 
-const MINUTE_MS = 60_000;
-const WARNING_MS = 3_600_000;
 const NO_CONNECTION = 'No connection to the game.';
 
 // What the player has to know of their play on any screen: why it stopped, how far a catch-up has
@@ -20,15 +18,11 @@ const NO_CONNECTION = 'No connection to the game.';
 export function collectPlayNews(input: PlayNewsInput): ReadonlyArray<string> {
   const status = input.status;
   const doing = status.doing;
-  const saved = `${NO_CONNECTION} Fights are saved on this device, and sent once it is back.`;
-  const offline = status.isOffline ? [saved] : [];
 
   if (doing.kind === 'stopped') {
     const stop = formatStop(doing.reason, status);
 
-    return doing.reason === 'cannot-save' || !status.isOffline
-      ? [stop]
-      : [`${NO_CONNECTION} ${stop}`];
+    return [status.isOffline ? `${NO_CONNECTION} ${stop}` : stop];
   }
 
   if (doing.kind === 'other-tab-plays') {
@@ -40,14 +34,31 @@ export function collectPlayNews(input: PlayNewsInput): ReadonlyArray<string> {
     const levels = input.levels > 0 ? `, ${formatCount(input.levels, 'level')} gained` : '';
     const left = formatDuration(doing.toMs - doing.atMs);
 
-    return [`Catching up… ${fights} so far${levels}. ${left} left to play.`, ...offline];
+    return [
+      `Catching up… ${fights} so far${levels}. ${left} left to play.`,
+      ...collectCutOff(status, input.nowMs),
+    ];
   }
 
+  return collectCutOff(status, input.nowMs);
+}
+
+function formatCount(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+
+const MINUTE_MS = 60_000;
+const WARNING_MS = 3_600_000;
+
+// that nothing is sent, and how long play can go on that way once less than an hour is left
+function collectCutOff(status: ShownStatus, nowMs: number): ReadonlyArray<string> {
   const isCutOff = status.isOffline || status.mustSignIn || status.mustUpdate;
-  const leftMs = (status.playsUntilMs ?? Number.POSITIVE_INFINITY) - input.nowMs;
+  const leftMs = (status.playsUntilMs ?? Number.POSITIVE_INFINITY) - nowMs;
 
   if (!isCutOff || leftMs > WARNING_MS) {
-    return offline;
+    return status.isOffline
+      ? [`${NO_CONNECTION} Fights are saved on this device, and sent once it is back.`]
+      : [];
   }
 
   // a deadline is never said to be later than it is
@@ -56,10 +67,6 @@ export function collectPlayNews(input: PlayNewsInput): ReadonlyArray<string> {
   const warning = `${pickRemedy(status)} ${when} to keep progressing.`;
 
   return [status.isOffline ? `${NO_CONNECTION} ${warning}` : warning];
-}
-
-function formatCount(count: number, unit: string): string {
-  return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
 function pickRemedy(status: ShownStatus): string {

@@ -119,8 +119,16 @@ test('it says on each screen how far a catch-up has come, and covers none of the
   const stub = createStubDevice(
     buildMockAvatar({
       summary: {
-        closes: [buildMockClose(), buildMockClose()],
-        levelUps: [{ absenceID: 'away', count: 1 }],
+        absence: { id: 'away', fromMs: 0, cutoffMs: null, skippedMs: 0 },
+        closes: [
+          buildMockClose({ entryID: 'a', absenceID: 'before' }),
+          buildMockClose({ entryID: 'b', absenceID: 'away' }),
+          buildMockClose({ entryID: 'c', absenceID: 'away' }),
+        ],
+        levelUps: [
+          { absenceID: 'before', count: 4 },
+          { absenceID: 'away', count: 1 },
+        ],
       },
     }),
   );

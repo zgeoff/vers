@@ -52,7 +52,8 @@ export function RenameAvatarDialog(props: Readonly<RenameAvatarDialogProps>) {
     <Dialog
       closeLabel="Cancel"
       onOpenChange={(open) => {
-        if (!open) {
+        // a request that is on its way can't be taken back
+        if (!open && !rename.isPending) {
           props.onClose();
         }
       }}

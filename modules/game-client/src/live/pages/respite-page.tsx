@@ -24,12 +24,13 @@ export function RespitePage() {
 }
 
 function pickState(list: ReturnType<typeof useAvatarList>, hasAvatar: boolean) {
-  if (hasAvatar) {
-    return { kind: 'ready' } as const;
-  }
-
+  // the chosen avatar isn't saved here either
   if (list.hasFailed) {
     return { kind: 'failed', message: AVATARS_FAILED } as const;
+  }
+
+  if (hasAvatar) {
+    return { kind: 'ready' } as const;
   }
 
   if (list.avatars === undefined) {

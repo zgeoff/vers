@@ -74,7 +74,7 @@ test('it says what a run ended during a catch-up costs, and ends it once the pla
 
   await userEvent.click(button);
 
-  const cost = await game.findByText(/the 2 h left won’t be played/u);
+  const cost = await game.findByText(/The rest of the 2 h left won’t be played/u);
 
   const callsBefore = leaveStage.mock.calls.length;
 

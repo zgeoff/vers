@@ -20,6 +20,15 @@ test.each([
     given: ['c', 'b', 'a'],
   },
   {
+    title: 'no fight of a run on the node before one elsewhere',
+    closedAt: [
+      ['c', 'here'],
+      ['b', 'there'],
+      ['a', 'here'],
+    ],
+    given: ['c'],
+  },
+  {
     title: 'no fight from before the first that the page saw',
     closedAt: [['c', 'here']],
     given: ['c'],

@@ -23,8 +23,8 @@ export function EndRunDialog(props: Readonly<EndRunDialogProps>) {
       title="End this run?"
     >
       <Text>
-        Your avatar is still playing the time that you were away. End the run now, and the{' '}
-        {formatDuration(props.leftMs)} left won’t be played.
+        Your avatar is still playing the time that you were away. End the run now, and it stops
+        after this fight. The rest of the {formatDuration(props.leftMs)} left won’t be played.
       </Text>
       <Button onClick={props.onEndRun} type="button" variant="secondary">
         End run
