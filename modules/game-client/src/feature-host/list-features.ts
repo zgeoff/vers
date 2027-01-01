@@ -4,6 +4,7 @@ import type { FeatureScreen } from './types';
 type FeatureName = keyof typeof screens;
 
 interface ListedFeature {
+  readonly name: FeatureName;
   readonly path: `/${FeatureName}`;
   readonly screen: FeatureScreen;
 }
@@ -13,7 +14,7 @@ export function listFeatures(): ReadonlyArray<ListedFeature> {
   const listed: Readonly<Record<string, FeatureScreen>> = screens;
 
   return Object.entries(listed).flatMap(([name, screen]) =>
-    isFeatureName(name) ? [{ path: `/${name}` as const, screen }] : [],
+    isFeatureName(name) ? [{ name, path: `/${name}` as const, screen }] : [],
   );
 }
 

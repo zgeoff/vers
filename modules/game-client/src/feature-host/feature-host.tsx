@@ -1,22 +1,39 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Spinner } from '@vers/design-system';
-import type { ShownAvatar } from '@vers/device-contract';
+import type { DeviceOutputs, ShownAvatar } from '@vers/device-contract';
 import { ignoreRejection } from '@zgeoff/std';
 import type { ReactNode } from 'react';
+import { SERVER_KEY } from '../device/constants';
+import { useContent } from '../device/reads/use-content';
 import { useSavedAvatar } from '../device/reads/use-saved-avatar';
 import { usePlayStore } from '../device/state/use-play-store';
 import { useGameParts } from '../device/use-game-parts';
+import { useGoods } from '../live/items/use-goods';
+import { AskDialog } from './ask/ask-dialog';
+import { submitWithQuestion } from './ask/submit-with-question';
+import { useQuestion } from './ask/use-question';
 import { ScreenProvider } from './use-feature';
 
 interface FeatureHostProps {
   readonly children: ReactNode;
+
+  // the feature's name in the generated list, and what its page is called
+  readonly feature: { readonly name: string; readonly title: string };
 }
 
-// gives a feature's page the avatar that is open, and its way to the features service
+// Gives a feature's page the avatar that is open, its way to the features service, and the question
+// that the game asks for it.
 export function FeatureHost(props: Readonly<FeatureHostProps>) {
   const avatar = useSavedAvatar().data;
+  const content = useContent().data;
 
-  return avatar ? (
-    <OpenHost avatar={avatar} key={avatar.identity.avatarID}>
+  return avatar && content ? (
+    <OpenHost
+      avatar={avatar}
+      content={content}
+      feature={props.feature}
+      key={avatar.identity.avatarID}
+    >
       {props.children}
     </OpenHost>
   ) : (
@@ -26,18 +43,24 @@ export function FeatureHost(props: Readonly<FeatureHostProps>) {
 
 interface OpenHostProps extends FeatureHostProps {
   readonly avatar: ShownAvatar;
+  readonly content: NonNullable<DeviceOutputs['readContent']>;
 }
 
 function OpenHost(props: Readonly<OpenHostProps>) {
-  const device = useGameParts().device;
+  const parts = useGameParts();
+  const device = parts.device;
+  const queryClient = useQueryClient();
   const isOffline = usePlayStore((state) => state.status?.isOffline === true);
-  const accountID = props.avatar.identity.accountID;
+  const identity = props.avatar.identity;
+  const accountID = identity.accountID;
+  const goods = useGoods(props.avatar)?.goods;
+  const asking = useQuestion();
 
   return (
     <ScreenProvider
       value={{
         hostID: accountID,
-        avatarID: props.avatar.identity.avatarID,
+        avatarID: identity.avatarID,
         connected: !isOffline,
         call: async (request) => {
           const answer = await device.server.callFeature({ accountID, input: request });
@@ -47,11 +70,28 @@ function OpenHost(props: Readonly<OpenHostProps>) {
         },
         askForNews: () => {
           ignoreRejection(device.askForNews(), 'the device asks again by itself');
+
+          ignoreRejection(
+            queryClient.invalidateQueries({
+              queryKey: [SERVER_KEY, 'readGoods', identity.avatarID],
+            }),
+            'the query reports its own failure',
+          );
         },
-        payWithYes: () => Promise.resolve({ kind: 'cancelled' }),
+        payWithYes: (_feature, call) =>
+          submitWithQuestion({ clock: parts.clock, askPlayer: asking.askPlayer }, call),
       }}
     >
       {props.children}
+      {asking.question && (
+        <AskDialog
+          avatar={identity}
+          feature={props.feature}
+          owned={goods?.gear ?? null}
+          question={asking.question}
+          words={props.content}
+        />
+      )}
     </ScreenProvider>
   );
 }

@@ -333,9 +333,10 @@ interface FeatureScreen {
   `no-consent`. It submits otherwise, and gives the ledger's answer.
 - During render, read `ScreenContext` with React's `useContext`. The game client fills it, with a
   `payWithYes` that asks for each yes through [the device's port](./device.md#the-interface).
-- `payWithYes` calls with null first. On `needs-yes`, it shows the player the moves, and asks
-  [accounts](./accounts.md) to sign them for `feature`. It then calls again with the yes. Offline,
-  it shows the same moves, and the signer agrees at once.
+- `payWithYes` calls with null first. On `needs-yes`, it asks the player, with what leaves the
+  avatar and what comes, each by name. Once they agree, [accounts](./accounts.md) signs the moves
+  for `feature`, and it calls again with the yes. Offline, it asks the same, and the signer agrees
+  at once. A player who leaves the page doesn't agree.
 - It asks twice at most for one press. After that, it shows a fault, because a yes that was just
   signed can't be refused twice.
 - When a call answers `done`, `useFeature` has the device [ask for news](./device.md#playing). Each

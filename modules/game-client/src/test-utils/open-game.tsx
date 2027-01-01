@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { DeviceLink } from '@vers/device-contract';
-import { systemClock } from '@zgeoff/std';
+import { pick } from '@zgeoff/std';
 import type { GamePath } from '../address';
 import { GamePartsContext } from '../device/game-parts-context';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
 import type { CopyState, GameEvent, GameParts } from '../device/types';
 import { Game } from '../game/game';
+import { buildStubParts } from './build-stub-parts';
 
 interface OpenGameOptions {
   readonly device: DeviceLink;
@@ -50,7 +51,7 @@ export function openGame(options: OpenGameOptions) {
 
   const copy = options.copy ?? { isSaved: true, hasUpdate: false };
 
-  const parts: GameParts = {
+  const parts = buildStubParts({
     device: options.device,
     address: {
       read: readPath,
@@ -65,23 +66,18 @@ export function openGame(options: OpenGameOptions) {
         };
       },
     },
-    clock: systemClock,
     choice: {
       read: () => null,
       write: (avatarID) => {
         chosen.push(avatarID);
       },
     },
-    openSignIn: options.openSignIn ?? (() => Promise.resolve(true)),
-    openAccount: options.openAccount ?? (() => Promise.resolve(true)),
-    takeSignOut: options.takeSignOut ?? (() => null),
-    endSession: options.endSession ?? (() => Promise.resolve(true)),
+    ...pick(options, ['openSignIn', 'openAccount', 'takeSignOut', 'endSession']),
     copy: { read: () => copy, subscribe: () => () => {}, update: options.update ?? (() => {}) },
-    recordFault: () => {},
     recordEvent: (event) => {
       events.push(event);
     },
-  };
+  });
 
   const avatarID = options.avatarID === undefined ? 'sage' : options.avatarID;
 
