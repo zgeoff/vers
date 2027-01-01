@@ -34,10 +34,16 @@ export function dropContent(value: unknown, names: ReadonlyArray<string>): unkno
 }
 
 // An effect's title goes with it. Only this list holds an effect's own name, so a skill or an enemy
-// that happens to share the name stays.
+// that happens to share the name stays. The recorded fights hold their content one level down.
 function dropTitledEffects(value: unknown, names: ReadonlyArray<string>): unknown {
-  if (!isRecord(value) || !Array.isArray(value['effects'])) {
+  if (!isRecord(value)) {
     return value;
+  }
+
+  if (!Array.isArray(value['effects'])) {
+    return isRecord(value['content'])
+      ? { ...value, content: dropTitledEffects(value['content'], names) }
+      : value;
   }
 
   const effects: Array<unknown> = value['effects'];

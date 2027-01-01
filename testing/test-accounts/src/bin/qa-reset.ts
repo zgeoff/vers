@@ -1,10 +1,10 @@
 import { safe } from '@orpc/client';
 import { runCommandLine } from '@vers/scripts';
+import { requireEnvVar } from '@vers/scripts/require-env-var';
 import { define } from 'gunshi';
 import { createQAClient } from '../create-qa-client';
 import { formatQARequestError } from '../format-qa-request-error';
 import { QA_RESET_ARGS } from '../qa-reset-args';
-import { requireEnvVar } from '../require-env-var';
 import { findOriginRefusal } from '../target/find-origin-refusal';
 import { parseHostTarget } from '../target/parse-host-target';
 import { formatQAUserRefusal } from '../user/format-qa-user-refusal';

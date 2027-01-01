@@ -4,10 +4,9 @@ import type { ToyName } from './types';
 // The game's own code. The folders of the original game sit one level deeper, or are in `old`.
 const CODE = new Bun.Glob('{apps,modules,services,libs,adapters}/*/src/**/*.{ts,tsx,mts,cts}');
 
-// the original game's pages, what an install writes, and the tests, whose stand-ins a removal never
-// breaks
+// what an install writes, and the tests, whose stand-ins a removal never breaks
 const LEFT_OUT =
-  /^apps\/web\/src\/(?:components|lib|routes|server)\/|\/node_modules\/|\/styled-system\/|\.(?:test|spec|bench)\.[cm]?tsx?$|\/(?:test-utils|e2e)\//u;
+  /\/node_modules\/|\/styled-system\/|\.(?:test|spec|bench)\.[cm]?tsx?$|\/(?:test-utils|e2e)\//u;
 
 interface Names {
   // each feature and effect, without its `effect-`

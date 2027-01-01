@@ -94,7 +94,7 @@ export async function runWalls(
       lists: Object.keys(expected),
       old: walls.old,
     }),
-    readSlotNames(process.cwd()),
+    readSlotNames(process.cwd(), walls.old),
   ]);
 
   if (writing) {

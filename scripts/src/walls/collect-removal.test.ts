@@ -50,14 +50,23 @@ test.each(['stall', 'modules/stall', 'modules/stall/'])(
 );
 
 test.each(['flame', 'effect-flame', 'modules/effect-flame'])(
-  'it takes an effect, asked as %s',
+  'it takes an effect and its browser tests, asked as %s',
   (asked) => {
     const ctx = setupTest();
-    const removal = collectRemoval(asked, ctx.tree);
+
+    const journeys = [
+      'testing/device-suite/e2e/effect-flame/burn.test.ts',
+      'testing/device-suite/e2e/flame/burn.test.ts',
+    ];
+
+    const removal = collectRemoval(asked, {
+      ...ctx.tree,
+      paths: [...ctx.tree.paths, ...journeys],
+    });
 
     expect(removal).toStrictEqual({
       removed: ctx.tree.features.slice(3),
-      folders: ['modules/effect-flame/'],
+      folders: ['modules/effect-flame/', 'testing/device-suite/e2e/effect-flame/'],
       packages: ['@vers/effect-flame'],
       links: [],
     });

@@ -23,6 +23,10 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
   const ctx = setupTest();
 
   ctx.write('apps/offline/src/start.ts', "import '@vers/stall-contract';");
+  ctx.write('apps/web/src/components/auth-layout.tsx', "const back = '/stall';");
+  ctx.write('apps/web/src/lib/auth/get-login-path.ts', "const back = '/stall';");
+  ctx.write('apps/web/src/routes/login.tsx', "const back = '/stall';");
+  ctx.write('apps/web/src/server/middleware.ts', "const open = ['/stall'];");
   ctx.write('modules/play/src/load.mts', "export const stream = 'stall';");
   ctx.write('modules/play/src/pay.ts', "if (report.stream === 'stall') pay();");
   ctx.write('modules/play/src/pay.generated.ts', "export const stream = 'stall';");
@@ -39,6 +43,10 @@ test('it finds a toy or an effect that the core, an app or another toy names', a
 
   expect(named).toStrictEqual([
     { path: 'apps/offline/src/start.ts', name: 'stall' },
+    { path: 'apps/web/src/components/auth-layout.tsx', name: 'stall' },
+    { path: 'apps/web/src/lib/auth/get-login-path.ts', name: 'stall' },
+    { path: 'apps/web/src/routes/login.tsx', name: 'stall' },
+    { path: 'apps/web/src/server/middleware.ts', name: 'stall' },
     { path: 'modules/fight/src/loop.ts', name: 'venom' },
     { path: 'modules/game-client/src/stall/index.tsx', name: 'quests' },
     { path: 'modules/play/src/load.mts', name: 'stall' },
@@ -92,7 +100,6 @@ test("it leaves a toy's own folders, lists, tests and the original game alone", 
     'modules/play/src/test-utils/build-pay.ts',
     'services/activity/src/index.ts',
     'libs/game/idle-core/src/index.ts',
-    'apps/web/src/routes/index.tsx',
   ]) {
     ctx.write(path, 'export const stall = 1;');
   }

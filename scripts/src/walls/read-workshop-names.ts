@@ -1,9 +1,11 @@
 import { join } from 'node:path';
 
-const GAME = new Bun.Glob('{modules,services,libs}/**/*');
+const GAME = new Bun.Glob('{apps,modules,services,libs,adapters,testing}/**/*');
 
-// the workshop's own packages, and what an install puts beside the game's files
-const LEFT_OUT = /^(?:modules\/workshop|libs\/workshop-contract)\/|\/node_modules\//u;
+// The workshop's own packages, what an install puts beside the game's files, and the list of all that
+// `bun verify` can check, which has the workshop on it.
+const LEFT_OUT =
+  /^(?:apps\/workshop-[^/]+|modules\/workshop|libs\/workshop-contract|adapters\/drafts-[^/]+)\/|\/node_modules\/|^apps\/web\/src\/test-utils\/verify\/create-verify-registry(?:\.test)?\.ts$/u;
 
 // Lists each file of the game that has the workshop's name in it, or in its path. An import rule
 // misses an export that only the workshop calls.

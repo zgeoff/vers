@@ -1,29 +1,14 @@
 import { resolve } from 'node:path';
+import { runRulesBuild } from './run-rules-build';
 
 // Names the code that a workshop answer comes from. The commit is null when the working copy has
 // changes of its own, or when there is no git to ask.
 export async function readWorkingCopy() {
   const root = resolve(import.meta.dir, '../../..');
 
-  const build = await Bun.build({
-    entrypoints: [resolve(root, 'modules/rules/src/index.ts')],
-    target: 'browser',
-    format: 'esm',
-    minify: true,
-    define: { 'process.env.NODE_ENV': '"production"' },
-  });
+  const file = await runRulesBuild();
 
-  const [file] = build.outputs;
-
-  if (!file || build.outputs.length !== 1) {
-    throw new Error('Expected one rules bundle');
-  }
-
-  const bytes = await file.arrayBuffer();
-
-  const rulesHash = new Bun.CryptoHasher('sha256').update(bytes).digest('hex');
-
-  return { rulesHash, commit: readCommit(root) };
+  return { rulesHash: file.hash, commit: readCommit(root) };
 }
 
 function readCommit(root: string) {

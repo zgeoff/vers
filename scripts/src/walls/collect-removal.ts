@@ -58,7 +58,10 @@ export function collectRemoval(asked: string, tree: Tree): Removal | null {
   const doomed = new Set(
     removed.flatMap((feature) =>
       match(feature.kind)
-        .with('effect', () => [`modules/${getLeaf(feature)}/`])
+        .with('effect', () => [
+          `modules/${getLeaf(feature)}/`,
+          `testing/device-suite/e2e/${getLeaf(feature)}/`,
+        ])
         .with('online', 'solo', () => [
           `modules/${feature.name}/`,
           `libs/${feature.name}-contract/`,
