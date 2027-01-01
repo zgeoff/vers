@@ -30,6 +30,16 @@ function setupTest(page: Page) {
     figure: (name: string) =>
       page.getByRole('region', { name: 'What the numbers do' }).getByRole('row', { name }),
     panel: (name: string) => page.getByRole('region', { name }),
+    publish: async () => {
+      const name = 'Publish these numbers';
+
+      await page.getByRole('button', { name: 'Publish…' }).click();
+      await page.getByRole('button', { name }).click();
+
+      await expect(page.getByRole('region', { name: 'Publish' })).toContainText('is live');
+
+      await page.getByRole('button', { name: 'Close' }).click();
+    },
     move: (call: 'finish-fight' | 'start-fight') =>
       page.request.get(`http://127.0.0.1:23172/${call}`),
     readPlayer: async () => {
@@ -188,16 +198,18 @@ test('it dresses the avatar in a sword, and publishes a change that the next dro
 
   await expect(ctx.figure('Fights won')).toContainText('▲ Higher');
 
+  await damage.fill('8000');
+
   // every wolf then drops a sword
   await page
     .getByLabel('Drops › Wolf › Gives Rusty sword › Chance', { exact: true })
     .fill('1000000');
 
-  await page.getByRole('button', { name: 'Publish…' }).click();
-  await page.getByRole('button', { name: 'Publish these numbers' }).click();
-
-  await expect(ctx.panel('Publish')).toContainText('is live');
-
+  await ctx.publish();
+  await ctx.move('finish-fight');
+  await ctx.move('start-fight');
+  await damage.fill('40000');
+  await ctx.publish();
   await ctx.move('finish-fight');
 
   const before = await ctx.readPlayer();
@@ -208,6 +220,11 @@ test('it dresses the avatar in a sword, and publishes a change that the next dro
   const after = await ctx.readPlayer();
 
   const held = new Set(before.goods.gear.map((row) => row.item.id));
+
+  const oldSwords = before.goods.gear.filter((row) => row.item.base === 'rusty-sword');
+
+  expect(oldSwords).not.toHaveLength(0);
+  expect(after.goods.gear).toStrictEqual(expect.arrayContaining(before.goods.gear));
 
   const swords = after.goods.gear
     .map((row) => row.item)

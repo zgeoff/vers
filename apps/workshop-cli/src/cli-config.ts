@@ -94,11 +94,13 @@ export const cliConfig = {
           ['Activities', answer.activities.join(', ')],
           ['Slot', 'Item', 'Affixes that fit'],
           ...answer.slots.flatMap((slot) =>
-            slot.items.map((item) => [
-              slot.id,
-              item.name,
-              item.affixes.map((affix) => affix.name).join(', '),
-            ]),
+            slot.items.length === 0
+              ? [[slot.id, 'none']]
+              : slot.items.map((item) => [
+                  slot.id,
+                  item.name,
+                  item.affixes.map((affix) => affix.name).join(', '),
+                ]),
           ),
         ]),
     },

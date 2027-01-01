@@ -9,7 +9,7 @@ import type { FightBuild } from './types';
 export function checkWorn(
   content: ContentDocument,
   worn: WorkshopBuild['worn'],
-  field = 'build',
+  field: string,
 ): FightBuild['worn'] {
   return Object.entries(worn).map(([slotID, item]) => {
     const path = [field, 'worn', slotID];
