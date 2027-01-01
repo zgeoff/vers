@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CatchBoundary } from '@tanstack/react-router';
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
+import { createRoot } from 'react-dom/client';
 import { createFeatureMemory } from '../feature-host/use-feature';
 import { ScreenProvider, screens } from '../screens.generated';
 
@@ -670,59 +670,64 @@ test.each(
     answer: T,
   ): answer is Exclude<T, { kind: typeof promptKind }> => answer.kind !== promptKind;
 
-  const view = render(
-    <QueryClientProvider client={client}>
-      <CatchBoundary
-        getResetKey={() => id}
-        errorComponent={(props) => {
-          if (!(props.error instanceof Error)) {
-            throw props.error;
-          }
+  const container = document.createElement('div');
+  const view = within(container);
 
-          return <div role="alert">{props.error.message}</div>;
+  // the game shows an error of a screen in the same way
+  const root = createRoot(container, {
+    onUncaughtError: (error) => {
+      root.render(<div role="alert">{error instanceof Error && error.message}</div>);
+    },
+  });
+
+  document.body.append(container);
+
+  const page = (
+    <QueryClientProvider client={client}>
+      <ScreenProvider
+        value={{
+          hostID: id,
+          avatarID: id,
+          connected: true,
+          askForNews: () => {},
+          call: (request) => {
+            calls.push(request.name);
+
+            if (request.name === 'listOffers' && phase !== 'list') {
+              return Promise.resolve({
+                kind: 'answered',
+                answer: {
+                  offers: [{ itemID: 'blade', base: 'Iron', price: 20 }],
+                  nextID: null,
+                },
+              });
+            }
+
+            if (phase === 'check' && calls.length === 2) {
+              return Promise.resolve({ kind: 'unknown' });
+            }
+
+            return Promise.resolve({ kind });
+          },
+          payWithYes: async (_, call) => {
+            const result = await call(null);
+
+            if (!isFinal(result)) {
+              throw new Error('Unexpected quote');
+            }
+
+            return result;
+          },
         }}
       >
-        <ScreenProvider
-          value={{
-            hostID: id,
-            avatarID: id,
-            connected: true,
-            askForNews: () => {},
-            call: (request) => {
-              calls.push(request.name);
-
-              if (request.name === 'listOffers' && phase !== 'list') {
-                return Promise.resolve({
-                  kind: 'answered',
-                  answer: {
-                    offers: [{ itemID: 'blade', base: 'Iron', price: 20 }],
-                    nextID: null,
-                  },
-                });
-              }
-
-              if (phase === 'check' && calls.length === 2) {
-                return Promise.resolve({ kind: 'unknown' });
-              }
-
-              return Promise.resolve({ kind });
-            },
-            payWithYes: async (_, call) => {
-              const result = await call(null);
-
-              if (!isFinal(result)) {
-                throw new Error('Unexpected quote');
-              }
-
-              return result;
-            },
-          }}
-        >
-          <screens.shop.Page />
-        </ScreenProvider>
-      </CatchBoundary>
-    </QueryClientProvider>,
+        <screens.shop.Page />
+      </ScreenProvider>
+    </QueryClientProvider>
   );
+
+  act(() => {
+    root.render(page);
+  });
 
   try {
     const expected = ['listOffers'];
@@ -755,7 +760,11 @@ test.each(
 
     expect(calls).toStrictEqual(expected);
   } finally {
-    view.unmount();
+    act(() => {
+      root.unmount();
+    });
+
+    container.remove();
     client.clear();
   }
 });

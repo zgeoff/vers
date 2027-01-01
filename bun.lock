@@ -1451,7 +1451,6 @@
         "@react-spring/rafz": "catalog:",
         "@react-three/fiber": "catalog:",
         "@tanstack/react-query": "catalog:",
-        "@vers/client-test-utils": "workspace:*",
         "@vers/design-system": "workspace:*",
         "@vers/device-contract": "workspace:*",
         "@vers/feature-contract": "workspace:*",
@@ -1472,7 +1471,6 @@
       "devDependencies": {
         "@happy-dom/global-registrator": "catalog:",
         "@react-three/test-renderer": "catalog:",
-        "@tanstack/react-router": "catalog:",
         "@testing-library/jest-dom": "catalog:",
         "@testing-library/react": "catalog:",
         "@testing-library/user-event": "catalog:",
@@ -1481,6 +1479,7 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@types/three": "catalog:",
+        "@vers/client-test-utils": "workspace:*",
         "@zgeoff/bun-test-extended": "catalog:",
         "@zgeoff/testing": "catalog:",
         "happy-dom": "catalog:",
