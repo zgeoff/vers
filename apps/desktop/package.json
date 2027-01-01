@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./import-rules": "./src/import-rules.ts",
     "./start-program": "./src/start-program.ts"
   },
   "dependencies": {
@@ -12,6 +11,7 @@
     "@vers/device-desktop": "workspace:*",
     "@vers/device-http": "workspace:*",
     "@vers/link-worker": "workspace:*",
+    "@vers/scripts": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",

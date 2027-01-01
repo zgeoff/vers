@@ -1,10 +1,9 @@
 import type { RulesFile } from '@vers/rules';
 import { isRulesFile } from '@vers/rules/tools';
+import { importRules } from '@vers/scripts/import-rules';
 
 export async function readRules(source: string): Promise<RulesFile> {
-  const encoded = Buffer.from(source).toString('base64');
-
-  const loaded: unknown = await import(`data:text/javascript;base64,${encoded}`);
+  const loaded = await importRules(source);
 
   if (!isRulesFile(loaded)) {
     throw new Error('Invalid rules exports');

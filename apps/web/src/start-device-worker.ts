@@ -13,6 +13,7 @@ import { createServers } from '@vers/device-http';
 import { acceptPages, serveDevice } from '@vers/link-worker';
 import { statNames } from '@vers/stats/names';
 import { systemClock } from '@zgeoff/std';
+import { importRules } from './import-rules';
 import { SAVE } from './play/constants';
 import { startSentryReact } from './start-sentry-react';
 
@@ -65,16 +66,3 @@ pages.start((port) => {
 });
 
 await host.run(new AbortController().signal);
-
-// this worker's policy lets it import a blob, and refuses eval and every other site
-async function importRules(source: string): Promise<unknown> {
-  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-
-  try {
-    const rules: unknown = await import(url);
-
-    return rules;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
