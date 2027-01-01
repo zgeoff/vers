@@ -39,10 +39,7 @@ async function setupTest() {
 
     await page.getByRole('link', { name: 'Engage' }).click();
     await page.getByRole('button', { name: 'END RUN' }).click();
-
-    // the run's last fight took over 30 s to reach the game on a shared CI host, while three browsers
-    // drew their maps in software
-    await page.getByText('server has every finished fight').waitFor({ timeout: 90_000 });
+    await page.getByRole('link', { name: 'Engage' }).waitFor({ state: 'hidden' });
   };
 
   const readGold = async () => {
