@@ -22,6 +22,82 @@ test('it refuses a planted mistake with each import rule', () => {
 
   const plants = [
     {
+      path: 'modules/planted-toy/package.json',
+      source: '{"name":"@vers/planted-toy","exports":{".":"./src/index.ts"}}',
+      rules: [],
+    },
+    {
+      path: 'modules/effect-planted/package.json',
+      source: '{"name":"@vers/effect-planted","exports":{".":"./src/index.ts"}}',
+      rules: [],
+    },
+    { path: 'modules/planted-toy/src/index.ts', source: 'export const toy = 1;', rules: [] },
+    {
+      path: 'modules/play/src/planted-toy.ts',
+      source: "import '@vers/planted-toy';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'modules/play/src/planted-toy.test.ts',
+      source: "import '../../planted-toy/src/index';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'modules/rules/src/planted-effect.ts',
+      source: "import '@vers/effect-planted';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'modules/play/src/planted-toy.generated.ts',
+      source: "import '@vers/planted-toy';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'services/game/src/planted-toy.ts',
+      source: "import '@vers/planted-toy';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'modules/other-toy/src/planted-toy.ts',
+      source: "import '@vers/planted-toy';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'modules/other-toy/src/planted-path.ts',
+      source: "export { toy } from '../../planted-toy/src/index';",
+      rules: ['Only a generated list imports a feature or an effect'],
+    },
+    {
+      path: 'modules/other-toy/src/planted-play.ts',
+      source: "import '@vers/play';",
+      rules: ['A feature imports only the kit, items and libs'],
+    },
+    {
+      path: 'modules/other-toy/src/planted-fight.ts',
+      source: "import '@vers/fight';",
+      rules: ['A feature imports only the kit, items and libs'],
+    },
+    {
+      path: 'modules/effect-planted/src/planted-stats.ts',
+      source: "import '@vers/stats';",
+      rules: ['An effect imports only the fight and libs'],
+    },
+    {
+      path: 'modules/effect-planted/src/planted-rules.ts',
+      source: "import '@vers/rules';",
+      rules: ['An effect imports only the fight and libs'],
+    },
+    {
+      path: 'modules/game-client/src/planted-toy/planted-game.ts',
+      source: "import '@vers/game-contract';",
+      rules: ['A screen never talks to a server'],
+    },
+    {
+      path: 'modules/game-client/src/planted-toy/planted-rules.ts',
+      source: "import '@vers/fight';",
+      rules: ["The game client imports only the map's rules and libs"],
+    },
+    {
       path: 'modules/fight/src/planted-server.ts',
       source: "import '@vers/game';",
       rules: ['A module imports only modules and libs'],
@@ -83,9 +159,12 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['Only modules/play imports the ledger'],
     },
     {
-      path: 'modules/shop/src/planted-ledger.ts',
+      path: 'modules/other-toy/src/planted-ledger.ts',
       source: "export * from '@vers/ledger';",
-      rules: ['Only modules/play imports the ledger'],
+      rules: [
+        'A feature imports only the kit, items and libs',
+        'Only modules/play imports the ledger',
+      ],
     },
     {
       path: 'services/game/src/planted-service.ts',
@@ -168,7 +247,7 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ["The game client imports only the map's rules and libs"],
     },
     {
-      path: 'modules/game-client/src/shop/planted-yes.ts',
+      path: 'modules/game-client/src/planted-toy/planted-yes.ts',
       source: "import '@vers/accounts-contract';",
       rules: ['A screen never talks to a server'],
     },
@@ -284,6 +363,18 @@ test('it accepts the imports that each kind of file is allowed', () => {
   const ctx = setupTest();
 
   const files = {
+    'modules/planted-toy/package.json':
+      '{"name":"@vers/planted-toy","exports":{".":"./src/index.ts"}}',
+    'modules/planted-toy/src/own.ts': 'export const own = 1;',
+    'modules/effect-planted/src/own.ts': 'export const own = 1;',
+    'modules/planted-toy/src/planted.ts':
+      "import '@vers/feature'; import '@vers/item'; import '@vers/ledger-contract'; import './own';",
+    'modules/effect-planted/src/planted.ts':
+      "import '@vers/fight'; import '@vers/report'; import './own';",
+    'modules/planted-toy-and-other/src/planted.ts':
+      "import '@vers/planted-toy'; import '@vers/feature';",
+    'services/features/src/features.generated.ts': "import '@vers/planted-toy';",
+    'testing/planted-toy-suite/e2e/planted.test.ts': "import '@vers/planted-toy';",
     'modules/play/src/planted-ledger.ts': "import '@vers/ledger';",
     'modules/play/src/planted.test.ts': "import '@vers/sqlite-bun';",
     'modules/play/src/planted-screen.test.tsx': "import '@vers/sqlite-browser';",

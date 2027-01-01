@@ -1,7 +1,7 @@
 import type { FightMoment, StageInput } from '@vers/fight';
 import { areEnemiesAlive, openFight } from '@vers/play/content-check';
 import type { ContentDocument, RulesFile } from '@vers/rules';
-import { resolveThreshold } from '@vers/rules/tools';
+import { resolveEffectStats, resolveThreshold } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import type { FightBuild } from '../input/types';
 import type { PlayedFight } from '../types';
@@ -21,6 +21,7 @@ type PlayFight = (seed: string, onMoment?: (moment: FightMoment) => void) => Fig
 
 // for the parts that hold for every fight of the place
 const FIRST_SEED = '0'.repeat(32);
+const effectStats = resolveEffectStats();
 
 // The fights of one build in one place, for any build and difficulty. Each goes through the
 // functions that a map fight goes through. The game's own entries give its XP and its time.
@@ -82,7 +83,7 @@ export function createFighter(rules: RulesFile, setup: FightSetup): PlayFight {
   const playFight: PlayFight = (seed, onMoment) => {
     const encounter = rules.buildEncounter({ content, activity, pool, difficulty, seed });
     const input = { avatars, encounter, maximumMs: activity.maximumMs, seed };
-    const log = createDamageLog(() => stage?.readSnapshot().fighters ?? []);
+    const log = createDamageLog(effectStats, () => stage?.readSnapshot().fighters ?? []);
 
     const stage = startStage(rules, input, (moment) => {
       log.onMoment(moment);

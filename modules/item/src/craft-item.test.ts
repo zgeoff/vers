@@ -33,10 +33,10 @@ function setupTest() {
     affixes: [
       {
         name: 'jagged',
-        group: 'bleeding',
+        group: 'life',
         weight: 1,
         fits: ['sword'],
-        line: { stat: 'bleeding/chance', least: 50_000, most: 100_000 },
+        line: { stat: 'fight/life', least: 50_000, most: 100_000 },
       },
       {
         name: 'keen',
@@ -72,9 +72,9 @@ test('it sharpens the sword of the worked example, and keeps everything the swor
       ...ctx.sword.affixes,
       {
         affix: 'jagged',
-        group: 'bleeding',
+        group: 'life',
         roll: 8,
-        line: { stat: 'bleeding/chance', amount: 50_400 },
+        line: { stat: 'fight/life', amount: 50_400 },
       },
     ],
     madeFrom: [ctx.sword.id],
@@ -99,10 +99,10 @@ test('it takes the new line from today’s content, and the old lines from the i
   const affixes: ItemContent['affixes'] = [
     {
       name: 'jagged',
-      group: 'bleeding',
+      group: 'life',
       weight: 1,
       fits: ['sword'],
-      line: { stat: 'bleeding/chance', least: 100_000, most: 150_000 },
+      line: { stat: 'fight/life', least: 100_000, most: 150_000 },
     },
   ];
 
@@ -124,9 +124,9 @@ test('it takes the new line from today’s content, and the old lines from the i
       ...ctx.sword.affixes,
       {
         affix: 'jagged',
-        group: 'bleeding',
+        group: 'life',
         roll: 8,
-        line: { stat: 'bleeding/chance', amount: 100_400 },
+        line: { stat: 'fight/life', amount: 100_400 },
       },
     ],
     madeFrom: [ctx.sword.id],
@@ -188,9 +188,9 @@ test('it crafts an old item by its own group and slots, once its affix and base 
         ...ctx.sword.affixes,
         {
           affix: 'jagged',
-          group: 'bleeding',
+          group: 'life',
           roll: 8,
-          line: { stat: 'bleeding/chance', amount: 50_400 },
+          line: { stat: 'fight/life', amount: 50_400 },
         },
       ],
       madeFrom: [ctx.sword.id],

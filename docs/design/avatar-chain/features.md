@@ -381,19 +381,31 @@ interface FeatureScreen {
 
 ## Remove a feature
 
-1. Delete the feature's module, contract, screen, tests and content. Its simulator tests are in
-   `testing/<name>-suite/`, and its browser tests in `apps/web/e2e/<name>/`. Remove any module that
-   joins it to another.
-2. Remove the deleted packages from the manifests that register them. Refresh the lockfile with
-   `bun install`.
-3. Run `bun run walls --write`. Check that the feature and its screens disappear from the active
-   lists. The name moves to `retired` beside `faucets`.
+1. Run `bun run walls --delete <name>`. It removes the feature from a copy of the repo, and runs
+   every check there. Expect: no error.
+2. Run `bun run walls --delete <name> --apply`. It deletes the feature's folders from your working
+   copy, and every module that joins the feature to another. Expect: the folders that went, and each
+   content line that names the feature.
+3. Edit those content lines, then follow [Wiping saved avatars](./switch.md#wiping-saved-avatars).
+4. Run `bun install`, then `bun run walls`.
 
-At startup and hourly, the kit opens each retired name's ledger to list and release its holds. Use a
-stable cleanup key per hold. On failure, resume from the open holds next pass. After the last
-release, delete that feature's rows and cursor together. Keep reports until all remaining readers
-pass them. After that, a new feature can take the name. Start its batch keys with a prefix that no
-feature of that name has used, because the ledger keeps each batch's key for good.
+Put everything that belongs to one feature in these places, so the command finds it:
+
+- `modules/<name>`, `libs/<name>-contract` and `modules/game-client/src/<name>`;
+- `adapters/<name>-<system>`, for an adapter that fills a port of `modules/<name>`;
+- `testing/<name>-suite/`, for its simulator tests;
+- `apps/web/e2e/<name>/`, for its browser tests.
+
+Step 2 also adds 1 to the name's count in the generated `removals` list. When the kit opens a file
+that has seen fewer removals of a name, it deletes that name's rows and its cursor together, before
+any feature starts. A new feature can therefore take the name, even in the same change. Remove the
+old feature with step 2 first, because replacing its code in place counts no removal and leaves its
+rows. Start the new feature's batch keys with a prefix that no feature of that name has used,
+because the ledger keeps each batch's key for good.
+
+At startup and hourly, the kit opens the ledger of each name in `removals`, and releases the holds
+made before the removal. Use a stable cleanup key per hold. On failure, resume from the open holds
+next pass. Keep reports until all remaining readers pass them.
 
 The kit releases a deleted owner's holds every hour. When the ledger returns `hold-ended`, remove
 the feature's row. A feature that holds items also releases each hold whose terms

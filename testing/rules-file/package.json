@@ -19,6 +19,7 @@
     "@vers/replay": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/scripts": "workspace:*",
+    "@vers/stats": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

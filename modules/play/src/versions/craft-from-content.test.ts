@@ -23,7 +23,7 @@ function setupTest() {
         name: 'crafting/sharpen',
         title: 'Sharpen',
         fits: ['sword'],
-        change: { kind: 'add', affixes: ['jagged'] },
+        change: { kind: 'add', affixes: ['keen'] },
       },
     ],
   };
@@ -49,10 +49,10 @@ test('it makes the item under the recipe that the player saw', () => {
       id: '131eb3bfc8b23b603e6a8309555f0e057643801f0c711f63fea7e2d515659243',
       affixes: [
         {
-          affix: 'jagged',
-          group: 'bleeding',
+          affix: 'keen',
+          group: 'damage',
           roll: 268,
-          line: { stat: 'bleeding/chance', amount: 63_413 },
+          line: { stat: 'fight/damage', amount: 634 },
         },
       ],
       madeFrom: ['sword'],

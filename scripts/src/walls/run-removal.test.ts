@@ -25,12 +25,8 @@ function setupTest() {
     stats: [],
   }));
 
-  const dependencies = Object.fromEntries(
-    features.flatMap((feature) => [
-      [`@vers/${feature.name}`, 'workspace:*'],
-      [`@vers/${feature.name}-contract`, 'workspace:*'],
-    ]),
-  );
+  const packages =
+    '{"dependencies":{"@vers/badge":"workspace:*","@vers/counter":"workspace:*","@vers/counter-and-badge":"workspace:*"}}';
 
   for (const feature of features) {
     const name = feature.name;
@@ -40,9 +36,24 @@ function setupTest() {
     write(`modules/game-client/src/${name}/index.ts`, 'export const screen = {}');
   }
 
-  for (const path of ['services/features', 'apps/offline', 'modules/game-client']) {
-    write(`${path}/package.json`, JSON.stringify({ dependencies }));
-  }
+  write('services/features/package.json', packages);
+  write('apps/offline/package.json', packages);
+
+  write(
+    'modules/game-client/package.json',
+    '{"dependencies":{"@vers/badge-contract":"workspace:*","@vers/counter-and-badge-contract":"workspace:*","@vers/counter-contract":"workspace:*"}}',
+  );
+
+  write(
+    'testing/counter-suite/package.json',
+    JSON.stringify({
+      name: '@vers/counter-suite',
+      dependencies: { '@vers/counter': 'workspace:*' },
+    }),
+  );
+
+  write('apps/web/e2e/counter/count.spec.ts', 'export {}');
+  write('modules/play/starting-content.json', '{ "drops": ["counter/medal", "sword"] }');
 
   write(
     'adapters/counter-file/package.json',
@@ -62,7 +73,7 @@ function setupTest() {
   const inventory = {
     features,
     screens: features.map((feature) => feature.name),
-    retired: ['former'],
+    removals: { former: 1 },
     faucets: { counter: [], 'counter-and-badge': [], badge: [] },
   };
 
@@ -201,14 +212,19 @@ test('it removes only the feature and joint registration in a copy', async () =>
     expect(read('services/features/src/features.generated.ts')).toContain('createBadge');
     expect(read('modules/game-client/src/screens.generated.ts')).not.toContain('counter');
 
-    expect(read('services/game/src/faucets.generated.ts')).toContain(
-      "['counter', 'counter-and-badge', 'former']",
+    expect(read('modules/feature/src/registration/removals.generated.ts')).toContain(
+      "{ counter: 1, 'counter-and-badge': 1, former: 1 }",
     );
 
+    expect(read('modules/play/starting-content.json')).toBe('{ "drops": ["sword"] }\n');
+    expect(existsSync(join(copy, 'testing/counter-suite/package.json'))).toBe(false);
+    expect(existsSync(join(copy, 'apps/web/e2e/counter/count.spec.ts'))).toBe(false);
     expect(existsSync(join(copy, 'modules/game-client/src/counter/index.ts'))).toBe(false);
     expect(existsSync(join(copy, 'modules/counter-and-badge/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/counter-contract/package.json'))).toBe(false);
     expect(existsSync(join(copy, 'libs/badge-contract/package.json'))).toBe(true);
+
+    return [];
   });
 
   expect(result).toStrictEqual([]);
@@ -219,7 +235,7 @@ test('it removes only the feature and joint registration in a copy', async () =>
 });
 
 test.each([
-  'modules/feature/src/registration/retired.generated.ts',
+  'modules/feature/src/registration/removals.generated.ts',
   'core.ts',
   'unrelated.ts',
   'unexpected.txt',
@@ -236,13 +252,15 @@ test.each([
     mkdirSync(join(copy, 'apps/web/generated-output'));
     writeFileSync(join(copy, 'apps/web/generated-output/bundle.js'), 'ignored');
     writeFileSync(join(copy, path), 'unexpected');
+
+    return [];
   });
 
   expect(result).toStrictEqual([{ check: 8, message: `Unexpected change to ${path}` }]);
 });
 
 test.each(['feature', '../counter', 'missing'])(
-  'it refuses a non-feature target %s',
+  'it refuses a target that is no feature or effect: %s',
   async (name) => {
     const ctx = setupTest();
 
@@ -250,7 +268,9 @@ test.each(['feature', '../counter', 'missing'])(
       throw new Error('unexpected copy');
     });
 
-    expect(result).toStrictEqual([{ check: 8, message: 'Choose one registered feature folder.' }]);
+    expect(result).toStrictEqual([
+      { check: 8, message: `Choose one registered feature or effect. ${name} isn't one.` },
+    ]);
   },
 );
 
@@ -269,7 +289,8 @@ test('it refuses to unlink a dependency from another feature', async () => {
   expect(result).toStrictEqual([
     {
       check: 8,
-      message: 'Unrelated dependency on @vers/counter in modules/badge/package.json',
+      message:
+        'modules/badge/package.json depends on @vers/counter, which goes. Remove that link first.',
     },
   ]);
 });
@@ -281,10 +302,15 @@ test('it restores committed service defaults with a locked source index', async 
   ctx.write(path, 'SYNTHETIC=original');
   ctx.commit();
   ctx.write(path, 'SYNTHETIC=local');
+  ctx.write('apps/offline/.env.example', 'SYNTHETIC=staged');
+  Bun.spawnSync(['git', 'add', 'apps/offline/.env.example'], readRemovalOptions(ctx.root));
   ctx.write('.git/index.lock', 'held');
 
   const result = await runRemoval(ctx.root, 'counter', ctx.inventory, (copy) => {
     expect(readFileSync(join(copy, path), 'utf8')).toBe('SYNTHETIC=original');
+    expect(existsSync(join(copy, 'apps/offline/.env.example'))).toBe(false);
+
+    return [];
   });
 
   expect(result).toStrictEqual([]);
@@ -340,6 +366,8 @@ await Bun.write(process.argv[2], 'ok');`,
     expect(readFileSync(join(copy, 'validated'), 'utf8')).toBe('ok');
 
     rmSync(join(copy, 'validated'));
+
+    return [];
   });
 
   expect(result).toStrictEqual([]);

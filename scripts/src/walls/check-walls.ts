@@ -4,11 +4,8 @@ export function checkWalls(data: Inventory): Array<Fault> {
   const faults: Array<Fault> = [];
 
   for (const feature of data.features) {
-    if (feature.exports !== 1 || data.retired.includes(feature.name)) {
-      faults.push({
-        check: 1,
-        message: `${feature.name} needs one export and a name that was never retired.`,
-      });
+    if (feature.exports !== 1) {
+      faults.push({ check: 1, message: `${feature.name} needs one export.` });
     }
 
     for (const name of [...feature.figures, ...feature.stats]) {
@@ -37,6 +34,13 @@ export function checkWalls(data: Inventory): Array<Fault> {
     faults.push({
       check: 9,
       message: `${path} names the workshop. Move what only the workshop needs into modules/workshop.`,
+    });
+  }
+
+  for (const toy of data.toyNames) {
+    faults.push({
+      check: 10,
+      message: `${toy.path} names ${toy.name}. Find it through its generated list, or move the code into its own folder.`,
     });
   }
 

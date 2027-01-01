@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createAvatarRows } from './create-avatar-rows';
 import { createReportReader } from './create-report-reader';
 import { listFeature } from './list-feature';
+import { clearRemovedFeatures } from './registration/clear-removed-features';
 import { startFeatures } from './start-features';
 import { openTestFile } from './test-utils/open-test-file';
 import type { FeatureCalls } from './types';
@@ -336,7 +337,7 @@ test('it retains unread reports while a listed feature has no handler', () => {
 
   ctx.reader.prune();
 
-  const paused = createReportReader(ctx.file, ['wolves', 'play'], ['wolves']);
+  const paused = createReportReader(ctx.file);
 
   paused.copy(1, { kind: 'reports', reports: [ctx.report(2)], last: 2 }, 20);
   paused.prune();
@@ -352,13 +353,15 @@ test('it retains unread reports while a listed feature has no handler', () => {
   expect(ctx.kills('wolves')).toBe(4);
 });
 
-test('it releases unread reports only after durable retirement', () => {
+test('it releases unread reports once their reader is removed', () => {
   const ctx = setupTest();
 
   ctx.counter('gone');
   ctx.reader.copy(0, { kind: 'reports', reports: [ctx.report(1)], last: 1 }, 10);
 
-  const restarted = createReportReader(ctx.file, ['gone']);
+  clearRemovedFeatures(ctx.file, { gone: 1 });
+
+  const restarted = createReportReader(ctx.file);
 
   restarted.prune();
 

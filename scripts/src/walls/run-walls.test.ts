@@ -110,6 +110,53 @@ test('it refuses a screen whose feature is gone, and leaves other screen folders
   });
 });
 
+test('it lets a new feature take the name of a removed one, and counts the removal once', async () => {
+  const ctx = setupTest();
+  const removals = 'modules/feature/src/registration/removals.generated.ts';
+  const read = () => readFileSync(join(ctx.root, removals), 'utf8');
+
+  ctx.write(
+    'services/game/src/faucets.generated.ts',
+    'export const faucets = { stall: [] } as const;\n',
+  );
+
+  const first = await ctx.run();
+  const second = await ctx.run();
+
+  const removed = read();
+
+  ctx.write('services/features/package.json', '{"name":"@vers/features"}');
+  ctx.write('apps/offline/package.json', '{"name":"@vers/offline"}');
+  ctx.write('modules/stall/package.json', '{"name":"@vers/stall"}');
+
+  ctx.write(
+    'modules/stall/src/index.ts',
+    "export function createStall() { return { id: 'stall' }; }",
+  );
+
+  ctx.write('modules/stall/src/examples.ts', 'export const examples = [];');
+  ctx.write('libs/stall-contract/src/contract.ts', 'export const contract = {};');
+
+  const result = await ctx.run();
+
+  const manifest = readFileSync(join(ctx.root, 'services/features/package.json'), 'utf8');
+
+  expect(first).toStrictEqual({
+    code: 0,
+    errors: `Counted stall as removed, so the next release clears its rows. If it comes back, undo its count in ${removals}.\n`,
+  });
+
+  expect(second).toStrictEqual({ code: 0, errors: '' });
+  expect(removed).toBe('export const removals = { stall: 1 } as const;\n');
+  expect(read()).toBe(removed);
+  expect(manifest).toBe('{"name":"@vers/features","dependencies":{"@vers/stall":"workspace:*"}}');
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors: 'check 5 — stall needs an example that writes its own row.\n',
+  });
+});
+
 test('it refuses a core name that walls.json does not list, and a call that takes anything', async () => {
   const ctx = setupTest();
 
@@ -127,6 +174,30 @@ test('it refuses a core name that walls.json does not list, and a call that take
     errors: `check 2 — @vers/play exports PlayerCalls, which walls.json doesn't list. Keep it inside the package, or list it with bun run walls --write.
 check 3 — play/PlayerCalls.send.input.stuff takes state. Send choices and IDs only.
 `,
+  });
+});
+
+test('it refuses a core file that names a feature in a string', async () => {
+  const ctx = setupTest();
+
+  ctx.write('modules/stall/package.json', '{"name":"@vers/stall"}');
+
+  ctx.write(
+    'modules/stall/src/index.ts',
+    "export const createStall = () => ({ id: 'stall', tags: ['solo'] });",
+  );
+
+  ctx.write('services/features/package.json', '{"name":"@vers/features"}');
+  ctx.write('apps/offline/package.json', '{"name":"@vers/offline"}');
+  ctx.write('libs/stall-contract/src/contract.ts', 'export const contract = {};');
+  ctx.write('modules/play/src/pay.ts', "export const isPaid = (name: string) => name === 'stall';");
+
+  const result = await ctx.run();
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors:
+      'check 10 — modules/play/src/pay.ts names stall. Find it through its generated list, or move the code into its own folder.\n',
   });
 });
 
@@ -206,7 +277,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
   const wrong = await ctx.run([]);
 
   const refused =
-    'check 1 — Expected workspace:* effect dependencies in modules/rules/package.json';
+    'check 1 — Sort the dependencies of modules/rules/package.json, and give each feature and effect workspace:*.';
 
   expect(wrong).toStrictEqual({ code: 1, errors: `${[refused, ...unused].join('\n')}\n` });
 });
@@ -226,6 +297,8 @@ test.each([
 
   mkdirSync(join(ctx.root, 'node_modules/@vers'), { recursive: true });
   symlinkSync(join(ctx.repo, 'modules/fight'), join(ctx.root, 'node_modules/@vers/fight'));
+
+  ctx.write('testing/lines.ts', `export const lines = ${JSON.stringify(lines)};`);
 
   for (const name of names.slice(0, lines.length)) {
     const folder = `modules/effect-${name}`;
@@ -263,11 +336,12 @@ test.each([
       `${folder}/src/examples.ts`,
       `
       import { buildExampleFight } from '@vers/fight';
+      import { lines } from '../../../testing/lines';
       export function examples() {
         return [
           buildExampleFight({ name: 'alone', avatar: [{ stat: '${name}/damage', amount: 100000 }],
             encounter: { kind: 'waves', waves: [[{ kind: 'wolf', lines: [] }]] } }),
-          buildExampleFight({ name: '${row.name}', avatar: ${JSON.stringify(lines)},
+          buildExampleFight({ name: '${row.name}', avatar: lines,
             encounter: { kind: 'waves', waves: [${JSON.stringify(wave)}] } }),
         ];
       }

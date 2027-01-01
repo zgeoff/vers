@@ -64,19 +64,7 @@ const reportSchema = z
       report.figures.slice(0, -1).every((figure) => figure.name !== 'play/xp'),
   );
 
-export function createReportReader(
-  file: SQLiteFile,
-  retired: ReadonlyArray<string> = [],
-  listed: ReadonlyArray<string> = [],
-) {
-  const removed = retired.filter((id) => id !== 'play' && !listed.includes(id));
-
-  if (removed.length > 0) {
-    file.run<undefined>((tx) => {
-      tx.all(queries.deleteFrom('feature_cursors').where('reader', 'in', removed));
-    });
-  }
-
+export function createReportReader(file: SQLiteFile) {
   const after = () => file.read(readCursor('play'))[0]?.position ?? 0;
 
   const copy = (requested: number, page: ReportPage, savedAtMs: number) => {

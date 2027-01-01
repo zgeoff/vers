@@ -19,13 +19,15 @@ flowchart LR
   N["every night"] --> D["each feature deleted"]
 ```
 
-| Command                         | What it does                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| `bun run lint`                  | Runs the [import rules](#import-rules) and the rules for the fight's code      |
-| `bunx turbo boundaries`         | Refuses an import that the importer's `package.json` doesn't declare           |
-| `bun run walls`                 | Runs [vers's own checks](#the-checks-that-vers-keeps)                          |
-| `bun run walls --write`         | Writes the generated lists and `walls.json` again                              |
-| `bun run walls --delete <name>` | [Removes one feature or effect](#take-each-feature-out), in a copy of the repo |
+| Command                                 | What it does                                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `bun run lint`                          | Runs the [import rules](#import-rules) and the rules for the fight's code                       |
+| `bunx turbo boundaries`                 | Refuses an import that the importer's `package.json` doesn't declare                            |
+| `bun run walls`                         | Runs [vers's own checks](#the-checks-that-vers-keeps)                                           |
+| `bun run walls --write`                 | Writes the generated lists, the packages that need each feature or effect, and `walls.json`     |
+| `bun run walls --delete <name>`         | [Removes one feature or effect](#take-each-feature-out) from a copy of the repo, and tests that |
+| `bun run walls --delete <name> --apply` | Removes it from your working copy, and lists the content lines still to edit                    |
+| `bun run walls --delete-each`           | Removes and tests every feature and effect in turn, each from a copy of its own                 |
 
 ## Import rules
 
@@ -57,11 +59,12 @@ These entries refine them:
 - A module's test files and `test-utils/` import a SQLite adapter to open a file. They can't get it
   from `testing/sqlite-test`, which imports each module that owns tables.
 - A type check with no browser types and no Bun types covers the device and the rules.
-- A check keeps feature names out of the core and the workshop's name out of the game, and a lint
-  rule refuses another package's name in a string. They stop a guild tied into the shop with no
-  import to show it.
-- Only a generated list imports an effect. Only a generated list, or a module that joins two
-  features, imports a feature.
+- [Checks 9 and 10](#the-checks-that-vers-keeps) stop a guild tied into the shop with no import to
+  show it.
+- Only a generated list, a file in `testing/` or a module that joins two features imports a feature
+  or an effect. The tests of the core import neither.
+- From the core, a feature imports only the kit and `item`, and an effect only `fight`. Lint takes
+  each module that `.oxlintrc.json` doesn't list as core for a feature or an effect.
 
 `zgeoff/no-unported-call` stays on for apps and services. Give no package a `turbo.json` tag. Turbo
 counts test dependencies and follows every chain, so it would refuse a module whose tests use a real
@@ -106,8 +109,11 @@ can make replay diverge and leave the fight unpaid. Enforce the list with one li
 9. **Game code never names the workshop.** No file in `modules`, `services` or `libs` holds the word
    or has it in its path, except in `modules/workshop` and `libs/workshop-contract`. This stops an
    export that only the workshop calls, which no import rule sees.
+10. **Only its own folders name a feature or an effect.** No other TypeScript file under the `src`
+    of an app, a module, a service, a lib or an adapter holds the name, in a string, an identifier
+    or a comment. The generated lists, the tests and the original game are left out.
 
-Checks 1 to 6 and check 9 run in `bun run walls` on every pull request. Each contract lib commits a
+Checks 1 to 6, 9 and 10 run in `bun run walls` on every pull request. Each contract lib commits a
 snapshot of its calls, and CI fails when the snapshot is stale.
 
 ### Generated lists
@@ -116,14 +122,15 @@ snapshot of its calls, and CI fails when the snapshot is stale.
 whose name doesn't match its ID. List each module that is no feature and no effect under `core` in
 `walls.json`.
 
-| List                     | In                                  | Holds                                                                |
-| ------------------------ | ----------------------------------- | -------------------------------------------------------------------- |
-| `createEffects()`        | `modules/rules`                     | Every `effect-<name>`                                                |
-| `features`               | The features service                | Every feature                                                        |
-| `soloFeatures`           | `modules/local-game`                | Every feature without the `online` tag                               |
-| `faucets`, `retired`     | The game, and the kit for `retired` | [Each feature's limit](./features.md#constraints), and removed names |
-| `FigureName`, `StatName` | `libs/report`, `modules/stats`      | Each name in a feature's `figures` or an effect's `stats`            |
-| `screens`                | `modules/game-client`               | Each feature's screen                                                |
+| List                     | In                             | Holds                                                                        |
+| ------------------------ | ------------------------------ | ---------------------------------------------------------------------------- |
+| `createEffects()`        | `modules/rules`                | Every `effect-<name>`                                                        |
+| `features`               | The features service           | Every feature                                                                |
+| `soloFeatures`           | `modules/local-game`           | Every feature without the `online` tag                                       |
+| `faucets`                | The game                       | [Each feature's limit](./features.md#constraints)                            |
+| `removals`               | `modules/feature`              | [How many times](./features.md#remove-a-feature) a feature of each name went |
+| `FigureName`, `StatName` | `libs/report`, `modules/stats` | Each name in a feature's `figures` or an effect's `stats`                    |
+| `screens`                | `modules/game-client`          | Each feature's screen                                                        |
 
 ### Play both ways
 
@@ -155,10 +162,13 @@ export const examples: ReadonlyArray<SoloExample> = [
 ## Take each feature out
 
 Every night, CI [removes each feature](./features.md#remove-a-feature) and each effect in a copy of
-the repo, one at a time. It installs from a clean lockfile, checks the generated lists, runs the
-type check and the tests, and pays for a test fight. It fails when another feature or the core needs
-an edit. When you ask for it, the command removes the feature or effect from your working copy, and
-lists the content lines still to edit.
+the repo, one at a time. It installs from a clean lockfile, records the example fights again, checks
+the generated lists, runs the type check and every `bun test` suite, and pays for a test fight. It
+fails when another feature or the core needs an edit. It runs no browser suite. When you ask for it,
+the command removes the feature or effect from your working copy, and lists the content lines still
+to edit.
+
+The tests need Docker, and the command starts the database that they use.
 
 - Remove the shop. Fights still pay XP and drops, online and offline.
 - Remove the guild. Two players still trade.
@@ -185,7 +195,8 @@ rule has no planted fault.
 | A screen imports `modules/device`                     | The rule on the client  |
 | The shop's screen imports the accounts contract       | The entry for screens   |
 | `Date.now()` in an effect, and `Math.random()`        | The rule on the fight   |
-| `shop` compares `report.stream` with `'quests'`       | The rule on names       |
+| `play` imports `quests`, and an effect `stats`        | The entries for the kit |
+| `shop` compares `report.stream` with `'quests'`       | Check 10                |
 | A call that takes `{ base, affixes }`                 | Check 3                 |
 | An effect whose example ends the same without it      | Check 5                 |
 

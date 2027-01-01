@@ -18,12 +18,18 @@ export interface FeatureFolder {
 
 export interface Inventory {
   features: Array<FeatureFolder>;
-  retired: Array<string>;
   listedNames: PublicNames;
   names: PublicNames;
   inputs: Array<string>;
   tables: Array<string>;
   workshopNames: Array<string>;
+  toyNames: Array<ToyName>;
+}
+
+// a file that names a feature or an effect that isn't its own
+export interface ToyName {
+  readonly path: string;
+  readonly name: string;
 }
 
 export interface Fault {
@@ -36,7 +42,5 @@ export interface EffectExamples {
   readonly examples: ReadonlyArray<ExampleFight>;
 }
 
-export interface EffectRegistration {
-  readonly names: ReadonlyArray<string>;
-  readonly manifest: string;
-}
+// how many times each name has lost its feature
+export type Removals = Readonly<Record<string, number>>;

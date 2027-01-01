@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import type { ExampleFight } from '@vers/fight';
 import { z } from 'zod';
-import { getFactory } from './build-lists';
+import { getFactory, removalsPath } from './build-lists';
 import { pickEffectName } from './pick-effect-name';
 import type { EffectExamples, FeatureFolder } from './types';
 
@@ -109,13 +109,24 @@ function refuseIO(): never {
   throw new Error('check 1: construct features without I/O');
 }
 
-export async function readPreviousFaucets() {
-  const path = resolve('services/game/src/faucets.generated.ts');
-  const data: unknown = existsSync(path) ? await import(path) : { faucets: {}, retired: [] };
+// What the last bun run walls --write listed: the features, and how often each name lost its own.
+export async function readRegistered() {
+  const faucets: unknown = await importOptional('services/game/src/faucets.generated.ts');
+  const removals: unknown = await importOptional(removalsPath);
 
-  return z
-    .object({ faucets: z.record(z.string(), z.unknown()), retired: z.array(z.string()) })
-    .parse(data);
+  return {
+    names: Object.keys(registered.parse(faucets).faucets),
+    removals: counted.parse(removals).removals,
+  };
+}
+
+const registered = z.object({ faucets: z.record(z.string(), z.unknown()).default({}) });
+const counted = z.object({ removals: z.record(z.string(), z.int().positive()).default({}) });
+
+function importOptional(path: string): Promise<unknown> {
+  const file = resolve(path);
+
+  return existsSync(file) ? import(file) : Promise.resolve({});
 }
 
 export async function readFeatureExamples(folder: string) {

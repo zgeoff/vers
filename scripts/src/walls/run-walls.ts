@@ -3,17 +3,20 @@ import { basename, dirname } from 'node:path';
 import { createStage } from '@vers/fight';
 import type { FileShape } from '@vers/sqlite';
 import { z } from 'zod';
-import { buildEffectManifest, rulesManifest } from './build-effect-manifest';
-import { buildLists, readFormattedList } from './build-lists';
+import { applyRemoval } from './apply-removal';
+import { readFormattedList, removalsPath } from './build-lists';
 import { checkEffectExamples } from './check-effect-examples';
 import { checkWalls } from './check-walls';
+import { countRemovals } from './count-removals';
 import { pickEffectName } from './pick-effect-name';
 import { readCallFaults } from './read-call-faults';
-import { readEffectRegistration } from './read-effect-registration';
-import { readFeatureExamples, readFeatures, readPreviousFaucets } from './read-features';
+import { readFeatureExamples, readFeatures, readRegistered } from './read-features';
 import { readPublicNames } from './read-public-names';
+import { readRegistration } from './read-registration';
 import { readTableFaults } from './read-table-faults';
+import { readToyNames } from './read-toy-names';
 import { readWorkshopNames } from './read-workshop-names';
+import { runCopyChecks } from './run-copy-checks';
 import { runFeatureExamples } from './run-feature-examples';
 import { runRemoval } from './run-removal';
 import type { Fault } from './types';
@@ -47,42 +50,29 @@ export async function runWalls(
     ),
   );
 
-  const previous = await readPreviousFaucets();
+  const registered = await readRegistered();
 
-  const retired = [
-    ...new Set([
-      ...previous.retired,
-      ...Object.keys(previous.faucets).filter((name) => !Object.hasOwn(metadata.faucets, name)),
-    ]),
-  ].toSorted();
+  const gone = registered.names.filter((name) => !Object.hasOwn(metadata.faucets, name));
+  const removals = countRemovals(registered.removals, gone);
 
-  const lists = buildLists({ ...metadata, screens, retired });
-  const expected: Record<string, string> = {};
+  const registration = await readRegistration(
+    { ...metadata, screens, removals },
+    readPackages(),
+    readRegularFile,
+  );
 
-  for (const [path, source] of Object.entries(lists)) {
-    expected[path] = await readFormattedList(path, source);
-  }
-
+  const expected = registration.files;
   const writing = args[0] === '--write';
-  const effects = metadata.effects.map((group) => group.effect.id);
-
-  const former = await readPreviousEffects();
-
-  const removed = former.filter((name) => !folders.includes(`modules/effect-${name}`));
-  const generating = effects.length > 0 || removed.length > 0;
-
-  if (generating) {
-    const source = readRegularFile(rulesManifest);
-    const generated = source === undefined ? null : buildEffectManifest(source, effects, removed);
-
-    if (generated !== null) {
-      expected[rulesManifest] = generated;
-    }
-  }
 
   if (writing) {
     for (const [path, source] of Object.entries(expected)) {
       writeFileSync(path, source);
+    }
+
+    for (const name of gone) {
+      console.error(
+        `Counted ${name} as removed, so the next release clears its rows. If it comes back, undo its count in ${removalsPath}.`,
+      );
     }
   }
 
@@ -91,10 +81,17 @@ export async function runWalls(
     (path) => path !== 'modules/workshop' && existsSync(`${path}/src/index.ts`),
   );
 
-  const [names, inputs, workshopNames] = await Promise.all([
+  const toys = metadata.features.map((feature) => feature.name);
+
+  const [names, inputs, workshopNames, toyNames] = await Promise.all([
     readPublicNames(process.cwd()),
     readCallFaults(typed, folders, process.cwd()),
     readWorkshopNames(process.cwd()),
+    readToyNames(process.cwd(), {
+      names: toys,
+      lists: Object.keys(expected),
+      old: walls.old,
+    }),
   ]);
 
   if (writing) {
@@ -109,53 +106,43 @@ export async function runWalls(
     .filter(([path, source]) => readText(path) !== source)
     .map(([path]) => ({ check: 1, message: `${path} is stale. Run bun run walls --write.` }));
 
-  if (generating && !Object.hasOwn(expected, rulesManifest)) {
-    faults.push({
-      check: 1,
-      message: `Expected workspace:* effect dependencies in ${rulesManifest}`,
-    });
-  }
-
   faults.push(
+    ...registration.faults,
     ...checkWalls({
       features: metadata.features,
-      retired,
       listedNames: writing ? names : walls.names,
       names,
       inputs,
       tables: shapes.flatMap((shape) => readTableFaults(shape)),
       workshopNames,
+      toyNames,
     }),
     ...checkEffectExamples(metadata.effects, createStage),
   );
 
-  if (args[0] === '--delete' && faults.length === 0) {
-    const target = args.length === 2 ? args[1] : undefined;
+  const data = { ...metadata, screens, removals };
 
-    faults.push(
-      ...(await runRemoval(
-        process.cwd(),
-        target ?? '',
-        { ...metadata, screens, retired },
-        async (copy, run) => {
-          const filters = listTested(walls)
-            .filter((path) => existsSync(`${copy}/${path}`))
-            .map((path) => `--filter=./${path}`);
+  if (args[0] === '--delete-each' && faults.length === 0) {
+    for (const path of folders) {
+      console.log(`Removing ${path}`);
+      faults.push(...(await runRemoval(process.cwd(), path, data, runCopyChecks)));
+    }
+  } else if (args[0] === '--delete' && faults.length === 0) {
+    const [, asked = '', ...flags] = args;
 
-          for (const command of [
-            ['scripts/src/bin/write-game-image.ts'],
-            ['run', 'walls', '--write'],
-            ['run', 'walls'],
-            ['run', 'typecheck'],
-            ['x', 'turbo', 'run', 'test', '--concurrency=1', ...filters],
-          ]) {
-            if ((await run(command)) !== 0) {
-              throw new Error(`check 8 — Fix failure after removal: bun ${command.join(' ')}`);
-            }
-          }
-        },
-      )),
-    );
+    if (flags.length === 0) {
+      faults.push(...(await runRemoval(process.cwd(), asked, data, runCopyChecks)));
+    } else if (flags.length === 1 && flags[0] === '--apply') {
+      const applied = await applyRemoval(process.cwd(), asked, data);
+
+      faults.push(...applied.faults);
+
+      for (const line of describeApplied(applied)) {
+        console.log(line);
+      }
+    } else {
+      faults.push({ check: 8, message: `Expected --apply or nothing after ${asked}.` });
+    }
   } else if (faults.length === 0) {
     for (const path of folders.filter((folder) => pickEffectName(folder) === null)) {
       const examples = await readFeatureExamples(path);
@@ -197,69 +184,42 @@ function readRegularFile(path: string) {
   return regular ? readFileSync(path, 'utf8') : undefined;
 }
 
-async function readPreviousEffects() {
-  if (!existsSync('.git') || !readGit(['ls-tree', '--name-only', 'HEAD', 'walls.json'])) {
-    return [];
-  }
+const named = z.object({ name: z.string().default('') });
 
-  const tree = readEffectTree('HEAD');
+function readPackages() {
+  const patterns = [
+    '{adapters,apps,contracts,libs,modules,services,testing}/*',
+    'libs/*/*',
+    '{infra,scripts}',
+  ];
 
-  const registration = await readEffectRegistration(tree.folders, tree.read);
+  const names = patterns
+    .flatMap((pattern) => listManifests(pattern))
+    .map((path) => named.parse(JSON.parse(readFileSync(path, 'utf8'))).name);
 
-  return registration?.names ?? [];
-}
-
-function readGit(args: Array<string>) {
-  const result = Bun.spawnSync(['git', ...args]);
-
-  if (!result.success) {
-    throw new Error(result.stderr.toString());
-  }
-
-  return result.stdout.toString();
-}
-
-function readEffectTree(base: string) {
-  const tree = readGit(['ls-tree', '-r', '-z', base, '--', 'modules']);
-
-  const files = new Set<string>();
-  const folders = new Set<string>();
-
-  for (const line of tree.split('\0')) {
-    const path = line.slice(line.indexOf('\t') + 1);
-    const [name, child] = path.slice('modules/'.length).split('/');
-
-    if (name === undefined || child === undefined) {
-      continue;
-    }
-
-    if (pickEffectName(name) !== null) {
-      folders.add(`modules/${name}`);
-    }
-
-    if (line.startsWith('100644 blob ')) {
-      files.add(path);
-    }
-  }
-
-  return {
-    folders: [...folders].toSorted(),
-    read: (path: string) => (files.has(path) ? readGit(['show', `${base}:${path}`]) : undefined),
-  };
+  return new Set(names);
 }
 
 function readText(path: string) {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
 }
 
-function listTested(walls: z.output<typeof schema>) {
-  return ['libs/*', 'modules/*', 'services/*', 'apps/*']
-    .flatMap((pattern) => listManifests(pattern))
-    .map((path) => dirname(path))
-    .filter(
-      (path) =>
-        !walls.old.some((folder) => path === folder || path.startsWith(`${folder}/`)) &&
-        (/^(?:libs|services|apps)\//u.test(path) || walls.core.includes(path)),
-    )
-    .toSorted();
+function describeApplied(applied: Awaited<ReturnType<typeof applyRemoval>>) {
+  if (applied.faults.length > 0) {
+    return [];
+  }
+
+  const content =
+    applied.contentLines.length > 0
+      ? [
+          'Edit these content lines, then follow "Wiping saved avatars" in docs/design/avatar-chain/switch.md:',
+          ...applied.contentLines,
+        ]
+      : ['No content line names it.'];
+
+  return [
+    ...applied.folders.map((folder) => `Removed ${folder}`),
+    ...content,
+    'Run bun install, then bun run walls.',
+  ];
 }

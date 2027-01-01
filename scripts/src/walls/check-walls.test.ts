@@ -6,16 +6,16 @@ test('it refuses planted violations of each inventory check', () => {
     features: [
       { name: 'guild-and-market', exports: 2, figures: ['quest/kills'], stats: [], kind: 'solo' },
     ],
-    retired: [],
     listedNames: { '@vers/play': ['PlayStore', 'Player'] },
     names: { '@vers/play': ['Player', 'readGuild'] },
     inputs: ['deliver.bad'],
     tables: ['x'],
     workshopNames: ['modules/rules/package.json'],
+    toyNames: [{ path: 'modules/play/src/pay.ts', name: 'quests' }],
   });
 
   expect(faults).toStrictEqual([
-    { check: 1, message: 'guild-and-market needs one export and a name that was never retired.' },
+    { check: 1, message: 'guild-and-market needs one export.' },
     { check: 1, message: 'quest/kills must start with guild-and-market/.' },
     {
       check: 2,
@@ -34,21 +34,10 @@ test('it refuses planted violations of each inventory check', () => {
       message:
         'modules/rules/package.json names the workshop. Move what only the workshop needs into modules/workshop.',
     },
-  ]);
-});
-
-test('it refuses a feature with the name of a removed one', () => {
-  const faults = checkWalls({
-    features: [{ name: 'guild', exports: 1, figures: [], stats: [], kind: 'online' }],
-    retired: ['guild'],
-    listedNames: {},
-    names: {},
-    inputs: [],
-    tables: [],
-    workshopNames: [],
-  });
-
-  expect(faults).toStrictEqual([
-    { check: 1, message: 'guild needs one export and a name that was never retired.' },
+    {
+      check: 10,
+      message:
+        'modules/play/src/pay.ts names quests. Find it through its generated list, or move the code into its own folder.',
+    },
   ]);
 });
