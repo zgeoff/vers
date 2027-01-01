@@ -118,8 +118,8 @@ avatar.
   load from `blob:` a rules file whose hash it has checked.
 - Calls go to `/api/game/`, `/api/features/` and `/api/accounts/` on the same site, so the session's
   cookie needs no change.
-- Set `FEATURE_GAME_RENDERER=false` on the web app to leave the 3D scene out. The server tells the
-  page in a cookie, because the saved copy is checked by its hash, so the HTML never changes.
+- Set `FEATURE_GAME_RENDERER=false` on the web app to leave the 3D scene out. The saved copy is
+  checked by its hash, so the HTML never changes, and the server tells the page in a cookie.
 - Each load of the page counts as one page view in Umami.
 
 ### The device in a worker
@@ -149,9 +149,9 @@ portraits, attack bars and result panel.
   life. It never works out a result.
 - One line on the Game tab of the settings shows the content version, such as "Content 8".
 - `/play` opens on Respite. With no avatar chosen on the device, it goes on to the avatar list, or
-  to the form that makes one when the account has none. An address with no screen says so, and leads
-  to the map.
-- A step back from a fight shows what the run has given, and the choice to retry after a defeat.
+  to the form that makes one when the account has none.
+- When the player steps back from a fight, the page shows what the run has given, and the choice to
+  retry after a defeat.
 - While a run goes on, a line on every screen says how many fights wait to be sent, and whether the
   browser agreed to keep the save. It goes away when play stops.
 - After another device takes the game, the page offers to play here, and the settings still open, so

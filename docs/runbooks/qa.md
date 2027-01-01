@@ -43,9 +43,8 @@ for it.
 
 ## Read how play goes
 
-Read the state of `/play` with `bun verify`, which drives a browser of its own. The
-[verify skill](../../.agents/skills/verify/SKILL.md) says how to start a run on your worktree or on
-the live site.
+Read the state of `/play` with `bun verify`, which drives a browser of its own. To start a run on
+your worktree or on the live site, follow the [verify skill](../../.agents/skills/verify/SKILL.md).
 
 1. Open `/play`, and take a snapshot with `bun verify browser snapshot`. While a run goes on, the
    line that starts with "This device" says how many fights wait to be sent.
@@ -67,8 +66,8 @@ Install Chromium, `pasta`, `unshare`, `nsenter` and `ip`. For IPv6 routes, also 
 2. Sign in if needed and reach the state you want to test.
 3. To take every page and worker in this browser offline, run `bun run qa:net cut`. Expect the
    interface to be down and its routes saved.
-4. Use `qa:cdp` to control the page. Read how many fights wait in the line that starts with "This
-   device".
+4. Use `qa:cdp` to control the page. In the line that starts with "This device", read how many
+   fights wait to be sent.
 5. Run `bun run qa:net restore` before checking recovery. Expect the interface to be up with its
    routes restored. If the cut or restore fails partway, run `restore` to recover the saved routes.
    Check connectivity before repeating the cut.
