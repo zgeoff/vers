@@ -7,6 +7,7 @@
     "./content": "./src/avatar/content/build-content-schema.ts",
     "./contract": "./src/contract.ts",
     "./fixtures": "./src/test-utils/chains/index.ts",
+    "./tools": "./src/tools.ts",
     "./workshop": "./src/workshop/index.ts"
   },
   "scripts": {

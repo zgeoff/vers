@@ -1,6 +1,6 @@
 import { stringifyCanonical } from '@vers/canonical-json';
 import { buildContentSchema } from '@vers/rules/content';
-import { resolveEffectStats } from '@vers/rules/contract';
+import { resolveEffectStats } from '@vers/rules/tools';
 import type { ParsedContent, PublishedContent } from './types';
 
 const stats = resolveEffectStats();

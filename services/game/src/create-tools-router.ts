@@ -2,7 +2,8 @@ import { ORPCError, implement } from '@orpc/server';
 import { contract } from '@vers/game-contract';
 import type { ToolCalls } from '@vers/play';
 import { buildContentSchema } from '@vers/rules/content';
-import { isContentDocument, resolveEffectStats } from '@vers/rules/contract';
+import { isContentDocument } from '@vers/rules/contract';
+import { resolveEffectStats } from '@vers/rules/tools';
 import { faucets } from './faucets.generated';
 
 const paidNames = Object.values(faucets).flatMap((rows) => rows.map((row) => row.name));
