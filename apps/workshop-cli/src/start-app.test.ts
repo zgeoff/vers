@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRouterClient } from '@orpc/server';
+import startingContent from '@vers/play/starting-content.json';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import { startApp } from './start-app';
 
@@ -28,9 +29,10 @@ test('it checks content with the rules file that the local game holds', async ()
   const workshop = await ctx.start();
   const pulled = await workshop.content.pull({});
 
-  // A check plays sample fights in each place of the checked content, so one activity keeps the
-  // test within its time on CI.
-  const edited = { ...pulled, activities: buildGoldContent().activities.slice(0, 1), drops: [] };
+  // A check plays 200 sample fights in each place of the checked content, so one activity keeps
+  // the test within its time on CI.
+  const activities = startingContent.activities.filter((activity) => activity.id === 'map-fight');
+  const edited = { ...pulled, activities, drops: [] };
 
   const checked = await workshop.content.check({ content: edited });
 
