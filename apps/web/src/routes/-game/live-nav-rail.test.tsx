@@ -16,7 +16,7 @@ test('it links every destination to its route for an account with no avatar', as
     writerAbortSignal: new AbortController().signal,
   });
 
-  renderWithRouter(<LiveNavRail />, { flags: { 'game-renderer': true, market: true } });
+  renderWithRouter(<LiveNavRail />);
 
   await screen.findByRole('link', { name: 'Create avatar' });
 
@@ -29,24 +29,15 @@ test('it links every destination to its route for an account with no avatar', as
     '/explore',
     '/avatar',
     '/stash',
-    '/market',
     '/codex',
     '/settings',
   ]);
 });
 
-test('it hides the Market destination when the market flag is off', async () => {
-  renderWithRouter(<LiveNavRail />, { flags: { 'game-renderer': true, market: false } });
-
-  await screen.findByRole('link', { name: /Respite/u });
-
-  expect(screen.queryByRole('link', { name: /Market/u })).not.toBeInTheDocument();
-});
-
 test('it marks the followed destination as the current page', async () => {
   const user = userEvent.setup();
 
-  renderWithRouter(<LiveNavRail />, { flags: { 'game-renderer': true, market: true } });
+  renderWithRouter(<LiveNavRail />);
 
   const stashLink = await screen.findByRole('link', { name: /Stash/u });
 

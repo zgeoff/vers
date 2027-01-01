@@ -101,9 +101,6 @@ function buildAppWebServer(
     command: 'node ./server.mjs',
     cwd: appWebRoot,
     env: {
-      // runtime-canvas-persistence.test.ts clicks through to the Market nav link
-      FEATURE_MARKET: 'true',
-
       LOGGING: 'warn',
       NODE_ENV: 'production',
 

@@ -10,14 +10,12 @@ import {
 import type { AnyRouter } from '@tanstack/react-router';
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query';
 import { render } from '@testing-library/react';
-import type { FlagKey } from '@vers/flags';
 import type { ReactElement } from 'react';
 import { buildQueryClient } from '../lib/query/build-query-client';
 import type { RouterAppContext } from '../routes/__root';
 import { RouterAddress } from '../shared/router-address';
 
 interface RenderWithRouterOptions {
-  readonly flags?: Readonly<Record<FlagKey, boolean>>;
   readonly queryClient?: QueryClient;
   readonly reportFault?: (cause: unknown) => void;
   readonly routes?: Readonly<Record<string, Readonly<ReactElement>>>;
@@ -36,7 +34,6 @@ export function renderWithRouter(
   });
 
   const gameRoute = createRoute({
-    beforeLoad: () => ({ flags: options?.flags ?? {} }),
     component: () => (
       <RouterAddress>
         <Outlet />

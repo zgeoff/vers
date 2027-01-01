@@ -130,13 +130,13 @@ The original screens, map and fight view move into `modules/game-client` with th
 and feel the same: the frame, navigation, 3D scene, world map, avatar viewer, fight plates,
 portraits, attack bars and result panel.
 
-| Screen that moves                                          | What it stops using                                       |
-| ---------------------------------------------------------- | --------------------------------------------------------- |
-| Activity, explore, current node, respite, stash and market | The server's check of the active avatar, and router links |
-| Avatar, and the map's codex                                | Content drawn on the server                               |
-| The avatar list, and the form that makes one               | Server functions that redirect                            |
-| Navigation, the scene and notices                          | Server functions and router hooks                         |
-| Game settings                                              | The page that they shared with account settings           |
+| Screen that moves                                  | What it stops using                                       |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| Activity, explore, current node, respite and stash | The server's check of the active avatar, and router links |
+| Avatar, and the map's codex                        | Content drawn on the server                               |
+| The avatar list, and the form that makes one       | Server functions that redirect                            |
+| Navigation, the scene and notices                  | Server functions and router hooks                         |
+| Game settings                                      | The page that they shared with account settings           |
 
 - The fight view draws the frames that the device sends, and floats a number for each hit that takes
   life. It never works out a result.

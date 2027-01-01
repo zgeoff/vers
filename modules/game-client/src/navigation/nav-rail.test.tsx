@@ -1,9 +1,16 @@
 import { expect, test } from 'bun:test';
+import { Icon } from '@vers/design-system';
 import { renderWithAddress } from '../test-utils/render-with-address';
 import { NavRail } from './nav-rail';
 
-test('it links every rail destination to its route', () => {
-  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity hasMarket />);
+test('it links every rail destination to its route, with each feature below the stash', () => {
+  const rendered = renderWithAddress(
+    <NavRail
+      avatarName="Karnak"
+      features={[{ Glyph: Icon.Forge, label: 'Forge', to: '/explore/node/forge' }]}
+      hasActivity
+    />,
+  );
 
   const links = rendered
     .getAllByRole('link')
@@ -16,29 +23,23 @@ test('it links every rail destination to its route', () => {
     ['Explore', '/game/explore'],
     ['Avatar', '/game/avatar'],
     ['Stash', '/game/stash'],
-    ['Market', '/game/market'],
+    ['Forge', '/game/explore/node/forge'],
     ['Codex', '/game/codex'],
     ['Settings', '/game/settings'],
   ]);
 });
 
 test('it disables the Engage destination when no activity is running', () => {
-  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity={false} hasMarket />);
+  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity={false} />);
 
   expect(rendered.queryByRole('link', { name: /Engage/u })).not.toBeInTheDocument();
   expect(rendered.getByText('Engage').closest('[aria-disabled="true"]')).not.toBeNull();
 });
 
-test('it hides the Market destination when there is no market', () => {
-  const rendered = renderWithAddress(<NavRail avatarName="Karnak" hasActivity hasMarket={false} />);
-
-  expect(rendered.queryByRole('link', { name: /Market/u })).not.toBeInTheDocument();
-});
-
 test('it marks the destination of an address below it as the current page', () => {
   const rendered = renderWithAddress(
-    <NavRail avatarName="Karnak" hasActivity hasMarket />,
-    '/market/listing/listing-1',
+    <NavRail avatarName="Karnak" hasActivity />,
+    '/explore/node/3_1',
   );
 
   const current = rendered
@@ -46,5 +47,5 @@ test('it marks the destination of an address below it as the current page', () =
     .filter((link) => link.getAttribute('aria-current') === 'page')
     .map((link) => link.textContent);
 
-  expect(current).toStrictEqual(['Market']);
+  expect(current).toStrictEqual(['Explore']);
 });

@@ -39,7 +39,6 @@ test('it keeps the same canvas element across client-side game navigation', asyn
   for (const [linkName, urlPattern] of [
     ['Respite', /\/respite$/u],
     ['Stash', /\/stash$/u],
-    ['Market', /\/market$/u],
     ['Avatar', /\/avatar$/u],
     ['Explore', /\/explore$/u],
   ] as const) {
