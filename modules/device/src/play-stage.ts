@@ -281,7 +281,9 @@ export async function playStage(
           continue;
         }
 
-        if (opened.reason === 'unknown-activity' && !start && saved.plan) {
+        const isGone = opened.reason === 'unknown-activity' && version === versions[0];
+
+        if (isGone && !start && saved.plan) {
           return stopRepeat({
             store: ports.store,
             publishChange: ports.screens.publishChange,
