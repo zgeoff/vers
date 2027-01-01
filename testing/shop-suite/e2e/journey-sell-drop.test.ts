@@ -15,7 +15,7 @@ async function setupTest() {
   const call = (name: string, sent: Readonly<Record<string, unknown>>) =>
     run({ kind: 'call', device: 'laptop', feature: 'shop', name, sent });
 
-  // this seed's first fight drops a vest
+  // this seed's first fight drops a magic vest, which sells for twice the price of a common one
   const winDrop = async () => {
     await run({ kind: 'open-tab', device: 'laptop' });
     await run({ kind: 'start-fight', device: 'laptop', place: 0 });
@@ -46,7 +46,7 @@ test('it offers a won drop at its price, and buys it once', async () => {
   invariant(schema instanceof z.ZodType && won);
 
   expect(schema.parse(answered.parse(listed).answer)).toStrictEqual({
-    offers: [{ itemID: won.item.id, base: won.item.base, price: 15 }],
+    offers: [{ itemID: won.item.id, base: won.item.base, price: 30 }],
     nextID: null,
   });
 
@@ -55,7 +55,7 @@ test('it offers a won drop at its price, and buys it once', async () => {
   expect(after.player.goods.gear).toStrictEqual([]);
 
   expect(after.player.goods.account.counts).toContainEqual(
-    expect.objectContaining({ name: 'gold', amount: 15 }),
+    expect.objectContaining({ name: 'gold', amount: 30 }),
   );
 
   expect(rules).toStrictEqual([]);
@@ -87,7 +87,7 @@ test('it loses and delays real replies, and buys the first drop once', async () 
   expect([lost, delayed]).toStrictEqual([null, null]);
 
   expect(paid.player.goods.account.counts).toContainEqual(
-    expect.objectContaining({ name: 'gold', amount: 15 }),
+    expect.objectContaining({ name: 'gold', amount: 30 }),
   );
 
   expect([waiting.delayed, intervening.delayed, released.delayed]).toStrictEqual([
