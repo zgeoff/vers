@@ -134,7 +134,7 @@ export async function createWorld(options: Options) {
       return sent;
     }
 
-    const rewards = await world.scan();
+    const rewards = await readStable(world.scan, world.recover);
 
     const [first] = rewards.flatMap((reward) => reward.items);
 
@@ -209,7 +209,7 @@ export async function createWorld(options: Options) {
         return { kind: 'refused', reason: 'no-avatar-chosen' };
       }
 
-      const rewards = step.item === 'none' ? [] : await world.scan();
+      const rewards = step.item === 'none' ? [] : await readStable(world.scan, world.recover);
 
       return wearItem(device, world.id, step, rewards);
     } else if (step.kind === 'settle') {
