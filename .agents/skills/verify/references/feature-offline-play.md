@@ -8,10 +8,10 @@ it does any [fight](feature-fight.md).
 
 - Play on: the fights go on with the network cut, one after another.
 - Save line: the top of the screen counts the fights that wait to be sent.
-- News line: every screen starts with "No connection to the game." until the network returns. In the
-  last hour of the 24 hours that can wait, it says how long is left, and then that progress is
-  paused. Can't be driven: no command moves the saved clock. The tests of `collectPlayNews` prove
-  the words.
+- News line: while a fight plays, every screen shows "No connection to the game." until the network
+  returns. Play can go on for 24 hours with no connection. In the last of those hours, the line says
+  how long is left, and then that progress is paused. Can't be driven: no command moves the saved
+  clock. The tests of `collectPlayNews` prove the words.
 - Buttons: "Open your account" in Settings, `Rename`, `Delete` and "Create Avatar" each say that
   they need a connection, and the screen stays.
 - Send: when the network returns, the count falls until the line says
