@@ -30,15 +30,15 @@ export function useStartRun(avatar: ShownAvatar): StartRun {
     networkMode: 'always',
     mutationFn: async (input: Tap) => {
       const path = parts.address.read();
+      const isStillWanted = () => parts.address.read() === path;
 
-      let answer = await startStage(device, input);
+      let answer = await startStage(device, input, isStillWanted);
 
       // A new avatar is saved before its rules and content arrive, and the news brings what it lacks.
-      // A player who has gone elsewhere meanwhile asks for no fight any more.
       if (answer.kind === 'refused' && answer.reason === 'needs-connection') {
         await device.askForNews();
 
-        answer = parts.address.read() === path ? await startStage(device, input) : answer;
+        answer = await startStage(device, input, isStillWanted);
       }
 
       if (answer.kind === 'written') {
@@ -67,6 +67,7 @@ type Answer = Awaited<ReturnType<DeviceLink['startStage']>>;
 async function startStage(
   device: Pick<DeviceLink, 'readContent' | 'startStage'>,
   input: Tap,
+  isStillWanted: () => boolean,
 ): Promise<Answer> {
   const avatarID = input.avatar.identity.avatarID;
 
@@ -74,7 +75,8 @@ async function startStage(
 
   const activityID = content && 'activityIDs' in content ? content.activityIDs[0] : undefined;
 
-  if (activityID === undefined) {
+  // A player who has gone elsewhere meanwhile asks for no fight any more.
+  if (activityID === undefined || !isStillWanted()) {
     return { kind: 'refused', reason: 'needs-connection' };
   }
 
