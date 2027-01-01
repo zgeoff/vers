@@ -3,6 +3,7 @@ import { AddressContext } from '../address';
 import { useAccountID } from '../device/reads/use-account-id';
 import { useAvatarList } from '../device/reads/use-avatar-list';
 import { setActiveAvatar } from '../device/state/set-active-avatar';
+import { setStartAsked } from '../device/state/set-start-asked';
 import { usePlayStore } from '../device/state/use-play-store';
 import { useDeviceSync } from '../device/sync/use-device-sync';
 import { useGameParts } from '../device/use-game-parts';
@@ -39,6 +40,7 @@ export function Game() {
   const signOut = usePlayStore((state) => state.signOut);
   const hasLeft = usePlayStore((state) => state.hasLeft);
   const route = pickRoute(address.current);
+  const screen = route?.screen;
   const avatars = list.avatars;
   const redirect = pickRedirect({ route, activeAvatarID, avatarCount: avatars?.length ?? null });
 
@@ -70,6 +72,13 @@ export function Game() {
       setSceneState([route]);
     }
   }, [route]);
+
+  // a start that still waits is over once the player goes elsewhere, so no step back makes it
+  useEffect(() => {
+    if (screen !== 'explore-current') {
+      setStartAsked(false);
+    }
+  }, [screen]);
 
   if (signOut !== null && (accountID === null || signOut.step !== 'leaving')) {
     return <SignOutEnding signOut={signOut} />;

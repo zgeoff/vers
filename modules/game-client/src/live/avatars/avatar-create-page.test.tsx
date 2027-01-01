@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DeviceInputs, DeviceOutputs } from '@vers/device-contract';
+import type { DeviceInputs, DeviceLink, DeviceOutputs } from '@vers/device-contract';
 import { buildMockAvatar } from '../../test-utils/build-mock-avatar';
 import { createStubDevice } from '../../test-utils/create-stub-device';
 import { openGame } from '../../test-utils/open-game';
@@ -134,6 +134,41 @@ test('it says that a name is taken', async () => {
   const error = await game.findByText('An avatar with that name already exists');
 
   expect(error).toBeInTheDocument();
+});
+
+// the answer that made it got lost, and the page that sent it is gone
+test('it says that the name is on an avatar of their own, which the list then shows', async () => {
+  const sage = { avatarID: 'sage', name: 'Sage', way: 'trade', level: 1 } as const;
+  const listAvatars = mock<DeviceLink['server']['listAvatars']>();
+
+  listAvatars
+    .mockResolvedValue({ kind: 'answered', value: [{ ...sage, xp: 0, createdAtMs: 0 }] })
+    .mockResolvedValueOnce({ kind: 'answered', value: [] });
+
+  const stub = createStubDevice(buildMockAvatar(), {
+    listAvatars: () => Promise.resolve([]),
+    server: {
+      listAvatars,
+      createAvatar: () => Promise.resolve({ kind: 'answered', value: { kind: 'name-taken' } }),
+    },
+  });
+
+  const game = openGame({ device: stub.device, path: '/avatars/create', avatarID: null });
+
+  const name = await game.findByLabelText('Name');
+
+  await userEvent.type(name, 'sage');
+  await userEvent.click(game.getByRole('button', { name: 'Create Avatar' }));
+
+  const error = await game.findByText('You already have an avatar with that name');
+
+  expect(error).toBeInTheDocument();
+
+  await userEvent.click(game.getByRole('link', { name: 'Avatar' }));
+
+  const own = await game.findByRole('button', { name: /Sage/u });
+
+  expect(own).toBeInTheDocument();
 });
 
 test('it asks for a name of letters before it sends anything', async () => {

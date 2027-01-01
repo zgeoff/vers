@@ -355,9 +355,10 @@ Three things can still differ, and each is settled:
   makes room ends that stop, and the repeat goes on by itself.
 - The player can leave at any moment. `playedUntilMs` and the open stage are saved, so the next
   opening resumes the stage and catches up. Finished fights are already saved.
-- A tap takes its turn between two slices of play. Another fight starts at the time that play has
-  reached, and its plan plays the rest. When the player stops instead, the time that is left isn't
-  played, and the screen says so before they do.
+- A tap on a fight waits on the page until play has caught up, and the fight starts then. When the
+  player goes to another screen first, nothing starts.
+- A tap that ends the run takes its turn between two slices of play. The time that is left isn't
+  played, and the screen says so before the player ends it.
 - In a catch-up, one write may hold the links of several stages, 500 at most, because the screen
   shows nothing until it is saved.
 - Completely offline, the game's worker settles behind the device. Entries not yet settled when the

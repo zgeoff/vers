@@ -26,6 +26,20 @@ export function AvatarCreatePage() {
   // form is another request, because the server answers a repeated one with the avatar it made.
   const [sent, setSent] = useState<ReadonlyArray<SentAvatar>>([]);
 
+  // an earlier send may have made it, when the page that sent it got no answer
+  const readIsOwnName = async (name: string) => {
+    const queryKey = [SERVER_KEY, 'listAvatars', accountID];
+
+    await queryClient.refetchQueries({ queryKey });
+
+    const listed = queryClient.getQueryData<DeviceOutputs['server']['listAvatars']>(queryKey);
+
+    return (
+      listed?.kind === 'answered' &&
+      listed.value.some((avatar) => avatar.name.toLowerCase() === name.toLowerCase())
+    );
+  };
+
   const creation = useMutation({
     networkMode: 'always',
     mutationFn: async (avatar: NewAvatar): Promise<FormProps['errors']> => {
@@ -53,6 +67,13 @@ export function AvatarCreatePage() {
         setSent([]);
 
         choice.choose(answer.value.avatar.avatarID);
+      }
+
+      const isTaken = answer.kind === 'answered' && answer.value.kind === 'name-taken';
+      const isOwn = isTaken ? await readIsOwnName(avatar.name) : false;
+
+      if (isOwn) {
+        return { name: 'You already have an avatar with that name' };
       }
 
       return buildErrors(answer, avatar.way);

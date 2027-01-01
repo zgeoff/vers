@@ -70,6 +70,55 @@ test('it starts a run again on the node that the player just left, and nothing o
   expect(startStage).toHaveBeenCalledTimes(1);
 });
 
+test('it starts nothing on a step back after the player left a start that waited for a catch-up', async () => {
+  const startStage = mock((_: DeviceInputs['startStage']) =>
+    Promise.resolve({ kind: 'written' } as const),
+  );
+
+  const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
+  const game = openGame({ device: stub.device, path: '/explore/current' });
+
+  await game.findByRole('heading', { name: 'Engagement' });
+
+  stub.writeSave(buildMockAvatar());
+
+  const start = await game.findByRole('link', { name: 'Click to start' });
+
+  stub.send({
+    kind: 'status',
+    status: {
+      mustSignIn: false,
+      mustUpdate: false,
+      doing: { kind: 'catching-up', fromMs: 1, atMs: 1, toMs: 10_800_000 },
+    },
+  });
+
+  const close = await game.findByRole('button', { name: 'Close' });
+
+  await userEvent.click(close);
+
+  await waitFor(() => {
+    expect(game.queryByRole('dialog')).toBeNull();
+  });
+
+  await userEvent.click(start);
+  await userEvent.click(game.getByRole('link', { name: 'Explore' }));
+  await game.findByRole('link', { name: 'Click to start' });
+
+  stub.send({
+    kind: 'status',
+    status: { mustSignIn: false, mustUpdate: false, doing: { kind: 'idle' } },
+  });
+
+  game.goBack();
+
+  await waitFor(() => {
+    expect(game.visited).toStrictEqual(['/explore', '/explore']);
+  });
+
+  expect(startStage).not.toHaveBeenCalled();
+});
+
 test('it takes the player to a fight that goes on there already, and starts nothing', async () => {
   const startStage = mock(() => Promise.resolve({ kind: 'written' } as const));
   const stub = createStubDevice(buildMockFightingAvatar(), { startStage });
