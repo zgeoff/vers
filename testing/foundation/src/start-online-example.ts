@@ -2,14 +2,19 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pickTokenUse } from '@vers/caller';
-import { isJson } from '@vers/rules/fixtures';
+import { featureAnswerSchema } from '@vers/feature-contract';
+import type { FeatureCall } from '@vers/feature-contract';
+import type { Ask, Consent } from '@vers/ledger-contract';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { callWithYes } from '@vers/test-signer/call-with-yes';
 import { sendPlayerCall } from './calls/send-player-call';
 import { playForItem } from './play-for-item';
 import { startProcesses } from './start-processes';
 
+type Json = FeatureCall['input'];
+
 type Step =
-  | { kind: 'call'; feature: string; name: string; sent: unknown }
+  | { kind: 'call'; feature: string; name: string; sent: Json }
   | { kind: 'pass-time'; durationMs: number }
   | { kind: 'fight'; activityID: string; nodeID: string };
 
@@ -105,6 +110,19 @@ export async function startOnlineExample() {
       throw new Error('No item after 40 more fights');
     };
 
+    // the examples name the first item that the avatar wins
+    const resolveDrop = async (sent: Json): Promise<Json> => {
+      if (!isRow(sent) || !Object.values(sent).includes('drop-0')) {
+        return sent;
+      }
+
+      const itemID = await fightForDrop();
+
+      return Object.fromEntries(
+        Object.entries(sent).map(([key, value]) => [key, value === 'drop-0' ? itemID : value]),
+      );
+    };
+
     return {
       avatarID,
       readRows: (feature: string, owner: string) =>
@@ -131,56 +149,44 @@ export async function startOnlineExample() {
 
         const feature = step.feature;
         const name = step.name;
-        const sent = step.sent;
 
-        const call = async (input: unknown) => {
+        const call = async (input: Json) => {
           const reply = await post('features', 'callFeature', { avatarID, feature, name, input });
 
-          assert.ok(isRow(reply));
-          assert.equal(reply['kind'], 'answered');
-
-          return reply['answer'];
+          return featureAnswerSchema.parse(reply);
         };
 
-        if (!isRow(sent) || sent['itemID'] !== 'drop-0') {
-          await call(sent);
+        const sent = await resolveDrop(step.sent);
 
+        let yes: Consent | undefined;
+
+        const signYes = async (ask: Ask) => {
+          const signed = await services.signer.signYes(session, { by: avatarID, feature, ...ask });
+
+          assert.ok(signed.kind === 'signed');
+
+          yes = signed.consent;
+
+          return yes;
+        };
+
+        const paid = await callWithYes(call, signYes, sent);
+
+        assert.equal(paid.kind, 'answered');
+
+        if (!yes || !isRow(sent)) {
           return;
         }
 
-        const itemID = await fightForDrop();
+        assert.ok(isRow(paid.answer));
+        assert.equal(paid.answer['kind'], 'done', JSON.stringify(paid.answer));
 
-        const input = { ...sent, itemID, yes: null };
-
-        const answer = await call(input);
-
-        assert.ok(isRow(answer) && answer['kind'] === 'needs-yes');
-
-        const ask = answer['ask'];
-
-        assert.ok(isRow(ask) && typeof ask['key'] === 'string' && isJson(ask['moves']));
-
-        const signed = await services.signer.signYes(session, {
-          by: avatarID,
-          feature,
-          key: ask['key'],
-          moves: ask['moves'],
-        });
-
-        assert.ok(signed.kind === 'signed');
-
-        const approved = { ...input, yes: signed.consent };
-
-        const paid = await call(approved);
-
-        assert.ok(isRow(paid));
-        assert.equal(paid['kind'], 'done', String(paid['why']));
-
-        const repeated = await call(approved);
+        // a call that took goods gives the same answer again, with its yes and without
+        const repeated = await call({ ...sent, yes: { ...yes } });
 
         assert.deepEqual(repeated, paid);
 
-        const recovered = await call(input);
+        const recovered = await call({ ...sent, yes: null });
 
         assert.deepEqual(recovered, paid);
       },

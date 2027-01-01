@@ -28,7 +28,14 @@ const DAY_LIMIT_MS = 86_400_000;
 
 type Content = NonNullable<Parameters<AddVersion>[0]['content']>;
 
-export function main(boot: Boot, random = secureRandom, content: Content = image.content) {
+type Limits = Parameters<typeof startGame>[0]['limits'];
+
+export function main(
+  boot: Boot,
+  random = secureRandom,
+  content: Content = image.content,
+  trialLimits: Limits = {},
+) {
   const settings = boot.settings;
   const signer = createConsentVerifier(settings.publicKeys.yeses);
 
@@ -64,7 +71,7 @@ export function main(boot: Boot, random = secureRandom, content: Content = image
           fightsAtOnce: settings.fightsAtOnce,
         },
         signer,
-        limits: faucets,
+        limits: { ...faucets, ...trialLimits },
         dayLimitMs: DAY_LIMIT_MS,
         clock: boot.clock,
         random,

@@ -60,11 +60,9 @@
     {
       "kind": "call",
       "device": "laptop",
-      "feature": "shop",
-      "name": "sell",
-      "sent": {
-        "itemID": "drop-0"
-      }
+      "feature": "trial",
+      "name": "take",
+      "sent": {}
     },
     {
       "kind": "delay-reply"
@@ -72,11 +70,9 @@
     {
       "kind": "call",
       "device": "laptop",
-      "feature": "shop",
-      "name": "sell",
-      "sent": {
-        "itemID": "drop-0"
-      }
+      "feature": "trial",
+      "name": "take",
+      "sent": {}
     },
     {
       "kind": "pass-time",

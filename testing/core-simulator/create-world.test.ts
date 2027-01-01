@@ -89,77 +89,6 @@ test.skipIf(!slow).each(['keys', 'replay'] as const)(
   },
 );
 
-test.skipIf(slow)(
-  'it loses and delays real shop replies and resolves the first drop once',
-  async () => {
-    const world = await createWorld({ seed: 1 });
-
-    const sell = {
-      kind: 'call',
-      device: 'laptop',
-      feature: 'shop',
-      name: 'sell',
-      sent: { itemID: 'drop-0' },
-    };
-
-    try {
-      const run = (step: unknown) => world.run(world.parse(step));
-
-      await run({ kind: 'open-tab', device: 'laptop' });
-
-      // this seed's first fight drops an item
-      await run({ kind: 'start-fight', device: 'laptop', place: 0 });
-      await run({ kind: 'pass-time', ms: 60_000 });
-      await run({ kind: 'leave-fight', device: 'laptop' });
-      await run({ kind: 'settle' });
-      await run({ kind: 'lose-reply' });
-
-      const lost = await run(sell);
-
-      expect(lost).toBeNull();
-
-      const paid = await world.read();
-
-      expect(paid.player.goods.account.counts).toContainEqual(
-        expect.objectContaining({ name: 'gold', amount: 15 }),
-      );
-
-      await run({ kind: 'delay-reply' });
-
-      const delayed = await run(sell);
-
-      expect(delayed).toBeNull();
-
-      const waiting = await world.read();
-
-      expect(waiting.delayed).toBe(true);
-
-      await run({ kind: 'pass-time', ms: 1 });
-
-      const intervening = await world.read();
-
-      expect(intervening.delayed).toBe(true);
-      expect(intervening.atMs).toBe(waiting.atMs + 1);
-
-      await run({ kind: 'pass-time', ms: 1 });
-
-      const released = await world.read();
-
-      expect(released.delayed).toBe(false);
-
-      const afterRetry = await world.read();
-
-      expect(afterRetry.player.goods).toStrictEqual(paid.player.goods);
-
-      const rules = await world.rest();
-
-      expect(rules).toStrictEqual([]);
-    } finally {
-      await world.stop();
-    }
-  },
-);
-
 test.skipIf(slow)('it stops a tab during a save and opens the retained store', async () => {
   const world = await createWorld({ seed: 1 });
 
@@ -349,7 +278,7 @@ test.skipIf(slow)('it reports no pending findings on a clean replay', async () =
   }
 });
 
-test.skipIf(slow)('it replays a disconnected sale without sending it', async () => {
+test.skipIf(slow)('it refuses a feature call with no connection, without sending it', async () => {
   const world = await createWorld({ seed: 1 });
 
   try {
@@ -359,9 +288,9 @@ test.skipIf(slow)('it replays a disconnected sale without sending it', async () 
     const answer = await world.run({
       kind: 'call',
       device: 'laptop',
-      feature: 'shop',
-      name: 'sell',
-      sent: { itemID: 'drop-0' },
+      feature: 'trial',
+      name: 'take',
+      sent: {},
     });
 
     expect(answer).toStrictEqual({ kind: 'refused', reason: 'needs-connection' });
@@ -495,7 +424,7 @@ test.skipIf(slow)(
   },
 );
 
-test.skipIf(slow)('it sells a released drop once and detects altered observations', async () => {
+test.skipIf(slow)('it gives up a released drop once and detects altered observations', async () => {
   const source = await import('./start-world.ts');
   const checks = await import('./check-world.ts');
   const world = await source.startWorld();
@@ -581,50 +510,24 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
 
     expect(goodsResult).toStrictEqual(owned);
 
-    const offers = await world.shop('listOffers', { afterID: null });
+    const itemID = required(owned.gear[0]).item.id;
 
-    const offerSchema = z.object({ itemID: z.string(), price: z.number() });
+    const first = await world.burnItem(itemID);
 
-    const listing = z.object({
-      offers: z.array(offerSchema),
-    });
-
-    const [offer] = listing.parse(offers).offers;
-
-    assert.ok(offer);
-
-    expect(offer.price).toBe(15);
-
-    const sent = { itemID: offer.itemID };
-
-    const before = await world.goods();
-
-    expect(before.gear.some((row) => row.item.id === offer.itemID)).toBe(true);
-
-    const lost = await world.shop('sell', sent, { loseReply: true });
-
-    expect(lost).toStrictEqual({ kind: 'no-answer' });
+    expect(first.kind).toBe('done');
 
     const committed = await world.goods();
 
-    expect(committed.gear.some((row) => row.item.id === offer.itemID)).toBe(false);
+    expect(committed.gear.some((row) => row.item.id === itemID)).toBe(false);
 
-    const retry = await world.shop('sell', sent);
+    const retry = await world.burnItem(itemID);
 
-    assert.ok('kind' in retry);
-
-    expect(retry.kind).toBe('done');
-
-    const goodsResult2 = await world.goods();
-
-    expect(goodsResult2).toStrictEqual(committed);
-    expect(world.batches.filter((batch) => batch.feature === 'shop')).toHaveLength(1);
+    expect(retry).toStrictEqual(first);
 
     const goods = await world.goods();
 
-    expect(goods.account.counts).toContainEqual(
-      expect.objectContaining({ name: 'gold', amount: 15 }),
-    );
+    expect(goods).toStrictEqual(committed);
+    expect(world.batches.filter((batch) => batch.feature === 'trial')).toHaveLength(1);
 
     const failures = await checks.checkWorld(world, 'at-rest');
 
@@ -697,8 +600,10 @@ test.skipIf(slow)('it sells a released drop once and detects altered observation
       'saved XP',
     );
 
+    const gold = { name: 'gold', amount: 1, grantID: 'none' };
+
     await verify(
-      { goods: () => Promise.resolve({ account: { ...goods.account, counts: [] }, gear: [] }) },
+      { goods: () => Promise.resolve({ account: { ...goods.account, counts: [gold] }, gear: [] }) },
       'goods-wrong',
       'owner inventory',
     );

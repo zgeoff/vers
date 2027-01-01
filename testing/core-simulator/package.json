@@ -5,8 +5,11 @@
   "exports": {
     ".": "./index.ts",
     "./clock": "./src/create-clock.ts",
+    "./create-world": "./create-world.ts",
+    "./check-world": "./check-world.ts",
     "./read-game-call": "./src/calls/read-game-call.ts",
-    "./services": "./start-services.ts"
+    "./services": "./start-services.ts",
+    "./with-device": "./with-device.ts"
   },
   "scripts": {
     "guards": "bun guards/run-guards.ts",
@@ -28,12 +31,12 @@
     "@vers/game-http": "workspace:*",
     "@vers/keys": "workspace:*",
     "@vers/ledger-checks": "workspace:*",
+    "@vers/ledger-contract": "workspace:*",
     "@vers/play": "workspace:*",
     "@vers/replay": "workspace:*",
     "@vers/rules": "workspace:*",
     "@vers/rules-file": "workspace:*",
     "@vers/service-http": "workspace:*",
-    "@vers/shop-contract": "workspace:*",
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",

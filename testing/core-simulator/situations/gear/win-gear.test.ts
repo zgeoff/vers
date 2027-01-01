@@ -8,9 +8,9 @@ import { goOnline } from '../sign-in/go-online';
 import { signInAs } from '../sign-in/sign-in-as';
 import { signOutAgreed } from '../sign-in/sign-out-agreed';
 import { waitForPay } from '../wait-for-pay';
+import { burnItem } from './burn-item';
 import { collectItemLines } from './collect-item-lines';
 import { readFights } from './read-fights';
-import { sellItem } from './sell-item';
 import { winGear } from './win-gear';
 
 test('it fights with a worn sword and vest, and gets paid for that fight', async () => {
@@ -166,19 +166,19 @@ test('it writes nothing for an item in the wrong slot, and gives the item back',
     await goOnline(world, device);
 
     const after = await readSaved(world);
-    const sale = await sellItem(world, gear.sword.id);
+    const burnt = await burnItem(world, gear.sword.id);
 
     expect(answer).toStrictEqual({ kind: 'refused', reason: 'malformed' });
     expect(after.play).toStrictEqual(before.play);
-    expect(sale).toBe('done');
+    expect(burnt).toBe('done');
   });
 });
 
-test('it writes nothing for an item that the avatar has sold', async () => {
+test('it writes nothing for an item that the avatar has given up', async () => {
   await withDevice({}, async (world, device) => {
     const gear = await winGear(world, device);
 
-    await sellItem(world, gear.sword.id);
+    await burnItem(world, gear.sword.id);
 
     const answer = await device.writeChoice({
       avatarID: world.id,
@@ -256,11 +256,11 @@ test('it frees an item whose answer was lost and that the player never wore', as
 
     await device.prepareGear({ avatarID: world.id, itemID: gear.sword.id });
 
-    const kept = await sellItem(world, gear.sword.id);
+    const kept = await burnItem(world, gear.sword.id);
 
     await goOnline(world, device);
 
-    const free = await sellItem(world, gear.sword.id);
+    const free = await burnItem(world, gear.sword.id);
 
     expect([kept, free]).toStrictEqual(['in-use', 'done']);
   });
@@ -274,19 +274,19 @@ test('it gives back an item that was readied and never worn', async () => {
 
     await device.prepareGear(tap);
 
-    const kept = await sellItem(world, gear.sword.id);
+    const kept = await burnItem(world, gear.sword.id);
 
     await device.releaseGear(tap);
 
     await goOnline(world, device);
 
-    const free = await sellItem(world, gear.sword.id);
+    const free = await burnItem(world, gear.sword.id);
 
     expect([kept, free]).toStrictEqual(['in-use', 'done']);
   });
 });
 
-test('it keeps a sword from sale until the device takes it off and sends its last use', async () => {
+test('it keeps a sword from leaving until the device takes it off and sends its last use', async () => {
   await withDevice({}, async (world, device) => {
     const gear = await winGear(world, device);
 
@@ -298,7 +298,7 @@ test('it keeps a sword from sale until the device takes it off and sends its las
 
     world.connect(true);
 
-    const worn = await sellItem(world, gear.sword.id);
+    const worn = await burnItem(world, gear.sword.id);
 
     world.connect(false);
 
@@ -306,15 +306,15 @@ test('it keeps a sword from sale until the device takes it off and sends its las
 
     world.connect(true);
 
-    const unsent = await sellItem(world, gear.sword.id);
+    const unsent = await burnItem(world, gear.sword.id);
 
     await goOnline(world, device);
 
     // the game frees it once it has proved the entry that takes it off
     await until(async () => {
-      const sale = await sellItem(world, gear.sword.id);
+      const burnt = await burnItem(world, gear.sword.id);
 
-      return sale === 'done';
+      return burnt === 'done';
     });
 
     expect([worn, unsent]).toStrictEqual(['in-use', 'in-use']);
@@ -342,7 +342,7 @@ test('it frees a readied item at sign-out, and goes on with the worn one after t
 
     const signedOut = await signOutAgreed(world, device);
 
-    const sales = [await sellItem(world, gear.vest.id), await sellItem(world, gear.sword.id)];
+    const burns = [await burnItem(world, gear.vest.id), await burnItem(world, gear.sword.id)];
 
     await world.close();
 
@@ -353,7 +353,7 @@ test('it frees a readied item at sign-out, and goes on with the worn one after t
     const links = await playOffline(world, reopened, ['fight']);
 
     expect(signedOut).toStrictEqual({ kind: 'signed-out' });
-    expect(sales).toStrictEqual(['done', 'in-use']);
+    expect(burns).toStrictEqual(['done', 'in-use']);
     expect(readFights(links)[0]?.gearLines).toStrictEqual(collectItemLines(gear.sword));
   });
 });

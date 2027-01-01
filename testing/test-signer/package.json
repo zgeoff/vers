@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/start-test-signer.ts",
+    "./call-with-yes": "./src/call-with-yes.ts",
     "./recovery": "./src/start-recovery-game.ts"
   },
   "scripts": {
@@ -14,6 +15,7 @@
     "@vers/accounts-contract": "workspace:*",
     "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
+    "@vers/feature-contract": "workspace:*",
     "@vers/game-http": "workspace:*",
     "@vers/ledger": "workspace:*",
     "@vers/ledger-contract": "workspace:*",
@@ -22,12 +24,15 @@
     "@vers/sqlite": "workspace:*",
     "@vers/sqlite-bun": "workspace:*",
     "@vers/stats": "workspace:*",
-    "jose": "catalog:"
+    "@zgeoff/std": "catalog:",
+    "jose": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@vers/accounts-http": "workspace:*",
+    "@zgeoff/bun-test-extended": "catalog:",
     "typescript": "catalog:"
   }
 }

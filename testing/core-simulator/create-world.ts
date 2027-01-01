@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Device } from '@vers/device';
+import type { FeatureCall } from '@vers/feature-contract';
+import { isRecord } from '@zgeoff/std';
 import { z } from 'zod';
 import { checkWorld } from './check-world.ts';
 import { leaveFight } from './src/commands/leave-fight.ts';
@@ -11,13 +13,15 @@ import { writeSteps } from './src/write-steps.ts';
 import { startWorld } from './start-world.ts';
 
 const laptop = { device: z.literal('laptop') };
-const shop = { ...laptop, kind: z.literal('call'), feature: z.literal('shop') };
-const sale = z.strictObject({ itemID: z.string().min(1) });
-const page = z.strictObject({ afterID: z.string().nullable() });
 
 const stepSchema = z.union([
-  z.strictObject({ ...shop, name: z.literal('sell'), sent: sale }),
-  z.strictObject({ ...shop, name: z.literal('listOffers'), sent: page }),
+  z.strictObject({
+    ...laptop,
+    kind: z.literal('call'),
+    feature: z.string().min(1),
+    name: z.string().min(1),
+    sent: z.json(),
+  }),
   z.strictObject({
     ...laptop,
     kind: z.enum(['open-tab', 'close-tab', 'leave-fight', 'lose-delivery-reply']),
@@ -40,6 +44,9 @@ const stepSchema = z.union([
 ]);
 
 type Step = z.infer<typeof stepSchema>;
+
+// what a step sends to name the first item that the avatar won
+const FIRST_DROP = 'drop-0';
 
 export const runSchema = z.object({
   kind: z.literal('online'),
@@ -147,6 +154,23 @@ export async function createWorld(options: Options) {
     return step;
   };
 
+  const resolveDrop = async (sent: FeatureCall['input']): Promise<FeatureCall['input']> => {
+    if (!isRecord(sent) || !Object.values(sent).includes(FIRST_DROP)) {
+      return sent;
+    }
+
+    const rewards = await world.scan();
+
+    const [first] = rewards.flatMap((reward) => reward.items);
+
+    return Object.fromEntries(
+      Object.entries(sent).map(([key, value]) => [
+        key,
+        first && value === FIRST_DROP ? first.id : value,
+      ]),
+    );
+  };
+
   const run = async (step: Step) => {
     if (step.kind === 'call') {
       if (!device) {
@@ -157,14 +181,16 @@ export async function createWorld(options: Options) {
         return { kind: 'refused', reason: 'needs-connection' };
       }
 
-      const sent = step.sent;
-      const rewards = 'itemID' in sent && sent.itemID === 'drop-0' ? await world.scan() : [];
-      const [first] = rewards.flatMap((reward) => reward.items);
-      const input = first ? { itemID: first.id } : sent;
+      const input = await resolveDrop(step.sent);
+      const result = await world.reply(() => world.callFeature(step.feature, step.name, input));
 
-      const result = await world.reply(() => world.shop(step.name, input));
+      if (result.kind !== 'answered') {
+        return null;
+      }
 
-      return result.kind === 'answered' ? { kind: 'answered', answer: result.value } : null;
+      const answer = result.value;
+
+      return answer.kind === 'answered' ? answer : { kind: 'refused', reason: answer.kind };
     } else if (step.kind === 'lose-reply' || step.kind === 'delay-reply') {
       world.armReply(step.kind);
     } else if (step.kind === 'kill-tab') {
@@ -382,6 +408,7 @@ export async function createWorld(options: Options) {
         }
       },
       saves: () => structuredClone(world.commits),
+      batches: world.batches,
     };
   } catch (error) {
     await world.stop();

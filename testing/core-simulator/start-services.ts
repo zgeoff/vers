@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { featuresShape } from '@vers/feature/tables';
-import { createHoldsClient } from '@vers/game-http';
-import type { RunningGame } from '@vers/play';
+import { createGameClient, createHoldsClient } from '@vers/game-http';
+import type { Ask, Consent } from '@vers/ledger-contract';
+import type { RunningGame, startGame } from '@vers/play';
 import { gameShape } from '@vers/play/tables';
 import { buildGoldContent } from '@vers/rules/fixtures';
 import type { Boot, Listening, Settings } from '@vers/service-http';
 import type { Engine, FileShape } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
+import { statNames } from '@vers/stats/names';
 import { startTestSigner } from '@vers/test-signer';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
-import { observeShop } from './observe-shop';
+import { observeLedger } from './observe-ledger';
 import type { createClock } from './src/create-clock';
 import { createNetwork } from './src/create-network';
 import { limitCall } from './src/limit-call';
@@ -25,7 +27,11 @@ type Main = (
   boot: Boot,
   random?: (size: number) => Uint8Array,
   content?: ReturnType<typeof buildGoldContent>,
+  trialLimits?: Parameters<typeof startGame>[0]['limits'],
 ) => Listening | Promise<Listening>;
+
+// a feature of the simulator's own, so that a test can move goods with every real one removed
+const TRIAL = 'trial';
 
 export async function startServices(
   clock: ReturnType<typeof createClock>,
@@ -40,7 +46,7 @@ export async function startServices(
   const approvals = new Map<string, unknown>();
 
   let failedObservation = false;
-  let ledger: ReturnType<typeof observeShop> | undefined;
+  let ledger: ReturnType<typeof observeLedger> | undefined;
   let drain: (() => void) | undefined;
   let advanceRetry: (() => boolean) | undefined;
   const account = network.endpoint('signer');
@@ -227,16 +233,16 @@ export async function startServices(
           if (step === 'loops' && service === 'game' && !drain) {
             assert.ok(engine);
 
-            const shop = observeShop(engine, approvals);
+            const observed = observeLedger(engine, approvals);
 
-            ledger = shop;
+            ledger = observed;
 
             const record = observeGameWrites(engine, commits.record);
 
             drain = () => {
               record();
 
-              shop.commit();
+              observed.commit();
             };
           }
         },
@@ -249,7 +255,9 @@ export async function startServices(
       };
 
       try {
-        current = await (service === 'game' ? entry.main(boot, random, content) : entry.main(boot));
+        current = await (service === 'game'
+          ? entry.main(boot, random, content, { [TRIAL]: [] })
+          : entry.main(boot));
 
         if (service === 'game') {
           game = current;
@@ -311,6 +319,31 @@ export async function startServices(
 
   assert.ok(ledger);
 
+  const signYes = async (avatarID: string, feature: string, ask: Ask): Promise<Consent> => {
+    const signed = await signer.signYes(session, { by: avatarID, feature, ...ask });
+
+    assert.equal(signed.kind, 'signed');
+
+    approvals.set(
+      signed.consent.signature,
+      structuredClone({ ...ask, feature, yes: signed.consent }),
+    );
+
+    return signed.consent;
+  };
+
+  const trial = createGameClient(
+    {
+      from: 'features',
+      origin: GAME_URL,
+      privateKey: featureKey,
+      clock,
+      send: network.send,
+      readTrace: () => {},
+    },
+    statNames,
+  ).openLedger(TRIAL);
+
   // the running game's own content calls, which no player and no service reaches
   const readContentStore = () => {
     assert.ok(game && hasContent(game));
@@ -337,6 +370,20 @@ export async function startServices(
       assert.equal(answer.kind, 'published');
     },
     readContentStore,
+    signYes,
+
+    async burnItem(avatarID: string, itemID: string) {
+      const from = { kind: 'avatar' as const, avatarID };
+
+      const ask: Ask = {
+        key: itemID,
+        moves: [{ kind: 'burn', from, goods: { items: [itemID], counts: [] } }],
+      };
+
+      const consent = await signYes(avatarID, TRIAL, ask);
+
+      return trial.submit({ ...ask, consents: [consent] });
+    },
     holds: createHoldsClient({
       from: 'operator',
       origin: GAME_URL,
@@ -366,7 +413,6 @@ export async function startServices(
     session,
     signer,
     origin,
-    approvals,
     proofs: peers.proofs,
     send: network.send,
     checkObservations: () => {

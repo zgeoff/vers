@@ -1,6 +1,5 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { featureCallSchema } from '@vers/feature-contract';
 import { APP_NUMBER } from '@vers/game-contract/constants';
 import { z } from 'zod';
 
@@ -87,6 +86,3 @@ export async function checkRelease(page: Page) {
 
   await other.close();
 }
-
-export const saleInput = z.object({ yes: z.object({}).nullable() });
-export const featureCall = z.object({ json: featureCallSchema });

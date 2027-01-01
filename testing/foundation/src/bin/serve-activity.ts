@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { pickTokenUse } from '@vers/caller';
+import { featureCallSchema } from '@vers/feature-contract';
 import { isJson } from '@vers/rules/fixtures';
 import { makeForwarder } from '@vers/web/forwarding';
+import { z } from 'zod';
 import { createVisits } from '../preview/create-visits';
 import { startProcesses } from '../start-processes';
 
@@ -302,9 +304,15 @@ async function startJourney() {
           await restart;
         }
 
+        const asked = url.pathname === '/api/features/callFeature' ? request.clone() : null;
+
         const result = await forward(new Request(request, { headers }), '127.0.0.1');
 
-        if (url.pathname === '/api/features/callFeature' && result.ok) {
+        if (asked && result.ok) {
+          const sent: unknown = await asked.json();
+
+          const call = z.object({ json: featureCallSchema }).parse(sent).json;
+
           const body: unknown = await result.clone().json();
 
           const reply = isRow(body) ? body['json'] : undefined;
@@ -324,15 +332,9 @@ async function startJourney() {
                 Array.isArray(ask['moves']),
             );
 
-            const burn: unknown = ask['moves'][0];
-
-            assert.ok(
-              isRow(burn) && isRow(burn['from']) && typeof burn['from']['avatarID'] === 'string',
-            );
-
             quote = {
-              by: burn['from']['avatarID'],
-              feature: 'shop',
+              by: call.avatarID,
+              feature: call.feature,
               key: ask['key'],
               moves: ask['moves'],
             };
