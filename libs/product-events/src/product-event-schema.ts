@@ -1,5 +1,5 @@
-import type { ProductEvent } from '@vers/product-analytics';
 import { z } from 'zod';
+import type { ProductEvent } from './types';
 
 const activityCompletedProperties = z.object({ activityID: z.string().min(1) });
 

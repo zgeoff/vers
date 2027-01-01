@@ -235,9 +235,8 @@ metrics that make it observable.
 - Name a product event in snake_case `noun_pastparticiple`, such as `activity_started`. Make its
   properties the IDs of the entities it is about. The server stamps identity from the caller's
   session, so never put user or session keys in a client payload.
-- Land a new product event in one PR with its entry in the `@vers/product-analytics` registry types,
-  its arm in app-web's ingest schema, and any new column in
-  `infra/tinybird/datasources/product_events.datasource`.
+- Land a new product event in one PR with its type and its schema in `@vers/product-events`, and any
+  new column in `infra/tinybird/datasources/product_events.datasource`.
 - Never await `emitProductEvent`, and never gate a flow on it. Fire it only for something that has
   already happened, such as a service response, a worker broadcast or a completed client transition,
   never for an intent.

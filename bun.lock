@@ -229,6 +229,24 @@
         "zod": "catalog:",
       },
     },
+    "adapters/product-events-tinybird": {
+      "name": "@vers/product-events-tinybird",
+      "version": "0.0.0",
+      "dependencies": {
+        "@opentelemetry/api": "catalog:",
+        "@vers/product-events": "workspace:*",
+      },
+      "devDependencies": {
+        "@mswjs/interceptors": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@vers/test-utils": "workspace:*",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "msw": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "adapters/replay-http": {
       "name": "@vers/replay-http",
       "dependencies": {
@@ -443,7 +461,8 @@
         "@vers/ledger-contract": "workspace:*",
         "@vers/link-worker": "workspace:*",
         "@vers/panda-preset": "workspace:*",
-        "@vers/product-analytics": "workspace:*",
+        "@vers/product-events": "workspace:*",
+        "@vers/product-events-tinybird": "workspace:*",
         "@vers/service-auth": "workspace:*",
         "@vers/service-utils": "workspace:*",
         "@vers/stats": "workspace:*",
@@ -1156,6 +1175,19 @@
         "typescript": "catalog:",
       },
     },
+    "libs/product-events": {
+      "name": "@vers/product-events",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/node": "catalog:",
+        "@zgeoff/bun-test-extended": "catalog:",
+        "@zgeoff/testing": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/replay-contract": {
       "name": "@vers/replay-contract",
       "dependencies": {
@@ -1180,23 +1212,6 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "libs/service/product-analytics": {
-      "name": "@vers/product-analytics",
-      "version": "0.0.0",
-      "dependencies": {
-        "@opentelemetry/api": "catalog:",
-      },
-      "devDependencies": {
-        "@mswjs/interceptors": "catalog:",
-        "@types/bun": "catalog:",
-        "@types/node": "catalog:",
-        "@vers/test-utils": "workspace:*",
-        "@zgeoff/bun-test-extended": "catalog:",
-        "@zgeoff/testing": "catalog:",
-        "msw": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -3990,7 +4005,9 @@
 
     "@vers/play-simulator": ["@vers/play-simulator@workspace:testing/play-simulator"],
 
-    "@vers/product-analytics": ["@vers/product-analytics@workspace:libs/service/product-analytics"],
+    "@vers/product-events": ["@vers/product-events@workspace:libs/product-events"],
+
+    "@vers/product-events-tinybird": ["@vers/product-events-tinybird@workspace:adapters/product-events-tinybird"],
 
     "@vers/qa-account": ["@vers/qa-account@workspace:libs/testing/qa-account"],
 

@@ -1,6 +1,8 @@
-import type { ProductEvent } from '@vers/product-analytics';
+import type { ProductEvent } from '@vers/product-events';
+import { startProductEvents } from '../../start-product-events';
 import { loadSessionActor } from '../rpc/load-session-actor';
-import { sendStampedProductEvent } from './send-stamped-product-event';
+
+const sendStampedProductEvent = startProductEvents();
 
 export async function runProductEventIngest(event: ProductEvent): Promise<void> {
   // arrival time, captured before session resolution so stage ordering never reflects

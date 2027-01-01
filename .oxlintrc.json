@@ -83,8 +83,8 @@
             "adapters/{sqlite-*,file-copies-*,service-http}/**"
           ],
           "adapter-for-libs": [
-            "adapters/{link-worker,mail-resend,telemetry-otel}",
-            "adapters/{link-worker,mail-resend,telemetry-otel}/**"
+            "adapters/{link-worker,mail-resend,product-events-tinybird,telemetry-otel}",
+            "adapters/{link-worker,mail-resend,product-events-tinybird,telemetry-otel}/**"
           ],
           "adapter-for-workshop": ["adapters/drafts-*", "adapters/drafts-*/**"],
           "workshop-core": ["modules/workshop", "modules/workshop/**"],
@@ -99,8 +99,8 @@
           "mail-resend": ["adapters/mail-resend/**"],
           "telemetry": ["adapters/telemetry-otel/**"],
           "lib": [
-            "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,report,styled-system,trace}",
-            "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,report,styled-system,trace}/**"
+            "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,product-events,report,styled-system,trace}",
+            "libs/{*-contract,caller,canonical-json,contract-base,design-system,panda-preset,product-events,report,styled-system,trace}/**"
           ],
           "look": [
             "libs/{design-system,panda-preset,styled-system}",
@@ -780,8 +780,7 @@
     {
       "files": [
         "libs/contract-base/src/link/make-link-fetch.ts",
-        "libs/game/idle-client/src/submission/create-activity-service-client.ts",
-        "libs/service/product-analytics/src/make-product-event-sender.ts"
+        "libs/game/idle-client/src/submission/create-activity-service-client.ts"
       ],
       "rules": { "zgeoff/no-domain-io": ["error", { "allow": ["fetch"] }] }
     },

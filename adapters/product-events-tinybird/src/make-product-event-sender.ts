@@ -1,7 +1,7 @@
 import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
+import type { StampedProductEvent } from '@vers/product-events';
 import { encodeProductEventRow } from './encode-product-event-row';
 import { recordDeliveryFailure } from './metrics/record-delivery-failure';
-import type { StampedProductEvent } from './types';
 
 interface ProductEventSenderConfig {
   readonly url: string;
@@ -20,7 +20,7 @@ export function makeProductEventSender(
   target.searchParams.set('name', EVENTS_DATA_SOURCE);
 
   return (event) => {
-    const tracer = trace.getTracer('@vers/product-analytics');
+    const tracer = trace.getTracer('@vers/product-events-tinybird');
 
     return tracer.startActiveSpan('tinybird.events', { kind: SpanKind.CLIENT }, async (span) => {
       let timer: ReturnType<typeof setTimeout> | undefined;

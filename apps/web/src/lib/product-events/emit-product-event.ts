@@ -1,4 +1,4 @@
-import type { ProductEventName, ProductEventPropertiesMap } from '@vers/product-analytics';
+import type { ProductEventName, ProductEventPropertiesMap } from '@vers/product-events';
 import { ignoreRejection } from '@zgeoff/std';
 import { sendProductEvent } from './send-product-event';
 

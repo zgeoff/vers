@@ -77,12 +77,12 @@ modules/    game-client  device
 adapters/   sqlite-bun  sqlite-browser  device-browser  device-desktop
             service-http  device-http  game-http  replay-http  keys-http
             accounts-http  link-worker  drafts-disk  mail-resend
-            telemetry-otel  file-copies-litestream
+            telemetry-otel  file-copies-litestream  product-events-tinybird
 libs/       device-contract  game-contract  ledger-contract  replay-contract
             keys-contract  accounts-contract  feature-contract  shop-contract
             workshop-contract  chain-contract  contract-base
             design-system  panda-preset  styled-system
-            caller  canonical-json  report  trace
+            caller  canonical-json  product-events  report  trace
 testing/    core-simulator  foundation  ledger-checks  rules-file  sqlite-test
             device-suite  device-browser-test  contract-snapshot  test-signer
             test-accounts  mock-services  service-test-utils  client-test-utils  test-utils

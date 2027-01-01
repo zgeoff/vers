@@ -7,7 +7,7 @@ export function recordDeliveryFailure(reason: DeliveryFailureReason): void {
   // for an identical registration, and resolving late keeps the counter bound to whichever meter
   // provider the process registered at boot; without one it is the API's no-op.
   const counter = metrics
-    .getMeter('@vers/product-analytics')
+    .getMeter('@vers/product-events-tinybird')
     .createCounter('vers.analytics.delivery_failures', {
       description: 'product events that never landed in the Tinybird data source, by reason',
       unit: '{event}',
