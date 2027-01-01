@@ -2,9 +2,11 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { unbuilt } from '@vers/caller';
 import type { ContentDocument } from '@vers/rules';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { createLocalContent } from './create-local-content';
+import type { LocalContentParts } from './types';
 
 function setupTest() {
   const folder = mkdtempSync(join(tmpdir(), 'vers-local-content-'));
@@ -38,16 +40,26 @@ function setupTest() {
     drops: [],
   };
 
+  const parts: Omit<LocalContentParts, 'openEngine' | 'buildRulesFile'> = {
+    startingContent: content,
+    replay: {
+      fightsAtOnce: 1,
+      play: unbuilt,
+      playChains: () => Promise.resolve({ kind: 'match' }),
+    },
+    signer: { isSigned: unbuilt },
+    random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
+    clock: { now: () => 1000 },
+  };
+
   const openContent = (source: string) =>
     createLocalContent({
+      ...parts,
       openEngine: () => openBunEngine(join(folder, 'game.db')),
       buildRulesFile: () => Promise.resolve({ hash: `hash-of-${source}`, source }),
-      startingContent: content,
-      random: (byteCount) => crypto.getRandomValues(new Uint8Array(byteCount)),
-      clock: { now: () => 1000 },
     });
 
-  return { content, openContent };
+  return { content, parts, openContent };
 }
 
 test('it starts an empty file with the starting content on the given rules', async () => {
@@ -115,6 +127,7 @@ test('it says how to start again when another program made the file', async () =
   const ctx = setupTest();
 
   const local = createLocalContent({
+    ...ctx.parts,
     openEngine: () => {
       const engine = openBunEngine(':memory:');
 
@@ -123,9 +136,6 @@ test('it says how to start again when another program made the file', async () =
       return engine;
     },
     buildRulesFile: () => Promise.resolve({ hash: 'one', source: 'one' }),
-    startingContent: ctx.content,
-    random: (byteCount) => new Uint8Array(byteCount),
-    clock: { now: () => 1000 },
   });
 
   await expect(local.content.readLive()).rejects.toThrow('Delete the file');

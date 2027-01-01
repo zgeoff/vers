@@ -123,6 +123,11 @@ test('it refuses a planted mistake with each import rule', () => {
       rules: ['An app never imports a service'],
     },
     {
+      path: 'apps/web/src/planted-app.ts',
+      source: "import '@vers/desktop/start-program';",
+      rules: ['An app never imports another app'],
+    },
+    {
       path: 'apps/web/src/planted-secret.ts',
       source: "import '@vers/worldmap-content';",
       rules: ['Only a server imports the original server-only code'],

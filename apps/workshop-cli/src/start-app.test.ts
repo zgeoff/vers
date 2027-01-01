@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRouterClient } from '@orpc/server';
-import { startWorkshop } from './start-workshop';
+import { startApp } from './start-app';
 
 function setupTest() {
   const folder = mkdtempSync(join(tmpdir(), 'vers-start-workshop-'));
@@ -13,7 +13,7 @@ function setupTest() {
   });
 
   const start = async () => {
-    const workshop = await startWorkshop({ folder });
+    const workshop = await startApp({ folder });
 
     return createRouterClient(workshop.router);
   };

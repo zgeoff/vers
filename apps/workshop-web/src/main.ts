@@ -1,10 +1,10 @@
-import { startWorkshop } from '@vers/workshop-cli';
-import { readLiveGame } from '@vers/workshop-cli/read-live-game';
+import { readLiveGame } from '@vers/workshop/start';
+import { startApp } from './start-app';
 import { startPage } from './start-page';
 
 const DEFAULT_PORT = 43_170;
 
-const workshop = await startWorkshop({
+const workshop = await startApp({
   folder: process.env['WORKSHOP_FOLDER'],
   liveGame: readLiveGame(process.env),
 });

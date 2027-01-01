@@ -231,7 +231,7 @@
                     "type": "object",
                     "properties": {},
                     "additionalProperties": {},
-                    "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods."
+                    "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods."
                   },
                   "build": {
                     "type": "object",
@@ -577,7 +577,7 @@
                     "type": "object",
                     "properties": {},
                     "additionalProperties": {},
-                    "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods."
+                    "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods."
                   },
                   "build": {
                     "type": "object",
@@ -663,7 +663,7 @@
                     "type": "object",
                     "properties": {},
                     "additionalProperties": {},
-                    "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods."
+                    "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods."
                   },
                   "secondBuild": {
                     "type": "object",
@@ -1199,7 +1199,7 @@
                     "type": "object",
                     "properties": {},
                     "additionalProperties": {},
-                    "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods."
+                    "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods."
                   },
                   "build": {
                     "type": "object",
@@ -1499,7 +1499,7 @@
                     "type": "object",
                     "properties": {},
                     "additionalProperties": {},
-                    "description": "Full content JSON. Start with modules/workshop/woods.json and pool woods."
+                    "description": "Full content JSON. Start with modules/play/starting-content.json and pool woods."
                   },
                   "build": {
                     "type": "object",

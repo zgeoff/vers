@@ -34,19 +34,19 @@ rules in your checkout's `modules/rules`. Run `bun install` first. You don't nee
 one fight against the woods pool, hit by hit:
 
 ```sh
-bun workshop fight explain --content-file modules/workshop/woods.json --pool woods \
+bun workshop fight explain --content-file modules/play/starting-content.json --pool woods \
   --difficulty 1 --build '{"level":1}' --fight 0 --human
 ```
 
 Compare level 1 with level 2 against the same pool, over 1,000 fights each:
 
 ```sh
-bun workshop fight compare --content-file modules/workshop/woods.json --pool woods \
+bun workshop fight compare --content-file modules/play/starting-content.json --pool woods \
   --difficulty 1 --build '{"level":1}' --second-build '{"level":2}' --human
 ```
 
-To compare the pool with your own version of it, edit a copy of `woods.json` and keep its IDs. Then
-run `compare` with `--second-content-file <copy>` in place of `--second-build`. Run
+To compare the pool with your own version of it, edit a copy of `starting-content.json` and keep its
+IDs. Then run `compare` with `--second-content-file <copy>` in place of `--second-build`. Run
 `bun workshop fight --help` for the other commands.
 
 ## Features

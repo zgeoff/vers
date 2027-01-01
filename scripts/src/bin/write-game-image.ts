@@ -14,7 +14,9 @@ const chains = z.array(z.json()).min(1);
 const recording = z.object({ results: z.looseObject({ chains }) });
 const results = recording.parse(rawRecording).results;
 
-const rawContent: unknown = await Bun.file(resolve(root, 'modules/workshop/woods.json')).json();
+const rawContent: unknown = await Bun.file(
+  resolve(root, 'modules/play/starting-content.json'),
+).json();
 
 const content = z.record(z.string(), z.json()).parse(rawContent);
 

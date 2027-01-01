@@ -2,18 +2,12 @@
   "name": "@vers/workshop-cli",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/start-workshop.ts",
-    "./read-live-game": "./src/read-live-game.ts"
-  },
   "scripts": {
     "snapshot": "bun src/write-snapshot.ts && oxfmt cli.json",
     "test": "bun test --randomize"
   },
   "dependencies": {
-    "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
-    "@vers/caller": "workspace:*",
     "@vers/drafts-disk": "workspace:*",
     "@vers/game-contract": "workspace:*",
     "@vers/game-http": "workspace:*",
@@ -27,7 +21,6 @@
     "@zgeoff/orpc-cli": "catalog:",
     "@zgeoff/std": "catalog:",
     "gunshi": "catalog:",
-    "tiny-invariant": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

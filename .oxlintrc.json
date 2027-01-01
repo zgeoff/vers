@@ -209,6 +209,13 @@
             "reason": "call the service through its contract"
           },
           {
+            "name": "An app never imports another app",
+            "from": ["app"],
+            "to": ["app"],
+            "allowWithin": "apps/*",
+            "reason": "move the code that both need into a module, and give each app its own start file"
+          },
+          {
             "name": "An original lib or a script never imports a service or an app",
             "from": ["old-lib", "tooling"],
             "to": ["service", "old-service", "app"],

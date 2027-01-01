@@ -42,7 +42,6 @@
     "@vers/stats": "workspace:*",
     "@vers/test-signer": "workspace:*",
     "@vers/test-utils": "workspace:*",
-    "@vers/workshop": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/std": "catalog:",
     "@zgeoff/testing": "catalog:",

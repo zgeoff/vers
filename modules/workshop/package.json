@@ -5,18 +5,22 @@
   "exports": {
     ".": "./src/index.ts",
     "./numbers": "./src/numbers/index.ts",
-    "./woods.json": "./woods.json"
+    "./start": "./src/start/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
   },
   "dependencies": {
     "@noble/hashes": "catalog:",
+    "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
+    "@vers/caller": "workspace:*",
     "@vers/canonical-json": "workspace:*",
     "@vers/chain": "workspace:*",
     "@vers/fight": "workspace:*",
+    "@vers/play": "workspace:*",
     "@vers/rules": "workspace:*",
+    "@vers/sqlite": "workspace:*",
     "@vers/stats": "workspace:*",
     "@vers/workshop-contract": "workspace:*",
     "@vers/worldmap": "workspace:*",
@@ -27,6 +31,7 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@vers/sqlite-bun": "workspace:*",
     "@zgeoff/bun-test-extended": "catalog:",
     "@zgeoff/testing": "catalog:",
     "typescript": "catalog:"

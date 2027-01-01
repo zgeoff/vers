@@ -3,7 +3,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { readdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import woods from '@vers/workshop/woods.json';
 import { createDiskDrafts } from './create-disk-drafts';
 
 function setupTest() {
@@ -18,11 +17,23 @@ function setupTest() {
   const skill = { id: 'weapon', title: 'Swing', damageMilli: 1, attackMs: 1 };
 
   const content = {
-    ...woods,
+    contentVersion: '1',
     gear: { slots: [], startingWeapon: [], skills: [skill] as const },
     activities: [],
-    encounter: { ...woods.encounter, archetypes: [], pools: [pool] as const },
+    encounter: {
+      contentVersion: '1',
+      archetypes: [],
+      pools: [pool] as const,
+      tuning: {
+        waveCountMin: 1,
+        waveCountMax: 5,
+        waveSizeMin: 1,
+        waveSizeMax: 4,
+        difficultyScalingFactor: 1,
+      },
+    },
     items: { rarities: [], bases: [], affixes: [], crafts: [] },
+    counted: [],
     drops: [],
   };
 

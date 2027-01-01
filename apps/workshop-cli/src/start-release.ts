@@ -7,13 +7,13 @@ import { createToolsClient } from '@vers/game-http';
 import { isContentDocument } from '@vers/rules/contract';
 import { readCommitRelation } from '@vers/scripts/read-commit-relation';
 import { runRulesBuild } from '@vers/scripts/run-rules-build';
+import { createLiveContent } from '@vers/workshop/start';
 import { systemClock } from '@zgeoff/std';
 import { z } from 'zod';
-import { createLiveContent } from './create-live-content';
 import { checkRelease, releaseRules } from './release/release-rules';
 import type { ReleaseParts } from './release/release-rules';
+import { startApp } from './start-app';
 import { startGameProxy } from './start-game-proxy';
-import { startWorkshop } from './start-workshop';
 
 // the game tries again within 10 seconds, and then plays every recorded chain
 const RETRY_WAIT_MS = 15_000;
@@ -98,7 +98,7 @@ async function startRelease(game: ReleaseGame): Promise<ReleaseParts> {
 
   const drafts = join(tmpdir(), 'vers-release-');
 
-  const workshop = await startWorkshop({
+  const workshop = await startApp({
     folder: await mkdtemp(drafts),
     game: createLiveContent(tools),
   });

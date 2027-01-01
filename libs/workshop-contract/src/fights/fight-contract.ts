@@ -6,7 +6,7 @@ import { buildSchema } from './build-schema';
 import { estimateSchema, figuresSchema } from './figures-schema';
 
 const content = contentSchema.describe(
-  'Full content JSON. Start with modules/workshop/woods.json and pool woods.',
+  'Full content JSON. Start with modules/play/starting-content.json and pool woods.',
 );
 
 const fields = {
@@ -113,7 +113,7 @@ export const fightContract = {
     .meta(
       mcp.tool({
         description:
-          'Try --content-file modules/workshop/woods.json --pool woods --difficulty 1 --build \'{"level":1}\' over 100–10,000 fights. Get averages with 95% margins, end counts and fight numbers. Use compare for changes and explain for individual hits.',
+          'Try --content-file modules/play/starting-content.json --pool woods --difficulty 1 --build \'{"level":1}\' over 100–10,000 fights. Get averages with 95% margins, end counts and fight numbers. Use compare for changes and explain for individual hits.',
       }),
     )
     .input(z.strictObject({ ...fields, fights }))

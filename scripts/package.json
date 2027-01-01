@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./bind-to-parent": "./src/utils/bind-to-parent.ts",
+    "./import-rules": "./src/rules/import-rules.ts",
     "./read-changes-since": "./src/deploy/read-changes-since.ts",
     "./read-commit-relation": "./src/deploy/read-commit-relation.ts",
     "./read-working-copy": "./src/rules/read-working-copy.ts",
