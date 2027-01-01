@@ -104,7 +104,7 @@ export function AvatarRoster(props: AvatarRosterProps) {
           {props.message}
         </Text>
       )}
-      {props.message === null && props.news && <output>{props.news}</output>}
+      {props.message === null && typeof props.news === 'string' && <output>{props.news}</output>}
       <div className={grid}>
         {props.avatars.map((avatar) => {
           const isActive = avatar.id === props.activeAvatarID;
