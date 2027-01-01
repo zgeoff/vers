@@ -2,11 +2,14 @@ import { openLink, unbuilt } from '@vers/caller';
 import { createFeatureRouter } from './create-feature-router';
 import { createReportReader } from './create-report-reader';
 import { reportSubscriptions } from './list-feature';
-import { retired } from './registration/retired.generated';
+import { clearRemovedFeatures } from './registration/clear-removed-features';
+import { removals } from './registration/removals.generated';
 import { startLoop } from './reports/start-loop';
 import type { FeatureCalls, FeaturesParts } from './types';
 
 export async function startFeatures(parts: FeaturesParts) {
+  clearRemovedFeatures(parts.file, removals);
+
   if (parts.game.readReports === unbuilt) {
     let router: FeatureCalls | undefined;
 
@@ -23,12 +26,7 @@ export async function startFeatures(parts: FeaturesParts) {
     return openLink(parts.link, calls, parts.file);
   }
 
-  const reader = createReportReader(
-    parts.file,
-    retired,
-    parts.features.map((feature) => feature.id),
-  );
-
+  const reader = createReportReader(parts.file);
   const consumers: Array<{ readonly name: string; readonly next: () => number }> = [];
 
   const calls = createFeatureRouter(parts, (instance, id) => {

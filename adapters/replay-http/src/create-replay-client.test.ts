@@ -38,7 +38,7 @@ async function setupTest() {
       },
       readTrace: () => ({ traceID: 'ab'.repeat(16), spanID: 'cd'.repeat(8) }),
     },
-    ['fight/life', 'bleeding/chance'],
+    ['fight/life', 'fight/damage'],
   );
 
   const hash = '0'.repeat(64);
@@ -134,7 +134,7 @@ test('it returns a proof whose item has a stat of the game', async () => {
   const item = {
     id: 'item',
     base: 'blade',
-    baseLines: [{ stat: 'bleeding/chance' as const, amount: 200 }],
+    baseLines: [{ stat: 'fight/damage' as const, amount: 200 }],
     class: 'weapon',
     rarity: 'common',
     slots: 2,

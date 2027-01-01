@@ -4,11 +4,8 @@ export function checkWalls(data: Inventory): Array<Fault> {
   const faults: Array<Fault> = [];
 
   for (const feature of data.features) {
-    if (feature.exports !== 1 || data.retired.includes(feature.name)) {
-      faults.push({
-        check: 1,
-        message: `${feature.name} needs one export and a name that was never retired.`,
-      });
+    if (feature.exports !== 1) {
+      faults.push({ check: 1, message: `${feature.name} needs one export.` });
     }
 
     for (const name of [...feature.figures, ...feature.stats]) {

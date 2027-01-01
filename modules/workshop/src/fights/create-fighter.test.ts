@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
+import { createStage, defineEffect } from '@vers/fight';
 import type { StageInput } from '@vers/fight';
 import starting from '@vers/play/starting-content.json';
 import * as rules from '@vers/rules';
 import type { ContentDocument, RulesFile } from '@vers/rules';
 import { buildContentSchema } from '@vers/rules/content';
 import { buildContent } from '@vers/rules/fixtures';
+import { statNames } from '@vers/stats/names';
 import invariant from 'tiny-invariant';
 import { buildFightSeed } from './build-fight-seed';
 import { createFighter } from './create-fighter';
@@ -24,10 +26,6 @@ function setupTest() {
       id,
       skills: [{ id: skill, damageMilli: 10_000, attackMs: 1000 }],
       baseLife: 30,
-      lines: [
-        { stat: 'bleeding/chance', amount: 1_000_000 },
-        { stat: 'bleeding/damage', amount: 1400 },
-      ],
     };
 
     const den = { id: 'den', entries: [{ archetypeID: id, weight: 1 }] };
@@ -42,7 +40,23 @@ function setupTest() {
     });
   };
 
-  return { content, setup, buildDen, seed: '000102030405060708090a0b0c0d0e0f' };
+  // takes one point of life after each hit, in the name of whoever hit
+  const sting = defineEffect({
+    id: 'fight',
+    stats: ['fight/life'],
+    start: 0,
+    react: (state, event, view) =>
+      event.kind === 'hit-finished' && event.hit.to === view.self && view.self === 'avatar-0'
+        ? { state, moves: [{ kind: 'hurt', by: event.hit.by, to: view.self, amountMilli: 1000 }] }
+        : null,
+  });
+
+  const stinging: RulesFile = {
+    ...rules,
+    createStage: (input, options) => createStage([sting], input, options),
+  };
+
+  return { content, setup, buildDen, stinging, seed: '000102030405060708090a0b0c0d0e0f' };
 }
 
 test('it gives the XP, the time and the drop chances that a map fight gives', () => {
@@ -130,19 +144,19 @@ test('it plays a build that no avatar could have, alike with and without a liste
 test.each([
   ['bear', 'weapon', 'bear', 'weapon'],
   ['avatar', 'weapon', 'enemy/avatar', 'weapon'],
-  ['bear', 'bleeding', 'bear', 'skill/bleeding'],
 ])(
   'it splits the damage of an enemy %s with the skill %s by who did it',
   (enemy, skill, by, from) => {
     const ctx = setupTest();
     const content = ctx.buildDen(enemy, skill);
+    const playFight = createFighter(ctx.stinging, { ...ctx.setup, content, pool: 'den' });
 
-    expect(createFighter(rules, { ...ctx.setup, content, pool: 'den' })(ctx.seed)).toMatchObject({
+    expect(playFight(ctx.seed)).toMatchObject({
       kind: 'played',
       damage: [
         { by, from, lostMilli: 40_000 },
+        { by, from: 'fight', lostMilli: 4000 },
         { by: 'avatar', from: 'weapon', lostMilli: 60_000 },
-        { by, from: 'bleeding', lostMilli: 11_200 },
       ],
       drops: [],
     });
@@ -151,13 +165,13 @@ test.each([
 
 test('it plays content that names a registered craft', () => {
   const ctx = setupTest();
-  const schema = buildContentSchema(['bleeding/chance', 'bleeding/damage'], ['crafting']);
+  const schema = buildContentSchema(statNames, ['crafting']);
 
   const sharpen = {
     name: 'crafting/sharpen',
     title: 'Sharpen',
     fits: ['sword'],
-    change: { kind: 'add', affixes: ['jagged'] },
+    change: { kind: 'add', affixes: ['keen'] },
   };
 
   const content = schema.parse(

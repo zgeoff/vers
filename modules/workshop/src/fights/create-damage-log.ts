@@ -1,13 +1,14 @@
 import type { FightMoment, FighterSnapshot } from '@vers/fight';
-import { resolveEffectStats } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import type { PlayedFight } from '../types';
 
-// an effect's ID is the first part of each of its stats
-const effectIDs = new Set(resolveEffectStats().map((stat) => stat.split('/', 1)[0]));
-
 // Adds up the life that each kind of fighter took, by the skill or the effect that took it.
-export function createDamageLog(readFighters: () => ReadonlyArray<FighterSnapshot>) {
+export function createDamageLog(
+  effectStats: ReadonlyArray<string>,
+  readFighters: () => ReadonlyArray<FighterSnapshot>,
+) {
+  // an effect's ID is the first part of each of its stats
+  const effectIDs = new Set(effectStats.map((stat) => stat.split('/', 1)[0]));
   const actors = new Map<string, string>();
   const damage = new Map<string, PlayedFight['damage'][number]>();
 

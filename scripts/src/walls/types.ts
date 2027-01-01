@@ -18,7 +18,6 @@ export interface FeatureFolder {
 
 export interface Inventory {
   features: Array<FeatureFolder>;
-  retired: Array<string>;
   listedNames: PublicNames;
   names: PublicNames;
   inputs: Array<string>;
@@ -36,7 +35,5 @@ export interface EffectExamples {
   readonly examples: ReadonlyArray<ExampleFight>;
 }
 
-export interface EffectRegistration {
-  readonly names: ReadonlyArray<string>;
-  readonly manifest: string;
-}
+// how many times each name has lost its feature
+export type Removals = Readonly<Record<string, number>>;

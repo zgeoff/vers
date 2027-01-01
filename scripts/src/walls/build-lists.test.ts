@@ -6,7 +6,7 @@ test('it reserves settled XP alongside fight and feature figures', () => {
     features: [{ kind: 'solo', name: 'quest', exports: 1, figures: ['quest/finished'], stats: [] }],
     screens: [],
     faucets: {},
-    retired: [],
+    removals: {},
   });
 
   expect(lists['libs/report/src/names.generated.ts']).toBe(
@@ -14,22 +14,34 @@ test('it reserves settled XP alongside fight and feature figures', () => {
   );
 });
 
-test('it keeps reader retirement independent of new registrations and in sync with faucets', () => {
-  const retired = ['former'];
-  const empty = buildLists({ features: [], screens: [], faucets: {}, retired });
-
-  const registered = buildLists({
+test('it lists how often each name lost its feature, one that is registered again too', () => {
+  const lists = buildLists({
     features: [{ kind: 'solo', name: 'shop', exports: 1, figures: [], stats: [] }],
     screens: ['shop'],
     faucets: { shop: {} },
-    retired,
+    removals: { former: 1, shop: 2 },
   });
 
-  const path = 'modules/feature/src/registration/retired.generated.ts';
+  expect(lists['modules/feature/src/registration/removals.generated.ts']).toBe(
+    'export const removals = {"former":1,"shop":2} as const\n',
+  );
+});
 
-  expect(registered[path]).toBe(empty[path]);
-  expect(registered[path]).toBe('export const retired = ["former"] as const\n');
-  expect(registered['services/game/src/faucets.generated.ts']).toContain(registered[path]);
+test('it generates the same stat names for item readers and StatName', () => {
+  const lists = buildLists({
+    features: [{ kind: 'effect', name: 'flame', exports: 1, figures: [], stats: ['flame/power'] }],
+    screens: [],
+    faucets: {},
+    removals: {},
+  });
+
+  expect(lists['modules/stats/src/stat-names.generated.ts']).toBe(
+    'export const statNames = ["fight/damage","fight/life","flame/power"] as const\n',
+  );
+
+  expect(lists['modules/stats/src/names.generated.ts']).toBe(
+    'export type StatName = "fight/damage" | "fight/life" | "flame/power"\n',
+  );
 });
 
 test('it separates imports and groups faucet amounts without changing names', async () => {
@@ -37,7 +49,7 @@ test('it separates imports and groups faucet amounts without changing names', as
     features: [{ kind: 'solo', name: 'stall', exports: 1, figures: [], stats: [] }],
     screens: ['stall', 'rare-stall'],
     faucets: { stall: [{ name: 'coin123456', amount: 1_000_000_000_000 }] },
-    retired: [],
+    removals: {},
   });
 
   const solo = `import { listFeature } from '@vers/feature';
@@ -47,7 +59,6 @@ export const soloFeatures = [listFeature('stall', createStall)] as const;
 `;
 
   const faucets = `export const faucets = { stall: [{ name: 'coin123456', amount: 1_000_000_000_000 }] } as const;
-export const retired = [] as const;
 `;
 
   const readList = (path: keyof typeof lists) => readFormattedList(path, lists[path]);

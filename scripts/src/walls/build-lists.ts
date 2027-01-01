@@ -1,15 +1,16 @@
 import { format } from 'oxfmt';
 import { getEffectPackage } from './get-effect-package';
-import type { FeatureFolder } from './types';
+import type { FeatureFolder, Removals } from './types';
 
 interface Lists {
   features: Array<FeatureFolder>;
   screens: Array<string>;
-  retired: Array<string>;
+  removals: Removals;
   faucets: Record<string, unknown>;
 }
 
 export const statListPath = 'modules/stats/src/names.generated.ts';
+export const removalsPath = 'modules/feature/src/registration/removals.generated.ts';
 export const effectListPath = 'modules/rules/src/effects.generated.ts';
 
 export function buildLists(data: Lists) {
@@ -33,7 +34,7 @@ export function buildLists(data: Lists) {
     (digits) => digits.replaceAll(/\B(?=(?:\d{3})+$)/gu, '_'),
   );
 
-  const limits = `export const faucets = ${faucets} as const\nexport const retired = ${JSON.stringify(data.retired)} as const\n`;
+  const limits = `export const faucets = ${faucets} as const\n`;
   const stats = effects.flatMap((folder) => folder.stats);
   const figures = ['fight/kills', 'play/xp', ...data.features.flatMap((folder) => folder.figures)];
 
@@ -43,7 +44,7 @@ export function buildLists(data: Lists) {
       '...soloFeatures',
       ...calls(online),
     ].join(', ')}] as const\n`,
-    'modules/feature/src/registration/retired.generated.ts': `export const retired = ${JSON.stringify(data.retired)} as const\n`,
+    [removalsPath]: `export const removals = ${JSON.stringify(data.removals)} as const\n`,
     'apps/offline/src/features.generated.ts': `${features(solo)}\n`,
     'apps/offline/src/faucets.generated.ts': limits,
     'services/game/src/faucets.generated.ts': limits,

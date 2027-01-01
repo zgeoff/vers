@@ -37,7 +37,7 @@ async function setupTest() {
       },
       readTrace: () => ({ traceID: 'ab'.repeat(16), spanID: 'cd'.repeat(8) }),
     },
-    ['bleeding/chance'],
+    ['fight/damage'],
   );
 
   return { client, replies, requests, server };
@@ -144,7 +144,7 @@ test('it returns an item whose stats it knows', async () => {
   const item = {
     id: 'drop',
     base: 'axe',
-    baseLines: [{ stat: 'bleeding/chance', amount: 10 }],
+    baseLines: [{ stat: 'fight/damage', amount: 10 }],
     class: 'weapon',
     rarity: 'common',
     slots: 2,

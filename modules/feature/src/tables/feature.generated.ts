@@ -14,6 +14,10 @@ export interface FeatureTables {
     avatar_id: string;
     number: number;
   };
+  feature_removals: {
+    feature: string;
+    removals: number;
+  };
   feature_reports: {
     position: Generated<number>;
     stream: string;

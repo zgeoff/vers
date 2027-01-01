@@ -11,6 +11,7 @@ import {
   playChains,
   runReplay,
 } from '@vers/rules/fixtures';
+import { statNames } from '@vers/stats/names';
 
 export function runFixtures(rules: RulesFile) {
   const fixture = buildChain();
@@ -106,19 +107,19 @@ export function runFixtures(rules: RulesFile) {
     throw new Error('Missing weighted content');
   }
 
-  const bleeding = [
-    { stat: 'bleeding/chance', amount: 1_000_000 },
-    { stat: 'bleeding/damage', amount: 1400 },
-  ] as const;
+  // every stat that an effect adds, so the recording holds a fight with each effect in it
+  const effectLines = statNames
+    .filter((stat) => !stat.startsWith('fight/'))
+    .map((stat) => ({ stat, amount: stat.endsWith('/chance') ? 1_000_000 : 1400 }));
 
   const encounter = varied.input.content.encounter;
   const archetypes: Array<(typeof encounter.archetypes)[number]> = [];
 
   for (const enemy of encounter.archetypes) {
-    archetypes.push({ ...enemy, lines: [...enemy.lines, ...bleeding] });
+    archetypes.push({ ...enemy, lines: [...enemy.lines, ...effectLines] });
   }
 
-  const bleedingContent = {
+  const effectContent = {
     ...varied.input.content,
     encounter: { ...encounter, archetypes },
   };
@@ -144,7 +145,7 @@ export function runFixtures(rules: RulesFile) {
     playEncounter(content, 1),
     playEncounter(content, 100),
     playEncounter(varied.input.content, 1),
-    playEncounter(bleedingContent, 1),
+    playEncounter(effectContent, 1),
   ];
 
   if (stage.input.encounter.kind !== 'waves') {
@@ -154,7 +155,7 @@ export function runFixtures(rules: RulesFile) {
   const waves = stage.input.encounter.waves.map((wave) =>
     wave.map((enemy) => ({
       ...enemy,
-      lines: [...enemy.lines, ...bleeding],
+      lines: [...enemy.lines, ...effectLines],
     })),
   );
 

@@ -7,7 +7,12 @@ function setupTest() {
   const engine = openBunEngine(':memory:');
 
   onTestFinished(engine.close);
-  openFile(engine, { ...featuresShape, migrations: featuresShape.migrations.slice(0, -1) });
+
+  const lastWipe = featuresShape.migrations.findLastIndex((migration) =>
+    migration.name.startsWith('wipe-'),
+  );
+
+  openFile(engine, { ...featuresShape, migrations: featuresShape.migrations.slice(0, lastWipe) });
 
   return { all: engine.all, wipe: () => openFile(engine, featuresShape) };
 }

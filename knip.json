@@ -47,7 +47,11 @@
       ]
     },
     "testing/foundation": {
-      "entry": ["src/check-replay.ts", "src/run-service-child.ts", "src/bin/activity-entry.ts"]
+      "entry": [
+        "src/check-replay.ts",
+        "src/run-service-child.ts",
+        "src/bin/{activity-entry,pay-fight}.ts"
+      ]
     },
     "testing/rules-file": {
       "entry": ["src/runtime/replay.ts", "src/runtime/bare.ts", "src/bin/*.ts"]

@@ -110,6 +110,47 @@ test('it refuses a screen whose feature is gone, and leaves other screen folders
   });
 });
 
+test('it lets a new feature take the name of a removed one, and counts the removal once', async () => {
+  const ctx = setupTest();
+  const removals = 'modules/feature/src/registration/removals.generated.ts';
+  const read = () => readFileSync(join(ctx.root, removals), 'utf8');
+
+  ctx.write(
+    'services/game/src/faucets.generated.ts',
+    'export const faucets = { stall: [] } as const;\n',
+  );
+
+  await ctx.run();
+  await ctx.run();
+
+  const removed = read();
+
+  ctx.write('services/features/package.json', '{"name":"@vers/features"}');
+  ctx.write('apps/offline/package.json', '{"name":"@vers/offline"}');
+  ctx.write('modules/stall/package.json', '{"name":"@vers/stall"}');
+
+  ctx.write(
+    'modules/stall/src/index.ts',
+    "export function createStall() { return { id: 'stall' }; }",
+  );
+
+  ctx.write('modules/stall/src/examples.ts', 'export const examples = [];');
+  ctx.write('libs/stall-contract/src/contract.ts', 'export const contract = {};');
+
+  const result = await ctx.run();
+
+  const manifest = readFileSync(join(ctx.root, 'services/features/package.json'), 'utf8');
+
+  expect(removed).toBe('export const removals = { stall: 1 } as const;\n');
+  expect(read()).toBe(removed);
+  expect(manifest).toBe('{"name":"@vers/features","dependencies":{"@vers/stall":"workspace:*"}}');
+
+  expect(result).toStrictEqual({
+    code: 1,
+    errors: 'check 5 — stall needs an example that writes its own row.\n',
+  });
+});
+
 test('it refuses a core name that walls.json does not list, and a call that takes anything', async () => {
   const ctx = setupTest();
 
@@ -206,7 +247,7 @@ test('it plays a planted effect example and refuses an effect and stat that chan
   const wrong = await ctx.run([]);
 
   const refused =
-    'check 1 — Expected workspace:* effect dependencies in modules/rules/package.json';
+    'check 1 — Sort the dependencies of modules/rules/package.json, and give each feature and effect workspace:*.';
 
   expect(wrong).toStrictEqual({ code: 1, errors: `${[refused, ...unused].join('\n')}\n` });
 });
