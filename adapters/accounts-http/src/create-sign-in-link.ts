@@ -38,7 +38,7 @@ export function createSignInLink<Context extends ClientContext>(
         const reply = await options.send(new Request(url, init), TIMEOUT_MS);
         const body = await reply.arrayBuffer();
 
-        return new Response(body, { status: reply.status, headers: reply.headers });
+        return new Response(body, { status: reply.status, headers: [...reply.headers] });
       } catch (error) {
         throw new ORPCError('SERVICE_UNAVAILABLE', { cause: error });
       }
