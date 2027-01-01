@@ -472,7 +472,7 @@ test('it starts while the game is away, and answers a call as unknown', async ()
     },
   });
 
-  cleanup = service.stop;
+  cleanup = () => service.stop();
 
   const calls = await linked.promise;
 
