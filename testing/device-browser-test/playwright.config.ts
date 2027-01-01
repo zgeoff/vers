@@ -25,14 +25,15 @@ export default defineConfig({
     {
       command:
         'bun run build && bun build ../../testing/sqlite-test/src/sqlite-worker.ts --outdir=dist --target=browser && bun src/bin/serve.ts',
+      cwd: '../../apps/offline',
       url: baseURL,
     },
     {
-      command: 'bun run --cwd ../../testing/sqlite-test trial',
+      command: 'bun run --cwd ../sqlite-test trial',
       url: 'http://127.0.0.1:23168/trial.html',
     },
     {
-      command: 'bun run --cwd ../../testing/device-browser-test trial',
+      command: 'bun run trial',
       url: 'http://127.0.0.1:23169/store-trial.html',
     },
   ],

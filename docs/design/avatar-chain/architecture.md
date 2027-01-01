@@ -96,7 +96,7 @@ Here is what the packages with the least obvious names are for.
 | `adapters/link-worker`        | Carries calls to a worker, from the page or from another worker     |
 | `libs/chain-contract`         | The shapes of a chain's entries and steps, with the content as JSON |
 | `testing/foundation`          | Starts keys, replay, game and features together, for tests          |
-| `testing/device-browser-test` | Runs the device's store in real browsers                            |
+| `testing/device-browser-test` | Runs the device's store and SQLite in real browsers                 |
 | `testing/test-accounts`       | Holds the commands that make and reset a test account               |
 | `testing/contract-snapshot`   | Writes the `contract.json` that a lib commits for its oRPC contract |
 | `testing/service-test-utils`  | Gives a service's tests their callers, tokens and test database     |

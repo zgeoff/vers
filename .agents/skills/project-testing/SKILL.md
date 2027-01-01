@@ -152,8 +152,8 @@ calls in one helper. A helper hides the values the test acts on.
   for these suites. Run `bun run e2e` from the repo root for the main config. For each other
   `playwright*.config.ts`, run its `e2e:*` script in
   [`apps/web/package.json`](../../../apps/web/package.json).
-- Run the [offline suite](../../../apps/offline/e2e/) with
-  `bun run --cwd apps/offline test:offline`. It checks Chromium, Firefox and WebKit.
+- Run the [browser storage suite](../../../testing/device-browser-test/e2e/) with
+  `bun run --cwd testing/device-browser-test test:browser`. It checks Chromium, Firefox and WebKit.
 - Expect no lint to check a Playwright timeout. The lint rule `zgeoff/max-test-timeout` checks only
   tests that import from `bun:test`.
 - Set the `timeout` in each `playwright*.config.ts` to twice the slowest test in the last 5 green CI

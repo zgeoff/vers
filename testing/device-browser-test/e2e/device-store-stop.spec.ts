@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import type { Contents, HeldSave } from '@vers/device-browser-test';
+import type { Contents, HeldSave } from '../src/types';
 import { test } from './test';
 
 test.use({ baseURL: 'http://127.0.0.1:23169' });

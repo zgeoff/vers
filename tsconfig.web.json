@@ -18,7 +18,7 @@
     "libs/game/idle-client",
     "modules/game-client",
     "testing/client-test-utils",
-    "testing/device-browser-test/src/browser",
+    "testing/device-browser-test",
     "testing/device-suite",
     "testing/load-harness",
     "testing/mock-services",

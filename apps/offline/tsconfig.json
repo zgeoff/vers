@@ -4,5 +4,5 @@
     "types": ["bun", "node"],
     "lib": ["ESNext", "DOM", "WebWorker"]
   },
-  "include": ["src", "e2e", "playwright.config.ts"]
+  "include": ["src"]
 }

@@ -5,8 +5,7 @@
   "scripts": {
     "prebuild": "test -n \"$TURBO_HASH\" || bun run --cwd ../.. codegen:styles --filter=@vers/design-system",
     "build": "bun src/bin/build.ts",
-    "test": "bun test --randomize src",
-    "test:offline": "playwright test"
+    "test": "bun test --randomize src"
   },
   "dependencies": {
     "@logtape/logtape": "catalog:",
@@ -20,10 +19,8 @@
     "@vers/sqlite-browser": "workspace:*"
   },
   "devDependencies": {
-    "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vers/device-browser-test": "workspace:*",
     "@vers/sqlite-test": "workspace:*",
     "typescript": "catalog:"
   }

@@ -387,10 +387,8 @@
         "@vers/sqlite-browser": "workspace:*",
       },
       "devDependencies": {
-        "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "@vers/device-browser-test": "workspace:*",
         "@vers/sqlite-test": "workspace:*",
         "typescript": "catalog:",
       },
@@ -2131,6 +2129,7 @@
         "@vers/device-browser": "workspace:*",
       },
       "devDependencies": {
+        "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
         "typescript": "catalog:",

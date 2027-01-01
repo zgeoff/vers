@@ -11,7 +11,7 @@ dependencies installed. Use the Playwright image from the offline job for the br
 
 ```sh
 bun test --randomize testing/sqlite-test/src/run-sqlite-suite.test.ts testing/sqlite-test/src/open-trial.test.ts
-bun run --cwd apps/offline test:offline
+bun run --cwd testing/device-browser-test test:browser
 mkdir -p tmp/volume
 bun build testing/sqlite-test/src/measure-volume.ts --target=bun --outfile=tmp/measure-volume.js
 bun tmp/measure-volume.js --mode processes --directory tmp/volume > tmp/processes.jsonl

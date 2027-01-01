@@ -2,12 +2,10 @@
   "name": "@vers/device-browser-test",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/types.ts"
-  },
   "scripts": {
     "build": "bun src/build.ts",
     "case-names": "bun src/write-case-names.ts",
+    "test:browser": "playwright test",
     "trial": "bun run build && bun src/serve.ts"
   },
   "dependencies": {
@@ -15,6 +13,7 @@
     "@vers/device-browser": "workspace:*"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
