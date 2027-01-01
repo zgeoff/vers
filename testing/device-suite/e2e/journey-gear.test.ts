@@ -18,7 +18,18 @@ async function setupTest() {
     ),
   }));
 
-  await ctx.world.services.releaseContent({ ...content, drops });
+  // four hits each, so a choice lands while the fight still runs, and too weak to win
+  const archetypes = content.encounter.archetypes.map((enemy) => ({
+    ...enemy,
+    baseLife: 60,
+    skills: enemy.skills.map((skill) => ({ ...skill, damageMilli: 1000 })),
+  }));
+
+  await ctx.world.services.releaseContent({
+    ...content,
+    drops,
+    encounter: { ...content.encounter, archetypes },
+  });
 
   const page = await ctx.openDevice();
 
