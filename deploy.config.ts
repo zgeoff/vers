@@ -86,7 +86,7 @@ export default defineDeployManifest({
       configDir: 'services/features',
 
       // the game refuses a feature that its own list lacks, so its list ships before the feature
-      deployAfter: 'vers-service-game',
+      deployAfter: ['vers-service-game'],
       dockerfile: 'services/Dockerfile',
       exposure: 'flycast',
       trigger: { kind: 'turbo-affected', pkg: '@vers/features' },
@@ -112,6 +112,10 @@ export default defineDeployManifest({
       app: 'vers-app-web',
       buildArgsFromEnv: ['VITE_SENTRY_DSN', 'VITE_SIM_ENGINE_HASH', 'VITE_UMAMI_WEBSITE_ID'],
       configDir: 'apps/web',
+
+      // the probes below call both services, and a service with a file is down while Fly replaces its
+      // one machine
+      deployAfter: ['vers-service-game', 'vers-service-features'],
       dockerfile: 'apps/web/Dockerfile',
       exposure: 'public',
 
@@ -125,6 +129,21 @@ export default defineDeployManifest({
           expect: (body) => rpcUnauthorizedReply.safeParse(body).success,
           kind: 'json-post',
           url: 'https://vers-app-web.fly.dev/api/rpc/avatar/getAvatars',
+        },
+
+        // the service itself refuses a call with no token, and the web server answers 404 for a
+        // service that it has no address for
+        {
+          expectStatus: 401,
+          kind: 'http',
+          method: 'POST',
+          url: 'https://vers-app-web.fly.dev/api/game/listAvatars',
+        },
+        {
+          expectStatus: 401,
+          kind: 'http',
+          method: 'POST',
+          url: 'https://vers-app-web.fly.dev/api/features/callFeature',
         },
 
         // the landing page measured 0.83; 0.6 leaves room for run-to-run variance while still

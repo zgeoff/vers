@@ -31,7 +31,7 @@ export async function runProbes(probes: ReadonlyArray<Probe>): Promise<ReadonlyA
 
 async function runProbe(probe: Probe): Promise<void> {
   if (probe.kind === 'http') {
-    const response = await fetch(probe.url);
+    const response = await fetch(probe.url, { method: probe.method ?? 'GET' });
 
     if (response.status !== probe.expectStatus) {
       throw new Error(`expected status ${probe.expectStatus}, got ${response.status}`);
