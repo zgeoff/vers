@@ -11,7 +11,7 @@ const envSchema = z.object({
     .min(1)
     .optional()
     .describe(
-      "Ed25519 PKCS8 private key for the new game's calls to the accounts service; unset switches its routes off",
+      "Ed25519 PKCS8 private key for the web app's calls to the accounts service and the game; unset switches its routes off",
     ),
   LOGGING: LoggingSchema.describe('Minimum log level the web server emits'),
   NODE_ENV: NodeEnvSchema.describe(

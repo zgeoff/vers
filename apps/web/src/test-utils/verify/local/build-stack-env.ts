@@ -90,6 +90,7 @@ export function buildWebEnv(request: StackEnvRequest): Record<string, string> {
     NODE_ENV: 'production',
     PORT: String(ports.web),
     PUBLIC_URL: buildURL(ports.web),
+    QA_SEED_TOKEN: 'e2e-qa-seed-token-of-32-characters',
     SESSION_SECRET: 'e2e-session-secret-32-characters',
     SIGNING_KEY: request.keys.web.privateKey,
     UMAMI_URL: buildURL(ports.umami),

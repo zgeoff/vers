@@ -9,14 +9,11 @@
     "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@vers/accounts-contract": "workspace:*",
-    "@vers/contract-activity": "workspace:*",
     "@vers/contract-base": "workspace:*",
-    "@vers/db": "workspace:*",
-    "@vers/qa-account": "workspace:*",
+    "@vers/game-contract": "workspace:*",
     "@vers/scripts": "workspace:*",
     "gunshi": "catalog:",
-    "ts-pattern": "catalog:",
-    "zod": "catalog:"
+    "ts-pattern": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

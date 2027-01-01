@@ -31,7 +31,7 @@ const outcomeSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('history-ended'),
     historyID: idSchema,
-    reason: z.enum(['avatar-deleted', 'reset', 'signed-out', 'taken-over']),
+    reason: z.enum(['avatar-deleted', 'signed-out', 'taken-over']),
   }),
 ]);
 

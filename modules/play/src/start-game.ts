@@ -5,7 +5,7 @@ import { createQueries } from '@vers/sqlite';
 import type { NotAPromise, Tx } from '@vers/sqlite';
 import { statNames } from '@vers/stats/names';
 import invariant from 'tiny-invariant';
-import { createAvatar, listAvatars, readDeliveryAvatar } from './create-avatar';
+import { createAvatar, createID, listAvatars, readDeliveryAvatar } from './create-avatar';
 import { createOwners } from './create-owners';
 import { deleteAvatar } from './delete-avatar';
 import { deliver } from './deliver';
@@ -30,6 +30,7 @@ import { leaveDevice } from './sign-in/leave-device';
 import { requireRecentCheck } from './sign-in/require-recent-check';
 import { takeDevice } from './sign-in/take-device';
 import type { PlayTables } from './tables/play.generated';
+import { resetAccount } from './test-accounts/reset-account';
 import type {
   AddVersion,
   GameParts,
@@ -443,6 +444,24 @@ export async function startGame(parts: GameParts): Promise<RunningGame> {
             : Promise.resolve({ kind: 'not-found' });
         },
         addVersion,
+        testAccounts: {
+          createAvatar: (input) =>
+            players.createAvatar(
+              { accountID: input.accountID, sessionID: null },
+              { requestID: createID(parts.random), name: input.name, way: input.way },
+            ),
+          reset: (input) =>
+            runAccount({ accountID: input.accountID, sessionID: null }, (tx) => {
+              const owned = ledger.transaction(tx);
+
+              return resetAccount(tx, input, {
+                now: parts.clock.now,
+                random: parts.random,
+                addAvatar: owned.addAvatar,
+                endAvatar: owned.endAvatar,
+              });
+            }),
+        },
       },
     },
     parts.file,

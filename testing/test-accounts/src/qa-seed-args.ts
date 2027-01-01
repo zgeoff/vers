@@ -1,4 +1,3 @@
-import { parseIntegerOption } from '@vers/scripts';
 import type { Args } from 'gunshi';
 
 export const QA_SEED_ARGS = {
@@ -7,20 +6,6 @@ export const QA_SEED_ARGS = {
     metavar: 'name',
     required: true,
     type: 'string',
-  },
-  level: {
-    description: 'avatar level, from 1 to 1000; a level above 1 needs --runs',
-    metavar: 'n',
-    parse: (value: string) => parseIntegerOption(value, 1),
-    required: true,
-    type: 'custom',
-  },
-  runs: {
-    default: 0,
-    description: 'completed, verified runs to seed on the origin node, at most 20',
-    metavar: 'n',
-    parse: (value: string) => parseIntegerOption(value, 0),
-    type: 'custom',
   },
   'two-factor': {
     default: false,

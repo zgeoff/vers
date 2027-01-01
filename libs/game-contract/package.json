@@ -7,7 +7,8 @@
     "./constants": "./src/constants.ts",
     "./operator": "./src/operator-contract.ts",
     "./players": "./src/players/players-contract.ts",
-    "./screen-calls": "./src/players/screen-calls.ts"
+    "./screen-calls": "./src/players/screen-calls.ts",
+    "./test-account-calls": "./src/services/test-account-calls.ts"
   },
   "scripts": {
     "snapshot": "bun ../../testing/contract-snapshot/src/bin/write-snapshot.ts && oxfmt contract.json",

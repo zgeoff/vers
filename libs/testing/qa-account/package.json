@@ -5,8 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./apply-qa-reset": "./src/apply-qa-reset.ts",
-    "./parse-qa-user": "./src/parse-qa-user.ts"
+    "./apply-qa-reset": "./src/apply-qa-reset.ts"
   },
   "scripts": {
     "test": "bun test --randomize"

@@ -89,7 +89,7 @@ type NeverReason =
   | 'stage-too-long'
   | 'version-expired'
   | 'version-went-back';
-type HistoryEnd = 'avatar-deleted' | 'reset' | 'signed-out' | 'taken-over'; // qa:reset makes a 'reset'
+type HistoryEnd = 'avatar-deleted' | 'signed-out' | 'taken-over';
 
 // deliver and openAvatar carry it
 interface News {

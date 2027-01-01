@@ -1,8 +1,8 @@
 import { createORPCClient } from '@orpc/client';
 import type { RouterContractClient } from '@orpc/contract';
 import type { QAContract } from '@vers/accounts-contract';
-import type { activityContract } from '@vers/contract-activity';
 import { buildRPCLink } from '@vers/contract-base';
+import type { contract } from '@vers/game-contract';
 
 interface CreateQAClientOptions {
   readonly origin: string;
@@ -10,7 +10,9 @@ interface CreateQAClientOptions {
 }
 
 type QAClient = RouterContractClient<
-  Pick<typeof activityContract, 'createQAAccount'> & { readonly qa: QAContract }
+  Pick<typeof contract.services, 'createTestAvatar' | 'resetTestAccount'> & {
+    readonly qa: QAContract;
+  }
 >;
 
 export function createQAClient(options: Readonly<CreateQAClientOptions>): QAClient {

@@ -192,10 +192,12 @@ interface PublicKeys {
     [the settled fights](./proving.md#the-cheat-detector), reading a rules file, and reading and
     [publishing content](./workshop.md#publishing);
   - `release`, for reading content, and for [`addVersion`](./rules-versions.md#the-tables) with no
-    content.
-- No service has the last two keys. Agents and the owner read the operator's from 1Password, and the
-  release job has its own. Both reach the game's services' port over the private network, because
-  the web service passes nothing on to that port.
+    content;
+  - `web`, for making and resetting
+    [a test account's avatars](../../architecture/services/auth.md#qa-seeding-route).
+- No service has the keys of `operator` and `release`. Agents and the owner read the operator's from
+  1Password, and the release job has its own. Both reach the game's services' port over the private
+  network, because the web service passes no outside call on to that port.
 - A device sends every call for the game and the features to the web service, with the player token
   in the `Authorization` header. `/api/game/` and `/api/features/` each lead to that service's
   players' port, and the rest of the path goes on unchanged. The web service answers

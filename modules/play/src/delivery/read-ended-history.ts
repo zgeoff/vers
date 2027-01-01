@@ -2,7 +2,7 @@ import type { Tx } from '@vers/sqlite';
 import { play } from '../storage/play';
 import type { DeliverInput, HistoryEnd } from '../types';
 
-const ENDS: ReadonlyArray<HistoryEnd> = ['avatar-deleted', 'reset', 'signed-out', 'taken-over'];
+const ENDS: ReadonlyArray<HistoryEnd> = ['avatar-deleted', 'signed-out', 'taken-over'];
 
 export function readEndedHistory(tx: Tx, input: DeliverInput) {
   const [history] = tx.all(

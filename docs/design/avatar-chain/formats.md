@@ -57,7 +57,7 @@ isEntryIntact(entry); // → whether its id and result match what it holds
 interface Entry {
   readonly id: string;
   readonly avatarID: string;
-  readonly historyID: string; // the game service makes a new one on a takeover or a reset
+  readonly historyID: string; // the game service makes a new one on a takeover
   // the entry before. A new history follows the last entry that the service kept, and an avatar's
   // first entry has its own historyID here
   readonly previousID: string;
@@ -255,8 +255,8 @@ the sword, and 66, 54 and 74 for the craft.
 - **One root in use, with no version number in play.** Players never hold a key, so nothing played
   depends on which root was in use. A leaked root is then useless the moment it is replaced, even
   for play that is still unsent.
-- **A dropped item's ID comes from its entry, and not from its place on the map.** A reset sets the
-  counts of a node's starts back to 0, and the ledger refuses an item's ID that was used before.
+- **A dropped item's ID comes from its entry, and not from its place on the map.** Every avatar
+  starts the same nodes, and the ledger refuses an item's ID that was used before.
 - **A reveal takes a key for its node alone,** so the game never holds what shows an avatar's whole
   map.
 - **An entry states its pay,** so that the offline game can roll its drops without playing the fight

@@ -187,8 +187,8 @@ On the real handlers and on real IndexedDB, and in random orders in the simulato
   who used both devices. The new device warns first, and the old one says what was lost.
 - **A sign-out can void a finished fight whose reply was lost.** The player is warned that play is
   unsent before they sign out.
-- **A device with no connection plays on after its avatar was deleted, reset or taken over.** It
-  can't know. At its next contact it says what was lost.
+- **A device with no connection plays on after its avatar was deleted or taken over.** It can't
+  know. At its next contact it says what was lost.
 
 ## Builder decides
 

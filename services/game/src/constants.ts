@@ -15,4 +15,6 @@ export const serviceCallers = {
   addVersion: ['release'],
   listHeldAvatars: ['operator'],
   retryHeldAvatars: ['operator'],
+  createTestAvatar: ['web'],
+  resetTestAccount: ['web'],
 } as const;

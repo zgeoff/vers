@@ -144,7 +144,7 @@ export function collectGuardCases(): ReadonlyArray<PlayStoreCase> {
             historyID: 'a',
             nowMs: 10,
             reply: {
-              outcome: { kind: 'history-ended', historyID: 'a', reason: 'reset' },
+              outcome: { kind: 'history-ended', historyID: 'a', reason: 'avatar-deleted' },
               lastStoredID: null,
               planNumber: 0,
               news: {

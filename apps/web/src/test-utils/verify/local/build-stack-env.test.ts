@@ -82,6 +82,7 @@ test('#buildWebEnv serves the production build on the web port, with the new gam
     NODE_ENV: 'production',
     PORT: '4100',
     PUBLIC_URL: 'http://127.0.0.1:4100',
+    QA_SEED_TOKEN: 'e2e-qa-seed-token-of-32-characters',
     SERVICE_AUTH_PRIVATE_KEY: expect.toStartWith('-----BEGIN PRIVATE KEY-----'),
     SESSION_SECRET: 'e2e-session-secret-32-characters',
     SIGNING_KEY: ctx.keys.web.privateKey,

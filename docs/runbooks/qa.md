@@ -10,10 +10,10 @@ one without asking. Leave an account alone when another pass uses it or an agent
    a code or link from a recent run with the same address.
 2. Keep the seed output private because seeding creates a verified account and can print its
    credentials. For sign-up, let the flow create the account. For a pass that starts with a prepared
-   avatar, run `qa:seed` with the target web app's `QA_SEED_TOKEN` in your environment. For an
-   avatar above level 1, seed a run so the worker can read the avatar's XP from that run. If seeding
-   returns `503`, try signing in with the password from the first attempt before you retry or reset
-   the account. The first attempt may have created the account. See
+   avatar, run `qa:seed` with the target web app's `QA_SEED_TOKEN` in your environment. The avatar
+   starts in `/play` at level 1. To raise its level, play it. If seeding returns `503`, try signing
+   in with the password from the first attempt before you retry or reset the account. The first
+   attempt may have created the account. See
    [request identity](../architecture/services/auth.md#qa-seeding-route).
 3. On Linux, run `bun run qa:chrome start`. To take every tab and worker offline together,
    [start with `--netns`](#cut-the-whole-browsers-network).
@@ -25,10 +25,11 @@ one without asking. Leave an account alone when another pass uses it or an agent
    the email. If the worker stops responding after a reload, see
    [Recover a paused worker](#recover-a-paused-worker).
 6. Collect the evidence before closing the browser. Stop the capture and the browser you started.
-7. To erase avatar progress and items, check the QA address, the web app's address in `--origin` and
-   that web app's database in `DATABASE_URL`. Put the web app's `QA_SEED_TOKEN` in your environment.
-   For a target that isn't loopback, add `--yes`. To delete the account and its sessions, add
-   `--all`. Then run `qa:reset`.
+7. To erase avatar progress and items, check the QA address and the web app's address in `--origin`.
+   Put the web app's `QA_SEED_TOKEN` in your environment. For a target that isn't loopback, add
+   `--yes`. To delete the account and its sessions, add `--all`. Then run `qa:reset`. A browser that
+   was signed in says at its next load that the avatar was deleted. Close the notice, and choose the
+   new avatar of the same name.
 
 ## Recover a paused worker
 

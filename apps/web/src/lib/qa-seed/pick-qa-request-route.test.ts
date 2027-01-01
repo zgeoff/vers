@@ -2,26 +2,38 @@ import { expect, test } from 'bun:test';
 import { pickQARequestRoute } from './pick-qa-request-route';
 
 test.each([
-  { path: ['createQAAccount'], procedure: 'createQAAccount', service: 'activity' },
-  { path: ['qa', 'createUser'], procedure: 'qa/createUser', service: 'accounts' },
-  { path: ['qa', 'getUser'], procedure: 'qa/getUser', service: 'accounts' },
-  { path: ['qa', 'removeUser'], procedure: 'qa/removeUser', service: 'accounts' },
-] as const)('it sends the QA token holder calling $procedure to $service', (row) => {
+  { path: ['qa', 'createUser'], procedure: 'qa/createUser' },
+  { path: ['qa', 'getUser'], procedure: 'qa/getUser' },
+  { path: ['qa', 'removeUser'], procedure: 'qa/removeUser' },
+])('it sends the QA token holder calling $procedure to the accounts service', (row) => {
   expect(
     pickQARequestRoute({
       authorization: 'Bearer placeholder-qa-token-placeholder',
       configuredToken: 'placeholder-qa-token-placeholder',
       procedurePath: row.path,
     }),
-  ).toStrictEqual({ kind: 'forwarded', procedure: row.procedure, service: row.service });
+  ).toStrictEqual({ kind: 'accounts', procedure: row.procedure });
 });
+
+test.each([{ call: 'createTestAvatar' }, { call: 'resetTestAccount' }] as const)(
+  'it sends the QA token holder calling $call to the game',
+  (row) => {
+    expect(
+      pickQARequestRoute({
+        authorization: 'Bearer placeholder-qa-token-placeholder',
+        configuredToken: 'placeholder-qa-token-placeholder',
+        procedurePath: [row.call],
+      }),
+    ).toStrictEqual({ kind: 'game', call: row.call });
+  },
+);
 
 test('it reports the endpoint as disabled when no token is configured, whatever the caller sends', () => {
   expect(
     pickQARequestRoute({
       authorization: 'Bearer placeholder-qa-token-placeholder',
       configuredToken: undefined,
-      procedurePath: ['createQAAccount'],
+      procedurePath: ['createTestAvatar'],
     }),
   ).toStrictEqual({ kind: 'refused', reason: 'disabled' });
 });
@@ -37,7 +49,7 @@ test.each([
     pickQARequestRoute({
       authorization: row.authorization,
       configuredToken: 'placeholder-qa-token-placeholder',
-      procedurePath: ['createQAAccount'],
+      procedurePath: ['createTestAvatar'],
     }),
   ).toStrictEqual({ kind: 'refused', reason: 'unauthorized' });
 });
@@ -54,9 +66,9 @@ test('it refuses a caller without the token before it looks at the procedure', (
 
 test.each([
   { procedurePath: ['getCurrentActivity'] },
-  { procedurePath: ['stopActivity'] },
+  { procedurePath: ['createQAAccount'] },
   { procedurePath: [] },
-  { procedurePath: ['createQAAccount', 'extra'] },
+  { procedurePath: ['createTestAvatar', 'extra'] },
   { procedurePath: ['user', 'getUser'] },
   { procedurePath: ['getUser'] },
   { procedurePath: ['qa'] },

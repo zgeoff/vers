@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { QARequestRefusal, QAService } from './types';
+import type { GameQACall, QARequestRefusal } from './types';
 
 export interface PickQARequestRouteInput {
   readonly authorization: string | null;
@@ -8,15 +8,13 @@ export interface PickQARequestRouteInput {
 }
 
 export type QARequestRoute =
-  | { readonly kind: 'forwarded'; readonly procedure: string; readonly service: QAService }
+  | { readonly kind: 'accounts'; readonly procedure: string }
+  | { readonly kind: 'game'; readonly call: GameQACall }
   | { readonly kind: 'refused'; readonly reason: QARequestRefusal };
 
-const QA_PROCEDURES: ReadonlyMap<string, QAService> = new Map([
-  ['createQAAccount', 'activity'],
-  ['qa/createUser', 'accounts'],
-  ['qa/getUser', 'accounts'],
-  ['qa/removeUser', 'accounts'],
-]);
+const ACCOUNTS_PROCEDURES = new Set(['qa/createUser', 'qa/getUser', 'qa/removeUser']);
+
+const GAME_CALLS: ReadonlyArray<GameQACall> = ['createTestAvatar', 'resetTestAccount'];
 
 export function pickQARequestRoute(input: Readonly<PickQARequestRouteInput>): QARequestRoute {
   if (input.configuredToken === undefined) {
@@ -28,11 +26,16 @@ export function pickQARequestRoute(input: Readonly<PickQARequestRouteInput>): QA
   }
 
   const procedure = input.procedurePath.join('/');
-  const service = QA_PROCEDURES.get(procedure);
 
-  return service === undefined
+  if (ACCOUNTS_PROCEDURES.has(procedure)) {
+    return { kind: 'accounts', procedure };
+  }
+
+  const call = GAME_CALLS.find((name) => name === procedure);
+
+  return call === undefined
     ? { kind: 'refused', reason: 'unknown-procedure' }
-    : { kind: 'forwarded', procedure, service };
+    : { kind: 'game', call };
 }
 
 const BEARER_PREFIX = 'Bearer ';

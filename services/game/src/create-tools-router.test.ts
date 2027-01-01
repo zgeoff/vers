@@ -50,6 +50,18 @@ function setupTest() {
 
       return Promise.resolve({ kind: 'not-checked' });
     },
+    testAccounts: {
+      createAvatar: (input) => {
+        calls.push(['createTestAvatar', input]);
+
+        return Promise.resolve({ kind: 'name-taken' });
+      },
+      reset: (input) => {
+        calls.push(['resetTestAccount', input]);
+
+        return Promise.resolve({ avatars: 2 });
+      },
+    },
   };
 
   const routes = createServiceRoutes(createToolsRouter(tools), serviceCallers);
@@ -135,6 +147,26 @@ test('it lists the held avatars for an agent, and retries the ones it names', as
   });
 });
 
+test('it makes an avatar for a test account and resets the account, for the web app', async () => {
+  const ctx = setupTest();
+  const avatar = { accountID: 'ada', name: 'Heron', way: 'trade' };
+
+  const replies = [
+    await ctx.send('web', 'createTestAvatar', avatar),
+    await ctx.send('web', 'resetTestAccount', { accountID: 'ada', keepsAvatars: true }),
+  ];
+
+  const answers = await Promise.all(replies.map((reply): Promise<unknown> => reply.json()));
+
+  expect({ answers, calls: ctx.calls }).toStrictEqual({
+    answers: [{ json: { kind: 'name-taken' } }, { json: { avatars: 2 } }],
+    calls: [
+      ['createTestAvatar', avatar],
+      ['resetTestAccount', { accountID: 'ada', keepsAvatars: true }],
+    ],
+  });
+});
+
 test("it publishes an agent's content", async () => {
   const ctx = setupTest();
   const content = { ...image.content, contentVersion: '3', drops: [] };
@@ -210,7 +242,9 @@ test.each([
   ['features', ['listHeldAvatars', 'retryHeldAvatars']],
   ['web', ['listHeldAvatars', 'retryHeldAvatars']],
   ['release', ['publishContent', 'readRulesFile', 'listHeldAvatars', 'retryHeldAvatars']],
-  ['operator', ['addVersion']],
+  ['operator', ['addVersion', 'createTestAvatar', 'resetTestAccount']],
+  ['features', ['createTestAvatar', 'resetTestAccount']],
+  ['release', ['createTestAvatar', 'resetTestAccount']],
 ] as const)('it refuses %s the calls that are not for it: %j', async (from, names) => {
   const ctx = setupTest();
 

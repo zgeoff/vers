@@ -444,7 +444,7 @@
                             "historyID": { "type": "string", "minLength": 1 },
                             "reason": {
                               "type": "string",
-                              "enum": ["avatar-deleted", "reset", "signed-out", "taken-over"]
+                              "enum": ["avatar-deleted", "signed-out", "taken-over"]
                             }
                           },
                           "required": ["kind", "historyID", "reason"],
@@ -5432,6 +5432,131 @@
                       "additionalProperties": false
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services/createTestAvatar": {
+      "post": {
+        "operationId": "services.createTestAvatar",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" },
+                  "way": { "type": "string", "enum": ["self-found", "trade"] },
+                  "accountID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  }
+                },
+                "required": ["name", "way", "accountID"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "created" },
+                        "avatar": {
+                          "type": "object",
+                          "properties": {
+                            "avatarID": { "type": "string", "minLength": 1 },
+                            "name": { "type": "string", "pattern": "^[A-Za-z]{3,16}$" },
+                            "way": { "type": "string", "enum": ["self-found", "trade"] },
+                            "xp": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                            "level": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "createdAtMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["avatarID", "name", "way", "xp", "level", "createdAtMs"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["kind", "avatar"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": { "kind": { "type": "string", "const": "name-taken" } },
+                      "required": ["kind"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": { "type": "string", "const": "too-many" },
+                        "most": { "type": "number", "const": 5 }
+                      },
+                      "required": ["kind", "most"],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/services/resetTestAccount": {
+      "post": {
+        "operationId": "services.resetTestAccount",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountID": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\\uD800-\\uDFFF]+$"
+                  },
+                  "keepsAvatars": { "type": "boolean" }
+                },
+                "required": ["accountID", "keepsAvatars"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "avatars": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+                  },
+                  "required": ["avatars"],
+                  "additionalProperties": false
                 }
               }
             }

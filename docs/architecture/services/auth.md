@@ -155,12 +155,12 @@ service does not accept with a plain 403 ([service contracts](./service-contract
 ## QA seeding route
 
 The `qa:seed` script asks the edge's `/api/qa` route for a QA account: a test account whose email
-address ends in `@qa.versidle.com`, with an avatar at a chosen level and, on request, finished game
-runs ([manual QA](../../runbooks/qa.md#run-a-pass)). The script sends a bearer token in place of a
-session cookie. On its first call, the accounts service creates the user. On its second, the
-activity service writes the avatar, simulates the runs, and gets the avatar's roll key and scope
-secret from the keys service. The `qa:reset` script finds and removes the user through the same
-route.
+address ends in `@qa.versidle.com`, with an avatar at level 1
+([manual QA](../../runbooks/qa.md#run-a-pass)). The script sends a bearer token in place of a
+session cookie. On its first call, the accounts service creates the user. On its second, the game
+service creates the avatar. The `qa:reset` script finds the user through the same route, and the
+game service deletes each of its avatars. A new avatar of the same name takes the place of each,
+unless the script removes the user too.
 
 The edge checks each request to `/api/qa` in this order:
 
@@ -168,21 +168,24 @@ The edge checks each request to `/api/qa` in this order:
 2. When the bearer token differs from `QA_SEED_TOKEN`, the edge answers 401. It compares SHA-256
    digests of the two tokens in constant time.
 3. When the URL path after `/api/qa/` names no QA procedure, the edge answers 404. The procedures
-   are the activity service's `createQAAccount`, and `createUser`, `getUser` and `removeUser` of the
-   accounts service's `qa` group.
-4. When a `createQAAccount` request names a user ID that the accounts service doesn't hold as a QA
-   user, the edge answers 403. The activity service can't check this, because it stores no email
-   address.
+   are the game service's `createTestAvatar` and `resetTestAccount`, and `createUser`, `getUser` and
+   `removeUser` of the accounts service's `qa` group.
+4. When a request for the game names a user ID that the accounts service doesn't hold as a QA user,
+   the edge answers 403. The game service can't check this, because it stores no email address.
 
-The edge forwards an admitted request to the service that owns the procedure, under a service token
-with no subject and the scope claim `qa:seed`, so the QA token never leaves the edge. The `qa` group
-refuses an email address outside `qa.versidle.com`, so the QA token reaches no player's account.
-These checks keep a browser out of the QA procedures:
+The edge sends an admitted request to the service that owns the procedure, and the QA token never
+leaves the edge. An accounts call carries a service token with no subject and the scope claim
+`qa:seed`. The `qa` group refuses an email address outside `qa.versidle.com`, so the QA token
+reaches no player's account. The edge signs a game call with the web app's own key, as
+[a call between the new services](../../design/avatar-chain/service-calls.md#calls-between-services)
+is signed. These checks keep a browser out of the QA procedures:
 
 - The browser proxy answers a browser call to a QA procedure with 404
   ([service contracts](./service-contracts.md#the-client-side)).
-- Both services answer `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy never
-  mints that scope.
+- The accounts service answers `FORBIDDEN` to a token without the `qa:seed` scope. The browser proxy
+  never mints that scope.
+- The game service takes both calls from the web app's key alone, on a path that the edge never
+  forwards for a browser.
 
 In production, each web app machine gives each client IP 10 requests a minute to any path under
 `/api/qa`, whatever the method, the same budget as a sign-in form submission.

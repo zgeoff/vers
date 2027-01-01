@@ -1,25 +1,25 @@
 import { randomBytes } from 'node:crypto';
-import { isDefinedError, safe } from '@orpc/client';
-import { CreateQAAccountInputSchema } from '@vers/contract-activity';
-import { parseQAUser } from '@vers/qa-account/parse-qa-user';
+import { ORPCError, safe } from '@orpc/client';
+import { readErrorStatus } from '@vers/contract-base';
 import { runCommandLine } from '@vers/scripts';
 import { define } from 'gunshi';
-import * as z from 'zod';
+import { match } from 'ts-pattern';
 import { buildPasswordFromBytes } from '../build-password-from-bytes';
 import { createQAClient } from '../create-qa-client';
 import { formatQARequestError } from '../format-qa-request-error';
-import { formatQAUserRefusal } from '../format-qa-user-refusal';
 import { QA_SEED_ARGS } from '../qa-seed-args';
 import { requireEnvVar } from '../require-env-var';
 import { findOriginRefusal } from '../target/find-origin-refusal';
 import { parseHostTarget } from '../target/parse-host-target';
+import { formatNameConflict } from '../user/format-name-conflict';
+import { formatQAUserRefusal } from '../user/format-qa-user-refusal';
+import { parseQAUser } from '../user/parse-qa-user';
 
 const PASSWORD_ENTROPY_BYTES = 20;
 
 const entry = define({
   name: 'qa-seed',
-  description:
-    'create a verified QA account with an avatar at a level, optionally with verified runs, through the web app',
+  description: 'create a verified QA account with an avatar at level 1, through the web app',
   args: QA_SEED_ARGS,
   run: async (ctx) => {
     const options = ctx.values;
@@ -30,19 +30,6 @@ const entry = define({
     }
 
     const user = parsed.user;
-
-    // checked before the user exists, so a bad level or run count leaves no user behind
-    const input = CreateQAAccountInputSchema.safeParse({
-      level: options.level,
-      runs: options.runs,
-      user: user.name,
-      userID: 'not created yet',
-    });
-
-    if (!input.success) {
-      throw new Error(z.prettifyError(input.error));
-    }
-
     const target = parseHostTarget('--origin', options.origin);
 
     console.log(`target: ${target.host}`);
@@ -79,31 +66,35 @@ const entry = define({
       throw new Error(formatQARequestError(userError, { host: target.host, user }));
     }
 
-    const [error, account] = await safe(
-      client.createQAAccount({ ...input.data, userID: created.id }),
+    const [error, answer] = await safe(
+      client.createTestAvatar({ accountID: created.id, name: user.avatarName, way: 'trade' }),
     );
 
     if (error !== null) {
-      // a typed refusal wrote no avatar, so the user goes too and the name stays free
-      if (isDefinedError(error)) {
+      // a refusal wrote no avatar, so the user goes too and the name stays free
+      if (error instanceof ORPCError && readErrorStatus(error) < 500) {
         await client.qa.removeUser({ email: user.email });
       }
 
       throw new Error(formatQARequestError(error, { host: target.host, user }));
     }
 
-    console.log(`email: ${user.email}`);
-    console.log(`user id: ${created.id}`);
+    if (answer.kind !== 'created') {
+      await client.qa.removeUser({ email: user.email });
 
-    console.log(
-      `avatar: ${account.avatar.name} (${account.avatar.id}) level ${account.avatar.level}, xp ${account.avatar.xp}`,
-    );
-
-    for (const run of account.runs) {
-      console.log(
-        `run ${run.id}: ${run.outcome}, ${run.checkpoints} checkpoints, xp ${run.xpDelta}, ${run.items} items`,
+      throw new Error(
+        match(answer)
+          .with({ kind: 'name-taken' }, () => formatNameConflict('avatar name', user.avatarName))
+          .with({ kind: 'too-many' }, () => `${user.email} already has every avatar it can have`)
+          .exhaustive(),
       );
     }
+
+    const avatar = answer.avatar;
+
+    console.log(`email: ${user.email}`);
+    console.log(`user id: ${created.id}`);
+    console.log(`avatar: ${avatar.name} (${avatar.avatarID}) level ${avatar.level}`);
 
     if (created.twoFactor !== null) {
       console.log(`two-factor secret: ${created.twoFactor.secret}`);

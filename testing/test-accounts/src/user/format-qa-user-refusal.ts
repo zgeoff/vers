@@ -1,8 +1,8 @@
 import { QA_EMAIL_DOMAIN } from '@vers/accounts-contract';
-import type { QAAccountNameInvalidReason } from '@vers/contract-activity';
 import { match } from 'ts-pattern';
+import type { QAUserRefusal } from '../types';
 
-export function formatQAUserRefusal(raw: string, reason: QAAccountNameInvalidReason): string {
+export function formatQAUserRefusal(raw: string, reason: QAUserRefusal): string {
   return match(reason)
     .with(
       'outside-qa-domain',
