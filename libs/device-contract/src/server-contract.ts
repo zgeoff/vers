@@ -1,18 +1,12 @@
 import { oc } from '@orpc/contract';
+import { playerCalls } from '@vers/accounts-contract/player-calls';
 import { featureAnswerSchema, featureCallSchema } from '@vers/feature-contract';
 import { screenCalls } from '@vers/game-contract/screen-calls';
-import { consentSchema, movesSchema, nameSchema } from '@vers/ledger-contract';
+import { consentSchema } from '@vers/ledger-contract';
 import { z } from 'zod';
 
 // the account that the screen showed when it asked, because another tab can change who is signed in
 const accountID = z.string().min(1);
-
-const yesSchema = z.strictObject({
-  by: nameSchema,
-  feature: nameSchema,
-  key: nameSchema,
-  moves: movesSchema,
-});
 
 // The screens' own calls to the game, the features and accounts. The device's side holds the token.
 export const serverContract = {
@@ -25,7 +19,7 @@ export const serverContract = {
   readRewards: buildCall(screenCalls.readRewards.input, screenCalls.readRewards.output),
   readGoods: buildCall(screenCalls.readGoods.input, screenCalls.readGoods.output),
   callFeature: buildCall(featureCallSchema, featureAnswerSchema),
-  signYes: buildCall(yesSchema, consentSchema),
+  signYes: buildCall(playerCalls.signYes.input, consentSchema),
 };
 
 function buildAnswerSchema<Value extends z.ZodType>(value: Value) {

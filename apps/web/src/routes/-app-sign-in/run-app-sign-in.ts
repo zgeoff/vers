@@ -1,11 +1,11 @@
 import type { SubmissionResult } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { redirect } from '@tanstack/react-router';
-import type { PlayerAccounts } from '../../account-calls/types';
 import { getLoginPathWithRedirect } from '../../lib/auth/get-login-path-with-redirect';
 import { readAuthSession } from '../../lib/auth/read-auth-session';
 import { runLogout } from '../../lib/auth/run-logout';
 import { GENERIC_SUBMIT_ERROR } from '../../lib/forms/constants';
+import type { PlayerAccounts } from '../../types';
 import { appSignInSchema } from './app-sign-in-schema';
 
 export async function runAppSignIn(

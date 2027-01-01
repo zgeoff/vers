@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@orpc/contract": "catalog:",
+    "@vers/accounts-contract": "workspace:*",
     "@vers/chain-contract": "workspace:*",
     "@vers/feature-contract": "workspace:*",
     "@vers/game-contract": "workspace:*",

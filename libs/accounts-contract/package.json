@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./player-calls": "./src/services/player-calls.ts"
   },
   "scripts": {
     "snapshot": "bun ../../testing/contract-snapshot/src/bin/write-snapshot.ts && oxfmt contract.json",

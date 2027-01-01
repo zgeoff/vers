@@ -1,10 +1,5 @@
-import { z } from 'zod';
+import { playerCalls } from '@vers/accounts-contract/player-calls';
 import type { SiteAccount } from './types';
-
-const answerSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('token'), accountID: z.string().min(1) }),
-  z.object({ kind: z.literal('signed-out') }),
-]);
 
 // The account of the site's session, or that nobody is signed in, or that no answer came in time.
 export async function readSignedInAccount(
@@ -19,7 +14,7 @@ export async function readSignedInAccount(
 
     const body: unknown = await response.json();
 
-    const answer = answerSchema.parse(body);
+    const answer = playerCalls.readToken.answer.parse(body);
 
     return answer.kind === 'token'
       ? { kind: 'signed-in', accountID: answer.accountID }

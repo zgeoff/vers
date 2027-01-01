@@ -62,7 +62,6 @@
     "@vers/game-utils": "workspace:*",
     "@vers/idle-client": "workspace:*",
     "@vers/idle-core": "workspace:*",
-    "@vers/ledger-contract": "workspace:*",
     "@vers/link-worker": "workspace:*",
     "@vers/panda-preset": "workspace:*",
     "@vers/product-events": "workspace:*",

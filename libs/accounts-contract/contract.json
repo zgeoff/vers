@@ -2334,7 +2334,7 @@
                       "type": "object",
                       "properties": {
                         "kind": { "type": "string", "const": "token" },
-                        "token": { "type": "string" },
+                        "token": { "type": "string", "minLength": 1 },
                         "accountID": { "type": "string", "minLength": 1 },
                         "expiresAtMs": {
                           "type": "integer",
@@ -2369,7 +2369,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "refreshToken": { "type": "string", "minLength": 1, "maxLength": 4096 },
                   "by": { "type": "string", "minLength": 1, "pattern": "^[^\\uD800-\\uDFFF]+$" },
                   "feature": {
                     "type": "string",
@@ -2684,9 +2683,10 @@
                         }
                       ]
                     }
-                  }
+                  },
+                  "refreshToken": { "type": "string", "minLength": 1, "maxLength": 4096 }
                 },
-                "required": ["refreshToken", "by", "feature", "key", "moves"],
+                "required": ["by", "feature", "key", "moves", "refreshToken"],
                 "additionalProperties": false
               }
             }
