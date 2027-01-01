@@ -9,7 +9,7 @@ import { createClientOptions, createServiceRequest, startListener } from '@vers/
 import { openFile } from '@vers/sqlite';
 import { openBunEngine } from '@vers/sqlite-bun';
 import { statNames } from '@vers/stats/names';
-import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
+import { createKeys } from './create-keys';
 import { startTestSigner } from './start-test-signer';
 
 interface GameServiceParts {
@@ -29,9 +29,9 @@ export async function startRecoveryGame(
 
   onFinish(signer.stop);
 
-  const keys = await generateKeyPair('Ed25519', { extractable: true });
+  const keys = await createKeys();
 
-  const features = [await exportSPKI(keys.publicKey)];
+  const features = [keys.publicKey];
   const services = { game: [], features, operator: [], web: [], release: [] };
 
   const settings = {
@@ -127,7 +127,7 @@ export async function startRecoveryGame(
     opened.file.close();
   }
 
-  const signingKey = await exportPKCS8(keys.privateKey);
+  const signingKey = keys.privateKey;
 
   const connect = (origin: string) => {
     const peer = {

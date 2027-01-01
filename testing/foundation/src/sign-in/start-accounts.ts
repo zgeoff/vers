@@ -8,10 +8,10 @@ import type { AccountsContract } from '@vers/accounts-contract';
 import { createPlayerAccountsClient, createSignInLink } from '@vers/accounts-http';
 import type { ActingPlayer, TokenUse } from '@vers/caller';
 import type { ServiceClientOptions } from '@vers/caller/service-client';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { systemClock } from '@zgeoff/std';
 import { waitFor } from '@zgeoff/testing';
 import { exportPKCS8, generateKeyPair } from 'jose';
-import { createKeys } from '../utils/create-keys';
 import { reservePort } from '../utils/reserve-port';
 
 interface SignInContext {

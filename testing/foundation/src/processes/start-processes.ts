@@ -7,8 +7,8 @@ import { isContentDocument } from '@vers/rules/contract';
 import { readSettings } from '@vers/service-http';
 import type { Settings } from '@vers/service-http';
 import { startTestSigner } from '@vers/test-signer';
+import { createKeys } from '@vers/test-signer/create-keys';
 import { createExampleClock } from '../example-clock/create-example-clock';
-import { createKeys } from '../utils/create-keys';
 import { reservePort } from '../utils/reserve-port';
 
 type Service = Exclude<Settings['service'], 'accounts'>;

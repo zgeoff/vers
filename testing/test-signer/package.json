@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/start-test-signer.ts",
     "./call-with-yes": "./src/call-with-yes.ts",
+    "./create-keys": "./src/create-keys.ts",
     "./recovery": "./src/start-recovery-game.ts"
   },
   "scripts": {
