@@ -10,7 +10,7 @@ const LEFT_OUT = /^(?:modules\/workshop|libs\/workshop-contract)\/|\/node_module
 export async function readWorkshopNames(root: string): Promise<Array<string>> {
   const named: Array<string> = [];
 
-  for (const path of GAME.scanSync(root)) {
+  for (const path of GAME.scanSync({ cwd: root, dot: true })) {
     if (LEFT_OUT.test(path)) {
       continue;
     }

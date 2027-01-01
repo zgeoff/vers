@@ -1,5 +1,5 @@
 import { createChainPlayer, readReplayRules } from '@vers/replay/core';
-import { isRulesFile } from '@vers/rules/contract';
+import { isRulesFile } from '@vers/rules/tools';
 import { readRules, readRulesSource } from '../read-rules';
 import { runFixtures } from '../run-fixtures';
 

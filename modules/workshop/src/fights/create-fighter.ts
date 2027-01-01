@@ -1,7 +1,7 @@
 import type { FightMoment, StageInput } from '@vers/fight';
 import { areEnemiesAlive, openFight } from '@vers/play/content-check';
 import type { ContentDocument, RulesFile } from '@vers/rules';
-import { resolveThreshold } from '@vers/rules/contract';
+import { resolveThreshold } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import type { FightBuild } from '../input/types';
 import type { PlayedFight } from '../types';

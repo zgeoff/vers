@@ -316,12 +316,9 @@
       "isContentDocument",
       "isJson",
       "isRules",
-      "isRulesFile",
       "isWearFact",
       "parseBuildRecord",
       "parseRecordKey",
-      "resolveEffectStats",
-      "resolveThreshold",
       "runChain"
     ],
     "@vers/rules/fixtures": [
@@ -335,6 +332,7 @@
       "playChains",
       "runReplay"
     ],
+    "@vers/rules/tools": ["isRulesFile", "resolveEffectStats", "resolveThreshold"],
     "@vers/stats": ["NameIn", "StatLine", "StatName"],
     "@vers/stats/names": ["statNames"],
     "@vers/report": ["Figure", "FigureName", "Lender", "OwnFigure", "Report", "Worn", "sumFigures"]

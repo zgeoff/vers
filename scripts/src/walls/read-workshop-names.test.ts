@@ -27,6 +27,7 @@ test('it finds a planted ./workshop export, and every other use of the name in g
   ctx.write('modules/rules/chains/workshop.json', '{}');
   ctx.write('services/game/src/workshop/index.ts', 'export {};');
   ctx.write('libs/core/math/src/index.ts', '// the workshop calls this');
+  ctx.write('services/game/.env.example', 'WORKSHOP_URL=');
   ctx.write('modules/play/src/index.ts', 'export {};');
 
   const named = await readWorkshopNames(ctx.root);
@@ -36,6 +37,7 @@ test('it finds a planted ./workshop export, and every other use of the name in g
     'modules/rules/chains/workshop.json',
     'modules/rules/package.json',
     'modules/rules/src/samples.ts',
+    'services/game/.env.example',
     'services/game/src/workshop/index.ts',
   ]);
 });

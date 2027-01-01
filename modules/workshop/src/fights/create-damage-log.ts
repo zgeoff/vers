@@ -1,5 +1,5 @@
 import type { FightMoment, FighterSnapshot } from '@vers/fight';
-import { resolveEffectStats } from '@vers/rules/contract';
+import { resolveEffectStats } from '@vers/rules/tools';
 import invariant from 'tiny-invariant';
 import type { PlayedFight } from '../types';
 

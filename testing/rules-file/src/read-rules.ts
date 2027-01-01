@@ -1,5 +1,5 @@
 import type { RulesFile } from '@vers/rules';
-import { isRulesFile } from '@vers/rules/contract';
+import { isRulesFile } from '@vers/rules/tools';
 
 export async function readRules(source: string): Promise<RulesFile> {
   const encoded = Buffer.from(source).toString('base64');
