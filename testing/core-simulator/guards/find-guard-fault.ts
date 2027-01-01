@@ -1,13 +1,5 @@
 import { countTests } from './count-tests';
-import type { Failure, Guard, TestRun } from './types';
-
-interface Runs {
-  readonly whole: TestRun;
-  readonly patched: TestRun;
-
-  // the source line of the test file that failed with the guard out, and its error
-  readonly failure: Failure | null;
-}
+import type { Guard, Runs } from './types';
 
 export function findGuardFault(guard: Guard, runs: Runs): string | null {
   const whole = runs.whole;
@@ -18,7 +10,8 @@ export function findGuardFault(guard: Guard, runs: Runs): string | null {
     return 'the test must run and pass with the guard in place';
   }
 
-  if (patched.exitCode === null) {
+  // Bun can print a failed assertion and then stop the same test at its time limit
+  if (patched.exitCode === null || patched.output.includes('this test timed out')) {
     return 'the test ran out of time with the guard out';
   }
 

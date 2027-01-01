@@ -18,8 +18,14 @@ export interface Failure {
 
 export interface PatchedRun {
   readonly run: TestRun;
-
-  // what the test and the services it starts printed, beside the test results in the run's output
   readonly stdout: string;
+  readonly failure: Failure | null;
+}
+
+export interface Runs {
+  readonly whole: TestRun;
+  readonly patched: TestRun;
+
+  // the source line of the test file that failed with the guard out, and its error
   readonly failure: Failure | null;
 }

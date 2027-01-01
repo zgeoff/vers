@@ -49,6 +49,16 @@ test('it picks nothing from a matcher with no path that failed in a helper', () 
   expect(pickFailedPlace(output, 'situations/pay.test.ts')).toBeNull();
 });
 
+test('it picks nothing from a helper that Bun lists with no path', () => {
+  const output = `error: expect(received).toBe(expected)
+      at toBe (unknown:1:1)
+      at fight (unknown:4:7)
+      at async <anonymous> (/copy/situations/pay.test.ts:12:8)
+`;
+
+  expect(pickFailedPlace(output, 'situations/pay.test.ts')).toBeNull();
+});
+
 test('it picks nothing from a matcher that failed in a helper', () => {
   const output = `error: expect(received).toBe(expected)
       at fight (/copy/with-device.ts:57:33)

@@ -59,6 +59,16 @@ test.each([
     fault: 'the test ran out of time with the guard out',
   },
   {
+    name: 'a test that times out after the named assertion fails',
+    whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
+    patched: {
+      exitCode: 1,
+      output: '  ^ this test timed out after 5000ms.\n 0 pass\n 1 fail\n',
+    },
+    failure: { line: '  expect(paid).toBe(1);', error: 'error: expect(received).toBe(expected)' },
+    fault: 'the test ran out of time with the guard out',
+  },
+  {
     name: 'a build that fails',
     whole: { exitCode: 0, output: ' 1 pass\n 0 fail\n' },
     patched: { exitCode: 1, output: "error: Cannot find module '@vers/play'\n" },

@@ -1,11 +1,5 @@
 import { countTests } from './count-tests';
-import type { Failure, TestRun } from './types';
-
-interface Runs {
-  readonly whole: TestRun;
-  readonly patched: TestRun;
-  readonly failure: Failure | null;
-}
+import type { Runs } from './types';
 
 // With the guard out the code is broken, so a helper can throw by chance before the assertion. The
 // guard design fails a build failure, a skip, an outside error or a timeout at once, and the run's,
