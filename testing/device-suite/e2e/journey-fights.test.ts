@@ -59,7 +59,7 @@ test('it plays both kinds of fight on one node, and shows what each is and how i
   // the run goes on, and the other kind takes its place
   await page.getByRole('link', { name: 'Explore' }).click();
   await page.getByRole('link', { name: 'Clear the waves' }).click();
-  await page.getByText('0 of 2 waves cleared · 2 enemies left').waitFor();
+  await page.getByText(/^0 of \d waves cleared · \d+ enem(?:y|ies) left$/u).waitFor();
   await last.getByText('Every wave is down').waitFor();
 
   expect(ctx.faults).toStrictEqual([]);

@@ -105,11 +105,15 @@ message, so the two sides can be a page and a worker, or a web view and another 
 for await (const item of await device.watch({ avatarID })) show(item);
 // { kind: 'status', status }    the current one comes first, and the only kind when avatarID is null
 // { kind: 'changed' }           read the saved rows again
-// { kind: 'frame', stageID, frame, end, closeID, hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', lostMilli: 12_000 }] }
+// { kind: 'frame', stageID, activityID, frame, end, cause, closeID,
+//   hits: [{ by: 'avatar-0', to: 'group-0-enemy-2', effect: null, lostMilli: 12_000 }] }
 //                               end is 'won' or 'defeated' in the last frame of a fight that was played out,
 //                               and 'running' in every other, such as the last of a fight that the player left.
+//                               cause is null but for a defeat: 'death', or the 'time-limit' or 'event-limit'
+//                               that stopped a fight that ran too long.
 //                               closeID is the entry that closed the fight, and null while it goes on.
-//                               hits has each one since the last frame, for the numbers on screen
+//                               hits has each loss of life since the last frame, for the numbers on screen.
+//                               effect is the ID of the effect that took it, and null for the hit of a skill
 // { kind: 'fight-started', openID, nodeID }   the player started a fight. openID is the entry that opened it
 // { kind: 'fight-won', openID }               a fight was won, at most a minute ago
 
@@ -121,10 +125,11 @@ await device.readAvatar({ avatarID }); // → SavedAvatar without news and recor
 await device.readMap({ avatarID });
 // → [{ nodeID, node, isCleared, canStart }], each node that the avatar has revealed. The device works it out
 await device.readContent({ avatarID });
-// → { contentVersion, activityIDs, titles: [{ kind: 'enemy', name: 'wolf', title: 'Wolf' }], stats, skills, slots },
-//   from the version of the open fight, or the newest saved here. activityIDs is always from the newest, which
-//   also adds the titles and stats that the open fight's version lacks. null until one is saved. The other
-//   kinds are 'rarity', 'base', 'affix' and 'counted'
+// → { contentVersion, activities: [{ activityID, title }], titles: [{ kind: 'enemy', name: 'wolf', title: 'Wolf' }],
+//   stats, effects: [{ effectID, title, kind }], skills, slots },
+//   from the version of the open fight, or the newest saved here. activities is always from the newest, which
+//   also adds the titles, stats and effects that the open fight's version lacks. null until one is saved. The
+//   other kinds of title are 'rarity', 'base', 'affix' and 'counted'. An effect is a 'buff' or a 'debuff'
 await device.readNotices(); // → ReadonlyArray<PlayNotice>
 await device.readUnsent(); // → { accountID, ...LostPlay }, for the sign-out warning. accountID is null when signed out
 

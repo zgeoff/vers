@@ -54,7 +54,7 @@ Name the first avatar, and wait for the map:
 ```wringer
 bun verify browser type --role textbox --name Name --value Wvheron
 bun verify browser click --role button --name "Create Avatar"
-bun verify browser snapshot --until-text "Click to start"
+bun verify browser snapshot --until-text "Clear the waves"
 ```
 
 To show the account and its avatar exist beyond the page, read their rows before and after. Each

@@ -102,7 +102,11 @@ an element of the play report's `figures` on
 // modules/fight
 interface StageSnapshot {
   atMs: number;
-  encounter: { progress: string }; // in the kind's own words, such as '40 s left'
+  encounter: {
+    progress: string; // in the kind's own words, such as '40 s left'
+    enemiesLeft: number; // of the whole fight: those that live, and those still to come
+    win: string | null; // in the kind's own words, how the avatar won. Null until it does
+  };
   fighters: ReadonlyArray<FighterSnapshot>; // the avatars, then each living enemy and the last group's dead
   total: StageTally;
 }
@@ -152,8 +156,9 @@ interface LifeLoss {
 An encounter decides which enemies come and when the fight is over. Each kind is a folder in
 `modules/fight/src/encounters/`, and one line in
 [the list beside it](../../../modules/fight/src/encounters/index.ts). The loop, the content check
-and the saved start find each kind through the list. A screen shows the progress text that the kind
-wrote. So none of them names a kind. A kind passes one object to `defineEncounter`:
+and the saved start find each kind through the list. A screen shows the texts that the kind wrote. A
+button that starts a fight shows the title of its activity, from the content. So none of them names
+a kind. A kind passes one object to `defineEncounter`:
 
 ```ts
 // modules/fight
@@ -179,6 +184,7 @@ interface EncounterKind<Policy, Definition, State extends Json> {
     state: State,
     now: { atUs: number; enemiesLiving: number },
   ) => string;
+  formatWin: (definition: Definition) => string; // how the avatar won, such as 'Every wave is down'
 }
 interface EncounterAnswer<State> {
   state: State;

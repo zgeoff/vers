@@ -8,12 +8,15 @@ each fight again, and the game pays its XP and items once the two match.
 ## Sub-features
 
 - Map: `/play/explore` draws the map on a canvas, and shows the selected node's name and difficulty,
-  with a `Click to start` link.
-- Fight screen: `/play/activity` shows the waves cleared, the enemies left, the XP so far, a plate
-  for each fighter and an `END RUN` button.
+  with a link for each kind of fight: `Clear the waves` and `Hold out`.
+- Fight screen: `/play/activity` shows the kind of fight, how far it is, the enemies left in the
+  whole fight, the XP so far, a plate for each fighter and an `END RUN` button. How far it is reads
+  as the waves cleared, or as the seconds left in a `Hold out` fight.
+- Effects: a small mark on a fighter's plate shows each effect at work on it, such as `Bleeding`.
+  The life that an effect takes floats up as a small number, and a hit's as a large one.
 - Last fight: once a fight has ended, a `Last fight` panel beside the avatar's plate shows its
-  result, its XP and what it dropped, through the whole next fight. The drops show once the game has
-  paid.
+  result, how it ended, its XP and what it dropped, through the whole next fight. The drops show
+  once the game has paid.
 - Save line: while a run goes on, the top of each screen says how many of its fights wait to be
   sent.
 - End run: `END RUN` leaves the fight, stops the repeat and opens the map.
@@ -22,25 +25,26 @@ each fight again, and the game pays its XP and items once the two match.
 
 ## How a user reaches it
 
-- The `Explore` link in the game's navigation, then a node on the map, then `Click to start`.
+- The `Explore` link in the game's navigation, then a node on the map, then `Clear the waves` or
+  `Hold out`. During a run, pick the other kind there to switch to it.
 - `/play/explore/node/<x>_<y>` opens a node directly, such as `/play/explore/node/0_0`.
 
 ## How to drive it
 
 Sign up first, as in the [signup map](feature-signup.md), and make an avatar. Start a fight on the
-first node, and wait for its first wave to fall:
+first node, and wait until the avatar has won it:
 
 ```wringer
 bun verify browser goto /play/explore/node/0_0
-bun verify browser click --role link --name "Click to start"
+bun verify browser click --role link --name "Clear the waves"
 bun verify browser snapshot --until-text "waves cleared"
-bun verify browser snapshot --until-text "0 enemies left" --wait-ms 30000
+bun verify browser snapshot --until-text "Every wave is down" --wait-ms 60000
 bun verify browser click --role button --name "END RUN"
 ```
 
-A fight has a few waves, and the count of enemies drops to 0 in each. The fight is won when the
-screen says that every wave is cleared, such as `3 of 3 waves cleared`. To show that the game paid,
-read the avatar's row before the start and again after the win, until `xp` has grown:
+To drive the other kind, click `Hold out` and wait for `You held out for 60 s`, with `--wait-ms`
+at 90000. To show that the game paid, read the avatar's row before the start and again after the
+win, until `xp` has grown:
 
 ```wringer
 bun verify action query-file --service game --query "select name, level, xp from play_avatars where name = 'Wvheron'"
@@ -54,5 +58,6 @@ bun verify action query-file --service game --query "select name, level, xp from
   it paid.
 - A new avatar normally wins on the first node, and falls more often on nodes further out. When it
   falls, the screen says "Your avatar fell", with `Retry` and `Back to map` in place of `END RUN`.
+  When a fight runs too long, the game stops it, and the heading is "The fight ran too long".
 - Switching to another avatar leaves the fight.
 - `browser click` can't reach a node on the canvas, as in the conventions.

@@ -63,7 +63,7 @@ export function createBleeding() {
   return defineEffect<'bleeding', Wound>({
     id: 'bleeding',
     stats: ['bleeding/chance', 'bleeding/damage'],
-    start: { by: '', tickMilli: 0, ticksLeft: 0 },
+    start: buildClosedWound(),
     react: (wound, event, view) => {
       if (event.kind === 'woke') return tick(wound, view);
       if (event.kind !== 'hit-finished' || event.hit.to !== view.self) return null;
@@ -76,11 +76,17 @@ export function createBleeding() {
   });
 }
 
+function buildClosedWound(): Wound {
+  return { by: '', tickMilli: 0, ticksLeft: 0 };
+}
+
 function tick(wound: Wound, view: FightView): Answer<Wound> {
   const { by, tickMilli } = wound;
-  const state = { ...wound, ticksLeft: wound.ticksLeft - 1 };
+  const ticksLeft = wound.ticksLeft - 1;
   const moves = [{ kind: 'hurt', to: view.self, by, amountMilli: tickMilli }] as const;
-  return state.ticksLeft > 0 ? { state, moves, wakeAfterUs: 500_000 } : { state, moves };
+  return ticksLeft > 0
+    ? { state: { ...wound, ticksLeft }, moves, wakeAfterUs: 500_000 }
+    : { state: buildClosedWound(), moves };
 }
 ```
 
@@ -92,7 +98,8 @@ declare function defineEffect<const ID extends string, State extends Json>(
 interface EffectDefinition<ID extends string, State extends Json> {
   id: ID; // the folder's name
   stats: readonly [NameIn<ID>, ...NameIn<ID>[]]; // the stats that it reads and owns: `bleeding/…`
-  // every fighter has a copy of its own. Name its type when it holds a list, a null or a yes or no
+  // every fighter has a copy of its own. Name its type when it holds a list, a null or a yes or no.
+  // An effect shows on a fighter while its state differs from this one, so return to it when it ends
   start: State;
   react: (state: State, event: FightEvent, view: FightView) => Answer<State> | null; // null changes nothing
 }
