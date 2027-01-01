@@ -728,6 +728,76 @@ test('it goes on with its repeat when a page leaves a run on another node', asyn
   });
 });
 
+test('it ends its repeat when the newest content no longer has the activity', async () => {
+  const ctx = setupTest();
+
+  await ctx.seed();
+
+  const seeded = await ctx.store.readAvatar('a');
+
+  const news = seeded?.sent.news;
+  const version = news?.versions[0];
+
+  invariant(news && version);
+
+  const content = buildContent();
+
+  await ctx.store.writeContent('two', {
+    ...content,
+    activities: content.activities.filter((activity) => activity.id !== 'map-fight'),
+  });
+
+  let live = version;
+
+  const device = createOneGameDevice({
+    ...ctx.ports,
+    game: {
+      ...ctx.ports.game,
+      deliver: () =>
+        Promise.resolve({
+          kind: 'answered',
+          value: {
+            lastStoredID: null,
+            planNumber: 0,
+            news: { ...news, versions: [live] },
+            outcome: { kind: 'landed' },
+          },
+        }),
+    },
+  });
+
+  const done = device.run(ctx.controller.signal);
+
+  onTestFinished(async () => {
+    ctx.controller.abort();
+
+    await done;
+  });
+
+  await ctx.ready;
+
+  await device.startStage(ctx.tap);
+
+  // the fight has ended by then, and the next one hasn't begun
+  ctx.elapse(8000);
+
+  live = { ...version, number: 8, contentVersion: 'two' };
+
+  await device.sendAll();
+
+  ctx.elapse(8000);
+
+  await device.sendAll();
+
+  const saved = await ctx.store.readAvatar('a');
+
+  expect({
+    doing: device.readStatus().doing,
+    closes: saved?.summary.closes.map((close) => close.state),
+    repeats: saved?.play.plan?.repeats,
+  }).toStrictEqual({ doing: { kind: 'idle' }, closes: ['unsent'], repeats: null });
+});
+
 test('it tells the pages when the player changes what a defeat does', async () => {
   const ctx = setupTest();
 
