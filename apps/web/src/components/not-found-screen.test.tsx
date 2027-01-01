@@ -23,7 +23,7 @@ test('it also links to the map once a game screen has loaded the avatars', async
 
   await createActiveAvatar({ userID: signedIn.userID });
 
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
 
   await withRequestContext({ cookies: signedIn.cookies }, () =>
     queryClient.query(orpc.avatar.getAvatars.queryOptions({ input: {} })),

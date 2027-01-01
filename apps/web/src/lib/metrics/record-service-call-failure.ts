@@ -1,5 +1,5 @@
 import { metrics } from '@opentelemetry/api';
-import type { ServiceName } from '@vers/service-auth';
+import type { ServiceName } from '../rpc/service-urls';
 
 export type ServiceCallFailureReason = 'timeout' | 'transport';
 

@@ -1,5 +1,5 @@
 import { metrics } from '@opentelemetry/api';
-import type { ServiceName } from '@vers/service-auth';
+import type { ServiceName } from '../rpc/service-urls';
 
 export function recordServiceCallRetry(service: ServiceName): void {
   // Resolved on every call: the SDK returns the same instrument for an identical registration, and

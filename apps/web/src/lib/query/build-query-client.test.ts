@@ -1,14 +1,11 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 import { ORPCError } from '@orpc/client';
-import * as Sentry from '@sentry/react';
-import type { ErrorEvent } from '@sentry/react';
 import { notFound, redirect } from '@tanstack/react-router';
-import { waitFor } from '@zgeoff/testing';
 import { NetworkFailureError } from '../offline/network-failure-error';
 import { buildQueryClient } from './build-query-client';
 
 test('it does not retry a 4xx service error', async () => {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
   let attempts = 0;
 
   const result = queryClient.query({
@@ -26,7 +23,7 @@ test('it does not retry a 4xx service error', async () => {
 });
 
 test('it retries a 5xx service error twice before failing', async () => {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
   let attempts = 0;
 
   const result = queryClient.query({
@@ -44,7 +41,7 @@ test('it retries a 5xx service error twice before failing', async () => {
 });
 
 test('it retries a network-style failure twice before failing', async () => {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
   let attempts = 0;
 
   const result = queryClient.query({
@@ -66,25 +63,8 @@ test.each([
   ['a not-found', notFound()],
   ['a network failure', new NetworkFailureError({ cause: new TypeError('Failed to fetch') })],
 ])('it leaves %s out of the error reports', async (_label, thrown) => {
-  const queryClient = buildQueryClient();
-  const recorded: Array<Readonly<ErrorEvent>> = [];
-
-  Sentry.init({
-    beforeSend: (event) => {
-      recorded.push(event);
-
-      return null;
-    },
-    defaultIntegrations: false,
-    dsn: 'https://testpublickey@o0.ingest.sentry.io/1',
-
-    // the default transport probes an iframe for a native fetch, which happy-dom refuses to load
-    transport: (options) => Sentry.createTransport(options, () => Promise.resolve({})),
-  });
-
-  onTestFinished(async () => {
-    await Sentry.close();
-  });
+  const reportFault = mock<(cause: unknown) => void>();
+  const queryClient = buildQueryClient(reportFault);
 
   await Promise.allSettled([
     queryClient.query({
@@ -105,9 +85,5 @@ test.each([
     }),
   ]);
 
-  await waitFor(() => {
-    expect(recorded).toHaveLength(1);
-  });
-
-  expect(recorded[0]?.exception?.values?.[0]).toMatchObject({ value: 'unexpected fault' });
+  expect(reportFault).toHaveBeenCalledExactlyOnceWith(new Error('unexpected fault'));
 });

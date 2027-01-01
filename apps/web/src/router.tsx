@@ -3,13 +3,11 @@ import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { getRequestHeader } from '@tanstack/react-start/server';
 import { buildSceneTransitionTypes, getSceneState } from '@vers/game-client/rendering';
-import { buildQueryClient } from './lib/query/build-query-client';
-import { subscribeToQueryBroadcast } from './lib/query/subscribe-to-query-broadcast';
-import { orpc } from './lib/rpc/orpc';
 import { resolveSceneStateForLocation } from './lib/scene/resolve-scene-state-for-location';
 import { routeTree } from './routeTree.gen';
 import { CSP_NONCE_HEADER } from './server/csp-nonce-header';
 import { getRouterOptions } from './shared/get-router-options';
+import { startRouterContext } from './start-router-context';
 
 // The secure-headers middleware stamps this onto the request before the SSR handler runs; reading
 // it back is the only way this isomorphic factory can recover a per-request value, since it has
@@ -21,16 +19,11 @@ const getCSPNonce = createIsomorphicFn()
   });
 
 export function getRouter() {
-  const queryClient = buildQueryClient();
-
-  // the browser session owns the cross-tab mirror: one subscription lives as long as the client it
-  // carries, and the SSR call this shares a factory with subscribes to nothing
-  subscribeToQueryBroadcast(queryClient);
-
+  const context = startRouterContext();
   const nonce = getCSPNonce();
 
   const router = createRouter({
-    context: { orpc, queryClient },
+    context,
     defaultViewTransition: {
       types: (locationChangeInfo) => {
         const current = getSceneState();
@@ -45,7 +38,7 @@ export function getRouter() {
     ...(nonce !== undefined && { ssr: { nonce } }),
   });
 
-  setupRouterSsrQueryIntegration({ queryClient, router });
+  setupRouterSsrQueryIntegration({ queryClient: context.queryClient, router });
 
   return router;
 }

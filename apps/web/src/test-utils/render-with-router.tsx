@@ -3,7 +3,7 @@ import {
   Outlet,
   RouterProvider,
   createMemoryHistory,
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
 } from '@tanstack/react-router';
@@ -13,11 +13,13 @@ import { render } from '@testing-library/react';
 import type { FlagKey } from '@vers/flags';
 import type { ReactElement } from 'react';
 import { buildQueryClient } from '../lib/query/build-query-client';
+import type { RouterAppContext } from '../routes/__root';
 import { RouterAddress } from '../shared/router-address';
 
 interface RenderWithRouterOptions {
   readonly flags?: Readonly<Record<FlagKey, boolean>>;
   readonly queryClient?: QueryClient;
+  readonly reportFault?: (cause: unknown) => void;
   readonly routes?: Readonly<Record<string, Readonly<ReactElement>>>;
 }
 
@@ -29,7 +31,9 @@ export function renderWithRouter(
   ui: Readonly<ReactElement>,
   options?: Readonly<RenderWithRouterOptions>,
 ): RenderWithRouterResult {
-  const rootRoute = createRootRoute({ component: () => <Outlet /> });
+  const rootRoute = createRootRouteWithContext<Pick<RouterAppContext, 'reportFault'>>()({
+    component: () => <Outlet />,
+  });
 
   const gameRoute = createRoute({
     beforeLoad: () => ({ flags: options?.flags ?? {} }),
@@ -64,9 +68,11 @@ export function renderWithRouter(
     path: '$',
   });
 
-  const queryClient = options?.queryClient ?? buildQueryClient();
+  const reportFault = options?.reportFault ?? (() => {});
+  const queryClient = options?.queryClient ?? buildQueryClient(reportFault);
 
   const router = createRouter({
+    context: { reportFault },
     history: createMemoryHistory({ initialEntries: ['/'] }),
     routeTree: rootRoute.addChildren([
       gameRoute.addChildren([indexRoute, ...declaredRoutes, catchAllRoute]),

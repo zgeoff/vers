@@ -17,7 +17,7 @@ import { renderWithRouter } from '../../test-utils/render-with-router';
 import { GameErrorScreen } from './game-error-screen';
 
 function setupTest() {
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
   const rootRoute = createRootRoute();
 
   const gameRoute = createRoute({

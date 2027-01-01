@@ -27,5 +27,8 @@ test('it limits every server function that changes state, except the ordinary ga
     'routes/-account/sign-out.ts',
     'routes/-avatar-create/avatar-create.ts',
     'routes/-avatars/avatar-select.ts',
+
+    // only reads, and sends a POST to keep the reset token out of the address
+    'routes/reset-password.tsx',
   ]);
 });

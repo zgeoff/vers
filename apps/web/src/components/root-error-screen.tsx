@@ -1,13 +1,15 @@
-import * as Sentry from '@sentry/react';
 import type { ErrorComponentProps } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { Button, Heading, Text } from '@vers/design-system';
 import { css } from '@vers/styled-system/css';
 import { useEffect } from 'react';
 
 export function RootErrorScreen(props: ErrorComponentProps) {
+  const reportFault = useRouter().options.context.reportFault;
+
   useEffect(() => {
-    Sentry.captureException(props.error);
-  }, [props.error]);
+    reportFault(props.error);
+  }, [props.error, reportFault]);
 
   const handleRetryClick = () => {
     props.reset();

@@ -43,7 +43,7 @@ export async function forwardServiceRequest(
   headers.set('authorization', `Bearer ${options.token}`);
 
   // the caller's own traceparent names its hop's span id, not the service's — re-injecting from
-  // this edge's active context (continued from that same trace by `withRequestTrace`) parents the
+  // this edge's active context (the web server's request trace continues that same one) parents the
   // service's span to app-web's server span instead of making it a sibling of the caller's
   const trace = findSpanTraceContext() ?? findTraceContext() ?? createTraceContext();
 

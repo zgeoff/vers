@@ -20,7 +20,7 @@ flowchart LR
     S -->|Kysely| P[("Postgres<br>(Neon)")]
 ```
 
-The oRPC client is isomorphic and takes its type from the service's contract package alone
+Each oRPC client takes its type from the service's contract package alone
 ([service contracts](./services/service-contracts.md)).
 
 A user has at most one verified session at a time, so completing a sign-in evicts every other
@@ -98,8 +98,8 @@ react-three-fiber, in `@vers/game-client`.
   current apps on their deployed SHA. For the change discipline that keeps consumers and services in
   step, see [service contracts](./services/service-contracts.md#change-discipline).
 - **Observability** — OpenTelemetry sends traces, logs, and metrics to Axiom; the Sentry SDK sends
-  errors to Bugsink. The service runtime wires both into every service, and one trace id follows a
-  request from edge to service.
+  errors to Bugsink. The web server and each service start both as they boot, except the new game's
+  replay service, which writes only its log. One trace id follows a request from edge to service.
 - **Error handling** — the services and the web app set failure statuses, and they and the idle
   worker each decide which failures reach Bugsink.
 - **Analytics** — Umami counts site visits and the acquisition funnel, and Tinybird holds the

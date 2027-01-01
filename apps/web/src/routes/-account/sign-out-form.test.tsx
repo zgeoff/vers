@@ -13,7 +13,7 @@ test.each([
 ])('it ends the session of the site, and clears what was read, with $state', async (row) => {
   const action = mock(() => Promise.resolve(undefined));
   const openGameSignOut = mock(() => {});
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
 
   queryClient.setQueryData(['row'], 'ada');
 
@@ -72,7 +72,7 @@ test('it shows that log out did not finish, and can try again, when the call fai
     Promise.reject(new NetworkFailureError({ cause: new TypeError('Failed to fetch') })),
   );
 
-  const queryClient = buildQueryClient();
+  const queryClient = buildQueryClient(() => {});
 
   queryClient.setQueryData(['row'], 'ada');
 

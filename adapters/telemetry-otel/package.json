@@ -4,9 +4,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./browser": "./src/browser/index.ts",
     "./logging": "./src/logging/index.ts",
-    "./trace": "./src/trace/index.ts",
-    "./otel": "./src/otel/index.ts"
+    "./node": "./src/node/index.ts",
+    "./otel": "./src/otel/index.ts",
+    "./trace": "./src/trace/index.ts"
   },
   "scripts": {
     "test": "bun test --randomize"
@@ -25,7 +27,9 @@
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
+    "@sentry/browser": "catalog:",
     "@sentry/bun": "catalog:",
+    "@sentry/node": "catalog:",
     "@vers/trace": "workspace:*"
   },
   "devDependencies": {

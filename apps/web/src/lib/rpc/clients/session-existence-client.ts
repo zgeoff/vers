@@ -7,7 +7,7 @@ interface SessionExistenceClientContext {
   readonly actingUserID: string;
 }
 
-// a link of its own on purpose: the isomorphic accounts client derives an omitted acting user from
+// a link of its own on purpose: the shared accounts client derives an omitted acting user from
 // the same routine this check runs inside, so calling through it would recurse without bound
 const accountsClient: RouterContractClient<AccountsContract, SessionExistenceClientContext> =
   createORPCClient(

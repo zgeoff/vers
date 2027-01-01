@@ -1,4 +1,3 @@
-import { LoggingSchema, NodeEnvSchema, expandEnv } from '@vers/service-utils';
 import { z } from 'zod';
 import { pickPublicURL } from './pick-public-url';
 
@@ -12,10 +11,13 @@ const envSchema = z.object({
     .describe(
       "Ed25519 PKCS8 private key for the web app's calls to the accounts service and the game",
     ),
-  LOGGING: LoggingSchema.describe('Minimum log level the web server emits'),
-  NODE_ENV: NodeEnvSchema.describe(
-    'Runtime mode; production enables secure cookies and disables dev-only behavior',
-  ),
+  LOGGING: z
+    .enum(['debug', 'info', 'warn', 'error'])
+    .default('info')
+    .describe('Minimum log level the web server emits'),
+  NODE_ENV: z
+    .enum(['development', 'e2e', 'test', 'production'])
+    .describe('Runtime mode; production enables secure cookies and disables dev-only behavior'),
   OTEL_EXPORTER_OTLP_ENDPOINT: z
     .url()
     .optional()
@@ -62,8 +64,10 @@ const envSchema = z.object({
     .describe('Ed25519 PKCS8 private key outbound s2s tokens are signed with'),
 });
 
-// `expandEnv` is plain-function generic, not zod-typed, so it stays reusable regardless of which
-// zod produced its input.
 const settings = envSchema.parse(process.env);
 
-export const env = expandEnv({ ...settings, PUBLIC_URL: pickPublicURL(settings) });
+export const env = {
+  ...settings,
+  PUBLIC_URL: pickPublicURL(settings),
+  isProduction: settings.NODE_ENV === 'production',
+};

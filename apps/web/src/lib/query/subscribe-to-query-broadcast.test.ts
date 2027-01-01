@@ -1,4 +1,4 @@
-import { expect, onTestFinished, test } from 'bun:test';
+import { expect, mock, onTestFinished, test } from 'bun:test';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import { LAST_KNOWN_QUERY_KEY_PREFIX } from '../offline/last-known-query-key-prefix';
@@ -12,15 +12,16 @@ function setupTest() {
   const sender = new QueryClient();
   const peer = new QueryClient();
 
-  const detachSender = subscribeToQueryBroadcast(sender);
-  const detachPeer = subscribeToQueryBroadcast(peer);
+  const reportFault = mock<(cause: unknown) => void>();
+  const detachSender = subscribeToQueryBroadcast(sender, reportFault);
+  const detachPeer = subscribeToQueryBroadcast(peer, reportFault);
 
   onTestFinished(() => {
     detachSender();
     detachPeer();
   });
 
-  return { detachSender, peer, sender };
+  return { detachSender, peer, reportFault, sender };
 }
 
 test('it applies a resolved query onto a peer tab', async () => {
@@ -69,12 +70,14 @@ test('it leaves a last-known query out of the broadcast', async () => {
   ).toBeUndefined();
 });
 
-test('it keeps a payload structured clone rejects inside the sending tab', () => {
+test('it keeps a payload structured clone rejects inside the sending tab, and reports it', () => {
   const ctx = setupTest();
 
   expect(() => {
     ctx.sender.setQueryData(['proxied'], { source: new Proxy({ node: 1 }, {}) });
   }).not.toThrow();
+
+  expect(ctx.reportFault).toHaveBeenCalledOnce();
 });
 
 test('it removes an observed query from a peer tab', async () => {
@@ -168,7 +171,7 @@ test('it opens no channel where there is no window to mirror onto', () => {
     globalThis.BroadcastChannel = originalBroadcastChannel;
   });
 
-  const detach = subscribeToQueryBroadcast(new QueryClient());
+  const detach = subscribeToQueryBroadcast(new QueryClient(), () => {});
 
   detach();
 
@@ -184,7 +187,7 @@ test('it opens no channel where BroadcastChannel is absent', () => {
     globalThis.BroadcastChannel = originalBroadcastChannel;
   });
 
-  const detach = subscribeToQueryBroadcast(new QueryClient());
+  const detach = subscribeToQueryBroadcast(new QueryClient(), () => {});
 
   expect(detach).not.toThrow();
 });

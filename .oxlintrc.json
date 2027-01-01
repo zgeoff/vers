@@ -114,8 +114,7 @@
             "libs/{core,data,game,service,testing}/**",
             "services/{activity,avatar,keys-old,replay-old}",
             "services/{activity,avatar,keys-old,replay-old}/**",
-            "apps/web/src/{components,lib,routes,server}/**",
-            "apps/web/src/start-sentry-react.ts"
+            "apps/web/src/lib/qa/**"
           ],
           "old-service": [
             "services/{activity,avatar,keys-old,replay-old}",
@@ -519,10 +518,10 @@
       }
     ],
 
-    // these stand in for @tanstack/react-start/server exports, which fix the names
+    // three stand in for @tanstack/react-start/server exports, and TanStack Start calls getRouter
     "zgeoff/verb-contract": [
       "error",
-      { "exemptNames": ["getCookie", "getRequestHeader", "getRequestIP"] }
+      { "exemptNames": ["getCookie", "getRequestHeader", "getRequestIP", "getRouter"] }
     ],
 
     "zgeoff/no-void": "error",
