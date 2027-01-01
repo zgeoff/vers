@@ -18,18 +18,22 @@ async function setupTest() {
     ),
   }));
 
-  // four hits each, so a choice lands while the fight still runs, and too weak to win
+  // four hits each, and too weak to win
   const archetypes = content.encounter.archetypes.map((enemy) => ({
     ...enemy,
     baseLife: 60,
     skills: enemy.skills.map((skill) => ({ ...skill, leastMilli: 1000, mostMilli: 1000 })),
   }));
 
-  await ctx.world.services.releaseContent({
-    ...content,
-    drops,
-    encounter: { ...content.encounter, archetypes },
-  });
+  const strong = { ...content, drops, encounter: { ...content.encounter, archetypes } };
+
+  await ctx.world.services.releaseContent(strong);
+
+  const [skill, ...others] = content.gear.skills;
+  const gear = { ...content.gear, skills: [{ ...skill, attackMs: 60_000 }, ...others] } as const;
+
+  // each later fight outlasts its test, because the avatar hits once a minute
+  const slowFights = () => ctx.world.services.releaseContent({ ...strong, gear });
 
   const page = await ctx.openDevice();
 
@@ -54,27 +58,23 @@ async function setupTest() {
     return Number(text);
   };
 
-  return { ...ctx, page, winGear, readDamage };
+  return { ...ctx, page, winGear, slowFights, readDamage };
 }
 
 test('it wears a sword that it won during a fight, hits harder in the next, and keeps it on', async () => {
   const ctx = await setupTest();
 
   await ctx.winGear();
+  await ctx.slowFights();
+
+  const attackTime = ctx.page.locator('tr', { hasText: 'Attack time' }).locator('td').first();
+
+  await attackTime.filter({ hasText: '60 s' }).waitFor({ timeout: 60_000 });
 
   const before = await ctx.readDamage('next');
 
   await ctx.page.getByRole('button', { name: 'Choose weapon' }).click();
-
-  // a fight that has just started is still on once the sword is
-  const running = ctx.page.locator('tr', { hasText: 'Damage' }).locator('td').first();
-
-  await running.filter({ hasText: '–' }).waitFor({ timeout: 30_000 });
-  await running.filter({ hasText: String(before) }).waitFor({ timeout: 30_000 });
-
-  // a real click waits for steady frames, which takes 4 s or more where the map is drawn in software,
-  // and the fight can end before it lands
-  await ctx.page.getByRole('button', { name: 'Wear' }).first().dispatchEvent('click');
+  await ctx.page.getByRole('button', { name: 'Wear' }).first().click();
   await ctx.page.getByRole('button', { name: 'Take off' }).waitFor();
 
   const during = await ctx.readDamage('running');
@@ -82,8 +82,6 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
 
   expect(during).toBe(before);
   expect(worn).toBeGreaterThan(before);
-
-  await running.filter({ hasText: String(worn) }).waitFor({ timeout: 30_000 });
 
   const browser = ctx.page.context();
 
@@ -97,6 +95,29 @@ test('it wears a sword that it won during a fight, hits harder in the next, and 
   const kept = await ctx.readDamage('next', reopened);
 
   expect(kept).toBe(worn);
+
+  await reopened.goto(new URL('/play/activity', ctx.world.url).href);
+
+  // no wave shows while the device catches up, and END RUN asks first until it has
+  await reopened.getByText('0 of 2 waves cleared').waitFor();
+  await reopened.getByRole('button', { name: 'END RUN' }).click();
+
+  // the map shows before the run has ended, and a start that names the old fight is refused
+  await reopened.getByRole('link', { name: 'Engage' }).waitFor({ state: 'hidden' });
+  await reopened.getByRole('link', { name: 'Click to start' }).click();
+  await reopened.getByRole('button', { name: 'END RUN' }).waitFor();
+  await reopened.getByRole('link', { name: 'Avatar', exact: true }).click();
+
+  await reopened
+    .locator('tr', { hasText: 'Attack time' })
+    .locator('td')
+    .first()
+    .filter({ hasText: '60 s' })
+    .waitFor();
+
+  const after = await ctx.readDamage('running', reopened);
+
+  expect(after).toBe(worn);
   expect(ctx.faults).toStrictEqual([]);
 });
 
