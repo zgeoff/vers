@@ -77,9 +77,9 @@ const build = pickBuild(content, core.xp);
 ```
 
 `pickBuild` combines the avatar's own [stat lines](./engine-effects.md) at its level with
-[what the avatar wears](./avatar-build.md) and its chosen skill. The content lists the avatar's own
-lines, such as its life, each with an amount at level 1 and what every later level adds. An avatar
-with no weapon deals its skill's damage, plus what
+[what the avatar wears](./avatar-build.md) and its chosen skill. In the content, each of the
+avatar's own lines, such as its life, has an amount at level 1 and what every later level adds. An
+avatar with no weapon deals its skill's damage, plus what
 [the empty weapon slot's lines](./avatar-build.md#the-slots) add, so it needs no ledger item. Core
 tests supply their own lines.
 

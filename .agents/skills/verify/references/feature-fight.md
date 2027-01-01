@@ -52,7 +52,7 @@ bun verify action query-file --service game --query "select name, level, xp from
   second, "The next fight is about to start" stands in place of the enemies left.
 - The XP on the screen counts fights that the game hasn't paid yet, so read the `xp` column for what
   it paid.
-- A new avatar normally wins on the first node, and falls more often on nodes further out. The
-  screen then says "Your avatar fell", with `Retry` and `Back to map` in place of `END RUN`.
+- A new avatar normally wins on the first node, and falls more often on nodes further out. When it
+  falls, the screen says "Your avatar fell", with `Retry` and `Back to map` in place of `END RUN`.
 - Switching to another avatar leaves the fight.
 - `browser click` can't reach a node on the canvas, as in the conventions.
